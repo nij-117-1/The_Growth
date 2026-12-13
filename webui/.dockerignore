@@ -1,0 +1,21 @@
+# Keep the build context small and keep secrets and local data out of the image.
+.git
+.github
+node_modules
+.next
+out
+coverage
+data
+.share
+.share-testers
+.env
+.env.*
+!.env.example
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+Dockerfile
+.dockerignore
+docker-compose.yml
+k8s

@@ -43,3 +43,6 @@ next-env.d.ts
 # public sharing (scripts/share.sh)
 .share/
 .share-testers
+
+# per-user and admin data (users, AI keys, databases). Keep out of git.
+/data/

@@ -1,0 +1,20 @@
+# Apply everything except the secret (create it separately, see secret.example.yaml):
+#   kubectl apply -k k8s/
+#   kubectl -n growth create secret generic growth-secrets --from-literal=...
+#
+# Set the image with:
+#   cd k8s && kustomize edit set image registry.example.com/growth-webui=<your-registry>/growth-webui:<tag>
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: growth
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+images:
+  - name: registry.example.com/growth-webui
+    newName: registry.example.com/growth-webui
+    newTag: latest

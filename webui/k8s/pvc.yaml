@@ -1,0 +1,15 @@
+# Persistent storage for /app/data: user data database, JSON stores, agent memory.
+# Uses the cluster's default StorageClass. Set storageClassName if you need a specific one.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: growth-data
+  namespace: growth
+  labels:
+    app.kubernetes.io/name: growth-webui
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

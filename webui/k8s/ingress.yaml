@@ -1,0 +1,32 @@
+# Public entry point. Assumes the NGINX ingress controller and TLS via cert-manager.
+# Change the host and ingressClassName for your cluster.
+# Put the SSO/auth proxy in front of this ingress if you use SSO_HEADER_AUTH.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: growth-webui
+  namespace: growth
+  labels:
+    app.kubernetes.io/name: growth-webui
+  annotations:
+    # Matches proxyClientMaxBodySize in next.config.ts (uploads).
+    nginx.ingress.kubernetes.io/proxy-body-size: "500m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - growth.example.com
+      secretName: growth-webui-tls
+  rules:
+    - host: growth.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: growth-webui
+                port:
+                  name: http
