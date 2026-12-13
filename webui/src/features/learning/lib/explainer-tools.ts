@@ -10,9 +10,6 @@ import {
   BookOpenText,
   Map,
   Baby,
-  PlayCircle,
-  HelpCircle,
-  Compass,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,32 +66,5 @@ export const explainerTools: ExplainerTool[] = [
     href: "/learning/explainer?tool=feynman",
     icon: Baby,
     accent: "from-amber-500/15 to-orange-500/15 text-amber-500",
-  },
-  {
-    id: "orchestrate",
-    title: "Orchestrated Journey",
-    shortTitle: "Journey",
-    description: "Stream a live chapter-by-chapter deep dive with a plan, chapters, and analogies.",
-    href: "/learning/explainer?tool=orchestrate",
-    icon: PlayCircle,
-    accent: "from-rose-500/15 to-pink-500/15 text-rose-500",
-  },
-  {
-    id: "socratic",
-    title: "Socratic Mentor",
-    shortTitle: "Socratic",
-    description: "Challenge your understanding through guided discovery questions, not answers.",
-    href: "/learning/explainer?tool=socratic",
-    icon: HelpCircle,
-    accent: "from-blue-500/15 to-cyan-500/15 text-blue-500",
-  },
-  {
-    id: "curriculum",
-    title: "Curriculum Path",
-    shortTitle: "Curriculum",
-    description: "Initialize a personalized learning roadmap that finds the crux of mastery.",
-    href: "/learning/explainer?tool=curriculum",
-    icon: Compass,
-    accent: "from-fuchsia-500/15 to-pink-500/15 text-fuchsia-500",
   },
 ];
