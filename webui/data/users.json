@@ -1,0 +1,22 @@
+[
+  {
+    "username": "admin",
+    "email": "admin@example.com",
+    "passwordHash": "$2b$12$sQArBcXBN8O.9UHA9jfSHu3AR7kgt4.tFgrgX3hAUSyfJu.v6NWja",
+    "roles": [
+      "admin"
+    ],
+    "active": true,
+    "createdAt": "2026-08-23T16:51:27.297Z"
+  },
+  {
+    "username": "admin2",
+    "email": "kapiluniyara@gmail.com",
+    "passwordHash": "$2b$12$JUytSgcRuugB3YdmtIW8luhdV0T9M7.a6COi/WoLS4NRV9Dh7nEsC",
+    "roles": [
+      "user"
+    ],
+    "active": true,
+    "createdAt": "2026-10-13T19:02:38.620Z"
+  }
+]

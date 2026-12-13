@@ -1,0 +1,18 @@
+[
+  {
+    "id": "multilingual-rag",
+    "title": "Multilingual RAG",
+    "description": "Configure and manage multilingual retrieval-augmented generation with vector store collections, PDF ingestion, and neural search.",
+    "href": "/llmops/multilingual-rag/configuration",
+    "category": "AI Platform",
+    "tags": [
+      "rag",
+      "multilingual",
+      "vector-store",
+      "embeddings",
+      "search",
+      "pdf",
+      "milvus"
+    ]
+  }
+]

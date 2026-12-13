@@ -1,0 +1,36 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Strictly at the top level, completely outside of experimental
+  allowedDevOrigins: [
+    '10.35.151.101', 
+    '10.42.0.168', 
+    'localhost', 
+    '0.0.0.0',
+    "10.43.29.183",
+    'kapil.207-148-10-192.nip.io',
+    '192.168.100.226',
+    '10.43.112.134',
+  ],
+
+  // Load the tracing packages from node_modules instead of bundling them, so
+  // their exporter timers and OTLP transport run as they do in plain Node.
+  serverExternalPackages: [
+    "@mastra/observability",
+    "@mastra/otel-exporter",
+    "@opentelemetry/sdk-trace-base",
+    "@opentelemetry/sdk-logs",
+    "@opentelemetry/exporter-trace-otlp-proto",
+    "@opentelemetry/exporter-logs-otlp-proto",
+    "@nvidia/openshell-sdk",
+  ],
+
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "30mb",
+    },
+    proxyClientMaxBodySize: "500mb",
+  }
+};
+
+export default nextConfig;
