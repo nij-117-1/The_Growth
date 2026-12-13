@@ -4,12 +4,16 @@
  * The active tool is kept in sync with the `?tool=` query param so sidebar
  * links and bookmarks deep-link straight to a tab. Each tab keeps its own
  * persisted draft and result.
+ *
+ * On phones the tab row is replaced by a dropdown with the same tools, since
+ * seven tabs don't fit on a narrow screen.
  */
 "use client";
 
 import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { AtozPointerToolPage } from "./AtozPointerToolPage";
 import { AtozToolPage } from "./AtozToolPage";
@@ -19,20 +23,20 @@ import { FeynmanToolPage } from "./FeynmanToolPage";
 import { OrchestrateToolPage } from "./OrchestrateToolPage";
 import { SocraticToolPage } from "./SocraticToolPage";
 
-const TOOL_TABS = [
-  "explain",
-  "atoz",
-  "atozpointer",
-  "feynman",
-  "orchestrate",
-  "socratic",
-  "curriculum",
+const TOOL_OPTIONS = [
+  { value: "explain", label: "Quick Explain" },
+  { value: "atoz", label: "A-to-Z" },
+  { value: "atozpointer", label: "Roadmap" },
+  { value: "feynman", label: "Feynman" },
+  { value: "orchestrate", label: "Journey" },
+  { value: "socratic", label: "Socratic" },
+  { value: "curriculum", label: "Curriculum" },
 ] as const;
 
-type ToolTab = (typeof TOOL_TABS)[number];
+type ToolTab = (typeof TOOL_OPTIONS)[number]["value"];
 
 function isToolTab(value: string | null): value is ToolTab {
-  return value !== null && (TOOL_TABS as readonly string[]).includes(value);
+  return value !== null && TOOL_OPTIONS.some((option) => option.value === value);
 }
 
 const stickyTopStyle = {
@@ -44,40 +48,38 @@ const LAYOUT_TOP_PADDING = "-mt-14";
 export function ExplainerPortalPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const active = isToolTab(searchParams.get("tool")) ? searchParams.get("tool")! : "explain";
+  const param = searchParams.get("tool");
+  const active: ToolTab = isToolTab(param) ? param : "explain";
+
+  function navigateTo(value: string) {
+    router.replace(`/learning/explainer?tool=${value}`, { scroll: false });
+  }
 
   return (
     <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
-      <Tabs
-        value={active}
-        onValueChange={(value) =>
-          router.replace(`/learning/explainer?tool=${value}`, { scroll: false })
-        }
-        className="w-full"
-      >
+      <Tabs value={active} onValueChange={navigateTo} className="w-full">
         <div className={cn(LAYOUT_TOP_PADDING, "sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur")}>
-          <TabsList className="h-9 w-full flex-wrap max-sm:justify-start max-sm:overflow-x-auto">
-            <TabsTrigger value="explain" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Quick Explain
-            </TabsTrigger>
-            <TabsTrigger value="atoz" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              A-to-Z
-            </TabsTrigger>
-            <TabsTrigger value="atozpointer" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Roadmap
-            </TabsTrigger>
-            <TabsTrigger value="feynman" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Feynman
-            </TabsTrigger>
-            <TabsTrigger value="orchestrate" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Journey
-            </TabsTrigger>
-            <TabsTrigger value="socratic" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Socratic
-            </TabsTrigger>
-            <TabsTrigger value="curriculum" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Curriculum
-            </TabsTrigger>
+          {/* Phones: dropdown instead of a tab row. */}
+          <Select value={active} onValueChange={navigateTo}>
+            <SelectTrigger className="w-full sm:hidden" aria-label="Choose an explainer tool">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TOOL_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Larger screens: tab row. */}
+          <TabsList className="hidden h-9 w-full flex-wrap sm:flex">
+            {TOOL_OPTIONS.map((option) => (
+              <TabsTrigger key={option.value} value={option.value}>
+                {option.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </div>
         <TabsContent value="explain" className="pt-4">

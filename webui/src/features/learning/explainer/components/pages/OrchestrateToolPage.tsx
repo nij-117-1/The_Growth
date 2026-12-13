@@ -8,7 +8,7 @@
 
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, Square } from "lucide-react";
 import { OrchestratorRequestSchema } from "../../types";
 import { usePersistedForm } from "../../hooks/usePersistedForm";
 import { useOrchestrateStream } from "../../hooks/useOrchestrateStream";
@@ -53,6 +53,7 @@ export function OrchestrateToolPage() {
           disabled={stream.status === "streaming"}
         />
       }
+      busy={stream.status === "streaming"}
       form={
         <form onSubmit={handleStart} className="space-y-4">
           <InputField
@@ -71,12 +72,12 @@ export function OrchestrateToolPage() {
             {...persisted.form.register("expertise")}
             error={errors.expertise?.message}
           />
-          <div className="pt-2">
+          <div className="flex gap-2 pt-2">
             <Button
               type="submit"
               size="lg"
               disabled={stream.status === "streaming"}
-              className="w-full gap-2"
+              className="min-w-0 flex-1 gap-2"
             >
               {stream.status === "streaming" ? (
                 <>
@@ -87,6 +88,12 @@ export function OrchestrateToolPage() {
                 "Start Journey"
               )}
             </Button>
+            {stream.status === "streaming" && (
+              <Button type="button" size="lg" variant="outline" onClick={stream.stop} className="gap-2">
+                <Square className="h-4 w-4" />
+                Stop
+              </Button>
+            )}
           </div>
         </form>
       }

@@ -26,8 +26,14 @@ export function ModelProfileSwitcher() {
 
   useEffect(() => {
     document.cookie = `${AI_PAGE_COOKIE}=${encodeURIComponent(pathname)}; path=/; max-age=31536000; samesite=lax`;
-    void load();
-  }, [pathname, load]);
+    let active = true;
+    void getPageModelState(pathname).then((result) => {
+      if (active && result.ok) setState(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onChange = () => void load();
@@ -39,7 +45,7 @@ export function ModelProfileSwitcher() {
 
   if (state.profiles.length === 0) {
     return (
-      <Link href="/settings/ai" className="hidden whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline md:inline">
+      <Link href="/settings/ai" className="whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline">
         Add a model
       </Link>
     );
@@ -58,10 +64,10 @@ export function ModelProfileSwitcher() {
   }
 
   return (
-    <div className="hidden items-center gap-2 md:flex">
-      <span className="whitespace-nowrap text-xs text-muted-foreground">Model</span>
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground md:inline">Model</span>
       <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-8 w-48" aria-label="Model profile for this page">
+        <SelectTrigger className="h-8 w-36 min-w-0 md:w-48" aria-label="Model profile for this page">
           <SelectValue placeholder="Choose a model" />
         </SelectTrigger>
         <SelectContent align="end">

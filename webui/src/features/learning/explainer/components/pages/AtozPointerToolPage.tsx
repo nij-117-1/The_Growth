@@ -54,6 +54,8 @@ export function AtozPointerToolPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Mapping roadmap…"
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField

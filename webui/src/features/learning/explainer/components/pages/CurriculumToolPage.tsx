@@ -57,6 +57,8 @@ export function CurriculumToolPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Mapping your path…"
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField

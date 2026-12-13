@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -45,6 +45,20 @@ export function OrchestrateResult({
     if (titles.length === 0) return 0;
     return Math.min(100, Math.round((chapters.length / titles.length) * 100));
   }, [titles.length, chapters.length]);
+
+  // While streaming, the newest chapter opens automatically so live text is visible
+  // on phones. Once the user opens or closes an item themselves, we stop overriding.
+  const [userOpenValue, setUserOpenValue] = useState<string | null>(null);
+  const [prevStatus, setPrevStatus] = useState(status);
+  if (prevStatus !== status) {
+    setPrevStatus(status);
+    if (status === "streaming") setUserOpenValue(null);
+  }
+  const latestValue =
+    status === "streaming" && chapters.length > 0
+      ? `chapter-${chapters[chapters.length - 1].index}`
+      : "";
+  const openValue = userOpenValue ?? latestValue;
 
   if (status === "error") {
     return (
@@ -94,7 +108,7 @@ export function OrchestrateResult({
             {titles.length > 0 && (
               <>
                 <Progress value={progress} />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground" aria-live="polite">
                   {chapters.length} / {titles.length} chapters
                 </p>
               </>
@@ -168,7 +182,13 @@ export function OrchestrateResult({
       )}
 
       {chapters.length > 0 && (
-        <Accordion type="single" collapsible className="w-full">
+        <Accordion
+          type="single"
+          collapsible
+          className="w-full"
+          value={openValue}
+          onValueChange={(value) => setUserOpenValue(value)}
+        >
           {chapters.map((chapter) => (
             <AccordionItem key={chapter.index} value={`chapter-${chapter.index}`}>
               <AccordionTrigger className="text-base">

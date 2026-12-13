@@ -57,6 +57,8 @@ export function SocraticToolPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Asking questions…"
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField

@@ -91,12 +91,18 @@ interface TextareaFieldProps extends React.ComponentProps<typeof Textarea> {
   hint?: string;
 }
 
+/**
+ * Auto-growing textarea (field-sizing-content from the base component), capped
+ * at max-h-64 and resizable by the user. Ctrl+Enter (Cmd+Enter on Mac) submits
+ * the surrounding form, so long-text tools can be run without reaching for the button.
+ */
 export function TextareaField({
   label,
   htmlFor,
   error,
   hint,
   className,
+  onKeyDown,
   ...props
 }: TextareaFieldProps) {
   return (
@@ -104,7 +110,15 @@ export function TextareaField({
       <Textarea
         id={htmlFor}
         aria-invalid={!!error}
-        className={cn("min-h-20 resize-none bg-transparent", className)}
+        className={cn("min-h-20 max-h-64 resize-y bg-transparent", className)}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
         {...props}
       />
     </FieldWrap>
@@ -140,7 +154,12 @@ export function SelectField<TFieldValues extends FieldValues>({
         name={name}
         control={control}
         render={({ field }) => (
-          <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
+          // Options are strings, but numeric fields (e.g. num_questions) hold numbers: compare as strings.
+          <Select
+            value={field.value === undefined || field.value === null ? "" : String(field.value)}
+            onValueChange={field.onChange}
+            disabled={disabled}
+          >
             <SelectTrigger id={htmlFor} className="w-full" aria-invalid={!!error}>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
