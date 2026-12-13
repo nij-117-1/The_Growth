@@ -1,0 +1,135 @@
+// src/features/agent-builder/components/studio/studio-manager.tsx
+/**
+ * List of library items with a form to create a new one. Each row opens the
+ * item's editor and version history.
+ */
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { StudioBody, StudioField, StudioResult, StudioSummary } from "../../lib/studio-config";
+import { StudioFieldInput } from "./studio-field";
+
+interface StudioManagerProps {
+  itemLabel: string;
+  basePath: string;
+  fields: StudioField[];
+  items: StudioSummary[];
+  create: (body: StudioBody) => Promise<StudioResult>;
+}
+
+function emptyBody(fields: StudioField[]): StudioBody {
+  return Object.fromEntries(fields.map((field) => [field.key, ""]));
+}
+
+export function StudioManager({ itemLabel, basePath, fields, items, create }: StudioManagerProps) {
+  const router = useRouter();
+  const [showForm, setShowForm] = useState(false);
+  const [values, setValues] = useState<StudioBody>(() => emptyBody(fields));
+  const [creating, startCreating] = useTransition();
+
+  function submit() {
+    startCreating(async () => {
+      const result = await create(values);
+      if (result.ok) {
+        toast.success(`${itemLabel} created`);
+        router.push(`${basePath}/${result.id}`);
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  return (
+    <>
+      <div className="flex justify-end">
+        <Button onClick={() => setShowForm((value) => !value)}>
+          <Plus aria-hidden="true" />
+          {showForm ? "Close" : `New ${itemLabel.toLowerCase()}`}
+        </Button>
+      </div>
+
+      {showForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle>New {itemLabel.toLowerCase()}</CardTitle>
+            <CardDescription>The first save is version 1. Every later save adds a version.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              className="grid gap-4 md:grid-cols-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+              }}
+            >
+              {fields.map((field) => (
+                <StudioFieldInput
+                  key={field.key}
+                  field={field}
+                  value={values[field.key] ?? ""}
+                  disabled={creating}
+                  onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
+                />
+              ))}
+              <div className="md:col-span-2">
+                <Button type="submit" disabled={creating}>
+                  {creating && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  Create {itemLabel.toLowerCase()}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{itemLabel}s</CardTitle>
+          <CardDescription>
+            {items.length === 0 ? `No ${itemLabel.toLowerCase()}s yet.` : `${items.length} saved.`}
+          </CardDescription>
+        </CardHeader>
+        {items.length > 0 && (
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Version</TableHead>
+                  <TableHead>Updated</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">
+                      <Link href={`${basePath}/${item.id}`} className="underline-offset-4 hover:underline">
+                        {item.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="max-w-md truncate text-muted-foreground">{item.description || "—"}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        v{item.versionCount}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{new Date(item.updatedAt).toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        )}
+      </Card>
+    </>
+  );
+}

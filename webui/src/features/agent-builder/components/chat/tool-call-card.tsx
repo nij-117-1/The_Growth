@@ -1,0 +1,145 @@
+// src/features/agent-builder/components/chat/tool-call-card.tsx
+/**
+ * One tool call inside a reply, shown where it happened in the stream. A call
+ * paused for the user shows Approve and Reject. A call paused for an admin shows
+ * a waiting label until the admin decides on the Admin Approvals page.
+ */
+"use client";
+
+import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
+import { Check, CircleAlert, Loader2, ShieldAlert, Wrench, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface ToolCallCardProps {
+  part: ToolUIPart | DynamicToolUIPart;
+  waitingForAdmin: boolean;
+  onApproval: (approvalId: string, approved: boolean) => void;
+}
+
+function JsonBlock({ value }: { value: unknown }) {
+  return (
+    <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed">
+      {JSON.stringify(value, null, 2)}
+    </pre>
+  );
+}
+
+function StatusLine({ part, waitingForAdmin }: { part: ToolCallCardProps["part"]; waitingForAdmin: boolean }) {
+  switch (part.state) {
+    case "input-streaming":
+      return <Running label="Preparing call..." />;
+    case "input-available":
+      return waitingForAdmin ? (
+        <Waiting label="Waiting for admin approval" />
+      ) : (
+        <Running label="Running..." />
+      );
+    case "approval-requested":
+      return <Waiting label="Waiting for your approval" />;
+    case "approval-responded":
+      return part.approval?.approved === false ? (
+        <Failed label="Rejected" />
+      ) : (
+        <Running label="Approved, running..." />
+      );
+    case "output-available":
+      return <Done />;
+    case "output-error":
+      return <Failed label="Failed" />;
+    case "output-denied":
+      return <Failed label="Denied" />;
+    default:
+      return null;
+  }
+}
+
+function Running({ label }: { label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-muted-foreground">
+      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function Waiting({ label }: { label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
+      <ShieldAlert className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function Done() {
+  return (
+    <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+      <Check className="size-3.5" aria-hidden="true" />
+      Completed
+    </span>
+  );
+}
+
+function Failed({ label }: { label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-destructive">
+      <CircleAlert className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCardProps) {
+  const name = getToolName(part);
+  const approvalId = part.approval?.id;
+  const needsUserDecision = part.state === "approval-requested" && Boolean(approvalId);
+  const output = part.state === "output-available" ? part.output : undefined;
+  const errorText = part.state === "output-error" ? part.errorText : undefined;
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg border bg-background px-3 py-2.5 text-xs",
+        needsUserDecision && "border-amber-500/40 bg-amber-500/5",
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Wrench className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="font-mono font-medium">{name}</span>
+        <span className="ml-auto">
+          <StatusLine part={part} waitingForAdmin={waitingForAdmin} />
+        </span>
+      </div>
+
+      {part.input !== undefined && (
+        <details className="mt-1.5">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Input</summary>
+          <JsonBlock value={part.input} />
+        </details>
+      )}
+
+      {output !== undefined && (
+        <details className="mt-1.5" open>
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Result</summary>
+          <JsonBlock value={output} />
+        </details>
+      )}
+
+      {errorText && <p className="mt-1.5 text-destructive">{errorText}</p>}
+
+      {needsUserDecision && approvalId && (
+        <div className="mt-2.5 flex gap-2">
+          <Button size="sm" onClick={() => onApproval(approvalId, true)}>
+            <Check aria-hidden="true" />
+            Approve
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onApproval(approvalId, false)}>
+            <X aria-hidden="true" />
+            Reject
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

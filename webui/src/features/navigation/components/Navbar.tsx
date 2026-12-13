@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
+import { ModelProfileSwitcher } from "@/features/ai/components/model-profile-switcher";
 import { PageTitle } from "./PageTitle";
 import { NavSearch } from "./NavSearch";
 import { UserMenu } from "@/features/identity/components/UserMenu";
@@ -37,6 +38,7 @@ export async function Navbar() {
           <div className="hidden sm:flex">
             <NavSearch rootNode={rootNode} />
           </div>
+          <ModelProfileSwitcher />
           <ThemeToggle />
           <UserMenu identity={identity} />
         </div>

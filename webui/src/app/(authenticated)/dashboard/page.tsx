@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Metadata } from "next";
 import {
   ArrowRight,
+  Bot,
   GraduationCap,
+  KeyRound,
   Languages,
   LayoutGrid,
   ShieldCheck,
@@ -32,9 +34,16 @@ interface HubConfig {
   tagline: string;
   description: string;
   href: string;
+  /** Path prefixes whose pages count toward this hub. Defaults to "/<key>". */
+  match?: string[];
   icon: LucideIcon;
   accent: string;
   adminOnly?: boolean;
+}
+
+function hubPages(hub: HubConfig, pages: { href: string }[]) {
+  const prefixes = hub.match ?? [`/${hub.key}`];
+  return pages.filter((p) => prefixes.some((prefix) => p.href.startsWith(prefix)));
 }
 
 const HUBS: HubConfig[] = [
@@ -75,6 +84,16 @@ const HUBS: HubConfig[] = [
     accent: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
   },
   {
+    key: "agents",
+    title: "Agents",
+    tagline: "Automate work",
+    description: "Build agents with their own model, MCP tools, skills, and memory, and chat with the ones your admin shares.",
+    href: "/agent-builder",
+    match: ["/agent-builder", "/chat"],
+    icon: Bot,
+    accent: "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  },
+  {
     key: "admin",
     title: "Admin",
     tagline: "Manage the platform",
@@ -83,6 +102,17 @@ const HUBS: HubConfig[] = [
     icon: ShieldCheck,
     accent: "border-violet-500/20 bg-violet-500/10 text-violet-600 dark:text-violet-400",
     adminOnly: true,
+  },
+];
+
+/** Personal settings shown under the hubs. Edit this list to add or remove a settings card. */
+const SETTINGS_LINKS: { title: string; description: string; href: string; icon: LucideIcon; accent: string }[] = [
+  {
+    title: "AI Settings",
+    description: "Add your model name and API key, or use the shared key an admin has set up.",
+    href: "/settings/ai",
+    icon: KeyRound,
+    accent: "border-primary/20 bg-primary/10 text-primary",
   },
 ];
 
@@ -98,9 +128,7 @@ export default async function DashboardPage() {
   }
 
   const visibleHubs = HUBS.filter((hub) => !hub.adminOnly || isAdmin);
-  const totalTools = pages.filter((p) =>
-    visibleHubs.some((hub) => p.href.startsWith(`/${hub.key}`))
-  ).length;
+  const totalTools = visibleHubs.reduce((sum, hub) => sum + hubPages(hub, pages).length, 0);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -131,7 +159,7 @@ export default async function DashboardPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleHubs.map((hub) => {
                 const Icon = hub.icon;
-                const count = pages.filter((p) => p.href.startsWith(`/${hub.key}`)).length;
+                const count = hubPages(hub, pages).length;
                 return (
                   <Link
                     key={hub.key}
@@ -171,6 +199,46 @@ export default async function DashboardPage() {
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                           </span>
                         </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <section aria-label="Settings">
+            <div className="mb-4 flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-muted-foreground" />
+              <h2 className="text-lg font-semibold">Settings</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {SETTINGS_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group h-full rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    aria-label={`Open ${item.title}`}
+                  >
+                    <Card className="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
+                      <CardContent className="flex h-full items-center gap-4 p-6">
+                        <span
+                          className={cn(
+                            "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border",
+                            item.accent
+                          )}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                        </div>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
                       </CardContent>
                     </Card>
                   </Link>

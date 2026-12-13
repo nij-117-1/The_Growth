@@ -1,0 +1,202 @@
+// src/features/agent-builder/components/traces/trace-list.tsx
+/**
+ * Trace dashboard: totals for the filtered traces, a filter bar, and a table
+ * of traces that links to each trace's detail page. Filters use a plain GET
+ * form, so the page stays server-rendered and the URL holds the state.
+ */
+import Link from "next/link";
+import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { TraceListResult } from "../../lib/trace-store";
+import { formatCount, formatDuration } from "../../lib/trace-view";
+
+export interface TraceFilterValues {
+  q: string;
+  agentId: string;
+  service: string;
+  errorsOnly: boolean;
+}
+
+interface TraceListProps {
+  result: TraceListResult;
+  filters: TraceFilterValues;
+  agents: { id: string; name: string }[];
+  page: number;
+  limit: number;
+}
+
+function buildHref(filters: TraceFilterValues, page: number) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.agentId) params.set("agent", filters.agentId);
+  if (filters.service) params.set("service", filters.service);
+  if (filters.errorsOnly) params.set("errors", "1");
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/agent-builder/traces?${query}` : "/agent-builder/traces";
+}
+
+const inputClass =
+  "h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+export function TraceList({ result, filters, agents, page, limit }: TraceListProps) {
+  const { totals } = result;
+  const pages = Math.max(1, Math.ceil(result.total / limit));
+  const stats = [
+    { label: "Traces", value: formatCount(totals.traces) },
+    { label: "Model calls", value: formatCount(totals.model_calls) },
+    { label: "Input tokens", value: formatCount(totals.input_tokens) },
+    { label: "Output tokens", value: formatCount(totals.output_tokens) },
+    { label: "Errors", value: formatCount(totals.errors) },
+    { label: "Avg duration", value: totals.traces ? formatDuration(totals.avg_duration_ms) : "-" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        {stats.map((stat) => (
+          <Card key={stat.label} className="gap-2 py-4">
+            <CardHeader className="px-4">
+              <CardTitle className="text-xs font-medium text-muted-foreground">{stat.label}</CardTitle>
+            </CardHeader>
+            <CardContent className="px-4">
+              <p className="text-xl font-semibold tabular-nums">{stat.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <form method="get" className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Search
+          <input
+            name="q"
+            defaultValue={filters.q}
+            placeholder="Trace name or ID"
+            className={`${inputClass} font-normal text-foreground`}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Agent
+          <select name="agent" defaultValue={filters.agentId} className={`${inputClass} font-normal text-foreground`}>
+            <option value="">All agents</option>
+            {agents.map((agent) => (
+              <option key={agent.id} value={agent.id}>
+                {agent.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Source
+          <select name="service" defaultValue={filters.service} className={`${inputClass} font-normal text-foreground`}>
+            <option value="">All sources</option>
+            {result.services.map((service) => (
+              <option key={service} value={service}>
+                {service}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-4 accent-primary" />
+          Errors only
+        </label>
+        <Button type="submit" size="sm">
+          Apply
+        </Button>
+      </form>
+
+      {result.items.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
+          <Activity className="size-7 text-muted-foreground/60" aria-hidden="true" />
+          <p className="text-sm font-medium">No traces found</p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            Chat with an agent to create a trace. Traces are sent to the OTLP trace server
+            (OTEL_EXPORTER_OTLP_ENDPOINT), which stores them in MongoDB.
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Started</TableHead>
+                <TableHead>Trace</TableHead>
+                <TableHead>Agent</TableHead>
+                <TableHead className="text-right">Duration</TableHead>
+                <TableHead className="text-right">Model calls</TableHead>
+                <TableHead className="text-right">Tokens in / out</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {result.items.map((trace) => (
+                <TableRow key={trace.trace_id}>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    {new Date(trace.start_time).toLocaleString()}
+                  </TableCell>
+                  <TableCell className="max-w-72">
+                    <Link
+                      href={`/agent-builder/traces/${trace.trace_id}`}
+                      className="block truncate font-mono text-xs font-medium text-primary hover:underline"
+                    >
+                      {trace.name}
+                    </Link>
+                    <span className="block truncate font-mono text-[10px] text-muted-foreground">{trace.trace_id}</span>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {trace.agent_name ?? <span className="text-muted-foreground">-</span>}
+                    <span className="block text-[10px] text-muted-foreground">{trace.service_name}</span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">{formatDuration(trace.duration_ms)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">{trace.model_calls}</TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">
+                    {formatCount(trace.input_tokens)} / {formatCount(trace.output_tokens)}
+                  </TableCell>
+                  <TableCell>
+                    {trace.error_count > 0 ? (
+                      <Badge variant="destructive">{trace.error_count} error{trace.error_count > 1 ? "s" : ""}</Badge>
+                    ) : (
+                      <Badge variant="outline">OK</Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {result.total > limit && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>
+            Page {page} of {pages} · {formatCount(result.total)} traces
+          </span>
+          <div className="flex gap-2">
+            <Link
+              href={buildHref(filters, page - 1)}
+              aria-disabled={page <= 1}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), page <= 1 && "pointer-events-none opacity-50")}
+            >
+              <ChevronLeft aria-hidden="true" />
+              Previous
+            </Link>
+            <Link
+              href={buildHref(filters, page + 1)}
+              aria-disabled={page >= pages}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), page >= pages && "pointer-events-none opacity-50")}
+            >
+              Next
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

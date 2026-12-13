@@ -130,7 +130,7 @@
   {
     "id": "poet-engine",
     "title": "Poet Engine",
-    "description": "Explain the 'Soul' of a word using AI-driven poetic philology — etymology, poetry, and metaphor.",
+    "description": "Explain the 'Soul' of a word using AI-driven poetic philology \u2014 etymology, poetry, and metaphor.",
     "href": "/linguistic/poet-engine",
     "category": "Education",
     "tags": [
@@ -383,7 +383,7 @@
   {
     "id": "puzzle",
     "title": "Puzzle Generator",
-    "description": "Personalized cognitive puzzles — riddles, logic grids, sequences, wordplay, and ciphers.",
+    "description": "Personalized cognitive puzzles \u2014 riddles, logic grids, sequences, wordplay, and ciphers.",
     "href": "/practice/puzzle",
     "category": "Practice",
     "tags": [
@@ -807,14 +807,6 @@
     "tags": []
   },
   {
-    "id": "theme-settings",
-    "title": "Appearance",
-    "description": "Choose a colour theme and light or dark mode.",
-    "href": "/account/theme-settings",
-    "category": "Account",
-    "tags": []
-  },
-  {
     "id": "habit-tracker",
     "title": "Habit Tracker",
     "description": "Create daily habits, tick them off, and review streaks on the dashboard.",
@@ -912,9 +904,17 @@
   },
   {
     "id": "agent",
-    "title": "Agent",
-    "description": "Chat with an agent that uses your MCP server tools. You approve the sensitive ones.",
-    "href": "/tools/agent",
+    "title": "Agent Builder",
+    "description": "Build agents with their own model, MCP tools, skills and memory. Sensitive tool calls wait for your approval.",
+    "href": "/agent-builder",
+    "category": "Tools",
+    "tags": []
+  },
+  {
+    "id": "agent-chat",
+    "title": "Agent Chat",
+    "description": "Chat with the agents your administrator has set up.",
+    "href": "/chat",
     "category": "Tools",
     "tags": []
   },

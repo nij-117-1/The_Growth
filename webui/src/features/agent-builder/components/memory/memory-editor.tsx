@@ -1,0 +1,90 @@
+// src/features/agent-builder/components/memory/memory-editor.tsx
+/**
+ * Loads the signed-in user's memory for one agent and lets them edit and save
+ * it. Used on the Memory page and in the chat dialog. Mount it with a key per
+ * agent so it reloads when the agent changes.
+ */
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { loadAgentMemory, saveAgentMemory } from "../../actions/memory-actions";
+
+interface MemoryEditorProps {
+  agentId: string;
+  /** Called after a successful save. Omit on the page, where the editor stays open. */
+  onDone?: () => void;
+}
+
+export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
+  const [draft, setDraft] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [loading, startLoading] = useTransition();
+  const [saving, startSaving] = useTransition();
+
+  useEffect(() => {
+    startLoading(async () => {
+      try {
+        const memory = await loadAgentMemory(agentId);
+        setDraft(memory.content);
+        setLoaded(true);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Could not load memory");
+        onDone?.();
+      }
+    });
+  }, [agentId, onDone]);
+
+  function save() {
+    startSaving(async () => {
+      const result = await saveAgentMemory(agentId, draft);
+      if (result.ok) {
+        toast.success("Memory saved");
+        onDone?.();
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      {loading && !loaded ? (
+        <div className="flex justify-center py-8">
+          <Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" />
+        </div>
+      ) : (
+        <Textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className="min-h-64 font-mono text-sm"
+          placeholder="# Memory&#10;- Name:&#10;- Preferences:"
+          aria-label="Agent memory"
+        />
+      )}
+
+      <DialogFooter className={onDone ? undefined : "sm:justify-between"}>
+        {!onDone && (
+          <Button variant="outline" onClick={() => setDraft("")} disabled={saving || !loaded}>
+            Clear
+          </Button>
+        )}
+        <div className="flex gap-2">
+          {onDone && (
+            <Button variant="outline" onClick={onDone} disabled={saving}>
+              Cancel
+            </Button>
+          )}
+          <Button onClick={save} disabled={saving || !loaded}>
+            {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
+            Save memory
+          </Button>
+        </div>
+      </DialogFooter>
+    </div>
+  );
+}

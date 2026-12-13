@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { logoutUser } from '@/features/auth/actions/logout';
 
 interface UserIdentity {
@@ -88,6 +89,13 @@ export function UserMenu({ identity }: UserMenuProps) {
           ))}
         </div>
 
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="cursor-pointer">
+          <Link href="/settings/ai">
+            <KeyRound className="mr-2 h-4 w-4" />
+            <span>AI Settings (models and keys)</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem 
           onClick={handleLogout}

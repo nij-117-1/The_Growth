@@ -1,0 +1,101 @@
+// src/features/agent-builder/components/memory/agent-memory-manager.tsx
+/**
+ * Memory page content. Pick an agent on the left to view and edit what it
+ * remembers about you. Agents with memory turned off show a hint to enable it
+ * in Agent Setup.
+ */
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Brain } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { MemoryEditor } from "./memory-editor";
+
+export interface MemoryAgent {
+  id: string;
+  name: string;
+  description: string;
+  memoryEnabled: boolean;
+}
+
+interface AgentMemoryManagerProps {
+  agents: MemoryAgent[];
+}
+
+export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
+  const [selectedId, setSelectedId] = useState(() => (agents.find((agent) => agent.memoryEnabled) ?? agents[0])?.id ?? "");
+  const selected = agents.find((agent) => agent.id === selectedId);
+
+  if (agents.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          No agents yet. Create one in{" "}
+          <Link href="/agent-builder/setup" className="font-medium text-primary underline-offset-4 hover:underline">
+            Agent Setup
+          </Link>
+          .
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+      <Card className="h-fit">
+        <CardHeader>
+          <CardTitle className="text-base">Agents</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1">
+          {agents.map((agent) => (
+            <button
+              key={agent.id}
+              type="button"
+              onClick={() => setSelectedId(agent.id)}
+              aria-pressed={agent.id === selectedId}
+              className={cn(
+                "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
+                agent.id === selectedId && "bg-muted font-medium",
+              )}
+            >
+              <span className="truncate">{agent.name}</span>
+              {agent.memoryEnabled ? (
+                <Badge variant="secondary">On</Badge>
+              ) : (
+                <Badge variant="outline" className="text-muted-foreground">Off</Badge>
+              )}
+            </button>
+          ))}
+        </CardContent>
+      </Card>
+
+      {selected && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Brain className="size-4 text-primary" aria-hidden="true" />
+              Memory for {selected.name}
+            </CardTitle>
+            <CardDescription>
+              {selected.memoryEnabled
+                ? "What this agent remembers about you. It is used in every chat with this agent. You can edit it, and the agent may update it during chats. Clear the text to forget everything."
+                : "Memory is off for this agent. Turn on \"Remember users across chats\" in Agent Setup to let it remember you."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {selected.memoryEnabled ? (
+              <MemoryEditor key={selected.id} agentId={selected.id} />
+            ) : (
+              <Link href="/agent-builder/setup" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                Go to Agent Setup
+              </Link>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

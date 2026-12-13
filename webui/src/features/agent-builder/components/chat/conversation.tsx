@@ -1,0 +1,148 @@
+// src/features/agent-builder/components/chat/conversation.tsx
+/**
+ * One conversation: loads the saved history, streams replies from the agent,
+ * and handles tool approvals. Mounted with a key per thread, so switching
+ * threads starts a fresh useChat instance.
+ */
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
+import { toast } from "sonner";
+import { loadChatMessages, type ChatHistory } from "../../actions/chat-actions";
+import { ChatInput } from "./chat-input";
+import { ChatMessages } from "./chat-messages";
+
+const ADMIN_POLL_MS = 5000;
+
+interface ConversationProps {
+  agentId: string;
+  threadId: string;
+  agentName: string;
+  onMessageSent: () => void;
+}
+
+function errorText(error: Error) {
+  try {
+    const parsed = JSON.parse(error.message) as { error?: string };
+    if (parsed.error) return parsed.error;
+  } catch {
+    // The message is plain text, not the JSON error body.
+  }
+  return error.message;
+}
+
+export function Conversation({ agentId, threadId, agentName, onMessageSent }: ConversationProps) {
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [adminPending, setAdminPending] = useState<string[]>([]);
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/agent-builder/chat",
+        prepareSendMessagesRequest: ({ messages }) => ({
+          body: { agentId, threadId, messages: messages.slice(-1) },
+        }),
+      }),
+    [agentId, threadId],
+  );
+
+  // After a user approval, the last reply is sent back so the agent resumes.
+  const { messages, sendMessage, setMessages, status, error, stop, addToolApprovalResponse } = useChat({
+    id: threadId,
+    transport,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  });
+
+  const busy = status === "submitted" || status === "streaming";
+
+  const applyHistory = useCallback(
+    (history: ChatHistory) => {
+      setMessages(history.messages);
+      setAdminPending(history.adminPendingToolCallIds);
+    },
+    [setMessages],
+  );
+
+  const reload = useCallback(
+    () => loadChatMessages(agentId, threadId).then(applyHistory),
+    [agentId, threadId, applyHistory],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    loadChatMessages(agentId, threadId)
+      .then((history) => {
+        if (!cancelled) applyHistory(history);
+      })
+      .catch((err) => {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : "Failed to load conversation");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [agentId, threadId, applyHistory]);
+
+  // When a reply ends (including one resumed after an approval), reload the
+  // saved history so pending approvals and the thread title stay in sync.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) {
+      onMessageSent();
+      reload().catch(() => undefined);
+    }
+    wasBusy.current = busy;
+  }, [busy, onMessageSent, reload]);
+
+  // A tool waiting for an admin can only resolve elsewhere, so check for the decision.
+  useEffect(() => {
+    if (busy || adminPending.length === 0) return;
+    const timer = setInterval(() => {
+      reload().catch(() => undefined);
+    }, ADMIN_POLL_MS);
+    return () => clearInterval(timer);
+  }, [busy, adminPending.length, reload]);
+
+  const handleSend = useCallback(
+    (text: string) => {
+      if (busy) return;
+      sendMessage({ text });
+    },
+    [busy, sendMessage],
+  );
+
+  const handleApproval = useCallback(
+    (approvalId: string, approved: boolean) => {
+      void addToolApprovalResponse({ id: approvalId, approved });
+    },
+    [addToolApprovalResponse],
+  );
+
+  return (
+    <>
+      <ChatMessages
+        messages={messages}
+        status={status}
+        loadingHistory={loadingHistory}
+        agentName={agentName}
+        adminPending={adminPending}
+        onApproval={handleApproval}
+      />
+      {error && (
+        <div className="shrink-0 border-t border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+          {errorText(error)}
+        </div>
+      )}
+      <ChatInput
+        onSend={handleSend}
+        busy={busy}
+        loadingHistory={loadingHistory}
+        onStop={stop}
+      />
+    </>
+  );
+}

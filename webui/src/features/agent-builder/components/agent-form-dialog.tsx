@@ -1,0 +1,226 @@
+// src/features/agent-builder/components/agent-form-dialog.tsx
+/**
+ * Create/edit dialog for an agent. Submits through saveAgentAction and shows
+ * a spinner while the request runs. The API key is never sent back to the
+ * browser, so the edit form leaves it blank to keep the saved key.
+ */
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
+import { saveAgentAction } from "../actions/agent-actions";
+import type { PublicAgent } from "../lib/agent-store";
+import { KEEP_CURRENT_MODEL } from "../lib/model-choice";
+import { McpServersField } from "./mcp-servers-field";
+import { SkillsField } from "./skills-field";
+
+/** The user's model profiles and whether the admin shared key is set. Keys never reach the browser. */
+export interface AgentModelChoices {
+  profiles: AiProfileView[];
+  defaultId: string | null;
+  sharedConfigured: boolean;
+}
+
+interface AgentFormDialogProps {
+  agent?: PublicAgent;
+  /** All saved agents. The form offers every one except the agent being edited. */
+  agents: PublicAgent[];
+  models: AgentModelChoices;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function initialChoice(agent: PublicAgent | undefined, models: AgentModelChoices): string {
+  if (agent) return KEEP_CURRENT_MODEL;
+  if (models.defaultId) return models.defaultId;
+  if (models.profiles[0]) return models.profiles[0].id;
+  return models.sharedConfigured ? SHARED_PROFILE_ID : "";
+}
+
+export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: AgentFormDialogProps) {
+  const [pending, startTransition] = useTransition();
+  const [profileId, setProfileId] = useState(() => initialChoice(agent, models));
+  const candidates = agents.filter((candidate) => candidate.id !== agent?.id);
+  const hasChoices = models.profiles.length > 0 || models.sharedConfigured;
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    if (agent) formData.set("id", agent.id);
+    formData.set("profileId", profileId);
+
+    startTransition(async () => {
+      const result = await saveAgentAction(formData);
+      if (result.ok) {
+        toast.success(agent ? "Agent updated" : "Agent created");
+        onOpenChange(false);
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{agent ? "Edit agent" : "New agent"}</DialogTitle>
+          <DialogDescription>
+            Pick a model profile from AI Settings. Changes apply to new chat messages.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="agent-name">Name</Label>
+              <Input
+                id="agent-name"
+                name="name"
+                defaultValue={agent?.name ?? ""}
+                placeholder="Support assistant"
+                maxLength={80}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="agent-model-profile">Model profile</Label>
+              <Select value={profileId} onValueChange={setProfileId} disabled={!hasChoices && !agent}>
+                <SelectTrigger id="agent-model-profile" className="w-full">
+                  <SelectValue placeholder="Choose a model profile" />
+                </SelectTrigger>
+                <SelectContent>
+                  {agent && (
+                    <SelectItem value={KEEP_CURRENT_MODEL}>
+                      Keep current: {agent.model}
+                    </SelectItem>
+                  )}
+                  {models.profiles.map((profile) => (
+                    <SelectItem key={profile.id} value={profile.id}>
+                      {profile.name} · {profile.modelName}
+                      {profile.isDefault ? " (default)" : ""}
+                    </SelectItem>
+                  ))}
+                  {models.sharedConfigured && (
+                    <SelectItem value={SHARED_PROFILE_ID}>{SHARED_PROFILE_NAME}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {!hasChoices && !agent && (
+                <p className="text-xs text-muted-foreground">
+                  No model profiles yet. <Link href="/settings/ai" className="underline underline-offset-4">Add one in AI Settings</Link> first.
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                The agent copies the profile&apos;s model, base URL, and key when you save. Editing the profile later does not change this agent; save the agent again to pick up the change.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="agent-description">Description</Label>
+            <Input
+              id="agent-description"
+              name="description"
+              defaultValue={agent?.description ?? ""}
+              placeholder="Answers product questions for new customers"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>MCP servers</Label>
+            <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} />
+          </div>
+
+          <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+            <input
+              type="checkbox"
+              name="memoryEnabled"
+              defaultChecked={agent?.memoryEnabled ?? false}
+              className="mt-1 h-4 w-4 shrink-0"
+            />
+            <span className="min-w-0">
+              <span className="block font-medium">Remember users across chats</span>
+              <span className="block text-muted-foreground">
+                The agent keeps a short memory of each user (name, preferences, goals) and can update it. Users can view and edit it on the chat page. Off by default.
+              </span>
+            </span>
+          </label>
+
+          <div className="space-y-2">
+            <Label>Sub-agents</Label>
+            {candidates.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Create another agent to let this one delegate work to it.</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {candidates.map((candidate) => (
+                  <label key={candidate.id} className="flex items-start gap-3 rounded-md border p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      name="subAgentIds"
+                      value={candidate.id}
+                      defaultChecked={agent?.subAgentIds.includes(candidate.id)}
+                      className="mt-1 h-4 w-4 shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{candidate.name}</span>
+                      {candidate.description && (
+                        <span className="block truncate text-muted-foreground">{candidate.description}</span>
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              The agent can hand a task to these agents. Each one uses its own model, MCP tools, and approvals.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="agent-instructions">Instructions</Label>
+            <Textarea
+              id="agent-instructions"
+              name="instructions"
+              defaultValue={agent?.instructions ?? ""}
+              placeholder="You are a helpful assistant that..."
+              className="min-h-40"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Skills</Label>
+            <SkillsField initial={agent?.skills ?? []} />
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={pending || !profileId}>
+              {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {agent ? "Save changes" : "Create agent"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

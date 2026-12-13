@@ -1,0 +1,33 @@
+// src/app/(authenticated)/agent-builder/prompts/page.tsx
+/**
+ * Prompt Studio: a library of prompts with a version history for each one.
+ */
+import { ScrollText } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
+import { createPromptAction } from "@/features/agent-builder/actions/prompt-actions";
+import { StudioManager } from "@/features/agent-builder/components/studio/studio-manager";
+import { prompts } from "@/features/agent-builder/lib/prompt-studio";
+import { PROMPT_FIELDS, itemSummary } from "@/features/agent-builder/lib/studio-config";
+
+export const dynamic = "force-dynamic";
+
+export default async function PromptStudioPage() {
+  const items = await prompts.list();
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        icon={ScrollText}
+        title="Prompt Studio"
+        description="Write prompts and keep their history. Each save adds a version, so an older prompt can always be restored."
+      />
+      <StudioManager
+        itemLabel="Prompt"
+        basePath="/agent-builder/prompts"
+        fields={PROMPT_FIELDS}
+        items={items.map(itemSummary)}
+        create={createPromptAction}
+      />
+    </div>
+  );
+}

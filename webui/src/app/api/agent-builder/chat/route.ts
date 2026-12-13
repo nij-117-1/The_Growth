@@ -1,0 +1,90 @@
+// src/app/api/agent-builder/chat/route.ts
+/**
+ * POST streams a chat reply from a saved agent (AI SDK UI message stream).
+ * Saved agents run in Mastra; A2A agents forward the message to the remote agent.
+ * The thread must already exist for this agent and user (see chat-actions).
+ */
+import { handleChatStream } from "@mastra/ai-sdk";
+import { createUIMessageStreamResponse } from "ai";
+import { NextResponse } from "next/server";
+import { getAgent } from "@/features/agent-builder/lib/agent-store";
+import { getA2AAgent } from "@/features/agent-builder/lib/a2a-agent-store";
+import { a2aReplyStream } from "@/features/agent-builder/lib/a2a-chat";
+import {
+  DEFAULT_THREAD_TITLE,
+  deriveThreadTitle,
+  findOwnedThread,
+} from "@/features/agent-builder/lib/chat-threads";
+import { userApprovalGate } from "@/features/agent-builder/lib/approval-policy";
+import { memoryResourceId } from "@/features/agent-builder/lib/agent-store";
+import { getAgentRuntime, getThreadMemory } from "@/features/agent-builder/lib/mastra-runtime";
+import { currentUsername } from "@/features/agent-builder/lib/session";
+
+interface MessagePart {
+  type: string;
+  text?: string;
+}
+
+export async function POST(req: Request) {
+  const username = await currentUsername();
+  if (!username) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { agentId, threadId, messages } = await req.json();
+  const config = await getAgent(agentId);
+  const remote = config ? undefined : await getA2AAgent(agentId);
+  if (!config && !remote) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+
+  const thread = await findOwnedThread(agentId, threadId, username);
+  if (!thread) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+
+  if (thread.title === DEFAULT_THREAD_TITLE) {
+    const parts: MessagePart[] = messages.at(-1)?.parts ?? [];
+    const text = parts.filter((part) => part.type === "text").map((part) => part.text ?? "").join(" ");
+    if (text.trim()) {
+      await getThreadMemory().updateThread({ id: threadId, title: deriveThreadTitle(text) });
+    }
+  }
+
+  if (!config && remote) {
+    const last = messages.at(-1);
+    const text = ((last?.parts ?? []) as MessagePart[])
+      .filter((part) => part.type === "text")
+      .map((part) => part.text ?? "")
+      .join(" ");
+    const stream = a2aReplyStream({
+      agent: remote,
+      threadId,
+      resourceId: memoryResourceId(agentId, username),
+      userMessageId: last?.id ?? threadId,
+      text,
+    });
+    return createUIMessageStreamResponse({ stream });
+  }
+
+  if (!config) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+
+  let mastra;
+  try {
+    mastra = await getAgentRuntime(config);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to load agent tools";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
+
+  const stream = await handleChatStream({
+    mastra,
+    agentId: config.id,
+    version: "v7",
+    params: {
+      messages,
+      memory: { thread: threadId, resource: memoryResourceId(config.id, username) },
+      requireToolApproval: userApprovalGate(config),
+      tracingOptions: {
+        metadata: { agentId: config.id, agentName: config.name, threadId, userId: username },
+        tags: [config.name],
+      },
+    },
+  });
+
+  return createUIMessageStreamResponse({ stream });
+}

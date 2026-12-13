@@ -2,26 +2,17 @@
 "use server";
 
 /**
- * Server actions for AI credentials. API keys are accepted here, encrypted,
- * and never returned. Clients only receive AiSettingsView objects.
+ * Admin-only server actions for the shared AI key. Users manage their own model profiles in
+ * actions/profiles.ts. The key is accepted here, encrypted, and never returned.
  */
 import { revalidatePath } from "next/cache";
-import { getCurrentIdentity, getAiStatusForUser, isAdmin } from "../lib/llm";
-import {
-  buildStoredConfig,
-  deleteSharedConfig,
-  deleteUserConfig,
-  getSharedConfig,
-  getUserConfig,
-  saveSharedConfig,
-  saveUserConfig,
-  type StoredAiConfig,
-} from "../lib/store";
-import type { AiSettingsInput, AiSettingsView, AiStatus, SharedAiSettingsView } from "../types";
+import { getCurrentIdentity, isAdmin } from "../lib/llm";
+import { buildStoredConfig, deleteSharedConfig, getSharedConfig, saveSharedConfig, type StoredAiConfig } from "../lib/store";
+import type { AiSettingsInput, SharedAiSettingsView } from "../types";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
-function toView(config: StoredAiConfig | null): AiSettingsView {
+function toView(config: StoredAiConfig | null): SharedAiSettingsView {
   if (!config) return { modelName: "", baseUrl: "", hasApiKey: false, updatedAt: null };
   return {
     modelName: config.modelName,
@@ -40,51 +31,6 @@ function validateInput(input: AiSettingsInput, requireKey: boolean): string | nu
   return null;
 }
 
-/** Saves the signed-in user's own AI configuration. Omitting apiKey keeps the stored key. */
-export async function saveMyAiSettings(input: AiSettingsInput): Promise<ActionResult<AiSettingsView>> {
-  try {
-    const identity = await getCurrentIdentity();
-    const existing = await getUserConfig(identity.username);
-    const keepKey = !input.apiKey?.trim();
-    const error = validateInput(input, !existing);
-    if (error) return { ok: false, error };
-    if (keepKey && !existing) return { ok: false, error: "API key is required." };
-
-    const apiKey = keepKey && existing ? null : input.apiKey!.trim();
-    const stored = apiKey
-      ? buildStoredConfig({ modelName: input.modelName.trim(), baseUrl: input.baseUrl.trim(), apiKey })
-      : { ...existing!, modelName: input.modelName.trim(), baseUrl: input.baseUrl.trim(), updatedAt: new Date().toISOString() };
-
-    await saveUserConfig(identity.username, stored);
-    revalidatePath("/settings/ai");
-    return { ok: true, data: toView(stored) };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not save AI settings." };
-  }
-}
-
-export async function getMyAiSettings(): Promise<ActionResult<{ settings: AiSettingsView; status: AiStatus }>> {
-  try {
-    const identity = await getCurrentIdentity();
-    const config = await getUserConfig(identity.username);
-    const status = await getAiStatusForUser(identity.username);
-    return { ok: true, data: { settings: toView(config), status } };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not load AI settings." };
-  }
-}
-
-export async function clearMyAiSettings(): Promise<ActionResult> {
-  try {
-    const identity = await getCurrentIdentity();
-    await deleteUserConfig(identity.username);
-    revalidatePath("/settings/ai");
-    return { ok: true, data: undefined };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not clear AI settings." };
-  }
-}
-
 /** Admin only: reads the shared configuration (no key value). */
 export async function getSharedAiSettings(): Promise<ActionResult<SharedAiSettingsView>> {
   const identity = await getCurrentIdentity();
@@ -92,7 +38,7 @@ export async function getSharedAiSettings(): Promise<ActionResult<SharedAiSettin
   return { ok: true, data: toView(await getSharedConfig()) };
 }
 
-/** Admin only: sets the shared key that users without their own key fall back to. */
+/** Admin only: sets the shared key that users can select as a profile, and that is used when they have none. */
 export async function saveSharedAiSettings(input: AiSettingsInput): Promise<ActionResult<SharedAiSettingsView>> {
   try {
     const identity = await getCurrentIdentity();
@@ -114,7 +60,7 @@ export async function saveSharedAiSettings(input: AiSettingsInput): Promise<Acti
   }
 }
 
-/** Admin only: removes the shared key. Users must then supply their own. */
+/** Admin only: removes the shared key. Users must then supply their own profiles. */
 export async function clearSharedAiSettings(): Promise<ActionResult> {
   const identity = await getCurrentIdentity();
   if (!isAdmin(identity)) return { ok: false, error: "Admins only." };

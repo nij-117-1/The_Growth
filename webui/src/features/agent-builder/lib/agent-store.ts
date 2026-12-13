@@ -1,0 +1,216 @@
+// src/features/agent-builder/lib/agent-store.ts
+/**
+ * JSON file store for agent definitions created on the setup page.
+ * Path is set by AGENTS_JSON_PATH (default ./data/agents.json).
+ * API keys and MCP bearer tokens live only in this file on the server;
+ * clients get PublicAgent, which omits them.
+ */
+
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { decryptSecret, encryptSecret } from "@/features/ai/lib/crypto";
+
+/**
+ * Who must approve a tool call before it runs. "user" pauses the chat for the
+ * user; "admin" pauses until an admin approves on the Admin Approvals page;
+ * "both" asks the user first, then an admin.
+ */
+export const APPROVAL_LEVELS = ["user", "admin", "both"] as const;
+export type ApprovalLevel = (typeof APPROVAL_LEVELS)[number];
+
+export function isApprovalLevel(value: unknown): value is ApprovalLevel {
+  return APPROVAL_LEVELS.includes(value as ApprovalLevel);
+}
+
+export interface McpServerConfig {
+  name: string;
+  url: string;
+  token: string;
+  /** Namespaced tool keys (serverName_toolName) that this agent may use. */
+  tools: string[];
+  /** Approval level per enabled tool key. Tools without an entry run freely. */
+  approvals: Record<string, ApprovalLevel>;
+}
+
+/** A skill the agent can load on demand: instructions the model reads when the description fits. */
+export interface SkillConfig {
+  name: string;
+  description: string;
+  instructions: string;
+}
+
+export interface AgentConfig {
+  id: string;
+  name: string;
+  description: string;
+  instructions: string;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  mcpServers: McpServerConfig[];
+  /** Other saved agents this agent can hand work to, as sub-agents. */
+  subAgentIds: string[];
+  /** Keeps a working memory per user that the agent reads and updates across chats. Off by default. */
+  memoryEnabled: boolean;
+  skills: SkillConfig[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicMcpServer = Omit<McpServerConfig, "token"> & { hasToken: boolean };
+
+export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
+  hasApiKey: boolean;
+  mcpServers: PublicMcpServer[];
+};
+
+export type AgentInput = Pick<
+  AgentConfig,
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "skills"
+>;
+
+export function toPublicAgent(agent: AgentConfig): PublicAgent {
+  const { apiKey, mcpServers, ...rest } = agent;
+  return {
+    ...rest,
+    hasApiKey: apiKey.length > 0,
+    mcpServers: mcpServers.map(({ token, ...server }) => ({ ...server, hasToken: token.length > 0 })),
+  };
+}
+
+function storePath() {
+  return path.resolve(
+    /*turbopackIgnore: true*/ process.cwd(),
+    process.env.AGENTS_JSON_PATH || "./data/agents.json",
+  );
+}
+
+/** Secrets in agents.json are stored as "enc:v1:<ciphertext>". Older plain values still load. */
+const SECRET_PREFIX = "enc:v1:";
+
+function sealSecret(value: string): string {
+  return value ? `${SECRET_PREFIX}${encryptSecret(value)}` : "";
+}
+
+function openSecret(value: string): string {
+  return value.startsWith(SECRET_PREFIX) ? decryptSecret(value.slice(SECRET_PREFIX.length)) : value;
+}
+
+function sealAgent(agent: AgentConfig): AgentConfig {
+  return {
+    ...agent,
+    apiKey: sealSecret(agent.apiKey),
+    mcpServers: agent.mcpServers.map((server) => ({ ...server, token: sealSecret(server.token) })),
+  };
+}
+
+function openAgent(agent: AgentConfig): AgentConfig {
+  return {
+    ...agent,
+    apiKey: openSecret(agent.apiKey ?? ""),
+    mcpServers: (agent.mcpServers ?? []).map((server) => ({ ...server, token: openSecret(server.token ?? "") })),
+  };
+}
+
+async function readAll(): Promise<AgentConfig[]> {
+  try {
+    const raw = await readFile(storePath(), "utf8");
+    const agents = (JSON.parse(raw) as AgentConfig[]).map(openAgent);
+    return agents.map((agent) => ({
+      ...agent,
+      mcpServers: (agent.mcpServers ?? []).map((server) => ({ ...server, approvals: server.approvals ?? {} })),
+      subAgentIds: agent.subAgentIds ?? [],
+      memoryEnabled: agent.memoryEnabled ?? false,
+      skills: agent.skills ?? [],
+    }));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+async function writeAll(agents: AgentConfig[]) {
+  await mkdir(path.dirname(storePath()), { recursive: true });
+  await writeFile(storePath(), JSON.stringify(agents.map(sealAgent), null, 2));
+}
+
+export async function listAgents(): Promise<AgentConfig[]> {
+  const agents = await readAll();
+  return agents.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function getAgent(id: string): Promise<AgentConfig | undefined> {
+  const agents = await readAll();
+  return agents.find((agent) => agent.id === id);
+}
+
+export async function createAgent(input: AgentInput): Promise<AgentConfig> {
+  const agents = await readAll();
+  const now = new Date().toISOString();
+  const agent: AgentConfig = { id: randomUUID(), ...input, createdAt: now, updatedAt: now };
+  await writeAll([...agents, agent]);
+  return agent;
+}
+
+/**
+ * Empty secrets keep the stored value, so edit forms never need to re-send them:
+ * an empty apiKey keeps the saved key, and an MCP server with an empty token keeps
+ * the saved token when its name and URL are unchanged.
+ */
+export async function updateAgent(id: string, input: AgentInput): Promise<AgentConfig | undefined> {
+  const agents = await readAll();
+  const index = agents.findIndex((agent) => agent.id === id);
+  if (index === -1) return undefined;
+  const current = agents[index];
+
+  const mcpServers = input.mcpServers.map((server) => {
+    if (server.token) return server;
+    const saved = current.mcpServers.find((s) => s.name === server.name && s.url === server.url);
+    return { ...server, token: saved?.token ?? "" };
+  });
+
+  const updated: AgentConfig = {
+    ...current,
+    ...input,
+    apiKey: input.apiKey || current.apiKey,
+    mcpServers,
+    updatedAt: new Date().toISOString(),
+  };
+  agents[index] = updated;
+  await writeAll(agents);
+  return updated;
+}
+
+/**
+ * Memory key for one user and one agent. Threads and working memory are stored
+ * under it, so each agent keeps its own memory for each user.
+ */
+export function memoryResourceId(agentId: string, username: string): string {
+  return `${agentId}:${username}`;
+}
+
+/** True when delegating from ownerId to any of subAgentIds would lead back to ownerId. */
+export function subAgentsWouldLoop(agents: AgentConfig[], ownerId: string, subAgentIds: string[]): boolean {
+  const byId = new Map(agents.map((agent) => [agent.id, agent]));
+  const seen = new Set<string>();
+  const pending = [...subAgentIds];
+  while (pending.length) {
+    const id = pending.pop() as string;
+    if (id === ownerId) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    pending.push(...(byId.get(id)?.subAgentIds ?? []));
+  }
+  return false;
+}
+
+export async function deleteAgent(id: string): Promise<boolean> {
+  const agents = await readAll();
+  if (!agents.some((agent) => agent.id === id)) return false;
+  const remaining = agents
+    .filter((agent) => agent.id !== id)
+    .map((agent) => ({ ...agent, subAgentIds: agent.subAgentIds.filter((subId) => subId !== id) }));
+  await writeAll(remaining);
+  return true;
+}

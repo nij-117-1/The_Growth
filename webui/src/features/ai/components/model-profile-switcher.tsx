@@ -1,0 +1,78 @@
+"use client";
+
+// src/features/ai/components/model-profile-switcher.tsx
+/**
+ * Navbar control that shows the model profile the current page will use and lets the user
+ * change it. The choice is saved for this page only. The page path is also stored in a cookie
+ * so server actions on this page use the same profile.
+ */
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getPageModelState, selectPageModel } from "../actions/profiles";
+import { AI_PAGE_COOKIE, AI_PROFILES_CHANGED_EVENT, type PageModelState } from "../types";
+
+export function ModelProfileSwitcher() {
+  const pathname = usePathname();
+  const [state, setState] = useState<PageModelState | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const load = useCallback(async () => {
+    const result = await getPageModelState(pathname);
+    if (result.ok) setState(result.data);
+  }, [pathname]);
+
+  useEffect(() => {
+    document.cookie = `${AI_PAGE_COOKIE}=${encodeURIComponent(pathname)}; path=/; max-age=31536000; samesite=lax`;
+    void load();
+  }, [pathname, load]);
+
+  useEffect(() => {
+    const onChange = () => void load();
+    window.addEventListener(AI_PROFILES_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(AI_PROFILES_CHANGED_EVENT, onChange);
+  }, [load]);
+
+  if (!state) return null;
+
+  if (state.profiles.length === 0) {
+    return (
+      <Link href="/settings/ai" className="hidden whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline md:inline">
+        Add a model
+      </Link>
+    );
+  }
+
+  function choose(profileId: string) {
+    startTransition(async () => {
+      const result = await selectPageModel(pathname, profileId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("This page will use the selected model.");
+      await load();
+    });
+  }
+
+  return (
+    <div className="hidden items-center gap-2 md:flex">
+      <span className="whitespace-nowrap text-xs text-muted-foreground">Model</span>
+      <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
+        <SelectTrigger className="h-8 w-48" aria-label="Model profile for this page">
+          <SelectValue placeholder="Choose a model" />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {state.profiles.map((profile) => (
+            <SelectItem key={profile.id} value={profile.id}>
+              {profile.name}
+              {profile.isDefault ? " (default)" : ""}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
