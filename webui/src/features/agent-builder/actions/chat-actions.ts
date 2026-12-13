@@ -12,6 +12,7 @@ import { getA2AAgent } from "../lib/a2a-agent-store";
 import { getAgent, memoryResourceId, type AgentConfig } from "../lib/agent-store";
 import { isAdminApprovalPayload } from "../lib/approval-policy";
 import {
+  branchOwnedThread,
   createOwnedThread,
   deleteOwnedThread,
   findOwnedThread,
@@ -38,6 +39,16 @@ export async function listChatThreads(agentId: string): Promise<ChatThread[]> {
 export async function createChatThread(agentId: string): Promise<ChatThread> {
   if (!(await getAgent(agentId)) && !(await getA2AAgent(agentId))) throw new Error("This agent no longer exists.");
   return createOwnedThread(agentId, await currentUser());
+}
+
+/**
+ * Branches a conversation before its `userOrdinal`-th user message. Returns the new
+ * branch, which the browser opens and sends the edited or regenerated message into.
+ */
+export async function branchChatThread(agentId: string, threadId: string, userOrdinal: number): Promise<ChatThread> {
+  if (!Number.isInteger(userOrdinal) || userOrdinal < 0) throw new Error("Choose a message to branch from.");
+  if (!(await getAgent(agentId))) throw new Error("Branching is available only for agents, not remote A2A agents.");
+  return branchOwnedThread(agentId, threadId, await currentUser(), userOrdinal);
 }
 
 export async function deleteChatThread(agentId: string, threadId: string): Promise<void> {
@@ -125,7 +136,7 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   if ((!config && !remote) || !(await findOwnedThread(agentId, threadId, resourceId))) return empty;
 
   const memoryResource = memoryResourceId(agentId, resourceId);
-  const { messages } = await getThreadMemory().recall({ threadId, resourceId: memoryResource });
+  const { messages } = await getThreadMemory().recall({ threadId, resourceId: memoryResource, perPage: false });
   const history = toAISdkMessages(messages, { version: "v7" });
   if (!config) return { messages: history, adminPendingToolCallIds: [] };
 

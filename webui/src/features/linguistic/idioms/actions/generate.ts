@@ -1,38 +1,52 @@
 // src/features/linguistic/idioms/actions/generate.ts
 /**
- * Server Action for POST /linguistic/idioms/generate.
+ * Server Action for the Idioms lesson (replaces POST /linguistic/idioms/generate).
  * Generates an idiomatic expression lesson based on linguistic parameters.
  * A fresh rotation seed is generated when the user leaves the seed blank.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
+import { IdiomFormSchema, type IdiomFormValues, type IdiomResponse } from "../types";
 import {
-  IdiomFormSchema,
-  IdiomRequestSchema,
-  IdiomResponseSchema,
-  type IdiomFormValues,
-  type IdiomRequest,
-  type IdiomResponse,
-} from "../types";
-import { idiomsApiUrl, postJson, safeParse } from "../lib/api";
+  IDIOM_TOOL_DESCRIPTION,
+  IDIOM_TOOL_NAME,
+  idiomInstructions,
+  idiomOutputSchema,
+} from "../lib/prompt";
+
+const TEMPERATURE = 0.7;
 
 export async function idiomGenerateAction(
   input: IdiomFormValues
 ): Promise<IdiomResponse> {
-  safeParse(IdiomFormSchema, input, "Invalid idiom lesson request");
+  const check = IdiomFormSchema.safeParse(input);
+  if (!check.success) {
+    throw new Error(
+      `Invalid idiom lesson request: ${check.error.issues.map((i) => i.message).join(", ")}`
+    );
+  }
+  const values = check.data;
 
-  const payload: IdiomRequest = {
-    target_language: input.target_language,
-    native_language: input.native_language,
-    user_proficiency: input.user_proficiency,
-    theme_or_keyword: input.theme_or_keyword,
-    seed: input.seed.trim() || `rotation_${Date.now()}`,
-    ...(input.custom_user_request.trim()
-      ? { custom_user_request: input.custom_user_request.trim() }
-      : {}),
-  };
-  safeParse(IdiomRequestSchema, payload, "Invalid idiom lesson payload");
-
-  const raw = await postJson<unknown>(idiomsApiUrl("generate"), payload);
-  return safeParse(IdiomResponseSchema, raw, "Invalid idiom lesson response");
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: idiomInstructions,
+    sections: [
+      { label: "Target language", value: values.target_language },
+      { label: "User proficiency", value: values.user_proficiency },
+      { label: "Theme or keyword", value: values.theme_or_keyword },
+      { label: "Native language", value: values.native_language },
+      { label: "Seed", value: values.seed || `rotation_${Date.now()}` },
+      { label: "Custom user request", value: values.custom_user_request },
+    ],
+    schema: idiomOutputSchema,
+    toolName: IDIOM_TOOL_NAME,
+    toolDescription: IDIOM_TOOL_DESCRIPTION,
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }

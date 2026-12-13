@@ -1,14 +1,13 @@
 // src/features/practice/debate/actions/index.ts
 /**
- * Server Actions for the Debate Engine API: /persona, /turn, /judge.
+ * Server Actions for the Debate Engine: create a persona, run one turn, judge a finished debate.
+ * The model runs here only (see lib/generate.ts and lib/turn.ts). Input is validated with zod first.
  */
 "use server";
 
-import {
-  postJson,
-  safeParse,
-  practiceApiUrl,
-} from "../../lib/api";
+import type { z } from "zod";
+import { generatePersona, judgeTranscripts } from "../lib/generate";
+import { runDebateTurn } from "../lib/turn";
 import {
   DebateTurnRequestSchema,
   DebateTurnResponseSchema,
@@ -24,43 +23,35 @@ import {
   type PersonaResponse,
 } from "../types";
 
-export async function createPersonaAction(input: PersonaFormValues): Promise<PersonaResponse> {
-  safeParse(PersonaFormSchema, input, "Invalid persona request");
+function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(`${label}: ${parsed.error.issues.map((issue) => issue.message).join(", ")}`);
+  }
+  return parsed.data;
+}
 
-  const payload = {
-    archetype: input.archetype,
-    style: input.style,
-    intensity: input.intensity,
-    influences: input.influences
+export async function createPersonaAction(input: PersonaFormValues): Promise<PersonaResponse> {
+  const form = parse(PersonaFormSchema, input, "Invalid persona request");
+  const data = await generatePersona({
+    ...form,
+    influences: form.influences
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean),
-    topic: input.topic,
-    side: input.side,
-    custom_constraints: input.custom_constraints?.trim() || undefined,
-  };
-
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/debate", "persona"),
-    payload
-  );
-  return safeParse(PersonaResponseSchema, raw, "Invalid persona response");
+    custom_constraints: form.custom_constraints?.trim() || undefined,
+  });
+  return parse(PersonaResponseSchema, data, "Invalid persona response");
 }
 
 export async function debateTurnAction(input: DebateTurnRequest): Promise<DebateTurnResponse> {
-  safeParse(DebateTurnRequestSchema, input, "Invalid debate turn request");
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/debate", "turn"),
-    input
-  );
-  return safeParse(DebateTurnResponseSchema, raw, "Invalid debate turn response");
+  const request = parse(DebateTurnRequestSchema, input, "Invalid debate turn request");
+  const data = await runDebateTurn(request);
+  return parse(DebateTurnResponseSchema, data, "Invalid debate turn response");
 }
 
 export async function judgeDebateAction(input: JudgeRequest): Promise<JudgeResponse> {
-  safeParse(JudgeRequestSchema, input, "Invalid debate judge request");
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/debate", "judge"),
-    input
-  );
-  return safeParse(JudgeResponseSchema, raw, "Invalid debate judge response");
+  const request = parse(JudgeRequestSchema, input, "Invalid debate judge request");
+  const data = await judgeTranscripts(request);
+  return parse(JudgeResponseSchema, data, "Invalid debate judge response");
 }

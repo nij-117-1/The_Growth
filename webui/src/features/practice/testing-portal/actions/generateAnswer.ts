@@ -1,37 +1,29 @@
 // src/features/practice/testing-portal/actions/generateAnswer.ts
 /**
- * Server Action for POST /practice/testing-portal/generate-answer.
- * Generates a comprehensive subject-matter-expert answer to a question.
+ * Server Action: writes an expert answer to a question with the signed-in user's AI model.
  */
 "use server";
 
-import {
-  AnswerFormSchema,
-  AnswerRequestSchema,
-  AnswerResponseSchema,
-  type AnswerFormValues,
-  type AnswerRequest,
-  type AnswerResponse,
-} from "../types";
-import { postJson, safeParse, practiceApiUrl } from "../../lib/api";
+import { AnswerFormSchema, AnswerResponseSchema, type AnswerFormValues, type AnswerResponse } from "../types";
+import { safeParse } from "@/lib/validate";
+import { ANSWER_INSTRUCTIONS, answerOutput, generateStructured } from "../lib/generation";
 
 export async function generateAnswerAction(input: AnswerFormValues): Promise<AnswerResponse> {
-  safeParse(AnswerFormSchema, input, "Invalid answer request");
+  const form = safeParse(AnswerFormSchema, input, "Invalid answer request");
 
-  const payload: AnswerRequest = {
-    question: input.question,
-    context: input.context,
-    difficulty: input.difficulty,
-    response_format: input.response_format,
-  };
-  if (input.custom_instructions.trim()) {
-    payload.custom_instructions = input.custom_instructions.trim();
-  }
-  safeParse(AnswerRequestSchema, payload, "Invalid answer payload");
+  const data = await generateStructured({
+    instructions: ANSWER_INSTRUCTIONS,
+    sections: [
+      { label: "Question", value: form.question },
+      { label: "Context", value: form.context },
+      { label: "Difficulty", value: form.difficulty },
+      { label: "Response format", value: form.response_format.replace(/_/g, " ") },
+      { label: "Custom instructions", value: form.custom_instructions },
+    ],
+    schema: answerOutput,
+    toolName: "return_expert_answer",
+    toolDescription: "Return the expert answer text and the key concepts it covers.",
+  });
 
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/testing-portal", "generate-answer"),
-    payload
-  );
-  return safeParse(AnswerResponseSchema, raw, "Invalid answer response");
+  return safeParse(AnswerResponseSchema, { ...data, status: "success" }, "Invalid answer response");
 }

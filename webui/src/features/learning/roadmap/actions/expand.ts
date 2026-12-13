@@ -10,11 +10,11 @@
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
-  ExpandTopicResponseSchema,
   ExpandTopicRequestSchema,
   RoadmapMainPoint,
 } from "../types";
-import { roadmapApiUrl, postJson, safeParse } from "../lib/api";
+import { safeParse } from "@/lib/validate";
+import { generateSubtopics } from "../lib/generate";
 import { getRoadmap, saveRoadmap } from "../lib/db";
 
 export async function expandTopicAction(
@@ -41,8 +41,7 @@ export async function expandTopicAction(
     "Invalid expansion request"
   );
 
-  const raw = await postJson<unknown>(roadmapApiUrl("expand-topic"), payload);
-  const result = safeParse(ExpandTopicResponseSchema, raw, "Invalid expansion response");
+  const result = await generateSubtopics(payload);
 
   const updatedPoint: RoadmapMainPoint = {
     ...point,

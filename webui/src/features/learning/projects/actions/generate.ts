@@ -1,20 +1,19 @@
 // src/features/learning/projects/actions/generate.ts
 /**
- * Server Action for POST /learning/projects/generate.
- * Recommends practical, hands-on projects for a topic at a chosen scope and
- * difficulty level.
+ * Server Action for the Project Recommender. Validates the form, then asks the
+ * signed-in user's model for hands-on projects at the chosen scope and level.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   ProjectRecommenderFormSchema,
   ProjectRecommenderRequestSchema,
-  ProjectRecommenderResponseSchema,
   type ProjectRecommenderFormValues,
   type ProjectRecommenderRequest,
   type ProjectRecommenderResponse,
 } from "../types";
-import { projectsApiUrl, postJson, safeParse } from "../lib/api";
+import { generateProjectRecommendations } from "../lib/generate";
 
 export async function projectGenerateAction(
   input: ProjectRecommenderFormValues
@@ -29,6 +28,5 @@ export async function projectGenerateAction(
   };
   safeParse(ProjectRecommenderRequestSchema, payload, "Invalid project recommendation payload");
 
-  const raw = await postJson<unknown>(projectsApiUrl("generate"), payload);
-  return safeParse(ProjectRecommenderResponseSchema, raw, "Invalid project recommendation response");
+  return generateProjectRecommendations(payload);
 }

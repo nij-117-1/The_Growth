@@ -1,20 +1,20 @@
 // src/features/learning/skill-architect/actions/generate.ts
 /**
- * Server Action for POST /learning/skill_architect/generate.
- * Deconstructs a domain or skill into a root-skill progression tree with
+ * Server Action for the Skill Architect. Validates the form, then asks the
+ * signed-in user's model to deconstruct a domain into a root-skill tree with
  * proof-of-mastery checks and unlock conditions per level.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   SkillArchitectFormSchema,
   SkillArchitectRequestSchema,
-  SkillArchitectResponseSchema,
   type SkillArchitectFormValues,
   type SkillArchitectRequest,
   type SkillArchitectResponse,
 } from "../types";
-import { postJson, safeParse, skillArchitectApiUrl } from "../lib/api";
+import { generateSkillTree } from "../lib/generate";
 
 export async function skillArchitectGenerateAction(
   input: SkillArchitectFormValues
@@ -31,6 +31,5 @@ export async function skillArchitectGenerateAction(
   };
   safeParse(SkillArchitectRequestSchema, payload, "Invalid skill architect payload");
 
-  const raw = await postJson<unknown>(skillArchitectApiUrl("generate"), payload);
-  return safeParse(SkillArchitectResponseSchema, raw, "Invalid skill architect response");
+  return generateSkillTree(payload);
 }

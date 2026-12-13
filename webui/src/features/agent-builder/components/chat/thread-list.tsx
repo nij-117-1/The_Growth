@@ -1,116 +1,115 @@
 // src/features/agent-builder/components/chat/thread-list.tsx
 /**
- * History list of conversations for the selected agent, with new, select,
- * delete and sort actions.
+ * History of the selected agent's conversations, grouped by date and filtered by a
+ * search box. Branches are marked with the conversation they came from.
  */
 "use client";
 
-import { ArrowDownUp, MessageSquare, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { GitBranch, MessageSquare, Search, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn, relativeTime } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
+import { groupThreadsByDate } from "../../lib/chat-branches";
 
 interface ThreadListProps {
   threads: ChatThread[];
   selectedThread: string;
   onSelect: (threadId: string) => void;
   onDelete: (threadId: string) => void;
-  onNewThread: () => void;
 }
 
-export function ThreadList({
-  threads,
-  selectedThread,
-  onSelect,
-  onDelete,
-  onNewThread,
-}: ThreadListProps) {
-  const [newestFirst, setNewestFirst] = useState(true);
-  const sortedThreads = [...threads].sort((a, b) => {
-    const comparison = b.updatedAt.localeCompare(a.updatedAt);
-    return newestFirst ? comparison : -comparison;
-  });
+export function ThreadList({ threads, selectedThread, onSelect, onDelete }: ThreadListProps) {
+  const [query, setQuery] = useState("");
+  const titles = useMemo(() => new Map(threads.map((thread) => [thread.id, thread.title])), [threads]);
+
+  const search = query.trim().toLowerCase();
+  const visible = search ? threads.filter((thread) => thread.title.toLowerCase().includes(search)) : threads;
+  const groups = groupThreadsByDate(visible);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 px-3 py-3">
-        <Button variant="outline" size="sm" className="flex-1 shadow-sm" onClick={onNewThread}>
-          <Plus aria-hidden="true" />
-          New chat
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Sort ${newestFirst ? "oldest" : "newest"} first`}
-          title={newestFirst ? "Newest first" : "Oldest first"}
-          onClick={() => setNewestFirst((current) => !current)}
-        >
-          <ArrowDownUp aria-hidden="true" />
-        </Button>
-      </div>
-      <div className="flex items-center justify-between px-4 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        <span>History</span>
-        <span>{newestFirst ? "Newest" : "Oldest"}</span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="space-y-1 px-2 pb-3">
-          {threads.length === 0 ? (
-            <p className="py-6 text-center text-xs text-muted-foreground">No conversations yet</p>
-          ) : (
-            sortedThreads.map((thread) => (
-              <div
-                role="button"
-                tabIndex={0}
-                aria-current={selectedThread === thread.id ? "true" : undefined}
-                key={thread.id}
-                className={cn(
-                  "group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selectedThread === thread.id && "bg-background shadow-sm ring-1 ring-border",
-                )}
-                onClick={() => onSelect(thread.id)}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onSelect(thread.id);
-                  }
-                }}
-              >
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
-                    selectedThread === thread.id && "bg-primary/10 text-primary",
-                  )}
-                >
-                  <MessageSquare className="size-3.5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {thread.title || "Untitled conversation"}
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {relativeTime(thread.updatedAt)}
-                  </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="shrink-0 opacity-60 transition-opacity hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                  aria-label={`Delete ${thread.title || "conversation"}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (confirm("Delete this conversation?")) {
-                      onDelete(thread.id);
-                    }
-                  }}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </Button>
-              </div>
-            ))
-          )}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-3 pb-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search chats"
+            aria-label="Search chats"
+            className="h-9 bg-background pl-8 text-sm"
+          />
         </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {threads.length === 0 && (
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No conversations yet</p>
+        )}
+        {threads.length > 0 && visible.length === 0 && (
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No chats match “{query.trim()}”</p>
+        )}
+
+        {groups.map((group) => (
+          <section key={group.label} className="mb-3">
+            <h3 className="px-2.5 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">{group.label}</h3>
+            <ul className="space-y-0.5">
+              {group.threads.map((thread) => {
+                const selected = selectedThread === thread.id;
+                const parentTitle = thread.parentThreadId ? titles.get(thread.parentThreadId) : undefined;
+                const isBranch = Boolean(thread.parentThreadId);
+                return (
+                  <li key={thread.id}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-current={selected ? "true" : undefined}
+                      className={cn(
+                        "group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected && "bg-accent",
+                      )}
+                      onClick={() => onSelect(thread.id)}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelect(thread.id);
+                        }
+                      }}
+                    >
+                      {isBranch ? (
+                        <GitBranch className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      ) : (
+                        <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{thread.title || "Untitled conversation"}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {isBranch
+                            ? `Branch${parentTitle ? ` of ${parentTitle}` : ""} · ${relativeTime(thread.updatedAt)}`
+                            : relativeTime(thread.updatedAt)}
+                        </span>
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0 text-muted-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                        aria-label={`Delete ${thread.title || "conversation"}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (confirm("Delete this conversation?")) onDelete(thread.id);
+                        }}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );

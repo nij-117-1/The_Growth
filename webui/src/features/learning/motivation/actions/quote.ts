@@ -1,19 +1,19 @@
 // src/features/learning/motivation/actions/quote.ts
 /**
- * Server Action for POST /learning/motivation/generate.
- * Generates a personalized motivational quote based on the user's emotional state.
+ * Server Action for the motivational quote. Validates the form, then asks the
+ * signed-in user's model for a personalized quote.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   MotivationQuoteFormSchema,
   MotivationRequestSchema,
-  MotivationResponseSchema,
   type MotivationQuoteFormValues,
   type MotivationRequest,
   type MotivationResponse,
 } from "../types";
-import { motivationApiUrl, postJson, safeParse } from "../lib/api";
+import { generateQuote } from "../lib/generate";
 
 export async function motivationQuoteAction(
   input: MotivationQuoteFormValues
@@ -27,6 +27,5 @@ export async function motivationQuoteAction(
   };
   safeParse(MotivationRequestSchema, payload, "Invalid motivation payload");
 
-  const raw = await postJson<unknown>(motivationApiUrl("generate"), payload);
-  return safeParse(MotivationResponseSchema, raw, "Invalid motivation response");
+  return generateQuote(payload);
 }

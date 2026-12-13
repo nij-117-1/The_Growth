@@ -1,19 +1,19 @@
 // src/features/learning/guides/actions/suggest-projects.ts
 /**
- * Server Action for POST /learning/guides/suggest-projects.
- * Generates strategic project use cases for a topic and industry.
+ * Server Action for industry project use cases. Validates the form, then asks
+ * the signed-in user's model for a strategy and a list of distinct projects.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   ProjectSuggestorRequestSchema,
-  ProjectSuggestorResponseSchema,
   SuggestProjectsFormSchema,
   type ProjectSuggestorRequest,
   type ProjectSuggestorResponse,
   type SuggestProjectsFormValues,
 } from "../types";
-import { guidesApiUrl, postJson, safeParse } from "../lib/api";
+import { generateProjectUseCases } from "../lib/generate";
 import { splitLines } from "../lib/text";
 
 export async function suggestProjectsAction(
@@ -34,6 +34,5 @@ export async function suggestProjectsAction(
   };
   safeParse(ProjectSuggestorRequestSchema, payload, "Invalid project suggestions payload");
 
-  const raw = await postJson<unknown>(guidesApiUrl("suggest-projects"), payload);
-  return safeParse(ProjectSuggestorResponseSchema, raw, "Invalid project suggestions response");
+  return generateProjectUseCases(payload);
 }

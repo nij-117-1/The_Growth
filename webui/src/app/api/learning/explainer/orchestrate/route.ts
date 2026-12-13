@@ -1,41 +1,56 @@
 // src/app/api/learning/explainer/orchestrate/route.ts
 /**
- * SSE proxy for POST /learning/explainer/orchestrate-stream.
- * The browser only talks to this same-origin Route Handler; the real backend
- * URL stays server-side. Upstream text/event-stream is relayed untouched.
+ * SSE endpoint for the "Orchestrated Journey" tool (POST /api/learning/explainer/orchestrate).
+ * Runs in the webui: the signed-in user's model generates the plan and each chapter, and
+ * the events are sent as "data: <json>" lines. The client hook reads plan/chapter/done/error.
  */
-import { OrchestratorRequestSchema } from "@/features/learning/explainer/types";
-import { explainerApiUrl, explainerApiHeaders } from "@/features/learning/explainer/lib/api";
+import { AiNotConfiguredError, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { streamAtoZJourney, type JourneyEvent } from "@/features/learning/explainer/lib/journey";
+import { OrchestratorRequestSchema, type OrchestratorRequest } from "@/features/learning/explainer/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const encoder = new TextEncoder();
+
+function errorResponse(message: string, status: number): Response {
+  const body: JourneyEvent = { event: "error", data: message };
+  return Response.json(body, { status });
+}
+
 export async function POST(request: Request) {
-  let payload: unknown;
+  let payload: OrchestratorRequest;
   try {
     payload = OrchestratorRequestSchema.parse(await request.json());
   } catch {
-    return Response.json(
-      { event: "error", data: "Invalid request body." },
-      { status: 400 }
-    );
+    return errorResponse("Invalid request body.", 400);
   }
 
-  const upstream = await fetch(explainerApiUrl("orchestrate-stream"), {
-    method: "POST",
-    headers: explainerApiHeaders(),
-    body: JSON.stringify(payload),
+  let llm: Awaited<ReturnType<typeof getLlmForCurrentUser>>;
+  try {
+    llm = await getLlmForCurrentUser();
+  } catch (error) {
+    if (error instanceof AiNotConfiguredError) return errorResponse(error.message, 409);
+    throw error;
+  }
+
+  const events = streamAtoZJourney(llm, payload.topic, payload.expertise ?? "Undergraduate", () => request.signal.aborted);
+
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await events.next();
+      if (next.done) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify(next.value)}\n\n`));
+    },
+    async cancel() {
+      await events.return(undefined);
+    },
   });
 
-  if (!upstream.ok || !upstream.body) {
-    const detail = await upstream.text().catch(() => "Upstream service error");
-    return Response.json(
-      { event: "error", data: detail },
-      { status: upstream.status || 502 }
-    );
-  }
-
-  return new Response(upstream.body, {
+  return new Response(stream, {
     status: 200,
     headers: {
       "Content-Type": "text/event-stream",

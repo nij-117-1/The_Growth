@@ -2,7 +2,8 @@
 /**
  * Conversation threads for the chat page. Each thread is a Mastra thread owned
  * by one user (resourceId) and tagged with the agent it belongs to (metadata).
- * Only the server touches these; the browser sees ChatThread.
+ * A branch is a thread copied from another one up to a user message, which is
+ * then edited or resent. Only the server touches these; the browser sees ChatThread.
  */
 
 import { randomUUID } from "node:crypto";
@@ -15,7 +16,14 @@ const TITLE_MAX_CHARS = 60;
 export interface ChatThread {
   id: string;
   title: string;
+  createdAt: string;
   updatedAt: string;
+  /** The conversation this one was branched from. Absent for a conversation that is not a branch. */
+  parentThreadId?: string;
+  /** The first conversation in this branch family. Equals `id` for a conversation that is not a branch. */
+  rootThreadId: string;
+  /** Which user message this branch changes: its 0-based position among the user messages. */
+  forkOrdinal?: number;
 }
 
 /** Builds a conversation title from the first user message. */
@@ -28,6 +36,30 @@ export function deriveThreadTitle(message: string): string {
   return text;
 }
 
+type StoredThread = {
+  id: string;
+  title?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  metadata?: Record<string, unknown> | null;
+};
+
+function toChatThread(thread: StoredThread): ChatThread {
+  const meta = thread.metadata ?? {};
+  const parentThreadId = typeof meta.parentThreadId === "string" ? meta.parentThreadId : undefined;
+  const rootThreadId = typeof meta.rootThreadId === "string" ? meta.rootThreadId : thread.id;
+  const forkOrdinal = typeof meta.forkOrdinal === "number" ? meta.forkOrdinal : undefined;
+  return {
+    id: thread.id,
+    title: thread.title || DEFAULT_THREAD_TITLE,
+    createdAt: new Date(thread.createdAt).toISOString(),
+    updatedAt: new Date(thread.updatedAt).toISOString(),
+    parentThreadId,
+    rootThreadId,
+    forkOrdinal,
+  };
+}
+
 export async function listOwnedThreads(agentId: string, username: string): Promise<ChatThread[]> {
   const { threads } = await getThreadMemory().listThreads({
     filter: { resourceId: memoryResourceId(agentId, username) },
@@ -35,26 +67,19 @@ export async function listOwnedThreads(agentId: string, username: string): Promi
   });
   return threads
     .filter((thread) => thread.metadata?.agentId === agentId)
-    .map((thread) => ({
-      id: thread.id,
-      title: thread.title || DEFAULT_THREAD_TITLE,
-      updatedAt: new Date(thread.updatedAt).toISOString(),
-    }))
+    .map((thread) => toChatThread(thread as StoredThread))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function createOwnedThread(agentId: string, username: string): Promise<ChatThread> {
+  const threadId = randomUUID();
   const thread = await getThreadMemory().createThread({
-    threadId: randomUUID(),
+    threadId,
     resourceId: memoryResourceId(agentId, username),
     title: DEFAULT_THREAD_TITLE,
-    metadata: { agentId },
+    metadata: { agentId, rootThreadId: threadId },
   });
-  return {
-    id: thread.id,
-    title: thread.title || DEFAULT_THREAD_TITLE,
-    updatedAt: new Date(thread.updatedAt).toISOString(),
-  };
+  return toChatThread(thread as StoredThread);
 }
 
 /** Returns the thread only when it exists, belongs to this user, and is tagged with this agent. */
@@ -69,4 +94,61 @@ export async function deleteOwnedThread(agentId: string, threadId: string, resou
   if (!thread) return false;
   await getThreadMemory().deleteThread(threadId);
   return true;
+}
+
+/**
+ * Creates a branch of a conversation that starts just before its `userOrdinal`-th
+ * user message (0-based). The messages before that point are copied; the caller
+ * then sends the edited or regenerated message into the new branch.
+ */
+export async function branchOwnedThread(
+  agentId: string,
+  sourceThreadId: string,
+  username: string,
+  userOrdinal: number,
+): Promise<ChatThread> {
+  const source = await findOwnedThread(agentId, sourceThreadId, username);
+  if (!source) throw new Error("This conversation no longer exists.");
+
+  const resourceId = memoryResourceId(agentId, username);
+  const memory = getThreadMemory();
+  const { messages } = await memory.recall({ threadId: sourceThreadId, resourceId, perPage: false });
+
+  let seenUserMessages = 0;
+  let cutIndex = -1;
+  for (let index = 0; index < messages.length; index += 1) {
+    if (messages[index].role !== "user") continue;
+    if (seenUserMessages === userOrdinal) {
+      cutIndex = index;
+      break;
+    }
+    seenUserMessages += 1;
+  }
+  if (cutIndex === -1) throw new Error("That message no longer exists in this conversation.");
+
+  const prefixIds = messages.slice(0, cutIndex).map((message) => message.id);
+  const newId = randomUUID();
+  const metadata = {
+    agentId,
+    rootThreadId: typeof source.metadata?.rootThreadId === "string" ? source.metadata.rootThreadId : sourceThreadId,
+    parentThreadId: sourceThreadId,
+    forkOrdinal: userOrdinal,
+  };
+  const title = source.title || DEFAULT_THREAD_TITLE;
+
+  // An empty id list would copy the whole thread, so a branch at the first message starts empty.
+  if (prefixIds.length === 0) {
+    const created = await memory.createThread({ threadId: newId, resourceId, title, metadata });
+    return toChatThread(created as StoredThread);
+  }
+
+  const { thread } = await memory.cloneThread({
+    sourceThreadId,
+    newThreadId: newId,
+    resourceId,
+    title,
+    metadata,
+    options: { messageFilter: { messageIds: prefixIds } },
+  });
+  return toChatThread(thread as StoredThread);
 }

@@ -1,19 +1,22 @@
 // src/features/learning/tutor-chat/actions/chat.ts
 /**
- * Server Action for POST /learning/tutor_chat/chat.
- * Generates a personalized tutor response for the current turn, passing the
- * growing chat history back with every request.
+ * Server Action for one Tutor Chat turn. Generates a personalized tutor reply
+ * and an educational breakdown, using the signed-in user's model profile. The
+ * caller passes the growing chat history with every turn. Port of the Python
+ * TutorBot signature.
  */
 "use server";
 
+import { z } from "zod";
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
   TutorChatRequestSchema,
-  TutorChatResponseSchema,
   type ChatMessage,
   type TutorChatRequest,
   type TutorChatResponse,
 } from "../types";
-import { postJson, safeParse, tutorChatApiUrl } from "../lib/api";
+import { parseOrThrow } from "../lib/parse";
 
 export interface TutorChatTurnInput {
   master_topic: string;
@@ -22,10 +25,46 @@ export interface TutorChatTurnInput {
   user_input: string;
 }
 
+const TEMPERATURE = 0.4;
+
+const instructions = `You are an expert Tutor. Your goal is to help the user master a specific topic.
+Review the master topic, respect the additional context, and consider the previous chat history
+to provide a personalized learning experience.
+
+Break down complex concepts into digestible titles and descriptions.
+
+Fields you receive:
+- Master topic: the main subject the user wants to learn.
+- Additional context: the user's background, goals, or learning style constraints.
+- Chat history: the record of previous interactions, to maintain continuity.
+- Student message: the current question or message from the student.
+
+Fields you write:
+- tutor_response: a supportive, conversational response to the student.
+- educational_breakdown: a list of concepts related to the current turn. Each item has a
+  "title" (the name of the concept or sub-topic) and a "description" (a clear, educational
+  explanation or detail).`;
+
+const tutorChatSchema = z.object({
+  tutor_response: z.string(),
+  educational_breakdown: z.array(
+    z.object({
+      title: z.string(),
+      description: z.string(),
+    })
+  ),
+});
+
+/** Flattens the history into one line, as the Python signature did. */
+function formatHistory(history: ChatMessage[]): string {
+  if (history.length === 0) return "No previous interaction.";
+  return history.map((message) => `${message.role}: ${message.content}`).join(" | ");
+}
+
 export async function tutorChatAction(
   input: TutorChatTurnInput
 ): Promise<TutorChatResponse> {
-  safeParse(TutorChatRequestSchema, input, "Invalid tutor chat request");
+  parseOrThrow(TutorChatRequestSchema, input, "Invalid tutor chat request");
 
   const payload: TutorChatRequest = {
     master_topic: input.master_topic,
@@ -35,8 +74,30 @@ export async function tutorChatAction(
       ? { additional_context: input.additional_context.trim() }
       : {}),
   };
-  safeParse(TutorChatRequestSchema, payload, "Invalid tutor chat payload");
+  parseOrThrow(TutorChatRequestSchema, payload, "Invalid tutor chat payload");
 
-  const raw = await postJson<unknown>(tutorChatApiUrl("chat"), payload);
-  return safeParse(TutorChatResponseSchema, raw, "Invalid tutor chat response");
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions,
+    sections: [
+      { label: "Master topic", value: payload.master_topic },
+      { label: "Additional context", value: payload.additional_context },
+      { label: "Chat history", value: formatHistory(payload.chat_history) },
+      { label: "Student message", value: payload.user_input },
+    ],
+    schema: tutorChatSchema,
+    toolName: "answer_tutor_turn",
+    toolDescription:
+      "Return the tutor's reply to the student and the educational breakdown of this turn.",
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) throw new Error(result.error);
+
+  return {
+    tutor_response: result.data.tutor_response,
+    educational_breakdown: result.data.educational_breakdown,
+    status: "success",
+  };
 }

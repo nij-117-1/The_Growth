@@ -1,10 +1,12 @@
 // src/features/practice/clarity-trainer/actions/index.ts
 /**
- * Server Actions for the Clarity Trainer API:
- * POST /practice/clarity_trainer/scenario and POST /practice/clarity_trainer/evaluate.
+ * Server Actions for the Clarity Trainer: generate a scenario and evaluate the user's response.
+ * The model runs here only (see lib/generate.ts). Input is validated with the zod schemas first.
  */
 "use server";
 
+import type { z } from "zod";
+import { evaluateCommunicationResponse, generateCommunicationScenario } from "../lib/generate";
 import {
   EvaluateRequestSchema,
   EvaluateResponseSchema,
@@ -19,30 +21,30 @@ import {
   type ScenarioRequest,
   type ScenarioResponse,
 } from "../types";
-import { postJson, safeParse, practiceApiUrl } from "../../lib/api";
+
+function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(`${label}: ${parsed.error.issues.map((issue) => issue.message).join(", ")}`);
+  }
+  return parsed.data;
+}
 
 export async function generateScenarioAction(input: ScenarioFormValues): Promise<ScenarioResponse> {
-  safeParse(ScenarioFormSchema, input, "Invalid scenario request");
+  const form = parse(ScenarioFormSchema, input, "Invalid scenario request");
 
   const payload: ScenarioRequest = {};
-  if (input.difficulty !== "random") payload.difficulty = input.difficulty as ScenarioDifficulty;
-  if (input.category !== "random") payload.category = input.category as ScenarioCategory;
-  if (input.user_context.trim()) payload.user_context = input.user_context.trim();
-  safeParse(ScenarioRequestSchema, payload, "Invalid scenario payload");
+  if (form.difficulty !== "random") payload.difficulty = form.difficulty as ScenarioDifficulty;
+  if (form.category !== "random") payload.category = form.category as ScenarioCategory;
+  if (form.user_context.trim()) payload.user_context = form.user_context.trim();
+  const request = parse(ScenarioRequestSchema, payload, "Invalid scenario payload");
 
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/clarity_trainer", "scenario"),
-    payload
-  );
-  return safeParse(ScenarioResponseSchema, raw, "Invalid scenario response");
+  const data = await generateCommunicationScenario(request);
+  return parse(ScenarioResponseSchema, data, "Invalid scenario response");
 }
 
 export async function evaluateResponseAction(input: EvaluateRequest): Promise<EvaluateResponse> {
-  safeParse(EvaluateRequestSchema, input, "Invalid evaluation request");
-
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/clarity_trainer", "evaluate"),
-    input
-  );
-  return safeParse(EvaluateResponseSchema, raw, "Invalid clarity evaluation");
+  const request = parse(EvaluateRequestSchema, input, "Invalid evaluation request");
+  const data = await evaluateCommunicationResponse(request);
+  return parse(EvaluateResponseSchema, data, "Invalid clarity evaluation");
 }

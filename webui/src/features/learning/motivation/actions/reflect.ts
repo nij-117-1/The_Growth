@@ -1,19 +1,19 @@
 // src/features/learning/motivation/actions/reflect.ts
 /**
- * Server Action for POST /learning/motivation/reflect.
- * Generates deep journaling prompts and a perspective shift based on mood.
+ * Server Action for journaling reflection. Validates the form, then asks the
+ * signed-in user's model for three prompts and a perspective shift.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   ReflectionFormSchema,
   ReflectionRequestSchema,
-  ReflectionResponseSchema,
   type ReflectionFormValues,
   type ReflectionRequest,
   type ReflectionResponse,
 } from "../types";
-import { motivationApiUrl, postJson, safeParse } from "../lib/api";
+import { generateReflection } from "../lib/generate";
 
 export async function reflectionAction(input: ReflectionFormValues): Promise<ReflectionResponse> {
   safeParse(ReflectionFormSchema, input, "Invalid reflection request");
@@ -25,6 +25,5 @@ export async function reflectionAction(input: ReflectionFormValues): Promise<Ref
   };
   safeParse(ReflectionRequestSchema, payload, "Invalid reflection payload");
 
-  const raw = await postJson<unknown>(motivationApiUrl("reflect"), payload);
-  return safeParse(ReflectionResponseSchema, raw, "Invalid reflection response");
+  return generateReflection(payload);
 }

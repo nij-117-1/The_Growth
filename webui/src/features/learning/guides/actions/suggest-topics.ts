@@ -1,19 +1,19 @@
 // src/features/learning/guides/actions/suggest-topics.ts
 /**
- * Server Action for POST /learning/guides/suggest-topics.
- * Recommends next topics while avoiding previously suggested content.
+ * Server Action for next-topic recommendations. Validates the form, then asks
+ * the signed-in user's model for topics that do not repeat earlier suggestions.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   SuggestTopicsFormSchema,
   WhatToLearnRequestSchema,
-  WhatToLearnResponseSchema,
   type SuggestTopicsFormValues,
   type WhatToLearnRequest,
   type WhatToLearnResponse,
 } from "../types";
-import { guidesApiUrl, postJson, safeParse } from "../lib/api";
+import { generateNextTopics } from "../lib/generate";
 import { splitLines } from "../lib/text";
 
 export async function suggestTopicsAction(
@@ -35,6 +35,5 @@ export async function suggestTopicsAction(
   };
   safeParse(WhatToLearnRequestSchema, payload, "Invalid topic suggestions payload");
 
-  const raw = await postJson<unknown>(guidesApiUrl("suggest-topics"), payload);
-  return safeParse(WhatToLearnResponseSchema, raw, "Invalid topic suggestions response");
+  return generateNextTopics(payload);
 }

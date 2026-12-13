@@ -1,11 +1,13 @@
 // src/features/agent-builder/components/chat/chat-input.tsx
 /**
- * Message box with send and stop buttons. Enter sends, Shift+Enter adds a line.
+ * Message composer: a centred pill with the send or stop button inside it. On a
+ * fine pointer, Enter sends and Shift+Enter adds a line. On touch screens Enter
+ * adds a line, so the send button is the way to send.
  */
 "use client";
 
-import { useState } from "react";
-import { Send, Square } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
+import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -14,6 +16,10 @@ interface ChatInputProps {
   busy: boolean;
   loadingHistory: boolean;
   onStop: () => void;
+}
+
+function hasFinePointer() {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 }
 
 export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputProps) {
@@ -27,45 +33,43 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
     setInput("");
   }
 
-  function handleKeyDown(event: React.KeyboardEvent) {
-    if (event.key === "Enter" && !event.shiftKey) {
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && hasFinePointer()) {
       event.preventDefault();
       handleSend();
     }
   }
 
   return (
-    <div className="shrink-0 border-t bg-background/95 px-3 py-3 sm:px-6 sm:py-4">
-      <div className="rounded-2xl border bg-background p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
+    <div className="shrink-0 bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-card p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
         <Textarea
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask your agent anything..."
+          placeholder="Message your agent"
           aria-label="Message"
           disabled={disabled}
-          className="min-h-12 max-h-32 resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:ring-0"
+          className="max-h-40 min-h-11 flex-1 resize-none border-0 bg-transparent px-3 py-2.5 text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
           rows={1}
         />
-        <div className="flex items-center justify-end pl-2">
-          {busy ? (
-            <Button size="icon" className="size-10 rounded-xl" onClick={onStop} aria-label="Stop generating">
-              <Square className="fill-current" />
-            </Button>
-          ) : (
-            <Button
-              size="icon"
-              className="size-10 rounded-xl"
-              onClick={handleSend}
-              disabled={disabled || !input.trim()}
-              aria-label="Send message"
-            >
-              <Send />
-            </Button>
-          )}
-        </div>
+        {busy ? (
+          <Button size="icon" className="size-11 shrink-0 rounded-full" onClick={onStop} aria-label="Stop generating">
+            <Square className="fill-current" />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            className="size-11 shrink-0 rounded-full"
+            onClick={handleSend}
+            disabled={disabled || !input.trim()}
+            aria-label="Send message"
+          >
+            <ArrowUp />
+          </Button>
+        )}
       </div>
-      <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
+      <p className="mx-auto mt-1.5 hidden max-w-3xl text-center text-[11px] text-muted-foreground sm:block">
         Enter to send · Shift + Enter for a new line
       </p>
     </div>

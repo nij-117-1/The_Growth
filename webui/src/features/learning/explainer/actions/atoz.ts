@@ -1,20 +1,32 @@
 // src/features/learning/explainer/actions/atoz.ts
 /**
- * Server Action for POST /learning/explainer/atoz.
- * Validates the request, calls the backend, and returns a full A-to-Z tutorial.
+ * Server Action for the A-to-Z tutorial (was POST /learning/explainer/atoz).
+ * Validates the request, asks the signed-in user's model, and returns a Markdown tutorial.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { TUTORIAL_INSTRUCTIONS } from "../lib/prompts";
+import { tutorialOutput } from "../lib/schemas";
+import { parseInput, runExplainerStep } from "../lib/run";
 import {
   TutorialRequest,
   TutorialRequestSchema,
   TutorialResponse,
-  TutorialResponseSchema,
 } from "../types";
-import { explainerApiUrl, postJson, safeParse } from "../lib/api";
 
 export async function atozAction(input: TutorialRequest): Promise<TutorialResponse> {
-  const payload = safeParse(TutorialRequestSchema, input, "Invalid tutorial request");
-  const raw = await postJson<unknown>(explainerApiUrl("atoz"), payload);
-  return safeParse(TutorialResponseSchema, raw, "Invalid tutorial response");
+  const payload = parseInput(TutorialRequestSchema, input, "Invalid tutorial request");
+  const llm = await getLlmForCurrentUser();
+  return runExplainerStep(llm, {
+    instructions: TUTORIAL_INSTRUCTIONS,
+    sections: [
+      { label: "Topic", value: payload.topic },
+      { label: "Expertise level", value: payload.expertise_level },
+      { label: "Explanation style", value: payload.explanation_style },
+    ],
+    schema: tutorialOutput,
+    toolName: "return_tutorial",
+    toolDescription: "Return the full Markdown tutorial.",
+  });
 }

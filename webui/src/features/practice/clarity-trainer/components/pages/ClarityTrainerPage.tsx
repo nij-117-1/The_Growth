@@ -18,6 +18,8 @@ import { generateScenarioAction, evaluateResponseAction } from "../../actions";
 import {
   ScenarioFormSchema,
   type ClarityRound,
+  type EvaluateRequest,
+  type EvaluateResponse,
   type ScenarioFormValues,
   type ScenarioResponse,
 } from "../../types";
@@ -48,7 +50,7 @@ export function ClarityTrainerPage() {
     onSuccess: (result) =>
       round.setValue({ scenario: result.scenario, response: "", evaluation: null }),
   });
-  const evaluate = useToolRequest<any, any>({
+  const evaluate = useToolRequest<EvaluateRequest, EvaluateResponse>({
     run: evaluateResponseAction,
     onSuccess: (result) => {
       if (round.value) round.setValue({ ...round.value, evaluation: result });

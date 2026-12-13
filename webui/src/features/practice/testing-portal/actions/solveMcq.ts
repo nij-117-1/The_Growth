@@ -1,38 +1,36 @@
 // src/features/practice/testing-portal/actions/solveMcq.ts
 /**
- * Server Action for POST /practice/testing-portal/solve-mcq.
- * Analyzes an MCQ and determines the correct option with reasoning.
+ * Server Action: works out the correct option of an MCQ with the signed-in user's AI model.
  */
 "use server";
 
 import {
-  McqSolverRequestSchema,
   McqSolverResponseSchema,
   SolverFormSchema,
-  type McqSolverRequest,
   type McqSolverResponse,
   type SolverFormValues,
 } from "../types";
-import { postJson, safeParse, practiceApiUrl } from "../../lib/api";
+import { safeParse } from "@/lib/validate";
+import { SOLVER_INSTRUCTIONS, SOLVER_ORDER_RULE, generateStructured, solverOutput } from "../lib/generation";
 
 export async function solveMcqAction(input: SolverFormValues): Promise<McqSolverResponse> {
-  safeParse(SolverFormSchema, input, "Invalid MCQ solver request");
+  const form = safeParse(SolverFormSchema, input, "Invalid MCQ solver request");
 
-  const payload: McqSolverRequest = {
-    question: input.question,
-    options: {
-      A: input.options.A,
-      B: input.options.B,
-      C: input.options.C,
-      D: input.options.D,
-    },
-  };
-  if (input.context.trim()) payload.context = input.context.trim();
-  safeParse(McqSolverRequestSchema, payload, "Invalid MCQ solver payload");
+  const data = await generateStructured({
+    instructions: SOLVER_INSTRUCTIONS,
+    sections: [
+      { label: "Question", value: form.question },
+      { label: "Context", value: form.context },
+      { label: "Option A", value: form.options.A },
+      { label: "Option B", value: form.options.B },
+      { label: "Option C", value: form.options.C },
+      { label: "Option D", value: form.options.D },
+    ],
+    schema: solverOutput,
+    orderRule: SOLVER_ORDER_RULE,
+    toolName: "return_mcq_answer",
+    toolDescription: "Return the reasoning first, then the single correct option.",
+  });
 
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/testing-portal", "solve-mcq"),
-    payload
-  );
-  return safeParse(McqSolverResponseSchema, raw, "Invalid MCQ solver response");
+  return safeParse(McqSolverResponseSchema, { ...data, status: "success" }, "Invalid MCQ solver response");
 }

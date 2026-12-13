@@ -11,7 +11,6 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { safeParse } from "@/features/learning/lib/api";
 import {
   CreateSessionInputSchema,
   TutorChatSessionSchema,
@@ -26,6 +25,7 @@ import {
   listSessionFiles,
   saveSession,
 } from "../lib/db";
+import { parseOrThrow } from "../lib/parse";
 import { tutorChatAction } from "./chat";
 
 function now(): string {
@@ -59,7 +59,7 @@ export async function createSessionAction(
   input: unknown
 ): Promise<TutorChatSession> {
   const identity = await validateIdentity();
-  const payload = safeParse(CreateSessionInputSchema, input, "Invalid session input");
+  const payload = parseOrThrow(CreateSessionInputSchema, input, "Invalid session input");
 
   const timestamp = now();
   const session: TutorChatSession = {
@@ -73,7 +73,7 @@ export async function createSessionAction(
     updatedAt: timestamp,
   };
 
-  const validated = safeParse(TutorChatSessionSchema, session, "Invalid session document");
+  const validated = parseOrThrow(TutorChatSessionSchema, session, "Invalid session document");
   await saveSession(validated);
 
   revalidatePath("/learning/tutor-chat");
@@ -88,7 +88,7 @@ export async function updateSessionSettingsAction(
   const session = await getSession(id, identity.username);
   if (!session) throw new Error("Session not found.");
 
-  const payload = safeParse(UpdateSessionSettingsSchema, input, "Invalid session settings");
+  const payload = parseOrThrow(UpdateSessionSettingsSchema, input, "Invalid session settings");
 
   const updated: TutorChatSession = {
     ...session,
@@ -96,7 +96,7 @@ export async function updateSessionSettingsAction(
     additional_context: payload.additional_context,
     updatedAt: now(),
   };
-  const validated = safeParse(TutorChatSessionSchema, updated, "Invalid session document");
+  const validated = parseOrThrow(TutorChatSessionSchema, updated, "Invalid session document");
   await saveSession(validated);
 
   revalidatePath("/learning/tutor-chat");
@@ -111,7 +111,7 @@ export async function sendTurnAction(
   const session = await getSession(id, identity.username);
   if (!session) throw new Error("Session not found.");
 
-  const payload = safeParse(
+  const payload = parseOrThrow(
     z.object({ user_input: z.string().trim().min(1) }),
     input,
     "Invalid user input"
@@ -138,7 +138,7 @@ export async function sendTurnAction(
     breakdowns: [...session.breakdowns, response.educational_breakdown],
     updatedAt: now(),
   };
-  const validated = safeParse(TutorChatSessionSchema, updated, "Invalid session document");
+  const validated = parseOrThrow(TutorChatSessionSchema, updated, "Invalid session document");
   await saveSession(validated);
 
   revalidatePath("/learning/tutor-chat");

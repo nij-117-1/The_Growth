@@ -1,70 +1,81 @@
 // src/features/practice/grader/actions/evaluate.ts
 /**
- * Server Action for POST /assessment/grader/evaluate.
- * Grades a user's submission (text and/or image) against a target objective.
+ * Server Actions for the Performance Grader. They grade a user's answer (text and/or image) against a
+ * target objective. The model runs on the server with the signed-in user's AI settings.
  */
 "use server";
 
-import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
+import { GRADER_INSTRUCTIONS } from "../lib/prompts";
+import { gradingOrder, gradingOutput } from "../lib/schema";
 import {
   ExpectedLevelSchema,
-  GradingResponseSchema,
   type GraderPayload,
   type GradingResponse,
   type TheoreticalGradingPayload,
 } from "../types";
-import { postFormData, safeParse, assessmentApiUrl } from "../../lib/api";
 
-async function buildFormData(
-  fields: TheoreticalGradingPayload,
-  image: File | null
-): Promise<FormData> {
-  const identity = await validateIdentity();
-  const formData = new FormData();
-  formData.append("username", identity.username);
-  formData.append("scenario", fields.scenario);
-  formData.append("question_asked", fields.question_asked);
-  formData.append("target_objective", fields.target_objective);
-  formData.append("expected_level", fields.expected_level);
-  if (fields.user_answer_text.trim()) {
-    formData.append("user_answer_text", fields.user_answer_text.trim());
-  }
-  if (image) {
-    formData.append("image", image, image.name);
-  }
-  return formData;
+const TEMPERATURE = 0.2;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+interface ImageInput {
+  mimeType: string;
+  base64: string;
+}
+
+/**
+ * Reads the uploaded image as base64. The image is sent as it is: no resizing is done here.
+ * Returns undefined when there is no image.
+ */
+async function readImage(file: File | null | undefined): Promise<ImageInput | undefined> {
+  if (!file || file.size === 0) return undefined;
+  if (!file.type.startsWith("image/")) throw new Error("File must be an image.");
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("The image is too large. Use an image under 8 MB.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  return { mimeType: file.type, base64: bytes.toString("base64") };
+}
+
+/** Grades one submission. Throws a readable error when the input is invalid or the model fails. */
+async function gradeSubmission(fields: TheoreticalGradingPayload, file: File | null | undefined): Promise<GradingResponse> {
+  const level = ExpectedLevelSchema.safeParse(fields.expected_level);
+  if (!level.success) throw new Error("Invalid expected level");
+
+  const text = fields.user_answer_text.trim();
+  const image = await readImage(file);
+  if (!text && !image) throw new Error("Provide either an answer or an image to grade.");
+
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    temperature: TEMPERATURE,
+    instructions: GRADER_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario", value: fields.scenario },
+      { label: "Question asked", value: fields.question_asked },
+      { label: "Target objective", value: fields.target_objective },
+      { label: "Expected level", value: level.data },
+      { label: "User answer (text)", value: text },
+    ],
+    images: image ? [image] : undefined,
+    schema: gradingOutput,
+    toolName: "submit_grade",
+    toolDescription: "Return the combined analysis, strengths, weaknesses, feedback, score, and whether the objective was met.",
+    orderRule: gradingOrder,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return { ...result.data, status: "success" };
 }
 
 /** Grades a full submission from the standalone Grader page. */
-export async function evaluateSubmissionAction(
-  payload: GraderPayload
-): Promise<GradingResponse> {
-  safeParse(ExpectedLevelSchema, payload.expected_level, "Invalid expected level");
-  if (!payload.user_answer_text.trim() && !payload.image) {
-    throw new Error("Provide either an answer or an image to grade.");
-  }
-
-  const formData = await buildFormData(payload, payload.image);
-  const raw = await postFormData<unknown>(
-    assessmentApiUrl("/assessment/grader", "evaluate"),
-    formData
-  );
-  return safeParse(GradingResponseSchema, raw, "Invalid grading response");
+export async function evaluateSubmissionAction(payload: GraderPayload): Promise<GradingResponse> {
+  return gradeSubmission(payload, payload.image);
 }
 
 /** Grades a textual (and optionally image) answer from the Theoretical question page. */
 export async function evaluateTheoreticalAnswerAction(
-  payload: TheoreticalGradingPayload
+  payload: TheoreticalGradingPayload,
 ): Promise<GradingResponse> {
-  safeParse(ExpectedLevelSchema, payload.expected_level, "Invalid expected level");
-  if (!payload.user_answer_text.trim() && !payload.image) {
-    throw new Error("Provide either an answer or an image to grade.");
-  }
-
-  const formData = await buildFormData(payload, payload.image ?? null);
-  const raw = await postFormData<unknown>(
-    assessmentApiUrl("/assessment/grader", "evaluate"),
-    formData
-  );
-  return safeParse(GradingResponseSchema, raw, "Invalid grading response");
+  return gradeSubmission(payload, payload.image);
 }

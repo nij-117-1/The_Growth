@@ -1,60 +1,43 @@
 // src/features/linguistic/roleplay/actions/roles.ts
 /**
- * Server Actions for the Roleplay Module persona endpoints
- * (GET/POST /linguistic/roleplay_module/roles,
- * GET/PATCH/DELETE /linguistic/roleplay_module/roles/{name}).
+ * Server Actions for the roleplay personas, stored per user (replaces the Python
+ * /linguistic/roleplay_module/roles endpoints: list, get, create, update, delete).
  */
 "use server";
 
-import { z } from "zod";
+import { getCurrentIdentity } from "@/features/ai/lib/llm";
+import { parseOrThrow } from "../lib/input";
+import { createRole, deleteRole, getRole, listRoleNames, updateRole } from "../lib/roles-store";
 import {
-  RoleRecordSchema,
   RoleSaveSchema,
   RoleUpdateSchema,
   type RoleRecord,
   type RoleSaveValues,
   type RoleUpdateValues,
 } from "../types";
-import {
-  deleteJson,
-  getJson,
-  patchJson,
-  postJson,
-  roleplayApiUrl,
-  safeParse,
-} from "../lib/api";
 
-function roleNameUrl(name: string): string {
-  return roleplayApiUrl(`roles/${encodeURIComponent(name)}`);
+async function currentUsername(): Promise<string> {
+  return (await getCurrentIdentity()).username;
 }
 
 export async function listRoleplayRolesAction(): Promise<string[]> {
-  const raw = await getJson<unknown>(roleplayApiUrl("roles"));
-  return safeParse(z.array(z.string()), raw, "Invalid roleplay roles list");
+  return listRoleNames(await currentUsername());
 }
 
 export async function getRoleplayRoleAction(name: string): Promise<RoleRecord> {
-  const raw = await getJson<unknown>(roleNameUrl(name));
-  return safeParse(RoleRecordSchema, raw, "Invalid roleplay role response");
+  return getRole(await currentUsername(), name);
 }
 
-export async function createRoleplayRoleAction(
-  input: RoleSaveValues
-): Promise<RoleRecord> {
-  safeParse(RoleSaveSchema, input, "Invalid roleplay role payload");
-  const raw = await postJson<unknown>(roleplayApiUrl("roles"), input);
-  return safeParse(RoleRecordSchema, raw, "Invalid roleplay role response");
+export async function createRoleplayRoleAction(input: RoleSaveValues): Promise<RoleRecord> {
+  const role = parseOrThrow(RoleSaveSchema, input, "Invalid roleplay role payload");
+  return createRole(await currentUsername(), { name: role.name, prompt: role.prompt });
 }
 
-export async function updateRoleplayRoleAction(
-  name: string,
-  input: RoleUpdateValues
-): Promise<RoleRecord> {
-  safeParse(RoleUpdateSchema, input, "Invalid roleplay role update");
-  const raw = await patchJson<unknown>(roleNameUrl(name), input);
-  return safeParse(RoleRecordSchema, raw, "Invalid roleplay role update response");
+export async function updateRoleplayRoleAction(name: string, input: RoleUpdateValues): Promise<RoleRecord> {
+  const update = parseOrThrow(RoleUpdateSchema, input, "Invalid roleplay role update");
+  return updateRole(await currentUsername(), name, update.prompt);
 }
 
 export async function deleteRoleplayRoleAction(name: string): Promise<void> {
-  await deleteJson<void>(roleNameUrl(name));
+  await deleteRole(await currentUsername(), name);
 }

@@ -1,41 +1,55 @@
 // src/features/tools/flexible-writer/actions/transform.ts
 /**
- * Server Action for POST /tools/flexible_writer/transform.
+ * Server Action for the Flexible Writer.
  * Transforms input data under a system-prompt-defined persona.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
   FlexibleWriterFormSchema,
-  FlexibleWriterRequestSchema,
-  FlexibleWriterResponseSchema,
   type FlexibleWriterFormValues,
-  type FlexibleWriterRequest,
   type FlexibleWriterResponse,
 } from "../types";
-import { postJson, safeParse, toolsApiUrl } from "../../lib/api";
+import { flexibleWriterInstructions, flexibleWriterSchema } from "../lib/prompts";
+
+const TEMPERATURE = 0.7;
 
 export async function transformDataAction(
-  input: FlexibleWriterFormValues
+  input: FlexibleWriterFormValues,
 ): Promise<FlexibleWriterResponse> {
-  safeParse(FlexibleWriterFormSchema, input, "Invalid flexible writer request");
-
-  const payload: FlexibleWriterRequest = {
-    system_prompt: input.system_prompt,
-    input_data: input.input_data,
-  };
-  if (input.additional_user_input.trim()) {
-    payload.additional_user_input = input.additional_user_input.trim();
+  const parsed = FlexibleWriterFormSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid flexible writer request: ${parsed.error.issues.map((i) => i.message).join(", ")}`,
+    );
   }
-  safeParse(FlexibleWriterRequestSchema, payload, "Invalid flexible writer payload");
+  const values = parsed.data;
 
-  const raw = await postJson<unknown>(
-    toolsApiUrl("/tools/flexible_writer", "transform"),
-    payload
-  );
-  return safeParse(
-    FlexibleWriterResponseSchema,
-    raw,
-    "Invalid flexible writer response"
-  );
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: flexibleWriterInstructions,
+    sections: [
+      { label: "System prompt", value: values.system_prompt },
+      { label: "Input data", value: values.input_data },
+      { label: "Additional user input", value: values.additional_user_input },
+    ],
+    schema: flexibleWriterSchema,
+    toolName: "return_transformed_data",
+    toolDescription: "Return a short summary of what was done and the transformed data.",
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) {
+    console.error("Flexible writer transformation failed:", result.error);
+    throw new Error(result.error);
+  }
+
+  return {
+    answer_message: result.data.answer_message,
+    updated_data: result.data.updated_data,
+    status: "success",
+  };
 }

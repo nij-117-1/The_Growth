@@ -1,15 +1,25 @@
 // src/features/agent-builder/components/chat/chat-messages.tsx
 /**
- * Scrollable message list for the active conversation, with an empty state,
- * a loading state for saved history, and a thinking indicator until the agent
- * starts producing output.
+ * Scrollable message column for the active conversation: an empty state with
+ * starter prompts, a loading state for saved history, the messages, and a
+ * thinking indicator. It follows new output only while the reader is at the bottom.
  */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isToolUIPart, type UIMessage } from "ai";
-import { Bot, Loader2, Sparkles } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { userOrdinalOf, type VersionSet } from "../../lib/chat-branches";
 import { MessageBubble } from "./message-bubble";
+
+const STARTER_PROMPTS = [
+  "What can you help me with?",
+  "Summarise what you can do for me",
+  "Help me plan my next task",
+];
+
+const NEAR_BOTTOM_PX = 120;
 
 interface ChatMessagesProps {
   messages: UIMessage[];
@@ -18,6 +28,12 @@ interface ChatMessagesProps {
   agentName: string;
   adminPending: string[];
   onApproval: (approvalId: string, approved: boolean) => void;
+  canBranch: boolean;
+  /** Sends an edited message (ordinal of the user message, new text) as a branch. */
+  onBranch: (userOrdinal: number, text: string) => void;
+  versionsFor: (userOrdinal: number) => VersionSet | null;
+  onOpenVersion: (threadId: string) => void;
+  onStarter: (text: string) => void;
 }
 
 export function ChatMessages({
@@ -27,20 +43,49 @@ export function ChatMessages({
   agentName,
   adminPending,
   onApproval,
+  canBranch,
+  onBranch,
+  versionsFor,
+  onOpenVersion,
+  onStarter,
 }: ChatMessagesProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
   const last = messages.at(-1);
   const lastHasOutput =
     last?.role === "assistant" && last.parts.some((part) => (part.type === "text" && part.text) || isToolUIPart(part));
   const thinking = status === "submitted" || (status === "streaming" && !lastHasOutput);
 
+  function handleScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX);
+  }
+
+  // Follow new output only if the reader hasn't scrolled away from the bottom.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, status]);
+    if (!atBottom) return;
+    bottomRef.current?.scrollIntoView({ behavior: status === "streaming" ? "auto" : "smooth" });
+  }, [messages, status, atBottom]);
+
+  function regenerateAt(index: number) {
+    for (let j = index - 1; j >= 0; j -= 1) {
+      const candidate = messages[j];
+      if (candidate.role !== "user") continue;
+      const text = candidate.parts.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n\n");
+      if (text.trim()) onBranch(userOrdinalOf(messages, j), text);
+      return;
+    }
+  }
 
   return (
-    <div className="flex-1 overflow-y-auto overscroll-y-contain bg-muted/40 px-3 py-5 sm:px-6">
-      <div className="w-full space-y-5">
+    <div
+      ref={scrollRef}
+      onScroll={handleScroll}
+      className="flex-1 overflow-y-auto overscroll-y-contain"
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         {loadingHistory && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -49,37 +94,57 @@ export function ChatMessages({
         )}
 
         {!loadingHistory && messages.length === 0 && (
-          <div className="flex min-h-[18rem] flex-col items-center justify-center px-4 text-center">
-            <div className="relative mb-5">
-              <div className="absolute inset-0 rounded-2xl bg-primary/20 blur-xl" />
-              <div className="relative flex size-14 items-center justify-center rounded-2xl border bg-background text-primary shadow-sm">
-                <Bot className="size-6" aria-hidden="true" />
-              </div>
-              <Sparkles className="absolute -right-2 -top-2 size-4 text-blue-500" aria-hidden="true" />
+          <div className="flex min-h-[16rem] flex-col items-center justify-center gap-6 py-8 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Bot className="size-6" aria-hidden="true" />
             </div>
-            <h3 className="font-heading text-base font-semibold">Start a new conversation</h3>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Ask a question, request an analysis, or give {agentName} a task to begin.
-            </p>
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold">How can {agentName} help?</h3>
+              <p className="text-sm text-muted-foreground">Ask a question or give it a task to begin.</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {STARTER_PROMPTS.map((prompt) => (
+                <Button
+                  key={prompt}
+                  variant="outline"
+                  className="h-auto min-h-11 rounded-full px-4 py-2 text-left font-normal"
+                  onClick={() => onStarter(prompt)}
+                >
+                  {prompt}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
 
-        {messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            agentName={agentName}
-            adminPending={adminPending}
-            onApproval={onApproval}
-          />
-        ))}
+        {messages.map((message, index) => {
+          const ordinal = message.role === "user" ? userOrdinalOf(messages, index) : -1;
+          return (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              agentName={agentName}
+              adminPending={adminPending}
+              onApproval={onApproval}
+              canBranch={canBranch}
+              onEdit={
+                message.role === "user"
+                  ? (text) => onBranch(ordinal, text)
+                  : undefined
+              }
+              onRegenerate={message.role === "assistant" ? () => regenerateAt(index) : undefined}
+              versions={message.role === "user" ? versionsFor(ordinal) : null}
+              onOpenVersion={onOpenVersion}
+            />
+          );
+        })}
 
         {thinking && (
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border bg-background text-primary shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Bot className="size-3.5" aria-hidden="true" />
             </div>
-            <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-sm text-muted-foreground shadow-xs">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               <span>Thinking...</span>
             </div>

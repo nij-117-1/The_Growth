@@ -28,10 +28,23 @@ export interface StoredProfile extends StoredAiConfig {
   createdAt: string;
 }
 
+/** Speech endpoint for one user. Blank base URL or key falls back to the default chat profile. */
+export interface StoredSpeechConfig {
+  baseUrl: string;
+  model: string;
+  /** Voice name for text-to-speech. Unused for transcription. */
+  voice: string;
+  apiKeyEncrypted: string;
+  updatedAt: string;
+}
+
+export type SpeechKind = "tts" | "transcription";
+
 export interface UserAiState {
   profiles: StoredProfile[];
   defaultProfileId: string | null;
   pageSelections: Record<string, string>;
+  speech?: Partial<Record<SpeechKind, StoredSpeechConfig>>;
 }
 
 interface AiSettingsFile {
@@ -56,6 +69,7 @@ function migrateUser(value: unknown): UserAiState {
       profiles: record.profiles,
       defaultProfileId: record.defaultProfileId ?? null,
       pageSelections: record.pageSelections ?? {},
+      speech: record.speech,
     };
   }
   if (typeof record.modelName === "string" && typeof record.apiKeyEncrypted === "string") {

@@ -1,19 +1,20 @@
 // src/features/tools/creative-assets/actions/generate.ts
 /**
- * Server Action for POST /tools/creative_assets/generate.
+ * Server Action for Creative Assets.
  * Generates creative marketing assets (names, hashtags, slogans, SEO titles).
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
-  CreativeAssetRequestSchema,
-  CreativeAssetResponseSchema,
   CreativeAssetsFormSchema,
-  type CreativeAssetRequest,
   type CreativeAssetResponse,
   type CreativeAssetsFormValues,
 } from "../types";
-import { postJson, safeParse, toolsApiUrl } from "../../lib/api";
+import { creativeAssetInstructions, creativeAssetSchema } from "../lib/prompts";
+
+const TEMPERATURE = 0.4;
 
 function lineItems(text: string): string[] {
   return text
@@ -23,27 +24,38 @@ function lineItems(text: string): string[] {
 }
 
 export async function generateCreativeAssetsAction(
-  input: CreativeAssetsFormValues
+  input: CreativeAssetsFormValues,
 ): Promise<CreativeAssetResponse> {
-  safeParse(CreativeAssetsFormSchema, input, "Invalid creative assets request");
+  const parsed = CreativeAssetsFormSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid creative assets request: ${parsed.error.issues.map((i) => i.message).join(", ")}`,
+    );
+  }
+  const values = parsed.data;
+  const count = values.number_of_suggestions;
 
-  const payload: CreativeAssetRequest = {
-    task_type: input.task_type,
-    user_query: input.user_query,
-    number_of_suggestions: input.number_of_suggestions,
-  };
-  if (input.context.trim()) payload.context = input.context.trim();
-  const referenceExamples = lineItems(input.reference_examples);
-  if (referenceExamples.length) payload.reference_examples = referenceExamples;
-  safeParse(CreativeAssetRequestSchema, payload, "Invalid creative assets payload");
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: creativeAssetInstructions,
+    sections: [
+      { label: "Task type", value: values.task_type },
+      { label: "Topic", value: values.user_query },
+      { label: "Context", value: values.context },
+      { label: "Reference examples", value: lineItems(values.reference_examples).join("\n") },
+      { label: "Number of suggestions", value: String(count) },
+    ],
+    schema: creativeAssetSchema(count),
+    toolName: "return_creative_assets",
+    toolDescription: `Return exactly ${count} creative asset suggestions, each with its explanation.`,
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) {
+    console.error("Creative asset generation failed:", result.error);
+    throw new Error(result.error);
+  }
 
-  const raw = await postJson<unknown>(
-    toolsApiUrl("/tools/creative_assets", "generate"),
-    payload
-  );
-  return safeParse(
-    CreativeAssetResponseSchema,
-    raw,
-    "Invalid creative assets response"
-  );
+  return { suggestions: result.data.suggestions };
 }

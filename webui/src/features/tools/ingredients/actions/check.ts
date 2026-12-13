@@ -1,34 +1,53 @@
 // src/features/tools/ingredients/actions/check.ts
 /**
- * Server Action for POST /tools/ingredients/check.
- * Uploads a photo of a product's ingredients list and returns a health analysis.
+ * Server Action for the Ingredients Checker.
+ * Reads a photo of a product's ingredients list (plus optional manual text)
+ * and returns a health analysis. The image is sent to the model and not stored.
  */
 "use server";
 
-import {
-  IngredientAnalysisResponseSchema,
-  type IngredientAnalysisResponse,
-} from "../types";
-import { postFormData, safeParse, toolsApiUrl } from "../../lib/api";
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
+import { type IngredientAnalysisResponse } from "../types";
+import { ingredientsInstructions, ingredientsOrder, ingredientsSchema } from "../lib/prompts";
+
+const TEMPERATURE = 0.1;
 
 export async function checkIngredientsAction(
   file: File,
-  manualText: string
+  manualText: string,
 ): Promise<IngredientAnalysisResponse> {
-  const formData = new FormData();
-  formData.append("file", file, file.name);
+  if (!file.type.startsWith("image/")) {
+    throw new Error("File must be an image.");
+  }
+  const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
   const trimmedManualText = manualText.trim();
-  if (trimmedManualText) {
-    formData.append("manual_text", trimmedManualText);
+
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: ingredientsInstructions,
+    sections: [{ label: "Manual text input", value: trimmedManualText }],
+    images: [{ mimeType: file.type, base64 }],
+    schema: ingredientsSchema,
+    toolName: "report_ingredient_health",
+    toolDescription:
+      "Return the detected ingredients, risk factors, summary, and health level (1-5) for the product.",
+    orderRule: ingredientsOrder,
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) {
+    console.error("Ingredient analysis failed:", result.error);
+    throw new Error(result.error);
   }
 
-  const raw = await postFormData<unknown>(
-    toolsApiUrl("/tools/ingredients", "check"),
-    formData
-  );
-  return safeParse(
-    IngredientAnalysisResponseSchema,
-    raw,
-    "Invalid ingredients analysis response"
-  );
+  return {
+    extracted_ingredients: result.data.extracted_ingredients,
+    health_level: result.data.health_level,
+    risk_factors: result.data.risk_factors,
+    summary_analysis: result.data.summary_analysis,
+    file_path: "",
+    status: "success",
+  };
 }

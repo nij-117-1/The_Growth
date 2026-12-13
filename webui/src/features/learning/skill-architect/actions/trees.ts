@@ -8,7 +8,7 @@
 
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { safeParse } from "../lib/api";
+import { safeParse } from "@/lib/validate";
 import {
   SaveTreeInputSchema,
   SkillArchitectTreeSchema,

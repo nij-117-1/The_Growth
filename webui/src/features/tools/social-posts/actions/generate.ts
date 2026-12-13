@@ -1,42 +1,58 @@
 // src/features/tools/social-posts/actions/generate.ts
 /**
- * Server Action for POST /tools/social_posts/generate.
+ * Server Action for the Social Media Post generator.
  * Generates platform-specific social media post suggestions.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
   SocialPostFormSchema,
-  SocialPostRequestSchema,
-  SocialPostResponseSchema,
   type SocialPostFormValues,
-  type SocialPostRequest,
   type SocialPostResponse,
 } from "../types";
-import { postJson, safeParse, toolsApiUrl } from "../../lib/api";
+import { socialPostInstructions, socialPostSchema } from "../lib/prompts";
+
+const TEMPERATURE = 0.7;
 
 export async function generateSocialPostsAction(
-  input: SocialPostFormValues
+  input: SocialPostFormValues,
 ): Promise<SocialPostResponse> {
-  safeParse(SocialPostFormSchema, input, "Invalid social posts request");
+  const parsed = SocialPostFormSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid social posts request: ${parsed.error.issues.map((i) => i.message).join(", ")}`,
+    );
+  }
+  const values = parsed.data;
+  const count = values.num_suggestions;
 
-  const payload: SocialPostRequest = {
-    system_prompt: input.system_prompt,
-    platform: input.platform,
-    user_query: input.user_query,
-    num_suggestions: input.num_suggestions,
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: socialPostInstructions,
+    sections: [
+      { label: "System prompt", value: values.system_prompt },
+      { label: "Platform", value: values.platform },
+      { label: "User query", value: values.user_query },
+      { label: "Chat history", value: values.chat_history },
+      { label: "Liked post examples", value: values.liked_post_examples },
+      { label: "Number of suggestions", value: String(count) },
+    ],
+    schema: socialPostSchema(count),
+    toolName: "return_post_suggestions",
+    toolDescription: `Return a short strategy message and exactly ${count} post variants.`,
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) {
+    console.error("Social post generation failed:", result.error);
+    throw new Error(result.error);
+  }
+
+  return {
+    user_message: result.data.user_message,
+    post_suggestions: result.data.post_suggestions,
   };
-  if (input.chat_history.trim()) {
-    payload.chat_history = input.chat_history.trim();
-  }
-  if (input.liked_post_examples.trim()) {
-    payload.liked_post_examples = input.liked_post_examples.trim();
-  }
-  safeParse(SocialPostRequestSchema, payload, "Invalid social posts payload");
-
-  const raw = await postJson<unknown>(
-    toolsApiUrl("/tools/social_posts", "generate"),
-    payload
-  );
-  return safeParse(SocialPostResponseSchema, raw, "Invalid social posts response");
 }

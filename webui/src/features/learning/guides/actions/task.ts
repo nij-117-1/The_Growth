@@ -1,20 +1,19 @@
 // src/features/learning/guides/actions/task.ts
 /**
- * Server Action for POST /learning/guides/task.
- * Validates the form, builds the backend payload, and returns mentor feedback
- * plus actionable tasks.
+ * Server Action for guide tasks. Validates the form, then asks the signed-in
+ * user's model for mentor feedback and actionable tasks.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   GuideRequestSchema,
-  GuideResponseSchema,
   GuideTaskFormSchema,
   type GuideRequest,
   type GuideResponse,
   type GuideTaskFormValues,
 } from "../types";
-import { guidesApiUrl, postJson, safeParse } from "../lib/api";
+import { generateGuideTasks } from "../lib/generate";
 import { splitLines } from "../lib/text";
 
 export async function guideTaskAction(input: GuideTaskFormValues): Promise<GuideResponse> {
@@ -30,6 +29,5 @@ export async function guideTaskAction(input: GuideTaskFormValues): Promise<Guide
   };
   safeParse(GuideRequestSchema, payload, "Invalid guide task payload");
 
-  const raw = await postJson<unknown>(guidesApiUrl("task"), payload);
-  return safeParse(GuideResponseSchema, raw, "Invalid guide response");
+  return generateGuideTasks(payload);
 }

@@ -1,65 +1,35 @@
 // src/features/common/tts/actions/generate-voice.ts
 /**
- * Shared Server Action for TTS (Text-to-Speech) voice generation.
- * Sends text payload to the TTS API and returns audio data as base64 string.
- * Reusable across any feature requiring voice generation.
+ * Shared server action for text-to-speech. Uses the speech endpoint the user set in AI Settings
+ * (see ai/lib/speech.ts). Returns the audio as a data URL. No Python service is involved.
  */
 "use server";
 
 import { z } from "zod";
+import { getCurrentIdentity } from "@/features/ai/lib/llm";
+import { synthesizeForUser } from "@/features/ai/lib/speech";
 
 const voiceSchema = z.object({
   input_text: z.string().min(1).max(5000),
-  voice: z.enum(["Kore"]),
+  voice: z.string().trim().min(1).max(100),
 });
 
 /**
- * Generates voice audio from text using the external TTS API.
- * 
- * @param input_text - The text to synthesize into speech
- * @param voice - The voice profile to use (default: "Kore")
- * @returns Base64 encoded audio data URL string (data:audio/wav;base64,...)
- * @throws Error if the API request fails or returns invalid data
+ * Generates speech for the text. The voice defaults to the one set in AI Settings.
+ * @returns A data URL with the audio (for example data:audio/wav;base64,...)
  */
-export async function generateVoice(
-  input_text: string,
-  voice: string = "Kore"
-): Promise<string> {
-  const validated = voiceSchema.parse({ input_text, voice });
-  
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) {
-    throw new Error("API URL not configured. Check your environment variables.");
-  }
-  const apiUrl = `${baseUrl.replace(/\/$/, '')}/voice/generate`;
-
+export async function generateVoice(input_text: string, voice?: string): Promise<string> {
+  let validated: z.infer<typeof voiceSchema> | null = null;
   try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        input_text: validated.input_text,
-        voice: validated.voice,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error");
-      throw new Error(`Voice generation failed (${response.status}): ${errorText}`);
-    }
-
-    // Convert blob to base64 for serialization across Server Action boundary
-    const blob = await response.blob();
-    const arrayBuffer = await blob.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    
-    return `data:audio/wav;base64,${buffer.toString("base64")}`;
+    validated = voiceSchema.parse({ input_text, voice: voice?.trim() || "default" });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      throw new Error("Invalid input: " + error.issues.map(e => e.message).join(", "));
+      throw new Error("Invalid input: " + error.issues.map((e) => e.message).join(", "));
     }
     throw error;
   }
+
+  const { username } = await getCurrentIdentity();
+  const clip = await synthesizeForUser(username, validated.input_text, voice?.trim() || undefined);
+  return `data:${clip.mimeType};base64,${clip.bytes.toString("base64")}`;
 }

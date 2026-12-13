@@ -1,30 +1,33 @@
 // src/features/agent-builder/components/chat/chat-workspace.tsx
 /**
- * Conversation workspace for the chat page: agent picker and history on the
- * left, the active conversation on the right. The selected agent and thread
- * live in the URL (?agent=&thread=) so a refresh reopens the same chat.
+ * Chat page: history on the left, the active conversation on the right. The
+ * selected agent and conversation live in the URL (?agent=&thread=) so a refresh
+ * reopens the same chat. Editing or regenerating a message opens a new branch
+ * of the conversation, and the workspace moves between the versions of a message.
  */
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, MessageSquare } from "lucide-react";
+import { Bot, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
+  branchChatThread,
   createChatThread,
   deleteChatThread,
   listChatThreads,
 } from "../../actions/chat-actions";
 import type { AgentConfig } from "../../lib/agent-store";
+import { versionSetAt } from "../../lib/chat-branches";
 import type { ChatThread } from "../../lib/chat-threads";
 import { ChatHeader } from "./chat-header";
-import { MemoryDialog } from "./memory-dialog";
 import { ChatSidebar } from "./chat-sidebar";
 import { Conversation } from "./conversation";
+import { MemoryDialog } from "./memory-dialog";
 
-/** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory or tool approvals of their own. */
+/** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory, tool approvals, or branching. */
 export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memoryEnabled"> & { kind: "agent" | "a2a" };
 type AgentOption = ChatAgentOption;
 
@@ -36,19 +39,29 @@ function chatUrl(agentId: string, threadId?: string) {
   return `?${params.toString()}`;
 }
 
+interface PendingSend {
+  threadId: string;
+  text: string;
+}
+
 function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[]; noAgentsHint: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agentId = searchParams.get("agent") ?? "";
   const threadId = searchParams.get("thread") ?? "";
   const activeAgent = agents.find((agent) => agent.id === agentId);
+  const supportsBranching = activeAgent?.kind === "agent";
 
   const [threadState, setThreadState] = useState<{ agentId: string; items: ChatThread[] } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
   const threadsReady = threadState?.agentId === agentId;
   const threads = threadsReady ? threadState.items : NO_THREADS;
   const activeThread = threads.find((thread) => thread.id === threadId);
+  const parentThread = activeThread?.parentThreadId
+    ? threads.find((thread) => thread.id === activeThread.parentThreadId)
+    : undefined;
 
   const refreshThreads = useCallback(async (id: string) => {
     const items = await listChatThreads(id);
@@ -77,6 +90,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
   }, [agentId, threadId, threadsReady, threads, router]);
 
   function selectAgent(id: string) {
+    setHistoryOpen(false);
     router.push(chatUrl(id), { scroll: false });
   }
 
@@ -99,6 +113,31 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
     }
   }
 
+  const branch = useCallback(
+    async (userOrdinal: number, text: string) => {
+      if (!agentId || !threadId) return;
+      try {
+        const created = await branchChatThread(agentId, threadId, userOrdinal);
+        setThreadState((current) =>
+          current?.agentId === agentId ? { agentId, items: [created, ...current.items] } : current,
+        );
+        setPendingSend({ threadId: created.id, text });
+        router.push(chatUrl(agentId, created.id), { scroll: false });
+        refreshThreads(agentId).catch(() => undefined);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Could not create a branch");
+      }
+    },
+    [agentId, threadId, refreshThreads, router],
+  );
+
+  const clearPending = useCallback(() => setPendingSend(null), []);
+
+  const versionsFor = useCallback(
+    (userOrdinal: number) => (activeThread ? versionSetAt(activeThread, threads, userOrdinal) : null),
+    [activeThread, threads],
+  );
+
   async function removeThread(id: string) {
     try {
       await deleteChatThread(agentId, id);
@@ -116,11 +155,9 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
 
   const sidebar = (
     <ChatSidebar
-      agents={agents}
       threads={threads}
-      selectedAgent={agentId}
       selectedThread={threadId}
-      onAgentChange={selectAgent}
+      hasAgent={Boolean(activeAgent)}
       onSelectThread={selectThread}
       onDeleteThread={removeThread}
       onNewThread={newThread}
@@ -129,14 +166,17 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
 
   return (
     <>
-      <div className="flex h-[calc(100svh-7rem)] min-h-[480px] overflow-hidden rounded-xl border bg-background shadow-sm">
-        <aside className="hidden w-72 shrink-0 overflow-hidden border-r md:flex lg:w-80">{sidebar}</aside>
+      <div className="flex h-full min-h-[480px] overflow-hidden bg-background">
+        <aside className="hidden w-72 shrink-0 border-r md:flex lg:w-80">{sidebar}</aside>
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ChatHeader
-            title={activeThread?.title ?? activeAgent?.name ?? "Agent chat"}
-            agentName={activeAgent?.name}
-            hasAgent={Boolean(activeAgent)}
+            agents={agents}
+            activeAgentId={agentId}
+            title={activeThread?.title ?? ""}
+            parentTitle={parentThread ? parentThread.title : undefined}
+            onOpenParent={parentThread ? () => selectThread(parentThread.id) : undefined}
+            onAgentChange={selectAgent}
             onOpenHistory={() => setHistoryOpen(true)}
             onNewThread={newThread}
             onOpenMemory={activeAgent?.kind === "agent" ? () => setMemoryOpen(true) : undefined}
@@ -158,18 +198,51 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
               agentId={agentId}
               threadId={threadId}
               agentName={activeAgent.name}
+              supportsBranching={supportsBranching}
               onMessageSent={() => refreshThreads(agentId).catch(() => undefined)}
+              onBranch={branch}
+              versionsFor={versionsFor}
+              onOpenVersion={selectThread}
+              pendingText={pendingSend?.threadId === threadId ? pendingSend.text : undefined}
+              onPendingSent={clearPending}
             />
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-muted/10 px-6 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-6 py-8 text-center">
               {!activeAgent ? (
-                <>
-                  <MessageSquare className="size-7 text-muted-foreground/60" aria-hidden="true" />
-                  <p className="text-sm font-medium">Choose an agent</p>
-                  <p className="max-w-sm text-xs text-muted-foreground">
-                    {agents.length === 0 ? noAgentsHint : "Select an agent to view and start conversations."}
-                  </p>
-                </>
+                agents.length === 0 ? (
+                  <>
+                    <MessageSquare className="size-7 text-muted-foreground/60" aria-hidden="true" />
+                    <p className="text-sm font-medium">No agents yet</p>
+                    <p className="max-w-sm text-xs text-muted-foreground">{noAgentsHint}</p>
+                  </>
+                ) : (
+                  <div className="w-full max-w-xl space-y-4">
+                    <div className="space-y-1">
+                      <p className="text-lg font-semibold">Choose an agent to start</p>
+                      <p className="text-sm text-muted-foreground">Your conversations are kept per agent.</p>
+                    </div>
+                    <div className="grid gap-2 text-left sm:grid-cols-2">
+                      {agents.map((agent) => (
+                        <button
+                          key={agent.id}
+                          type="button"
+                          onClick={() => selectAgent(agent.id)}
+                          className="flex min-h-11 items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Bot className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium">{agent.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {agent.kind === "a2a" ? "Remote agent" : agent.model}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
               ) : !threadsReady ? (
                 <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
               ) : (
@@ -193,7 +266,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
         <SheetContent side="left" className="w-[min(22rem,90vw)] gap-0 p-0 md:hidden">
           <SheetHeader className="sr-only">
             <SheetTitle>Conversation history</SheetTitle>
-            <SheetDescription>Select an agent or conversation.</SheetDescription>
+            <SheetDescription>Select a conversation.</SheetDescription>
           </SheetHeader>
           {sidebar}
         </SheetContent>
@@ -208,7 +281,7 @@ export function ChatWorkspace({ agents, noAgentsHint = DEFAULT_NO_AGENTS_HINT }:
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100svh-7rem)] items-center justify-center">
+        <div className="flex h-full items-center justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       }

@@ -1,19 +1,19 @@
 // src/features/learning/guides/actions/project-blueprint.ts
 /**
- * Server Action for POST /learning/guides/project-blueprint.
- * Returns a unique, industry-specific project blueprint.
+ * Server Action for the project blueprint. Validates the form, then asks the
+ * signed-in user's model for a unique, industry-specific project.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   ProjectArchitectRequestSchema,
-  ProjectArchitectResponseSchema,
   ProjectBlueprintFormSchema,
   type ProjectArchitectRequest,
   type ProjectArchitectResponse,
   type ProjectBlueprintFormValues,
 } from "../types";
-import { guidesApiUrl, postJson, safeParse } from "../lib/api";
+import { generateProjectBlueprint } from "../lib/generate";
 
 export async function projectBlueprintAction(
   input: ProjectBlueprintFormValues
@@ -30,6 +30,5 @@ export async function projectBlueprintAction(
   };
   safeParse(ProjectArchitectRequestSchema, payload, "Invalid project blueprint payload");
 
-  const raw = await postJson<unknown>(guidesApiUrl("project-blueprint"), payload);
-  return safeParse(ProjectArchitectResponseSchema, raw, "Invalid project blueprint response");
+  return generateProjectBlueprint(payload);
 }

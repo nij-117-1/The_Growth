@@ -74,3 +74,28 @@ export const AI_PROFILES_CHANGED_EVENT = "ai-profiles-changed";
 /** Id used for the admin shared key in selections and the switcher. */
 export const SHARED_PROFILE_ID = "shared";
 export const SHARED_PROFILE_NAME = "Shared (admin key)";
+
+/** Speech connection as the browser sees it. The key is never included, only whether one is saved. */
+export interface SpeechConfigView {
+  /** Values the user typed. Empty means the default chat profile is used. */
+  baseUrl: string;
+  model: string;
+  voice: string;
+  hasApiKey: boolean;
+  configured: boolean;
+  /** Speech base URL or key is filled from the default chat profile. */
+  usesChatFallback: boolean;
+}
+
+export interface SpeechSettingsView {
+  tts: SpeechConfigView;
+  transcription: SpeechConfigView;
+}
+
+export interface SpeechConfigInput {
+  baseUrl: string;
+  model: string;
+  voice: string;
+  /** Empty keeps the saved key. */
+  apiKey: string;
+}

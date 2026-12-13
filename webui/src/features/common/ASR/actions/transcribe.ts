@@ -1,48 +1,31 @@
 // src/features/common/ASR/actions/transcribe.ts
 /**
- * Shared Server Action for voice transcription.
- * Sends multipart/form-data to the Whisper API endpoint and returns structured text.
- * Reusable across any feature requiring ASR (voice-notes, theoretical-questions, etc.).
+ * Shared server action for speech-to-text. Uses the transcription endpoint the user set in
+ * AI Settings (see ai/lib/speech.ts). No Python service is involved.
  */
+"use server";
 
-'use server';
+import { getCurrentIdentity } from "@/features/ai/lib/llm";
+import { transcribeForUser } from "@/features/ai/lib/speech";
+import type { ASRResponse } from "../types";
 
-import { ASRResponse, asrResponseSchema } from '../types';
+const KNOWN_FORMATS = ["wav", "mp3", "webm", "ogg", "m4a", "flac", "aac"] as const;
 
-/**
- * Sends audio file to the transcription API and returns structured text.
- * @param formData - FormData containing the 'file' field with an audio blob or File
- * @returns Parsed transcription response object
- * @throws Error if transcription fails or validation errors occur
- */
-export async function transcribeAudio(
-  formData: FormData
-): Promise<ASRResponse> {
-  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+function formatOf(file: File): string {
+  const fromName = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if ((KNOWN_FORMATS as readonly string[]).includes(fromName)) return fromName;
+  const fromType = file.type.split("/")[1]?.split(";")[0]?.toLowerCase() ?? "";
+  return (KNOWN_FORMATS as readonly string[]).includes(fromType) ? fromType : "webm";
+}
 
-  const apiUrl = `${BASE_URL.replace(/\/$/, '')}/voice/transcribe`;
+/** Transcribes the audio in the form's `file` field. Throws a readable error on failure. */
+export async function transcribeAudio(formData: FormData): Promise<ASRResponse> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("No audio was recorded.");
+  if (file.size > 25 * 1024 * 1024) throw new Error("The recording is too large. Keep it under 25 MB.");
 
-  if (!apiUrl) {
-    throw new Error('Voice transcription API URL not configured');
-  }
-
-  try {
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Transcription failed: ${response.statusText}`);
-    }
-
-    const rawData = await response.json();
-    return asrResponseSchema.parse(rawData);
-  } catch (error) {
-    console.error('Transcription error:', error);
-    throw new Error('Failed to transcribe audio');
-  }
+  const { username } = await getCurrentIdentity();
+  const audioBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+  const { text, model } = await transcribeForUser(username, audioBase64, formatOf(file));
+  return { text, language: null, model };
 }

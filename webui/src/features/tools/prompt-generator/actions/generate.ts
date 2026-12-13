@@ -1,19 +1,20 @@
 // src/features/tools/prompt-generator/actions/generate.ts
 /**
- * Server Action for POST /tools/prompt_generator/generate.
- * Generates or refines an LLM System Persona using DSPy.
+ * Server Action for the Prompt Generator.
+ * Generates or refines an LLM System Persona.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
-  PersonaRequestSchema,
-  PersonaResponseSchema,
   PromptGeneratorFormSchema,
-  type PersonaRequest,
   type PersonaResponse,
   type PromptGeneratorFormValues,
 } from "../types";
-import { postJson, safeParse, toolsApiUrl } from "../../lib/api";
+import { personaInstructions, personaSchema, randomSeed } from "../lib/prompts";
+
+const TEMPERATURE = 0.5;
 
 function lineItems(text: string): string[] {
   return text
@@ -23,24 +24,43 @@ function lineItems(text: string): string[] {
 }
 
 export async function generatePersonaAction(
-  input: PromptGeneratorFormValues
+  input: PromptGeneratorFormValues,
 ): Promise<PersonaResponse> {
-  safeParse(PromptGeneratorFormSchema, input, "Invalid prompt generator request");
-
-  const payload: PersonaRequest = { scenario: input.scenario };
-  if (input.context.trim()) payload.context = input.context.trim();
-  if (input.user_instructions.trim()) {
-    payload.user_instructions = input.user_instructions.trim();
+  const parsed = PromptGeneratorFormSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid prompt generator request: ${parsed.error.issues.map((i) => i.message).join(", ")}`,
+    );
   }
-  const referenceSamples = lineItems(input.reference_samples);
-  if (referenceSamples.length) payload.reference_samples = referenceSamples;
-  if (input.past_prompt.trim()) payload.past_prompt = input.past_prompt.trim();
-  if (input.seed.trim()) payload.seed = input.seed.trim();
-  safeParse(PersonaRequestSchema, payload, "Invalid prompt generator payload");
+  const values = parsed.data;
+  const seed = values.seed || randomSeed();
 
-  const raw = await postJson<unknown>(
-    toolsApiUrl("/tools/prompt_generator", "generate"),
-    payload
-  );
-  return safeParse(PersonaResponseSchema, raw, "Invalid prompt generator response");
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: personaInstructions,
+    sections: [
+      { label: "Scenario", value: values.scenario },
+      { label: "Context", value: values.context },
+      { label: "User instructions", value: values.user_instructions },
+      { label: "Reference samples", value: lineItems(values.reference_samples).join("\n") },
+      { label: "Past prompt", value: values.past_prompt },
+      { label: "Seed", value: seed },
+    ],
+    schema: personaSchema,
+    toolName: "return_system_persona",
+    toolDescription: "Return the persona's professional name and its complete system prompt.",
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) {
+    console.error("Persona generation failed:", result.error);
+    throw new Error(result.error);
+  }
+
+  return {
+    persona_name: result.data.persona_name,
+    generated_persona_system_prompt: result.data.generated_persona_system_prompt,
+    seed_used: seed,
+  };
 }

@@ -1,37 +1,55 @@
 // src/features/linguistic/poet-engine/actions/explain.ts
 /**
- * Server Action for POST /linguistic/poet_engine/explain.
+ * Server Action for the Poet Engine (replaces POST /linguistic/poet_engine/explain).
  * Explains the "Soul" of a word using AI-driven poetic philology.
  */
 "use server";
 
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
   ConceptFormSchema,
-  ConceptRequestSchema,
-  ConceptResponseSchema,
   type ConceptFormValues,
-  type ConceptRequest,
   type ConceptResponse,
 } from "../types";
-import { poetApiUrl, postJson, safeParse } from "../lib/api";
+import {
+  POET_TOOL_DESCRIPTION,
+  POET_TOOL_NAME,
+  poetInstructions,
+  poetOutputSchema,
+} from "../lib/prompt";
+
+const TEMPERATURE = 0.7;
 
 export async function poetExplainAction(
   input: ConceptFormValues
 ): Promise<ConceptResponse> {
-  safeParse(ConceptFormSchema, input, "Invalid concept explanation request");
+  const check = ConceptFormSchema.safeParse(input);
+  if (!check.success) {
+    throw new Error(
+      `Invalid concept explanation request: ${check.error.issues.map((i) => i.message).join(", ")}`
+    );
+  }
+  const values = check.data;
 
-  const payload: ConceptRequest = {
-    target_language: input.target_language,
-    native_language: input.native_language,
-    concept_word: input.concept_word,
-    poetic_style: input.poetic_style,
-    user_mood: input.user_mood.trim(),
-    ...(input.user_custom_instruction.trim()
-      ? { user_custom_instruction: input.user_custom_instruction.trim() }
-      : {}),
-  };
-  safeParse(ConceptRequestSchema, payload, "Invalid concept explanation payload");
-
-  const raw = await postJson<unknown>(poetApiUrl("explain"), payload);
-  return safeParse(ConceptResponseSchema, raw, "Invalid concept explanation response");
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: poetInstructions,
+    sections: [
+      { label: "Target language", value: values.target_language },
+      { label: "Native language", value: values.native_language },
+      { label: "Concept word", value: values.concept_word },
+      { label: "Poetic style", value: values.poetic_style },
+      { label: "User mood", value: values.user_mood },
+      { label: "User custom instruction", value: values.user_custom_instruction },
+    ],
+    schema: poetOutputSchema,
+    toolName: POET_TOOL_NAME,
+    toolDescription: POET_TOOL_DESCRIPTION,
+    temperature: TEMPERATURE,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }

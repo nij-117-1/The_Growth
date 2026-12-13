@@ -1,0 +1,148 @@
+// src/features/ai/lib/speech.ts
+/**
+ * Server-only speech connections. Text-to-speech and transcription each use an
+ * OpenAI-compatible endpoint set by the user in AI Settings. A blank base URL or
+ * key falls back to the user's default chat profile, as in the Android app. Keys
+ * are decrypted here and never sent to the browser.
+ */
+import "server-only";
+import { resolveProfile } from "./llm";
+import { getUserState, revealApiKey, type SpeechKind } from "./store";
+
+export interface SpeechConnection {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  voice: string;
+}
+
+export const DEFAULT_TTS_VOICE = "Zephyr";
+const REQUEST_TIMEOUT_MS = 120_000;
+
+/** Builds the connection for one speech kind. Throws a readable error when something required is missing. */
+export async function resolveSpeechConnection(username: string, kind: SpeechKind): Promise<SpeechConnection> {
+  const state = await getUserState(username);
+  const config = state.speech?.[kind];
+  const fallback = await resolveProfile(username, null);
+
+  const baseUrl = (config?.baseUrl ?? "").trim() || (fallback?.baseUrl ?? "").trim();
+  const apiKey = config?.apiKeyEncrypted
+    ? revealApiKey(config).trim()
+    : fallback
+      ? revealApiKey(fallback).trim()
+      : "";
+  const model = (config?.model ?? "").trim();
+  const voice = (config?.voice ?? "").trim();
+
+  const label = kind === "tts" ? "Text to speech" : "Transcription";
+  if (!baseUrl) throw new Error(`${label} needs a base URL. Set it in AI Settings.`);
+  if (!apiKey) throw new Error(`${label} needs an API key. Set it in AI Settings or add a model profile.`);
+  if (!model) throw new Error(`${label} needs a model name. Set it in AI Settings.`);
+
+  return { baseUrl, apiKey, model, voice: voice || DEFAULT_TTS_VOICE };
+}
+
+function endpoint(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/${path}`;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "the speech endpoint";
+  }
+}
+
+/** A short, safe excerpt of an error body. Never includes request headers or keys. */
+async function failureDetail(response: Response): Promise<string> {
+  const raw = await response.text().catch(() => "");
+  try {
+    const parsed = JSON.parse(raw) as { error?: { message?: string } | string; message?: string };
+    const message = typeof parsed.error === "string" ? parsed.error : parsed.error?.message ?? parsed.message;
+    if (message) return message.slice(0, 300);
+  } catch {
+    // Not JSON. Fall through to the raw text.
+  }
+  return raw.replace(/\s+/g, " ").slice(0, 300);
+}
+
+/** Wraps raw 16-bit mono PCM in a WAV header. */
+export function pcmToWav(pcm: Buffer, sampleRate: number): Buffer {
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+export interface SpeechClip {
+  bytes: Buffer;
+  mimeType: string;
+}
+
+/** Turns text into audio with the user's text-to-speech endpoint. */
+export async function synthesizeForUser(username: string, text: string, voice?: string): Promise<SpeechClip> {
+  const connection = await resolveSpeechConnection(username, "tts");
+  const url = endpoint(connection.baseUrl, "audio/speech");
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${connection.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: connection.model, input: text, voice: voice?.trim() || connection.voice }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Speech generation failed (${response.status}) from ${hostOf(url)}: ${await failureDetail(response)}`);
+  }
+
+  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (contentType.includes("json") || contentType.includes("html") || contentType.startsWith("text/")) {
+    throw new Error(`${hostOf(url)} did not return audio. ${bytes.toString("utf8").slice(0, 300)}`);
+  }
+  if (bytes.length === 0) throw new Error("The model returned an empty audio file. Try again.");
+
+  if (contentType.includes("pcm")) {
+    const rate = Number(/rate=(\d+)/.exec(contentType)?.[1] ?? 24000);
+    return { bytes: pcmToWav(bytes, rate), mimeType: "audio/wav" };
+  }
+  return { bytes, mimeType: contentType.split(";")[0].trim() || "audio/mpeg" };
+}
+
+/** Transcribes one recording (base64 audio with its format: wav, mp3, webm...). Returns the text and model used. */
+export async function transcribeForUser(
+  username: string,
+  audioBase64: string,
+  format: string,
+): Promise<{ text: string; model: string }> {
+  const connection = await resolveSpeechConnection(username, "transcription");
+  const url = endpoint(connection.baseUrl, "audio/transcriptions");
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${connection.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: connection.model,
+      input_audio: { data: audioBase64, format },
+    }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Transcription failed (${response.status}) from ${hostOf(url)}: ${await failureDetail(response)}`);
+  }
+  const parsed = (await response.json().catch(() => ({}))) as { text?: unknown };
+  const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
+  if (!text) throw new Error("The model returned no transcript. Try recording again, a little louder or closer.");
+  return { text, model: connection.model };
+}

@@ -17,5 +17,9 @@ export default async function AgentChatPage() {
     ...remoteAgents.map(({ id, name }) => ({ id, name, model: "A2A", memoryEnabled: false, kind: "a2a" as const })),
   ];
 
-  return <ChatWorkspace agents={options} />;
+  return (
+    <div className="h-[calc(100svh-7rem)] overflow-hidden rounded-xl border shadow-sm">
+      <ChatWorkspace agents={options} />
+    </div>
+  );
 }

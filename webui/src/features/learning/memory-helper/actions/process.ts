@@ -1,19 +1,19 @@
 // src/features/learning/memory-helper/actions/process.ts
 /**
- * Server Action for POST /learning/memory_helper/process.
- * Transforms complex data into structured mnemonics and a retention plan.
+ * Server Action for the Memory Helper. Validates the form, then asks the
+ * signed-in user's model for mnemonics and a retention plan.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   MemoryRequestFormSchema,
   MemoryRequestSchema,
-  MemoryResponseSchema,
   type MemoryRequest,
   type MemoryRequestFormValues,
   type MemoryResponse,
 } from "../types";
-import { memoryHelperApiUrl, postJson, safeParse } from "../lib/api";
+import { generateMemoryHooks } from "../lib/generate";
 
 export async function memoryProcessAction(
   input: MemoryRequestFormValues
@@ -26,6 +26,5 @@ export async function memoryProcessAction(
   };
   safeParse(MemoryRequestSchema, payload, "Invalid memory payload");
 
-  const raw = await postJson<unknown>(memoryHelperApiUrl("process"), payload);
-  return safeParse(MemoryResponseSchema, raw, "Invalid memory response");
+  return generateMemoryHooks(payload);
 }

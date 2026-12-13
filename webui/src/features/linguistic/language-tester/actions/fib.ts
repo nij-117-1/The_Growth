@@ -1,55 +1,63 @@
 // src/features/linguistic/language-tester/actions/fib.ts
 /**
- * Server Actions for the Language Tester fill-in-the-blank endpoints
- * (POST /linguistic/language_tester/fib/generate and /fib/evaluate).
+ * Server Actions for the Language Tester fill-in-the-blank flow (replaces
+ * POST /linguistic/language_tester/fib/generate and /fib/evaluate).
  */
 "use server";
 
+import { generateTester } from "../lib/generate";
+import { parseOrThrow } from "../lib/input";
+import {
+  EVALUATION_INSTRUCTIONS,
+  EVALUATION_ORDER,
+  FIB_INSTRUCTIONS,
+  evaluationSchema,
+  fibSchema,
+} from "../lib/signatures";
 import {
   EvaluationFormSchema,
-  EvaluationRequestSchema,
-  EvaluationResponseSchema,
   FibFormSchema,
-  FibRequestSchema,
-  FibResponseSchema,
   type EvaluationFormValues,
-  type EvaluationRequest,
   type EvaluationResponse,
   type FibFormValues,
-  type FibRequest,
   type FibResponse,
 } from "../types";
-import { languageTesterApiUrl, postJson, safeParse } from "../lib/api";
 
 export async function fibGenerateAction(input: FibFormValues): Promise<FibResponse> {
-  safeParse(FibFormSchema, input, "Invalid fill-in-the-blank request");
+  const form = parseOrThrow(FibFormSchema, input, "Invalid fill-in-the-blank request");
+  const seed = form.seed.trim() || `fib_${Date.now()}`;
 
-  const payload: FibRequest = {
-    target_language: input.target_language,
-    level: input.level,
-    num_questions: input.num_questions,
-    scenario: input.scenario,
-    user_details: input.user_details,
-    seed: input.seed.trim() || `fib_${Date.now()}`,
-  };
-  safeParse(FibRequestSchema, payload, "Invalid fill-in-the-blank payload");
-
-  const raw = await postJson<unknown>(languageTesterApiUrl("fib/generate"), payload);
-  return safeParse(FibResponseSchema, raw, "Invalid fill-in-the-blank response");
+  return generateTester({
+    instructions: FIB_INSTRUCTIONS,
+    sections: [
+      { label: "Target language", value: form.target_language },
+      { label: "CEFR level", value: form.level },
+      { label: "Number of questions", value: String(form.num_questions) },
+      { label: "Scenario", value: form.scenario },
+      { label: "User details", value: form.user_details },
+      { label: "Seed", value: seed },
+    ],
+    schema: fibSchema(form.num_questions),
+    toolName: "write_fill_in_the_blank",
+    toolDescription: "Return the fill-in-the-blank sentences with their missing word, hint, and translation.",
+    temperature: 0.8,
+  });
 }
 
-export async function fibEvaluateAction(
-  input: EvaluationFormValues
-): Promise<EvaluationResponse> {
-  safeParse(EvaluationFormSchema, input, "Invalid answer evaluation request");
+export async function fibEvaluateAction(input: EvaluationFormValues): Promise<EvaluationResponse> {
+  const form = parseOrThrow(EvaluationFormSchema, input, "Invalid answer evaluation request");
 
-  const payload: EvaluationRequest = {
-    sentence_context: input.sentence_context,
-    correct_word: input.correct_word,
-    user_answer: input.user_answer,
-  };
-  safeParse(EvaluationRequestSchema, payload, "Invalid answer evaluation payload");
-
-  const raw = await postJson<unknown>(languageTesterApiUrl("fib/evaluate"), payload);
-  return safeParse(EvaluationResponseSchema, raw, "Invalid answer evaluation response");
+  return generateTester({
+    instructions: EVALUATION_INSTRUCTIONS,
+    sections: [
+      { label: "Sentence context", value: form.sentence_context },
+      { label: "Correct word", value: form.correct_word },
+      { label: "User answer", value: form.user_answer },
+    ],
+    schema: evaluationSchema,
+    orderRule: EVALUATION_ORDER,
+    toolName: "grade_answer",
+    toolDescription: "Return the feedback, the improvement tip, whether the answer is correct, and the status.",
+    temperature: 0.2,
+  });
 }

@@ -1,47 +1,44 @@
 // src/features/practice/testing-portal/actions/generateTheoretical.ts
 /**
- * Server Action for POST /practice/testing-portal/generate-theoretical.
- * Generates open-ended theoretical / scenario-based questions via DSPy.
+ * Server Action: generates open-ended theoretical and scenario questions with the signed-in user's AI model.
  */
 "use server";
 
 import {
   TheoreticalFormSchema,
-  TheoreticalRequestSchema,
   TheoreticalResponseSchema,
   type TheoreticalFormValues,
-  type TheoreticalRequest,
   type TheoreticalResponse,
 } from "../types";
-import { postJson, safeParse, practiceApiUrl } from "../../lib/api";
+import { safeParse } from "@/lib/validate";
 import { splitPastQuestions } from "../lib/pastQuestions";
+import {
+  THEORETICAL_INSTRUCTIONS,
+  generateStructured,
+  pastQuestionsSection,
+  theoreticalOutput,
+} from "../lib/generation";
 
-export async function generateTheoreticalAction(
-  input: TheoreticalFormValues
-): Promise<TheoreticalResponse> {
-  safeParse(TheoreticalFormSchema, input, "Invalid theoretical request");
+export async function generateTheoreticalAction(input: TheoreticalFormValues): Promise<TheoreticalResponse> {
+  const form = safeParse(TheoreticalFormSchema, input, "Invalid theoretical request");
+  const past = splitPastQuestions(form.past_questions);
 
-  const pastQuestions = splitPastQuestions(input.past_questions);
+  const data = await generateStructured({
+    instructions: THEORETICAL_INSTRUCTIONS,
+    sections: [
+      { label: "Topic", value: form.topic },
+      { label: "Number of questions", value: String(form.num_questions) },
+      { label: "Question type", value: form.question_type },
+      { label: "Difficulty level", value: form.difficulty_level },
+      { label: "Context setting", value: form.context_setting },
+      { label: "Source context", value: form.source_context },
+      { label: "Past questions to avoid", value: pastQuestionsSection(past) },
+      { label: "Custom instructions", value: form.custom_instructions },
+    ],
+    schema: theoreticalOutput(form.num_questions),
+    toolName: "return_theoretical_questions",
+    toolDescription: "Return the open-ended questions, each with its focus area and evaluation criteria.",
+  });
 
-  const payload: TheoreticalRequest = {
-    topic: input.topic,
-    question_type: input.question_type,
-    num_questions: input.num_questions,
-    difficulty_level: input.difficulty_level,
-    context_setting: input.context_setting,
-  };
-  if (input.source_context.trim()) payload.source_context = input.source_context.trim();
-  if (input.custom_instructions.trim()) {
-    payload.custom_instructions = input.custom_instructions.trim();
-  }
-  if (pastQuestions.length > 0) {
-    payload.past_questions = pastQuestions;
-  }
-  safeParse(TheoreticalRequestSchema, payload, "Invalid theoretical payload");
-
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/testing-portal", "generate-theoretical"),
-    payload
-  );
-  return safeParse(TheoreticalResponseSchema, raw, "Invalid theoretical response");
+  return safeParse(TheoreticalResponseSchema, { questions: data.questions, status: "success" }, "Invalid theoretical response");
 }

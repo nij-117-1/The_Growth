@@ -1,44 +1,38 @@
 // src/features/practice/testing-portal/actions/generateMcq.ts
 /**
- * Server Action for POST /practice/testing-portal/generate-mcq.
- * Generates a set of multiple choice questions via DSPy.
+ * Server Action: generates multiple choice questions with the signed-in user's AI model.
  */
 "use server";
 
-import {
-  McqFormSchema,
-  McqRequestSchema,
-  McqResponseSchema,
-  type McqFormValues,
-  type McqRequest,
-  type McqResponse,
-} from "../types";
-import { postJson, safeParse, practiceApiUrl } from "../../lib/api";
+import { McqFormSchema, McqResponseSchema, type McqFormValues, type McqResponse } from "../types";
+import { safeParse } from "@/lib/validate";
 import { splitPastQuestions } from "../lib/pastQuestions";
+import {
+  MCQ_INSTRUCTIONS,
+  generateStructured,
+  mcqOutput,
+  pastQuestionsSection,
+} from "../lib/generation";
 
 export async function generateMcqAction(input: McqFormValues): Promise<McqResponse> {
-  safeParse(McqFormSchema, input, "Invalid MCQ request");
+  const form = safeParse(McqFormSchema, input, "Invalid MCQ request");
+  const past = splitPastQuestions(form.past_questions);
 
-  const pastQuestions = splitPastQuestions(input.past_questions);
+  const data = await generateStructured({
+    instructions: MCQ_INSTRUCTIONS,
+    sections: [
+      { label: "Topic", value: form.topic },
+      { label: "Number of questions", value: String(form.num_questions) },
+      { label: "Question type", value: form.question_type },
+      { label: "Difficulty level", value: form.difficulty_level },
+      { label: "Context setting", value: form.context_setting },
+      { label: "Past questions to avoid", value: pastQuestionsSection(past) },
+      { label: "Custom instructions", value: form.custom_instructions },
+    ],
+    schema: mcqOutput(form.num_questions),
+    toolName: "return_mcq_questions",
+    toolDescription: "Return the multiple choice questions with their options and the correct letter.",
+  });
 
-  const payload: McqRequest = {
-    topic: input.topic,
-    question_type: input.question_type,
-    num_questions: input.num_questions,
-    difficulty_level: input.difficulty_level,
-    context_setting: input.context_setting,
-  };
-  if (input.custom_instructions.trim()) {
-    payload.custom_instructions = input.custom_instructions.trim();
-  }
-  if (pastQuestions.length > 0) {
-    payload.past_questions = pastQuestions;
-  }
-  safeParse(McqRequestSchema, payload, "Invalid MCQ payload");
-
-  const raw = await postJson<unknown>(
-    practiceApiUrl("/practice/testing-portal", "generate-mcq"),
-    payload
-  );
-  return safeParse(McqResponseSchema, raw, "Invalid MCQ response");
+  return safeParse(McqResponseSchema, { questions: data.questions, status: "success" }, "Invalid MCQ response");
 }

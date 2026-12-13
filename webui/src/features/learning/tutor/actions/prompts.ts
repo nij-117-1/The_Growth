@@ -8,7 +8,6 @@
 
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { safeParse } from "@/features/learning/lib/api";
 import {
   PromptResponseSchema,
   PromptSaveSchema,
@@ -22,6 +21,7 @@ import {
   listPromptFiles,
   savePromptToStore,
 } from "../lib/prompt-db";
+import { parseOrThrow } from "../lib/parse";
 
 export async function listPromptsAction(): Promise<string[]> {
   const prompts = await listPromptFiles();
@@ -36,14 +36,14 @@ export async function getAllPromptsAction(): Promise<PromptResponse[]> {
 export async function getPromptAction(name: string): Promise<PromptResponse> {
   const prompt = await getPromptFromStore(name);
   if (!prompt) throw new Error("Prompt not found.");
-  return safeParse(PromptResponseSchema, prompt, "Invalid prompt");
+  return parseOrThrow(PromptResponseSchema, prompt, "Invalid prompt");
 }
 
 export async function savePromptAction(
   input: PromptSaveValues
 ): Promise<PromptActionResponse> {
   await validateIdentity();
-  const payload = safeParse(PromptSaveSchema, input, "Invalid prompt payload");
+  const payload = parseOrThrow(PromptSaveSchema, input, "Invalid prompt payload");
   await savePromptToStore(payload.name, payload.content);
 
   revalidatePath("/learning/tutor");

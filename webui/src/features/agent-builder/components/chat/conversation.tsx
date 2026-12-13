@@ -1,16 +1,17 @@
 // src/features/agent-builder/components/chat/conversation.tsx
 /**
  * One conversation: loads the saved history, streams replies from the agent,
- * and handles tool approvals. Mounted with a key per thread, so switching
- * threads starts a fresh useChat instance.
+ * handles tool approvals, and sends the first message of a new branch. Mounted
+ * with a key per thread, so switching threads starts a fresh useChat instance.
  */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
+import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { toast } from "sonner";
 import { loadChatMessages, type ChatHistory } from "../../actions/chat-actions";
+import type { VersionSet } from "../../lib/chat-branches";
 import { ChatInput } from "./chat-input";
 import { ChatMessages } from "./chat-messages";
 
@@ -20,7 +21,16 @@ interface ConversationProps {
   agentId: string;
   threadId: string;
   agentName: string;
+  /** False for remote (A2A) agents, which can't be branched. */
+  supportsBranching: boolean;
   onMessageSent: () => void;
+  /** Creates a branch before the given user message and opens it with the new text. */
+  onBranch: (userOrdinal: number, text: string) => void;
+  versionsFor: (userOrdinal: number) => VersionSet | null;
+  onOpenVersion: (threadId: string) => void;
+  /** Text to send once this conversation's history has loaded (the first message of a new branch). */
+  pendingText?: string;
+  onPendingSent: () => void;
 }
 
 function errorText(error: Error) {
@@ -33,7 +43,18 @@ function errorText(error: Error) {
   return error.message;
 }
 
-export function Conversation({ agentId, threadId, agentName, onMessageSent }: ConversationProps) {
+export function Conversation({
+  agentId,
+  threadId,
+  agentName,
+  supportsBranching,
+  onMessageSent,
+  onBranch,
+  versionsFor,
+  onOpenVersion,
+  pendingText,
+  onPendingSent,
+}: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [adminPending, setAdminPending] = useState<string[]>([]);
 
@@ -56,6 +77,10 @@ export function Conversation({ agentId, threadId, agentName, onMessageSent }: Co
   });
 
   const busy = status === "submitted" || status === "streaming";
+  const awaitingApproval = messages.some(
+    (message) => message.parts.some((part) => isToolUIPart(part) && part.state === "approval-requested"),
+  );
+  const canBranch = supportsBranching && !busy && !awaitingApproval && adminPending.length === 0;
 
   const applyHistory = useCallback(
     (history: ChatHistory) => {
@@ -87,6 +112,15 @@ export function Conversation({ agentId, threadId, agentName, onMessageSent }: Co
     };
   }, [agentId, threadId, applyHistory]);
 
+  // A branch opens with its edited message still to send. Send it once the history is in place.
+  const sentPending = useRef(false);
+  useEffect(() => {
+    if (loadingHistory || !pendingText || sentPending.current) return;
+    sentPending.current = true;
+    sendMessage({ text: pendingText });
+    onPendingSent();
+  }, [loadingHistory, pendingText, sendMessage, onPendingSent]);
+
   // When a reply ends (including one resumed after an approval), reload the
   // saved history so pending approvals and the thread title stay in sync.
   const wasBusy = useRef(false);
@@ -115,6 +149,14 @@ export function Conversation({ agentId, threadId, agentName, onMessageSent }: Co
     [busy, sendMessage],
   );
 
+  const handleBranch = useCallback(
+    (userOrdinal: number, text: string) => {
+      if (!canBranch) return;
+      onBranch(userOrdinal, text);
+    },
+    [canBranch, onBranch],
+  );
+
   const handleApproval = useCallback(
     (approvalId: string, approved: boolean) => {
       void addToolApprovalResponse({ id: approvalId, approved });
@@ -131,18 +173,18 @@ export function Conversation({ agentId, threadId, agentName, onMessageSent }: Co
         agentName={agentName}
         adminPending={adminPending}
         onApproval={handleApproval}
+        canBranch={canBranch}
+        onBranch={handleBranch}
+        versionsFor={versionsFor}
+        onOpenVersion={onOpenVersion}
+        onStarter={handleSend}
       />
       {error && (
         <div className="shrink-0 border-t border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive">
           {errorText(error)}
         </div>
       )}
-      <ChatInput
-        onSend={handleSend}
-        busy={busy}
-        loadingHistory={loadingHistory}
-        onStop={stop}
-      />
+      <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory} onStop={stop} />
     </>
   );
 }

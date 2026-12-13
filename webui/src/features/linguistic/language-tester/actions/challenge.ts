@@ -1,39 +1,52 @@
 // src/features/linguistic/language-tester/actions/challenge.ts
 /**
- * Server Action for POST /linguistic/language_tester/translation/challenge.
- * Generates an Active or Passive translation challenge chosen deterministically
- * from the seed. A fresh seed is generated when the user leaves it blank.
+ * Server Action that generates an Active or Passive translation challenge (replaces
+ * POST /linguistic/language_tester/translation/challenge). The test direction is chosen
+ * from the seed, so the same seed always gives the same direction. A fresh seed is generated
+ * when the user leaves it blank.
  */
 "use server";
 
-import {
-  ChallengeFormSchema,
-  ChallengeRequestSchema,
-  ChallengeResponseSchema,
-  type ChallengeFormValues,
-  type ChallengeRequest,
-  type ChallengeResponse,
-} from "../types";
-import { languageTesterApiUrl, postJson, safeParse } from "../lib/api";
+import { generateTester } from "../lib/generate";
+import { parseOrThrow } from "../lib/input";
+import { CHALLENGE_INSTRUCTIONS, challengeSchema } from "../lib/signatures";
+import { ChallengeFormSchema, type ChallengeFormValues, type ChallengeResponse } from "../types";
 
-export async function challengeGenerateAction(
-  input: ChallengeFormValues
-): Promise<ChallengeResponse> {
-  safeParse(ChallengeFormSchema, input, "Invalid translation challenge request");
+const TEST_MODES = ["translate_to_target", "translate_to_native", "explain_meaning"] as const;
+type TestMode = (typeof TEST_MODES)[number];
 
-  const payload: ChallengeRequest = {
-    target_language: input.target_language,
-    native_language: input.native_language,
-    level: input.level,
-    scenario: input.scenario,
-    user_persona: input.user_persona,
-    seed: input.seed.trim() || `challenge_${Date.now()}`,
-    ...(input.custom_instructions.trim()
-      ? { custom_instructions: input.custom_instructions.trim() }
-      : {}),
-  };
-  safeParse(ChallengeRequestSchema, payload, "Invalid translation challenge payload");
+/** FNV-1a hash of the seed, reduced to one test mode. Deterministic for a given seed. */
+function pickTestMode(seed: string): TestMode {
+  let hash = 0x811c9dc5;
+  for (const char of seed) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return TEST_MODES[hash % TEST_MODES.length];
+}
 
-  const raw = await postJson<unknown>(languageTesterApiUrl("translation/challenge"), payload);
-  return safeParse(ChallengeResponseSchema, raw, "Invalid translation challenge response");
+export async function challengeGenerateAction(input: ChallengeFormValues): Promise<ChallengeResponse> {
+  const form = parseOrThrow(ChallengeFormSchema, input, "Invalid translation challenge request");
+  const seed = form.seed.trim() || `challenge_${Date.now()}`;
+  const testType = pickTestMode(seed);
+
+  const data = await generateTester({
+    instructions: CHALLENGE_INSTRUCTIONS,
+    sections: [
+      { label: "Target language", value: form.target_language },
+      { label: "Native language", value: form.native_language },
+      { label: "CEFR level", value: form.level },
+      { label: "Scenario", value: form.scenario },
+      { label: "User persona", value: form.user_persona },
+      { label: "Test type", value: testType },
+      { label: "Seed", value: seed },
+      { label: "Custom instructions", value: form.custom_instructions.trim() },
+    ],
+    schema: challengeSchema,
+    toolName: "write_translation_challenge",
+    toolDescription: "Return the translation challenge: instruction, source text, reference, vocabulary, and cultural tip.",
+    temperature: 0.8,
+  });
+
+  return { test_type: testType, ...data };
 }

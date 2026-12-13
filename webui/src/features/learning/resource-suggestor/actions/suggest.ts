@@ -1,20 +1,19 @@
 // src/features/learning/resource-suggestor/actions/suggest.ts
 /**
- * Server Action for POST /learning/resource_suggestor/suggest.
- * Generates personalized learning resource recommendations based on a
- * learner's background and target topic.
+ * Server Action for learning resource suggestions. Validates the form, then asks
+ * the signed-in user's model for resources matched to the learner's background.
  */
 "use server";
 
+import { safeParse } from "@/lib/validate";
 import {
   ResourceSuggestorFormSchema,
   ResourceSuggestorRequestSchema,
-  ResourceSuggestorResponseSchema,
   type ResourceSuggestorFormValues,
   type ResourceSuggestorRequest,
   type ResourceSuggestorResponse,
 } from "../types";
-import { resourceSuggestorApiUrl, postJson, safeParse } from "../lib/api";
+import { generateResourceSuggestions } from "../lib/generate";
 
 export async function resourceSuggestAction(
   input: ResourceSuggestorFormValues
@@ -28,6 +27,5 @@ export async function resourceSuggestAction(
   };
   safeParse(ResourceSuggestorRequestSchema, payload, "Invalid resource suggest payload");
 
-  const raw = await postJson<unknown>(resourceSuggestorApiUrl("suggest"), payload);
-  return safeParse(ResourceSuggestorResponseSchema, raw, "Invalid resource suggest response");
+  return generateResourceSuggestions(payload);
 }
