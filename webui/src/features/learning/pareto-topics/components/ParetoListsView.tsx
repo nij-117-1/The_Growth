@@ -1,0 +1,61 @@
+"use client";
+// src/features/learning/pareto-topics/components/ParetoListsView.tsx
+/** 80/20 Topics home: every saved topic list as a compact card. New list is in the header, or the empty state. */
+import Link from "next/link";
+import { ChevronRight, ListChecks, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { formSummary } from "../options";
+import type { ParetoList } from "../types";
+
+export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }) {
+  const lists = initialLists;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants())}>
+          <Plus className="size-4" />
+          New topic list
+        </Link>
+      </div>
+
+      {lists.length === 0 ? (
+        <Card className="items-center gap-2 p-8 text-center">
+          <ListChecks className="size-8 text-muted-foreground" />
+          <p className="font-semibold">No topic lists yet</p>
+          <p className="text-sm text-muted-foreground">
+            Find the few topics that cover most of the work in a field, then tick off the ones you keep.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {lists.map((list) => {
+            const topics = list.result.topics.length;
+            const kept = list.result.topics.filter((topic) => topic.kept).length;
+            return (
+              <Link
+                key={list.id}
+                href={`/learning/pareto-topics/${list.id}`}
+                aria-label={`Open ${list.form.field}`}
+                className="block"
+              >
+                <Card className="flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/60">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="truncate font-semibold">{list.form.field}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {formSummary(list.form)} · {topics} {topics === 1 ? "topic" : "topics"} · {kept} kept · Updated{" "}
+                      {list.updatedAt.slice(0, 10)}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-5 text-muted-foreground" />
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

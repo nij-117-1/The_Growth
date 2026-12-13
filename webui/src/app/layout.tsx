@@ -1,15 +1,17 @@
 // src/app/layout.tsx
 /**
- * Root layout. Sets global fonts, theme, and toast/tooltip providers.
+ * Root Layout Component.
+ * Establishes global fonts, styles, and providers. 
+ * Fixed: Removed fixed h-screen/w-screen and overflow-hidden to allow native page scrolling.
  */
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -18,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-sans"
 });
 
 export const metadata: Metadata = {
@@ -32,9 +34,9 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
+    <html 
+      lang="en" 
+      suppressHydrationWarning 
       className={cn("font-sans", geist.variable, jetbrainsMono.variable)}
     >
       <body

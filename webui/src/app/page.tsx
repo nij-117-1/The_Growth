@@ -1,9 +1,16 @@
 // src/app/page.tsx
 /**
- * Root route. The authenticated layout redirects anonymous users to /login.
+ * Root page - redirects to select-mode or dashboard based on auth status.
  */
-import { redirect } from "next/navigation";
 
-export default function HomePage() {
-  redirect("/dashboard");
+import { redirect } from 'next/navigation';
+import { validateIdentity } from '@/features/identity/lib/auth-guard';
+
+export default async function HomePage() {
+  try {
+    await validateIdentity();
+    redirect('/dashboard');
+  } catch {
+    redirect('/select-mode');
+  }
 }

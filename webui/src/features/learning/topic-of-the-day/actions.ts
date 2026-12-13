@@ -1,0 +1,122 @@
+// src/features/learning/topic-of-the-day/actions.ts
+"use server";
+
+import { ax } from "@ax-llm/ax";
+import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
+import type { ActionResult, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
+import { dailyDate } from "./lib/daily";
+import { addBroadTopic, addTopic, deleteBroadTopic, deleteTopics, findBroadTopic, newId, renameBroadTopic } from "./lib/library";
+import { normalizeTopicOfTheDay } from "./lib/normalize";
+import { topicOfTheDaySignature } from "./lib/signatures";
+import { changeTopicLibraryFor, loadTopicLibraryFor } from "./lib/store";
+import { optionalText, requireText } from "./lib/validate";
+
+const TEMPERATURE = 0.8;
+const SEED_MAX = 100000;
+
+function failure(error: unknown): { ok: false; error: string } {
+  if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
+  return { ok: false, error: error instanceof Error ? error.message : "Request failed." };
+}
+
+/** Picks one focused topic inside a broader topic, saves it, and returns it. */
+export async function generateTopicOfTheDayAction(
+  broadId: string,
+  values: TopicOfTheDayFormValues,
+): Promise<ActionResult<SavedTopic>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const library = await loadTopicLibraryFor(identity.username);
+    const broad = findBroadTopic(library, broadId);
+    if (!broad) return { ok: false, error: "Broader topic not found." };
+
+    const subject = requireText(broad.name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
+    const level = requireText(values.level, "Level", TOPIC_OF_THE_DAY_LIMITS.level);
+    const focus = optionalText(values.focus, "Focus", TOPIC_OF_THE_DAY_LIMITS.focus);
+    const context = optionalText(values.context, "Context", TOPIC_OF_THE_DAY_LIMITS.context);
+    const customInstructions = optionalText(
+      values.customInstructions,
+      "User instructions",
+      TOPIC_OF_THE_DAY_LIMITS.customInstructions,
+    );
+
+    const { llm } = await getLlmForCurrentUser();
+    const date = dailyDate(new Date());
+    const result = await ax(topicOfTheDaySignature).forward(
+      llm,
+      {
+        currentDate: date,
+        subject,
+        focus,
+        level,
+        context,
+        seed: String(Math.floor(Math.random() * SEED_MAX) + 1),
+        userCustomInstructions: customInstructions,
+      },
+      { modelConfig: { temperature: TEMPERATURE } },
+    );
+
+    const topic: SavedTopic = {
+      ...normalizeTopicOfTheDay(result, date),
+      id: newId("topic"),
+      broadId: broad.id,
+      focus: focus ?? "",
+      createdAt: Date.now(),
+    };
+
+    await changeTopicLibraryFor(identity.username, (current) => {
+      if (!findBroadTopic(current, broad.id)) throw new Error("Broader topic not found.");
+      return addTopic(current, topic);
+    });
+    return { ok: true, data: topic };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function addBroadTopicAction(name: string): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const trimmed = requireText(name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
+    const data = await changeTopicLibraryFor(identity.username, (current) => addBroadTopic(current, trimmed));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function renameBroadTopicAction(id: string, name: string): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const trimmed = requireText(name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
+    const data = await changeTopicLibraryFor(identity.username, (current) => {
+      if (!findBroadTopic(current, id)) throw new Error("Broader topic not found.");
+      return renameBroadTopic(current, id, trimmed);
+    });
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Removes the broader topic and every topic saved under it. */
+export async function deleteBroadTopicAction(id: string): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const data = await changeTopicLibraryFor(identity.username, (current) => deleteBroadTopic(current, id));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteTopicsAction(ids: string[]): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const data = await changeTopicLibraryFor(identity.username, (current) => deleteTopics(current, ids));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}

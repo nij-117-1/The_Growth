@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     'kapil.207-148-10-192.nip.io',
     '192.168.100.226',
     '10.43.112.134',
+    'code-server-8010.10.35.151.98.nip.io',
   ],
 
   // Load the tracing packages from node_modules instead of bundling them, so

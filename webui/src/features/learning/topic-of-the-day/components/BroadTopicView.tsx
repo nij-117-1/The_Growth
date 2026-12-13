@@ -1,0 +1,192 @@
+"use client";
+// src/features/learning/topic-of-the-day/components/BroadTopicView.tsx
+/**
+ * The topics under one broader topic. Each card opens its own page. "Select" switches to selection
+ * mode, where topics are picked and deleted together.
+ */
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, CalendarDays, Check, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { deleteTopicsAction } from "../actions";
+import { findBroadTopic, sanitizeLibrary, topicsFor } from "../lib/library";
+import type { TopicLibrary } from "../types";
+import { EmptyState } from "./EmptyState";
+
+export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: TopicLibrary; broadId: string }) {
+  const [library, setLibrary] = useState<TopicLibrary>(() => sanitizeLibrary(initialLibrary));
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setLibrary(sanitizeLibrary(initialLibrary));
+  }, [initialLibrary]);
+
+  const broad = findBroadTopic(library, broadId);
+  const topics = broad ? topicsFor(library, broad.id) : [];
+  const allSelected = topics.length > 0 && selected.length === topics.length;
+
+  function leaveSelection() {
+    setSelecting(false);
+    setSelected([]);
+  }
+
+  function toggle(topicId: string) {
+    setSelected((prev) => (prev.includes(topicId) ? prev.filter((item) => item !== topicId) : [...prev, topicId]));
+  }
+
+  function deleteSelected() {
+    const ids = selected;
+    startTransition(async () => {
+      const result = await deleteTopicsAction(ids);
+      setConfirmOpen(false);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setLibrary(result.data);
+      toast.success(`Deleted ${ids.length} ${ids.length === 1 ? "topic" : "topics"}.`);
+      leaveSelection();
+    });
+  }
+
+  if (!broad) {
+    return (
+      <div className="space-y-4">
+        <EmptyState title="Broader topic not found" hint="It may have been deleted. Go back to the list." />
+        <Link href="/learning/topic-of-the-day" className={buttonVariants({ variant: "outline" })}>
+          <ArrowLeft className="size-4" />
+          Back to broader topics
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/learning/topic-of-the-day" className={buttonVariants({ variant: "ghost" })}>
+          <ArrowLeft className="size-4" />
+          All broader topics
+        </Link>
+        <div className="flex items-center gap-2">
+          {topics.length > 0 ? (
+            <Button
+              variant="ghost"
+              onClick={selecting ? leaveSelection : () => setSelecting(true)}
+              aria-label={selecting ? "Cancel selection" : "Select topics"}
+            >
+              {selecting ? "Cancel" : "Select"}
+            </Button>
+          ) : null}
+          {selecting ? (
+            <Button variant="outline" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
+              <Trash2 className="size-4" />
+              {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
+            </Button>
+          ) : (
+            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants())}>
+              <CalendarDays className="size-4" />
+              New topic
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <h1 className="text-xl font-semibold">{broad.name}</h1>
+
+      {selecting && topics.length > 0 ? (
+        <div className="flex items-center justify-between">
+          <Button
+            variant="ghost"
+            className="text-primary"
+            onClick={() => setSelected(allSelected ? [] : topics.map((topic) => topic.id))}
+          >
+            {allSelected ? "Clear selection" : "Select all"}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {selected.length} of {topics.length} selected
+          </p>
+        </div>
+      ) : null}
+
+      {topics.length === 0 ? (
+        <EmptyState title="No topics yet" hint="Get a focused topic for today inside this area." />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {topics.map((topic) => {
+            const title = topic.title || "Untitled topic";
+            const meta = [topic.focus, topic.date].filter(Boolean).join(" · ");
+            const isSelected = selected.includes(topic.id);
+            const body = (
+              <>
+                {selecting ? (
+                  <span
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border",
+                      isSelected ? "border-primary bg-primary text-primary-foreground" : "border-border",
+                    )}
+                  >
+                    {isSelected ? <Check className="size-3.5" /> : null}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 block font-semibold">{title}</span>
+                  {meta ? <span className="block truncate text-xs text-muted-foreground">{meta}</span> : null}
+                </span>
+              </>
+            );
+
+            const common = "flex min-h-[4.5rem] w-full items-center gap-3 p-4 text-left";
+            return (
+              <Card
+                key={topic.id}
+                className={cn("p-0", isSelected && "border-primary bg-muted")}
+              >
+                {selecting ? (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-label={title}
+                    onClick={() => toggle(topic.id)}
+                    className={common}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <Link href={`/learning/topic-of-the-day/${broad.id}/${topic.id}`} aria-label={`Open topic ${title}`} className={common}>
+                    {body}
+                  </Link>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete the selected topics?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {selected.length} {selected.length === 1 ? "topic" : "topics"} will be removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteSelected} disabled={pending} className="bg-destructive text-white hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

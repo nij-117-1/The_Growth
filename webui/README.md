@@ -1,4 +1,4 @@
-# Starter App
+# Growth
 
 A Next.js starter for internal AI tools. It ships with the same look, layout, and sidebar pattern as AI Studio, so every new subapp matches the platform.
 
@@ -125,7 +125,6 @@ Set `SSO_HEADER_AUTH=true` only when the app is served behind a proxy that sets 
 
 - **Name and tagline:** `src/lib/site.ts`
 - **Colors and radius:** `src/app/globals.css` (`:root` and `.dark` blocks)
-- **Logo:** replace `public/logo.svg`
 - **Navbar gradient:** search for `#5F1EBE` in `src/features/navigation/components/Navbar.tsx` and `src/features/auth/components/auth-layout.tsx`
 - **Remove the example:** delete `src/app/(authenticated)/example/`, `src/features/example/`, and its entry in `src/lib/apps.ts`
 

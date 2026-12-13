@@ -1,8 +1,13 @@
 // src/features/identity/types/index.ts
 /**
- * Shared identity types used by the auth guard, navbar, and user menu.
+ * Core identity types supporting both Proxy Header Auth and JWT Session Auth.
+ * UserIdentity is the universal interface consumed by the application.
  */
 
+/**
+ * Represents the authenticated user identity returned by the auth guard.
+ * Used universally across the app regardless of auth method (Proxy or JWT).
+ */
 export interface UserIdentity {
   username: string;
   email: string;
@@ -10,6 +15,10 @@ export interface UserIdentity {
   logoutUrl: string;
 }
 
+/**
+ * Database record structure for local JSON storage.
+ * Contains sensitive hashed password - never expose to client.
+ */
 export interface UserRecord {
   username: string;
   email: string;
@@ -19,10 +28,14 @@ export interface UserRecord {
   createdAt: string;
 }
 
+/**
+ * JWT Payload structure for session tokens.
+ * Mirrors UserIdentity but uses 'roles' instead of 'groups' for consistency with RBAC.
+ */
 export interface JWTPayload {
   username: string;
   email: string;
   roles: string[];
-  iat?: number;
-  exp?: number;
+  exp: number;
+  iat: number;
 }

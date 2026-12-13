@@ -1,0 +1,176 @@
+"use client";
+// src/features/learning/topic-of-the-day/components/TopicOfTheDayList.tsx
+/** Broader topics as cards. Each card opens its topics. Add, rename, and delete sit beside it. */
+import Link from "next/link";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { addBroadTopicAction, deleteBroadTopicAction, renameBroadTopicAction } from "../actions";
+import { TOPIC_OF_THE_DAY_LIMITS } from "../options";
+import { sanitizeLibrary, topicsFor } from "../lib/library";
+import type { BroadTopic, TopicLibrary } from "../types";
+import { EmptyState } from "./EmptyState";
+
+export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLibrary }) {
+  const [library, setLibrary] = useState<TopicLibrary>(() => sanitizeLibrary(initialLibrary));
+  const [pending, startTransition] = useTransition();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<BroadTopic | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<BroadTopic | null>(null);
+
+  useEffect(() => {
+    setLibrary(sanitizeLibrary(initialLibrary));
+  }, [initialLibrary]);
+
+  function openNew() {
+    setEditing(null);
+    setName("");
+    setError(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(broad: BroadTopic) {
+    setEditing(broad);
+    setName(broad.name);
+    setError(null);
+    setFormOpen(true);
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = editing ? await renameBroadTopicAction(editing.id, name) : await addBroadTopicAction(name);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setLibrary(result.data);
+      setFormOpen(false);
+      toast.success(editing ? "Broader topic renamed." : "Broader topic added.");
+    });
+  }
+
+  function confirmDelete() {
+    const target = pendingDelete;
+    if (!target) return;
+    startTransition(async () => {
+      const result = await deleteBroadTopicAction(target.id);
+      setPendingDelete(null);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setLibrary(result.data);
+      toast.success(`Deleted broader topic ${target.name}.`);
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <Button onClick={openNew}>
+          <Plus className="size-4" />
+          Add broader topic
+        </Button>
+      </div>
+
+      {library.broadTopics.length === 0 ? (
+        <EmptyState
+          title="No broader topics yet"
+          hint="Add a broad area you study, such as Biology."
+        />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {library.broadTopics.map((broad) => {
+            const count = topicsFor(library, broad.id).length;
+            return (
+              <Card key={broad.id} className="flex-row items-center gap-2 p-2 pl-4">
+                <Link
+                  href={`/learning/topic-of-the-day/${broad.id}`}
+                  aria-label={`Open ${broad.name}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 hover:bg-muted/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 font-semibold">{broad.name}</p>
+                    <p className="text-xs text-muted-foreground">{count === 1 ? "1 topic" : `${count} topics`}</p>
+                  </div>
+                  <ChevronRight className="size-5 text-muted-foreground" />
+                </Link>
+                <Button variant="ghost" size="icon" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
+                  <Pencil className="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete broader topic ${broad.name}`}
+                  onClick={() => setPendingDelete(broad)}
+                >
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <DialogContent>
+          <form onSubmit={save} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>{editing ? "Edit broader topic" : "New broader topic"}</DialogTitle>
+              <DialogDescription>
+                {editing ? "Rename this area." : "Focused topics are added inside it."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="broad-name">Broader topic</Label>
+              <Input
+                id="broad-name"
+                value={name}
+                placeholder="e.g. Biology, Machine learning, Personal finance"
+                maxLength={TOPIC_OF_THE_DAY_LIMITS.broadTopic}
+                disabled={pending}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError(null);
+                }}
+              />
+              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={pending}>
+                {pending ? "Saving…" : "Save broader topic"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this broader topic?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete ? `"${pendingDelete.name}" and every topic saved under it will be removed.` : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} disabled={pending} className="bg-destructive text-white hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+    </div>
+  );
+}

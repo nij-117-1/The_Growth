@@ -1,0 +1,135 @@
+// src/features/learning/learning-tasks/actions.ts
+/**
+ * Server Actions for Learning Tasks. The model is called here with the signed-in
+ * user's own AI settings; no key reaches the browser. The list and the generate
+ * draft are stored per user on the server.
+ */
+"use server";
+
+import { ax } from "@ax-llm/ax";
+import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { appendTasks, describeAppend, listHistory } from "./lib/learning-tasks";
+import { normalizeGuideTasks } from "./lib/normalize";
+import { taskGuideSignature } from "./lib/signatures";
+import { readGenerateDraft, readTaskList, writeGenerateDraft, writeTaskList } from "./lib/store";
+import { variationSeed } from "./lib/text";
+import { clampCount, optionalLines, optionalText, requireOption, requireText } from "./lib/validate";
+import { CURRENT_LEVELS } from "./lib/options";
+import type { ActionResult, GenerateDraft, GuideTask, GuideTaskResult, LearningTask, TaskFormValues } from "./types";
+
+const TEMPERATURE = 0.7;
+const MAX_TASKS = 10;
+const HISTORY_LIMIT = 2000;
+
+function failure(error: unknown): { ok: false; error: string } {
+  if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
+  return { ok: false, error: error instanceof Error ? error.message : "Request failed." };
+}
+
+export async function loadLearningTaskList(): Promise<ActionResult<LearningTask[]>> {
+  try {
+    const identity = await getCurrentIdentity();
+    return { ok: true, data: await readTaskList(identity.username) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Saves the whole list after a tick or a delete. The list is normalised before it is stored. */
+export async function saveLearningTaskList(tasks: LearningTask[]): Promise<ActionResult> {
+  try {
+    const identity = await getCurrentIdentity();
+    await writeTaskList(identity.username, tasks);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function loadLearningTaskDraft(): Promise<ActionResult<GenerateDraft>> {
+  try {
+    const identity = await getCurrentIdentity();
+    return { ok: true, data: await readGenerateDraft(identity.username) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function saveLearningTaskDraft(draft: GenerateDraft): Promise<ActionResult> {
+  try {
+    const identity = await getCurrentIdentity();
+    await writeGenerateDraft(identity.username, draft);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * Generates a batch of tasks. Titles already on the list are sent as history so
+ * the model does not suggest them again.
+ */
+export async function generateLearningTasks(values: TaskFormValues): Promise<ActionResult<GuideTaskResult>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const current = await readTaskList(identity.username);
+    const history = listHistory(current, HISTORY_LIMIT);
+
+    const subject = requireText(values.subject, "Subject", 200);
+    const goal = requireText(values.goal, "Goal", 500);
+    const currentLevel = requireOption(values.currentLevel, CURRENT_LEVELS, "Current level");
+    const numTasks = clampCount(values.count, 1, MAX_TASKS);
+    const previousTasks = optionalLines(history, "Tasks already completed", HISTORY_LIMIT);
+    const customInstructions = optionalText(values.instructions, "Instructions", 1000) ?? "Focus on best practices.";
+
+    const { llm } = await getLlmForCurrentUser();
+    const raw = await ax(taskGuideSignature).forward(
+      llm,
+      {
+        randomSeed: variationSeed(),
+        learningSubject: subject,
+        targetGoal: goal,
+        currentLevel,
+        numTasks,
+        previousTasks,
+        customInstructions,
+      },
+      { modelConfig: { temperature: TEMPERATURE } },
+    );
+    return { ok: true, data: normalizeGuideTasks(raw) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * Adds the tasks the user kept to the saved list. Titles already on the list are
+ * skipped. Runs on the server so it always works on the latest saved list.
+ */
+export async function addGeneratedTasks(
+  picks: GuideTask[],
+): Promise<ActionResult<{ tasks: LearningTask[]; added: number; skipped: number; message: string }>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const candidates = normalizeGuideTasks({ taskList: picks.slice(0, MAX_TASKS) }).tasks;
+    if (candidates.length === 0) return { ok: false, error: "Select at least one task to add." };
+
+    const current = await readTaskList(identity.username);
+    const result = appendTasks(current, candidates, {
+      now: new Date().toISOString(),
+      newId: () => crypto.randomUUID(),
+    });
+    await writeTaskList(identity.username, result.tasks);
+    return {
+      ok: true,
+      data: {
+        tasks: result.tasks,
+        added: result.added,
+        skipped: result.skipped,
+        message: describeAppend(result.added, result.skipped),
+      },
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}

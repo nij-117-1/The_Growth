@@ -1,0 +1,107 @@
+// src/features/learning/pareto-topics/actions.ts
+"use server";
+
+import { ax } from "@ax-llm/ax";
+import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ActionResult, ParetoFormValues, ParetoList, ParetoResult, ParetoTopic } from "./types";
+import { toParetoInput } from "./lib/input";
+import { mergeKept } from "./lib/kept";
+import { paretoTopicsSignature } from "./lib/signatures";
+import { toParetoResult } from "./lib/normalise";
+import { changeParetoListsFor, loadParetoListsFor } from "./lib/store";
+
+const TEMPERATURE = 0.5;
+
+const keyOf = (topic: ParetoTopic) => topic.title.trim().toLowerCase();
+
+function failure(error: unknown): { ok: false; error: string } {
+  if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
+  return { ok: false, error: error instanceof Error ? error.message : "Request failed." };
+}
+
+/** Asks the model for the 80/20 topics of a field. Uses the signed-in user's AI settings. */
+async function findTopics(values: ParetoFormValues): Promise<ParetoResult> {
+  const input = toParetoInput(values);
+  const { llm } = await getLlmForCurrentUser();
+  const result = await ax(paretoTopicsSignature).forward(llm, input, {
+    modelConfig: { temperature: TEMPERATURE },
+  });
+  return toParetoResult(result);
+}
+
+/** Generates a topic list, saves it, and returns it. */
+export async function createParetoListAction(values: ParetoFormValues): Promise<ActionResult<ParetoList>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const result = await findTopics(values);
+    const now = new Date().toISOString();
+    const list: ParetoList = { id: globalThis.crypto.randomUUID(), form: values, result, createdAt: now, updatedAt: now };
+    await changeParetoListsFor(identity.username, (current) => [list, ...current]);
+    return { ok: true, data: list };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Runs the list's own form again and keeps the topics the user ticked. */
+export async function findMoreParetoTopicsAction(listId: string): Promise<ActionResult<ParetoList>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const existing = (await loadParetoListsFor(identity.username)).find((item) => item.id === listId);
+    if (!existing) return { ok: false, error: "This list was not found." };
+
+    const next = await findTopics(existing.form);
+    const updated = await changeParetoListsFor(identity.username, (current) =>
+      current.map((item) =>
+        item.id === listId
+          ? {
+              ...item,
+              result: { ...next, topics: mergeKept(item.result.topics, next.topics, keyOf) },
+              updatedAt: new Date().toISOString(),
+            }
+          : item,
+      ),
+    );
+    const list = updated.find((item) => item.id === listId);
+    if (!list) return { ok: false, error: "This list was not found." };
+    return { ok: true, data: list };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Ticks or unticks one topic and saves at once. */
+export async function toggleParetoTopicAction(listId: string, index: number): Promise<ActionResult<ParetoList>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const updated = await changeParetoListsFor(identity.username, (current) =>
+      current.map((item) =>
+        item.id === listId
+          ? {
+              ...item,
+              result: {
+                ...item.result,
+                topics: item.result.topics.map((topic, i) => (i === index ? { ...topic, kept: !topic.kept } : topic)),
+              },
+              updatedAt: new Date().toISOString(),
+            }
+          : item,
+      ),
+    );
+    const list = updated.find((item) => item.id === listId);
+    if (!list) return { ok: false, error: "This list was not found." };
+    return { ok: true, data: list };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteParetoListAction(listId: string): Promise<ActionResult<true>> {
+  try {
+    const identity = await getCurrentIdentity();
+    await changeParetoListsFor(identity.username, (current) => current.filter((item) => item.id !== listId));
+    return { ok: true, data: true };
+  } catch (error) {
+    return failure(error);
+  }
+}

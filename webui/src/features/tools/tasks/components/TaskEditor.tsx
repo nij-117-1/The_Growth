@@ -1,0 +1,358 @@
+// src/features/tools/tasks/components/TaskEditor.tsx
+/**
+ * Edit one task. Changes are saved with the Save button. Going back with
+ * unsaved changes asks first.
+ */
+"use client";
+
+import { useState } from "react";
+import { ArrowLeft, Check, Plus, RotateCcw, Save, Trash2, TriangleAlert, X } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { dateKey, parseDateKey } from "../lib/dates";
+import { newId } from "../lib/ids";
+import { requestReminderPermission } from "../lib/notifications";
+import { RECURRENCE_OPTIONS } from "../lib/recurrence";
+import { formatReminderDate, formatReminderInput, parseReminderInput, presetReminderInput } from "../lib/reminders";
+import { dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
+import type { Label as TaskLabel, Project, Recurrence, Subtask, Task, TaskPatch, TaskPriority } from "../types";
+import { ChoiceChips, ToggleChip } from "./Chips";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { DateTimeField } from "./DateTimeField";
+
+interface Draft {
+  title: string;
+  notes: string;
+  dueDate: string | null;
+  priority: TaskPriority;
+  projectId: string | null;
+  labelIds: string[];
+  recurrence: Recurrence;
+  reminderText: string;
+  subtasks: Subtask[];
+}
+
+function draftFrom(task: Task): Draft {
+  return {
+    title: task.title,
+    notes: task.notes,
+    dueDate: task.dueDate,
+    priority: task.priority,
+    projectId: task.projectId,
+    labelIds: task.labelIds,
+    recurrence: task.recurrence,
+    reminderText: formatReminderInput(task.reminderAt),
+    subtasks: task.subtasks,
+  };
+}
+
+interface TaskEditorProps {
+  task: Task;
+  projects: Project[];
+  labels: TaskLabel[];
+  onBack: () => void;
+  onSave: (patch: TaskPatch) => void;
+  onToggle: () => void;
+  onDelete: () => void;
+}
+
+export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, onDelete }: TaskEditorProps) {
+  const [baseline, setBaseline] = useState<Draft>(() => draftFrom(task));
+  const [draft, setDraft] = useState<Draft>(baseline);
+  const [newSubtask, setNewSubtask] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const parsedReminder = parseReminderInput(draft.reminderText, new Date(), { allowPast: true });
+  const reminderDate = parsedReminder.ok && parsedReminder.iso ? new Date(parsedReminder.iso) : null;
+  const dueDateValue = draft.dueDate ? parseDateKey(draft.dueDate) : null;
+
+  function update(patch: Partial<Draft>) {
+    setDraft((prev) => ({ ...prev, ...patch }));
+  }
+
+  async function save() {
+    const title = draft.title.trim();
+    if (!title) {
+      setError("A task needs a title.");
+      return;
+    }
+    const reminder = parseReminderInput(draft.reminderText, new Date(), {
+      allowPast: draft.reminderText === baseline.reminderText,
+    });
+    if (!reminder.ok) {
+      setError(reminder.error);
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    if (reminder.iso && !(await requestReminderPermission())) {
+      setNotice("Browser notifications are off, so you will only see an in-app reminder while this page is open.");
+    }
+    onSave({
+      title,
+      notes: draft.notes.trim(),
+      dueDate: draft.dueDate,
+      priority: draft.priority,
+      projectId: draft.projectId,
+      labelIds: draft.labelIds,
+      recurrence: draft.recurrence,
+      reminderAt: reminder.iso,
+      subtasks: draft.subtasks
+        .map((subtask) => ({ ...subtask, title: subtask.title.trim() }))
+        .filter((subtask) => subtask.title),
+    });
+    setBaseline(draft);
+  }
+
+  function goBack() {
+    if (!dirty) {
+      onBack();
+      return;
+    }
+    setDiscardOpen(true);
+  }
+
+  function addSubtask() {
+    const text = newSubtask.trim();
+    if (!text) return;
+    update({ subtasks: [...draft.subtasks, { id: newId(), title: text, completed: false }] });
+    setNewSubtask("");
+  }
+
+  function toggleSubtask(id: string) {
+    update({
+      subtasks: draft.subtasks.map((subtask) =>
+        subtask.id === id ? { ...subtask, completed: !subtask.completed } : subtask
+      ),
+    });
+  }
+
+  function removeSubtask(id: string) {
+    update({ subtasks: draft.subtasks.filter((subtask) => subtask.id !== id) });
+  }
+
+  function toggleLabel(id: string) {
+    update({
+      labelIds: draft.labelIds.includes(id)
+        ? draft.labelIds.filter((labelId) => labelId !== id)
+        : [...draft.labelIds, id],
+    });
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label="Back to tasks">
+          <ArrowLeft />
+          Back
+        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} aria-label="Delete task">
+            <Trash2 className="text-destructive" />
+          </Button>
+          <Button type="button" onClick={() => void save()} disabled={!dirty} aria-live="polite">
+            <Save />
+            {dirty ? "Save task" : "Saved"}
+          </Button>
+        </div>
+      </div>
+
+      {error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      {notice ? (
+        <Alert>
+          <TriangleAlert />
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Card>
+        <CardContent className="space-y-4">
+          <div className="grid gap-1.5">
+            <Label htmlFor="task-title">Title</Label>
+            <Input id="task-title" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="task-notes">Notes</Label>
+            <Textarea
+              id="task-notes"
+              value={draft.notes}
+              placeholder="Add details"
+              className="min-h-24"
+              onChange={(event) => update({ notes: event.target.value })}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold">Priority</span>
+            <ChoiceChips options={PRIORITY_OPTIONS} value={draft.priority} onChange={(value) => update({ priority: value })} />
+          </div>
+
+          {projects.length > 0 ? (
+            <div className="grid gap-2">
+              <span className="text-sm font-semibold">Project</span>
+              <ChoiceChips
+                options={[{ value: "none", label: "No project" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+                value={draft.projectId ?? "none"}
+                onChange={(value) => update({ projectId: value === "none" ? null : value })}
+              />
+            </div>
+          ) : null}
+
+          {labels.length > 0 ? (
+            <div className="grid gap-2">
+              <span className="text-sm font-semibold">Labels</span>
+              <div className="flex flex-wrap gap-2">
+                {labels.map((label) => (
+                  <ToggleChip
+                    key={label.id}
+                    label={label.name}
+                    selected={draft.labelIds.includes(label.id)}
+                    onClick={() => toggleLabel(label.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-4">
+          <h2 className="text-base font-semibold">Schedule</h2>
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold">Due date</span>
+            <ChoiceChips
+              options={dueDateOptions(new Date())}
+              value={draft.dueDate ?? "none"}
+              onChange={(value) => update({ dueDate: value === "none" ? null : value })}
+            />
+            <DateTimeField
+              id="task-due-date"
+              label="Pick a date"
+              mode="date"
+              value={dueDateValue}
+              onChange={(date) => update({ dueDate: date ? dateKey(date) : null })}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold">Repeat</span>
+            <ChoiceChips
+              options={RECURRENCE_OPTIONS}
+              value={draft.recurrence}
+              onChange={(value) => update({ recurrence: value })}
+            />
+            {draft.recurrence !== "none" && !draft.dueDate ? (
+              <p className="text-xs text-muted-foreground">Set a due date so the task knows when to repeat.</p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-2">
+            <DateTimeField
+              id="task-reminder"
+              label="Remind me at"
+              mode="datetime"
+              value={reminderDate}
+              onChange={(date) => update({ reminderText: date ? formatReminderDate(date) : "" })}
+            />
+            <div className="flex flex-wrap gap-2">
+              <ToggleChip label="In 1 hour" onClick={() => update({ reminderText: presetReminderInput("hour", new Date()) })} />
+              <ToggleChip label="Tomorrow 9:00" onClick={() => update({ reminderText: presetReminderInput("tomorrow", new Date()) })} />
+              <ToggleChip label="No reminder" onClick={() => update({ reminderText: "" })} />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-3">
+          <h2 className="text-base font-semibold">Subtasks</h2>
+          {draft.subtasks.length === 0 ? <p className="text-xs text-muted-foreground">No subtasks yet.</p> : null}
+          {draft.subtasks.map((subtask) => (
+            <div key={subtask.id} className="flex items-center gap-2">
+              <label className="flex min-h-9 flex-1 cursor-pointer items-center gap-3">
+                <Checkbox checked={subtask.completed} onCheckedChange={() => toggleSubtask(subtask.id)} />
+                <span className={subtask.completed ? "text-sm text-muted-foreground line-through" : "text-sm"}>
+                  {subtask.title}
+                </span>
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => removeSubtask(subtask.id)}
+                aria-label={`Remove subtask ${subtask.title}`}
+              >
+                <X />
+              </Button>
+            </div>
+          ))}
+          <div className="grid gap-2">
+            <Label htmlFor="task-subtask">Subtask</Label>
+            <div className="flex gap-2">
+              <Input
+                id="task-subtask"
+                placeholder="Name the next step"
+                value={newSubtask}
+                maxLength={200}
+                onChange={(event) => setNewSubtask(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addSubtask();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" onClick={addSubtask}>
+                <Plus />
+                Add
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={() => {
+          onToggle();
+          onBack();
+        }}
+      >
+        {task.completed ? <RotateCcw /> : <Check />}
+        {task.completed ? "Reopen task" : task.recurrence !== "none" ? "Done for this round" : "Mark complete"}
+      </Button>
+
+      <ConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="Discard changes?"
+        description="Your edits to this task have not been saved."
+        confirmLabel="Discard"
+        onConfirm={onBack}
+      />
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete task?"
+        description="This task and its subtasks will be removed."
+        onConfirm={onDelete}
+      />
+    </div>
+  );
+}

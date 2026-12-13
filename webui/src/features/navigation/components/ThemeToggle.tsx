@@ -1,6 +1,7 @@
 // src/features/navigation/components/ThemeToggle.tsx
 /**
- * Light/dark mode toggle. Uses next-themes to persist the choice.
+ * Dark/light mode toggle button.
+ * Uses next-themes to persist and switch between color schemes.
  */
 "use client";
 

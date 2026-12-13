@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AI credentials (encrypted, but keep out of git)
+webui/data/ai-settings.json
+webui/data/ai-settings.json.tmp
+webui/data/user-data/

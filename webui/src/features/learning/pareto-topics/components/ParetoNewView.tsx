@@ -1,0 +1,134 @@
+"use client";
+// src/features/learning/pareto-topics/components/ParetoNewView.tsx
+/**
+ * New topic list page. The fields are kept in this browser until the list is made. A list is saved
+ * on the server only when the topics come back, and then the page opens that list.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { createParetoListAction } from "../actions";
+import { useLocalDraft } from "../hooks/useLocalDraft";
+import { PARETO_DEFAULTS, PARETO_DRAFT_KEY, PARETO_LEVEL_PRESETS } from "../options";
+import { toParetoForm } from "../lib/normalise";
+import { FIELD_MAX, GOAL_MAX, INSTRUCTIONS_MAX, LEVEL_MAX } from "../lib/validate";
+import type { ParetoFormValues } from "../types";
+
+const normalizeDraft = (raw: unknown) => toParetoForm(raw, PARETO_DEFAULTS);
+
+export function ParetoNewView() {
+  const router = useRouter();
+  const [form, setForm] = useLocalDraft<ParetoFormValues>(PARETO_DRAFT_KEY, PARETO_DEFAULTS, normalizeDraft);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function update<K extends keyof ParetoFormValues>(key: K, value: ParetoFormValues[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setError(null);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await createParetoListAction(form);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setForm(PARETO_DEFAULTS);
+      router.push(`/learning/pareto-topics/${result.data.id}`);
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/learning/pareto-topics" className={buttonVariants({ variant: "ghost" })}>
+          <ArrowLeft className="size-4" />
+          All topic lists
+        </Link>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Reset form"
+          disabled={pending}
+          onClick={() => {
+            setForm(PARETO_DEFAULTS);
+            setError(null);
+          }}
+        >
+          <RotateCcw className="size-4" />
+          Reset
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="pt-field">Field or subject</Label>
+        <Input
+          id="pt-field"
+          placeholder="e.g. Data analysis"
+          value={form.field}
+          maxLength={FIELD_MAX}
+          disabled={pending}
+          onChange={(event) => update("field", event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="pt-goal">Your goal</Label>
+        <Input
+          id="pt-goal"
+          placeholder="e.g. Get a first job as an analyst"
+          value={form.goal}
+          maxLength={GOAL_MAX}
+          disabled={pending}
+          onChange={(event) => update("goal", event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="pt-level">Level to achieve</Label>
+        <Input
+          id="pt-level"
+          list="pt-level-presets"
+          placeholder="Choose a preset or type your own"
+          value={form.level}
+          maxLength={LEVEL_MAX}
+          disabled={pending}
+          onChange={(event) => update("level", event.target.value)}
+        />
+        <datalist id="pt-level-presets">
+          {PARETO_LEVEL_PRESETS.map((level) => (
+            <option key={level} value={level} />
+          ))}
+        </datalist>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="pt-instructions">Instructions (optional)</Label>
+        <Textarea
+          id="pt-instructions"
+          placeholder="e.g. Only free tools and courses"
+          value={form.instructions}
+          maxLength={INSTRUCTIONS_MAX}
+          disabled={pending}
+          rows={4}
+          onChange={(event) => update("instructions", event.target.value)}
+        />
+      </div>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      <Button type="submit" className="w-full" disabled={pending}>
+        <Sparkles className="size-4" />
+        {pending ? "Generating topics…" : "Generate topics"}
+      </Button>
+    </form>
+  );
+}

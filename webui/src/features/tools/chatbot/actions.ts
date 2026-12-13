@@ -1,0 +1,212 @@
+"use server";
+
+// src/features/tools/chatbot/actions.ts
+/**
+ * Server actions for the chatbot. Ax runs here only; the browser never sees an API key.
+ * Replies are returned whole (not streamed): streaming would need a route handler.
+ */
+import { ax } from "@ax-llm/ax";
+import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import {
+  PERSONA_LIMITS,
+  draftFromPersona,
+  normalizeGeneratedPersona,
+  normalizePersonas,
+  seedPersona,
+  validatePersonaDraft,
+} from "./lib/persona-model";
+import { PERSONA_WRITER_TEMPERATURE, personaWriter } from "./lib/persona-signature";
+import { buildRequestMessages, modelConfigFor, toChatPrompt } from "./lib/request";
+import { loadMessages, loadState, saveMessages, updateState, clearMessages } from "./lib/store";
+import { replyOutcome } from "./lib/reply-outcome";
+import { makeId } from "./lib/ids";
+import { validateHistoryLimit, normalizeChatbotSettings } from "./lib/settings-model";
+import { createMessage, createThread, sortThreads, titleFrom } from "./lib/thread-model";
+import type { ActionResult, ChatMessage, ChatbotSettings, ChatbotState, ChatThread, Persona, PersonaDraft, TurnResult } from "./types";
+
+const MESSAGE_CHARS = 8000;
+
+function fail(error: string): { ok: false; error: string } {
+  return { ok: false, error };
+}
+
+function errorText(cause: unknown, fallback: string): string {
+  if (cause instanceof AiNotConfiguredError) return cause.message;
+  return cause instanceof Error ? cause.message : fallback;
+}
+
+async function currentUsername(): Promise<string> {
+  return (await getCurrentIdentity()).username;
+}
+
+/** Calls the model with the persona's settings. Returns the reply text or throws. */
+async function askModel(persona: Persona, historyLimit: number, history: ChatMessage[]): Promise<string> {
+  const { llm } = await getLlmForCurrentUser();
+  const turns = buildRequestMessages(history, historyLimit);
+  const response = await llm.chat(
+    { chatPrompt: toChatPrompt(persona.systemPrompt, turns), modelConfig: modelConfigFor(persona) },
+    { stream: false },
+  );
+  if (!("results" in response)) throw new Error("The model returned an unexpected response.");
+  return response.results[0]?.content ?? "";
+}
+
+export async function loadChatbotState(): Promise<ActionResult<ChatbotState>> {
+  try {
+    const username = await currentUsername();
+    let state = await loadState(username);
+    if (state.personas.length === 0) {
+      const seeded = seedPersona(makeId("persona"), new Date().toISOString());
+      await updateState(username, (current) => ({ ...current, personas: [seeded] }));
+      state = { ...state, personas: [seeded] };
+    }
+    return { ok: true, data: { ...state, threads: sortThreads(state.threads) } };
+  } catch (cause) {
+    return fail(errorText(cause, "Saved chatbot data could not be read."));
+  }
+}
+
+export async function savePersonaList(personas: Persona[]): Promise<ActionResult<Persona[]>> {
+  try {
+    const username = await currentUsername();
+    const clean = normalizePersonas(personas);
+    if (clean.length === 0) return fail("Keep at least one persona.");
+    for (const persona of clean) {
+      const problem = validatePersonaDraft(draftFromPersona(persona));
+      if (problem) return fail(`${persona.name || "Persona"}: ${problem}`);
+    }
+    await updateState(username, (current) => ({ ...current, personas: clean }));
+    return { ok: true, data: clean };
+  } catch (cause) {
+    return fail(errorText(cause, "The persona could not be saved."));
+  }
+}
+
+export async function saveChatbotSettings(settings: ChatbotSettings): Promise<ActionResult<ChatbotSettings>> {
+  const problem = validateHistoryLimit(settings.historyLimit);
+  if (problem) return fail(problem);
+  try {
+    const username = await currentUsername();
+    const clean = normalizeChatbotSettings(settings);
+    await updateState(username, (current) => ({ ...current, settings: clean }));
+    return { ok: true, data: clean };
+  } catch (cause) {
+    return fail(errorText(cause, "Settings could not be saved."));
+  }
+}
+
+export async function loadThreadMessages(threadId: string): Promise<ActionResult<ChatMessage[]>> {
+  try {
+    const username = await currentUsername();
+    return { ok: true, data: await loadMessages(username, threadId) };
+  } catch (cause) {
+    return fail(errorText(cause, "That chat could not be opened."));
+  }
+}
+
+export async function deleteChat(threadId: string): Promise<ActionResult<void>> {
+  try {
+    const username = await currentUsername();
+    await updateState(username, (current) => ({ ...current, threads: current.threads.filter((t) => t.id !== threadId) }));
+    await clearMessages(username, threadId);
+    return { ok: true, data: undefined };
+  } catch (cause) {
+    return fail(errorText(cause, "That chat could not be deleted."));
+  }
+}
+
+/**
+ * Saves the user's message, asks the model, and saves the reply. A failed reply is saved too,
+ * so the question is kept and the user can see what went wrong.
+ */
+export async function sendChatMessage(input: { threadId: string | null; personaId: string; text: string }): Promise<ActionResult<TurnResult>> {
+  const text = input.text.trim();
+  if (!text) return fail("Type a message first.");
+  if (text.length > MESSAGE_CHARS) return fail(`Keep messages under ${MESSAGE_CHARS} characters.`);
+  try {
+    const username = await currentUsername();
+    const state = await loadState(username);
+    const persona = state.personas.find((item) => item.id === input.personaId);
+    if (!persona) return fail("That persona no longer exists.");
+
+    const now = new Date().toISOString();
+    let thread: ChatThread;
+    let history: ChatMessage[] = [];
+    if (input.threadId) {
+      const existing = state.threads.find((item) => item.id === input.threadId && item.personaId === persona.id);
+      if (!existing) return fail("That chat no longer exists.");
+      thread = existing;
+      history = await loadMessages(username, thread.id);
+    } else {
+      thread = createThread(persona.id, titleFrom(text), now);
+    }
+
+    const userMessage = createMessage("user", text, "done", now);
+    const withQuestion = [...history, userMessage];
+    await saveMessages(username, thread.id, withQuestion);
+
+    const outcome = await replyFor(persona, state.settings.historyLimit, withQuestion);
+    const assistant = createMessage("assistant", outcome.content, outcome.status, new Date().toISOString(), outcome.error);
+    const messages = [...withQuestion, assistant];
+    await saveMessages(username, thread.id, messages);
+
+    const savedThread = { ...thread, updatedAt: assistant.createdAt };
+    await updateState(username, (current) => ({
+      ...current,
+      threads: sortThreads([savedThread, ...current.threads.filter((t) => t.id !== savedThread.id)]),
+    }));
+    return { ok: true, data: { thread: savedThread, messages } };
+  } catch (cause) {
+    return fail(errorText(cause, "The message could not be sent."));
+  }
+}
+
+/** Replaces the last assistant reply with a new one. */
+export async function regenerateReply(threadId: string): Promise<ActionResult<TurnResult>> {
+  try {
+    const username = await currentUsername();
+    const state = await loadState(username);
+    const thread = state.threads.find((item) => item.id === threadId);
+    if (!thread) return fail("That chat no longer exists.");
+    const persona = state.personas.find((item) => item.id === thread.personaId);
+    if (!persona) return fail("That persona no longer exists.");
+
+    const list = await loadMessages(username, threadId);
+    const last = list[list.length - 1];
+    const history = list.slice(0, -1);
+    const lastUser = history[history.length - 1];
+    if (!last || last.role !== "assistant" || !lastUser || lastUser.role !== "user") {
+      return fail("There is no reply to regenerate.");
+    }
+
+    const outcome = await replyFor(persona, state.settings.historyLimit, history);
+    const assistant = createMessage("assistant", outcome.content, outcome.status, new Date().toISOString(), outcome.error);
+    const messages = [...history, assistant];
+    await saveMessages(username, threadId, messages);
+    return { ok: true, data: { thread, messages } };
+  } catch (cause) {
+    return fail(errorText(cause, "The reply could not be regenerated."));
+  }
+}
+
+async function replyFor(persona: Persona, historyLimit: number, history: ChatMessage[]) {
+  try {
+    const reply = await askModel(persona, historyLimit, history);
+    return replyOutcome(reply, null);
+  } catch (cause) {
+    return replyOutcome("", cause instanceof Error ? cause.message : "The reply failed. Try again.");
+  }
+}
+
+/** Writes a persona's fields from a short idea. Model settings are left for the user to set. */
+export async function generatePersonaDraft(idea: string): Promise<ActionResult<Omit<PersonaDraft, "model" | "temperature" | "topP" | "maxTokens">>> {
+  const text = idea.trim().slice(0, PERSONA_LIMITS.ideaChars);
+  if (!text) return fail("Describe the persona first.");
+  try {
+    const { llm } = await getLlmForCurrentUser();
+    const result = await ax(personaWriter).forward(llm, { idea: text }, { modelConfig: { temperature: PERSONA_WRITER_TEMPERATURE } });
+    return { ok: true, data: normalizeGeneratedPersona(result) };
+  } catch (cause) {
+    return fail(errorText(cause, "The persona could not be written. Try again."));
+  }
+}

@@ -1,0 +1,242 @@
+// src/features/learning/challenges/components/ChallengeResults.tsx
+/**
+ * The Challenge Giver result: a checklist of challenges. Success criteria and
+ * hints sit behind toggles, and hints show only when the learner opens them.
+ */
+"use client";
+
+import { useState } from "react";
+import { Bug, Check, ChevronDown, ChevronUp, Circle, CircleCheck, Clock, Copy, Flame, Flag, Gauge, Hammer, Lightbulb, ListChecks, MessagesSquare, Puzzle, Sprout, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { keptCount } from "../lib/kept";
+import { challengeLevelOptions, challengeTypeOptions } from "../options";
+import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from "../types";
+
+const TYPE_ICONS: Record<ChallengeType, LucideIcon> = {
+  solve: Puzzle,
+  build: Hammer,
+  debug: Bug,
+  explain: MessagesSquare,
+};
+
+const LEVEL_ICONS: Record<ChallengeLevel, LucideIcon> = {
+  beginner: Sprout,
+  intermediate: Gauge,
+  advanced: Flame,
+};
+
+export function ChallengeResults({
+  result,
+  challengeType,
+  skillLevel,
+  onToggleKept,
+}: {
+  result: ChallengeResult;
+  challengeType: ChallengeType;
+  skillLevel: ChallengeLevel;
+  onToggleKept: (index: number) => void;
+}) {
+  const hasCoachNote = result.coachNote.trim() !== "";
+  const kept = keptCount(result.challenges);
+
+  return (
+    <div className="space-y-4">
+      {kept > 0 ? (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Check className="size-3.5 text-primary" />
+          {kept} kept
+        </p>
+      ) : null}
+
+      {result.challenges.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+            <Flag className="size-5 text-muted-foreground" />
+            <h2 className="font-semibold">No challenges returned</h2>
+            <p className="text-sm text-muted-foreground">Change the topic or time, then try again.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        result.challenges.map((challenge, index) => (
+          <ChallengeCard
+            key={`${challenge.title}-${index}`}
+            challenge={challenge}
+            challengeType={challengeType}
+            skillLevel={skillLevel}
+            onToggle={() => onToggleKept(index)}
+          />
+        ))
+      )}
+
+      {hasCoachNote ? (
+        <Card className="border-sky-300 bg-sky-50 dark:bg-sky-950/30">
+          <CardContent className="space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Lightbulb className="size-4" />
+              Coach note
+            </h2>
+            <p className="text-sm">{result.coachNote.trim()}</p>
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" onClick={() => copyText(result.coachNote, "Copied coach note")}>
+                <Copy />
+                Copy
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
+function ChallengeCard({
+  challenge,
+  challengeType,
+  skillLevel,
+  onToggle,
+}: {
+  challenge: Challenge;
+  challengeType: ChallengeType;
+  skillLevel: ChallengeLevel;
+  onToggle: () => void;
+}) {
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
+  const [hintsOpen, setHintsOpen] = useState(false);
+  const name = challenge.title.trim() || "challenge";
+  const prompt = challenge.prompt.trim();
+  const copy = [challenge.title.trim(), prompt, ...challenge.successCriteria.map((item) => `- ${item}`)]
+    .filter(Boolean)
+    .join("\n");
+  const TypeIcon = TYPE_ICONS[challengeType];
+  const LevelIcon = LEVEL_ICONS[skillLevel];
+  const typeLabel = challengeTypeOptions.find((option) => option.value === challengeType)?.label ?? challengeType;
+  const levelLabel = challengeLevelOptions.find((option) => option.value === skillLevel)?.label ?? skillLevel;
+  const selected = challenge.kept;
+
+  return (
+    <Card className={cn("gap-3", selected && "border-primary")}>
+      <CardContent className="space-y-3">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" className="peer sr-only" checked={selected} onChange={onToggle} aria-label={`Keep ${name}`} />
+          <span aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 rounded-full">
+            {selected ? <CircleCheck className="size-6 text-primary" /> : <Circle className="size-6" />}
+          </span>
+          <span className="min-w-0 flex-1 space-y-2">
+            <span className="block text-base font-semibold">{challenge.title}</span>
+            <span className="flex flex-wrap gap-1.5">
+              <Badge variant="outline" className="gap-1">
+                <TypeIcon className="size-3" />
+                {typeLabel}
+              </Badge>
+              <Badge variant="outline" className="gap-1">
+                <LevelIcon className="size-3" />
+                {levelLabel}
+              </Badge>
+              {challenge.estimatedMinutes !== null ? (
+                <Badge variant="secondary" className="gap-1">
+                  <Clock className="size-3" />
+                  About {challenge.estimatedMinutes} min
+                </Badge>
+              ) : null}
+            </span>
+          </span>
+        </label>
+
+        {prompt !== "" ? <p className="text-sm">{prompt}</p> : null}
+
+        <div className="flex justify-end">
+          <Button type="button" variant="outline" size="sm" onClick={() => copyText(copy, `Copied ${name}`)}>
+            <Copy />
+            Copy
+          </Button>
+        </div>
+
+        {challenge.successCriteria.length > 0 ? (
+          <Disclosure
+            title="Success criteria"
+            summary={`${challenge.successCriteria.length} checks to confirm you are done`}
+            icon={ListChecks}
+            open={criteriaOpen}
+            onToggle={() => setCriteriaOpen((open) => !open)}
+          >
+            <ul className="space-y-2">
+              {challenge.successCriteria.map((item, index) => (
+                <li key={`${item}-${index}`} className="flex gap-2 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        ) : null}
+
+        {challenge.hints.length > 0 ? (
+          <Disclosure
+            title="Hints"
+            summary="Open only when you are stuck"
+            icon={Lightbulb}
+            open={hintsOpen}
+            onToggle={() => setHintsOpen((open) => !open)}
+          >
+            <ol className="space-y-2 pl-5">
+              {challenge.hints.map((item, index) => (
+                <li key={`${item}-${index}`} className="list-decimal text-sm">
+                  {item}
+                </li>
+              ))}
+            </ol>
+          </Disclosure>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Disclosure({
+  title,
+  summary,
+  icon: Icon,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  summary: string;
+  icon: LucideIcon;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-md border">
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto w-full justify-between px-3 py-2"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <span className="flex items-center gap-2 text-left">
+          <Icon className="size-4" />
+          <span>
+            <span className="block text-sm font-semibold">{title}</span>
+            <span className="block text-xs text-muted-foreground">{summary}</span>
+          </span>
+        </span>
+        {open ? <ChevronUp /> : <ChevronDown />}
+      </Button>
+      {open ? <div className="border-t p-3">{children}</div> : null}
+    </div>
+  );
+}
+
+function copyText(text: string, message: string) {
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast.success(message))
+    .catch(() => toast.error("Could not copy. Select the text and copy it instead."));
+}
