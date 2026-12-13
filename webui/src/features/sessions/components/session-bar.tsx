@@ -20,6 +20,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { useSessions } from "./tool-sessions";
 
 const CONFIRM_WINDOW_MS = 4000;
@@ -47,7 +48,7 @@ function useIsWide(): boolean {
   return wide;
 }
 
-export function SessionBar({ className, block = false }: { className?: string; block?: boolean }) {
+export function SessionBar({ className }: { className?: string }) {
   const sessions = useSessions();
   const wide = useIsWide();
   const [open, setOpen] = useState(false);
@@ -75,20 +76,27 @@ export function SessionBar({ className, block = false }: { className?: string; b
   }
 
   return (
+    <InNavbar>
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           type="button"
           variant="outline"
-          className={cn("h-11 max-w-full justify-between gap-2 lg:h-9", block ? "w-full" : "lg:max-w-64", className)}
-          aria-label={`Sessions. Current: ${active.name}`}
+          className={cn(
+            "relative size-10 shrink-0 gap-2 px-0 md:h-9 2xl:w-auto 2xl:max-w-48 2xl:px-2.5",
+            className
+          )}
+          aria-label={`Sessions. Current: ${active.name}${sessions.offline ? ". Saved on this device only" : ""}`}
         >
           <FolderClock className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-left">{active.name}</span>
-          <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">
+          <span className="hidden min-w-0 truncate text-left 2xl:inline">{active.name}</span>
+          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground 2xl:static 2xl:min-w-0 2xl:rounded 2xl:bg-muted 2xl:text-xs 2xl:text-muted-foreground">
             {sessions.sessions.length}
           </span>
-          <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <ChevronsUpDown className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />
+          {sessions.offline && (
+            <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background bg-amber-500" />
+          )}
         </Button>
       </SheetTrigger>
 
@@ -99,6 +107,12 @@ export function SessionBar({ className, block = false }: { className?: string; b
             Each {label} session keeps its own inputs and results. Sessions are saved to your account, so they follow you to any device.
           </SheetDescription>
         </SheetHeader>
+
+        {sessions.offline && (
+          <p role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs">
+            Can&apos;t reach the server, so this work is saved on this device only.
+          </p>
+        )}
 
         <div className="border-b p-3">
           <Button
@@ -225,5 +239,6 @@ export function SessionBar({ className, block = false }: { className?: string; b
         </ul>
       </SheetContent>
     </Sheet>
+    </InNavbar>
   );
 }

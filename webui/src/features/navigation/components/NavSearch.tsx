@@ -85,7 +85,7 @@ export function NavSearch({ rootNode }: NavSearchProps) {
       </Button>
       <Button
         variant="ghost"
-        className="relative hidden h-10 w-full max-w-[200px] justify-start rounded-lg border border-border/50 bg-muted/50 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground md:inline-flex xl:max-w-[260px]"
+        className="relative hidden h-10 w-[200px] shrink-0 justify-start rounded-lg border border-border/50 bg-muted/50 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground md:inline-flex xl:w-[260px]"
         onClick={() => setOpen(true)}
       >
         <Search className="mr-2 h-4 w-4 shrink-0" />

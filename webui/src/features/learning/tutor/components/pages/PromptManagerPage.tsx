@@ -229,7 +229,7 @@ export function PromptManagerPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-11 sm:h-7"
+                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
                           onClick={() => void handleLoad(name)}
                           disabled={pending !== null}
                         >
@@ -238,12 +238,12 @@ export function PromptManagerPage() {
                           ) : (
                             <Pencil className="h-3.5 w-3.5" />
                           )}
-                          Edit
+                          <span className="max-sm:sr-only">Edit</span>
                         </Button>
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="h-11 sm:h-7"
+                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
                           onClick={() => void handleDelete(name)}
                           disabled={pending !== null}
                         >
@@ -252,7 +252,7 @@ export function PromptManagerPage() {
                           ) : (
                             <Trash2 className="h-3.5 w-3.5" />
                           )}
-                          Delete
+                          <span className="max-sm:sr-only">Delete</span>
                         </Button>
                       </div>
                     </li>

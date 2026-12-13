@@ -20,9 +20,7 @@ interface ModeLayoutProps {
 export function ModeLayout({ status, onReset, onClear, disabled, form, result }: ModeLayoutProps) {
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <DraftStatus status={status} onReset={onReset} onClear={onClear} disabled={disabled} />
-      </div>
+      <DraftStatus status={status} onReset={onReset} onClear={onClear} disabled={disabled} />
       <div className="grid gap-6 lg:grid-cols-2">
         <div>{form}</div>
         <div>{result}</div>

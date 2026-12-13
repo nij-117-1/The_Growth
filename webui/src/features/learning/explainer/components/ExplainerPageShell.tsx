@@ -4,8 +4,7 @@
  * the right. Below the `lg` breakpoint it becomes a phone layout built around
  * the thumb:
  *
- * - The session switcher is the first thing on the page, so a session is
- *   chosen before the form is reached.
+ * - The session switcher and draft controls live in the navbar.
  * - The result gets the screen. The form lives in a bottom dock: the Generate
  *   button is its footer, and a handle folds the input fields open or closed.
  *   The dock closes itself when a run starts and opens again if validation
@@ -130,17 +129,8 @@ export function ExplainerPageShell({
 
   return (
     <div className={cn("mx-auto w-full max-w-7xl space-y-4 lg:space-y-6", dockable && "max-lg:pb-40")}>
-      {/* Phones: the session comes first, before the form. */}
-      {sessions && (
-        <div className="space-y-2 lg:hidden">
-          <SessionBar block />
-          {sessions.offline && (
-            <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
-              Can&apos;t reach the server, so this work is saved on this device only.
-            </p>
-          )}
-        </div>
-      )}
+      {/* The session switcher lives in the navbar. */}
+      <SessionBar />
 
       <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1">
@@ -162,16 +152,14 @@ export function ExplainerPageShell({
             {aboutOpen ? "Show less" : "Read more"}
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-          <div className="hidden lg:block">
-            <SessionBar />
-          </div>
+        {/* Empty (and hidden) when the action only portals into the navbar. */}
+        <div className="flex flex-wrap items-center gap-2 empty:hidden lg:shrink-0 lg:justify-end">
           {headerAction}
         </div>
       </header>
 
       {sessions?.offline && (
-        <p role="status" className="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm lg:block">
+        <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm">
           Can&apos;t reach the server, so this work is saved on this device only.
         </p>
       )}

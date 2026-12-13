@@ -65,9 +65,9 @@ export function ModelProfileSwitcher() {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground md:inline">Model</span>
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:inline">Model</span>
       <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 md:w-48" aria-label="Model profile for this page">
+        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 md:w-40" aria-label="Model profile for this page">
           <SelectValue placeholder="Choose a model" />
         </SelectTrigger>
         <SelectContent align="end">

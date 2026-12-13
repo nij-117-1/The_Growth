@@ -206,9 +206,11 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                   onClick={deleteDraft}
                   disabled={busy}
                   aria-label={`Delete profile ${draft.name}`}
+                  title="Delete profile"
+                  className="max-sm:size-11 max-sm:px-0"
                 >
                   <Trash2 className="size-4" aria-hidden />
-                  Delete
+                  <span className="max-sm:sr-only">Delete</span>
                 </Button>
               ) : (
                 <span />

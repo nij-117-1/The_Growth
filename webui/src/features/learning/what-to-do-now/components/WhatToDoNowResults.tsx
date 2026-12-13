@@ -43,9 +43,9 @@ export function WhatToDoNowResults({
           <ListChecks className="size-4" />
           Next actions
         </h2>
-        <Button type="button" variant="outline" size="sm" onClick={() => copyPlan(result)}>
+        <Button type="button" variant="outline" size="sm" className="max-sm:size-11 max-sm:px-0" onClick={() => copyPlan(result)}>
           <Copy />
-          Copy
+          <span className="max-sm:sr-only">Copy</span>
         </Button>
       </div>
 

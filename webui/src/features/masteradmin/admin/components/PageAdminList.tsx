@@ -70,21 +70,21 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center lg:flex-col xl:flex-row">
+              <div className="flex items-center gap-2 sm:flex sm:items-center lg:flex-col xl:flex-row">
                 <Button 
                   variant="outline" 
                   onClick={() => onEdit(page)}
-                  className="h-11 gap-2 sm:h-8"
+                  className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
                 >
                   <Edit className="h-4 w-4" />
-                  Edit
+                  <span className="max-sm:sr-only">Edit</span>
                 </Button>
 
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button 
                       variant="destructive" 
-                      className="h-11 gap-2 sm:h-8"
+                      className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
                       disabled={isDeleting === page.id}
                     >
                       {isDeleting === page.id ? (
@@ -92,7 +92,7 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                       ) : (
                         <Trash2 className="h-4 w-4" />
                       )}
-                      Delete
+                      <span className="max-sm:sr-only">Delete</span>
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>

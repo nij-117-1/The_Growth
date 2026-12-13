@@ -112,9 +112,9 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
               Save to history
             </Button>
           ) : null}
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(() => state.dropTask())}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(() => state.dropTask())} aria-label="Drop this task" title="Drop this task" className="max-sm:size-11 max-sm:px-0">
             <Trash2 />
-            Drop this task
+            <span className="max-sm:sr-only">Drop this task</span>
           </Button>
         </div>
       </CardContent>

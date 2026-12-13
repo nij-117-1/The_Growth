@@ -135,20 +135,20 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                         ))}
                       </div>
                     )}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-[1fr_auto_auto] gap-2">
                       <Button variant="outline" className="h-11" asChild>
                         <Link href={`/agent-builder/chat?agent=${agent.id}`}>
                           <MessageSquare aria-hidden="true" />
                           Chat
                         </Link>
                       </Button>
-                      <Button variant="outline" className="h-11" onClick={() => refresh(agent)} disabled={busy}>
+                      <Button variant="outline" className="size-11 px-0" onClick={() => refresh(agent)} disabled={busy}>
                         {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
-                        Refresh
+                        <span className="sr-only">Refresh</span>
                       </Button>
-                      <Button variant="outline" className="h-11" onClick={() => remove(agent)} disabled={busy}>
+                      <Button variant="outline" className="size-11 px-0" onClick={() => remove(agent)} disabled={busy}>
                         <Trash2 aria-hidden="true" />
-                        Remove
+                        <span className="sr-only">Remove</span>
                       </Button>
                     </div>
                   </li>

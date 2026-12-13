@@ -41,16 +41,20 @@ export function ChatHeaderActions({ newLabel, status, hasMessages, disabled, onN
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2">
       <Button
         type="button"
         variant={confirming ? "destructive" : "outline"}
         onClick={handleNew}
         disabled={disabled || !hasMessages}
-        className="h-11 gap-1.5 sm:h-8"
+        aria-label={confirming ? "Tap again to discard chat" : newLabel}
+        title={confirming ? "Tap again to discard chat" : newLabel}
+        className="size-11 gap-1.5 px-0 sm:h-8 sm:w-auto sm:px-2.5"
       >
-        <Eraser className="h-3.5 w-3.5" />
-        {confirming ? "Tap again to discard chat" : newLabel}
+        <Eraser className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+        <span className={confirming ? "max-sm:sr-only" : "hidden sm:inline"}>
+          {confirming ? "Tap again to discard chat" : newLabel}
+        </span>
       </Button>
       <DraftStatus status={status} onReset={onNew} onClear={onNew} disabled={disabled} />
     </div>

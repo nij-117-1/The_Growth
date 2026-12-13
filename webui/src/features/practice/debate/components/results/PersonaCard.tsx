@@ -112,18 +112,22 @@ export function PersonaCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-7 gap-1.5"
+                className="h-11 sm:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
+                aria-label="Edit persona"
+                title="Edit persona"
                 disabled={regenPending}
                 onClick={openDialog}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Edit
+                <span className="max-sm:sr-only">Edit</span>
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-7 gap-1.5"
+                className="h-11 sm:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
+                aria-label="Regenerate persona"
+                title="Regenerate persona"
                 disabled={regenPending}
                 onClick={onRegenerate}
               >
@@ -132,7 +136,7 @@ export function PersonaCard({
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                Regenerate
+                <span className="max-sm:sr-only">Regenerate</span>
               </Button>
             </div>
           </div>

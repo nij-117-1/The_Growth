@@ -142,9 +142,9 @@ export function ConfidenceCreatePage() {
               <Sparkles />
               {pending ? "Creating tasks…" : "Create tasks"}
             </Button>
-            <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" }) + " max-sm:size-11 max-sm:px-0"} aria-label="Back" title="Back">
               <ArrowLeft />
-              Back
+              <span className="max-sm:sr-only">Back</span>
             </Link>
           </div>
         </CardContent>

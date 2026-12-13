@@ -199,23 +199,23 @@ export function MainPointItem({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 sm:hidden"
+                className="size-11 px-0 sm:hidden"
                 disabled={disabled}
                 onClick={() => setEditing(true)}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Rename
+                <span className="sr-only">Rename</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 text-destructive sm:hidden"
+                className="size-11 px-0 text-destructive sm:hidden"
                 disabled={disabled}
                 onClick={confirmDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete
+                <span className="sr-only">Delete</span>
               </Button>
             </div>
 

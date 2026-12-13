@@ -80,18 +80,18 @@ export function PersonaManager({ chat }: { chat: ChatbotController }) {
                 <p className="line-clamp-3 text-xs text-muted-foreground">{persona.systemPrompt || "No system prompt."}</p>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-1">
-                <Button variant="outline" size="sm" className="h-11 sm:h-8" onClick={() => setEditing(persona)} aria-label={`Edit ${persona.name}`}>
-                  <Pencil className="size-3.5" /> Edit
+                <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-8" onClick={() => setEditing(persona)} aria-label={`Edit ${persona.name}`}>
+                  <Pencil className="size-3.5" /> <span className="max-sm:sr-only">Edit</span>
                 </Button>
-                <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => void handleDuplicate(persona)} aria-label={`Duplicate ${persona.name}`}>
-                  <Copy className="size-3.5" /> Duplicate
+                <Button variant="ghost" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-8" onClick={() => void handleDuplicate(persona)} aria-label={`Duplicate ${persona.name}`}>
+                  <Copy className="size-3.5" /> <span className="max-sm:sr-only">Duplicate</span>
                 </Button>
                 {!isDefault && (
                   <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => handleMakeDefault(persona)} aria-label={`Make ${persona.name} default`}>
                     <Star className="size-3.5" /> Make default
                   </Button>
                 )}
-                <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => handleDelete(persona)} aria-label={`Delete ${persona.name}`}>
+                <Button variant="ghost" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-8" onClick={() => handleDelete(persona)} aria-label={`Delete ${persona.name}`}>
                   <Trash2 className="size-3.5" />
                 </Button>
               </CardFooter>

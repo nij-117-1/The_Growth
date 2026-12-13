@@ -81,13 +81,13 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
   function renderActions(agent: PublicAgent) {
     return (
       <div className="flex justify-end gap-2">
-        <Button variant="outline" className="h-11 flex-1 md:h-8 md:flex-none" onClick={() => openEdit(agent)}>
+        <Button variant="outline" className="h-11 flex-1 max-sm:w-11 max-sm:flex-none max-sm:px-0 md:h-8 md:flex-none" onClick={() => openEdit(agent)}>
           <Pencil aria-hidden="true" />
-          Edit
+          <span className="max-sm:sr-only">Edit</span>
         </Button>
         <Button
           variant="outline"
-          className="h-11 flex-1 md:h-8 md:flex-none"
+          className="h-11 flex-1 max-sm:w-11 max-sm:flex-none max-sm:px-0 md:h-8 md:flex-none"
           onClick={() => handleDelete(agent)}
           disabled={deletingId === agent.id}
         >
@@ -96,7 +96,7 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
           ) : (
             <Trash2 aria-hidden="true" />
           )}
-          Delete
+          <span className="max-sm:sr-only">Delete</span>
         </Button>
       </div>
     );

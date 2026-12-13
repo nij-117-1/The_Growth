@@ -239,7 +239,9 @@ export function RoleplayRolesPage() {
                       <div className="flex shrink-0 gap-2">
                         <Button
                           variant="outline"
-                          size="sm" className="h-11 sm:h-8"
+                          size="sm" className="h-11 sm:h-8 max-sm:size-11 max-sm:px-0"
+                          aria-label={`Edit ${name}`}
+                          title="Edit"
                           onClick={() => void handleLoad(name)}
                           disabled={pending !== null}
                         >
@@ -248,11 +250,13 @@ export function RoleplayRolesPage() {
                           ) : (
                             <Pencil className="h-3.5 w-3.5" />
                           )}
-                          Edit
+                          <span className="max-sm:sr-only">Edit</span>
                         </Button>
                         <Button
                           variant="destructive"
-                          size="sm" className="h-11 sm:h-8"
+                          size="sm" className="h-11 sm:h-8 max-sm:size-11 max-sm:px-0"
+                          aria-label={`Delete ${name}`}
+                          title="Delete"
                           onClick={() => void handleDelete(name)}
                           disabled={pending !== null}
                         >
@@ -261,7 +265,7 @@ export function RoleplayRolesPage() {
                           ) : (
                             <Trash2 className="h-3.5 w-3.5" />
                           )}
-                          Delete
+                          <span className="max-sm:sr-only">Delete</span>
                         </Button>
                       </div>
                     </li>

@@ -80,9 +80,9 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
       error={error}
       actions={
         <>
-          <Button type="button" variant="outline" onClick={onUndo} disabled={isPending} className="gap-1.5">
+          <Button type="button" variant="outline" onClick={onUndo} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Undo" title="Undo">
             <Undo2 className="h-4 w-4" />
-            Undo
+            <span className="max-sm:sr-only">Undo</span>
           </Button>
           <Button type="button" onClick={onProceed} disabled={isPending} className="gap-1.5">
             <StepForward className="h-4 w-4" />

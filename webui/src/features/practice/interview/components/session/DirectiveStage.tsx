@@ -67,13 +67,13 @@ export function DirectiveStage({
           </>
         ) : (
           <>
-            <Button type="button" variant="outline" onClick={onRedecide} disabled={isPending} className="gap-1.5">
+            <Button type="button" variant="outline" onClick={onRedecide} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Re-decide" title="Re-decide">
               <RotateCcw className="h-4 w-4" />
-              Re-decide
+              <span className="max-sm:sr-only">Re-decide</span>
             </Button>
-            <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={isPending} className="gap-1.5">
+            <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Edit directive" title="Edit directive">
               <Pencil className="h-4 w-4" />
-              Edit directive
+              <span className="max-sm:sr-only">Edit directive</span>
             </Button>
             <Button type="button" onClick={onProceed} disabled={isPending} className="gap-1.5">
               <StepForward className="h-4 w-4" />

@@ -89,19 +89,19 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
             <Pencil className="h-4 w-4" />
           </div>
           {markdown !== "" && canSpeak && !isEditing && (
-            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleListen} aria-pressed={speaking}>
+            <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleListen} aria-pressed={speaking}>
               {speaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              {speaking ? "Stop" : "Listen"}
+              <span className="max-sm:sr-only">{speaking ? "Stop" : "Listen"}</span>
             </Button>
           )}
-          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleCopy} disabled={markdown === ""}>
+          <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleCopy} disabled={markdown === ""}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : "Copy"}
+            <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
           </Button>
           {markdown !== "" && canShare && (
-            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleShare} aria-label="Share Markdown">
+            <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleShare} aria-label="Share Markdown">
               <Share2 className="h-4 w-4" />
-              Share
+              <span className="max-sm:sr-only">Share</span>
             </Button>
           )}
         </CardAction>

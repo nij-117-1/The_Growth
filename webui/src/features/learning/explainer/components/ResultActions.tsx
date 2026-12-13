@@ -49,18 +49,18 @@ export function ResultActions({ getText, filename, onRegenerate, disabled }: Res
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Result actions">
-      <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" onClick={copy} disabled={disabled}>
+      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={copy} disabled={disabled}>
         {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-        {copied ? "Copied" : "Copy"}
+        <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
       </Button>
-      <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" onClick={download} disabled={disabled}>
+      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={download} disabled={disabled}>
         <Download className="h-4 w-4" />
-        Download
+        <span className="max-sm:sr-only">Download</span>
       </Button>
       {onRegenerate && (
-        <Button type="button" variant="ghost" className="h-11 gap-1.5 sm:h-8" onClick={onRegenerate} disabled={disabled}>
+        <Button type="button" variant="ghost" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={onRegenerate} disabled={disabled}>
           <RefreshCw className="h-4 w-4" />
-          Regenerate
+          <span className="max-sm:sr-only">Regenerate</span>
         </Button>
       )}
       <span className="sr-only" role="status" aria-live="polite">

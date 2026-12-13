@@ -46,10 +46,10 @@ export function AudioPlayer({ src, onReset }: AudioPlayerProps) {
           variant="outline"
           size="sm"
           onClick={onReset}
-          className="gap-2 shrink-0"
+          className="gap-2 shrink-0 max-sm:size-11 max-sm:px-0"
         >
           <RotateCcw className="h-4 w-4" />
-          Generate New
+          <span className="max-sm:sr-only">Generate New</span>
         </Button>
       </div>
       

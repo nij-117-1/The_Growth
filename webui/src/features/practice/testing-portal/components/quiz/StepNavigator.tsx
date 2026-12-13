@@ -77,12 +77,12 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={onPrevious} disabled={isFirst}>
+        <Button type="button" variant="outline" className="h-11" onClick={onPrevious} disabled={isFirst} aria-label="Previous question">
           <ChevronLeft className="h-4 w-4" />
-          Previous
+          <span className="max-sm:sr-only">Previous</span>
         </Button>
-        <Button type="button" className="h-11" onClick={onNext} disabled={isLast}>
-          Next
+        <Button type="button" className="h-11" onClick={onNext} disabled={isLast} aria-label="Next question">
+          <span className="max-sm:sr-only">Next</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

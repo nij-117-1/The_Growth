@@ -62,9 +62,9 @@ export function QuestionStage({
       error={error}
       actions={
         <>
-          <Button type="button" variant="outline" onClick={onRegenerate} disabled={isPending} className="gap-1.5">
+          <Button type="button" variant="outline" onClick={onRegenerate} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Regenerate" title="Regenerate">
             <RotateCcw className="h-4 w-4" />
-            Regenerate
+            <span className="max-sm:sr-only">Regenerate</span>
           </Button>
           <Button
             type="button"

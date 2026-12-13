@@ -264,9 +264,9 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <Button variant="outline" size="sm" className="h-11 sm:h-7" aria-label={label} onClick={copy}>
+    <Button variant="outline" size="sm" className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7" aria-label={label} onClick={copy}>
       <Copy className="size-4" />
-      Copy
+      <span className="max-sm:sr-only">Copy</span>
     </Button>
   );
 }

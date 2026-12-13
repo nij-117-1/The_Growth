@@ -146,9 +146,9 @@ export function ConfidenceSetPage({ id }: { id: string }) {
           <ListChecks />
           {regenerating ? "Creating tasks…" : "Create more tasks"}
         </Button>
-        <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" }) + " max-sm:size-11 max-sm:px-0"} aria-label="All task sets" title="All task sets">
           <ArrowLeft />
-          All task sets
+          <span className="max-sm:sr-only">All task sets</span>
         </Link>
       </div>
     </div>

@@ -98,9 +98,9 @@ export function NextTopicSuggestor() {
               <Route className="size-4 text-muted-foreground" />
               Suggested topics
             </h2>
-            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copy(plain)}>
+            <Button variant="outline" size="sm" className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7" onClick={() => copy(plain)}>
               <Copy className="size-4" />
-              Copy topics
+              <span className="max-sm:sr-only">Copy topics</span>
             </Button>
           </div>
 

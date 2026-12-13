@@ -88,9 +88,9 @@ export function ReviewStage({
           </>
         ) : (
           <>
-            <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={isPending} className="gap-1.5">
+            <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Edit answer" title="Edit answer">
               <Pencil className="h-4 w-4" />
-              Edit answer
+              <span className="max-sm:sr-only">Edit answer</span>
             </Button>
             <Button type="button" onClick={onProceed} disabled={isPending} className="gap-1.5">
               <StepForward className="h-4 w-4" />

@@ -93,10 +93,8 @@ export function SocraticPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      {/* Phones: the session comes first, before the form. */}
-      <div className="lg:hidden">
-        <SessionBar block />
-      </div>
+      {/* The session switcher lives in the navbar. */}
+      <SessionBar />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-xl font-bold sm:text-2xl tracking-tight">Socratic Challenger</h1>
@@ -106,9 +104,6 @@ export function SocraticPage() {
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
-          <div className="hidden lg:block">
-            <SessionBar />
-          </div>
           <div className="w-full sm:w-48">
           <Label htmlFor="socratic_confidence" className="text-sm font-medium">
             Your confidence
