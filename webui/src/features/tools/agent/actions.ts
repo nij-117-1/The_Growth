@@ -2,7 +2,7 @@
 
 // src/features/tools/agent/actions.ts
 /**
- * Server actions for agents. The model is called here through Ax (never from the browser), MCP
+ * Server actions for agents. The model is called here through the OpenAI SDK (never from the browser), MCP
  * servers are reached from the server, and bearer tokens stay encrypted on the server.
  * A turn pauses when a tool needs approval and resumes from the saved history.
  */
@@ -10,7 +10,7 @@ import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "
 import { advance, applyDecision, openCalls, type LoopDeps } from "./lib/agent-loop";
 import { buildToolRegistry, isHttpUrl, newId, normalizeAgent, policyKey, validateDraft, TOOL_MODES, type ToolRegistry } from "./lib/agent-model";
 import { resolveToolMode } from "./lib/hil-gate";
-import { toAxFunctions, toAxPrompt, toolCallFrom } from "./lib/ax-messages";
+import { toOpenAIMessages, toOpenAITools, toolCallFrom } from "./lib/openai-messages";
 import { openMcpSession, type McpSession } from "./lib/mcp-client";
 import {
   appendAudit,
@@ -40,6 +40,7 @@ import type {
   AuditEntry,
   CompletionResult,
   PendingApproval,
+  ToolCall,
   ToolListing,
   ToolMode,
 } from "./types";
@@ -94,24 +95,22 @@ async function closeAll(sessions: Map<string, McpSession>): Promise<void> {
 }
 
 async function completeStep(agent: Agent, messages: AgentMessage[], tools: LoopDeps["tools"]): Promise<CompletionResult> {
-  const { llm } = await getLlmForCurrentUser();
-  const response = await llm.chat(
-    {
-      chatPrompt: toAxPrompt(messages, agent.systemPrompt),
-      ...(tools.length > 0 ? { functions: toAxFunctions(tools) } : {}),
-      modelConfig: {
-        temperature: agent.llm.temperature,
-        ...(agent.llm.model ? { model: agent.llm.model } : {}),
-      },
-    },
-    { stream: false },
-  );
-  if (!("results" in response)) throw new Error("The model returned an unexpected response.");
-  const first = response.results[0];
-  return {
-    content: first?.content ?? "",
-    toolCalls: (first?.functionCalls ?? []).map((call) => toolCallFrom({ id: call.id, name: call.function.name, args: call.function.params })),
-  };
+  const { client, modelName } = await getLlmForCurrentUser();
+  // The agent chooses its own tools ("auto"). tool_choice is only sent when tools are present.
+  const response = await client.chat.completions.create({
+    model: agent.llm.model || modelName,
+    messages: toOpenAIMessages(messages, agent.systemPrompt),
+    ...(tools.length > 0 ? { tools: toOpenAITools(tools), tool_choice: "auto" as const } : {}),
+    temperature: agent.llm.temperature,
+  });
+  const message = response.choices[0]?.message;
+  const toolCalls: ToolCall[] = [];
+  for (const call of message?.tool_calls ?? []) {
+    if (call.type === "function") {
+      toolCalls.push(toolCallFrom({ id: call.id, name: call.function.name, args: call.function.arguments }));
+    }
+  }
+  return { content: message?.content ?? "", toolCalls };
 }
 
 /** Runs fn with loop dependencies wired to this user's MCP sessions. Sessions are always closed. */

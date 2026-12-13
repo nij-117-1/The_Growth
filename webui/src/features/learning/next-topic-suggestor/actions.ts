@@ -1,12 +1,12 @@
 // src/features/learning/next-topic-suggestor/actions.ts
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import type { ActionResult, NextTopicFormValues, NextTopicResult } from "./types";
 import { buildNextTopicInput } from "./lib/input";
 import { normalizeRecommendations } from "./lib/normalize";
-import { nextTopicSignature } from "./lib/signature";
+import { nextTopicInstructions, nextTopicSchema } from "./lib/schema";
 
 const TEMPERATURE = 0.7;
 
@@ -20,9 +20,27 @@ export async function suggestNextTopicsAction(values: NextTopicFormValues): Prom
   try {
     await getCurrentIdentity();
     const input = buildNextTopicInput(values, globalThis.crypto.randomUUID());
-    const { llm } = await getLlmForCurrentUser();
-    const result = await ax(nextTopicSignature).forward(llm, input, { modelConfig: { temperature: TEMPERATURE } });
-    return { ok: true, data: normalizeRecommendations(result) };
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: nextTopicInstructions,
+      sections: [
+        { label: "Broader topic", value: input.broaderTopic },
+        { label: "Specific interest", value: input.specificInterest },
+        { label: "Background knowledge", value: input.learnedBefore },
+        { label: "Previous suggestions", value: input.previousSuggestions },
+        { label: "Custom request", value: input.customUserInput },
+        { label: "Topic level", value: input.topicLevel },
+        { label: "Seed", value: input.seedUuid },
+      ],
+      schema: nextTopicSchema,
+      toolName: "suggest_next_topics",
+      toolDescription: "Return the recommended next topics, in order, each with a reason.",
+      temperature: TEMPERATURE,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: normalizeRecommendations(result.data) };
   } catch (error) {
     return failure(error);
   }

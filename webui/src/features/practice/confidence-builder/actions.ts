@@ -1,12 +1,12 @@
 "use server";
-// Server actions for the Confidence Builder. Ax runs here only. Every action returns { ok, data } or { ok: false, error }.
+// Server actions for the Confidence Builder. The model runs here only. Every action returns { ok, data } or { ok: false, error }.
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { CONFIDENCE_DEFAULTS } from "./options";
 import { dropRound, finishRound, markDone, rateAfter, rateBefore, setReflection, startRound } from "./lib/log";
 import { toConfidenceForm, toConfidenceTask, toConfidenceTaskResult } from "./lib/normalise";
-import { confidenceTaskSignature } from "./lib/signatures";
+import { CONFIDENCE_INSTRUCTIONS, confidenceTaskSchema } from "./lib/schema";
 import { changeLog, changeSets, loadLog, loadSets } from "./lib/store";
 import { INSTRUCTIONS_MAX, isFocus, isRating, REFLECTION_MAX, requireText, SITUATION_MAX } from "./lib/validate";
 import type {
@@ -45,11 +45,25 @@ async function generateTasks(form: ConfidenceFormValues): Promise<ConfidenceTask
     comfortLevel: form.comfort,
     customInstructions: instructions === "" ? "None" : requireText(instructions, "Instructions", INSTRUCTIONS_MAX),
   };
-  const { llm } = await getLlmForCurrentUser();
-  const raw = await ax(confidenceTaskSignature).forward(llm, input, {
-    modelConfig: { temperature: TEMPERATURE },
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: CONFIDENCE_INSTRUCTIONS,
+    sections: [
+      { label: "Focus area", value: input.focusArea },
+      { label: "Upcoming situation", value: input.situation },
+      { label: "Comfort level", value: input.comfortLevel },
+      { label: "Custom instructions", value: input.customInstructions },
+    ],
+    schema: confidenceTaskSchema,
+    toolName: "return_confidence_tasks",
+    toolDescription: "Return the confidence tasks and the coach note.",
+    temperature: TEMPERATURE,
   });
-  return toConfidenceTaskResult(raw);
+  // Thrown errors are caught by each action's try/catch and returned as { ok: false, error }.
+  if (!result.ok) throw new Error(result.error);
+  return toConfidenceTaskResult(result.data);
 }
 
 export async function listConfidenceSetsAction(): Promise<ActionResult<ConfidenceSet[]>> {

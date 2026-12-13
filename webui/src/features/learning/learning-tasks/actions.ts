@@ -6,11 +6,11 @@
  */
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { appendTasks, describeAppend, listHistory } from "./lib/learning-tasks";
 import { normalizeGuideTasks } from "./lib/normalize";
-import { taskGuideSignature } from "./lib/signatures";
+import { taskGuideInstructions, taskGuideOrder, taskGuideSchema } from "./lib/schema";
 import { readGenerateDraft, readTaskList, writeGenerateDraft, writeTaskList } from "./lib/store";
 import { variationSeed } from "./lib/text";
 import { clampCount, optionalLines, optionalText, requireOption, requireText } from "./lib/validate";
@@ -82,21 +82,28 @@ export async function generateLearningTasks(values: TaskFormValues): Promise<Act
     const previousTasks = optionalLines(history, "Tasks already completed", HISTORY_LIMIT);
     const customInstructions = optionalText(values.instructions, "Instructions", 1000) ?? "Focus on best practices.";
 
-    const { llm } = await getLlmForCurrentUser();
-    const raw = await ax(taskGuideSignature).forward(
-      llm,
-      {
-        randomSeed: variationSeed(),
-        learningSubject: subject,
-        targetGoal: goal,
-        currentLevel,
-        numTasks,
-        previousTasks,
-        customInstructions,
-      },
-      { modelConfig: { temperature: TEMPERATURE } },
-    );
-    return { ok: true, data: normalizeGuideTasks(raw) };
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: taskGuideInstructions,
+      sections: [
+        { label: "Variation seed", value: variationSeed() },
+        { label: "Subject", value: subject },
+        { label: "Goal", value: goal },
+        { label: "Current level", value: currentLevel },
+        { label: "Number of tasks", value: String(numTasks) },
+        { label: "Tasks already completed", value: previousTasks },
+        { label: "Instructions", value: customInstructions },
+      ],
+      schema: taskGuideSchema,
+      toolName: "generate_learning_tasks",
+      toolDescription: "Return the mentor feedback and the list of learning tasks.",
+      orderRule: taskGuideOrder,
+      temperature: TEMPERATURE,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: normalizeGuideTasks(result.data) };
   } catch (error) {
     return failure(error);
   }

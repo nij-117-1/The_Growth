@@ -5,10 +5,10 @@
  */
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { toChallengeResult } from "./lib/normalise";
-import { challengeGiverSignature } from "./lib/signatures";
+import { challengeGiverInstructions, challengeGiverOrder, challengeGiverSchema } from "./lib/schema";
 import { readChallengeDraft, writeChallengeDraft } from "./lib/store";
 import { clampCount, DEFAULT_CHALLENGES, INSTRUCTIONS_MAX, requireText, TOPIC_MAX } from "./lib/validate";
 import type { ActionResult, ChallengeDraft, ChallengeFormValues, ChallengeResult } from "./types";
@@ -59,11 +59,27 @@ export async function giveChallenges(values: ChallengeFormValues): Promise<Actio
       numChallenges: clampCount(values.numChallenges),
       customInstructions: instructions === "" ? "None" : requireText(instructions, "Instructions", INSTRUCTIONS_MAX),
     };
-    const { llm } = await getLlmForCurrentUser();
-    const raw = await ax(challengeGiverSignature).forward(llm, input, {
-      modelConfig: { temperature: TEMPERATURE },
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: challengeGiverInstructions,
+      sections: [
+        { label: "Topic", value: input.topic },
+        { label: "Challenge type", value: input.challengeType },
+        { label: "Learner level", value: input.skillLevel },
+        { label: "Time limit (minutes)", value: String(input.timeMinutes) },
+        { label: "Number of challenges", value: String(input.numChallenges) },
+        { label: "Custom instructions", value: input.customInstructions },
+      ],
+      schema: challengeGiverSchema,
+      toolName: "give_challenges",
+      toolDescription: "Return the challenges and the coach note for the learner.",
+      orderRule: challengeGiverOrder,
+      temperature: TEMPERATURE,
     });
-    return { ok: true, data: toChallengeResult(raw) };
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: toChallengeResult(result.data) };
   } catch (error) {
     return failure(error);
   }

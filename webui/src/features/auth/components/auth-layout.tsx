@@ -16,8 +16,8 @@ interface AuthLayoutProps {
   subheading: string;
 }
 
-const NAVBAR_GRADIENT = "linear-gradient(90deg, #5F1EBE 0%, #2874F0 67%, #0F5FDC 100%)";
-const NAVBAR_GRADIENT_VERTICAL = "linear-gradient(180deg, #5F1EBE 0%, #2874F0 67%, #0F5FDC 100%)";
+const NAVBAR_GRADIENT = "var(--brand-gradient)";
+const NAVBAR_GRADIENT_VERTICAL = "var(--brand-gradient-vertical)";
 
 export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
   return (

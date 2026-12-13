@@ -1,12 +1,12 @@
 // src/features/learning/pareto-topics/actions.ts
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoResult, ParetoTopic } from "./types";
 import { toParetoInput } from "./lib/input";
 import { mergeKept } from "./lib/kept";
-import { paretoTopicsSignature } from "./lib/signatures";
+import { paretoTopicsInstructions, paretoTopicsOrder, paretoTopicsSchema } from "./lib/schema";
 import { toParetoResult } from "./lib/normalise";
 import { changeParetoListsFor, loadParetoListsFor } from "./lib/store";
 
@@ -22,11 +22,25 @@ function failure(error: unknown): { ok: false; error: string } {
 /** Asks the model for the 80/20 topics of a field. Uses the signed-in user's AI settings. */
 async function findTopics(values: ParetoFormValues): Promise<ParetoResult> {
   const input = toParetoInput(values);
-  const { llm } = await getLlmForCurrentUser();
-  const result = await ax(paretoTopicsSignature).forward(llm, input, {
-    modelConfig: { temperature: TEMPERATURE },
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: paretoTopicsInstructions,
+    sections: [
+      { label: "Field", value: input.field },
+      { label: "Goal", value: input.goal },
+      { label: "Level", value: input.level },
+      { label: "Custom instructions", value: input.customInstructions },
+    ],
+    schema: paretoTopicsSchema,
+    toolName: "find_pareto_topics",
+    toolDescription: "Return the core 80/20 topics, the areas to skip for now, and a coach note.",
+    orderRule: paretoTopicsOrder,
+    temperature: TEMPERATURE,
   });
-  return toParetoResult(result);
+  if (!result.ok) throw new Error(result.error);
+  return toParetoResult(result.data);
 }
 
 /** Generates a topic list, saves it, and returns it. */

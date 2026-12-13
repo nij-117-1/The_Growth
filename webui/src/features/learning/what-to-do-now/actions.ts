@@ -5,10 +5,10 @@
  */
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { toWhatToDoNowResult } from "./lib/normalise";
-import { whatToDoNowSignature } from "./lib/signatures";
+import { whatToDoNowInstructions, whatToDoNowOrder, whatToDoNowSchema } from "./lib/schema";
 import { readWhatToDoNowDraft, writeWhatToDoNowDraft } from "./lib/store";
 import { describeDateTime, EXTRA_INFO_MAX, GOALS_MAX, requireText, SITUATION_MAX } from "./lib/validate";
 import type { ActionResult, WhatToDoNowDraft, WhatToDoNowFormValues, WhatToDoNowResult } from "./types";
@@ -55,11 +55,25 @@ export async function getNextActions(
       currentSituation: requireText(values.situation, "Current situation", SITUATION_MAX),
       additionalInfo: values.extraInfo.trim().slice(0, EXTRA_INFO_MAX) || "None",
     };
-    const { llm } = await getLlmForCurrentUser();
-    const raw = await ax(whatToDoNowSignature).forward(llm, input, {
-      modelConfig: { temperature: TEMPERATURE },
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: whatToDoNowInstructions,
+      sections: [
+        { label: "Goals", value: input.goals },
+        { label: "Current date and time", value: input.currentDateTime },
+        { label: "Current situation", value: input.currentSituation },
+        { label: "Additional info", value: input.additionalInfo },
+      ],
+      schema: whatToDoNowSchema,
+      toolName: "decide_next_actions",
+      toolDescription: "Return the time context, the actions to do now, what to avoid, and the next checkpoint.",
+      orderRule: whatToDoNowOrder,
+      temperature: TEMPERATURE,
     });
-    return { ok: true, data: toWhatToDoNowResult(raw) };
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: toWhatToDoNowResult(result.data) };
   } catch (error) {
     return failure(error);
   }

@@ -20,8 +20,8 @@ export async function convertImageAction(input: VisionConvertInput): Promise<Act
     if (input.image && input.image.base64.length > MAX_BASE64_CHARS) {
       return { ok: false, error: "This image is too large. Try a smaller image." };
     }
-    const { llm } = await getLlmForCurrentUser();
-    const markdownOutput = await convertImage(llm, input);
+    const { client, modelName } = await getLlmForCurrentUser();
+    const markdownOutput = await convertImage(client, modelName, input);
     await saveVision({ instruction: input.instruction, markdownOutput });
     return { ok: true, data: { markdownOutput } };
   } catch (error) {

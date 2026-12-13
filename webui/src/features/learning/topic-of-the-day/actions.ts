@@ -1,14 +1,14 @@
 // src/features/learning/topic-of-the-day/actions.ts
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
 import type { ActionResult, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
 import { dailyDate } from "./lib/daily";
 import { addBroadTopic, addTopic, deleteBroadTopic, deleteTopics, findBroadTopic, newId, renameBroadTopic } from "./lib/library";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
-import { topicOfTheDaySignature } from "./lib/signatures";
+import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
 import { changeTopicLibraryFor, loadTopicLibraryFor } from "./lib/store";
 import { optionalText, requireText } from "./lib/validate";
 
@@ -41,24 +41,30 @@ export async function generateTopicOfTheDayAction(
       TOPIC_OF_THE_DAY_LIMITS.customInstructions,
     );
 
-    const { llm } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser();
     const date = dailyDate(new Date());
-    const result = await ax(topicOfTheDaySignature).forward(
-      llm,
-      {
-        currentDate: date,
-        subject,
-        focus,
-        level,
-        context,
-        seed: String(Math.floor(Math.random() * SEED_MAX) + 1),
-        userCustomInstructions: customInstructions,
-      },
-      { modelConfig: { temperature: TEMPERATURE } },
-    );
+    const llmResult = await runStructured({
+      client,
+      modelName,
+      instructions: topicOfTheDayInstructions,
+      sections: [
+        { label: "Current date", value: date },
+        { label: "Broader topic", value: subject },
+        { label: "Focus", value: focus },
+        { label: "Level", value: level },
+        { label: "Context", value: context },
+        { label: "Seed", value: String(Math.floor(Math.random() * SEED_MAX) + 1) },
+        { label: "Custom instructions", value: customInstructions },
+      ],
+      schema: topicOfTheDaySchema,
+      toolName: "pick_topic_of_the_day",
+      toolDescription: "Return the topic of the day with its explanation, example, and a small task for today.",
+      temperature: TEMPERATURE,
+    });
+    if (!llmResult.ok) return { ok: false, error: llmResult.error };
 
     const topic: SavedTopic = {
-      ...normalizeTopicOfTheDay(result, date),
+      ...normalizeTopicOfTheDay(llmResult.data, date),
       id: newId("topic"),
       broadId: broad.id,
       focus: focus ?? "",

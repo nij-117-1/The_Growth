@@ -2,11 +2,11 @@
 
 // src/features/tools/chatbot/actions.ts
 /**
- * Server actions for the chatbot. Ax runs here only; the browser never sees an API key.
+ * Server actions for the chatbot. The OpenAI SDK runs here only; the browser never sees an API key.
  * Replies are returned whole (not streamed): streaming would need a route handler.
  */
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import {
   PERSONA_LIMITS,
   draftFromPersona,
@@ -15,8 +15,13 @@ import {
   seedPersona,
   validatePersonaDraft,
 } from "./lib/persona-model";
-import { PERSONA_WRITER_TEMPERATURE, personaWriter } from "./lib/persona-signature";
-import { buildRequestMessages, modelConfigFor, toChatPrompt } from "./lib/request";
+import {
+  PERSONA_WRITER_INSTRUCTIONS,
+  PERSONA_WRITER_TEMPERATURE,
+  PERSONA_WRITER_TOOL,
+  personaWriterSchema,
+} from "./lib/persona-signature";
+import { buildRequestMessages, modelConfigFor, toChatMessages } from "./lib/request";
 import { loadMessages, loadState, saveMessages, updateState, clearMessages } from "./lib/store";
 import { replyOutcome } from "./lib/reply-outcome";
 import { makeId } from "./lib/ids";
@@ -41,14 +46,17 @@ async function currentUsername(): Promise<string> {
 
 /** Calls the model with the persona's settings. Returns the reply text or throws. */
 async function askModel(persona: Persona, historyLimit: number, history: ChatMessage[]): Promise<string> {
-  const { llm } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser();
   const turns = buildRequestMessages(history, historyLimit);
-  const response = await llm.chat(
-    { chatPrompt: toChatPrompt(persona.systemPrompt, turns), modelConfig: modelConfigFor(persona) },
-    { stream: false },
-  );
-  if (!("results" in response)) throw new Error("The model returned an unexpected response.");
-  return response.results[0]?.content ?? "";
+  const config = modelConfigFor(persona);
+  const response = await client.chat.completions.create({
+    model: config.model ?? modelName,
+    messages: toChatMessages(persona.systemPrompt, turns),
+    temperature: config.temperature,
+    top_p: config.top_p,
+    ...(config.max_tokens !== undefined ? { max_tokens: config.max_tokens } : {}),
+  });
+  return response.choices[0]?.message?.content ?? "";
 }
 
 export async function loadChatbotState(): Promise<ActionResult<ChatbotState>> {
@@ -203,9 +211,19 @@ export async function generatePersonaDraft(idea: string): Promise<ActionResult<O
   const text = idea.trim().slice(0, PERSONA_LIMITS.ideaChars);
   if (!text) return fail("Describe the persona first.");
   try {
-    const { llm } = await getLlmForCurrentUser();
-    const result = await ax(personaWriter).forward(llm, { idea: text }, { modelConfig: { temperature: PERSONA_WRITER_TEMPERATURE } });
-    return { ok: true, data: normalizeGeneratedPersona(result) };
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: PERSONA_WRITER_INSTRUCTIONS,
+      sections: [{ label: "Idea", value: text }],
+      schema: personaWriterSchema,
+      toolName: PERSONA_WRITER_TOOL.name,
+      toolDescription: PERSONA_WRITER_TOOL.description,
+      temperature: PERSONA_WRITER_TEMPERATURE,
+    });
+    if (!result.ok) return fail(result.error);
+    return { ok: true, data: normalizeGeneratedPersona(result.data) };
   } catch (cause) {
     return fail(errorText(cause, "The persona could not be written. Try again."));
   }

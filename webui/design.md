@@ -257,3 +257,28 @@ src/features/<name>/components/
 | Multilingual RAG | `/multilingual-rag` | `MultilingualRagSidebar.tsx` | *(inline in layout.tsx)* |
 
 **Note:** Some subapps (admin, agent-manager, object-detection, multilingual-rag) skip the layout-client wrapper and put `SidebarProvider` directly in `layout.tsx`. This works but means no scoped CSS offset — the sidebar starts at the top of the viewport. The layout-client pattern is preferred for new subapps because it properly accounts for the navbar height.
+
+---
+
+## Where to change the UI (single places)
+
+Change these files, and the whole app follows. Do not edit each page.
+
+| What you want to change | Edit this one place |
+| --- | --- |
+| Colours (light and dark), radius, shadows | `src/app/globals.css` (`:root` and `.dark`) |
+| Brand gradient (navbar, login) | `--brand-gradient` / `--brand-gradient-vertical` in `src/app/globals.css` |
+| Navbar height | `--navbar-height` in `src/app/globals.css` |
+| Area names, icons, and sidebar links | `src/config/navigation-areas.ts` |
+| Sidebar look and behaviour | `src/components/layout/area-shell.tsx` (uses `src/components/ui/sidebar.tsx`) |
+| Page padding and width | `src/app/(authenticated)/layout.tsx` (`<main>`) |
+| Page titles and descriptions | `PageHeader` in `src/features/common/components/page-header.tsx` |
+| Top-level pages (dashboard hubs, search, page tree) | `data/db.json` |
+| Buttons, inputs, cards, dialogs | `src/components/ui/*` (shadcn, do not fork per feature) |
+
+### Rules
+
+1. Use theme tokens (`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`), not hex colours or inline `style` colours.
+2. Do not add a sidebar to an area by hand. Add a group to `AREAS` in `navigation-areas.ts`.
+3. Do not add page padding inside a feature page. The authenticated layout already pads the page.
+4. Use shadcn components from `src/components/ui` before writing a custom control.

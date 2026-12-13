@@ -1,13 +1,13 @@
 // src/features/learning/subtopic-lister/actions.ts
 "use server";
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { listRoadmaps } from "@/features/learning/roadmap/lib/db";
 import type { ActionResult, SubtopicFormValues, SubtopicResult } from "./types";
 import { formatLearned, summarizeLearned } from "./lib/learned";
 import { toSubtopicResult } from "./lib/normalise";
-import { subtopicListerSignature } from "./lib/signature";
+import { subtopicListerInstructions, subtopicListerSchema } from "./lib/schema";
 
 const TEMPERATURE = 0.7;
 const NO_TOPIC = "Not chosen";
@@ -24,18 +24,24 @@ export async function suggestSubtopicsAction(values: SubtopicFormValues): Promis
   try {
     const identity = await getCurrentIdentity();
     const learned = summarizeLearned(await listRoadmaps(identity.username));
-    const { llm } = await getLlmForCurrentUser();
-    const result = await ax(subtopicListerSignature).forward(
-      llm,
-      {
-        topic: values.topic.trim() || NO_TOPIC,
-        level: values.level,
-        learnedTopics: formatLearned(learned) || NOTHING_LEARNED,
-        userInstructions: values.instructions.trim() || NO_INSTRUCTIONS,
-      },
-      { modelConfig: { temperature: TEMPERATURE } },
-    );
-    return { ok: true, data: toSubtopicResult(result) };
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: subtopicListerInstructions,
+      sections: [
+        { label: "Subject", value: values.topic.trim() || NO_TOPIC },
+        { label: "Level", value: values.level },
+        { label: "Completed so far", value: formatLearned(learned) || NOTHING_LEARNED },
+        { label: "Instructions", value: values.instructions.trim() || NO_INSTRUCTIONS },
+      ],
+      schema: subtopicListerSchema,
+      toolName: "suggest_subtopics",
+      toolDescription: "Return the suggested subtopics, ordered from foundational to advanced.",
+      temperature: TEMPERATURE,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: toSubtopicResult(result.data) };
   } catch (error) {
     return failure(error);
   }

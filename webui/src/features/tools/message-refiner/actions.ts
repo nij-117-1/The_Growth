@@ -1,12 +1,12 @@
 "use server";
-// Server actions for the Message Refiner. Ax runs here only. Each action returns { ok, data } or { ok: false, error }.
+// Server actions for the Message Refiner. The model runs here only. Each action returns { ok, data } or { ok: false, error }.
 
-import { ax } from "@ax-llm/ax";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
 import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
 import { toMessageRefinerResult } from "./lib/normalise";
 import { restoreRefinement, type SavedMessageRefinement } from "./lib/persistence";
-import { messageEditSignature, messageRefinerSignature } from "./lib/signatures";
+import { MESSAGE_EDIT_INSTRUCTIONS, MESSAGE_REFINER_INSTRUCTIONS, messageEditSchema, messageRefinerSchema } from "./lib/schema";
 import { AUDIENCE_MAX, EDIT_INSTRUCTION_MAX, GOAL_MAX, MESSAGE_MAX, optionalText, requireText, SUBJECT_MAX } from "./lib/validate";
 import { isTone } from "./options";
 import type { ActionResult, MessageEditValues, MessageRefinerFormValues, MessageRefinerResult, MessageTone } from "./types";
@@ -42,11 +42,24 @@ export async function refineMessageAction(values: MessageRefinerFormValues): Pro
       goal: optionalText(form.goal, GOAL_MAX) ?? "None",
     };
     const identity = await getCurrentIdentity();
-    const { llm } = await getLlmForCurrentUser();
-    const raw = await ax(messageRefinerSignature).forward(llm, input, {
-      modelConfig: { temperature: TEMPERATURE },
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: MESSAGE_REFINER_INSTRUCTIONS,
+      sections: [
+        { label: "Message", value: input.message },
+        { label: "Tone", value: input.tone },
+        { label: "Audience", value: input.audience },
+        { label: "Goal", value: input.goal },
+      ],
+      schema: messageRefinerSchema,
+      toolName: "return_refined_message",
+      toolDescription: "Return the refined message, its subject line, and the list of changes.",
+      temperature: TEMPERATURE,
     });
-    const saved: SavedMessageRefinement = { form, result: toMessageRefinerResult(raw) };
+    if (!result.ok) return { ok: false, error: result.error };
+    const saved: SavedMessageRefinement = { form, result: toMessageRefinerResult(result.data) };
     await writeUserData(identity.username, RESULT_NAMESPACE, saved);
     return { ok: true, data: saved };
   } catch (error) {
@@ -65,11 +78,26 @@ export async function editMessageAction(values: MessageEditValues): Promise<Acti
       audience: optionalText(asText(values?.audience), AUDIENCE_MAX) ?? "None",
       goal: optionalText(asText(values?.goal), GOAL_MAX) ?? "None",
     };
-    const { llm } = await getLlmForCurrentUser();
-    const raw = await ax(messageEditSignature).forward(llm, input, {
-      modelConfig: { temperature: TEMPERATURE },
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: MESSAGE_EDIT_INSTRUCTIONS,
+      sections: [
+        { label: "Message", value: input.message },
+        { label: "Current subject line", value: input.currentSubjectLine },
+        { label: "Edit instruction", value: input.instruction },
+        { label: "Tone", value: input.tone },
+        { label: "Audience", value: input.audience },
+        { label: "Goal", value: input.goal },
+      ],
+      schema: messageEditSchema,
+      toolName: "return_message_edit",
+      toolDescription: "Return the edited message, its subject line, and the list of changes made in this edit.",
+      temperature: TEMPERATURE,
     });
-    return { ok: true, data: toMessageRefinerResult(raw) };
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, data: toMessageRefinerResult(result.data) };
   } catch (error) {
     return failure(error);
   }
