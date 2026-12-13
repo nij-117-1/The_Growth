@@ -24,18 +24,17 @@ export function ChatTranscript({ messages, isPending }: ChatTranscriptProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    endRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" });
   }, [messages, isPending]);
 
   return (
-    <ScrollArea className="h-[28rem]">
+    <ScrollArea className="h-[min(26rem,calc(100dvh-22rem))] min-h-64 lg:h-[32rem]" aria-live="polite" aria-busy={isPending}>
       <div className="space-y-4 p-4">
         {messages.length === 0 && (
           <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
             <Sparkles className="h-6 w-6 text-muted-foreground/60" />
             <p className="max-w-sm text-sm text-muted-foreground">
-              Ask your first question and the tutor will reply with a personalized
-              explanation and a concept breakdown.
+              Ask your first question to start the conversation.
             </p>
           </div>
         )}
@@ -49,7 +48,7 @@ export function ChatTranscript({ messages, isPending }: ChatTranscriptProps) {
             >
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-4 py-3",
+                  "max-w-[92%] rounded-2xl sm:max-w-[85%] px-4 py-3",
                   isUser
                     ? "rounded-br-sm bg-primary text-primary-foreground"
                     : "rounded-bl-sm bg-muted text-foreground"

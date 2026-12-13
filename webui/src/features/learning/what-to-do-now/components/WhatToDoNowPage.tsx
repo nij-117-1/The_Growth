@@ -30,7 +30,7 @@ export function WhatToDoNowPage() {
           What To Do Now
         </h1>
         {formOpen ? (
-          <Button type="button" variant="ghost" size="sm" onClick={state.reset} aria-label="Reset form and result">
+          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={state.reset} aria-label="Reset form and result">
             <RotateCcw />
             Reset
           </Button>
@@ -46,17 +46,19 @@ export function WhatToDoNowPage() {
       {formOpen ? <WhatToDoNowForm state={state} /> : <WhatToDoNowResults result={result} onToggle={state.toggleDone} />}
 
       {formOpen ? (
-        <Button
-          type="button"
-          className="w-full"
-          disabled={state.pending || !state.ready}
-          onClick={() => void generate()}
-        >
-          {state.pending ? <Loader2 className="animate-spin" /> : <Compass />}
-          {state.pending ? "Getting next actions…" : "Get next actions"}
-        </Button>
+        <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <Button
+            type="button"
+            className="h-11 w-full sm:h-9"
+            disabled={state.pending || !state.ready}
+            onClick={() => void generate()}
+          >
+            {state.pending ? <Loader2 className="animate-spin" /> : <Compass />}
+            {state.pending ? "Getting next actions…" : "Get next actions"}
+          </Button>
+        </div>
       ) : (
-        <Button type="button" className="w-full" variant="outline" onClick={() => setFormOpen(true)}>
+        <Button type="button" className="h-11 w-full sm:h-9" variant="outline" onClick={() => setFormOpen(true)}>
           <Plus />
           New plan
         </Button>

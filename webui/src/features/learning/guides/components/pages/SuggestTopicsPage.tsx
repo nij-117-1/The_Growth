@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -88,23 +89,25 @@ export function SuggestTopicsPage() {
             {...persisted.form.register("learned_before")}
             error={errors.learned_before?.message}
           />
-          <TextareaField
-            label="Previously Suggested Topics (optional)"
-            htmlFor="previous_suggestions"
-            placeholder="One per line…"
-            hint="These will not be repeated."
-            disabled={tool.isPending}
-            {...persisted.form.register("previous_suggestions")}
-            error={errors.previous_suggestions?.message}
-          />
-          <TextareaField
-            label="Custom Input (optional)"
-            htmlFor="custom_user_input"
-            placeholder="Specific constraints or requests…"
-            disabled={tool.isPending}
-            {...persisted.form.register("custom_user_input")}
-            error={errors.custom_user_input?.message}
-          />
+          <OptionalFields>
+            <TextareaField
+              label="Previously Suggested Topics (optional)"
+              htmlFor="previous_suggestions"
+              placeholder="One per line…"
+              hint="These will not be repeated."
+              disabled={tool.isPending}
+              {...persisted.form.register("previous_suggestions")}
+              error={errors.previous_suggestions?.message}
+            />
+            <TextareaField
+              label="Custom Input (optional)"
+              htmlFor="custom_user_input"
+              placeholder="Specific constraints or requests…"
+              disabled={tool.isPending}
+              {...persisted.form.register("custom_user_input")}
+              error={errors.custom_user_input?.message}
+            />
+          </OptionalFields>
           <SelectField
             label="Topic Level"
             name="topic_level"
@@ -124,7 +127,10 @@ export function SuggestTopicsPage() {
       }
       result={
         result ? (
-          <SuggestTopicsResult result={result} />
+          <SuggestTopicsResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={Lightbulb}

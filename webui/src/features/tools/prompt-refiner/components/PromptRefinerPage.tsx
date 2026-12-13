@@ -2,15 +2,18 @@
 // Prompt Refiner: paste a rough prompt, add an optional goal and constraints, and get a clearer version.
 // Ported from the React Native PromptRefinerTool. The form is not saved between visits, as in the RN app.
 
-import { useState } from "react";
-import { Copy, HelpCircle, ListChecks, RefreshCcw, Sparkles, Volume2, Wand2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { HelpCircle, ListChecks, RefreshCcw, Sparkles, Volume2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { refinePromptAction } from "../actions";
-import { copyText, speakText } from "../lib/speech";
+import { speakText } from "../lib/speech";
 import { GOAL_MAX, ORIGINAL_MAX, PROMPT_MAX } from "../lib/validate";
 import type { PromptRefinerFormValues, PromptRefinerResult } from "../types";
 
@@ -26,6 +29,26 @@ export function PromptRefinerPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  const [confirmReset, setConfirmReset] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timer = setTimeout(() => setConfirmReset(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmReset]);
+
+  // Reset throws away typed text and the result, so ask once when there is something to lose.
+  function resetWithConfirm() {
+    const hasWork = form.originalPrompt.trim() !== "" || result !== null;
+    if (hasWork && !confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
+    setConfirmReset(false);
+    reset();
+  }
+
   function reset() {
     setForm(DEFAULTS);
     setResult(null);
@@ -39,6 +62,7 @@ export function PromptRefinerPage() {
     setPending(false);
     if (response.ok) {
       setResult(response.data);
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
       setResult(null);
       setError(response.error);
@@ -46,13 +70,19 @@ export function PromptRefinerPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Prompt Refiner</h1>
+        <p className="text-sm text-muted-foreground">
+          Paste a rough prompt. Add a goal or constraints if you have them.
+        </p>
+      </header>
       <Card>
-        <CardHeader>
+        <CardHeader className="sr-only">
           <CardTitle>Your prompt</CardTitle>
-          <CardDescription>Paste a rough prompt. Add a goal or constraints if you have them.</CardDescription>
+          <CardDescription>Prompt form</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">
+        <CardContent className="flex flex-col gap-5 pt-4">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="pr-prompt">Your prompt</Label>
@@ -70,9 +100,11 @@ export function PromptRefinerPage() {
               maxLength={ORIGINAL_MAX}
             />
           </div>
+          <OptionalFields label="More options (goal, constraints)">
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-goal">Goal (optional)</Label>
             <Input
+              className="h-11 md:h-8"
               id="pr-goal"
               placeholder="What should the AI produce?"
               value={form.goal}
@@ -84,6 +116,7 @@ export function PromptRefinerPage() {
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-constraints">Constraints (optional)</Label>
             <Input
+              className="h-11 md:h-8"
               id="pr-constraints"
               placeholder="e.g. under 100 words, bullet points, friendly tone"
               value={form.constraints}
@@ -92,14 +125,21 @@ export function PromptRefinerPage() {
               maxLength={PROMPT_MAX}
             />
           </div>
+          </OptionalFields>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={onRefine} disabled={pending || form.originalPrompt.trim() === ""}>
+            <Button type="button" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={onRefine} disabled={pending || form.originalPrompt.trim() === ""}>
               <Sparkles />
               {pending ? "Refining…" : "Refine prompt"}
             </Button>
-            <Button type="button" variant="outline" onClick={reset} disabled={pending}>
+            <Button
+              type="button"
+              variant={confirmReset ? "destructive" : "outline"}
+              className="h-11 sm:h-8"
+              onClick={resetWithConfirm}
+              disabled={pending}
+            >
               <RefreshCcw />
-              Reset
+              {confirmReset ? "Tap again to clear" : "Reset"}
             </Button>
           </div>
           {error ? (
@@ -111,7 +151,7 @@ export function PromptRefinerPage() {
       </Card>
 
       {result ? (
-        <>
+        <div ref={resultRef} className="flex scroll-mt-24 flex-col gap-4 sm:gap-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -124,12 +164,14 @@ export function PromptRefinerPage() {
                 {result.refinedPrompt || "No refined prompt was returned."}
               </div>
               {result.refinedPrompt.trim() !== "" ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={() => void copyText(result.refinedPrompt, "Prompt")}>
-                    <Copy />
-                    Copy prompt
-                  </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => speakText(result.refinedPrompt)}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ResultActions
+                    getText={() => resultToMarkdown({ refinedPrompt: result.refinedPrompt, changes: result.changes, clarifyingQuestions: result.clarifyingQuestions }, "Refined prompt")}
+                    filename="refined-prompt"
+                    onRegenerate={() => void onRefine()}
+                    disabled={pending}
+                  />
+                  <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => speakText(result.refinedPrompt)}>
                     <Volume2 />
                     Listen
                   </Button>
@@ -173,7 +215,7 @@ export function PromptRefinerPage() {
               </CardContent>
             </Card>
           ) : null}
-        </>
+        </div>
       ) : null}
     </div>
   );

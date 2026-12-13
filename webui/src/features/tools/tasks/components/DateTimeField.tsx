@@ -44,6 +44,7 @@ export function DateTimeField({ id, label, mode, value, onChange }: DateTimeFiel
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
+        className="h-11 md:h-8"
         type={mode === "date" ? "date" : "datetime-local"}
         min={min}
         value={display}

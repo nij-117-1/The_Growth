@@ -2,6 +2,7 @@
 // Message Refiner page: the draft form (tone, audience, goal) and the last refined message below it.
 // Ported from the React Native form and result screens, merged into one page.
 
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +42,8 @@ export function MessageRefinerPage() {
 
   // The form draft is a browser-only cache. The saved result lives on the server.
   useEffect(() => {
+    // Hydration pattern: reading a client store into state after mount.
+    /* eslint-disable react-hooks/set-state-in-effect */
     try {
       const raw = window.localStorage.getItem(MESSAGE_REFINER_FORM_KEY);
       setForm(restoreForm(raw ? JSON.parse(raw) : null));
@@ -48,6 +51,7 @@ export function MessageRefinerPage() {
       setForm(MESSAGE_REFINER_DEFAULTS);
     }
     setDraftLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
@@ -106,21 +110,29 @@ export function MessageRefinerPage() {
     if (result.ok) {
       setSaved(result.data);
       toast.success("Message refined.");
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
       setError(result.error);
     }
   }
 
+  const resultRef = useRef<HTMLDivElement>(null);
   const disabled = pending;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Message Refiner</h1>
+        <p className="text-sm text-muted-foreground">
+          Paste a draft, pick a tone, and say who it is for and what it should achieve.
+        </p>
+      </header>
       <Card>
-        <CardHeader>
+        <CardHeader className="sr-only">
           <CardTitle>Your message</CardTitle>
-          <CardDescription>Paste a draft, pick a tone, and say who it is for and what it should achieve.</CardDescription>
+          <CardDescription>Message form</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">
+        <CardContent className="flex flex-col gap-5 pt-4">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="mr-message">Your message</Label>
@@ -150,7 +162,7 @@ export function MessageRefinerPage() {
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    size="sm"
+                    className="h-11 sm:h-8"
                     variant={selected ? "default" : "outline"}
                     disabled={disabled}
                     onClick={() => update("tone", option.value)}
@@ -162,10 +174,12 @@ export function MessageRefinerPage() {
             </div>
           </div>
 
+          <OptionalFields label="More options (audience, goal)" defaultOpen={Boolean(form.audience || form.goal)}>
           <div className="grid gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-audience">Who is it for? (optional)</Label>
               <Input
+                className="h-11 md:h-8"
                 id="mr-audience"
                 placeholder="e.g. my manager, a new client, a friend"
                 value={form.audience}
@@ -177,6 +191,7 @@ export function MessageRefinerPage() {
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-goal">What should it achieve? (optional)</Label>
               <Input
+                className="h-11 md:h-8"
                 id="mr-goal"
                 placeholder="e.g. get a reply by Friday, confirm the meeting"
                 value={form.goal}
@@ -187,6 +202,8 @@ export function MessageRefinerPage() {
             </div>
           </div>
 
+          </OptionalFields>
+
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -194,7 +211,7 @@ export function MessageRefinerPage() {
           ) : null}
 
           <div>
-            <Button type="button" onClick={onRefine} disabled={disabled}>
+            <Button type="button" onClick={onRefine} disabled={disabled} className="h-11 w-full sm:h-8 sm:w-auto">
               <Sparkles />
               {pending ? "Refining…" : "Refine message"}
             </Button>
@@ -205,7 +222,9 @@ export function MessageRefinerPage() {
       {!resultLoaded ? <p className="text-sm text-muted-foreground">Loading your last refined message…</p> : null}
 
       {resultLoaded && saved ? (
-        <MessageRefinerResultView saved={saved} onChange={changeSaved} />
+        <div ref={resultRef} className="scroll-mt-24">
+          <MessageRefinerResultView saved={saved} onChange={changeSaved} />
+        </div>
       ) : null}
     </div>
   );

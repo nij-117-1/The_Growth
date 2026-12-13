@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ExecutiveEqPage } from "@/features/practice/executive-eq/components/pages/ExecutiveEqPage";
 
@@ -11,7 +12,9 @@ export default function ExecutiveEqRoutePage() {
   return (
     <>
       <SetPageTitle title="Executive EQ Trainer" />
-      <ExecutiveEqPage />
+      <ToolSessions toolId="practice.executive-eq" label="executive-eq">
+        <ExecutiveEqPage />
+      </ToolSessions>
     </>
   );
 }

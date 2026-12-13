@@ -134,7 +134,7 @@ export function PromptManagerPage() {
                 </Label>
                 <Input
                   id="prompt-name"
-                  className="bg-transparent"
+                  className="h-11 bg-transparent sm:h-8"
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                   placeholder="e.g. socratic_tutor"
@@ -172,7 +172,7 @@ export function PromptManagerPage() {
               <Button
                 onClick={() => void handleSave()}
                 disabled={pending !== null}
-                className="w-full gap-2"
+                className="h-11 w-full gap-2 sm:h-9"
               >
                 {pending === "save" ? (
                   <>
@@ -213,7 +213,7 @@ export function PromptManagerPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{listError}</span>
                   </div>
-                  <Button variant="outline" onClick={() => void loadNames()} disabled={pending !== null}>
+                  <Button variant="outline" className="h-11 sm:h-8" onClick={() => void loadNames()} disabled={pending !== null}>
                     Retry
                   </Button>
                 </div>
@@ -229,6 +229,7 @@ export function PromptManagerPage() {
                         <Button
                           variant="outline"
                           size="sm"
+                          className="h-11 sm:h-7"
                           onClick={() => void handleLoad(name)}
                           disabled={pending !== null}
                         >
@@ -242,6 +243,7 @@ export function PromptManagerPage() {
                         <Button
                           variant="destructive"
                           size="sm"
+                          className="h-11 sm:h-7"
                           onClick={() => void handleDelete(name)}
                           disabled={pending !== null}
                         >

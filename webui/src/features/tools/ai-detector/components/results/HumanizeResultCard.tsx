@@ -44,7 +44,7 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
       <CardContent className="space-y-5 p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">Humanized text</h3>
-          <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="gap-1.5">
+          <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 h-11 sm:h-8">
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </Button>

@@ -8,6 +8,7 @@ export default function NewTopicSuggestionsPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <SetPageTitle title="Suggest topics" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Suggest topics</h1>
       <GenerateTopicsView />
     </div>
   );

@@ -55,7 +55,7 @@ export function McqQuestionCard({
 
   return (
     <Card>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex items-start gap-2">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
             {index + 1}
@@ -89,7 +89,7 @@ export function McqQuestionCard({
                 disabled={revealed}
                 onClick={() => onSelect(key)}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
+                  "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
                   "hover:border-primary/50",
                   revealed && "cursor-default",
                   isCorrectOption && "border-emerald-500/60 bg-emerald-500/10",
@@ -121,7 +121,7 @@ export function McqQuestionCard({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-2"
+            className="h-11 sm:h-7 gap-2"
             disabled={solver.isPending}
             onClick={recheckWithAI}
           >

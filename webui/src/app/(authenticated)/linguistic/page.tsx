@@ -13,17 +13,17 @@ import { simulatorTools } from "@/features/linguistic/lib/simulator-tools";
 import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 
 export const metadata: Metadata = {
-  title: "Linguistic Hub",
+  title: "Linguistic",
   description: "AI-powered language tools for idiomatic expressions and more.",
 };
 
 export default function LinguisticPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8">
-      <SetPageTitle title="Linguistic Hub" />
+      <SetPageTitle title="Linguistic" />
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Linguistic Hub</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Linguistic</h1>
         <p className="max-w-2xl text-muted-foreground">
           Learn language the natural way — idiomatic expressions with meaning,
           cultural context, and real-world usage.

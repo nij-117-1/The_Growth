@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { FlexibleWriterPage } from "@/features/tools/flexible-writer/components/pages/FlexibleWriterPage";
 
@@ -11,7 +12,9 @@ export default function FlexibleWriterRoutePage() {
   return (
     <>
       <SetPageTitle title="Flexible Writer" />
-      <FlexibleWriterPage />
+      <ToolSessions toolId="tools.flexible-writer" label="draft">
+        <FlexibleWriterPage />
+      </ToolSessions>
     </>
   );
 }

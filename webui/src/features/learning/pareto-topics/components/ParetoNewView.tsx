@@ -12,6 +12,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { createParetoListAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { PARETO_DEFAULTS, PARETO_DRAFT_KEY, PARETO_LEVEL_PRESETS } from "../options";
@@ -49,13 +51,14 @@ export function ParetoNewView() {
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={buttonVariants({ variant: "ghost" })}>
+        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
         <Button
           type="button"
           variant="ghost"
+          className="h-11 sm:h-8"
           aria-label="Reset form"
           disabled={pending}
           onClick={() => {
@@ -72,6 +75,7 @@ export function ParetoNewView() {
         <Label htmlFor="pt-field">Field or subject</Label>
         <Input
           id="pt-field"
+          className="h-11 sm:h-8"
           placeholder="e.g. Data analysis"
           value={form.field}
           maxLength={FIELD_MAX}
@@ -84,6 +88,7 @@ export function ParetoNewView() {
         <Label htmlFor="pt-goal">Your goal</Label>
         <Input
           id="pt-goal"
+          className="h-11 sm:h-8"
           placeholder="e.g. Get a first job as an analyst"
           value={form.goal}
           maxLength={GOAL_MAX}
@@ -96,6 +101,7 @@ export function ParetoNewView() {
         <Label htmlFor="pt-level">Level to achieve</Label>
         <Input
           id="pt-level"
+          className="h-11 sm:h-8"
           list="pt-level-presets"
           placeholder="Choose a preset or type your own"
           value={form.level}
@@ -110,25 +116,32 @@ export function ParetoNewView() {
         </datalist>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="pt-instructions">Instructions (optional)</Label>
-        <Textarea
-          id="pt-instructions"
-          placeholder="e.g. Only free tools and courses"
-          value={form.instructions}
-          maxLength={INSTRUCTIONS_MAX}
-          disabled={pending}
-          rows={4}
-          onChange={(event) => update("instructions", event.target.value)}
-        />
+      <OptionalFields>
+        <div className="space-y-2">
+          <Label htmlFor="pt-instructions">Instructions (optional)</Label>
+          <Textarea
+            id="pt-instructions"
+            placeholder="e.g. Only free tools and courses"
+            value={form.instructions}
+            maxLength={INSTRUCTIONS_MAX}
+            disabled={pending}
+            rows={4}
+            onChange={(event) => update("instructions", event.target.value)}
+          />
+        </div>
+      </OptionalFields>
+
+      <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+          <Sparkles className="size-4" />
+          {pending ? "Generating topics…" : "Generate topics"}
+        </Button>
       </div>
-
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-      <Button type="submit" className="w-full" disabled={pending}>
-        <Sparkles className="size-4" />
-        {pending ? "Generating topics…" : "Generate topics"}
-      </Button>
     </form>
   );
 }

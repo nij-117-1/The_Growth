@@ -91,7 +91,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold">{focusLabelOf(set.form.focus)}</h2>
+          <h1 className="text-xl font-semibold">{focusLabelOf(set.form.focus)}</h1>
           {coming !== "" ? <p className="text-sm text-muted-foreground">Coming up: {coming}</p> : null}
         </div>
         <Button type="button" variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete task set" className="text-destructive">

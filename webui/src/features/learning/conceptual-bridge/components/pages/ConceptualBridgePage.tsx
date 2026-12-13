@@ -89,7 +89,10 @@ export function ConceptualBridgePage() {
       }
       result={
         result ? (
-          <ConceptualBridgeResult result={result} />
+          <ConceptualBridgeResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={Link2}

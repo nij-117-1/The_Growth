@@ -30,13 +30,15 @@ export function SubtopicItem({
   const [editing, setEditing] = useState(false);
 
   return (
-    <li className="group flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40">
-      <Checkbox
-        checked={subtopic.done}
-        disabled={disabled}
-        onCheckedChange={onToggle}
-        aria-label={`Mark "${subtopic.title}" done`}
-      />
+    <li className="group flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9">
+      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
+        <Checkbox
+          checked={subtopic.done}
+          disabled={disabled}
+          onCheckedChange={onToggle}
+          aria-label={`Mark "${subtopic.title}" done`}
+        />
+      </label>
       {editing ? (
         <InlineEditForm
           initialValue={subtopic.title}
@@ -64,7 +66,7 @@ export function SubtopicItem({
             aria-label="Rename subtopic"
             disabled={disabled}
             onClick={() => setEditing(true)}
-            className="opacity-0 transition-opacity group-hover:opacity-100"
+            className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
           >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
@@ -74,8 +76,10 @@ export function SubtopicItem({
             size="icon-sm"
             aria-label="Delete subtopic"
             disabled={disabled}
-            onClick={onDelete}
-            className="opacity-0 transition-opacity group-hover:opacity-100"
+            onClick={() => {
+              if (window.confirm(`Delete subpoint "${subtopic.title}"?`)) onDelete();
+            }}
+            className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>

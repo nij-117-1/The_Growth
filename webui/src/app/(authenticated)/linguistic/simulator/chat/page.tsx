@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { SimulatorChatPage } from "@/features/linguistic/simulator/components/pages/SimulatorChatPage";
 
@@ -11,7 +12,9 @@ export default function SimulatorChatRoutePage() {
   return (
     <>
       <SetPageTitle title="Simulator Chat" />
-      <SimulatorChatPage />
+      <ToolSessions toolId="linguistic.simulator-chat" label="simulation">
+        <SimulatorChatPage />
+      </ToolSessions>
     </>
   );
 }

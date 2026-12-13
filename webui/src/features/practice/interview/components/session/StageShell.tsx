@@ -61,7 +61,7 @@ export function StageShell({
           </div>
         ) : null}
         {actions ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">{actions}</div>
+          <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end max-sm:[&>button]:h-11 max-sm:[&>button]:w-full">{actions}</div>
         ) : null}
       </CardContent>
     </Card>

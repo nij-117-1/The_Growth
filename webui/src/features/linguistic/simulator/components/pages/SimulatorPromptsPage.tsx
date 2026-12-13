@@ -114,7 +114,7 @@ export function SimulatorPromptsPage() {
                 </Label>
                 <Input
                   id="prompt-name"
-                  className="bg-transparent"
+                  className="bg-transparent h-11 md:h-8"
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                   placeholder="e.g. captain_crush"
@@ -208,7 +208,7 @@ export function SimulatorPromptsPage() {
                       <div className="flex shrink-0 gap-2">
                         <Button
                           variant="outline"
-                          size="sm"
+                          size="sm" className="h-11 sm:h-8"
                           onClick={() => void handleLoad(name)}
                           disabled={pending !== null}
                         >

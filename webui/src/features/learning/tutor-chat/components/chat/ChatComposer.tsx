@@ -36,7 +36,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="flex items-end gap-2 border-t p-3">
+    <div className="sticky bottom-0 z-10 flex items-end gap-2 rounded-b-xl border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <Textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -44,11 +44,13 @@ export function ChatComposer({
         placeholder={placeholder}
         rows={1}
         disabled={isPending}
-        className="min-h-16 max-h-40 flex-1 resize-none bg-transparent"
+        aria-label="Message to tutor"
+        className="max-h-40 min-h-11 flex-1 resize-none bg-transparent"
       />
       <Button
         type="button"
         size="icon"
+        className="size-11 shrink-0 sm:size-8"
         onClick={onSubmit}
         disabled={!canSubmit}
         aria-label="Send message"

@@ -5,11 +5,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { WhatToLearnResponse } from "../../types";
 
-export function SuggestTopicsResult({ result }: { result: WhatToLearnResponse }) {
+export function SuggestTopicsResult({ result, onRegenerate }: { result: WhatToLearnResponse; onRegenerate?: () => void }) {
   if (result.recommendations.length === 0) {
     return (
       <Card>
@@ -29,7 +30,12 @@ export function SuggestTopicsResult({ result }: { result: WhatToLearnResponse })
 
   return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions
+          getText={() => `## Recommended Next Topics\n\n${recommendations}`}
+          filename="topic-suggestions"
+          onRegenerate={onRegenerate}
+        />
         <MarkdownContent content={`## Recommended Next Topics\n\n${recommendations}`} />
       </CardContent>
     </Card>

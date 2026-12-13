@@ -53,7 +53,7 @@ export function PageSearchFilters({
           <TabsList className="h-auto w-full justify-start gap-1.5 bg-transparent p-0">
             <TabsTrigger
               value="all"
-              className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 hover:bg-slate-200 transition-colors"
+              className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:bg-muted data-[state=inactive]:text-muted-foreground hover:bg-accent transition-colors"
             >
               All <span className="ml-1 text-[10px] opacity-70">({categoryCounts.all})</span>
             </TabsTrigger>
@@ -61,7 +61,7 @@ export function PageSearchFilters({
               <TabsTrigger
                 key={cat}
                 value={cat}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 hover:bg-slate-200 transition-colors"
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:bg-muted data-[state=inactive]:text-muted-foreground hover:bg-accent transition-colors"
               >
                 {cat} <span className="ml-1 text-[10px] opacity-70">({categoryCounts[cat] || 0})</span>
               </TabsTrigger>
@@ -74,13 +74,13 @@ export function PageSearchFilters({
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-3 w-full sm:w-auto flex-1 max-w-xl items-center">
           <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search pages..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               className={cn(
-                "pl-9 bg-white border-slate-200 h-9 text-sm",
+                "pl-9 bg-background border-border h-9 text-sm",
                 isPending && "opacity-70"
               )}
             />
@@ -123,7 +123,7 @@ export function PageSearchFilters({
                 variant="ghost"
                 size="icon"
                 onClick={onReset}
-                className="h-9 w-9 text-slate-500 hover:text-red-500"
+                className="h-9 w-9 text-muted-foreground hover:text-destructive"
                 aria-label="Clear all filters"
               >
                 <X className="h-4 w-4" />
@@ -132,7 +132,7 @@ export function PageSearchFilters({
           </div>
         </div>
 
-        <div className="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full shrink-0">
+        <div className="text-xs font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full shrink-0">
           {resultsCount} result{resultsCount !== 1 ? "s" : ""}
         </div>
       </div>

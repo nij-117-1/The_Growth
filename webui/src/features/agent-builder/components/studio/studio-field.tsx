@@ -22,7 +22,7 @@ export function StudioFieldInput({ field, value, onChange, disabled }: StudioFie
       {field.multiline ? (
         <Textarea
           id={id}
-          className="min-h-40 font-mono text-sm"
+          className="min-h-40 font-mono text-base md:text-sm"
           value={value}
           placeholder={field.placeholder}
           onChange={(event) => onChange?.(event.target.value)}
@@ -32,6 +32,7 @@ export function StudioFieldInput({ field, value, onChange, disabled }: StudioFie
       ) : (
         <Input
           id={id}
+          className="h-11 text-base md:h-8 md:text-sm"
           value={value}
           placeholder={field.placeholder}
           onChange={(event) => onChange?.(event.target.value)}

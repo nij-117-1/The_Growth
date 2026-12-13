@@ -6,6 +6,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Trophy, ThumbsUp, ThumbsDown, Scale } from "lucide-react";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import type { JudgeResponse } from "../../types";
 
@@ -60,6 +61,20 @@ export function DebateVerdict({ verdict }: { verdict: JudgeResponse }) {
         </div>
 
         <p className="text-sm text-muted-foreground">{verdict.judge_comments}</p>
+
+        <ResultActions
+          filename="debate-verdict"
+          getText={() =>
+            [
+              `# Debate verdict: ${winnerLabel}`,
+              `Pro ${verdict.pro_score} – ${verdict.con_score} Con`,
+              `**Strongest (${verdict.strongest_argument.side}):** ${verdict.strongest_argument.claim}`,
+              `**Weakest (${verdict.weakest_argument.side}):** ${verdict.weakest_argument.claim}`,
+              `## Reasoning\n${verdict.reasoning}`,
+              verdict.judge_comments,
+            ].join("\n\n")
+          }
+        />
       </CardContent>
     </Card>
   );

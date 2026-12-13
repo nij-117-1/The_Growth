@@ -9,7 +9,7 @@ import { Page } from "../types/page";
 export const pages: Page[] = [
   {
     id: "linguistic",
-    title: "Linguistic Hub",
+    title: "Linguistic",
     description: "AI-powered language tools: idiomatic expressions with meaning, cultural context, and real-world usage.",
     href: "/linguistic",
     category: "Education",
@@ -97,7 +97,7 @@ export const pages: Page[] = [
   },
   {
     id: "tools",
-    title: "Tools Hub",
+    title: "Tools",
     description: "AI-powered productivity tools: convert images, write content, generate diagrams and charts, and check food labels.",
     href: "/tools",
     category: "Tools",
@@ -185,7 +185,7 @@ export const pages: Page[] = [
   },
   {
     id: "practice",
-    title: "Practice Hub",
+    title: "Practice",
     description: "Generate practice questions, get expert answers, and grade your performance with AI feedback.",
     href: "/practice",
     category: "Practice",
@@ -329,7 +329,7 @@ export const pages: Page[] = [
   },
   {
     id: "learning",
-    title: "Learning Hub",
+    title: "Learning",
     description: "AI-powered explainer tools: quick explanations, A-to-Z tutorials, Feynman simplifications, and more.",
     href: "/learning",
     category: "Education",

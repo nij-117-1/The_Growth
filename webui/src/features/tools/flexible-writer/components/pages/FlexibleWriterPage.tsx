@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
@@ -78,6 +81,7 @@ export function FlexibleWriterPage() {
             {...persisted.form.register("input_data")}
             error={errors.input_data?.message}
           />
+          <OptionalFields label="More options (instructions)">
           <TextareaField
             label="Additional Instructions (optional)"
             htmlFor="additional_user_input"
@@ -86,6 +90,7 @@ export function FlexibleWriterPage() {
             {...persisted.form.register("additional_user_input")}
             error={errors.additional_user_input?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -96,7 +101,15 @@ export function FlexibleWriterPage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Flexible writer output")}
+              filename="flexible-writer"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <FlexibleWriterResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={PenTool}

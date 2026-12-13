@@ -25,6 +25,7 @@ import {
 import { zodResolver } from "@/lib/zod-resolver";
 import { z } from "zod";
 import type { PersistStatus } from "./usePersistedState";
+import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 
 interface UsePersistedFormOptions<TForm extends FieldValues> {
   /** Zod schema used for validation AND draft hydration. */
@@ -58,9 +59,13 @@ export interface UsePersistedFormResult<TForm extends FieldValues, TResult> {
 
 export function usePersistedForm<TForm extends FieldValues, TResult>({
   schema,
-  storageKey,
+  storageKey: baseStorageKey,
   defaults,
 }: UsePersistedFormOptions<TForm>): UsePersistedFormResult<TForm, TResult> {
+  // Inside a ToolSessions scope this is the active server session; elsewhere localStorage.
+  const { storage } = useSessionScope();
+  const storageKey = baseStorageKey;
+
   // Cast is contained: TForm is always `z.infer<typeof schema>` at call sites,
   // and the concrete schema is validated/hydrated separately below.
   const resolver = zodResolver(schema) as unknown as Resolver<TForm>;
@@ -86,7 +91,7 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
             result: resultValue,
             savedAt: new Date().toISOString(),
           };
-          localStorage.setItem(storageKey, JSON.stringify(draft));
+          storage.setItem(storageKey, JSON.stringify(draft));
           setStatus("saved");
         } catch (error) {
           console.error(`[usePersistedForm] Failed to persist "${storageKey}":`, error);
@@ -94,13 +99,13 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
         }
       }, 300);
     },
-    [storageKey]
+    [storageKey, storage]
   );
 
   // 1. Hydrate the form + result from localStorage after mount.
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = storage.getItem(storageKey);
       if (raw) {
         const draftSchema = z.object({
           form: schema,
@@ -119,7 +124,7 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
     } finally {
       hydrated.current = true;
     }
-  }, [storageKey, schema, form]);
+  }, [storageKey, schema, form, storage]);
 
   // 2. Persist form values on every change (debounced), once hydrated.
   useEffect(() => {
@@ -152,14 +157,14 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
 
   const clearDraft = useCallback(() => {
     try {
-      localStorage.removeItem(storageKey);
+      storage.removeItem(storageKey);
     } catch {
       // ignore storage errors
     }
     form.reset(defaults);
     resultRef.current = null;
     setResultState(null);
-  }, [storageKey, form, defaults]);
+  }, [storageKey, form, defaults, storage]);
 
   return { form, status, result, setResult, resetDraft, clearDraft };
 }

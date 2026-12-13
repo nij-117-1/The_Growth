@@ -81,7 +81,7 @@ export function ChallengeResults({
             </h2>
             <p className="text-sm">{result.coachNote.trim()}</p>
             <div className="flex justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={() => copyText(result.coachNote, "Copied coach note")}>
+              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(result.coachNote, "Copied coach note")}>
                 <Copy />
                 Copy
               </Button>
@@ -149,7 +149,7 @@ function ChallengeCard({
         {prompt !== "" ? <p className="text-sm">{prompt}</p> : null}
 
         <div className="flex justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={() => copyText(copy, `Copied ${name}`)}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(copy, `Copied ${name}`)}>
             <Copy />
             Copy
           </Button>
@@ -216,7 +216,7 @@ function Disclosure({
       <Button
         type="button"
         variant="ghost"
-        className="h-auto w-full justify-between px-3 py-2"
+        className="h-auto min-h-11 w-full justify-between px-3 py-2"
         aria-expanded={open}
         onClick={onToggle}
       >

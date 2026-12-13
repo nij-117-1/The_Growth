@@ -86,7 +86,7 @@ export function WebSearchPage() {
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Web Search</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Web Search</h1>
           <Badge variant="outline" className="text-[10px]">
             {engine === "searxng" ? "via SearXNG · self-hosted" : "via DuckDuckGo · no API key"}
           </Badge>
@@ -97,7 +97,7 @@ export function WebSearchPage() {
         </p>
       </header>
 
-      <div className="sticky top-(--navbar-height) z-40 border-b bg-background/95 pb-3 pt-3 backdrop-blur">
+      <div className="z-40 border-b sm:sticky sm:top-(--navbar-height) bg-background/95 pb-3 pt-3 backdrop-blur">
         <Card>
           <CardContent className="p-4">
             <SearchForm
@@ -130,7 +130,7 @@ export function WebSearchPage() {
           </div>
           {hasMore && !isPending && (
             <div className="flex justify-center pt-2">
-              <Button variant="outline" onClick={loadMore} className="gap-2">
+              <Button variant="outline" onClick={loadMore} className="h-11 gap-2 sm:h-8">
                 <ListPlus className="h-4 w-4" />
                 Load more results
               </Button>

@@ -36,7 +36,7 @@ export function TutorResponseHistory({
   };
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
       <div className="flex items-center gap-2">
         <History className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="text-xs font-medium">Responses</span>
@@ -44,11 +44,12 @@ export function TutorResponseHistory({
           Version {activeIndex + 1} of {versions.length}
         </span>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="icon-sm"
+          className="size-11 sm:size-7"
           disabled={isFirst}
           aria-label="Previous response version"
           onClick={() => onNavigate(activeIndex - 1)}
@@ -59,6 +60,7 @@ export function TutorResponseHistory({
           type="button"
           variant="outline"
           size="icon-sm"
+          className="size-11 sm:size-7"
           disabled={isLast}
           aria-label="Next response version"
           onClick={() => onNavigate(activeIndex + 1)}
@@ -71,6 +73,7 @@ export function TutorResponseHistory({
               type="button"
               variant="ghost"
               size="icon-sm"
+          className="size-11 sm:size-7"
               aria-label="Reset response history"
               onClick={handleReset}
             >

@@ -17,6 +17,7 @@ export default async function TopicSuggestionsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <SetPageTitle title="Topic Suggestions" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Topic Suggestions</h1>
       <TopicSuggestionsList initialTopics={topics} />
     </div>
   );

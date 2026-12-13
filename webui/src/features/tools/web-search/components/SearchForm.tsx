@@ -49,7 +49,7 @@ function EngineField({ control, isPending }: { control: Control<SearchFormValues
       name="engine"
       render={({ field }) => (
         <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-          <SelectTrigger className="w-full shrink-0 sm:w-48" aria-label="Search engine">
+          <SelectTrigger className="h-11 w-full shrink-0 sm:h-8 sm:w-48 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label="Search engine">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -72,7 +72,7 @@ function ResultCountField({ control, isPending }: { control: Control<SearchFormV
       name="result_count"
       render={({ field }) => (
         <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-          <SelectTrigger className="w-28 shrink-0" aria-label="Number of results">
+          <SelectTrigger className="h-11 w-28 shrink-0 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label="Number of results">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -99,6 +99,9 @@ function QueryField({
     <div className="min-w-0 flex-1 space-y-1.5">
       <Input
         placeholder="Search the web…"
+        type="search"
+        aria-label="Search query"
+        className="h-11 md:h-8"
         autoComplete="off"
         disabled={isPending}
         aria-invalid={Boolean(errors.query)}
@@ -128,7 +131,7 @@ function FilterSelectField({ control, name, label, options, isPending }: FilterS
         name={name}
         render={({ field }) => (
           <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-            <SelectTrigger className="w-full sm:w-44" aria-label={label}>
+            <SelectTrigger className="h-11 w-full sm:h-8 sm:w-44 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label={label}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -179,9 +182,11 @@ export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchF
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" aria-busy={isPending}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <QueryField register={register} errors={errors} isPending={isPending} />
-        <EngineField control={control} isPending={isPending} />
-        <ResultCountField control={control} isPending={isPending} />
-        <Button type="submit" disabled={isPending} className="shrink-0 gap-2">
+        <div className="grid grid-cols-[1fr_auto] gap-2 sm:contents">
+          <EngineField control={control} isPending={isPending} />
+          <ResultCountField control={control} isPending={isPending} />
+        </div>
+        <Button type="submit" disabled={isPending} className="h-11 shrink-0 gap-2 sm:h-8">
           {isPending ? "Searching…" : "Search"}
         </Button>
       </div>
@@ -191,8 +196,7 @@ export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchF
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="gap-2 text-xs text-muted-foreground"
+            className="h-11 gap-2 text-xs text-muted-foreground sm:h-8"
           >
             <ChevronDown className="h-4 w-4" />
             Advanced filters

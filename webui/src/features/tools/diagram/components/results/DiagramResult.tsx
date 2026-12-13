@@ -57,7 +57,7 @@ export function DiagramResult({
           <CardHeader>
             <CardTitle>Preview</CardTitle>
             <CardAction className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={onRender} disabled={!previewCode.trim()}>
+              <Button variant="outline" size="sm" className="h-11 sm:h-8" onClick={onRender} disabled={!previewCode.trim()}>
                 <Play className="h-4 w-4" />
                 Render
               </Button>
@@ -72,7 +72,7 @@ export function DiagramResult({
           <CardHeader>
             <CardTitle>Draw.io editor</CardTitle>
             <CardAction className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={onDrawioReload} disabled={!previewCode.trim()}>
+              <Button variant="outline" size="sm" className="h-11 sm:h-8" onClick={onDrawioReload} disabled={!previewCode.trim()}>
                 <RotateCcw className="h-4 w-4" />
                 Reload from saved code
               </Button>

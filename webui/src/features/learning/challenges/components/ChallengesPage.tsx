@@ -32,11 +32,11 @@ export function ChallengesPage() {
         </h1>
         <div className="flex items-center gap-1">
           {shown ? (
-            <Button type="button" variant="outline" size="icon" onClick={() => setEditing(true)} aria-label="Edit form">
+            <Button type="button" variant="outline" size="icon" className="size-11 sm:size-8" onClick={() => setEditing(true)} aria-label="Edit form">
               <Pencil />
             </Button>
           ) : null}
-          <Button type="button" variant="ghost" size="sm" onClick={giver.reset} aria-label="Reset form and challenges">
+          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={giver.reset} aria-label="Reset form and challenges">
             <RotateCcw />
             Reset
           </Button>
@@ -66,18 +66,18 @@ export function ChallengesPage() {
       )}
 
       {shown ? (
-        <Button type="button" className="w-full" variant="outline" disabled={giver.pending} onClick={() => void generate()}>
+        <Button type="button" className="h-11 w-full sm:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate()}>
           {giver.pending ? <Loader2 className="animate-spin" /> : <ListChecks />}
           {giver.pending ? "Creating challenges…" : "Find more"}
         </Button>
       ) : (
         <div className="space-y-2">
-          <Button type="button" className="w-full" disabled={giver.pending || !giver.ready} onClick={() => void generate()}>
+          <Button type="button" className="h-11 w-full sm:h-9" disabled={giver.pending || !giver.ready} onClick={() => void generate()}>
             {giver.pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
             {giver.pending ? "Creating challenges…" : "Give challenges"}
           </Button>
           {result ? (
-            <Button type="button" className="w-full" variant="outline" disabled={giver.pending} onClick={() => setEditing(false)}>
+            <Button type="button" className="h-11 w-full sm:h-9" variant="outline" disabled={giver.pending} onClick={() => setEditing(false)}>
               <ArrowLeft />
               Back to challenges
             </Button>

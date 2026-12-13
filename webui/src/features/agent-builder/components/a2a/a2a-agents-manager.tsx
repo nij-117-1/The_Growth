@@ -95,9 +95,11 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
               onChange={(event) => setAddress(event.target.value)}
               placeholder="http://localhost:8000"
               aria-label="A2A agent address"
+              className="h-11 text-base md:h-8 md:text-sm"
+              inputMode="url"
               disabled={adding}
             />
-            <Button type="submit" disabled={adding || !address.trim()}>
+            <Button type="submit" className="h-11 md:h-8" disabled={adding || !address.trim()}>
               {adding ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
               Add agent
             </Button>
@@ -116,6 +118,44 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
         </CardHeader>
         {agents.length > 0 && (
           <CardContent>
+            <ul className="grid gap-3 md:hidden">
+              {agents.map((agent) => {
+                const busy = busyId === agent.id;
+                return (
+                  <li key={agent.id} className="space-y-3 rounded-lg border p-4">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-medium">{agent.name}</h3>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description || "No description"}</p>
+                      <p className="mt-1 break-all text-xs text-muted-foreground">{agent.endpointUrl}</p>
+                    </div>
+                    {agent.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {agent.skills.map((skill) => (
+                          <Badge key={skill.id || skill.name} variant="outline">{skill.name || skill.id}</Badge>
+                        ))}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button variant="outline" className="h-11" asChild>
+                        <Link href={`/agent-builder/chat?agent=${agent.id}`}>
+                          <MessageSquare aria-hidden="true" />
+                          Chat
+                        </Link>
+                      </Button>
+                      <Button variant="outline" className="h-11" onClick={() => refresh(agent)} disabled={busy}>
+                        {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
+                        Refresh
+                      </Button>
+                      <Button variant="outline" className="h-11" onClick={() => remove(agent)} disabled={busy}>
+                        <Trash2 aria-hidden="true" />
+                        Remove
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -174,6 +214,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                 })}
               </TableBody>
             </Table>
+            </div>
           </CardContent>
         )}
       </Card>

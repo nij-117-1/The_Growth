@@ -38,7 +38,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search chats"
             aria-label="Search chats"
-            className="h-9 bg-background pl-8 text-sm"
+            className="h-11 bg-background pl-8 text-base md:h-9 md:text-sm"
           />
         </div>
       </div>
@@ -53,7 +53,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
 
         {groups.map((group) => (
           <section key={group.label} className="mb-3">
-            <h3 className="px-2.5 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">{group.label}</h3>
+            <h3 className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground">{group.label}</h3>
             <ul className="space-y-0.5">
               {group.threads.map((thread) => {
                 const selected = selectedThread === thread.id;
@@ -66,7 +66,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
                       tabIndex={0}
                       aria-current={selected ? "true" : undefined}
                       className={cn(
-                        "group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "group flex w-full cursor-pointer min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         selected && "bg-accent",
                       )}
                       onClick={() => onSelect(thread.id)}
@@ -85,7 +85,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm">{thread.title || "Untitled conversation"}</span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
+                        <span className="block truncate text-xs text-muted-foreground">
                           {isBranch
                             ? `Branch${parentTitle ? ` of ${parentTitle}` : ""} · ${relativeTime(thread.updatedAt)}`
                             : relativeTime(thread.updatedAt)}
@@ -94,7 +94,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 shrink-0 text-muted-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                        className="size-11 shrink-0 text-muted-foreground opacity-100 hover:text-destructive md:size-8 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"
                         aria-label={`Delete ${thread.title || "conversation"}`}
                         onClick={(event) => {
                           event.stopPropagation();

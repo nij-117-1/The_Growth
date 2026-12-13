@@ -67,6 +67,10 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
     tool.execute({ file, instruction: instruction.value });
   };
 
+  // "Reset" only restores the instruction; the saved result is untouched.
+  const resetInstruction = () => instruction.setValue(DEFAULT_INSTRUCTION);
+
+  // "Clear" also removes the image and the result saved on the server.
   const reset = () => {
     instruction.setValue(DEFAULT_INSTRUCTION);
     setMarkdown(null);
@@ -86,7 +90,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
       headerAction={
         <DraftStatus
           status={instruction.status}
-          onReset={reset}
+          onReset={resetInstruction}
           onClear={reset}
           disabled={tool.isPending}
         />
@@ -106,7 +110,9 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
             disabled={tool.isPending}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Instruction (optional)"
+            hint="Tell the model what to focus on."
             htmlFor="instruction"
             placeholder="e.g. Extract all tables and headings."
             value={instruction.value}

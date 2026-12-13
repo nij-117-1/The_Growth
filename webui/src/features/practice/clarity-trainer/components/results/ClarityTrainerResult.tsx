@@ -14,7 +14,6 @@ import {
   BadgeCheck,
   Check,
   Clock,
-  GitCompareArrows,
   Loader2,
   MessageSquareText,
   Scissors,
@@ -22,6 +21,8 @@ import {
   Target,
   Trophy,
 } from "lucide-react";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import type { ClarityRound, CoachFeedback, GoldStandard } from "../../types";
 
@@ -148,44 +149,158 @@ export function ClarityTrainerResult({
 }: ClarityTrainerResultProps) {
   const { scenario, response, evaluation } = round;
 
+  const scenarioInfo = (
+    <>
+      <p className="text-muted-foreground">{scenario.situation}</p>
+      <p>
+        <span className="font-medium">Characters:</span> {scenario.characters.join(", ")}
+      </p>
+      <p>
+        <span className="font-medium">Your goal:</span> {scenario.goal}
+      </p>
+      {scenario.constraints.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5">
+          {scenario.constraints.map((constraint) => (
+            <li key={constraint}>{constraint}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
+  const toText = () => {
+    if (!evaluation) return "";
+    return [
+      `# Clarity round — ${scenario.title}`,
+      `**Prompt:** ${scenario.prompt_to_user}`,
+      `**Your response:**\n\n${response}`,
+      `**Score:** ${evaluation.feedback.score}/10 — ${evaluation.feedback.coach_message}`,
+      `**What worked:**\n${evaluation.feedback.what_worked.map((i) => `- ${i}`).join("\n")}`,
+      `**What to cut:**\n${evaluation.feedback.what_to_cut.map((i) => `- ${i}`).join("\n")}`,
+      `## Tightened version\n\n${evaluation.better_version.rewritten}`,
+      `## Gold standard\n\n${evaluation.gold_standard.full_response}`,
+    ].join("\n\n");
+  };
+
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-sm font-semibold capitalize">
-              <MessageSquareText className="h-4 w-4 text-primary" />
-              {scenario.title}
-            </p>
-            <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize text-muted-foreground">
-              <Clock className="h-3 w-3" />
-              ~{scenario.ideal_length_seconds}s
-            </span>
+      {evaluation && (
+        <>
+          <CoachFeedbackBlock feedback={evaluation.feedback} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ResultActions filename="clarity-round" getText={toText} />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-2 sm:h-8"
+              onClick={onNewScenario}
+            >
+              <Sparkles className="h-4 w-4" />
+              Try another scenario
+            </Button>
           </div>
-          <p className="text-sm text-muted-foreground">{scenario.situation}</p>
-          <p className="text-sm">
-            <span className="font-medium">Characters:</span> {scenario.characters.join(", ")}
-          </p>
-          <p className="text-sm">
-            <span className="font-medium">Your goal:</span> {scenario.goal}
-          </p>
-          {scenario.constraints.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {scenario.constraints.map((constraint) => (
-                <li key={constraint}>{constraint}</li>
+        </>
+      )}
+
+      {evaluation ? (
+        <>
+          <Disclosure
+            title={
+              <span className="flex items-center gap-1.5 capitalize">
+                <MessageSquareText className="h-4 w-4 text-primary" />
+                Scenario: {scenario.title}
+              </span>
+            }
+          >
+            {scenarioInfo}
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 font-medium">
+              {scenario.prompt_to_user}
+            </div>
+          </Disclosure>
+
+          <Disclosure title="Your response, tightened" defaultOpen>
+            <MarkdownContent content={evaluation.better_version.rewritten} />
+            <p className="text-xs text-muted-foreground">
+              {evaluation.better_version.original_words} → {evaluation.better_version.new_words} words (
+              {Math.round(evaluation.better_version.percent_reduced)}% reduced)
+            </p>
+            <ul className="list-disc space-y-1 pl-5">
+              {evaluation.better_version.why_better.map((item) => (
+                <li key={item}>{item}</li>
               ))}
             </ul>
-          )}
-          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm font-medium">
-            {scenario.prompt_to_user}
-          </div>
+          </Disclosure>
 
-          {!evaluation ? (
+          <Disclosure title="Analysis">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">
+                {evaluation.analysis.verbosity}
+              </span>
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 font-medium capitalize",
+                  evaluation.analysis.clarity === "excellent" || evaluation.analysis.clarity === "good"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                )}
+              >
+                Clarity: {evaluation.analysis.clarity}
+              </span>
+              <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
+                {evaluation.analysis.word_count} words
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ToneBar label="Goal achievement" value={evaluation.analysis.goal_achievement} colorClass="bg-emerald-500" />
+              <ToneBar label="Tone fit" value={evaluation.analysis.tone_fit} colorClass="bg-sky-500" />
+            </div>
+            {evaluation.analysis.filler_words.length > 0 && (
+              <p>
+                <span className="font-medium">Filler words:</span> {evaluation.analysis.filler_words.join(", ")}
+              </p>
+            )}
+            {evaluation.analysis.redundant_phrases.length > 0 && (
+              <p>
+                <span className="font-medium">Redundant phrases:</span>{" "}
+                {evaluation.analysis.redundant_phrases.join(", ")}
+              </p>
+            )}
+            <p>
+              <span className="inline-flex items-center gap-1 font-medium">
+                <Target className="h-4 w-4 text-primary" /> Core message:
+              </span>{" "}
+              {evaluation.analysis.core_message}
+            </p>
+            <p className="text-xs italic text-muted-foreground">{evaluation.analysis.scenario_fit_note}</p>
+          </Disclosure>
+
+          <Disclosure title="The gold standard">
+            <GoldStandardBlock gold={evaluation.gold_standard} />
+          </Disclosure>
+        </>
+      ) : (
+        <Card>
+          <CardContent className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-sm font-semibold capitalize">
+                <MessageSquareText className="h-4 w-4 text-primary" />
+                {scenario.title}
+              </p>
+              <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                ~{scenario.ideal_length_seconds}s
+              </span>
+            </div>
+            <div className="space-y-2 text-sm">{scenarioInfo}</div>
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm font-medium">
+              {scenario.prompt_to_user}
+            </div>
             <div className="space-y-2">
               <Textarea
                 value={response}
                 onChange={(event) => onResponseChange(event.target.value)}
                 placeholder="Write your response…"
+                aria-label="Your response"
                 disabled={isPending}
                 className="min-h-32 resize-none bg-transparent"
               />
@@ -200,7 +315,7 @@ export function ClarityTrainerResult({
                 size="lg"
                 disabled={!response.trim() || isPending}
                 onClick={() => onEvaluate(response)}
-                className="w-full gap-2"
+                className="h-11 w-full gap-2"
               >
                 {isPending ? (
                   <>
@@ -215,103 +330,8 @@ export function ClarityTrainerResult({
                 )}
               </Button>
             </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4 text-sm">
-                <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">
-                  {evaluation.analysis.verbosity}
-                </span>
-                <span
-                  className={cn(
-                    "rounded-full border px-2.5 py-0.5 font-medium capitalize",
-                    evaluation.analysis.clarity === "excellent" ||
-                      evaluation.analysis.clarity === "good"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
-                  )}
-                >
-                  Clarity: {evaluation.analysis.clarity}
-                </span>
-                <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
-                  {evaluation.analysis.word_count} words
-                </span>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <ToneBar
-                  label="Goal achievement"
-                  value={evaluation.analysis.goal_achievement}
-                  colorClass="bg-emerald-500"
-                />
-                <ToneBar
-                  label="Tone fit"
-                  value={evaluation.analysis.tone_fit}
-                  colorClass="bg-sky-500"
-                />
-              </div>
-
-              {evaluation.analysis.filler_words.length > 0 && (
-                <p className="text-sm">
-                  <span className="font-medium">Filler words:</span>{" "}
-                  {evaluation.analysis.filler_words.join(", ")}
-                </p>
-              )}
-              {evaluation.analysis.redundant_phrases.length > 0 && (
-                <p className="text-sm">
-                  <span className="font-medium">Redundant phrases:</span>{" "}
-                  {evaluation.analysis.redundant_phrases.join(", ")}
-                </p>
-              )}
-              <p className="text-sm">
-                <span className="flex items-center gap-1 font-medium">
-                  <Target className="h-4 w-4 text-primary" /> Core message:
-                </span>{" "}
-                {evaluation.analysis.core_message}
-              </p>
-              <p className="text-xs italic text-muted-foreground">{evaluation.analysis.scenario_fit_note}</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {evaluation && (
-        <>
-          <CoachFeedbackBlock feedback={evaluation.feedback} />
-
-          <Card>
-            <CardContent className="space-y-3 p-5">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <GitCompareArrows className="h-4 w-4 text-primary" />
-                Your response, tightened
-              </p>
-              <MarkdownContent content={evaluation.better_version.rewritten} className="text-sm" />
-              <p className="text-xs text-muted-foreground">
-                {evaluation.better_version.original_words} → {evaluation.better_version.new_words} words (
-                {Math.round(evaluation.better_version.percent_reduced)}% reduced)
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {evaluation.better_version.why_better.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <GoldStandardBlock gold={evaluation.gold_standard} />
-
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={onNewScenario}
-            >
-              <Sparkles className="h-4 w-4" />
-              Try another scenario
-            </Button>
-          </div>
-        </>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

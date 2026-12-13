@@ -15,6 +15,8 @@ export function useLocalDraft<T>(key: string, defaults: T, normalize: (raw: unkn
     } catch {
       raw = null;
     }
+    // Hydration pattern: reading a client store into state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setValue(normalize(raw));
     setReady(true);
   }, [key, normalize]);

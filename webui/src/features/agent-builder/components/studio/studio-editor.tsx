@@ -88,7 +88,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Edit</CardTitle>
@@ -117,6 +117,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                 <Label htmlFor="studio-note">What changed? (optional)</Label>
                 <Input
                   id="studio-note"
+                  className="h-11 text-base md:h-8 md:text-sm"
                   value={note}
                   maxLength={200}
                   placeholder="Shorter answers, add refund rule"
@@ -124,12 +125,12 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                   onChange={(event) => setNote(event.target.value)}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2">
-                <Button type="button" variant="outline" disabled={pending} onClick={remove}>
+              <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+                <Button type="button" variant="outline" className="h-11 md:h-8" disabled={pending} onClick={remove}>
                   <Trash2 aria-hidden="true" />
                   Delete {label}
                 </Button>
-                <Button type="submit" disabled={pending || !changed}>
+                <Button type="submit" className="h-11 md:h-8" disabled={pending || !changed}>
                   {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
                   Save as new version
                 </Button>
@@ -152,10 +153,10 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                 <StudioFieldInput key={field.key} field={field} value={viewed.body[field.key] ?? ""} />
               ))}
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" onClick={() => setViewing(null)}>
+                <Button variant="outline" className="h-11 md:h-8" onClick={() => setViewing(null)}>
                   Close
                 </Button>
-                <Button disabled={pending} onClick={() => restore(viewed)}>
+                <Button className="h-11 md:h-8" disabled={pending} onClick={() => restore(viewed)}>
                   <RotateCcw aria-hidden="true" />
                   Restore this version
                 </Button>
@@ -188,12 +189,12 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                   </div>
                   <p className="text-xs text-muted-foreground">{version.note || "No note"}</p>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setViewing(version.version)}>
+                    <Button variant="outline" className="h-11 md:h-8" onClick={() => setViewing(version.version)}>
                       <Eye aria-hidden="true" />
                       View
                     </Button>
                     {!isCurrent && (
-                      <Button variant="outline" size="sm" disabled={pending} onClick={() => restore(version)}>
+                      <Button variant="outline" className="h-11 md:h-8" disabled={pending} onClick={() => restore(version)}>
                         <RotateCcw aria-hidden="true" />
                         Restore
                       </Button>

@@ -1,15 +1,18 @@
 // src/features/practice/testing-portal/components/pages/TestingPortalPage.tsx
 /**
  * Testing Portal page: five tabbed generators — MCQs, Theoretical questions,
- * Expert answers, MCQ solving, and a custom Performance Grader. Each tab keeps
+ * Expert answers, MCQ solving, and a custom Performance Grader (a dropdown
+ * replaces the tab row on phones). Each tab keeps
  * its own persisted draft and result. The tab selector is pinned flush below
  * the sticky navbar from page load (its initial offset cancels the layout
  * paddings above it, so it "fixes" without ever scrolling away).
  */
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
 import { GraderPage } from "@/features/practice/grader/components/pages/GraderPage";
 import { McqForm } from "../forms/McqForm";
@@ -29,34 +32,53 @@ const stickyTopStyle = {
  */
 const LAYOUT_TOP_PADDING = "-mt-14";
 
+const TAB_OPTIONS = [
+  { value: "mcq", label: "MCQs" },
+  { value: "theoretical", label: "Theoretical" },
+  { value: "answer", label: "Expert Answer" },
+  { value: "solver", label: "Solve an MCQ" },
+  { value: "grader", label: "Grader" },
+] as const;
+
 export function TestingPortalPage() {
+  const [active, setActive] = useState<string>("mcq");
+
   return (
     <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
-      <Tabs defaultValue="mcq" className="w-full">
+      <Tabs value={active} onValueChange={setActive} className="w-full">
         <div className={cn(LAYOUT_TOP_PADDING, "sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur")}>
-          <TabsList className="h-9 w-full max-sm:justify-start max-sm:overflow-x-auto">
-            <TabsTrigger value="mcq" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              MCQs
-            </TabsTrigger>
-            <TabsTrigger value="theoretical" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Theoretical
-            </TabsTrigger>
-            <TabsTrigger value="answer" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Expert Answer
-            </TabsTrigger>
-            <TabsTrigger value="solver" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Solve an MCQ
-            </TabsTrigger>
-            <TabsTrigger value="grader" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
-              Grader
-            </TabsTrigger>
+          {/* Phones: dropdown instead of a clipped tab row. */}
+          <Select value={active} onValueChange={setActive}>
+            <SelectTrigger className="w-full sm:hidden" aria-label="Choose a testing tool">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TAB_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Larger screens: tab row. */}
+          <TabsList className="hidden h-9 w-full flex-wrap sm:flex">
+            {TAB_OPTIONS.map((option) => (
+              <TabsTrigger key={option.value} value={option.value}>
+                {option.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </div>
         <TabsContent value="mcq" className="pt-4">
-          <McqForm />
+          <ToolSessions toolId="practice.testing-portal.mcq" label="MCQ set">
+            <McqForm />
+          </ToolSessions>
         </TabsContent>
         <TabsContent value="theoretical" className="pt-4">
-          <TheoreticalForm />
+          <ToolSessions toolId="practice.testing-portal.theoretical" label="question set">
+            <TheoreticalForm />
+          </ToolSessions>
         </TabsContent>
         <TabsContent value="answer" className="pt-4">
           <AnswerForm />
@@ -65,7 +87,9 @@ export function TestingPortalPage() {
           <SolverForm />
         </TabsContent>
         <TabsContent value="grader" className="pt-4">
-          <GraderPage />
+          <ToolSessions toolId="practice.testing-portal.grader" label="grading">
+            <GraderPage />
+          </ToolSessions>
         </TabsContent>
       </Tabs>
     </div>

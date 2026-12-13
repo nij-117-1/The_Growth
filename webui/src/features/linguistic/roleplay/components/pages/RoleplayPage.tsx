@@ -10,14 +10,11 @@
 import { useCallback, useState, useTransition } from "react";
 import { Theater } from "lucide-react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
+import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { AlertTriangle, Eraser } from "lucide-react";
-import { ChatComposer } from "@/features/learning/tutor-chat/components/chat/ChatComposer";
 import { roleplayChatAction } from "../../actions/chat";
 import type { RoleplayUiMessage } from "../../types";
 import { RoleplayTranscript } from "../chat/RoleplayTranscript";
@@ -113,24 +110,13 @@ export function RoleplayPage() {
       title="Roleplay Chat"
       description="Step into a scene with any persona you describe — the roleplay chatbot stays in character and keeps the conversation history in mind."
       headerAction={
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNewConversation}
-            disabled={isPending || history.value.length === 0}
-            className="gap-1.5"
-          >
-            <Eraser className="h-3.5 w-3.5" />
-            New Roleplay
-          </Button>
-          <DraftStatus
-            status={history.status}
-            onReset={handleNewConversation}
-            onClear={handleNewConversation}
-            disabled={isPending}
-          />
-        </div>
+        <ChatHeaderActions
+          newLabel="New roleplay"
+          status={history.status}
+          hasMessages={history.value.length > 0}
+          disabled={isPending}
+          onNew={handleNewConversation}
+        />
       }
       form={
         <div className="space-y-4">
@@ -149,6 +135,7 @@ export function RoleplayPage() {
             disabled={isPending}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Language"
             htmlFor="language"
             placeholder="e.g. French"
@@ -159,6 +146,7 @@ export function RoleplayPage() {
             }
             disabled={isPending}
           />
+          <OptionalFields label="More options (instructions, seed)">
           <TextareaField
             label="Additional Instructions"
             htmlFor="additional_instructions"
@@ -174,6 +162,7 @@ export function RoleplayPage() {
             disabled={isPending}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Session Seed"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -184,42 +173,23 @@ export function RoleplayPage() {
             }
             disabled={isPending}
           />
+          </OptionalFields>
         </div>
       }
       result={
-        <Card>
-          <CardContent className="p-0">
-            {history.value.length === 0 && !isPending ? (
-              <div className="p-5">
-                <EmptyResult
-                  icon={Theater}
-                  title="Start the scene"
-                  description="Describe a persona, then send your first message to step into character."
-                />
-              </div>
-            ) : (
-              <div>
-                <RoleplayTranscript messages={history.value} isPending={isPending} />
-                {error && (
-                  <div
-                    role="alert"
-                    className="mx-3 mb-1 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-                <ChatComposer
-                  value={draft.value}
-                  onChange={draft.setValue}
-                  onSubmit={handleSend}
-                  isPending={isPending}
-                  placeholder="Say something in character…"
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <ChatSurface
+          icon={Theater}
+          emptyTitle="Start the scene"
+          emptyHint="Describe a persona on the left, then type your first message below."
+          hasMessages={history.value.length > 0}
+          transcript={<RoleplayTranscript messages={history.value} isPending={isPending} />}
+          pending={isPending}
+          error={error}
+          value={draft.value}
+          onChange={draft.setValue}
+          onSubmit={handleSend}
+          placeholder="Say something in character…"
+        />
       }
     />
   );

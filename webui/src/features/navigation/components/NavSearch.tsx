@@ -76,18 +76,27 @@ export function NavSearch({ rootNode }: NavSearchProps) {
     <>
       <Button
         variant="ghost"
-        className="relative h-10 w-full max-w-[200px] justify-start rounded-lg border border-border/50 bg-muted/50 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground lg:max-w-[260px]"
+        size="icon"
+        className="size-11 shrink-0 md:hidden"
+        aria-label="Search pages"
+        onClick={() => setOpen(true)}
+      >
+        <Search className="size-5" />
+      </Button>
+      <Button
+        variant="ghost"
+        className="relative hidden h-10 w-full max-w-[200px] justify-start rounded-lg border border-border/50 bg-muted/50 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground md:inline-flex xl:max-w-[260px]"
         onClick={() => setOpen(true)}
       >
         <Search className="mr-2 h-4 w-4 shrink-0" />
         <span className="flex-1 text-left">Search pages...</span>
-        <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+        <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 xl:inline-flex">
           <Command className="h-3 w-3" />K
         </kbd>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[15%] max-w-lg -translate-y-0 sm:max-w-xl" showCloseButton={false}>
+        <DialogContent className="top-[8%] max-w-[calc(100%-1rem)] -translate-y-0 sm:top-[15%] sm:max-w-xl" showCloseButton={false}>
           <DialogHeader className="sr-only">
             <DialogTitle>Search pages</DialogTitle>
           </DialogHeader>
@@ -97,18 +106,20 @@ export function NavSearch({ rootNode }: NavSearchProps) {
               placeholder="Search pages..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+              aria-label="Search pages"
+              className="h-11 border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0"
               autoFocus
             />
           </div>
           {filtered.length > 0 && (
-            <ScrollArea className="max-h-[300px]">
+            <ScrollArea className="max-h-[50dvh]">
               <div className="space-y-1">
                 {filtered.map((page) => (
                   <button
                     key={page.href}
                     onClick={() => handleSelect(page.href)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent"
+                    type="button"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <div className="flex flex-col">
@@ -125,11 +136,11 @@ export function NavSearch({ rootNode }: NavSearchProps) {
             </ScrollArea>
           )}
           {query && filtered.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
               No results found.
             </p>
           )}
-          <div className="border-t pt-2 text-xs text-muted-foreground">
+          <div className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">
             <kbd className="rounded border px-1 py-0.5 font-mono text-[10px]">ESC</kbd> to close
           </div>
         </DialogContent>

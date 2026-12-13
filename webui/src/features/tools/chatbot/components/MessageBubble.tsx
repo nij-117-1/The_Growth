@@ -35,7 +35,7 @@ export function MessageBubble({ message, avatar }: { message: ChatMessage; avata
           <div className="mt-1 flex justify-end">
             <Button
               variant="ghost"
-              size="sm"
+              size="sm" className="h-11 sm:h-8"
               aria-label="Read aloud"
               onClick={() => speakText(message.content, { onError: (text) => toast.error(text) })}
             >

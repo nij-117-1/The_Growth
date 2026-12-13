@@ -52,7 +52,7 @@ export function AdminContainer() {
     selectedCategory: categoryFilter 
   });
 
-  const handleAction = async (action: (data: PageFormData) => Promise<any>, data: PageFormData) => {
+  const handleAction = async (action: (data: PageFormData) => Promise<{ success: boolean; error?: string }>, data: PageFormData) => {
     const result = await action(data);
     if (result.success) await loadPages();
     return result;
@@ -60,29 +60,42 @@ export function AdminContainer() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={loadPages} disabled={isLoading}>
-            <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-          </Button>
-          <Button onClick={() => { setEditingPage(null); setDialogOpen(true); }} className="gap-2 shadow-sm">
-            <Plus className="h-4 w-4" /> Add Page
-          </Button>
-        </div>
+      <div className="flex items-center gap-2">
+        <Button
+          onClick={() => { setEditingPage(null); setDialogOpen(true); }}
+          className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+        >
+          <Plus className="h-4 w-4" /> Add Page
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-11 sm:size-9"
+          onClick={loadPages}
+          disabled={isLoading}
+          aria-label="Refresh pages"
+        >
+          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin motion-reduce:animate-none" : ""}`} />
+        </Button>
+        <p role="status" className="ml-auto hidden text-sm text-muted-foreground sm:block">
+          {isLoading ? "Loading pages..." : `${filteredPages.length} of ${pages.length} pages`}
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg-card p-4 rounded-xl border border-border shadow-sm">
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-4 sm:gap-4 sm:p-4">
         <div className="sm:col-span-2 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
-            placeholder="Search by title, description or tags..." 
-            className="pl-9"
+            type="search"
+            aria-label="Search pages"
+            placeholder="Search by title, description or tags..."
+            className="h-11 pl-9 text-base sm:h-9 sm:text-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger>
+          <SelectTrigger className="h-11 w-full sm:h-9" aria-label="Filter by category">
             <SelectValue placeholder="Filter Category" />
           </SelectTrigger>
           <SelectContent>
@@ -96,7 +109,7 @@ export function AdminContainer() {
         <Button 
           variant="ghost" 
           onClick={() => { setSearchQuery(""); setCategoryFilter("all"); }}
-          className="text-muted-foreground gap-2"
+          className="h-11 gap-2 text-muted-foreground sm:h-9"
         >
           <FilterX className="h-4 w-4" /> Reset
         </Button>

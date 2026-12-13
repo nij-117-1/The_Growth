@@ -25,6 +25,8 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
+    // Hydration pattern: reading a client store into state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLibrary(sanitizeLibrary(initialLibrary));
   }, [initialLibrary]);
 
@@ -60,7 +62,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
     return (
       <div className="space-y-4">
         <EmptyState title="Broader topic not found" hint="It may have been deleted. Go back to the list." />
-        <Link href="/learning/topic-of-the-day" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           Back to broader topics
         </Link>
@@ -71,7 +73,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/learning/topic-of-the-day" className={buttonVariants({ variant: "ghost" })}>
+        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           All broader topics
         </Link>
@@ -79,6 +81,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
           {topics.length > 0 ? (
             <Button
               variant="ghost"
+              className="h-11 sm:h-8"
               onClick={selecting ? leaveSelection : () => setSelecting(true)}
               aria-label={selecting ? "Cancel selection" : "Select topics"}
             >
@@ -86,12 +89,12 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
             </Button>
           ) : null}
           {selecting ? (
-            <Button variant="outline" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
+            <Button variant="outline" className="h-11 sm:h-8" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
               <Trash2 className="size-4" />
               {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
             </Button>
           ) : (
-            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants())}>
+            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-8")}>
               <CalendarDays className="size-4" />
               New topic
             </Link>
@@ -99,13 +102,13 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
         </div>
       </div>
 
-      <h1 className="text-xl font-semibold">{broad.name}</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl">{broad.name}</h1>
 
       {selecting && topics.length > 0 ? (
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
-            className="text-primary"
+            className="h-11 text-primary sm:h-8"
             onClick={() => setSelected(allSelected ? [] : topics.map((topic) => topic.id))}
           >
             {allSelected ? "Clear selection" : "Select all"}

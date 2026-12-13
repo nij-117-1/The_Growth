@@ -39,7 +39,7 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
       pendingLabel="Reviewing your answer…"
       error={error}
       actions={
-        <Button type="button" onClick={handleSubmit} disabled={!canSubmit} className="gap-1.5">
+        <Button type="button" onClick={handleSubmit} disabled={!canSubmit} className="h-11 gap-1.5">
           {isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -54,14 +54,16 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
       </p>
       <div className="space-y-1.5">
         <Label htmlFor="interview_answer">Your response</Label>
+        <p className="hidden text-xs text-muted-foreground sm:block">Enter submits, Shift+Enter adds a new line.</p>
         <Textarea
           id="interview_answer"
           className="min-h-40 resize-y bg-transparent"
-          placeholder="Type your answer… (Enter submits, Shift+Enter for a new line)"
+          placeholder="Type your answer…"
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            // Phones: Enter is a newline; only keyboards with a fine pointer submit on Enter.
+            if (event.key === "Enter" && !event.shiftKey && window.matchMedia("(pointer: fine)").matches) {
               event.preventDefault();
               handleSubmit();
             }

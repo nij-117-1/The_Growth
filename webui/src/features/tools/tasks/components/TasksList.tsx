@@ -70,7 +70,7 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
       <Tabs value={view} onValueChange={(value) => setView(value as TaskView)}>
         <TabsList className="grid h-auto w-full grid-cols-4">
           {VIEWS.map((item) => (
-            <TabsTrigger key={item} value={item} aria-label={`${VIEW_LABELS[item]}, ${countFor(item)} tasks`} className="flex-col py-1.5">
+            <TabsTrigger key={item} value={item} aria-label={`${VIEW_LABELS[item]}, ${countFor(item)} tasks`} className="min-h-12 flex-col py-1.5">
               <span className="text-base font-semibold">{countFor(item)}</span>
               <span className="text-xs">{VIEW_LABELS[item]}</span>
             </TabsTrigger>
@@ -80,7 +80,7 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">{filterSummary}</span>
-        <Button type="button" variant="outline" size="sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+        <Button type="button" variant="outline" className="h-11 sm:h-8" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
           Filter &amp; organize
         </Button>
       </div>
@@ -114,7 +114,7 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
                 </div>
               </div>
             ) : null}
-            <Button type="button" variant="outline" onClick={onManage}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={onManage}>
               <Tags className="size-4" />
               Manage projects &amp; labels
             </Button>

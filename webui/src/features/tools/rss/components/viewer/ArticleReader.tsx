@@ -1,0 +1,83 @@
+// src/features/tools/rss/components/viewer/ArticleReader.tsx
+/**
+ * Reading pane for one RSS article. Shows the feed-provided summary as plain
+ * text (feed HTML is intentionally not rendered) at a comfortable line length,
+ * with a link to the original page. On phones it replaces the list and offers
+ * a Back button.
+ */
+"use client";
+
+import { ArrowLeft, ExternalLink, Newspaper } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { RssFeedItem } from "../../types";
+import { formatDate } from "../../lib/format";
+
+interface ArticleReaderProps {
+  item: RssFeedItem | null;
+  onBack: () => void;
+}
+
+export function ArticleReader({ item, onBack }: ArticleReaderProps) {
+  if (!item) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-16 text-center">
+        <Newspaper className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+        <p className="text-sm text-muted-foreground">Select an article to read it here.</p>
+      </div>
+    );
+  }
+
+  const paragraphs = (item.description || "").split(/\n{2,}/).filter((part) => part.trim());
+
+  return (
+    <article className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+      <Button type="button" variant="ghost" onClick={onBack} className="-ml-2 h-11 gap-1.5 lg:hidden">
+        <ArrowLeft className="h-4 w-4" />
+        Back to articles
+      </Button>
+
+      <header className="space-y-2">
+        <p className="text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{item.feedName || "Feed"}</span>
+          {item.author && ` · ${item.author}`}
+          {item.pubDate && formatDate(item.pubDate) && ` · ${formatDate(item.pubDate)}`}
+        </p>
+        <h2 className="text-xl font-bold leading-snug tracking-tight sm:text-2xl">{item.title}</h2>
+      </header>
+
+      {item.media?.url && item.media.type.startsWith("image") ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.media.url} alt="" loading="lazy" className="max-h-72 w-full rounded-lg border object-cover" />
+      ) : null}
+
+      <div className="max-w-[65ch] space-y-3 text-base leading-relaxed">
+        {paragraphs.length > 0 ? (
+          paragraphs.map((text, index) => <p key={index}>{text}</p>)
+        ) : (
+          <p className="text-muted-foreground">This feed did not include a summary. Open the original to read it.</p>
+        )}
+      </div>
+
+      {item.categories.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {item.categories.slice(0, 6).map((category) => (
+            <Badge key={category} variant="outline">
+              {category}
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      {item.link && (
+        <Button asChild className="h-11 gap-2 sm:h-9">
+          <a href={item.link} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" />
+            Open original
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </Button>
+      )}
+    </article>
+  );
+}

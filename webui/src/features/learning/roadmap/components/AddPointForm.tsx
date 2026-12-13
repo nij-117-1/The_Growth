@@ -35,16 +35,16 @@ export function AddPointForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
       <Input
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
-        className="bg-transparent"
+        className="h-11 bg-transparent sm:h-8"
       />
-      <Button type="submit" variant="secondary" disabled={disabled || !value.trim()}>
+      <Button type="submit" variant="secondary" className="h-11 shrink-0 sm:h-8" disabled={disabled || !value.trim()}>
         <Plus className="h-4 w-4" />
         {submitLabel}
       </Button>

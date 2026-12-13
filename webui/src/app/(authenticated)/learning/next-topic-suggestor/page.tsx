@@ -11,6 +11,7 @@ export default function NextTopicSuggestorPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <SetPageTitle title="Next Topic Suggestor" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Next Topic Suggestor</h1>
       <NextTopicSuggestor />
     </div>
   );

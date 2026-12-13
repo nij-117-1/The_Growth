@@ -5,6 +5,9 @@
  * links and bookmarks deep-link straight to a tab. Each tab keeps its own
  * persisted draft and result.
  *
+ * Only the multi-turn tools (Journey, Socratic) keep sessions, each with its own
+ * list. One-shot tools (Quick Explain, A-to-Z, Roadmap, Feynman, Curriculum) have none.
+ *
  * On phones the tab row is replaced by a dropdown with the same tools, since
  * seven tabs don't fit on a narrow screen.
  */
@@ -15,6 +18,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { AtozPointerToolPage } from "./AtozPointerToolPage";
 import { AtozToolPage } from "./AtozToolPage";
 import { CurriculumToolPage } from "./CurriculumToolPage";
@@ -95,10 +99,14 @@ export function ExplainerPortalPage() {
           <FeynmanToolPage />
         </TabsContent>
         <TabsContent value="orchestrate" className="pt-4">
-          <OrchestrateToolPage />
+          <ToolSessions toolId="learning.explainer.journey" label="journey">
+            <OrchestrateToolPage />
+          </ToolSessions>
         </TabsContent>
         <TabsContent value="socratic" className="pt-4">
-          <SocraticToolPage />
+          <ToolSessions toolId="learning.explainer.socratic" label="discussion">
+            <SocraticToolPage />
+          </ToolSessions>
         </TabsContent>
         <TabsContent value="curriculum" className="pt-4">
           <CurriculumToolPage />

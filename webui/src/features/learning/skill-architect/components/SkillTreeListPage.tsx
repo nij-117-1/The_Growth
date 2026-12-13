@@ -32,15 +32,17 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
   const [trees, setTrees] = useState<SkillArchitectTreeSummary[]>(initialTrees);
   const [pendingDelete, setPendingDelete] = useState<SkillArchitectTreeSummary | null>(null);
   const [isDeleting, startDelete] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
+    setDeleteError(null);
     startDelete(async () => {
       try {
         await deleteTreeAction(pendingDelete.id);
         setTrees((current) => current.filter((tree) => tree.id !== pendingDelete.id));
       } catch (error) {
-        console.error("[SkillArchitect] Failed to delete:", error);
+        setDeleteError(error instanceof Error ? error.message : "Failed to delete the skill tree.");
       } finally {
         setPendingDelete(null);
       }
@@ -51,19 +53,25 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Skill Architect</h1>
-          <p className="max-w-2xl text-muted-foreground">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Skill Architect</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
             Deconstruct any domain into its root skills and a level-wise progression
             tree.
           </p>
         </div>
-        <Button asChild className="gap-2">
+        <Button asChild className="h-11 gap-2 sm:h-8">
           <Link href="/learning/skill-architect/new">
             <span className="text-lg leading-none">+</span>
             Create new skill
           </Link>
         </Button>
       </header>
+
+      {deleteError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {deleteError}
+        </p>
+      )}
 
       {trees.length === 0 ? (
         <div className="space-y-4">
@@ -73,7 +81,7 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
             description="Create your first skill tree for any topic to see the level-by-level breakdown."
           />
           <div className="flex justify-center">
-            <Button asChild className="gap-2">
+            <Button asChild className="h-11 gap-2 sm:h-8">
               <Link href="/learning/skill-architect/new">
                 <span className="text-lg leading-none">+</span>
                 Create your first skill tree

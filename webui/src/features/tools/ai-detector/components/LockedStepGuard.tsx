@@ -23,7 +23,7 @@ export function LockedStepGuard({ title, description, onBack }: LockedStepGuardP
         <LockKeyhole className="h-8 w-8 text-muted-foreground/50" />
         <p className="text-sm font-medium">{title}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
-        <Button type="button" variant="outline" size="sm" onClick={onBack} className="gap-1.5">
+        <Button type="button" variant="outline" size="sm" onClick={onBack} className="gap-1.5 h-11 sm:h-8">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Detect
         </Button>

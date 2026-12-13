@@ -82,10 +82,11 @@ export function DebateBoard({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="gap-1.5"
+            className="h-11 gap-1.5 sm:h-8"
             disabled={isPending}
-            onClick={onJudge}
+            onClick={() => {
+              if (window.confirm("End the debate and ask the judge for a verdict? You will not be able to add more statements.")) onJudge();
+            }}
           >
             <Gavel className="h-4 w-4" />
             End &amp; judge
@@ -116,12 +117,14 @@ export function DebateBoard({
 
       {session.lastTurn && !session.complete && (
         <Card>
-          <CardContent className="space-y-3 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <CardContent className="p-4">
+            <details className="group">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold sm:min-h-0">
               <Crosshair className="h-4 w-4 text-primary" />
               Turn breakdown
-            </p>
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
+            </summary>
+            <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
               <div className="rounded-lg bg-muted/50 p-3">
                 <p className="text-xs font-medium text-muted-foreground">Opponent analysis</p>
                 <p className="mt-0.5">{session.lastTurn.opponent_analysis}</p>
@@ -149,6 +152,7 @@ export function DebateBoard({
                 <p className="mt-0.5">{session.lastTurn.closing_question}</p>
               </div>
             </div>
+            </details>
           </CardContent>
         </Card>
       )}
@@ -158,7 +162,6 @@ export function DebateBoard({
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyTitle="Debate started"
             emptyDescription="Pick a side and add the opening statement."
           />
 
@@ -170,9 +173,10 @@ export function DebateBoard({
                     <button
                       key={option}
                       type="button"
+                      aria-pressed={side === option}
                       onClick={() => setSide(option)}
                       className={cn(
-                        "rounded-md px-3 py-1 text-sm font-medium transition-colors",
+                        "min-h-10 rounded-md px-4 py-1 text-sm font-medium transition-colors sm:min-h-0 sm:px-3",
                         side === option
                           ? "bg-background text-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -185,9 +189,10 @@ export function DebateBoard({
                 <div className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
                   <button
                     type="button"
+                    aria-pressed={mode === "type"}
                     onClick={() => setMode("type")}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors",
+                      "inline-flex min-h-10 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors sm:min-h-0",
                       mode === "type"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -198,9 +203,10 @@ export function DebateBoard({
                   </button>
                   <button
                     type="button"
+                    aria-pressed={mode === "ai"}
                     onClick={() => setMode("ai")}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors",
+                      "inline-flex min-h-10 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors sm:min-h-0",
                       mode === "ai"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -219,7 +225,7 @@ export function DebateBoard({
                     onChange={(event) => setEvidence(event.target.value)}
                     placeholder="Optional evidence / facts to anchor this turn"
                     disabled={isPending}
-                    className="flex-1 bg-transparent"
+                    className="h-11 flex-1 bg-transparent sm:h-8"
                   />
                 </div>
               )}
@@ -233,18 +239,19 @@ export function DebateBoard({
                     : `Write the ${sideLabel} statement…`
                 }
                 disabled={isPending}
+                aria-label={`${sideLabel} statement`}
                 className="min-h-24 resize-none bg-transparent"
               />
 
               <div className="flex flex-wrap items-center gap-2">
                 {mode === "ai" && (
-                  <div className="w-44">
+                  <div className="w-full sm:w-44">
                     <Select
                       value={strategy}
                       onValueChange={(value) => setStrategy(value as TurnStrategy)}
                       disabled={isPending}
                     >
-                      <SelectTrigger id="debate_strategy" className="w-full">
+                      <SelectTrigger id="debate_strategy" className="h-11 w-full sm:h-8" aria-label="Strategy">
                         <SelectValue placeholder="Strategy" />
                       </SelectTrigger>
                       <SelectContent>
@@ -261,7 +268,7 @@ export function DebateBoard({
                   type="button"
                   onClick={submit}
                   disabled={!canSubmit}
-                  className="gap-1.5"
+                  className="h-11 w-full gap-1.5 sm:h-8 sm:w-auto"
                 >
                   {isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

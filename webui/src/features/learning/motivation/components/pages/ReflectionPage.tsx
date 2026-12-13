@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -75,14 +76,16 @@ export function ReflectionPage() {
             {...persisted.form.register("goal_alignment")}
             error={errors.goal_alignment?.message}
           />
-          <TextareaField
-            label="Recent Patterns (optional)"
-            htmlFor="recent_patterns"
-            placeholder="Mood or progress trends from the past week…"
-            disabled={tool.isPending}
-            {...persisted.form.register("recent_patterns")}
-            error={errors.recent_patterns?.message}
-          />
+          <OptionalFields>
+            <TextareaField
+              label="Recent Patterns (optional)"
+              htmlFor="recent_patterns"
+              placeholder="Mood or progress trends from the past week…"
+              disabled={tool.isPending}
+              {...persisted.form.register("recent_patterns")}
+              error={errors.recent_patterns?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -93,7 +96,10 @@ export function ReflectionPage() {
       }
       result={
         result ? (
-          <ReflectionResult result={result} />
+          <ReflectionResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={NotebookPen}

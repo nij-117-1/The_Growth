@@ -11,6 +11,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "./secret-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ActionResult } from "../actions/settings";
@@ -75,6 +76,7 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         <div className="grid gap-2">
           <Label htmlFor={`${scope}-model`}>Model name</Label>
           <Input
+            className="h-11 text-base md:h-8 md:text-sm"
             id={`${scope}-model`}
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}
@@ -85,6 +87,8 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         <div className="grid gap-2">
           <Label htmlFor={`${scope}-base`}>Base URL (optional)</Label>
           <Input
+            className="h-11 text-base md:h-8 md:text-sm"
+            inputMode="url"
             id={`${scope}-base`}
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
@@ -95,25 +99,23 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${scope}-key`}>API key</Label>
-          <Input
+          <SecretInput
             id={`${scope}-key`}
-            type="password"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
             placeholder={settings.hasApiKey ? "Saved. Enter a new key to replace it." : "sk-..."}
-            autoComplete="new-password"
           />
         </div>
       </CardContent>
-      <CardFooter className="flex justify-between gap-2">
+      <CardFooter className="flex flex-col-reverse justify-between gap-2 sm:flex-row">
         <div>
           {onClear && settings.hasApiKey && (
-            <Button variant="outline" onClick={clear} disabled={pending}>
+            <Button variant="outline" className="h-11 w-full sm:w-auto md:h-8" onClick={() => { if (window.confirm("Remove the saved key?")) clear(); }} disabled={pending}>
               Remove key
             </Button>
           )}
         </div>
-        <Button onClick={submit} disabled={pending}>
+        <Button className="h-11 w-full sm:w-auto md:h-8" onClick={submit} disabled={pending}>
           {pending ? "Saving..." : "Save"}
         </Button>
       </CardFooter>

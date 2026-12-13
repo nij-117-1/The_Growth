@@ -15,17 +15,17 @@ import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
 
 export const metadata: Metadata = {
-  title: "Tools Hub",
+  title: "Tools",
   description: "AI-powered productivity tools: vision, content, diagrams, charts, and more.",
 };
 
 export default function ToolsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8">
-      <SetPageTitle title="Tools Hub" />
+      <SetPageTitle title="Tools" />
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Tools Hub</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Tools</h1>
         <p className="max-w-2xl text-muted-foreground">
           AI-powered helpers for converting images, writing content, generating
           diagrams and charts, and checking what is really in your food.

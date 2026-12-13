@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -65,6 +66,7 @@ export function WordOfTheDayPage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. Japanese"
@@ -73,6 +75,7 @@ export function WordOfTheDayPage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"
@@ -91,6 +94,7 @@ export function WordOfTheDayPage() {
             error={errors.proficiency?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Theme"
             htmlFor="theme"
             placeholder="e.g. Nature, Technology, General"
@@ -98,6 +102,7 @@ export function WordOfTheDayPage() {
             {...persisted.form.register("theme")}
             error={errors.theme?.message}
           />
+          <OptionalFields label="More options (instructions)">
           <TextareaField
             label="Custom Instructions"
             htmlFor="custom_instructions"
@@ -107,6 +112,7 @@ export function WordOfTheDayPage() {
             {...persisted.form.register("custom_instructions")}
             error={errors.custom_instructions?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

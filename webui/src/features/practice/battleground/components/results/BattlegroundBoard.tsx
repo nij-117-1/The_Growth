@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Swords, Crosshair, FileText, Flag } from "lucide-react";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import type { BattlegroundSession } from "../../types";
 
 interface BattlegroundBoardProps {
@@ -78,7 +80,7 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
         <HealthBar label="Your health" value={session.userHealth} opponent={false} />
         <HealthBar label="Opponent health" value={session.opponentHealth} opponent />
       </div>
@@ -94,22 +96,24 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
         </div>
       )}
 
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
+      <Disclosure
+        defaultOpen={session.roundNumber <= 1}
+        title={
+          <span className="flex items-center gap-1.5">
             <FileText className="h-4 w-4 text-primary" />
             Mission
-          </p>
-          <p className="text-sm">{session.missionObjective}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {session.rulesOfEngagement.map((rule) => (
-              <Badge key={rule} variant="outline">
-                {rule}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+          </span>
+        }
+      >
+        <p>{session.missionObjective}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {session.rulesOfEngagement.map((rule) => (
+            <Badge key={rule} variant="outline" className="h-auto whitespace-normal text-left">
+              {rule}
+            </Badge>
+          ))}
+        </div>
+      </Disclosure>
 
       {challenge && session.isActive && (
         <Card>
@@ -131,15 +135,14 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
             {challenge.constraints.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {challenge.constraints.map((constraint) => (
-                  <Badge key={constraint} variant="outline">
+                  <Badge key={constraint} variant="outline" className="h-auto whitespace-normal text-left">
                     {constraint}
                   </Badge>
                 ))}
               </div>
             )}
             {Object.entries(challenge.reference_material).length > 0 && (
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Reference material</p>
+              <Disclosure title="Reference material">
                 <div className="space-y-2">
                   {Object.entries(challenge.reference_material).map(([key, value]) => (
                     <div key={key} className="text-sm">
@@ -148,7 +151,7 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
                     </div>
                   ))}
                 </div>
-              </div>
+              </Disclosure>
             )}
             {challenge.environment_change && challenge.environment_change !== "No significant changes." && (
               <p className="text-xs text-destructive">{challenge.environment_change}</p>
@@ -160,10 +163,11 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
                 onChange={(event) => setAnswer(event.target.value)}
                 placeholder="What's your move? Walk through your tactical decision…"
                 disabled={isPending}
+                aria-label="Your tactical response"
                 className="min-h-24 resize-none bg-transparent"
               />
               <div className="flex items-center gap-2">
-                <Button type="button" onClick={submit} disabled={answer.trim().length === 0 || isPending} className="gap-1.5">
+                <Button type="button" onClick={submit} disabled={answer.trim().length === 0 || isPending} className="h-11 w-full gap-1.5 sm:h-8 sm:w-auto">
                   {isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -198,7 +202,8 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
               />
             </div>
             <p className="text-sm text-muted-foreground">{lastEval.feedback}</p>
-            <p className="text-sm italic text-muted-foreground">{lastEval.narrative}</p>
+            <Disclosure title="Narrative and impact">
+            <p className="italic text-muted-foreground">{lastEval.narrative}</p>
             <div className="flex flex-wrap gap-1.5 text-xs">
               <Badge variant="outline">
                 You: {lastEval.hp_delta_user >= 0 ? "+" : ""}
@@ -215,7 +220,25 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
                 </Badge>
               ))}
             </div>
-            <p className="text-sm text-muted-foreground">{lastEval.battlefield_shift}</p>
+            <p className="text-muted-foreground">{lastEval.battlefield_shift}</p>
+            </Disclosure>
+            <ResultActions
+              filename="battleground-round"
+              getText={() =>
+                [
+                  `# Battleground — round ${session.roundNumber}`,
+                  `**Mission:** ${session.missionObjective}`,
+                  `**Score:** ${(lastEval.score * 100).toFixed(0)}% (average ${averageScore.toFixed(0)}%)`,
+                  `**HP:** you ${session.userHealth}, opponent ${session.opponentHealth}`,
+                  `## Feedback\n${lastEval.feedback}`,
+                  `## Narrative\n${lastEval.narrative}`,
+                  `## Battlefield shift\n${lastEval.battlefield_shift}`,
+                  !session.isActive ? `**Mission concluded:** ${session.terminationReason}` : "",
+                ]
+                  .filter(Boolean)
+                  .join("\n\n")
+              }
+            />
           </CardContent>
         </Card>
       )}

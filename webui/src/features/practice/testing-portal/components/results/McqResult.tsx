@@ -8,6 +8,7 @@
 
 import { ListChecks, Loader2, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { McqResponse } from "../../types";
 import { McqQuiz } from "../quiz/McqQuiz";
 
@@ -37,7 +38,7 @@ export function McqResult({
           type="button"
           size="sm"
           variant="outline"
-          className="gap-2"
+          className="h-11 sm:h-7 gap-2"
           disabled={isGeneratingMore}
           onClick={onGenerateMore}
         >
@@ -49,6 +50,19 @@ export function McqResult({
           {isGeneratingMore ? "Generating more…" : "Generate more"}
         </Button>
       </div>
+      <ResultActions
+        filename="mcq-set"
+        getText={() =>
+          result.questions
+            .map(
+              (q, i) =>
+                `${i + 1}. ${q.question_text}\n\n` +
+                (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
+                `\n\n   **Answer:** ${q.correct_answer}`
+            )
+            .join("\n\n")
+        }
+      />
       <McqQuiz questions={result.questions} contextSetting={contextSetting} />
     </div>
   );

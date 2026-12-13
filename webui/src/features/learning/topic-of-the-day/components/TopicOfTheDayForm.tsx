@@ -13,6 +13,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Textarea } from "@/components/ui/textarea";
 import { generateTopicOfTheDayAction } from "../actions";
 import { LEVEL_PRESETS, TOPIC_OF_THE_DAY_DEFAULTS, TOPIC_OF_THE_DAY_FORM_KEY, TOPIC_OF_THE_DAY_LIMITS } from "../options";
@@ -38,7 +40,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
     return (
       <div className="space-y-4">
         <EmptyState title="Broader topic not found" hint="Go back and choose a broader topic." />
-        <Link href="/learning/topic-of-the-day" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
           <ArrowLeft className="size-4" />
           Back to broader topics
         </Link>
@@ -72,11 +74,11 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/learning/topic-of-the-day/${broadId}`} className={buttonVariants({ variant: "ghost" })}>
+        <Link href={`/learning/topic-of-the-day/${broadId}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
-        <Button type="button" variant="ghost" onClick={reset} disabled={pending} aria-label="Reset topic form">
+        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={reset} disabled={pending} aria-label="Reset topic form">
           <RotateCcw className="size-4" />
           Reset
         </Button>
@@ -88,21 +90,10 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="totd-focus">Focus (optional)</Label>
-        <Input
-          id="totd-focus"
-          placeholder="e.g. Cell division, Recursion, Budgeting for beginners"
-          value={form.focus}
-          maxLength={TOPIC_OF_THE_DAY_LIMITS.focus}
-          disabled={pending}
-          onChange={(event) => update("focus", event.target.value)}
-        />
-      </div>
-
-      <div className="space-y-2">
         <Label htmlFor="totd-level">Level</Label>
         <Input
           id="totd-level"
+          className="h-11 sm:h-8"
           list="totd-level-presets"
           placeholder="Choose a preset or type your own"
           value={form.level}
@@ -117,37 +108,58 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
         </datalist>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="totd-context">Context (optional)</Label>
-        <Input
-          id="totd-context"
-          placeholder="e.g. I have a biology exam next week"
-          value={form.context}
-          maxLength={TOPIC_OF_THE_DAY_LIMITS.context}
-          disabled={pending}
-          onChange={(event) => update("context", event.target.value)}
-        />
+      <OptionalFields>
+        <div className="space-y-2">
+          <Label htmlFor="totd-focus">Focus (optional)</Label>
+          <Input
+            id="totd-focus"
+            className="h-11 sm:h-8"
+            placeholder="e.g. Cell division, Recursion, Budgeting for beginners"
+            value={form.focus}
+            maxLength={TOPIC_OF_THE_DAY_LIMITS.focus}
+            disabled={pending}
+            onChange={(event) => update("focus", event.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="totd-context">Context (optional)</Label>
+          <Input
+            id="totd-context"
+            className="h-11 sm:h-8"
+            placeholder="e.g. I have a biology exam next week"
+            value={form.context}
+            maxLength={TOPIC_OF_THE_DAY_LIMITS.context}
+            disabled={pending}
+            onChange={(event) => update("context", event.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="totd-instructions">User instructions (optional)</Label>
+          <Textarea
+            id="totd-instructions"
+            placeholder="e.g. focus on everyday examples…"
+            value={form.customInstructions}
+            maxLength={TOPIC_OF_THE_DAY_LIMITS.customInstructions}
+            disabled={pending}
+            rows={4}
+            onChange={(event) => update("customInstructions", event.target.value)}
+          />
+        </div>
+      </OptionalFields>
+
+      <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+          <CalendarDays className="size-4" />
+          {pending ? "Choosing today's topic…" : "Get topic of the day"}
+        </Button>
       </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="totd-instructions">User instructions (optional)</Label>
-        <Textarea
-          id="totd-instructions"
-          placeholder="e.g. focus on everyday examples…"
-          value={form.customInstructions}
-          maxLength={TOPIC_OF_THE_DAY_LIMITS.customInstructions}
-          disabled={pending}
-          rows={4}
-          onChange={(event) => update("customInstructions", event.target.value)}
-        />
-      </div>
-
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-      <Button type="submit" className="w-full" disabled={pending}>
-        <CalendarDays className="size-4" />
-        {pending ? "Choosing today's topic…" : "Get topic of the day"}
-      </Button>
     </form>
   );
 }

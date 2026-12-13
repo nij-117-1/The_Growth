@@ -113,7 +113,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
+        <Button className="h-11 gap-2 sm:h-8">
           <span className="text-lg leading-none">+</span>
           Create Roadmap
         </Button>

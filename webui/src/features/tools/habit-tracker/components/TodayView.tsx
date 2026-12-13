@@ -40,8 +40,14 @@ export function TodayView({ store, today }: TodayViewProps) {
 
       <AddHabitForm onAdd={store.addHabit} disabled={full} />
 
+      {store.habits.length === 0 && (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          Add your first habit above, then tap it each day to keep your streak.
+        </p>
+      )}
+
       {store.habits.length > 0 ? (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
           {store.habits.map((habit) => (
             <HabitRow
               key={habit.id}
@@ -79,9 +85,10 @@ function AddHabitForm({ onAdd, disabled }: { onAdd: (name: string) => void; disa
           onChange={(event) => setName(event.target.value)}
           maxLength={NAME_MAX}
           disabled={disabled}
+          className="h-11 md:h-8"
         />
       </div>
-      <Button type="submit" disabled={!canAdd}>
+      <Button type="submit" disabled={!canAdd} className="h-11 md:h-8">
         <Plus />
         {disabled ? `Limit of ${MAX_HABITS} habits reached` : "Add habit"}
       </Button>
@@ -101,26 +108,31 @@ function HabitRow({
   onToggle: () => void;
 }) {
   return (
-    <li
-      className={cn(
-        "flex items-center gap-3 rounded-xl border bg-card p-3",
-        done ? "border-primary" : "border-border",
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <p className={cn("truncate font-semibold", done && "text-muted-foreground line-through")}>{habit.name}</p>
-        <p className="text-sm text-muted-foreground">{streak > 0 ? `${streak} day streak` : "No streak yet"}</p>
-      </div>
-      <Button
+    <li>
+      <button
         type="button"
-        variant="ghost"
-        className="size-11 rounded-full"
         onClick={onToggle}
         aria-pressed={done}
-        aria-label={done ? `Mark ${habit.name} not done` : `Mark ${habit.name} done`}
+        aria-label={`${habit.name}: ${done ? "done, tap to undo" : "not done, tap to mark done"}`}
+        className={cn(
+          "flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card p-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+          done ? "border-primary" : "border-border",
+        )}
       >
-        {done ? <CircleCheck className="size-6 text-primary" /> : <Circle className="size-6 text-muted-foreground" />}
-      </Button>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate font-semibold", done && "text-muted-foreground line-through")}>
+            {habit.name}
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {streak > 0 ? `${streak} day streak` : "No streak yet"}
+          </span>
+        </span>
+        {done ? (
+          <CircleCheck className="size-7 shrink-0 text-primary" aria-hidden />
+        ) : (
+          <Circle className="size-7 shrink-0 text-muted-foreground" aria-hidden />
+        )}
+      </button>
     </li>
   );
 }

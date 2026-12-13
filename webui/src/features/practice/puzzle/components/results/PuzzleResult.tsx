@@ -25,6 +25,8 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import type { PuzzleAttempt, PuzzleResponse } from "../../types";
 
@@ -55,24 +57,28 @@ export function PuzzleResult({
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <p className="text-sm italic text-muted-foreground">{puzzle.puzzler_persona}</p>
-          </div>
-
+        <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-2">
             <Brain className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <MarkdownContent content={puzzle.puzzle_text} />
+            <div className="min-w-0 max-w-[75ch]">
+              <MarkdownContent content={puzzle.puzzle_text} />
+            </div>
           </div>
 
-          <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <Lightbulb className="h-4 w-4 text-amber-500" />
-              Cognitive trigger
+          <Disclosure
+            title={
+              <span className="flex items-center gap-1.5">
+                <Lightbulb className="h-4 w-4 text-amber-500" />
+                Puzzler &amp; cognitive trigger
+              </span>
+            }
+          >
+            <p className="flex items-start gap-2 italic text-muted-foreground">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              {puzzle.puzzler_persona}
             </p>
-            <p className="text-sm text-muted-foreground">{puzzle.cognitive_trigger}</p>
-          </div>
+            <p className="text-muted-foreground">{puzzle.cognitive_trigger}</p>
+          </Disclosure>
 
           {attempts.length > 0 && (
             <div className="space-y-2">
@@ -86,7 +92,7 @@ export function PuzzleResult({
                     <li
                       key={index}
                       className={cn(
-                        "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                        "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
                         correct
                           ? "border-emerald-500/30 bg-emerald-500/10"
                           : "border-border bg-muted/40"
@@ -100,7 +106,7 @@ export function PuzzleResult({
                       ) : (
                         <XCircle className="h-4 w-4 shrink-0 text-red-500" />
                       )}
-                      <span className="min-w-0 flex-1 truncate">{attempt.answer}</span>
+                      <span className="min-w-0 flex-1 break-words">{attempt.answer}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {correct ? "Correct" : `${pct}%`}
                       </span>
@@ -112,7 +118,7 @@ export function PuzzleResult({
           )}
 
           {latest && (
-            <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-3">
+            <div className="space-y-4 border-t border-border pt-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={cn(
@@ -152,7 +158,8 @@ export function PuzzleResult({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-2"
+                className="h-11 gap-2 sm:h-7"
+                aria-expanded={showSolution}
                 onClick={() => setShowSolution((value) => !value)}
               >
                 <Eye className="h-4 w-4" />
@@ -178,6 +185,7 @@ export function PuzzleResult({
                 value={userAnswer}
                 onChange={(event) => onAnswerChange(event.target.value)}
                 placeholder={attempts.length > 0 ? "Try a different answer…" : "Your answer…"}
+                aria-label="Your answer"
                 disabled={isPending}
                 className="min-h-24 resize-none bg-transparent"
               />
@@ -192,7 +200,7 @@ export function PuzzleResult({
                 size="lg"
                 disabled={!userAnswer.trim() || isPending}
                 onClick={() => onEvaluate(userAnswer)}
-                className="w-full gap-2"
+                className="h-11 w-full gap-2"
               >
                 {isPending ? (
                   <>
@@ -211,6 +219,24 @@ export function PuzzleResult({
                 )}
               </Button>
             </div>
+          )}
+
+          {attempts.length > 0 && (
+            <ResultActions
+              filename="puzzle-attempts"
+              getText={() =>
+                [
+                  `# Puzzle\n\n${puzzle.puzzle_text}`,
+                  `## Attempts\n${attempts
+                    .map((a, i) => `${i + 1}. ${a.answer} — ${a.evaluation.is_correct ? "correct" : `${Math.round(a.evaluation.accuracy_score * 100)}%`}`)
+                    .join("\n")}`,
+                  latest ? `## Latest feedback\n${latest.evaluation.evaluation_feedback}` : "",
+                  solved || showSolution ? `## Solution\n${puzzle.solution}` : "",
+                ]
+                  .filter(Boolean)
+                  .join("\n\n")
+              }
+            />
           )}
         </CardContent>
       </Card>

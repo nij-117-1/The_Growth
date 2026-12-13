@@ -1,0 +1,318 @@
+// src/features/sessions/components/tool-sessions.tsx
+/**
+ * Wraps a tool page so the user can keep several named sessions of it, stored
+ * on the server for the signed-in account (so they follow the user to any
+ * device).
+ *
+ * - Children render once the active session has loaded, and are remounted
+ *   when the session changes, so each session has isolated state.
+ * - Persistence hooks read `useSessionScope()`; inside this wrapper their
+ *   storage is the server session instead of the browser.
+ * - When the tab becomes visible again, the session is re-read, so edits made
+ *   on another device appear (only when this device has nothing unsaved).
+ * - If the server cannot be reached the page still works, saving to this
+ *   device only, with a visible notice.
+ */
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  createSessionAction,
+  duplicateSessionAction,
+  openSessionAction,
+  openToolSessionsAction,
+  removeSessionAction,
+  renameSessionAction,
+} from "../actions/sessions";
+import {
+  deviceStorage,
+  ServerSessionStorage,
+  type KeyValueStorage,
+  type SaveState,
+} from "../lib/session-storage";
+
+export interface SessionMeta {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SessionsContextValue {
+  toolId: string;
+  label: string;
+  sessions: SessionMeta[];
+  activeId: string;
+  active: SessionMeta;
+  saveState: SaveState;
+  saveError: string | null;
+  /** True when the server was unreachable and data is kept on this device only. */
+  offline: boolean;
+  busy: boolean;
+  create: (name?: string) => void;
+  duplicate: (id: string) => void;
+  rename: (id: string, name: string) => void;
+  remove: (id: string) => void;
+  switchTo: (id: string) => void;
+}
+
+const SessionsContext = createContext<SessionsContextValue | null>(null);
+const StorageContext = createContext<KeyValueStorage | null>(null);
+
+/** Full session API, or null when the page is not inside `ToolSessions`. */
+export function useSessions(): SessionsContextValue | null {
+  return useContext(SessionsContext);
+}
+
+/**
+ * Storage for persistence hooks. Inside `ToolSessions` it is the active server
+ * session; elsewhere it is this device's localStorage.
+ */
+export function useSessionScope() {
+  const storage = useContext(StorageContext) ?? deviceStorage;
+  const scope = useCallback((key: string) => key, []);
+  return { storage, scope };
+}
+
+interface ToolSessionsProps {
+  /** Stable id, e.g. "practice.debate". One independent session list per id. */
+  toolId: string;
+  /** Human label used in UI copy, e.g. "debate". */
+  label?: string;
+  children: ReactNode;
+}
+
+const activeKey = (toolId: string) => `sessions.active.v2:${toolId}`;
+
+function readPreferred(toolId: string): string | undefined {
+  return deviceStorage.getItem(activeKey(toolId)) ?? undefined;
+}
+
+function toMeta(id: string): SessionMeta {
+  const now = new Date().toISOString();
+  return { id, name: "Session 1", createdAt: now, updatedAt: now };
+}
+
+export function ToolSessions({ toolId, label = "session", children }: ToolSessionsProps) {
+  const [sessions, setSessions] = useState<SessionMeta[]>([]);
+  const [activeId, setActiveId] = useState("main");
+  const [status, setStatus] = useState<"loading" | "ready" | "offline">("loading");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [epoch, setEpoch] = useState(0);
+  const [storage, setStorage] = useState<ServerSessionStorage | null>(null);
+
+  const storageRef = useRef<ServerSessionStorage | null>(null);
+  const stampRef = useRef("");
+  const activeRef = useRef("main");
+
+  const buildStorage = useCallback(
+    (sessionId: string, data: Record<string, string>, updatedAt: string) => {
+      storageRef.current?.dispose();
+      stampRef.current = updatedAt;
+      activeRef.current = sessionId;
+      const next = new ServerSessionStorage({
+        toolId,
+        sessionId,
+        initial: data,
+        legacyFallback: sessionId === "main",
+        onState: (state, detail) => {
+          setSaveState(state);
+          setSaveError(state === "error" ? (detail ?? "Could not save.") : null);
+        },
+        onSaved: (stamp) => {
+          stampRef.current = stamp;
+        },
+      });
+      storageRef.current = next;
+      setStorage(next);
+      setActiveId(sessionId);
+      deviceStorage.setItem(activeKey(toolId), sessionId);
+    },
+    [toolId]
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const result = await openToolSessionsAction(toolId, readPreferred(toolId));
+      setSessions(result.sessions);
+      buildStorage(result.activeId, result.data, result.updatedAt);
+      setStatus("ready");
+    } catch (error) {
+      console.error(`[ToolSessions] Could not load "${toolId}":`, error);
+      setSessions([toMeta("main")]);
+      setActiveId("main");
+      setStatus("offline");
+    }
+  }, [toolId, buildStorage]);
+
+  useEffect(() => {
+    // Initial load from the server after mount (client-only).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+    return () => storageRef.current?.dispose();
+  }, [load]);
+
+  // Save anything still queued when the tab is hidden or closed.
+  useEffect(() => {
+    const flush = () => void storageRef.current?.flush();
+    const onVisibility = async () => {
+      if (document.visibilityState === "hidden") {
+        flush();
+        return;
+      }
+      // Back in view: pick up edits made on another device, if we have none pending.
+      const current = storageRef.current;
+      if (!current || current.hasPending()) return;
+      try {
+        const fresh = await openSessionAction(toolId, activeRef.current);
+        if (!fresh || storageRef.current !== current || current.hasPending()) return;
+        setSessions(fresh.sessions);
+        if (fresh.updatedAt !== stampRef.current) {
+          buildStorage(activeRef.current, fresh.data, fresh.updatedAt);
+          setEpoch((value) => value + 1);
+        }
+      } catch {
+        // Offline: keep what is on screen.
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [toolId, buildStorage]);
+
+  const run = useCallback(async (task: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await storageRef.current?.flush();
+      await task();
+    } catch (error) {
+      setSaveState("error");
+      setSaveError(error instanceof Error ? error.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const switchTo = useCallback(
+    (id: string) => {
+      if (id === activeRef.current) return;
+      void run(async () => {
+        const result = await openSessionAction(toolId, id);
+        if (!result) {
+          await load();
+          return;
+        }
+        setSessions(result.sessions);
+        buildStorage(id, result.data, result.updatedAt);
+        setEpoch((value) => value + 1);
+      });
+    },
+    [toolId, run, load, buildStorage]
+  );
+
+  const create = useCallback(
+    (name?: string) => {
+      void run(async () => {
+        const meta = await createSessionAction(toolId, name?.trim() ?? "");
+        setSessions((current) => [meta, ...current]);
+        buildStorage(meta.id, {}, meta.updatedAt);
+        setEpoch((value) => value + 1);
+      });
+    },
+    [toolId, run, buildStorage]
+  );
+
+  const duplicate = useCallback(
+    (id: string) => {
+      void run(async () => {
+        const copy = await duplicateSessionAction(toolId, id);
+        setSessions((current) => [copy.meta, ...current]);
+        buildStorage(copy.meta.id, copy.data, copy.meta.updatedAt);
+        setEpoch((value) => value + 1);
+      });
+    },
+    [toolId, run, buildStorage]
+  );
+
+  const rename = useCallback(
+    (id: string, name: string) => {
+      const clean = name.trim();
+      if (!clean) return;
+      setSessions((current) => current.map((item) => (item.id === id ? { ...item, name: clean } : item)));
+      void run(() => renameSessionAction(toolId, id, clean));
+    },
+    [toolId, run]
+  );
+
+  const remove = useCallback(
+    (id: string) => {
+      void run(async () => {
+        const rest = await removeSessionAction(toolId, id);
+        setSessions(rest);
+        if (id === activeRef.current) {
+          const next = rest[0];
+          const opened = await openSessionAction(toolId, next.id);
+          buildStorage(next.id, opened?.data ?? {}, opened?.updatedAt ?? next.updatedAt);
+          setEpoch((value) => value + 1);
+        }
+      });
+    },
+    [toolId, run, buildStorage]
+  );
+
+  const active = sessions.find((item) => item.id === activeId) ?? sessions[0] ?? toMeta("main");
+
+  const value = useMemo<SessionsContextValue>(
+    () => ({
+      toolId,
+      label,
+      sessions,
+      activeId: active.id,
+      active,
+      saveState,
+      saveError,
+      offline: status === "offline",
+      busy,
+      create,
+      duplicate,
+      rename,
+      remove,
+      switchTo,
+    }),
+    [toolId, label, sessions, active, saveState, saveError, status, busy, create, duplicate, rename, remove, switchTo]
+  );
+
+  if (status === "loading") {
+    return (
+      <div role="status" aria-label="Loading your sessions" className="mx-auto w-full max-w-7xl space-y-4">
+        <div className="h-9 w-2/3 animate-pulse rounded-md bg-muted/50 sm:w-1/3" />
+        <div className="h-40 animate-pulse rounded-lg bg-muted/40" />
+      </div>
+    );
+  }
+
+  return (
+    <SessionsContext.Provider value={value}>
+      <StorageContext.Provider value={status === "offline" ? deviceStorage : storage}>
+        {/* Remount on session change so each session has isolated state. */}
+        <div key={`${active.id}:${epoch}`} className="contents">
+          {children}
+        </div>
+      </StorageContext.Provider>
+    </SessionsContext.Provider>
+  );
+}

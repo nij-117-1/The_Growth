@@ -2,8 +2,9 @@
 
 // src/features/tools/chatbot/components/ChatView.tsx
 /** Chat screen: persona and chat list on the side, the conversation and composer in the middle. */
-import { useState } from "react";
-import { Mic, MicOff, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { ChevronDown, Mic, MicOff, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,15 @@ import { MessageBubble } from "./MessageBubble";
 export function ChatView({ chat }: { chat: ChatbotController }) {
   const { personas, activePersona, personaThreads, activeThreadId, messages, draft, setDraft, sending, error } = chat;
   const [composerFocus, setComposerFocus] = useState(false);
+  // Phones: persona + chat list live behind a toggle so the conversation gets the screen.
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const timer = setTimeout(() => setConfirmDeleteId(null), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmDeleteId]);
   const voice = useSpeechInput((text) => setDraft((prev) => appendTranscript(prev, text)));
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
@@ -27,11 +37,24 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-      <Card className="h-fit">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 justify-between lg:hidden"
+        aria-expanded={panelOpen}
+        aria-controls="chatbot-side"
+        onClick={() => setPanelOpen((open) => !open)}
+      >
+        <span className="truncate">
+          {activePersona?.avatar} {activePersona?.name ?? "Persona"} · {personaThreads.length} chats
+        </span>
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform", panelOpen && "rotate-180")} />
+      </Button>
+      <Card id="chatbot-side" className={cn("h-fit", !panelOpen && "hidden lg:flex")}>
         <CardHeader className="space-y-3">
           <CardTitle className="text-base">Persona</CardTitle>
           <Select value={activePersona?.id ?? ""} onValueChange={chat.selectPersona} disabled={sending}>
-            <SelectTrigger className="w-full" aria-label="Choose persona">
+            <SelectTrigger className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label="Choose persona">
               <SelectValue placeholder="Choose a persona" />
             </SelectTrigger>
             <SelectContent>
@@ -42,7 +65,7 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" className="w-full" onClick={chat.startNewChat} disabled={sending} aria-label="New chat">
+          <Button variant="outline" className="h-11 w-full md:h-8" onClick={chat.startNewChat} disabled={sending} aria-label="New chat">
             <Plus className="size-4" /> New chat
           </Button>
         </CardHeader>
@@ -53,20 +76,29 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
             {personaThreads.map((thread) => (
               <li
                 key={thread.id}
-                className={`flex items-center gap-1 rounded-md px-2 py-1.5 ${thread.id === activeThreadId ? "bg-muted" : "hover:bg-muted/60"}`}
+                className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1.5 ${thread.id === activeThreadId ? "bg-muted" : "hover:bg-muted/60"}`}
               >
-                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => chat.openThread(thread.id)} disabled={sending}>
+                <button type="button" className="min-h-11 min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => chat.openThread(thread.id)} disabled={sending}>
                   <span className="block truncate text-sm">{thread.title}</span>
                   <span className="block text-xs text-muted-foreground">{formatUpdated(thread.updatedAt)}</span>
                 </button>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete chat ${thread.title}`}
-                  onClick={() => chat.removeThread(thread.id)}
+                  variant={confirmDeleteId === thread.id ? "destructive" : "ghost"}
+                  size={confirmDeleteId === thread.id ? "default" : "icon"}
+                  className={confirmDeleteId === thread.id ? "h-11 md:h-8" : "size-11 md:size-8"}
+                  aria-label={confirmDeleteId === thread.id ? `Confirm deleting chat ${thread.title}` : `Delete chat ${thread.title}`}
+                  onClick={() => {
+                    if (confirmDeleteId === thread.id) {
+                      setConfirmDeleteId(null);
+                      chat.removeThread(thread.id);
+                    } else {
+                      setConfirmDeleteId(thread.id);
+                    }
+                  }}
                   disabled={sending}
                 >
                   <Trash2 className="size-3.5" />
+                  {confirmDeleteId === thread.id && "Delete?"}
                 </Button>
               </li>
             ))}
@@ -74,11 +106,12 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
         </CardContent>
       </Card>
 
-      <Card className="flex min-h-[560px] flex-col">
+      <Card className="flex min-h-[60dvh] flex-col lg:min-h-[560px]">
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-base">
             <span aria-hidden>{activePersona?.avatar}</span>
-            {activePersona?.name ?? "Chatbot"}
+            <h1 className="text-base font-semibold">Chatbot</h1>
+            <span className="font-normal text-muted-foreground">· {activePersona?.name}</span>
           </CardTitle>
           {activePersona?.description && <p className="text-sm text-muted-foreground">{activePersona.description}</p>}
         </CardHeader>
@@ -90,13 +123,13 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
             </Alert>
           )}
 
-          <div className="flex-1 space-y-4 overflow-y-auto" aria-label="Conversation">
+          <div className="flex-1 space-y-4 lg:max-h-[calc(100dvh-24rem)] lg:overflow-y-auto" role="log" aria-live="polite" aria-label="Conversation">
             {messages.length === 0 && (
               <div className="space-y-3 py-6 text-center">
                 <p className="text-sm text-muted-foreground">Try a prompt to start.</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {(activePersona?.starters ?? []).map((starter) => (
-                    <Button key={starter} variant="outline" size="sm" onClick={() => setDraft(starter)}>
+                    <Button key={starter} variant="outline" className="h-auto min-h-11 whitespace-normal py-2 text-left sm:min-h-8" onClick={() => setDraft(starter)}>
                       {starter}
                     </Button>
                   ))}
@@ -106,16 +139,20 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
             {messages.map((message) => (
               <MessageBubble key={message.id} message={message} avatar={activePersona?.avatar ?? "🤖"} />
             ))}
-            {sending && <p className="text-sm text-muted-foreground">Working…</p>}
+            {sending && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Working…
+              </p>
+            )}
           </div>
 
-          <div className="space-y-2">
+          <div className="sticky bottom-0 -mx-4 space-y-2 border-t bg-card/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             <div className={`flex items-end gap-2 rounded-md border p-2 ${composerFocus ? "ring-2 ring-ring/50" : ""}`}>
               <Textarea
                 aria-label="Message"
                 placeholder="Type a message"
                 rows={2}
-                className="min-h-10 resize-none border-0 shadow-none focus-visible:ring-0"
+                className="min-h-11 resize-none border-0 text-base shadow-none focus-visible:ring-0 md:text-sm"
                 value={draft}
                 disabled={sending}
                 onFocus={() => setComposerFocus(true)}
@@ -132,6 +169,7 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
                 <Button
                   variant={voice.listening ? "destructive" : "outline"}
                   size="icon"
+                  className="size-11 shrink-0"
                   aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
                   onClick={voice.listening ? voice.stop : voice.start}
                   disabled={sending}
@@ -139,15 +177,15 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
                   {voice.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                 </Button>
               )}
-              <Button onClick={() => void chat.send()} disabled={sending || !draft.trim()} aria-label="Send message">
+              <Button className="size-11 shrink-0" onClick={() => void chat.send()} disabled={sending || !draft.trim()} aria-label="Send message">
                 <Send className="size-4" />
               </Button>
             </div>
             {voice.error && <p className="text-xs text-destructive">{voice.error}</p>}
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>Enter to send. Shift+Enter for a new line.</span>
+              <span className="hidden sm:inline">Enter to send. Shift+Enter for a new line.</span>
               {activeThreadId && (
-                <Button variant="ghost" size="sm" onClick={chat.regenerate} disabled={sending || !lastAssistant}>
+                <Button variant="ghost" className="h-11 sm:h-8" onClick={chat.regenerate} disabled={sending || !lastAssistant}>
                   <RotateCcw className="size-3.5" /> Regenerate
                 </Button>
               )}

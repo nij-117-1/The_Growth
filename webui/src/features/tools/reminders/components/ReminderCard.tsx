@@ -40,10 +40,12 @@ export function ReminderCard({ reminder, now, onToggle, onDelete }: ReminderCard
             <p className="truncate font-semibold">{reminder.name}</p>
             <p className="text-sm text-muted-foreground">{describeReminder(reminder)}</p>
           </div>
-          <Switch checked={reminder.enabled} onCheckedChange={() => onToggle()} aria-label={`Reminder ${reminder.name}`} />
+          <span className="flex size-11 shrink-0 items-center justify-center sm:size-8">
+            <Switch checked={reminder.enabled} onCheckedChange={() => onToggle()} aria-label={`Reminder ${reminder.name}: ${reminder.enabled ? "on" : "off"}`} />
+          </span>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" aria-label={`Delete reminder ${reminder.name}`}>
+              <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 sm:size-8" aria-label={`Delete reminder ${reminder.name}`}>
                 <Trash2 className="text-destructive" />
               </Button>
             </AlertDialogTrigger>

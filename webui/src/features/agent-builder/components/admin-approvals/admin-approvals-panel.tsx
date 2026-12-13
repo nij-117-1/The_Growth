@@ -58,39 +58,39 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
         The agent stays paused until you decide.
       </p>
 
-      <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-[11px] leading-relaxed">
+      <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-xs leading-relaxed">
         {JSON.stringify(request.args, null, 2)}
       </pre>
 
       {rejecting && (
         <Textarea
           placeholder="Reason for the user (optional)"
-          className="min-h-[60px] text-xs"
+          className="min-h-16 text-base md:text-sm"
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           autoFocus
         />
       )}
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 [&>button]:h-11 [&>button]:flex-1 sm:[&>button]:h-8 sm:[&>button]:flex-none">
         {!rejecting ? (
           <>
-            <Button size="sm" onClick={() => decide(true)} disabled={pending}>
+            <Button onClick={() => decide(true)} disabled={pending}>
               {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Approve
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setRejecting(true)} disabled={pending}>
+            <Button variant="outline" onClick={() => setRejecting(true)} disabled={pending}>
               <X aria-hidden="true" />
               Reject
             </Button>
           </>
         ) : (
           <>
-            <Button size="sm" variant="destructive" onClick={() => decide(false)} disabled={pending}>
+            <Button variant="destructive" onClick={() => decide(false)} disabled={pending}>
               {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
               Confirm reject
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setRejecting(false)} disabled={pending}>
+            <Button variant="ghost" onClick={() => setRejecting(false)} disabled={pending}>
               Cancel
             </Button>
           </>
@@ -130,7 +130,7 @@ export function AdminApprovalsPanel({ requests, isAdmin }: { requests: AdminAppr
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-live="polite">
       {requests.map((request) => (
         <RequestCard key={`${request.runId}-${request.toolCallId}`} request={request} />
       ))}

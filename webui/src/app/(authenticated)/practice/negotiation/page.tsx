@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { NegotiationPage } from "@/features/practice/negotiation/components/pages/NegotiationPage";
 
@@ -11,7 +12,9 @@ export default function NegotiationRoutePage() {
   return (
     <>
       <SetPageTitle title="Negotiation Practice" />
-      <NegotiationPage />
+      <ToolSessions toolId="practice.negotiation" label="negotiation">
+        <NegotiationPage />
+      </ToolSessions>
     </>
   );
 }

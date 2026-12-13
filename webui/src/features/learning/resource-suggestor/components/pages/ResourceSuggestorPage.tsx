@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
@@ -74,15 +75,17 @@ export function ResourceSuggestorPage() {
             {...persisted.form.register("target_topic")}
             error={errors.target_topic?.message}
           />
-          <TextareaField
-            label="Additional Preferences"
-            htmlFor="additional_preferences"
-            placeholder="e.g. I prefer video tutorials and hands-on projects. I can dedicate 10 hours per week."
-            hint="Optional — learning style, time, format, difficulty, constraints"
-            disabled={tool.isPending}
-            {...persisted.form.register("additional_preferences")}
-            error={errors.additional_preferences?.message}
-          />
+          <OptionalFields>
+            <TextareaField
+              label="Additional Preferences"
+              htmlFor="additional_preferences"
+              placeholder="e.g. I prefer video tutorials and hands-on projects. I can dedicate 10 hours per week."
+              hint="Optional — learning style, time, format, difficulty, constraints"
+              disabled={tool.isPending}
+              {...persisted.form.register("additional_preferences")}
+              error={errors.additional_preferences?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -93,7 +96,10 @@ export function ResourceSuggestorPage() {
       }
       result={
         result ? (
-          <ResourceSuggestorResult result={result} />
+          <ResourceSuggestorResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={BookMarked}

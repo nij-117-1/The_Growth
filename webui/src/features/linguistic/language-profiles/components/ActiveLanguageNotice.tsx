@@ -17,7 +17,7 @@ export function ActiveLanguageNotice({ profile }: { profile: LanguageProfile }) 
         <p className="text-xs text-muted-foreground">Language profile · {profile.name}</p>
         <p className="text-sm font-semibold">{describePair(profile)}</p>
       </div>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline" size="sm" className="h-11 sm:h-8">
         <Link href="/linguistic/language-profiles" aria-label="Change language profile">
           Change
         </Link>

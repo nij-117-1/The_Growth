@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { BiasInoculatorPage } from "@/features/practice/bias-inoculator/components/pages/BiasInoculatorPage";
 
@@ -11,7 +12,9 @@ export default function BiasInoculatorRoutePage() {
   return (
     <>
       <SetPageTitle title="Cognitive Bias Inoculator" />
-      <BiasInoculatorPage />
+      <ToolSessions toolId="practice.bias-inoculator" label="bias session">
+        <BiasInoculatorPage />
+      </ToolSessions>
     </>
   );
 }

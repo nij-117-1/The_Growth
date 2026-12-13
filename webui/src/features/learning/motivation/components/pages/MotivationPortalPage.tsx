@@ -42,11 +42,11 @@ export function MotivationPortalPage() {
             "sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
           )}
         >
-          <TabsList className="h-9 w-full max-sm:justify-start max-sm:overflow-x-auto">
-            <TabsTrigger value="quote" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
+          <TabsList className="h-9 w-full max-sm:h-11 max-sm:justify-start max-sm:overflow-x-auto">
+            <TabsTrigger value="quote" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
               Quote
             </TabsTrigger>
-            <TabsTrigger value="reflect" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
+            <TabsTrigger value="reflect" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
               Reflect
             </TabsTrigger>
           </TabsList>

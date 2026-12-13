@@ -9,9 +9,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "./secret-input";
 import { Label } from "@/components/ui/label";
 import type { SpeechKind } from "../lib/store";
 import { clearSpeechSettings, saveSpeechSettings } from "../actions/speech";
@@ -86,44 +88,44 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
         <CardTitle>{title}</CardTitle>
         <CardDescription>
           {description} Leave the base URL or key empty to use your default model profile.
-          {view.configured ? " Configured." : " Not configured yet."}
         </CardDescription>
+        <Badge variant={view.configured ? "default" : "outline"} className="w-fit">
+          {view.configured ? "Configured" : "Not configured: uses default profile"}
+        </Badge>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-url`}>Base URL</Label>
-          <Input id={`${id}-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="off" />
+          <Input className="h-11 text-base md:h-8 md:text-sm" inputMode="url" id={`${id}-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="off" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor={`${id}-model`}>Model</Label>
-            <Input id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} placeholder={kind === "tts" ? "tts-model" : "asr-model"} autoComplete="off" />
+            <Input className="h-11 text-base md:h-8 md:text-sm" id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} placeholder={kind === "tts" ? "tts-model" : "asr-model"} autoComplete="off" />
           </div>
           {kind === "tts" && (
             <div className="grid gap-2">
               <Label htmlFor={`${id}-voice`}>Voice</Label>
-              <Input id={`${id}-voice`} value={voice} onChange={(e) => setVoice(e.target.value)} placeholder="Zephyr" autoComplete="off" />
+              <Input className="h-11 text-base md:h-8 md:text-sm" id={`${id}-voice`} value={voice} onChange={(e) => setVoice(e.target.value)} placeholder="Zephyr" autoComplete="off" />
             </div>
           )}
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-key`}>API key</Label>
-          <Input
+          <SecretInput
             id={`${id}-key`}
-            type="password"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
             placeholder={view.hasApiKey ? "Saved. Enter a new key to replace it." : "Leave empty to use the chat profile key"}
-            autoComplete="new-password"
           />
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {view.configured && (
-            <Button variant="outline" onClick={clear} disabled={pending}>
+            <Button variant="outline" className="h-11 sm:h-8" onClick={() => { if (window.confirm(`Clear ${title.toLowerCase()} settings?`)) clear(); }} disabled={pending}>
               Clear
             </Button>
           )}
-          <Button onClick={save} disabled={pending}>
+          <Button className="h-11 sm:h-8" onClick={save} disabled={pending}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </div>

@@ -67,8 +67,9 @@ export function TaskComposer({ store }: { store: TaskStore }) {
             maxLength={200}
             placeholder="Add a task…"
             aria-label="New task"
+            className="h-11 md:h-8"
           />
-          <Button type="submit" size="icon" disabled={!canAdd} aria-label="Add task">
+          <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!canAdd} aria-label="Add task">
             <Plus />
           </Button>
         </form>

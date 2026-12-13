@@ -63,6 +63,7 @@ export function SentenceOfTheDayPage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. Spanish"
@@ -71,6 +72,7 @@ export function SentenceOfTheDayPage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"

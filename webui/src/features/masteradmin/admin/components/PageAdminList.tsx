@@ -10,7 +10,7 @@ import { Page } from "@/features/pages/types/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Trash2, ExternalLink, Globe } from "lucide-react";
+import { Edit, Trash2, Globe } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,11 +45,11 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
     <div className="space-y-4">
       {pages.map((page) => (
         <Card key={page.id} className="group hover:border-primary/50 transition-all duration-200">
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex-1 space-y-2">
+              <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
+                  <h3 className="break-words text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
                     {page.title}
                   </h3>
                   <Badge variant="secondary" className="text-xs">
@@ -63,19 +63,18 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                   )}
                 </div>
                 <p className="text-muted-foreground text-sm max-w-2xl line-clamp-2">{page.description}</p>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="font-mono bg-muted px-2 py-1 rounded">{page.href}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="min-w-0 max-w-full break-all rounded bg-muted px-2 py-1 font-mono">{page.href}</span>
                   <span>•</span>
                   <span>{page.tags.length} tags</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 lg:flex-col xl:flex-row">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center lg:flex-col xl:flex-row">
                 <Button 
                   variant="outline" 
-                  size="sm" 
                   onClick={() => onEdit(page)}
-                  className="gap-2"
+                  className="h-11 gap-2 sm:h-8"
                 >
                   <Edit className="h-4 w-4" />
                   Edit
@@ -85,12 +84,11 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                   <AlertDialogTrigger asChild>
                     <Button 
                       variant="destructive" 
-                      size="sm" 
-                      className="gap-2"
+                      className="h-11 gap-2 sm:h-8"
                       disabled={isDeleting === page.id}
                     >
                       {isDeleting === page.id ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current motion-reduce:animate-none border-t-transparent" />
                       ) : (
                         <Trash2 className="h-4 w-4" />
                       )}
@@ -101,15 +99,15 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                     <AlertDialogHeader>
                       <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Are you sure you want to delete "{page.title}"? This action cannot be undone and 
+                        Are you sure you want to delete &ldquo;{page.title}&rdquo;? This action cannot be undone and 
                         will immediately remove the page from the dashboard.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
                       <AlertDialogAction 
                         onClick={() => onDelete(page.id)}
-                        className="bg-red-600 hover:bg-red-700 text-white"
+                        className="bg-destructive text-white hover:bg-destructive/90"
                       >
                         Delete Page
                       </AlertDialogAction>

@@ -12,6 +12,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -70,6 +71,7 @@ export function LanguageTesterPage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. Spanish"
@@ -78,6 +80,7 @@ export function LanguageTesterPage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"
@@ -108,6 +111,7 @@ export function LanguageTesterPage() {
             />
           </div>
           <InputField
+            className="h-11 md:h-8"
             label="Scenario"
             htmlFor="scenario"
             placeholder="e.g. Booking a hotel room"
@@ -115,7 +119,9 @@ export function LanguageTesterPage() {
             {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
           />
+          <OptionalFields label="More options (details, instructions, seed)">
           <InputField
+            className="h-11 md:h-8"
             label="User Details"
             htmlFor="user_details"
             placeholder="e.g. A business traveler"
@@ -134,6 +140,7 @@ export function LanguageTesterPage() {
             error={errors.custom_instructions?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (Variety)"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -142,6 +149,7 @@ export function LanguageTesterPage() {
             {...persisted.form.register("seed")}
             error={errors.seed?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

@@ -90,7 +90,7 @@ export function CreateSessionForm({ onCreated, disabled }: CreateSessionFormProp
 
         <Button
           type="button"
-          className="w-full gap-2"
+          className="h-11 w-full gap-2 sm:h-9"
           disabled={disabled || isPending}
           onClick={handleSubmit}
         >

@@ -12,6 +12,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -66,6 +67,7 @@ export function FibPage() {
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField
+            className="h-11 md:h-8"
             label="Target Language"
             htmlFor="target_language"
             placeholder="e.g. German"
@@ -95,6 +97,7 @@ export function FibPage() {
             />
           </div>
           <InputField
+            className="h-11 md:h-8"
             label="Scenario"
             htmlFor="scenario"
             placeholder="e.g. At the pharmacy"
@@ -102,7 +105,9 @@ export function FibPage() {
             {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
           />
+          <OptionalFields label="More options (details, seed)">
           <InputField
+            className="h-11 md:h-8"
             label="User Details"
             htmlFor="user_details"
             placeholder="e.g. A nurse"
@@ -112,6 +117,7 @@ export function FibPage() {
             error={errors.user_details?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (Variety)"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -120,6 +126,7 @@ export function FibPage() {
             {...persisted.form.register("seed")}
             error={errors.seed?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

@@ -17,6 +17,7 @@ export default async function ParetoTopicsPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <SetPageTitle title="80/20 Topics" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">80/20 Topics</h1>
       <ParetoListsView initialLists={lists} />
     </div>
   );

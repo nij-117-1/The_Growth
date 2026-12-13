@@ -12,6 +12,7 @@ import { FileQuestion, Loader2, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { TheoreticalItem, TheoreticalResponse } from "../../types";
 import { TheoreticalQuestionCard } from "./TheoreticalQuestionCard";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { ViewModeToggle, type ViewMode } from "../quiz/ViewModeToggle";
 import { StepNavigator } from "../quiz/StepNavigator";
 
@@ -42,7 +43,7 @@ export function TheoreticalResult({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileQuestion className="h-5 w-5 text-primary" />
@@ -56,7 +57,7 @@ export function TheoreticalResult({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-2"
+            className="h-11 sm:h-7 gap-2"
             disabled={isGeneratingMore}
             onClick={onGenerateMore}
           >
@@ -70,10 +71,24 @@ export function TheoreticalResult({
         </div>
       </div>
 
+      <ResultActions
+        filename="theoretical-questions"
+        getText={() =>
+          result.questions
+            .map(
+              (q, i) =>
+                `${i + 1}. ${q.question_text}\n\n   **Focus:** ${q.focus_area}\n   **Criteria:** ${q.evaluation_criteria}`
+            )
+            .join("\n\n")
+        }
+      />
+
       {mode === "step" && (
         <StepNavigator
           index={activeIndex}
           total={result.questions.length}
+          statuses={result.questions.map(() => "unanswered" as const)}
+          onJump={setActiveIndex}
           onPrevious={() => setActiveIndex((index) => Math.max(0, index - 1))}
           onNext={() => setActiveIndex((index) => Math.min(result.questions.length - 1, index + 1))}
         />

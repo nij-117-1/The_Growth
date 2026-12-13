@@ -29,6 +29,8 @@ export function ConfidenceCreatePage() {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(CONFIDENCE_DRAFT_KEY);
+      // Hydration pattern: reading a client store into state after mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(toConfidenceForm(raw ? JSON.parse(raw) : null, CONFIDENCE_DEFAULTS));
     } catch {
       setForm(CONFIDENCE_DEFAULTS);
@@ -67,7 +69,8 @@ export function ConfidenceCreatePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Confidence Builder</h1>
       <Card>
         <CardHeader>
           <CardTitle>New task set</CardTitle>

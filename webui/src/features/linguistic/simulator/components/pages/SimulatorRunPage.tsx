@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
@@ -58,6 +61,7 @@ export function SimulatorRunPage() {
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField
+            className="h-11 md:h-8"
             label="Persona"
             htmlFor="persona"
             placeholder="e.g. A pragmatic retired starship captain."
@@ -84,6 +88,7 @@ export function SimulatorRunPage() {
             {...persisted.form.register("user_input")}
             error={errors.user_input?.message}
           />
+          <OptionalFields label="More options (context)">
           <TextareaField
             label="Additional Context"
             htmlFor="additional_context"
@@ -93,6 +98,7 @@ export function SimulatorRunPage() {
             {...persisted.form.register("additional_context")}
             error={errors.additional_context?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -103,7 +109,15 @@ export function SimulatorRunPage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Simulation result")}
+              filename="simulation-result"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <SimulatorRunResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Clapperboard}

@@ -5,11 +5,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { DailyPlannerResponse } from "../../types";
 
-export function DailyPlanResult({ result }: { result: DailyPlannerResponse }) {
+export function DailyPlanResult({ result, onRegenerate }: { result: DailyPlannerResponse; onRegenerate?: () => void }) {
   const sections: string[] = [];
 
   if (result.learning_objective.trim()) {
@@ -33,10 +34,13 @@ export function DailyPlanResult({ result }: { result: DailyPlannerResponse }) {
     sections.push(`## Resources & Suggestions\n\n${result.resource_suggestions}`);
   }
 
+  const markdown = sections.join("\n\n---\n\n");
+
   return (
     <Card>
-      <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions getText={() => markdown} filename="daily-study-plan" onRegenerate={onRegenerate} />
+        <MarkdownContent content={markdown} />
       </CardContent>
     </Card>
   );

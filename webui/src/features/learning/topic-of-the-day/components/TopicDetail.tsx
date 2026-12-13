@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, BookOpen, FlaskConical, Lightbulb, ListChecks, MessageCircleQuestion, Target, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookOpen, FlaskConical, Lightbulb, ListChecks, MessageCircleQuestion, Target, Trash2, type LucideIcon, ChevronDown } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -36,7 +37,7 @@ export function TopicDetail({
     return (
       <div className="space-y-4">
         <EmptyState title="Topic not found" hint="It may have been deleted. Go back to the list." />
-        <Link href={broad ? backHref : "/learning/topic-of-the-day"} className={buttonVariants({ variant: "outline" })}>
+        <Link href={broad ? backHref : "/learning/topic-of-the-day"} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
@@ -60,13 +61,14 @@ export function TopicDetail({
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href={backHref} className={buttonVariants({ variant: "ghost" })}>
+        <Link href={backHref} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
         <Button
           variant="ghost"
           size="icon"
+          className="size-11 sm:size-8"
           aria-label={`Delete topic ${topic.title || "Untitled topic"}`}
           disabled={pending}
           onClick={() => setConfirmOpen(true)}
@@ -75,7 +77,7 @@ export function TopicDetail({
         </Button>
       </div>
 
-      <h1 className="text-2xl font-semibold">{topic.title || "Untitled topic"}</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl">{topic.title || "Untitled topic"}</h1>
 
       <Card className="gap-3 p-5">
         {[topic.focus, topic.date].filter(Boolean).length > 0 ? (
@@ -111,12 +113,15 @@ export function TopicDetail({
 function TopicPart({ icon: Icon, title, content }: { icon: LucideIcon; title: string; content: string }) {
   if (content.trim() === "") return null;
   return (
-    <section className="space-y-2">
-      <h2 className="flex items-center gap-2 text-base font-semibold">
+    <details open className="group space-y-2 rounded-lg">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Icon className="size-4 text-muted-foreground" />
         {title}
-      </h2>
-      <MarkdownContent content={content} />
-    </section>
+        <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="max-w-[75ch]">
+        <MarkdownContent content={content} />
+      </div>
+    </details>
   );
 }

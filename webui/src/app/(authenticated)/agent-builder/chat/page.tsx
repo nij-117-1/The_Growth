@@ -18,7 +18,7 @@ export default async function AgentChatPage() {
   ];
 
   return (
-    <div className="h-[calc(100svh-7rem)] overflow-hidden rounded-xl border shadow-sm">
+    <div className="h-[calc(100svh-10rem)] min-h-[28rem] overflow-hidden rounded-xl border shadow-sm">
       <ChatWorkspace agents={options} />
     </div>
   );

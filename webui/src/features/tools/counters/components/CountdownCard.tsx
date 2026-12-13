@@ -54,6 +54,8 @@ export function CountdownCard({ countdown, timer, onChange, onDelete }: Countdow
 
   useEffect(() => {
     if (!running) return;
+    // Seed the clock immediately so the first frame is not stale.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNow(Date.now());
     const id = setInterval(() => {
       const current = Date.now();
@@ -99,7 +101,7 @@ export function CountdownCard({ countdown, timer, onChange, onDelete }: Countdow
         <CardTitle className="min-w-0 flex-1 truncate">{countdown.name}</CardTitle>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${countdown.name}`}>
+            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Delete ${countdown.name}`}>
               <Trash2 className="text-destructive" />
             </Button>
           </AlertDialogTrigger>

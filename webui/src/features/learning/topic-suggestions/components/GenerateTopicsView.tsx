@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { keepTopicsAction, suggestTopicsAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { TOPIC_DRAFT_KEY, TOPIC_FORM_DEFAULTS, TOPIC_LEVELS, TOPIC_LIMITS } from "../options";
@@ -115,22 +116,22 @@ export function GenerateTopicsView() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/learning/topic-suggestions" className={buttonVariants({ variant: "ghost" })}>
+        <Link href="/learning/topic-suggestions" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           Back to my list
         </Link>
         <div className="flex items-center gap-1">
           {reviewing ? (
-            <Button variant="outline" size="icon" aria-label="Edit form" onClick={() => setEditing(true)}>
+            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Edit form" onClick={() => setEditing(true)}>
               <Pencil className="size-4" />
             </Button>
           ) : null}
           {reviewing ? (
-            <Button variant="outline" size="icon" aria-label="Discard suggested topics" disabled={adding} onClick={discardBatch}>
+            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Discard suggested topics" disabled={adding} onClick={discardBatch}>
               <X className="size-4" />
             </Button>
           ) : null}
-          <Button variant="ghost" size="icon" aria-label="Reset form and results" onClick={reset}>
+          <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={reset}>
             <RotateCcw className="size-4" />
           </Button>
         </div>
@@ -145,6 +146,7 @@ export function GenerateTopicsView() {
             <div className="space-y-2">
               <Label htmlFor="ts-broad">Broader topic</Label>
               <Input
+                className="h-11 sm:h-8"
                 id="ts-broad"
                 placeholder="e.g. Cybersecurity"
                 value={form.broaderTopic}
@@ -156,6 +158,7 @@ export function GenerateTopicsView() {
             <div className="space-y-2">
               <Label htmlFor="ts-interest">Specific interest</Label>
               <Input
+                className="h-11 sm:h-8"
                 id="ts-interest"
                 placeholder="e.g. Web application security"
                 value={form.specificInterest}
@@ -187,7 +190,7 @@ export function GenerateTopicsView() {
                 onValueChange={(value) => update("topicLevel", value as TopicLevel)}
                 disabled={busy}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="h-11 w-full sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -201,32 +204,34 @@ export function GenerateTopicsView() {
             </div>
           </fieldset>
 
-          <div className="space-y-2">
-            <Label htmlFor="ts-custom">Custom input (optional)</Label>
-            <Textarea
-              id="ts-custom"
-              placeholder="e.g. Focus on hands-on prevention techniques"
-              value={form.customUserInput}
-              maxLength={TOPIC_LIMITS.customUserInput}
-              disabled={busy}
-              rows={3}
-              onChange={(event) => update("customUserInput", event.target.value)}
-            />
-          </div>
+          <OptionalFields>
+            <div className="space-y-2">
+              <Label htmlFor="ts-custom">Custom input (optional)</Label>
+              <Textarea
+                id="ts-custom"
+                placeholder="e.g. Focus on hands-on prevention techniques"
+                value={form.customUserInput}
+                maxLength={TOPIC_LIMITS.customUserInput}
+                disabled={busy}
+                rows={3}
+                onChange={(event) => update("customUserInput", event.target.value)}
+              />
+            </div>
+          </OptionalFields>
 
           {messages.map((message) => (
-            <p key={message} className="text-sm text-destructive">
+            <p key={message} role="alert" className="text-sm text-destructive">
               {message}
             </p>
           ))}
 
           <div className="flex flex-col gap-3">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" className="h-11 sm:h-9" disabled={busy}>
               <Sparkles className="size-4" />
               {busy ? "Finding topics…" : "Suggest topics"}
             </Button>
             {batch ? (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(false)}>
+              <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={() => setEditing(false)}>
                 <ArrowLeft className="size-4" />
                 Back to suggestions
               </Button>
@@ -238,16 +243,16 @@ export function GenerateTopicsView() {
       {reviewing ? (
         <div className="space-y-3">
           {messages.map((message) => (
-            <p key={message} className="text-sm text-destructive">
+            <p key={message} role="alert" className="text-sm text-destructive">
               {message}
             </p>
           ))}
           <div className="flex flex-col gap-3">
-            <Button onClick={generate} disabled={busy || adding}>
+            <Button className="h-11 sm:h-9" onClick={generate} disabled={busy || adding}>
               <Sparkles className="size-4" />
               {busy ? "Finding topics…" : "Find more"}
             </Button>
-            <Button variant="outline" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
+            <Button variant="outline" className="h-11 sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
               <Check className="size-4" />
               {adding ? "Keeping…" : `Keep ${kept} ${kept === 1 ? "topic" : "topics"}`}
             </Button>
@@ -278,7 +283,7 @@ function ReviewBody({
           <Lightbulb className="size-4 text-muted-foreground" />
           Suggested topics
         </h2>
-        <Button variant="ghost" className="text-primary" onClick={() => onSetAll(!allKept)}>
+        <Button variant="ghost" className="h-11 text-primary sm:h-8" onClick={() => onSetAll(!allKept)}>
           {allKept ? "Clear all" : "Select all"}
         </Button>
       </div>
@@ -315,7 +320,7 @@ function ReviewBody({
             <span className="min-w-0 flex-1 space-y-0.5">
               <span className="line-clamp-2 block font-semibold">{topic.topicName}</span>
               {topic.reason.trim() !== "" ? (
-                <span className="line-clamp-1 block text-xs text-muted-foreground">{topic.reason}</span>
+                <span className="line-clamp-2 block text-xs text-muted-foreground">{topic.reason}</span>
               ) : null}
             </span>
           </button>

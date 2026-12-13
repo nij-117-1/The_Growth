@@ -1,85 +1,47 @@
 // src/features/tools/rss/components/viewer/FeedItemCard.tsx
 /**
- * Card for a single RSS item in the Viewer list. Renders an optional media
- * thumbnail, source/author/date metadata, the title as an external link, a
- * description snippet, and category tags.
+ * One row in the reader's article list: source, relative date, title and a
+ * short snippet. The whole row is a button that selects the article, so the
+ * tap target is the full row (>= 44px). The article itself opens in the
+ * reader pane (see ArticleReader), not in a new tab.
  */
 "use client";
 
-import { ExternalLink, Clock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Clock } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { RssFeedItem } from "../../types";
 import { formatRelativeTime, truncate } from "../../lib/format";
 
 interface FeedItemCardProps {
   item: RssFeedItem;
+  selected: boolean;
+  onSelect: () => void;
 }
 
-export function FeedItemCard({ item }: FeedItemCardProps) {
-  const link = item.link || "#";
+export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
   return (
-    <Card className="transition-colors hover:border-foreground/20">
-      <CardContent className="flex gap-4 p-4">
-        {item.media?.url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={item.media.url}
-            alt=""
-            loading="lazy"
-            className="hidden h-20 w-28 shrink-0 rounded-lg border object-cover sm:block"
-          />
-        ) : null}
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{item.feedName || "Feed"}</span>
-            {item.author && <span>· {item.author}</span>}
-            {item.pubDate && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                {formatRelativeTime(item.pubDate)}
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-1 text-sm font-semibold leading-snug">
-            <a
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="line-clamp-2 transition-colors hover:text-primary"
-            >
-              {item.title}
-            </a>
-          </h3>
-
-          {item.description && (
-            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-              {truncate(item.description, 220)}
-            </p>
-          )}
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {item.categories.slice(0, 4).map((category) => (
-              <Badge key={category} variant="outline" className="text-[10px]">
-                {category}
-              </Badge>
-            ))}
-            {link !== "#" && (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <ExternalLink className="h-3 w-3" />
-                Read more
-              </a>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-current={selected ? "true" : undefined}
+      className={cn(
+        "flex min-h-11 w-full flex-col gap-1 rounded-lg border p-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
+        selected ? "border-primary/50 bg-primary/5" : "border-border bg-card"
+      )}
+    >
+      <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{item.feedName || "Feed"}</span>
+        {item.pubDate && (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3 w-3" aria-hidden />
+            {formatRelativeTime(item.pubDate)}
+          </span>
+        )}
+      </span>
+      <span className="line-clamp-2 text-sm font-semibold leading-snug">{item.title}</span>
+      {item.description && (
+        <span className="line-clamp-2 text-sm text-muted-foreground">{truncate(item.description, 160)}</span>
+      )}
+    </button>
   );
 }

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ChartsPage } from "@/features/tools/charts/components/pages/ChartsPage";
 
@@ -11,7 +12,9 @@ export default function ChartsRoutePage() {
   return (
     <>
       <SetPageTitle title="Chart.js Generator" />
-      <ChartsPage />
+      <ToolSessions toolId="tools.charts" label="chart">
+        <ChartsPage />
+      </ToolSessions>
     </>
   );
 }

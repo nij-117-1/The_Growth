@@ -1,13 +1,17 @@
 // src/features/navigation/components/Navbar.tsx
 /**
  * Main Navigation Bar - Server Component.
- * Fetches identity server-side and renders branding, search, theme toggle, and user menu.
+ * Phones: hamburger drawer, brand, search icon, theme, user.
+ * Desktop: brand, area links with the current area marked, search, model, theme, user.
  */
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
 import { ModelProfileSwitcher } from "@/features/ai/components/model-profile-switcher";
 import { PageTitle } from "./PageTitle";
 import { NavSearch } from "./NavSearch";
+import { AreaLinks } from "./AreaLinks";
+import { MobileNavigation } from "./MobileNavigation";
+import { RouteTracker } from "./RouteTracker";
 import { UserMenu } from "@/features/identity/components/UserMenu";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
@@ -26,19 +30,31 @@ export async function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-(--navbar-height) items-center justify-between gap-4 px-6">
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="flex items-center gap-1.5 font-bold text-xl tracking-tight shrink-0">
-            <span className="text-foreground">{APP_NAME}</span>
+      <RouteTracker />
+      <div className="flex h-(--navbar-height) items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4">
+          <MobileNavigation rootNode={rootNode} identity={identity} isAdmin={isAdmin}>
+            <div className="sm:hidden">
+              <ModelProfileSwitcher />
+            </div>
+          </MobileNavigation>
+          <Link
+            href="/dashboard"
+            className="shrink-0 rounded-md text-xl font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {APP_NAME}
           </Link>
-          <PageTitle />
+          <AreaLinks isAdmin={isAdmin} />
+          <span className="hidden 2xl:inline">
+            <PageTitle />
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex">
-            <NavSearch rootNode={rootNode} />
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <NavSearch rootNode={rootNode} />
+          <div className="hidden sm:block">
+            <ModelProfileSwitcher />
           </div>
-          <ModelProfileSwitcher />
           <ThemeToggle />
           <UserMenu identity={identity} />
         </div>

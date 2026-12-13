@@ -37,7 +37,7 @@ export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCar
         <CardTitle className="min-w-0 flex-1 truncate">{counter.name}</CardTitle>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${counter.name}`}>
+            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Delete ${counter.name}`}>
               <Trash2 className="text-destructive" />
             </Button>
           </AlertDialogTrigger>

@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import { AdminContainer } from "@/features/masteradmin/admin/components/AdminContainer";
+import { Files } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +14,10 @@ export const metadata: Metadata = {
 
 export default function AdminPagesPage() {
   return (
-    <>
+    <div className="space-y-6">
       <SetPageTitle title="Page Manager" />
+      <PageHeader icon={Files} title="Page Manager" description="Create, edit, and remove the pages listed in navigation and search." />
       <AdminContainer />
-    </>
+    </div>
   );
 }

@@ -81,13 +81,13 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
   function renderActions(agent: PublicAgent) {
     return (
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={() => openEdit(agent)}>
+        <Button variant="outline" className="h-11 flex-1 md:h-8 md:flex-none" onClick={() => openEdit(agent)}>
           <Pencil aria-hidden="true" />
           Edit
         </Button>
         <Button
           variant="outline"
-          size="sm"
+          className="h-11 flex-1 md:h-8 md:flex-none"
           onClick={() => handleDelete(agent)}
           disabled={deletingId === agent.id}
         >
@@ -105,19 +105,19 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, model, URL, or description"
-            className="pl-9"
+            placeholder="Search agents"
+            className="h-11 pl-9 text-base md:h-9 md:text-sm"
             aria-label="Search agents"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-md border p-1" role="group" aria-label="View">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="hidden items-center rounded-md border p-1 md:flex" role="group" aria-label="View">
             <Button
               variant={view === "table" ? "secondary" : "ghost"}
               size="icon-sm"
@@ -137,7 +137,7 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
               <LayoutGrid aria-hidden="true" />
             </Button>
           </div>
-          <Button onClick={openCreate}>
+          <Button className="h-11 flex-1 sm:flex-none md:h-8" onClick={openCreate}>
             <Plus aria-hidden="true" />
             New agent
           </Button>
@@ -158,8 +158,10 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
         {agents.length > 0 && (
           <CardContent>
             {visible.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No agents match "{query.trim()}".</p>
-            ) : view === "table" ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>
+            ) : (
+              <>
+              <div className={view === "table" ? "hidden md:block" : "hidden"}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -203,17 +205,17 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
                   ))}
                 </TableBody>
               </Table>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              </div>
+              <ul className={view === "table" ? "grid gap-3 md:hidden" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
                 {visible.map((agent) => (
-                  <Card key={agent.id} className="flex flex-col">
-                    <CardHeader>
-                      <CardTitle className="truncate">{agent.name}</CardTitle>
-                      <CardDescription className="line-clamp-2 min-h-10">
+                  <li key={agent.id} className="flex flex-col rounded-lg border p-4">
+                    <div className="space-y-1">
+                      <h3 className="truncate font-medium">{agent.name}</h3>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">
                         {agent.description || "No description"}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-1 flex-col gap-3 text-sm">
+                      </p>
+                    </div>
+                    <div className="mt-3 flex flex-1 flex-col gap-3 text-sm">
                       <Badge variant="secondary" className="w-fit max-w-full truncate">
                         {agent.model}
                       </Badge>
@@ -227,10 +229,11 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
                         Updated {new Date(agent.updatedAt).toLocaleString()}
                       </p>
                       <div className="mt-auto pt-2">{renderActions(agent)}</div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
+              </>
             )}
           </CardContent>
         )}

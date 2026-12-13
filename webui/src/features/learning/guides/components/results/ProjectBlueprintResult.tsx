@@ -6,11 +6,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ProjectArchitectResponse } from "../../types";
 
-export function ProjectBlueprintResult({ result }: { result: ProjectArchitectResponse }) {
+export function ProjectBlueprintResult({ result, onRegenerate }: { result: ProjectArchitectResponse; onRegenerate?: () => void }) {
   const sections: string[] = [];
 
   const meta: string[] = [];
@@ -39,10 +40,13 @@ export function ProjectBlueprintResult({ result }: { result: ProjectArchitectRes
     sections.push(`## Validation Criteria\n\n${result.validation_criteria}`);
   }
 
+  const markdown = sections.join("\n\n---\n\n");
+
   return (
     <Card>
-      <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions getText={() => markdown} filename="project-blueprint" onRegenerate={onRegenerate} />
+        <MarkdownContent content={markdown} />
       </CardContent>
     </Card>
   );

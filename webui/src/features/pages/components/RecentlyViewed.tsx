@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Clock } from "lucide-react";
 import { Page } from "../types/page";
 import { PageCard } from "./PageCard";
@@ -15,7 +14,7 @@ export function RecentlyViewed({ pages, onVisit }: RecentlyViewedProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
         <Clock className="h-4 w-4 text-muted-foreground" />
         <span>Recently viewed</span>
       </div>

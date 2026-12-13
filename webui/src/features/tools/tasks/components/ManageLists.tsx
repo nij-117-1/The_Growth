@@ -14,7 +14,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 export function ManageLists({ store, onBack }: { store: TaskStore; onBack: () => void }) {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <Button type="button" variant="ghost" size="sm" onClick={onBack} aria-label="Back to tasks">
+      <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onBack} aria-label="Back to tasks">
         <ArrowLeft />
         Back to tasks
       </Button>
@@ -78,12 +78,13 @@ function NamedListPanel({ title, noun, hint, items, onAdd, onRename, onRemove }:
         >
           <Input
             value={name}
+            className="h-11 md:h-8"
             maxLength={60}
             aria-label={`New ${noun}`}
             placeholder={`New ${noun}`}
             onChange={(event) => setName(event.target.value)}
           />
-          <Button type="submit" variant="outline" disabled={!trimmed}>
+          <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={!trimmed}>
             <Plus />
             Add {noun}
           </Button>
@@ -130,6 +131,7 @@ function NamedRow({
     <div className="flex items-center gap-2">
       <Input
         value={draft}
+        className="h-11 md:h-8"
         maxLength={60}
         aria-label={`Name of ${noun} ${item.name}`}
         onChange={(event) => setDraft(event.target.value)}
@@ -138,7 +140,7 @@ function NamedRow({
           if (event.key === "Enter") commit();
         }}
       />
-      <Button type="button" variant="ghost" size="icon" onClick={() => setConfirmOpen(true)} aria-label={`Delete ${noun} ${item.name}`}>
+      <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 sm:size-8" onClick={() => setConfirmOpen(true)} aria-label={`Delete ${noun} ${item.name}`}>
         <Trash2 className="text-destructive" />
       </Button>
       <ConfirmDialog

@@ -84,7 +84,10 @@ export function MemoryHelperPage() {
       }
       result={
         result ? (
-          <MemoryProcessResult result={result} />
+          <MemoryProcessResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={Brain}

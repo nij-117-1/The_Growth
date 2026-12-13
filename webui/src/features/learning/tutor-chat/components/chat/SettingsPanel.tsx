@@ -37,7 +37,7 @@ export function SettingsPanel({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="h-11 gap-1.5 sm:h-7"
           onClick={onBackToList}
           disabled={disabled}
         >
@@ -47,7 +47,7 @@ export function SettingsPanel({
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5"
+          className="h-11 gap-1.5 sm:h-7"
           onClick={onNewSession}
           disabled={disabled}
         >

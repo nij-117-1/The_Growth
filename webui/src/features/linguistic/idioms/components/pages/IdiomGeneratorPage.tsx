@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -66,6 +67,7 @@ export function IdiomGeneratorPage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. French"
@@ -74,6 +76,7 @@ export function IdiomGeneratorPage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"
@@ -92,6 +95,7 @@ export function IdiomGeneratorPage() {
             error={errors.user_proficiency?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Theme or Keyword"
             htmlFor="theme_or_keyword"
             placeholder="e.g. Success and Hard Work"
@@ -99,6 +103,7 @@ export function IdiomGeneratorPage() {
             {...persisted.form.register("theme_or_keyword")}
             error={errors.theme_or_keyword?.message}
           />
+          <OptionalFields label="More options (request, seed)">
           <TextareaField
             label="Custom Request"
             htmlFor="custom_user_request"
@@ -109,6 +114,7 @@ export function IdiomGeneratorPage() {
             error={errors.custom_user_request?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (Rotation)"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -117,6 +123,7 @@ export function IdiomGeneratorPage() {
             {...persisted.form.register("seed")}
             error={errors.seed?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

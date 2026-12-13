@@ -21,18 +21,19 @@ export function CandidateRow({ task, selected, onToggle }: CandidateRowProps) {
   return (
     <div className={cn("overflow-hidden rounded-lg border bg-card", selected && "border-primary")}>
       <div className="flex min-h-14 items-center gap-2 px-2">
-        <Checkbox
-          checked={selected}
-          onCheckedChange={onToggle}
-          aria-label={selected ? `Drop "${task.title}"` : `Keep "${task.title}"`}
-          className="mx-1"
-        />
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onToggle}
+            aria-label={selected ? `Drop "${task.title}"` : `Keep "${task.title}"`}
+          />
+        </label>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-label={`${open ? "Collapse" : "Expand"} ${task.title}`}
-          className="flex min-h-12 flex-1 items-center gap-2 px-1 text-left"
+          className="flex min-h-12 flex-1 items-center gap-2 rounded px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className={cn("flex-1 text-sm font-semibold", !open && "line-clamp-2")}>{task.title}</span>
           {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}

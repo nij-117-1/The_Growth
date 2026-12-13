@@ -19,7 +19,7 @@ interface ToolCallCardProps {
 
 function JsonBlock({ value }: { value: unknown }) {
   return (
-    <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed">
+    <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted/60 p-2 font-mono text-xs leading-relaxed">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -106,7 +106,7 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
     >
       <div className="flex flex-wrap items-center gap-2">
         <Wrench className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        <span className="font-mono font-medium">{name}</span>
+        <span className="min-w-0 break-all font-mono font-medium">{name}</span>
         <span className="ml-auto">
           <StatusLine part={part} waitingForAdmin={waitingForAdmin} />
         </span>
@@ -114,14 +114,14 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
 
       {part.input !== undefined && (
         <details className="mt-1.5">
-          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Input</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">Input</summary>
           <JsonBlock value={part.input} />
         </details>
       )}
 
       {output !== undefined && (
         <details className="mt-1.5" open>
-          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Result</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">Result</summary>
           <JsonBlock value={output} />
         </details>
       )}
@@ -130,11 +130,11 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
 
       {needsUserDecision && approvalId && (
         <div className="mt-2.5 flex gap-2">
-          <Button size="sm" onClick={() => onApproval(approvalId, true)}>
+          <Button className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => onApproval(approvalId, true)}>
             <Check aria-hidden="true" />
             Approve
           </Button>
-          <Button size="sm" variant="outline" onClick={() => onApproval(approvalId, false)}>
+          <Button variant="outline" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => onApproval(approvalId, false)}>
             <X aria-hidden="true" />
             Reject
           </Button>

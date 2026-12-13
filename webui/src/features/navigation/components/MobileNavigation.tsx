@@ -1,181 +1,135 @@
 // src/features/navigation/components/MobileNavigation.tsx
 /**
- * Mobile navigation sheet with accordion drill-down, inline search,
- * and user identity section at the bottom.
+ * Phone navigation drawer. Opened from the hamburger button in the navbar.
+ * Empty search: area links plus the current area's pages. Typing: flat list of
+ * matching pages. Identity sits in the footer; `children` is an extra slot
+ * (the model switcher) so nothing is lost when the navbar is narrow.
  */
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Menu, Search, ChevronDown } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-  SheetFooter,
 } from "@/components/ui/sheet";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { NavigationNode, Identity } from "../types";
-import { useActiveRoute } from "../hooks/useActiveRoute";
-
-interface MobileNavItemProps {
-  node: NavigationNode;
-  onNavigate: () => void;
-  searchQuery?: string;
-}
-
-function MobileNavItem({ node, onNavigate, searchQuery }: MobileNavItemProps) {
-  const { isActive } = useActiveRoute();
-  const matchesSearch = searchQuery
-    ? node.title.toLowerCase().includes(searchQuery) ||
-      node.description.toLowerCase().includes(searchQuery)
-    : true;
-  const hasChildren = node.children.length > 0;
-
-  if (!matchesSearch) return null;
-
-  if (!hasChildren) {
-    return (
-      <Link
-        href={node.href}
-        onClick={onNavigate}
-        className={cn(
-          "flex flex-col py-3 px-4 text-sm font-medium transition-colors border-b border-border/50 last:border-0",
-          isActive(node.href)
-            ? "bg-accent text-accent-foreground"
-            : "text-foreground hover:bg-accent/50 hover:text-accent-foreground"
-        )}
-      >
-        <span>{node.title}</span>
-        {node.description && (
-          <span className="text-xs text-muted-foreground mt-0.5">{node.description}</span>
-        )}
-      </Link>
-    );
-  }
-
-  return (
-    <Accordion type="single" collapsible className="w-full border-none">
-      <AccordionItem value={node.id} className="border-b border-border/50">
-        <AccordionTrigger className="py-3 px-4 hover:no-underline hover:bg-accent/50 [&[data-state=open]>svg]:rotate-180">
-          <div className="flex flex-col items-start">
-            <span className="text-sm font-medium">{node.title}</span>
-            {node.description && (
-              <span className="text-xs text-muted-foreground font-normal">
-                {node.description}
-              </span>
-            )}
-          </div>
-        </AccordionTrigger>
-        <AccordionContent>
-          <div className="pb-2">
-            {node.children.map((child) => (
-              <MobileNavItem
-                key={child.id}
-                node={child}
-                onNavigate={onNavigate}
-                searchQuery={searchQuery}
-              />
-            ))}
-          </div>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
-  );
-}
+import { APP_NAME } from "@/lib/site";
+import type { Identity, NavigationNode } from "../types";
+import { MobileAreaMenu } from "./MobileAreaMenu";
 
 interface MobileNavigationProps {
   rootNode: NavigationNode;
   identity?: Identity;
+  isAdmin: boolean;
+  children?: ReactNode;
 }
 
-export function MobileNavigation({ rootNode, identity }: MobileNavigationProps) {
-  const [open, setOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+interface FlatPage {
+  title: string;
+  href: string;
+  description: string;
+}
 
-  const filteredChildren = useMemo(() => {
-    if (!searchQuery.trim()) return rootNode.children;
-    const q = searchQuery.toLowerCase();
-    const match = (node: NavigationNode): boolean =>
-      node.title.toLowerCase().includes(q) ||
-      node.description.toLowerCase().includes(q) ||
-      node.children.some(match);
-    return rootNode.children.filter(match);
-  }, [searchQuery, rootNode]);
+function flatten(node: NavigationNode): FlatPage[] {
+  const own = node.href !== "/" ? [{ title: node.title, href: node.href, description: node.description }] : [];
+  return [...own, ...node.children.flatMap(flatten)];
+}
+
+export function MobileNavigation({ rootNode, identity, isAdmin, children }: MobileNavigationProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const pages = useMemo(() => flatten(rootNode), [rootNode]);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return null;
+    return pages.filter((p) => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+  }, [query, pages]);
+
+  const close = () => setOpen(false);
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { setOpen(v); if (!v) setSearchQuery(""); }}>
+    <Sheet
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value) setQuery("");
+      }}
+    >
       <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden h-10 w-10 rounded-full"
-          aria-label="Open navigation menu"
-        >
-          <Menu className="h-5 w-5" />
+        <Button variant="ghost" size="icon" className="size-11 shrink-0 xl:hidden" aria-label="Open navigation menu">
+          <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 flex flex-col">
-        <SheetHeader className="px-4 pt-4 pb-0">
-          <SheetTitle className="text-left flex items-center gap-2">
-            <span className="text-primary font-bold">AI</span>
-            <span>Studio</span>
-          </SheetTitle>
-          <div className="relative mt-3">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <SheetContent side="left" className="flex data-[side=left]:w-[min(20rem,88vw)] flex-col gap-0 p-0">
+        <SheetHeader className="space-y-3 border-b border-border p-4">
+          <SheetTitle className="text-left text-lg font-bold tracking-tight">{APP_NAME}</SheetTitle>
+          <SheetDescription className="sr-only">Navigate between areas and pages</SheetDescription>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
+              type="search"
+              aria-label="Search pages"
               placeholder="Search pages..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-10"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-11 pl-9 text-base"
             />
           </div>
         </SheetHeader>
 
-        <ScrollArea className="flex-1 px-0 py-2">
-          {filteredChildren.map((node) => (
-            <MobileNavItem
-              key={node.id}
-              node={node}
-              onNavigate={() => setOpen(false)}
-              searchQuery={searchQuery}
-            />
-          ))}
-          {searchQuery && filteredChildren.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No pages match your search.
-            </p>
+        <ScrollArea className="min-h-0 flex-1 py-2">
+          {results ? (
+            results.length > 0 ? (
+              <ul className="space-y-1 px-2">
+                {results.map((page) => (
+                  <li key={page.href}>
+                    <Link
+                      href={page.href}
+                      onClick={close}
+                      className="flex min-h-11 flex-col justify-center rounded-md px-3 py-2 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="text-sm font-medium">{page.title}</span>
+                      {page.description && (
+                        <span className="line-clamp-2 text-xs text-muted-foreground">{page.description}</span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No pages match &ldquo;{query.trim()}&rdquo;.
+              </p>
+            )
+          ) : (
+            <MobileAreaMenu isAdmin={isAdmin} onNavigate={close} />
           )}
         </ScrollArea>
 
-        {identity && (
-          <SheetFooter className="border-t px-4 py-3 mt-0">
+        <SheetFooter className="mt-0 gap-3 border-t border-border p-4">
+          {children}
+          {identity && (
             <div className="flex w-full items-center gap-3">
-              <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
-                <span className="text-sm font-bold text-primary">
-                  {identity.username.charAt(0).toUpperCase()}
-                </span>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+                <span className="text-sm font-bold text-primary">{identity.username.charAt(0).toUpperCase()}</span>
               </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium truncate">{identity.username}</span>
-                {identity.email && (
-                  <span className="text-xs text-muted-foreground truncate">{identity.email}</span>
-                )}
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-medium">{identity.username}</span>
+                {identity.email && <span className="truncate text-xs text-muted-foreground">{identity.email}</span>}
               </div>
             </div>
-          </SheetFooter>
-        )}
+          )}
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );

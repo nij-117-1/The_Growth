@@ -179,6 +179,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             <div className="space-y-1">
               <Label htmlFor={`${row.id}-name`}>Server name</Label>
               <Input
+                className="h-11 text-base md:h-8 md:text-sm"
                 id={`${row.id}-name`}
                 value={row.name}
                 placeholder="calc"
@@ -191,6 +192,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             <div className="space-y-1">
               <Label htmlFor={`${row.id}-url`}>MCP URL</Label>
               <Input
+                className="h-11 text-base md:h-8 md:text-sm"
                 id={`${row.id}-url`}
                 type="url"
                 value={row.url}
@@ -203,6 +205,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             <div className="space-y-1">
               <Label htmlFor={`${row.id}-token`}>Bearer token</Label>
               <Input
+                className="h-11 text-base md:h-8 md:text-sm"
                 id={`${row.id}-token`}
                 type="password"
                 autoComplete="new-password"
@@ -217,7 +220,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              className="h-11 md:h-8"
               onClick={() => loadTools(row)}
               disabled={row.loading || !row.name.trim() || !row.url.trim()}
             >
@@ -226,10 +229,10 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             </Button>
             {row.tools && row.tools.length > 0 && (
               <>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setAll(row.id, true)}>
+                <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={() => setAll(row.id, true)}>
                   Select all
                 </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setAll(row.id, false)}>
+                <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={() => setAll(row.id, false)}>
                   Clear
                 </Button>
                 <span className="text-xs text-muted-foreground">
@@ -240,8 +243,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="ml-auto"
+              className="ml-auto h-11 md:h-8"
               onClick={() => setRows((current) => current.filter((r) => r.id !== row.id))}
             >
               <Trash2 aria-hidden="true" />
@@ -249,7 +251,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             </Button>
           </div>
 
-          {row.error && <p className="text-sm text-destructive">{row.error}</p>}
+          {row.error && <p role="alert" className="text-sm text-destructive">{row.error}</p>}
 
           {row.tools && row.tools.length === 0 && (
             <p className="text-sm text-muted-foreground">This server reported no tools.</p>
@@ -267,15 +269,15 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
                   const level = row.approvals[tool.key];
                   return (
                     <li key={tool.key} className="flex flex-wrap items-center gap-2 rounded-md p-2 hover:bg-muted">
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2">
+                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2 md:min-h-0">
                         <input
                           type="checkbox"
-                          className="mt-1 size-4 accent-primary"
+                          className="mt-1 size-5 accent-primary md:size-4"
                           checked={selected}
                           onChange={() => toggleTool(row.id, tool.key)}
                         />
                         <span className="min-w-0">
-                          <span className="block truncate font-mono text-xs">{tool.key}</span>
+                          <span className="block break-all font-mono text-xs">{tool.key}</span>
                           {tool.description && (
                             <span className="block text-xs text-muted-foreground">{tool.description}</span>
                           )}
@@ -286,7 +288,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
                         onValueChange={(value) => setApproval(row.id, tool.key, value as ApprovalChoice)}
                         disabled={!selected}
                       >
-                        <SelectTrigger size="sm" className="w-52 bg-background text-xs" aria-label={`Approval for ${tool.key}`}>
+                        <SelectTrigger size="sm" className="h-11 w-full bg-background text-xs sm:w-52 md:h-8" aria-label={`Approval for ${tool.key}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -315,7 +317,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
       <Button
         type="button"
         variant="outline"
-        size="sm"
+        className="h-11 md:h-8"
         onClick={() => setRows((current) => [...current, emptyRow()])}
       >
         <Plus aria-hidden="true" />

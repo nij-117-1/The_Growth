@@ -120,7 +120,7 @@ export function TheoreticalQuestionCard({
               setFileError(null);
               gradeTool.execute({ answer, file });
             }}
-            className="gap-2"
+            className="h-11 gap-2 sm:h-7"
           >
             {gradeTool.isPending ? (
               <>
@@ -144,7 +144,7 @@ export function TheoreticalQuestionCard({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-2"
+            className="h-11 sm:h-7 gap-2"
             disabled={aiTool.isPending}
             onClick={askAI}
           >

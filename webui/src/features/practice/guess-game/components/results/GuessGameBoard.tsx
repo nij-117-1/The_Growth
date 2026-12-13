@@ -64,7 +64,6 @@ export function GuessGameBoard({
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyTitle="Game started"
             emptyDescription="Your hints and guesses will appear here."
           />
           {!session.solved && (
@@ -81,11 +80,13 @@ export function GuessGameBoard({
                   }}
                   placeholder={guessesLeft === 0 ? "Out of guesses — keep trying!" : "Make a guess…"}
                   disabled={isPending}
-                  className="flex-1 bg-transparent"
+                  aria-label="Your guess"
+                  className="h-11 flex-1 bg-transparent sm:h-8"
                 />
                 <Button
                   type="button"
                   size="icon"
+                  className="size-11 sm:size-8"
                   disabled={!canSubmit}
                   onClick={() => {
                     onGuess(guessText.trim());
@@ -96,12 +97,12 @@ export function GuessGameBoard({
                   {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="flex-1 gap-1.5"
+                  className="h-11 sm:h-7 flex-1 gap-1.5"
                   disabled={isPending}
                   onClick={onHint}
                 >
@@ -112,7 +113,7 @@ export function GuessGameBoard({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="flex-1 gap-1.5"
+                  className="h-11 sm:h-7 flex-1 gap-1.5"
                   disabled={isPending}
                   onClick={onCoach}
                 >

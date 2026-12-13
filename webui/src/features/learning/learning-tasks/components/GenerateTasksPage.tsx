@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Label } from "@/components/ui/label";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,17 +35,18 @@ export function GenerateTasksPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Generate Tasks</h1>
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+        <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-7")}>
           <ArrowLeft />
           Learning Tasks
         </Link>
         {state.batch ? (
-          <Button type="button" variant="ghost" size="icon" onClick={state.discardBatch} disabled={state.adding} aria-label="Discard these tasks">
+          <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => { if (window.confirm("Discard these generated tasks?")) state.discardBatch(); }} disabled={state.adding} aria-label="Discard these tasks">
             <Trash2 className="text-muted-foreground" />
           </Button>
         ) : (
-          <Button type="button" variant="ghost" size="sm" onClick={state.reset} aria-label="Reset form">
+          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={state.reset} aria-label="Reset form">
             Reset
           </Button>
         )}
@@ -82,6 +84,7 @@ function SetupSection({ state }: { state: State }) {
             <Label htmlFor="lt-subject">Subject</Label>
             <Input
               id="lt-subject"
+              className="h-11 sm:h-8"
               placeholder="e.g. FastAPI"
               value={form.subject}
               disabled={busy}
@@ -108,7 +111,7 @@ function SetupSection({ state }: { state: State }) {
           <div className="grid gap-1.5">
             <Label>Current level</Label>
             <Select value={form.currentLevel} onValueChange={(value) => update("currentLevel", value ?? "Beginner")} disabled={busy}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="h-11 w-full sm:h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -135,24 +138,28 @@ function SetupSection({ state }: { state: State }) {
               aria-label="Number of tasks"
             />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="lt-instructions">Instructions (optional)</Label>
-            <Textarea
-              id="lt-instructions"
-              placeholder="e.g. Clean folder structure"
-              value={form.instructions}
-              disabled={busy}
-              maxLength={1000}
-              onChange={(event) => update("instructions", event.target.value)}
-            />
-          </div>
+          <OptionalFields>
+            <div className="grid gap-1.5">
+              <Label htmlFor="lt-instructions">Instructions (optional)</Label>
+              <Textarea
+                id="lt-instructions"
+                placeholder="e.g. Clean folder structure"
+                value={form.instructions}
+                disabled={busy}
+                maxLength={1000}
+                onChange={(event) => update("instructions", event.target.value)}
+              />
+            </div>
+          </OptionalFields>
         </CardContent>
       </Card>
 
-      <Button type="button" className="w-full" onClick={() => void state.generate()} disabled={busy || !state.ready}>
-        {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-        {busy ? "Generating tasks…" : "Generate tasks"}
-      </Button>
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <Button type="button" className="h-11 w-full sm:h-9" onClick={() => void state.generate()} disabled={busy || !state.ready}>
+          {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+          {busy ? "Generating tasks…" : "Generate tasks"}
+        </Button>
+      </div>
     </>
   );
 }
@@ -188,7 +195,7 @@ function ReviewSection({ state }: { state: State }) {
           <ListChecks className="size-4" />
           New tasks
         </h2>
-        <Button type="button" variant="ghost" size="sm" onClick={() => state.setAllSelected(!allSelected)}>
+        <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={() => state.setAllSelected(!allSelected)}>
           {allSelected ? "Clear all" : "Select all"}
         </Button>
       </div>
@@ -204,10 +211,12 @@ function ReviewSection({ state }: { state: State }) {
         ))}
       </div>
 
-      <Button type="button" className="w-full" onClick={() => void state.addSelected()} disabled={selectedCount === 0 || adding}>
-        {adding ? <Loader2 className="animate-spin" /> : <Plus />}
-        {label}
-      </Button>
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <Button type="button" className="h-11 w-full sm:h-9" onClick={() => void state.addSelected()} disabled={selectedCount === 0 || adding}>
+          {adding ? <Loader2 className="animate-spin" /> : <Plus />}
+          {label}
+        </Button>
+      </div>
     </>
   );
 }

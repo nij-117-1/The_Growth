@@ -9,14 +9,10 @@
 import { useCallback, useState, useTransition } from "react";
 import { MessageCircle } from "lucide-react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
+import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { AlertTriangle, Eraser } from "lucide-react";
-import { ChatComposer } from "@/features/learning/tutor-chat/components/chat/ChatComposer";
 import { simulatorChatAction } from "../../actions/chat";
 import type { SimulatorUiChatMessage } from "../../types";
 import { SimulatorChatTranscript } from "../chat/SimulatorChatTranscript";
@@ -106,28 +102,18 @@ export function SimulatorChatPage() {
       title="Simulator Chat"
       description="Hold a running, in-character conversation with a persona — the simulator keeps the scenario and every previous turn in mind."
       headerAction={
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNewConversation}
-            disabled={isPending || history.value.length === 0}
-            className="gap-1.5"
-          >
-            <Eraser className="h-3.5 w-3.5" />
-            New Simulation
-          </Button>
-          <DraftStatus
-            status={history.status}
-            onReset={handleNewConversation}
-            onClear={handleNewConversation}
-            disabled={isPending}
-          />
-        </div>
+        <ChatHeaderActions
+          newLabel="New simulation"
+          status={history.status}
+          hasMessages={history.value.length > 0}
+          disabled={isPending}
+          onNew={handleNewConversation}
+        />
       }
       form={
         <div className="space-y-4">
           <InputField
+            className="h-11 md:h-8"
             label="Persona"
             htmlFor="persona"
             placeholder="e.g. A pragmatic retired starship captain."
@@ -152,39 +138,19 @@ export function SimulatorChatPage() {
         </div>
       }
       result={
-        <Card>
-          <CardContent className="p-0">
-            {history.value.length === 0 && !isPending ? (
-              <div className="p-5">
-                <EmptyResult
-                  icon={MessageCircle}
-                  title="Start a conversation"
-                  description="Set a persona and scenario, then deliver your first line to begin the simulation."
-                />
-              </div>
-            ) : (
-              <div>
-                <SimulatorChatTranscript messages={history.value} isPending={isPending} />
-                {error && (
-                  <div
-                    role="alert"
-                    className="mx-3 mb-1 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-                <ChatComposer
-                  value={draft.value}
-                  onChange={draft.setValue}
-                  onSubmit={handleSend}
-                  isPending={isPending}
-                  placeholder="Deliver your next line…"
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <ChatSurface
+          icon={MessageCircle}
+          emptyTitle="Start a conversation"
+          emptyHint="Set a persona and scenario, then deliver your first line below."
+          hasMessages={history.value.length > 0}
+          transcript={<SimulatorChatTranscript messages={history.value} isPending={isPending} />}
+          pending={isPending}
+          error={error}
+          value={draft.value}
+          onChange={draft.setValue}
+          onSubmit={handleSend}
+          placeholder="Deliver your next line…"
+        />
       }
     />
   );

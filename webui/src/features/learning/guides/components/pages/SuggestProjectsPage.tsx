@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -88,23 +89,25 @@ export function SuggestProjectsPage() {
             formatValue={(value) => `${value} project${value === 1 ? "" : "s"}`}
             disabled={tool.isPending}
           />
-          <TextareaField
-            label="Instructions (optional)"
-            htmlFor="user_instructions"
-            placeholder="Specific constraints or preferences…"
-            disabled={tool.isPending}
-            {...persisted.form.register("user_instructions")}
-            error={errors.user_instructions?.message}
-          />
-          <TextareaField
-            label="Existing Suggestions (optional)"
-            htmlFor="existing_suggestions"
-            placeholder="One per line…"
-            hint="These project titles will not be repeated."
-            disabled={tool.isPending}
-            {...persisted.form.register("existing_suggestions")}
-            error={errors.existing_suggestions?.message}
-          />
+          <OptionalFields>
+            <TextareaField
+              label="Instructions (optional)"
+              htmlFor="user_instructions"
+              placeholder="Specific constraints or preferences…"
+              disabled={tool.isPending}
+              {...persisted.form.register("user_instructions")}
+              error={errors.user_instructions?.message}
+            />
+            <TextareaField
+              label="Existing Suggestions (optional)"
+              htmlFor="existing_suggestions"
+              placeholder="One per line…"
+              hint="These project titles will not be repeated."
+              disabled={tool.isPending}
+              {...persisted.form.register("existing_suggestions")}
+              error={errors.existing_suggestions?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -115,7 +118,10 @@ export function SuggestProjectsPage() {
       }
       result={
         result ? (
-          <SuggestProjectsResult result={result} />
+          <SuggestProjectsResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={FolderGit2}

@@ -22,6 +22,8 @@ export function NewNotePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Hydration pattern: reading a client store into state after mount.
+    /* eslint-disable react-hooks/set-state-in-effect */
     try {
       const saved = window.localStorage.getItem(NEW_NOTE_DRAFT_KEY);
       setText(saved ?? "");
@@ -29,6 +31,7 @@ export function NewNotePage() {
       setText("");
     }
     setDraftLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
@@ -68,10 +71,14 @@ export function NewNotePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">New note</h1>
+        <p className="text-sm text-muted-foreground">What&apos;s on your mind? Add #tags to group ideas.</p>
+      </header>
       <Card>
-        <CardHeader>
+        <CardHeader className="sr-only">
           <CardTitle>Brain dump</CardTitle>
-          <CardDescription>What&apos;s on your mind? Add #tags to group ideas.</CardDescription>
+          <CardDescription>Note form</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

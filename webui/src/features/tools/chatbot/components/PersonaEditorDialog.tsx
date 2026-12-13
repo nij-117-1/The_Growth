@@ -76,7 +76,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           <div className="space-y-2 rounded-md border p-3">
             <Label htmlFor="persona-idea">Describe the persona</Label>
             <div className="flex gap-2">
-              <Input
+              <Input className="h-11 md:h-8"
                 id="persona-idea"
                 placeholder="e.g. A patient maths tutor who explains each step for teenagers"
                 maxLength={PERSONA_LIMITS.ideaChars}
@@ -92,7 +92,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           <div className="grid gap-4 sm:grid-cols-[1fr_96px]">
             <div className="space-y-2">
               <Label htmlFor="persona-name">Name</Label>
-              <Input
+              <Input className="h-11 md:h-8"
                 id="persona-name"
                 placeholder="Maths tutor"
                 maxLength={PERSONA_LIMITS.nameChars}
@@ -102,13 +102,13 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="persona-avatar">Avatar (optional)</Label>
-              <Input id="persona-avatar" value={draft.avatar} onChange={(event) => patch({ avatar: event.target.value })} />
+              <Input className="h-11 md:h-8" id="persona-avatar" value={draft.avatar} onChange={(event) => patch({ avatar: event.target.value })} />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="persona-description">Description (optional)</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="persona-description"
               placeholder="Explains algebra step by step"
               maxLength={PERSONA_LIMITS.descriptionChars}
@@ -145,7 +145,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-model">Model (optional)</Label>
-                <Input
+                <Input className="h-11 md:h-8"
                   id="persona-model"
                   placeholder="Chat model from AI settings"
                   value={draft.model}
@@ -154,7 +154,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="persona-temperature">Temperature</Label>
-                <Input
+                <Input className="h-11 md:h-8"
                   id="persona-temperature"
                   type="number"
                   step="0.1"
@@ -166,7 +166,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="persona-top-p">Top P</Label>
-                <Input
+                <Input className="h-11 md:h-8"
                   id="persona-top-p"
                   type="number"
                   step="0.05"
@@ -178,7 +178,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-max-tokens">Max tokens (optional)</Label>
-                <Input
+                <Input className="h-11 md:h-8"
                   id="persona-max-tokens"
                   type="number"
                   min={0}

@@ -60,17 +60,17 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
     <div className="space-y-5">
       <Link
         href="/learning/skill-architect"
-        className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to skill trees
       </Link>
 
       <Card>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-2">
-              <h1 className="text-3xl font-bold tracking-tight">{initialTree.topic}</h1>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{initialTree.topic}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">
                   {levels.length} level{levels.length === 1 ? "" : "s"}
@@ -84,7 +84,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2"
+              className="h-11 gap-2 sm:h-7"
               onClick={() => setConfirmDelete(true)}
             >
               <Trash2 className="h-4 w-4" />

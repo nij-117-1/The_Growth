@@ -167,7 +167,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
           <CardContent className="space-y-6 pt-6">
             <div className="space-y-2">
               <Label htmlFor="profile-name">Profile name</Label>
-              <Input
+              <Input className="h-11 md:h-8"
                 id="profile-name"
                 placeholder="e.g. English to French"
                 value={draft.name}
@@ -260,7 +260,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                       </button>
                       <Button
                         variant="ghost"
-                        size="icon"
+                        size="icon" className="size-11 sm:size-8"
                         disabled={busy}
                         onClick={() => startEdit(profile)}
                         aria-label={`Edit profile ${profile.name}`}

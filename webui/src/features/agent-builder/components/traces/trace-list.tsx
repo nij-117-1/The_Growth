@@ -41,7 +41,7 @@ function buildHref(filters: TraceFilterValues, page: number) {
 }
 
 const inputClass =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-11 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs md:h-9 md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function TraceList({ result, filters, agents, page, limit }: TraceListProps) {
   const { totals } = result;
@@ -70,8 +70,8 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
         ))}
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
+      <form method="get" className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
+        <label className="flex flex-col sm:min-w-56 sm:flex-1 gap-1 text-xs font-medium text-muted-foreground">
           Search
           <input
             name="q"
@@ -102,11 +102,11 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
             ))}
           </select>
         </label>
-        <label className="flex h-9 items-center gap-2 text-sm">
-          <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-4 accent-primary" />
+        <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+          <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-5 accent-primary md:size-4" />
           Errors only
         </label>
-        <Button type="submit" size="sm">
+        <Button type="submit" className="h-11 md:h-8">
           Apply
         </Button>
       </form>
@@ -121,7 +121,36 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <ul className="grid gap-3 md:hidden">
+          {result.items.map((trace) => (
+            <li key={trace.trace_id}>
+              <Link
+                href={`/agent-builder/traces/${trace.trace_id}`}
+                className="block space-y-2 rounded-lg border bg-card p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 break-all font-mono text-sm font-medium">{trace.name}</span>
+                  {trace.error_count > 0 ? (
+                    <Badge variant="destructive">{trace.error_count} error{trace.error_count > 1 ? "s" : ""}</Badge>
+                  ) : (
+                    <Badge variant="outline">OK</Badge>
+                  )}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {trace.agent_name ?? trace.service_name} · {new Date(trace.start_time).toLocaleString()}
+                </span>
+                <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                  <span>{formatDuration(trace.duration_ms)}</span>
+                  <span>{trace.model_calls} model calls</span>
+                  <span>{formatCount(trace.input_tokens)} / {formatCount(trace.output_tokens)} tokens</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.items.length > 0 && (
+        <div className="hidden overflow-x-auto rounded-lg border md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -147,11 +176,11 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
                     >
                       {trace.name}
                     </Link>
-                    <span className="block truncate font-mono text-[10px] text-muted-foreground">{trace.trace_id}</span>
+                    <span className="block truncate font-mono text-xs text-muted-foreground">{trace.trace_id}</span>
                   </TableCell>
                   <TableCell className="text-xs">
                     {trace.agent_name ?? <span className="text-muted-foreground">-</span>}
-                    <span className="block text-[10px] text-muted-foreground">{trace.service_name}</span>
+                    <span className="block text-xs text-muted-foreground">{trace.service_name}</span>
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-xs">{formatDuration(trace.duration_ms)}</TableCell>
                   <TableCell className="text-right tabular-nums text-xs">{trace.model_calls}</TableCell>

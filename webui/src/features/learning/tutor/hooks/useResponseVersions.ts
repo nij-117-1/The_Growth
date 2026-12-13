@@ -7,6 +7,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 import {
   TutorResponseListSchema,
   type TutorResponse,
@@ -17,7 +18,10 @@ interface UseResponseVersionsOptions {
   storageKey: string;
 }
 
-export function useResponseVersions({ storageKey }: UseResponseVersionsOptions) {
+export function useResponseVersions({ storageKey: baseKey }: UseResponseVersionsOptions) {
+  // Inside a ToolSessions scope this is the active server session.
+  const { storage } = useSessionScope();
+  const storageKey = baseKey;
   const [versions, setVersions] = useState<TutorResponse[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [hydrated, setHydrated] = useState(false);
@@ -25,7 +29,7 @@ export function useResponseVersions({ storageKey }: UseResponseVersionsOptions) 
   // Restore the version list after mount (client-only, no SSR mismatch).
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = storage.getItem(storageKey);
       if (raw) {
         const parsed = TutorResponseListSchema.safeParse(JSON.parse(raw));
         if (parsed.success && parsed.data.length > 0) {
@@ -40,17 +44,17 @@ export function useResponseVersions({ storageKey }: UseResponseVersionsOptions) 
     } finally {
       setHydrated(true);
     }
-  }, [storageKey]);
+  }, [storageKey, storage]);
 
   // Persist on every change once hydrated.
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(versions));
+      storage.setItem(storageKey, JSON.stringify(versions));
     } catch (error) {
       console.error(`[useResponseVersions] Failed to persist "${storageKey}":`, error);
     }
-  }, [storageKey, versions, hydrated]);
+  }, [storageKey, storage, versions, hydrated]);
 
   const push = useCallback((response: TutorResponse) => {
     setVersions((current) => {
@@ -72,11 +76,11 @@ export function useResponseVersions({ storageKey }: UseResponseVersionsOptions) 
     setVersions([]);
     setActiveIndex(-1);
     try {
-      localStorage.removeItem(storageKey);
+      storage.removeItem(storageKey);
     } catch {
       // ignore storage errors
     }
-  }, [storageKey]);
+  }, [storageKey, storage]);
 
   const active = activeIndex >= 0 ? (versions[activeIndex] ?? null) : null;
 

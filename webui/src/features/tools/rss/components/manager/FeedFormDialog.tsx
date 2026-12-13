@@ -145,7 +145,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
         >
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-name">Name</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="rss-feed-name"
               placeholder="e.g. Hacker News"
               aria-invalid={!!errors.name}
@@ -157,7 +157,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
 
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-url">Feed URL</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="rss-feed-url"
               type="url"
               placeholder="https://news.ycombinator.com/rss"
@@ -167,7 +167,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
             />
             {errors.url && <p className="text-sm text-destructive">{errors.url.message}</p>}
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={runTestFetch} disabled={testing || busy}>
+              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
                 {testing ? <Loader2 className="animate-spin" /> : <PlugZap />}
                 Test feed
               </Button>
@@ -181,7 +181,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
 
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-category">Category</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="rss-feed-category"
               placeholder="e.g. Tech"
               aria-invalid={!!errors.category}
@@ -198,7 +198,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               disabled={busy}
               onValueChange={(value) => setValue("refreshIntervalMinutes", Number(value))}
             >
-              <SelectTrigger className="w-full" id="rss-feed-interval">
+              <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" id="rss-feed-interval">
                 <SelectValue placeholder="Select an interval" />
               </SelectTrigger>
               <SelectContent>

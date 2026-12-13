@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -100,23 +101,25 @@ export function GuideTaskPage() {
             formatValue={(value) => `${value} task${value === 1 ? "" : "s"}`}
             disabled={tool.isPending}
           />
-          <TextareaField
-            label="Tasks Already Completed (optional)"
-            htmlFor="history"
-            placeholder="One completed task per line…"
-            hint="The mentor builds on what you have already done."
-            disabled={tool.isPending}
-            {...persisted.form.register("history")}
-            error={errors.history?.message}
-          />
-          <TextareaField
-            label="Instructions (optional)"
-            htmlFor="instructions"
-            placeholder="e.g. Clean folder structure"
-            disabled={tool.isPending}
-            {...persisted.form.register("instructions")}
-            error={errors.instructions?.message}
-          />
+          <OptionalFields>
+            <TextareaField
+              label="Tasks Already Completed (optional)"
+              htmlFor="history"
+              placeholder="One completed task per line…"
+              hint="The mentor builds on what you have already done."
+              disabled={tool.isPending}
+              {...persisted.form.register("history")}
+              error={errors.history?.message}
+            />
+            <TextareaField
+              label="Instructions (optional)"
+              htmlFor="instructions"
+              placeholder="e.g. Clean folder structure"
+              disabled={tool.isPending}
+              {...persisted.form.register("instructions")}
+              error={errors.instructions?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -127,7 +130,10 @@ export function GuideTaskPage() {
       }
       result={
         result ? (
-          <GuideTaskResult result={result} />
+          <GuideTaskResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={ListChecks}

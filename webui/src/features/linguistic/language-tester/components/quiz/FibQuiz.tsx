@@ -73,7 +73,7 @@ export function FibQuiz({ result }: { result: FibResponse }) {
               )}
               <div className="flex items-end gap-2">
                 <Input
-                  className="flex-1 bg-transparent"
+                  className="flex-1 bg-transparent h-11 md:h-8"
                   placeholder="Type your answer…"
                   value={answers[question.sentence] ?? ""}
                   onChange={(event) =>

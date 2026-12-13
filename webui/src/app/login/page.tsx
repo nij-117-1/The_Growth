@@ -1,42 +1,33 @@
 // src/app/login/page.tsx
 /**
  * Standard JWT login page.
- * Renders the login form for password-based authentication.
+ * Uses the shared AuthLayout (brand panel on desktop, brand bar on phones).
  */
-
 import { LoginForm } from '@/features/auth/components/login-form';
+import { AuthLayout } from '@/features/auth/components/auth-layout';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <Link 
-          href="/select-mode" 
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+    <AuthLayout heading="Sign in" subheading="Enter your credentials to access your account">
+      <Link
+        href="/select-mode"
+        className="-ml-2 mb-4 inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+        Back to selection
+      </Link>
+      <LoginForm />
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{' '}
+        <Link
+          href="/register"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to selection
+          Register here
         </Link>
-        
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
-            Standard Login
-          </h1>
-          <p className="text-muted-foreground">
-            Enter your credentials to access your account
-          </p>
-        </div>
-        
-        <LoginForm />
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link href="/register" className="font-medium text-primary hover:text-primary/80">
-            Register here
-          </Link>
-        </p>
-      </div>
-    </div>
+      </p>
+    </AuthLayout>
   );
 }

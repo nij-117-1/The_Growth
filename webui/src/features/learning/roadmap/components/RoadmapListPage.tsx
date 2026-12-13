@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +17,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { MapPinned } from "lucide-react";
+import { MapPinned, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import type { Roadmap } from "../types";
 import { deleteRoadmapAction } from "../actions/crud";
 import { RoadmapCard } from "./RoadmapCard";
@@ -31,15 +32,23 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>(initialRoadmaps);
   const [pendingDelete, setPendingDelete] = useState<Roadmap | null>(null);
   const [isDeleting, startDelete] = useTransition();
+  const [query, setQuery] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return needle ? roadmaps.filter((roadmap) => roadmap.subject.toLowerCase().includes(needle)) : roadmaps;
+  }, [roadmaps, query]);
 
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
+    setDeleteError(null);
     startDelete(async () => {
       try {
         await deleteRoadmapAction(pendingDelete.id);
         setRoadmaps((current) => current.filter((roadmap) => roadmap.id !== pendingDelete.id));
       } catch (error) {
-        console.error("[Roadmap] Failed to delete:", error);
+        setDeleteError(error instanceof Error ? error.message : "Failed to delete the roadmap.");
       } finally {
         setPendingDelete(null);
       }
@@ -50,8 +59,8 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Learning Roadmap</h1>
-          <p className="max-w-2xl text-muted-foreground">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learning Roadmap</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
             Plan a subject from where you are to where you want to be, then track
             your progress point by point.
           </p>
@@ -59,15 +68,37 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         <CreateRoadmapForm />
       </header>
 
+      {deleteError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {deleteError}
+        </p>
+      )}
+
+      {roadmaps.length > 3 && (
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search roadmaps…"
+            aria-label="Search roadmaps"
+            className="h-11 pl-9 sm:h-8"
+          />
+        </div>
+      )}
+
       {roadmaps.length === 0 ? (
         <EmptyResult
           icon={MapPinned}
           title="No roadmaps yet"
           description="Create your first learning roadmap and start planning a subject."
         />
+      ) : visible.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">No roadmaps match “{query}”.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {roadmaps.map((roadmap) => (
+          {visible.map((roadmap) => (
             <RoadmapCard key={roadmap.id} roadmap={roadmap} onDelete={setPendingDelete} />
           ))}
         </div>

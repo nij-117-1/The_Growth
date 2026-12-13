@@ -42,7 +42,7 @@ export function LanguageField({ id, label, value, onChange, customPlaceholder, d
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <Select value={selectValue} onValueChange={handleSelect} disabled={disabled}>
-        <SelectTrigger id={id} className="w-full" aria-label={label}>
+        <SelectTrigger id={id} className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label={label}>
           <SelectValue placeholder="Select a language" />
         </SelectTrigger>
         <SelectContent>
@@ -55,7 +55,7 @@ export function LanguageField({ id, label, value, onChange, customPlaceholder, d
         </SelectContent>
       </Select>
       {customMode && (
-        <Input
+        <Input className="h-11 md:h-8"
           id={`${id}-custom`}
           aria-label={`${label}, custom value`}
           value={value}

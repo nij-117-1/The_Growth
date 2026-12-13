@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -63,6 +66,7 @@ export function PromptGeneratorPage() {
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField
+            className="h-11 md:h-8"
             label="Scenario"
             htmlFor="scenario"
             placeholder="e.g. Financial Advisor"
@@ -70,6 +74,7 @@ export function PromptGeneratorPage() {
             {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
           />
+          <OptionalFields label="More options (context, samples, seed)">
           <TextareaField
             label="Context (optional)"
             htmlFor="context"
@@ -103,6 +108,7 @@ export function PromptGeneratorPage() {
             error={errors.past_prompt?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (optional)"
             htmlFor="seed"
             placeholder="e.g. finadv2026"
@@ -111,6 +117,7 @@ export function PromptGeneratorPage() {
             error={errors.seed?.message}
             hint="Reuse the returned seed to replicate the persona."
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -121,7 +128,15 @@ export function PromptGeneratorPage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Generated prompt")}
+              filename="generated-prompt"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <PromptGeneratorResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Bot}

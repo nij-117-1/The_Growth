@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -66,6 +69,7 @@ export function PoetEnginePage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. Urdu"
@@ -74,6 +78,7 @@ export function PoetEnginePage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"
@@ -83,6 +88,7 @@ export function PoetEnginePage() {
             />
           </div>
           <InputField
+            className="h-11 md:h-8"
             label="Concept Word"
             htmlFor="concept_word"
             placeholder="e.g. Ishq"
@@ -100,7 +106,9 @@ export function PoetEnginePage() {
             disabled={tool.isPending}
             error={errors.poetic_style?.message}
           />
+          <OptionalFields label="More options (mood, instructions)">
           <InputField
+            className="h-11 md:h-8"
             label="User Mood"
             htmlFor="user_mood"
             placeholder="e.g. mystical, melancholic, joyful"
@@ -118,6 +126,7 @@ export function PoetEnginePage() {
             {...persisted.form.register("user_custom_instruction")}
             error={errors.user_custom_instruction?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -128,7 +137,15 @@ export function PoetEnginePage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Poet engine")}
+              filename="poet-engine"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <PoetEngineResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Feather}

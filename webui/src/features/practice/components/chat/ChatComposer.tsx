@@ -1,7 +1,8 @@
 // src/features/practice/components/chat/ChatComposer.tsx
 /**
  * Bottom composer for practice chat-style apps: an autosizing textarea with a
- * send button. Enter submits, Shift+Enter inserts a newline. Disabled while a
+ * send button. Enter submits, Shift+Enter inserts a newline; sticks to the bottom of its card
+ * so it stays reachable on phones. Disabled while a
  * turn is pending or the input is empty.
  */
 "use client";
@@ -36,7 +37,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="flex items-end gap-2 border-t p-3">
+    <div className="sticky bottom-0 z-10 flex items-end gap-2 border-t bg-card p-3">
       <Textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -44,11 +45,13 @@ export function ChatComposer({
         placeholder={placeholder}
         rows={1}
         disabled={isPending}
+        aria-label={placeholder}
         className="min-h-16 max-h-40 flex-1 resize-none bg-transparent"
       />
       <Button
         type="button"
         size="icon"
+        className="size-11 sm:size-8"
         onClick={onSubmit}
         disabled={!canSubmit}
         aria-label="Send message"

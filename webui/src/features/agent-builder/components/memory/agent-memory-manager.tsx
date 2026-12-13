@@ -49,7 +49,7 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
         <CardHeader>
           <CardTitle className="text-base">Agents</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-1">
+        <CardContent className="max-h-56 space-y-1 overflow-y-auto lg:max-h-none">
           {agents.map((agent) => (
             <button
               key={agent.id}
@@ -57,7 +57,7 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
               onClick={() => setSelectedId(agent.id)}
               aria-pressed={agent.id === selectedId}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
+                "flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 agent.id === selectedId && "bg-muted font-medium",
               )}
             >
@@ -89,7 +89,7 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
             {selected.memoryEnabled ? (
               <MemoryEditor key={selected.id} agentId={selected.id} />
             ) : (
-              <Link href="/agent-builder/setup" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
                 Go to Agent Setup
               </Link>
             )}

@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField } from "@/features/learning/explainer/components/fields";
@@ -84,14 +85,16 @@ export function ProjectBlueprintPage() {
             {...persisted.form.register("target_mastery")}
             error={errors.target_mastery?.message}
           />
-          <InputField
-            label="Preferred Industry (optional)"
-            htmlFor="preferred_industry"
-            placeholder="e.g. Healthcare"
-            disabled={tool.isPending}
-            {...persisted.form.register("preferred_industry")}
-            error={errors.preferred_industry?.message}
-          />
+          <OptionalFields>
+            <InputField
+              label="Preferred Industry (optional)"
+              htmlFor="preferred_industry"
+              placeholder="e.g. Healthcare"
+              disabled={tool.isPending}
+              {...persisted.form.register("preferred_industry")}
+              error={errors.preferred_industry?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -102,7 +105,10 @@ export function ProjectBlueprintPage() {
       }
       result={
         result ? (
-          <ProjectBlueprintResult result={result} />
+          <ProjectBlueprintResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={DraftingCompass}

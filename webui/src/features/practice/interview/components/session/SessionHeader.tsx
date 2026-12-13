@@ -44,16 +44,18 @@ export function SessionHeader({
         <TrendIcon className="h-3.5 w-3.5" />
         {trend.label}
       </Badge>
-      <span className="ml-auto truncate text-xs text-muted-foreground">
+      <span className="min-w-0 basis-full break-words text-xs sm:ml-auto sm:basis-auto sm:truncate text-muted-foreground">
         {state.setup.position_role} · {state.setup.position_level}
       </span>
       <Button
         type="button"
         variant="outline"
         size="sm"
-        onClick={onEnd}
+        onClick={() => {
+          if (window.confirm("End the interview now and go to your report?")) onEnd();
+        }}
         disabled={isPending}
-        className="gap-1.5"
+        className="h-11 w-full gap-1.5 sm:h-7 sm:w-auto"
       >
         <Flag className="h-3.5 w-3.5" />
         End interview

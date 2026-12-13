@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Timer, Flag, RotateCcw } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import type { ForesightSession } from "../../types";
 
@@ -62,7 +63,7 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
       </div>
 
       {complete && session.progressReport && (
-        <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+        <div role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
           <p className="font-semibold">
             Scenario complete — you finished as the {session.progressReport.archetype} (
             {session.progressReport.skill_assessment})
@@ -76,7 +77,6 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyTitle="Scenario started"
             emptyDescription="Scene narratives, decisions, and coaching will appear here."
           />
 
@@ -99,15 +99,15 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                       onClick={() => setSelected(option.id)}
                       disabled={isPending}
                       className={cn(
-                        "w-full rounded-lg border p-3 text-left transition-colors",
+                        "min-h-11 w-full rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                         selected === option.id
                           ? "border-primary bg-primary/5"
                           : "border-border hover:bg-muted/50",
                         isPending && "pointer-events-none opacity-60"
                       )}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                        <div className="min-w-0">
                           <p className="font-medium">
                             <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs font-semibold">
                               {OPTION_LETTERS[index]}
@@ -119,7 +119,7 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                             Tradeoff: {option.hidden_tradeoff}
                           </p>
                         </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
+                        <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:flex-col sm:items-end sm:gap-1">
                           <span className="capitalize text-muted-foreground">
                             {option.approach_type}
                           </span>
@@ -139,7 +139,7 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                     onClick={() => setSelected("__custom__")}
                     disabled={isPending}
                     className={cn(
-                      "w-full rounded-lg border border-dashed p-2.5 text-left text-sm",
+                      "min-h-11 w-full rounded-lg border border-dashed p-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                       customSelected
                         ? "border-primary bg-primary/5"
                         : "border-border hover:bg-muted/50"
@@ -151,7 +151,8 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                     <Textarea
                       value={customChoice}
                       onChange={(event) => setCustomChoice(event.target.value)}
-                      placeholder={session.customOptionPrompt}
+                      aria-label="Your own option"
+                  placeholder={session.customOptionPrompt}
                       disabled={isPending}
                       className="mt-2 min-h-16 resize-none bg-transparent"
                     />
@@ -166,14 +167,15 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                 <Textarea
                   value={reasoning}
                   onChange={(event) => setReasoning(event.target.value)}
+                  aria-label="Your reasoning"
                   placeholder="Walk through your trade-offs: who is affected, what could backfire, what are the second-order effects?"
                   disabled={isPending}
                   className="min-h-24 resize-none bg-transparent"
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button type="button" onClick={submit} disabled={!canSubmit} className="gap-1.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Button type="button" onClick={submit} disabled={!canSubmit} className="h-11 w-full gap-1.5 sm:h-8 sm:w-auto">
                   {isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -198,11 +200,25 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
           )}
 
           {complete && (
-            <div className="flex items-center gap-2 border-t p-4">
+            <div className="flex flex-wrap items-center gap-2 border-t p-4">
+              <ResultActions
+                filename="foresight-scenario"
+                getText={() =>
+                  [
+                    `# Foresight scenario — ${session.theme}`,
+                    session.progressReport
+                      ? `**Archetype:** ${session.progressReport.archetype} (${session.progressReport.skill_assessment})\n\n**Recommended focus:** ${session.progressReport.recommended_focus}`
+                      : "",
+                    ...session.log.map((m) => `**${m.role === "user" ? "You" : "Coach"}:** ${m.content}`),
+                  ]
+                    .filter(Boolean)
+                    .join("\n\n")
+                }
+              />
               <Button
                 type="button"
                 variant="outline"
-                className="gap-1.5"
+                className="h-11 gap-1.5 sm:h-8"
                 onClick={() => {
                   setSelected(null);
                   setCustomChoice("");

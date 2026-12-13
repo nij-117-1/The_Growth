@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SecretInput } from "./secret-input";
 import { Label } from "@/components/ui/label";
 import { deleteAiProfile, saveAiProfile, setDefaultAiProfile } from "../actions/profiles";
 import { AI_PROFILES_CHANGED_EVENT, type AiProfileView } from "../types";
@@ -69,12 +70,12 @@ export function ProfilesManager({ profiles, sharedConfigured }: ProfilesManagerP
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Each page uses the model chosen in the top bar. Pages without a choice use your default.
         </p>
-        <Button onClick={() => setEditing("new")}>
-          <Plus className="mr-1 h-4 w-4" />
+        <Button className="h-11 sm:h-8" onClick={() => setEditing("new")}>
+          <Plus aria-hidden="true" />
           Add profile
         </Button>
       </div>
@@ -92,30 +93,33 @@ export function ProfilesManager({ profiles, sharedConfigured }: ProfilesManagerP
 
       {profiles.map((profile) => (
         <Card key={profile.id}>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-semibold">{profile.name}</h3>
                 {profile.isDefault && <Badge>Default</Badge>}
+                <Badge variant={profile.hasApiKey ? "secondary" : "outline"}>
+                  {profile.hasApiKey ? "Key saved" : "No key"}
+                </Badge>
               </div>
-              <p className="truncate text-sm text-muted-foreground">
-                {profile.modelName}
-                {profile.baseUrl ? ` · ${profile.baseUrl}` : " · OpenAI"}
-                {profile.hasApiKey ? " · key saved" : " · no key"}
+              <p className="break-all text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{profile.modelName}</span>
+                {" · "}
+                {profile.baseUrl || "OpenAI"}
               </p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               {!profile.isDefault && (
-                <Button variant="outline" size="sm" onClick={() => makeDefault(profile.id)} disabled={pending}>
-                  <Star className="mr-1 h-3.5 w-3.5" />
+                <Button variant="outline" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => makeDefault(profile.id)} disabled={pending}>
+                  <Star aria-hidden="true" />
                   Make default
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => setEditing(profile)} disabled={pending} aria-label={`Edit ${profile.name}`}>
-                <Pencil className="h-3.5 w-3.5" />
+              <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={() => setEditing(profile)} disabled={pending} aria-label={`Edit ${profile.name}`}>
+                <Pencil aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => remove(profile)} disabled={pending} aria-label={`Delete ${profile.name}`}>
-                <Trash2 className="h-3.5 w-3.5" />
+              <Button variant="outline" size="icon" className="size-11 text-destructive sm:size-8" onClick={() => remove(profile)} disabled={pending} aria-label={`Delete ${profile.name}`}>
+                <Trash2 aria-hidden="true" />
               </Button>
             </div>
           </CardContent>
@@ -171,7 +175,7 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[100svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{existing ? "Edit model profile" : "Add model profile"}</DialogTitle>
           <DialogDescription>
@@ -182,11 +186,12 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
         <div className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="profile-name">Profile name</Label>
-            <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Fast drafts" />
+            <Input className="h-11 text-base md:h-8 md:text-sm" id="profile-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Fast drafts" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="profile-model">Model name</Label>
             <Input
+              className="h-11 text-base md:h-8 md:text-sm"
               id="profile-model"
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
@@ -197,6 +202,8 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
           <div className="grid gap-2">
             <Label htmlFor="profile-base">Base URL (optional)</Label>
             <Input
+              className="h-11 text-base md:h-8 md:text-sm"
+              inputMode="url"
               id="profile-base"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
@@ -206,22 +213,20 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="profile-key">API key</Label>
-            <Input
+            <SecretInput
               id="profile-key"
-              type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={existing?.hasApiKey ? "Saved. Enter a new key to replace it." : "sk-..."}
-              autoComplete="new-password"
             />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={pending}>
+          <Button variant="outline" className="h-11 sm:h-8" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={pending}>
+          <Button className="h-11 sm:h-8" onClick={submit} disabled={pending || !name.trim() || !modelName.trim()}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>

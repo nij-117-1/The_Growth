@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -83,6 +86,7 @@ export function CreativeAssetsPage() {
             {...persisted.form.register("user_query")}
             error={errors.user_query?.message}
           />
+          <OptionalFields label="More options (context, examples, count)">
           <TextareaField
             label="Context (optional)"
             htmlFor="context"
@@ -108,6 +112,7 @@ export function CreativeAssetsPage() {
             max={20}
             formatValue={(value) => `${value} suggestion${value === 1 ? "" : "s"}`}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -118,7 +123,15 @@ export function CreativeAssetsPage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Creative assets")}
+              filename="creative-assets"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <CreativeAssetsResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Palette}

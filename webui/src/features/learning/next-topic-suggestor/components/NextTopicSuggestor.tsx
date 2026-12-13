@@ -10,6 +10,7 @@ import { Check, Copy, Pencil, Route, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { suggestNextTopicsAction } from "../actions";
@@ -81,11 +82,11 @@ export function NextTopicSuggestor() {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-end gap-1">
         {showResult ? (
-          <Button variant="outline" size="icon" aria-label="Edit form" onClick={() => setEditing(true)}>
+          <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Edit form" onClick={() => setEditing(true)}>
             <Pencil className="size-4" />
           </Button>
         ) : null}
-        <Button variant="ghost" size="icon" aria-label="Reset form and results" onClick={reset}>
+        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={reset}>
           <RotateCcw className="size-4" />
         </Button>
       </div>
@@ -97,7 +98,7 @@ export function NextTopicSuggestor() {
               <Route className="size-4 text-muted-foreground" />
               Suggested topics
             </h2>
-            <Button variant="outline" size="sm" onClick={() => copy(plain)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copy(plain)}>
               <Copy className="size-4" />
               Copy topics
             </Button>
@@ -120,7 +121,7 @@ export function NextTopicSuggestor() {
                 aria-label={`Keep ${item.topicName}`}
                 onClick={() => toggleKept(index)}
                 className={cn(
-                  "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60",
+                  "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   index > 0 && "border-t",
                 )}
               >
@@ -140,11 +141,17 @@ export function NextTopicSuggestor() {
             ))}
           </div>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button className="w-full" onClick={suggest} disabled={pending}>
-            <Sparkles className="size-4" />
-            {pending ? "Finding next topics…" : "Find more"}
-          </Button>
+          <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+            <Button className="h-11 w-full sm:h-9" onClick={suggest} disabled={pending}>
+              <Sparkles className="size-4" />
+              {pending ? "Finding next topics…" : "Find more"}
+            </Button>
+          </div>
         </section>
       ) : (
         <form onSubmit={submit} className="space-y-6">
@@ -152,6 +159,7 @@ export function NextTopicSuggestor() {
             <div className="space-y-2">
               <Label htmlFor="nts-broad">Broader topic</Label>
               <Input
+                className="h-11 sm:h-8"
                 id="nts-broad"
                 placeholder="e.g. Cybersecurity"
                 value={form.broaderTopic}
@@ -163,6 +171,7 @@ export function NextTopicSuggestor() {
             <div className="space-y-2">
               <Label htmlFor="nts-interest">Specific interest (optional)</Label>
               <Input
+                className="h-11 sm:h-8"
                 id="nts-interest"
                 placeholder="e.g. Web application security"
                 value={form.specificInterest}
@@ -182,6 +191,7 @@ export function NextTopicSuggestor() {
                     aria-checked={form.topicLevel === level}
                     variant={form.topicLevel === level ? "default" : "outline"}
                     size="sm"
+                    className="h-11 sm:h-7"
                     disabled={pending}
                     onClick={() => update("topicLevel", level as TopicLevel)}
                   >
@@ -205,38 +215,45 @@ export function NextTopicSuggestor() {
                 onChange={(event) => update("learnedBefore", event.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="nts-skip">Topics to skip (optional)</Label>
-              <Textarea
-                id="nts-skip"
-                placeholder="One per line"
-                value={form.previousSuggestions}
-                maxLength={LIMITS.previousSuggestions}
-                disabled={pending}
-                rows={3}
-                onChange={(event) => update("previousSuggestions", event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="nts-other">Other requests (optional)</Label>
-              <Textarea
-                id="nts-other"
-                placeholder="Constraints or requests…"
-                value={form.customUserInput}
-                maxLength={LIMITS.customUserInput}
-                disabled={pending}
-                rows={3}
-                onChange={(event) => update("customUserInput", event.target.value)}
-              />
-            </div>
+            <OptionalFields>
+              <div className="space-y-2">
+                <Label htmlFor="nts-skip">Topics to skip (optional)</Label>
+                <Textarea
+                  id="nts-skip"
+                  placeholder="One per line"
+                  value={form.previousSuggestions}
+                  maxLength={LIMITS.previousSuggestions}
+                  disabled={pending}
+                  rows={3}
+                  onChange={(event) => update("previousSuggestions", event.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="nts-other">Other requests (optional)</Label>
+                <Textarea
+                  id="nts-other"
+                  placeholder="Constraints or requests…"
+                  value={form.customUserInput}
+                  maxLength={LIMITS.customUserInput}
+                  disabled={pending}
+                  rows={3}
+                  onChange={(event) => update("customUserInput", event.target.value)}
+                />
+              </div>
+            </OptionalFields>
           </div>
 
-          {message ? <p className="text-sm text-destructive">{message}</p> : null}
-
-          <Button type="submit" className="w-full" disabled={pending}>
-            <Sparkles className="size-4" />
-            {pending ? "Finding next topics…" : "Suggest next topics"}
-          </Button>
+          <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {message ? (
+              <p role="alert" className="text-sm text-destructive">
+                {message}
+              </p>
+            ) : null}
+            <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+              <Sparkles className="size-4" />
+              {pending ? "Finding next topics…" : "Suggest next topics"}
+            </Button>
+          </div>
         </form>
       )}
     </div>

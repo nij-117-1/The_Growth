@@ -61,7 +61,7 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          className="min-h-64 font-mono text-sm"
+          className="min-h-64 font-mono text-base md:text-sm"
           placeholder="# Memory&#10;- Name:&#10;- Preferences:"
           aria-label="Agent memory"
         />
@@ -69,17 +69,17 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
 
       <DialogFooter className={onDone ? undefined : "sm:justify-between"}>
         {!onDone && (
-          <Button variant="outline" onClick={() => setDraft("")} disabled={saving || !loaded}>
+          <Button variant="outline" className="h-11 md:h-8" onClick={() => setDraft("")} disabled={saving || !loaded}>
             Clear
           </Button>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
           {onDone && (
-            <Button variant="outline" onClick={onDone} disabled={saving}>
+            <Button variant="outline" className="h-11 md:h-8" onClick={onDone} disabled={saving}>
               Cancel
             </Button>
           )}
-          <Button onClick={save} disabled={saving || !loaded}>
+          <Button className="h-11 md:h-8" onClick={save} disabled={saving || !loaded}>
             {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
             Save memory
           </Button>

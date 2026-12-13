@@ -33,7 +33,7 @@ export function RssTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm sm:min-h-8 sm:px-3 font-medium transition-colors",
               active
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-background/60 hover:text-foreground"

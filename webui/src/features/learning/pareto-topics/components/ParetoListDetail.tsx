@@ -72,13 +72,14 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={buttonVariants({ variant: "ghost" })}>
+        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
         <Button
           variant="ghost"
           size="icon"
+          className="size-11 sm:size-8"
           aria-label={`Delete ${list.form.field}`}
           disabled={deleting}
           onClick={() => setConfirmOpen(true)}
@@ -88,12 +89,12 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       </div>
 
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{list.form.field}</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
         <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
       </div>
 
       {coverage !== null ? (
-        <Card className="gap-1 p-4">
+        <Card className="sticky top-[var(--navbar-height,4rem)] z-20 gap-1 bg-card/95 p-4 backdrop-blur">
           <p className="text-base font-semibold">About {coverage}% of the day-to-day work</p>
           <p className="text-xs text-muted-foreground">
             These topics are a rough estimate. They overlap, so treat the number as a guide.
@@ -124,7 +125,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       {list.result.skipForNow.length > 0 ? (
         <Collapsible>
           <Card className="p-4">
-            <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
+            <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex items-center gap-2 font-semibold">
                 <Archive className="size-4 text-muted-foreground" />
                 Leave for later
@@ -151,12 +152,18 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         </Card>
       ) : null}
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
 
-      <Button className="w-full" onClick={findMore} disabled={finding}>
-        <ListChecks className="size-4" />
-        {finding ? "Finding topics…" : "Find more topics"}
-      </Button>
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <Button className="h-11 w-full sm:h-8" onClick={findMore} disabled={finding}>
+          <ListChecks className="size-4" />
+          {finding ? "Finding topics…" : "Find more topics"}
+        </Button>
+      </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
@@ -191,7 +198,7 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
           aria-label={`Keep ${name}`}
           disabled={disabled}
           onClick={onToggle}
-          className="mt-0.5 shrink-0 rounded-full"
+          className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {topic.kept ? (
             <CircleCheck className="size-6 text-primary" />
@@ -218,7 +225,7 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
 
       {topic.keyIdeas.length > 0 ? (
         <Collapsible>
-          <CollapsibleTrigger className="flex w-full items-center justify-between text-left text-sm">
+          <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between rounded text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span className="flex items-center gap-2 font-medium">
               <ListChecks className="size-4 text-muted-foreground" />
               Key ideas
@@ -257,7 +264,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <Button variant="outline" size="sm" aria-label={label} onClick={copy}>
+    <Button variant="outline" size="sm" className="h-11 sm:h-7" aria-label={label} onClick={copy}>
       <Copy className="size-4" />
       Copy
     </Button>

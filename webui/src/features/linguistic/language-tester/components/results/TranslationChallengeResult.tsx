@@ -49,7 +49,7 @@ export function TranslationChallengeResult({ result }: { result: ChallengeRespon
               variant="outline"
               size="sm"
               onClick={() => setRevealed((current) => !current)}
-              className="gap-1.5"
+              className="gap-1.5 h-11 sm:h-8"
             >
               {revealed ? (
                 <>

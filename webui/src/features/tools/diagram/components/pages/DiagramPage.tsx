@@ -15,6 +15,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
@@ -154,11 +155,11 @@ export function DiagramPage() {
                 persisted.form.setValue("format", value as DiagramFormat, { shouldDirty: true })
               }
             >
-              <TabsList className="w-full">
-                <TabsTrigger value="mermaid" className="flex-1" disabled={tool.isPending}>
+              <TabsList className="h-11 w-full sm:h-8">
+                <TabsTrigger value="mermaid" className="h-full flex-1" disabled={tool.isPending}>
                   Mermaid
                 </TabsTrigger>
-                <TabsTrigger value="drawio" className="flex-1" disabled={tool.isPending}>
+                <TabsTrigger value="drawio" className="h-full flex-1" disabled={tool.isPending}>
                   Draw.io
                 </TabsTrigger>
               </TabsList>
@@ -172,6 +173,7 @@ export function DiagramPage() {
             {...persisted.form.register("instruction")}
             error={errors.instruction?.message}
           />
+          <OptionalFields label="More options (context, existing code, versions)">
           <TextareaField
             label="Context (optional)"
             htmlFor="context"
@@ -210,7 +212,7 @@ export function DiagramPage() {
                 Restore a previous {formatLabel(format)} version
               </Label>
               <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
                   <SelectValue placeholder="Pick a past version…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -229,6 +231,7 @@ export function DiagramPage() {
               </Select>
             </div>
           )}
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

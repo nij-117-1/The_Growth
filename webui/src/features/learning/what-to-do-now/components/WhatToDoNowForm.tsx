@@ -35,6 +35,7 @@ export function WhatToDoNowForm({ state }: { state: WhatToDoNowState }) {
             <Label htmlFor="wtdn-datetime">Date and time (optional)</Label>
             <Input
               id="wtdn-datetime"
+              className="h-11 sm:h-8"
               placeholder="2026-11-09 14:30"
               value={form.dateTime}
               disabled={pending}
@@ -61,7 +62,7 @@ export function WhatToDoNowForm({ state }: { state: WhatToDoNowState }) {
           <Button
             type="button"
             variant="ghost"
-            className="h-auto justify-between px-0 hover:bg-transparent"
+            className="h-auto min-h-11 w-full justify-between px-0 hover:bg-transparent"
             aria-expanded={extraOpen}
             onClick={() => setExtraOpen((open) => !open)}
           >

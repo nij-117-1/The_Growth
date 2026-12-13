@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ForesightTrainerPage } from "@/features/practice/foresight-trainer/components/pages/ForesightTrainerPage";
 
@@ -11,7 +12,9 @@ export default function ForesightTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Foresight Trainer" />
-      <ForesightTrainerPage />
+      <ToolSessions toolId="practice.foresight-trainer" label="forecast">
+        <ForesightTrainerPage />
+      </ToolSessions>
     </>
   );
 }

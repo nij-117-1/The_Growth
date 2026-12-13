@@ -195,25 +195,25 @@ export function MermaidPreview({ code }: { code: string }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" className="h-7 w-7" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
+          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
             <Minus className="h-3.5 w-3.5" />
           </Button>
           <span className="w-12 text-center text-xs tabular-nums text-muted-foreground">
             {Math.round(view.scale * 100)}%
           </span>
-          <Button variant="outline" size="icon" className="h-7 w-7" onClick={zoomIn} disabled={status !== "ready"} aria-label="Zoom in">
+          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={zoomIn} disabled={status !== "ready"} aria-label="Zoom in">
             <Plus className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="outline" size="icon" className="h-7 w-7" onClick={fitView} disabled={status !== "ready"} aria-label="Fit to view">
+          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={fitView} disabled={status !== "ready"} aria-label="Fit to view">
             <Maximize2 className="h-3.5 w-3.5" />
           </Button>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-7 gap-1.5" onClick={downloadPng} disabled={status !== "ready"}>
+          <Button variant="outline" size="sm" className="gap-1.5 h-11 sm:h-8" onClick={downloadPng} disabled={status !== "ready"}>
             <ImageDown className="h-3.5 w-3.5" />
             PNG
           </Button>
-          <Button variant="outline" size="sm" className="h-7 gap-1.5" onClick={downloadSvg} disabled={status !== "ready"}>
+          <Button variant="outline" size="sm" className="gap-1.5 h-11 sm:h-8" onClick={downloadSvg} disabled={status !== "ready"}>
             <FileDown className="h-3.5 w-3.5" />
             SVG
           </Button>

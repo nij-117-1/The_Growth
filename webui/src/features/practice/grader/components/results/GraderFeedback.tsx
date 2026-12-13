@@ -8,6 +8,8 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Check, CheckCircle2, Target, XCircle } from "lucide-react";
 import type { GradingResponse } from "../../types";
@@ -23,7 +25,7 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
 
   return (
     <Card>
-      <CardContent className="space-y-5 p-5">
+      <CardContent className="space-y-4 p-4 sm:space-y-5 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-baseline gap-1">
             <span className={cn("text-3xl font-bold tabular-nums", tone.text)}>
@@ -31,7 +33,7 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
             </span>
             <span className="text-sm text-muted-foreground">/ 10</span>
           </div>
-          <div className="min-w-[140px] flex-1">
+          <div className="min-w-24 flex-1">
             <div className="h-2.5 overflow-hidden rounded-full bg-muted">
               <div
                 className={cn("h-full rounded-full transition-all", tone.color)}
@@ -53,10 +55,11 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
         </div>
 
         {result.combined_analysis.trim() && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Analysis</h3>
-            <MarkdownContent content={result.combined_analysis} />
-          </div>
+          <Disclosure title="Analysis" defaultOpen>
+            <div className="max-w-[75ch]">
+              <MarkdownContent content={result.combined_analysis} />
+            </div>
+          </Disclosure>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -95,6 +98,20 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
             <p>{result.detailed_feedback}</p>
           </div>
         )}
+        <ResultActions
+          filename="grade"
+          getText={() =>
+            [
+              `# Grade: ${result.score.toFixed(1)}/10 — ${result.is_target_met ? "objective met" : "objective not met"}`,
+              result.combined_analysis.trim() ? `## Analysis\n${result.combined_analysis}` : "",
+              result.strengths.length ? `## Strengths\n${result.strengths.map((i) => `- ${i}`).join("\n")}` : "",
+              result.weaknesses.length ? `## Weaknesses\n${result.weaknesses.map((i) => `- ${i}`).join("\n")}` : "",
+              result.detailed_feedback.trim() ? `## Feedback\n${result.detailed_feedback}` : "",
+            ]
+              .filter(Boolean)
+              .join("\n\n")
+          }
+        />
       </CardContent>
     </Card>
   );

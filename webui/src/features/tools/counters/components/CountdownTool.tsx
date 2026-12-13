@@ -51,7 +51,7 @@ export function CountdownTool({ store }: { store: CounterStore }) {
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="countdown-name">Countdown name</Label>
-          <Input
+          <Input className="h-11 md:h-8"
             id="countdown-name"
             placeholder="e.g. Read"
             value={name}
@@ -122,7 +122,7 @@ function DurationField({
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input
+      <Input className="h-11 md:h-8"
         id={id}
         inputMode="numeric"
         placeholder={placeholder}

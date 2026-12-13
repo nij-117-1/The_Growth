@@ -18,6 +18,10 @@ export default async function AiSettingsPage() {
     <>
       <SetPageTitle title="AI Settings" />
       <div className="mx-auto grid max-w-3xl gap-8">
+        <header className="grid gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">AI Settings</h1>
+          <p className="text-sm text-muted-foreground">Create model profiles, choose a default, and set the speech endpoints.</p>
+        </header>
         <section className="grid gap-4" aria-labelledby="model-profiles-heading">
           <h2 id="model-profiles-heading" className="text-lg font-semibold">Model profiles</h2>
           {profiles.ok ? (

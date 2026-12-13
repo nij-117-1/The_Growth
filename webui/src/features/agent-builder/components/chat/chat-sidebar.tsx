@@ -24,7 +24,7 @@ export function ChatSidebar({ threads, selectedThread, hasAgent, onSelectThread,
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-muted/30">
       {/* Right padding on phones leaves room for the drawer's close button. */}
       <div className="px-3 pb-2 pt-3 pr-12 md:pr-3">
-        <Button variant="outline" className="h-10 w-full justify-start gap-2 bg-background font-normal" onClick={onNewThread} disabled={!hasAgent}>
+        <Button variant="outline" className="h-11 w-full justify-start gap-2 bg-background font-normal" onClick={onNewThread} disabled={!hasAgent}>
           <SquarePen className="size-4" aria-hidden="true" />
           New chat
         </Button>

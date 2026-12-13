@@ -39,7 +39,7 @@ export function ChartsResult({ result, previewCode, onRender }: ChartsResultProp
           <CardAction>
             <Button
               variant="outline"
-              size="sm"
+              size="sm" className="h-11 sm:h-8"
               onClick={onRender}
               disabled={!previewCode.trim()}
             >

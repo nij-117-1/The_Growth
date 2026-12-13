@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { InterviewPage } from "@/features/practice/interview/components/pages/InterviewPage";
 
@@ -12,7 +13,9 @@ export default function InterviewRoutePage() {
   return (
     <>
       <SetPageTitle title="Interview Simulator" />
-      <InterviewPage />
+      <ToolSessions toolId="practice.interview" label="interview">
+        <InterviewPage />
+      </ToolSessions>
     </>
   );
 }

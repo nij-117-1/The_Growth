@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ObservationTrainerPage } from "@/features/practice/observation-trainer/components/pages/ObservationTrainerPage";
 
@@ -11,7 +12,9 @@ export default function ObservationTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Observation Trainer" />
-      <ObservationTrainerPage />
+      <ToolSessions toolId="practice.observation-trainer" label="exercise">
+        <ObservationTrainerPage />
+      </ToolSessions>
     </>
   );
 }

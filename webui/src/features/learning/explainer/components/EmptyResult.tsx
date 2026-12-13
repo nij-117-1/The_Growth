@@ -21,7 +21,7 @@ export function EmptyResult({
 }: EmptyResultProps) {
   return (
     <Card className="border-dashed">
-      <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+      <CardContent className="flex flex-col items-center gap-2 py-8 text-center sm:py-12">
         <Icon className="h-8 w-8 text-muted-foreground/50" />
         <p className="text-sm font-medium">{title}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>

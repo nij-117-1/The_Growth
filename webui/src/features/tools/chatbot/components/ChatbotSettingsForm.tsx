@@ -46,7 +46,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
         <div className="space-y-2">
           <Label htmlFor="chatbot-default-persona">Default persona</Label>
           <Select value={draft.defaultPersonaId || personas[0]?.id || ""} onValueChange={(value) => setDraft({ ...draft, defaultPersonaId: value })}>
-            <SelectTrigger id="chatbot-default-persona" className="w-full">
+            <SelectTrigger id="chatbot-default-persona" className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
               <SelectValue placeholder="Choose a persona" />
             </SelectTrigger>
             <SelectContent>
@@ -61,7 +61,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
 
         <div className="space-y-2">
           <Label htmlFor="chatbot-history">History length</Label>
-          <Input
+          <Input className="h-11 md:h-8"
             id="chatbot-history"
             type="number"
             min={HISTORY_LIMIT_RANGE.min}

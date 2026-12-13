@@ -50,7 +50,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setShowForm((value) => !value)}>
+        <Button className="h-11 w-full sm:w-auto md:h-8" onClick={() => setShowForm((value) => !value)}>
           <Plus aria-hidden="true" />
           {showForm ? "Close" : `New ${itemLabel.toLowerCase()}`}
         </Button>
@@ -80,7 +80,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
                 />
               ))}
               <div className="md:col-span-2">
-                <Button type="submit" disabled={creating}>
+                <Button type="submit" className="h-11 w-full sm:w-auto md:h-8" disabled={creating}>
                   {creating && <Loader2 className="animate-spin" aria-hidden="true" />}
                   Create {itemLabel.toLowerCase()}
                 </Button>
@@ -99,6 +99,24 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
         </CardHeader>
         {items.length > 0 && (
           <CardContent>
+            <ul className="grid gap-3 md:hidden">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`${basePath}/${item.id}`}
+                    className="block space-y-1 rounded-lg border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate font-medium">{item.name}</span>
+                      <Badge variant="outline">v{item.versionCount}</Badge>
+                    </span>
+                    <span className="line-clamp-2 block text-sm text-muted-foreground">{item.description || "No description"}</span>
+                    <span className="block text-xs text-muted-foreground">{new Date(item.updatedAt).toLocaleString()}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -112,7 +130,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
                 {items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">
-                      <Link href={`${basePath}/${item.id}`} className="underline-offset-4 hover:underline">
+                      <Link href={`${basePath}/${item.id}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {item.name}
                       </Link>
                     </TableCell>
@@ -127,6 +145,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
                 ))}
               </TableBody>
             </Table>
+            </div>
           </CardContent>
         )}
       </Card>

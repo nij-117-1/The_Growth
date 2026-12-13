@@ -33,6 +33,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
       <div className="space-y-2">
         <Label htmlFor="reminder-name">What to remember</Label>
         <Input
+          className="h-11 md:h-8"
           id="reminder-name"
           placeholder="e.g. Drink water"
           value={draft.name}
@@ -46,6 +47,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
         <div className="space-y-2">
           <Label htmlFor="reminder-every">Repeat every</Label>
           <Input
+          className="h-11 md:h-8"
             id="reminder-every"
             inputMode="numeric"
             placeholder="e.g. 2"
@@ -70,6 +72,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
                   variant={selected ? "default" : "outline"}
                   aria-pressed={selected}
                   disabled={pending}
+                  className="h-11 sm:h-8"
                   onClick={() => update("unit", option.value)}
                 >
                   {option.label}
@@ -85,6 +88,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
           <div className="space-y-2">
             <Label htmlFor="reminder-start">Active from</Label>
             <Input
+          className="h-11 md:h-8"
               id="reminder-start"
               placeholder="09:00"
               value={draft.windowStart}
@@ -96,6 +100,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
           <div className="space-y-2">
             <Label htmlFor="reminder-end">Active until</Label>
             <Input
+          className="h-11 md:h-8"
               id="reminder-end"
               placeholder="21:00"
               value={draft.windowEnd}
@@ -125,7 +130,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
                 disabled={pending}
                 onClick={() => toggleDay(day.value)}
                 className={cn(
-                  "min-w-11 rounded-full",
+                  "h-11 min-w-11 rounded-full sm:h-9",
                   selected && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
                 )}
               >
@@ -142,7 +147,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
             {error}
           </p>
         ) : null}
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
           <Plus />
           {pending ? "Adding…" : "Add reminder"}
         </Button>

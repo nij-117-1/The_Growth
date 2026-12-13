@@ -11,7 +11,6 @@ import {
   Files,
   GraduationCap,
   Languages,
-  LayoutDashboard,
   LayoutGrid,
   MapPinned,
   CreditCard,
@@ -87,7 +86,7 @@ function withAll(allHref: string, tools: LearningTool[]): NavItem[] {
 
 export const AREAS: Record<AreaId, AreaDefinition> = {
   learning: {
-    title: "Learning Hub",
+    title: "Learning",
     icon: GraduationCap,
     groups: [
       {
@@ -108,7 +107,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
   },
 
   practice: {
-    title: "Practice Hub",
+    title: "Practice",
     icon: Dumbbell,
     groups: [
       { label: "Assessment", items: fromTools(testingPortalTools) },
@@ -120,7 +119,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
   },
 
   linguistic: {
-    title: "Linguistic Hub",
+    title: "Linguistic",
     icon: Languages,
     groups: [
       { label: "Idioms", items: fromTools(idiomsTools) },
@@ -137,7 +136,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
   },
 
   tools: {
-    title: "Tools Hub",
+    title: "Tools",
     icon: Wrench,
     groups: [
       { label: "Visual", items: fromTools([...visionConverterTools, ...diagramTools, ...chartsTools]) },
@@ -159,17 +158,16 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
   },
 
   admin: {
-    title: "Admin Panel",
+    title: "Admin",
     icon: ShieldCheck,
     groups: [
       {
         label: "Management",
         items: [
-          { label: "Overview", href: "/admin", icon: LayoutDashboard },
-          { label: "Users", href: "/admin/users", icon: Users },
-          { label: "Pages", href: "/admin/pages", icon: Files },
-          { label: "Billing", href: "/admin/billing", icon: CreditCard },
-          { label: "Settings", href: "/admin/settings", icon: Settings },
+          { label: "User Management", href: "/admin/users", icon: Users },
+          { label: "Page Manager", href: "/admin/pages", icon: Files },
+          { label: "Billing & Subscription", href: "/admin/billing", icon: CreditCard },
+          { label: "System Settings", href: "/admin/settings", icon: Settings },
         ],
       },
     ],

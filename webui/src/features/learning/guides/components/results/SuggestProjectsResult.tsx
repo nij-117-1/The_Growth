@@ -5,11 +5,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ProjectSuggestorResponse } from "../../types";
 
-export function SuggestProjectsResult({ result }: { result: ProjectSuggestorResponse }) {
+export function SuggestProjectsResult({ result, onRegenerate }: { result: ProjectSuggestorResponse; onRegenerate?: () => void }) {
   const projectsMarkdown = result.projects
     .map((project, index) => {
       const features = project.key_features.length
@@ -25,10 +26,13 @@ export function SuggestProjectsResult({ result }: { result: ProjectSuggestorResp
   }
   sections.push(projectsMarkdown ? `## Project Use Cases\n\n${projectsMarkdown}` : "## Project Use Cases\n\n_No projects returned._");
 
+  const markdown = sections.join("\n\n---\n\n");
+
   return (
     <Card>
-      <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions getText={() => markdown} filename="project-suggestions" onRegenerate={onRegenerate} />
+        <MarkdownContent content={markdown} />
       </CardContent>
     </Card>
   );

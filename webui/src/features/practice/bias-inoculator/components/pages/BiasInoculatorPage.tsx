@@ -80,7 +80,11 @@ export function BiasInoculatorPage() {
       }
       result={
         result ? (
-          <BiasInoculatorResult result={result} />
+          <BiasInoculatorResult
+            result={result}
+            disabled={tool.isPending}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={ShieldAlert}

@@ -13,7 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RefreshCcw, Trophy } from "lucide-react";
 import type { McqItem } from "../../types";
 import { ViewModeToggle, type ViewMode } from "./ViewModeToggle";
-import { StepNavigator } from "./StepNavigator";
+import { StepNavigator, type StepStatus } from "./StepNavigator";
 import { McqQuestionCard } from "./McqQuestionCard";
 
 interface McqQuizProps {
@@ -40,17 +40,24 @@ export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
   const answeredCount = questions.filter((_, index) => answers[index] !== undefined).length;
   const allAnswered = answeredCount === questions.length;
 
+  const statuses: StepStatus[] = questions.map((question, index) =>
+    answers[index] === undefined ? "unanswered" : answers[index] === question.correct_answer ? "correct" : "wrong"
+  );
+
   const handleSelect = (index: number, option: string) =>
     setAnswers((prev) => ({ ...prev, [index]: option }));
 
   const handleReset = () => setAnswers({});
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ViewModeToggle mode={mode} onChange={setMode} />
-        <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-          Score: {score}/{questions.length}
+        <span
+          aria-live="polite"
+          className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary"
+        >
+          Score: {score}/{questions.length} · Answered {answeredCount}
         </span>
       </div>
 
@@ -58,6 +65,8 @@ export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
         <StepNavigator
           index={activeIndex}
           total={questions.length}
+          statuses={statuses}
+          onJump={setActiveIndex}
           onPrevious={() => setActiveIndex((index) => Math.max(0, index - 1))}
           onNext={() => setActiveIndex((index) => Math.min(questions.length - 1, index + 1))}
         />
@@ -82,7 +91,7 @@ export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
               <Trophy className="h-5 w-5 text-amber-500" />
               You answered {score} of {questions.length} correctly.
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 sm:h-7 gap-2">
               <RefreshCcw className="h-4 w-4" />
               Try again
             </Button>

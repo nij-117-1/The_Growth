@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import {
@@ -67,13 +68,13 @@ export function SkillTreeCreatePage() {
       <div className="space-y-1">
         <Link
           href="/learning/skill-architect"
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to skill trees
         </Link>
-        <h1 className="text-3xl font-bold tracking-tight">Create a new skill tree</h1>
-        <p className="max-w-2xl text-muted-foreground">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create a new skill tree</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
           Enter any topic — a fresh root-skill progression tree will be generated
           for it.
         </p>
@@ -87,7 +88,7 @@ export function SkillTreeCreatePage() {
       />
 
       <Card>
-        <CardContent className="p-5">
+        <CardContent className="p-4 sm:p-5">
           <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
             <InputField
               label="Topic / Domain to deconstruct"
@@ -115,15 +116,17 @@ export function SkillTreeCreatePage() {
               {...persisted.form.register("target_mastery_level")}
               error={errors.target_mastery_level?.message}
             />
-            <TextareaField
-              label="Learning Constraints"
-              htmlFor="learning_constraints"
-              placeholder="Optional — time, resources, or preferred learning style…"
-              hint="Optional."
-              disabled={tool.isPending}
-              {...persisted.form.register("learning_constraints")}
-              error={errors.learning_constraints?.message}
-            />
+            <OptionalFields>
+              <TextareaField
+                label="Learning Constraints"
+                htmlFor="learning_constraints"
+                placeholder="Optional — time, resources, or preferred learning style…"
+                hint="Optional."
+                disabled={tool.isPending}
+                {...persisted.form.register("learning_constraints")}
+                error={errors.learning_constraints?.message}
+              />
+            </OptionalFields>
             <FormActions
               isPending={tool.isPending}
               error={tool.error}

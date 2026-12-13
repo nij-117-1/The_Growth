@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useState } from "react";
 import { Loader2, Newspaper, RefreshCw, Rss } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RssTabs } from "../RssTabs";
 import { FilterBar } from "./FilterBar";
 import { FeedItemCard } from "./FeedItemCard";
+import { ArticleReader } from "./ArticleReader";
 import { useRssFeeds } from "../../hooks/useRssFeeds";
 import { useFeedViewer } from "../../hooks/useFeedViewer";
 
@@ -52,19 +54,24 @@ export function RssViewerPage() {
   } = useFeedViewer(feeds);
 
   const hasFeeds = (feeds?.length ?? 0) > 0;
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const keyOf = (item: { feedId: string; guid: string }) => `${item.feedId}-${item.guid}`;
+  const picked = filteredItems.find((item) => keyOf(item) === selectedKey) ?? null;
+  // Desktop always shows an article; phones show the list until one is picked.
+  const reading = picked ?? filteredItems[0] ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <RssTabs />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">RSS Viewer</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">RSS Viewer</h1>
           <p className="text-sm text-muted-foreground">
             Browse the latest posts from your configured channels.
           </p>
         </div>
-        <Button variant="outline" onClick={refreshAll} disabled={refreshing || !hasFeeds || feedsLoading}>
+        <Button variant="outline" className="h-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasFeeds || feedsLoading}>
           {refreshing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
           Refresh
         </Button>
@@ -123,14 +130,27 @@ export function RssViewerPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                {filteredItems.length} {filteredItems.length === 1 ? "article" : "articles"}
-              </p>
-              <div className="space-y-3">
-                {filteredItems.map((item) => (
-                  <FeedItemCard key={`${item.feedId}-${item.guid}`} item={item} />
-                ))}
+            <div className="grid gap-4 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+              <div className={`min-w-0 space-y-2 ${picked ? "hidden lg:block" : ""}`}>
+                <p className="text-xs text-muted-foreground" role="status">
+                  {filteredItems.length} {filteredItems.length === 1 ? "article" : "articles"}
+                </p>
+                <div className="space-y-2 lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto lg:pr-1">
+                  {filteredItems.map((item) => (
+                    <FeedItemCard
+                      key={keyOf(item)}
+                      item={item}
+                      selected={reading !== null && keyOf(reading) === keyOf(item)}
+                      onSelect={() => {
+                        setSelectedKey(keyOf(item));
+                        window.scrollTo({ top: 0 });
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${picked ? "" : "hidden lg:block"}`}>
+                <ArticleReader item={reading} onBack={() => setSelectedKey(null)} />
               </div>
             </div>
           )}

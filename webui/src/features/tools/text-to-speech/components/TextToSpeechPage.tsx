@@ -1,10 +1,14 @@
+// src/features/tools/text-to-speech/components/TextToSpeechPage.tsx
+/**
+ * Type or paste text, then hear it read aloud with a browser voice. Keeps a
+ * short history. States are always visible: idle, speaking (with Stop),
+ * unsupported browser and error.
+ */
 "use client";
 
-// src/features/tools/text-to-speech/components/TextToSpeechPage.tsx
-/** Type or paste text, then hear it read aloud with a browser voice. Keeps a short history. */
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
-import { AudioLines, Square, Trash2, Volume2 } from "lucide-react";
+import { AudioLines, Loader2, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -30,6 +34,13 @@ export function TextToSpeechPage() {
   const [history, setHistory] = useState<SpeechEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = setTimeout(() => setConfirmClear(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmClear]);
 
   useEffect(() => {
     // Browsers load voices asynchronously and announce them with "voiceschanged".
@@ -86,21 +97,31 @@ export function TextToSpeechPage() {
   };
 
   const clearHistory = async () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
     const result = await clearSpeechHistory();
     if (result.ok) setHistory(result.data);
     else toast.error(result.error);
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6 lg:grid-cols-[1fr_280px]">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+          <AudioLines className="size-5" aria-hidden /> Text to Speech
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Speaks with a voice from this browser or device. Up to {MAX_SPEECH_CHARS} characters.
+        </p>
+      </header>
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AudioLines className="size-5" /> New speech
-          </CardTitle>
-          <CardDescription>
-            Speaks with a voice from this browser or device. Up to {MAX_SPEECH_CHARS} characters.
-          </CardDescription>
+        <CardHeader className="sr-only">
+          <CardTitle>New speech</CardTitle>
+          <CardDescription>Choose a voice and enter text.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!supported && (
@@ -111,7 +132,7 @@ export function TextToSpeechPage() {
           <div className="space-y-2">
             <Label htmlFor="tts-voice">Voice</Label>
             <Select value={voice} onValueChange={setVoice}>
-              <SelectTrigger id="tts-voice" className="w-full">
+              <SelectTrigger id="tts-voice" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -129,6 +150,7 @@ export function TextToSpeechPage() {
             <Textarea
               id="tts-text"
               rows={8}
+              className="min-h-40 text-base md:text-sm"
               value={text}
               maxLength={MAX_SPEECH_CHARS}
               placeholder="Type or paste text"
@@ -143,15 +165,25 @@ export function TextToSpeechPage() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => read(text)} disabled={!supported || !text.trim() || speaking}>
-              <Volume2 className="size-4" /> Read aloud
-            </Button>
-            <Button variant="outline" onClick={stop} disabled={!speaking}>
-              <Square className="size-4" /> Stop audio
-            </Button>
-            <Button variant="ghost" onClick={() => setText("")} disabled={!text}>
-              Start over
+          <p role="status" aria-live="polite" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
+            {speaking && (
+              <>
+                <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> Speaking…
+              </>
+            )}
+          </p>
+          <div className="sticky bottom-0 -mx-1 flex flex-wrap gap-2 border-t bg-card/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {speaking ? (
+              <Button onClick={stop} variant="destructive" className="h-11 flex-1 sm:flex-none">
+                <Square className="size-4" /> Stop
+              </Button>
+            ) : (
+              <Button onClick={() => read(text)} disabled={!supported || !text.trim()} className="h-11 flex-1 sm:flex-none">
+                <Volume2 className="size-4" /> Read aloud
+              </Button>
+            )}
+            <Button variant="ghost" className="h-11" onClick={() => setText("")} disabled={!text || speaking}>
+              Clear text
             </Button>
           </div>
         </CardContent>
@@ -161,18 +193,19 @@ export function TextToSpeechPage() {
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">Recent</CardTitle>
           <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Clear recent speech"
+            variant={confirmClear ? "destructive" : "ghost"}
+            className="h-11"
+            aria-label={confirmClear ? "Confirm clearing recent speech" : "Clear recent speech"}
             onClick={clearHistory}
             disabled={history.length === 0 || pending}
           >
             <Trash2 className="size-4" />
+            {confirmClear && "Tap again"}
           </Button>
         </CardHeader>
         <CardContent className="space-y-2">
           {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
-          {loaded && history.length === 0 && <p className="text-sm text-muted-foreground">Nothing read yet.</p>}
+          {loaded && history.length === 0 && <p className="text-sm text-muted-foreground">Nothing read yet. Your last readings appear here.</p>}
           <ul className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
             {history.map((entry) => (
               <li key={entry.id} className="rounded-md border p-2">
@@ -183,7 +216,8 @@ export function TextToSpeechPage() {
                   </span>
                   <Button
                     variant="outline"
-                    size="sm"
+                    className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
+                    disabled={speaking}
                     aria-label="Play from the start"
                     onClick={() => {
                       setText(entry.text);
@@ -198,6 +232,7 @@ export function TextToSpeechPage() {
           </ul>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

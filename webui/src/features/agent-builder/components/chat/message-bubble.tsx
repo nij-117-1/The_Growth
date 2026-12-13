@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { isToolUIPart, type UIMessage } from "ai";
 import { Bot, Check, ChevronLeft, ChevronRight, Copy, Pencil, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -43,7 +44,7 @@ function messageText(message: UIMessage) {
 }
 
 const ACTION_BUTTON =
-  "size-9 text-muted-foreground hover:text-foreground sm:size-8";
+  "size-11 text-muted-foreground hover:text-foreground md:size-8";
 
 export function MessageBubble({
   message,
@@ -65,9 +66,13 @@ export function MessageBubble({
   if (!hasContent) return null;
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy to the clipboard");
+    }
   }
 
   function submitEdit() {
@@ -78,7 +83,7 @@ export function MessageBubble({
   }
 
   const actions = (
-    <div className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+    <div className="flex items-center gap-0.5 opacity-100 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-within:opacity-100 motion-reduce:transition-none">
       {!isUser && text && (
         <Button variant="ghost" size="icon" className={ACTION_BUTTON} onClick={handleCopy} aria-label="Copy message" title="Copy">
           {copied ? <Check className="text-emerald-500" /> : <Copy />}
@@ -109,20 +114,20 @@ export function MessageBubble({
           <Button
             variant="ghost"
             size="icon"
-            className="size-9 sm:size-7"
+            className="size-11 md:size-8"
             disabled={versions.index === 0}
             onClick={() => onOpenVersion(versions.members[versions.index - 1].id)}
             aria-label="Previous version"
           >
             <ChevronLeft />
           </Button>
-          <span className="tabular-nums">
+          <span className="min-w-10 text-center tabular-nums" aria-live="polite">
             {versions.index + 1} / {versions.members.length}
           </span>
           <Button
             variant="ghost"
             size="icon"
-            className="size-9 sm:size-7"
+            className="size-11 md:size-8"
             disabled={versions.index === versions.members.length - 1}
             onClick={() => onOpenVersion(versions.members[versions.index + 1].id)}
             aria-label="Next version"
@@ -146,20 +151,20 @@ export function MessageBubble({
                 if (event.key === "Escape") setEditing(false);
               }}
               aria-label="Edit message"
-              className="min-h-20 resize-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+              className="min-h-20 resize-none border-0 bg-transparent px-2 text-base shadow-none focus-visible:ring-0 md:text-sm"
               autoFocus
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setEditing(false)}>
+              <Button variant="outline" className="h-11 md:h-8" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
-              <Button size="sm" onClick={submitEdit} disabled={!draft.trim()}>
+              <Button className="h-11 md:h-8" onClick={submitEdit} disabled={!draft.trim()}>
                 Save &amp; submit
               </Button>
             </div>
           </div>
         ) : (
-          <div className="max-w-[90%] whitespace-pre-wrap break-words rounded-3xl bg-muted px-4 py-2.5 text-[15px] leading-relaxed text-foreground sm:max-w-[80%]">
+          <div className="max-w-[90%] whitespace-pre-wrap break-words rounded-3xl bg-muted px-4 py-2.5 text-base leading-relaxed text-foreground md:text-[15px] sm:max-w-[80%]">
             {text}
           </div>
         )}
@@ -187,7 +192,7 @@ export function MessageBubble({
             );
           }
           if (part.type !== "text" || !part.text) return null;
-          return <MarkdownContent key={index} content={part.text} className={cn("text-[15px] leading-relaxed")} />;
+          return <MarkdownContent key={index} content={part.text} className={cn("text-base leading-relaxed md:text-[15px]")} />;
         })}
         {actions}
       </div>

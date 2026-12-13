@@ -46,7 +46,7 @@ export function CounterTool({ store }: { store: CounterStore }) {
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <div className="space-y-2">
           <Label htmlFor="counter-name">Counter name</Label>
-          <Input
+          <Input className="h-11 md:h-8"
             id="counter-name"
             placeholder="e.g. Drink water"
             value={name}
@@ -57,7 +57,7 @@ export function CounterTool({ store }: { store: CounterStore }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="counter-target">Target</Label>
-          <Input
+          <Input className="h-11 md:h-8"
             id="counter-target"
             inputMode="numeric"
             placeholder="e.g. 8"

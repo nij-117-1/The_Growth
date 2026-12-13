@@ -7,6 +7,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { KeyValueStorage } from "@/features/sessions/lib/session-storage";
+import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 
 export interface ChartVersion {
   code: string;
@@ -16,9 +18,9 @@ export interface ChartVersion {
 const HISTORY_KEY = "tools.charts.history.v1";
 const MAX_VERSIONS = 20;
 
-function readHistory(): ChartVersion[] {
+function readHistory(storage: KeyValueStorage, key: string): ChartVersion[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -37,27 +39,29 @@ function readHistory(): ChartVersion[] {
   }
 }
 
-function writeHistory(versions: ChartVersion[]) {
+function writeHistory(storage: KeyValueStorage, key: string, versions: ChartVersion[]) {
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(versions));
+    storage.setItem(key, JSON.stringify(versions));
   } catch (error) {
     console.error("[useChartHistory] Failed to persist history:", error);
   }
 }
 
 export function useChartHistory() {
+  const { storage } = useSessionScope();
+  const key = HISTORY_KEY;
   const [versions, setVersions] = useState<ChartVersion[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      setVersions(readHistory());
+      setVersions(readHistory(storage, key));
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [key, storage]);
 
   const addVersion = useCallback((code: string) => {
     const entry: ChartVersion = {
@@ -66,10 +70,10 @@ export function useChartHistory() {
     };
     setVersions((prev) => {
       const next = [...prev, entry].slice(-MAX_VERSIONS);
-      writeHistory(next);
+      writeHistory(storage, key, next);
       return next;
     });
-  }, []);
+  }, [key, storage]);
 
   return { versions, addVersion };
 }

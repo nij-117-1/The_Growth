@@ -20,14 +20,17 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
-      <p className="text-sm text-muted-foreground">
-        Count toward a target, such as 8 glasses of water, or run a timed countdown with pause and reset.
-      </p>
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Counter &amp; Countdown</h1>
+        <p className="text-sm text-muted-foreground">
+          Count toward a target, such as 8 glasses of water, or run a timed countdown with pause and reset.
+        </p>
+      </header>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as CounterTab)}>
-        <TabsList>
-          <TabsTrigger value="counter">Counter</TabsTrigger>
-          <TabsTrigger value="countdown">Countdown</TabsTrigger>
+        <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
+          <TabsTrigger value="counter" className="h-full">Counter</TabsTrigger>
+          <TabsTrigger value="countdown" className="h-full">Countdown</TabsTrigger>
         </TabsList>
         <TabsContent value="counter" className="mt-4">
           <CounterTool store={store} />

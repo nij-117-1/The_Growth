@@ -56,7 +56,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
               {doneCount} of {topics.length} done
             </p>
           ) : null}
-          <Link href="/learning/topic-suggestions/new" className={cn(buttonVariants())}>
+          <Link href="/learning/topic-suggestions/new" className={cn(buttonVariants(), "h-11 sm:h-8")}>
             <Sparkles className="size-4" />
             Suggest topics
           </Link>
@@ -68,6 +68,10 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">Your list is empty</p>
           <p className="text-sm text-muted-foreground">Suggest some topics to study next.</p>
+          <Link href="/learning/topic-suggestions/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-8")}>
+            <Sparkles className="size-4" />
+            Suggest topics
+          </Link>
         </Card>
       ) : (
         <div className="space-y-2">
@@ -80,7 +84,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                 aria-label={`Mark topic ${topic.topicName} done`}
                 disabled={pending}
                 onClick={() => toggle(topic.id)}
-                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-muted/60"
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span
                   className={cn(
@@ -92,7 +96,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                 </span>
                 <span
                   className={cn(
-                    "truncate font-semibold",
+                    "font-semibold sm:truncate",
                     topic.done && "text-muted-foreground line-through",
                   )}
                 >
@@ -102,7 +106,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
               <Button
                 variant="ghost"
                 size="icon"
-                className="mx-1 shrink-0"
+                className="mx-1 size-11 shrink-0 sm:size-8"
                 aria-label={`Remove topic ${topic.topicName}`}
                 disabled={pending}
                 onClick={() => setPendingRemove(topic)}

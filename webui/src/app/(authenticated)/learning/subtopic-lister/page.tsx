@@ -20,6 +20,7 @@ export default async function SubtopicListerPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <SetPageTitle title="Subtopic Lister" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Subtopic Lister</h1>
       <SubtopicLister learned={learned} />
     </div>
   );

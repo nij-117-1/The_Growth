@@ -151,15 +151,15 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label="Back to tasks">
+        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={goBack} aria-label="Back to tasks">
           <ArrowLeft />
           Back
         </Button>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} aria-label="Delete task">
+          <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => setDeleteOpen(true)} aria-label="Delete task">
             <Trash2 className="text-destructive" />
           </Button>
-          <Button type="button" onClick={() => void save()} disabled={!dirty} aria-live="polite">
+          <Button type="button" className="h-11 sm:h-8" onClick={() => void save()} disabled={!dirty} aria-live="polite">
             <Save />
             {dirty ? "Save task" : "Saved"}
           </Button>
@@ -182,7 +182,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
             <Label htmlFor="task-title">Title</Label>
-            <Input id="task-title" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
+            <Input id="task-title" className="h-11 md:h-8" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="task-notes">Notes</Label>
@@ -283,7 +283,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
           {draft.subtasks.length === 0 ? <p className="text-xs text-muted-foreground">No subtasks yet.</p> : null}
           {draft.subtasks.map((subtask) => (
             <div key={subtask.id} className="flex items-center gap-2">
-              <label className="flex min-h-9 flex-1 cursor-pointer items-center gap-3">
+              <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
                 <Checkbox checked={subtask.completed} onCheckedChange={() => toggleSubtask(subtask.id)} />
                 <span className={subtask.completed ? "text-sm text-muted-foreground line-through" : "text-sm"}>
                   {subtask.title}
@@ -293,6 +293,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="size-11 sm:size-8"
                 onClick={() => removeSubtask(subtask.id)}
                 aria-label={`Remove subtask ${subtask.title}`}
               >
@@ -305,6 +306,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
             <div className="flex gap-2">
               <Input
                 id="task-subtask"
+                className="h-11 md:h-8"
                 placeholder="Name the next step"
                 value={newSubtask}
                 maxLength={200}
@@ -316,7 +318,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
                   }
                 }}
               />
-              <Button type="button" variant="outline" onClick={addSubtask}>
+              <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={addSubtask}>
                 <Plus />
                 Add
               </Button>

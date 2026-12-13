@@ -16,6 +16,8 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import type { TrainResponse } from "../../types";
 
@@ -57,13 +59,13 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="space-y-5 p-5">
+        <CardContent className="space-y-4 p-4 sm:space-y-5 sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-baseline gap-1">
               <span className="text-3xl font-bold tabular-nums">{evaluation.score}</span>
               <span className="text-sm text-muted-foreground">/ 10</span>
             </div>
-            <div className="min-w-[140px] flex-1">
+            <div className="min-w-24 flex-1">
               <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className={cn("h-full rounded-full", tone.split(" ")[0])}
@@ -122,25 +124,29 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
+      <Disclosure
+        title={
+          <span className="flex items-center gap-1.5">
             <Eye className="h-4 w-4 text-primary" />
             Ground-truth analysis
-          </p>
+          </span>
+        }
+      >
           <Section icon={Check} title="What is actually there" content={image_analysis.ground_truth_description} />
           <ListBlock title="Key elements" items={image_analysis.key_elements} />
           <ListBlock title="Subtle details" items={image_analysis.subtle_details} />
-        </CardContent>
-      </Card>
+      </Disclosure>
 
       {hidden_details && (
-        <Card>
-          <CardContent className="space-y-4 p-5">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
+        <Disclosure
+          defaultOpen
+          title={
+            <span className="flex items-center gap-1.5">
               <Lightbulb className="h-4 w-4 text-amber-500" />
               Details you missed
-            </p>
+            </span>
+          }
+        >
             <div className="space-y-2">
               {hidden_details.missed_items.map((item, index) => (
                 <div key={index} className="rounded-lg border border-border bg-muted/40 p-3">
@@ -181,10 +187,29 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
               <p className="text-sm font-semibold">Practice exercise</p>
               <p className="text-sm">{hidden_details.practice_exercise}</p>
             </div>
-            <p className="text-sm italic text-muted-foreground">{hidden_details.encouragement}</p>
-          </CardContent>
-        </Card>
+            <p className="italic text-muted-foreground">{hidden_details.encouragement}</p>
+        </Disclosure>
       )}
+
+      <ResultActions
+        filename="observation-report"
+        getText={() =>
+          [
+            `# Observation report — ${evaluation.score}/10 (${evaluation.rating})`,
+            `**Accuracy:** ${evaluation.accuracy_assessment}`,
+            `**Scenario relevance:** ${evaluation.scenario_relevance}`,
+            `**Strengths:**\n${evaluation.strengths.map((i) => `- ${i}`).join("\n")}`,
+            `**To work on:**\n${evaluation.areas_for_improvement.map((i) => `- ${i}`).join("\n")}`,
+            `**Feedback:** ${evaluation.feedback}`,
+            `## What is actually there\n${image_analysis.ground_truth_description}`,
+            hidden_details
+              ? `## Details you missed\n${hidden_details.missed_items.map((m) => `- [${m.category}] ${m.detail} — ${m.significance}`).join("\n")}\n\n**Tip:** ${hidden_details.training_tip}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        }
+      />
     </div>
   );
 }

@@ -44,6 +44,7 @@ export function TasksPage() {
   } else {
     body = (
       <div className="mx-auto w-full max-w-3xl space-y-4">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Task Manager</h1>
         <TaskComposer store={store} />
         <TasksList store={store} today={today} onOpen={setSelectedId} onManage={() => setManaging(true)} />
       </div>

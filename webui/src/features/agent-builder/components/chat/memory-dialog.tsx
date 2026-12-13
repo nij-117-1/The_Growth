@@ -22,7 +22,7 @@ export function MemoryDialog({ agentId, agentName, enabled, open, onOpenChange }
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[100svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Memory for {agentName}</DialogTitle>
           <DialogDescription>

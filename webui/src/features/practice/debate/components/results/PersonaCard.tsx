@@ -112,7 +112,7 @@ export function PersonaCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-1.5"
+                className="h-11 sm:h-7 gap-1.5"
                 disabled={regenPending}
                 onClick={openDialog}
               >
@@ -123,7 +123,7 @@ export function PersonaCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-1.5"
+                className="h-11 sm:h-7 gap-1.5"
                 disabled={regenPending}
                 onClick={onRegenerate}
               >

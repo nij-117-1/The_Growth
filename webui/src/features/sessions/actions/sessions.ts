@@ -1,0 +1,62 @@
+// src/features/sessions/actions/sessions.ts
+/**
+ * Server Actions for per-account tool sessions. The owner is always the
+ * authenticated user; the client never supplies a username.
+ */
+"use server";
+
+import { z } from "zod";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import {
+  createSession,
+  duplicateSession,
+  openSession,
+  openTool,
+  removeSession,
+  renameSession,
+  saveKeys,
+  type OpenResult,
+  type SessionMeta,
+} from "../lib/session-repo";
+
+const ToolId = z.string().regex(/^[A-Za-z0-9_.-]{1,50}$/);
+const SessionId = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
+const Name = z.string().trim().min(1).max(60);
+const Patch = z.record(z.string().min(1).max(200), z.string().nullable());
+
+async function owner(): Promise<string> {
+  const identity = await validateIdentity();
+  return identity.username;
+}
+
+export async function openToolSessionsAction(toolId: string, preferredId?: string): Promise<OpenResult> {
+  return openTool(await owner(), ToolId.parse(toolId), preferredId ? SessionId.parse(preferredId) : undefined);
+}
+
+export async function openSessionAction(toolId: string, sessionId: string) {
+  return openSession(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId));
+}
+
+export async function saveSessionKeysAction(
+  toolId: string,
+  sessionId: string,
+  patch: Record<string, string | null>
+): Promise<string> {
+  return saveKeys(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId), Patch.parse(patch));
+}
+
+export async function createSessionAction(toolId: string, name: string): Promise<SessionMeta> {
+  return createSession(await owner(), ToolId.parse(toolId), name ? Name.parse(name) : "");
+}
+
+export async function duplicateSessionAction(toolId: string, sessionId: string) {
+  return duplicateSession(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId));
+}
+
+export async function renameSessionAction(toolId: string, sessionId: string, name: string): Promise<void> {
+  await renameSession(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId), Name.parse(name));
+}
+
+export async function removeSessionAction(toolId: string, sessionId: string): Promise<SessionMeta[]> {
+  return removeSession(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId));
+}

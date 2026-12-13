@@ -10,8 +10,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Check, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import type { PersistStatus } from "../hooks/usePersistedState";
+import { useSessions } from "@/features/sessions/components/tool-sessions";
 
 const CONFIRM_WINDOW_MS = 4000;
 
@@ -20,6 +21,37 @@ interface DraftStatusProps {
   onReset: () => void;
   onClear: () => void;
   disabled?: boolean;
+}
+
+function SaveLabel({ status }: { status: PersistStatus }) {
+  const sessions = useSessions();
+  const inSession = sessions !== null && !sessions.offline;
+  const failed = sessions?.saveState === "error";
+  const saving = status === "saving" || sessions?.saveState === "saving";
+
+  if (failed) {
+    return (
+      <span role="alert" className="flex items-center gap-1.5 text-xs text-destructive" title={sessions?.saveError ?? undefined}>
+        <AlertTriangle className="h-3.5 w-3.5" /> Not saved. Retrying
+      </span>
+    );
+  }
+  if (saving) {
+    return (
+      <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…
+      </span>
+    );
+  }
+  if (status === "saved") {
+    return (
+      <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Check className="h-3.5 w-3.5 text-emerald-500" />
+        {inSession ? "Saved to your account" : sessions ? "Saved on this device only" : "Draft saved locally"}
+      </span>
+    );
+  }
+  return <span className="text-xs text-muted-foreground">{inSession ? "Session draft" : "Local draft"}</span>;
 }
 
 export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusProps) {
@@ -42,19 +74,7 @@ export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusP
 
   return (
     <div className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5">
-      {status === "saving" ? (
-        <>
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">Saving draft…</span>
-        </>
-      ) : status === "saved" ? (
-        <>
-          <Check className="h-3.5 w-3.5 text-emerald-500" />
-          <span className="text-xs text-muted-foreground">Draft saved locally</span>
-        </>
-      ) : (
-        <span className="text-xs text-muted-foreground">Local draft</span>
-      )}
+      <SaveLabel status={status} />
 
       <span aria-hidden className="mx-0.5 h-3 w-px bg-border" />
 

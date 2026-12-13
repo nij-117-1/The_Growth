@@ -86,7 +86,7 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5"
+            className="h-11 gap-1.5 sm:h-7"
             onClick={handleRefresh}
             disabled={isRefreshing}
           >

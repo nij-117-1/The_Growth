@@ -60,7 +60,7 @@ export function SessionCard({ session, onOpen, onDelete, disabled }: SessionCard
               variant="ghost"
               size="icon-sm"
               aria-label={`Delete session ${session.master_topic}`}
-              className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+              className="size-11 shrink-0 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
               disabled={disabled}
               onClick={(event) => {
                 event.stopPropagation();

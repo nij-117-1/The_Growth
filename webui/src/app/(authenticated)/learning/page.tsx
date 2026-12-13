@@ -15,18 +15,18 @@ import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { tutorTools } from "@/features/learning/lib/tutor-tools";
 
 export const metadata: Metadata = {
-  title: "Learning Hub",
+  title: "Learning",
   description: "AI-powered tools for explaining, simplifying, memorizing, and mastering any topic.",
 };
 
 export default function LearningPage() {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8">
-      <SetPageTitle title="Learning Hub" />
+    <div className="mx-auto w-full max-w-7xl space-y-6 sm:space-y-8">
+      <SetPageTitle title="Learning" />
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Learning Hub</h1>
-        <p className="max-w-2xl text-muted-foreground">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learning</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
           Pick an explainer tool to break down a topic, build a study roadmap, get
           guided tasks, or challenge what you already know.
         </p>

@@ -5,11 +5,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { MotivationResponse } from "../../types";
 
-export function MotivationQuoteResult({ result }: { result: MotivationResponse }) {
+export function MotivationQuoteResult({ result, onRegenerate }: { result: MotivationResponse; onRegenerate?: () => void }) {
   const sections: string[] = [];
 
   if (result.quote.trim()) {
@@ -23,10 +24,13 @@ export function MotivationQuoteResult({ result }: { result: MotivationResponse }
     sections.push(`## Actionable Insight\n\n${result.actionable_insight}`);
   }
 
+  const markdown = sections.join("\n\n---\n\n");
+
   return (
     <Card>
-      <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions getText={() => markdown} filename="motivational-quote" onRegenerate={onRegenerate} />
+        <MarkdownContent content={markdown} />
       </CardContent>
     </Card>
   );

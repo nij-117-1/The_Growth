@@ -69,7 +69,7 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="mr-subject">Subject line (optional)</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="mr-subject"
               placeholder="e.g. Moving our call to later"
               value={result.subjectLine}
@@ -90,11 +90,11 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => void copyText(result.refinedMessage, "Message")}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => void copyText(result.refinedMessage, "Message")}>
               <Copy />
               Copy message
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => speakText(result.refinedMessage)}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => speakText(result.refinedMessage)}>
               <Volume2 />
               Listen
             </Button>
@@ -121,7 +121,7 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
             </p>
           ) : null}
           <div>
-            <Button type="button" variant="outline" onClick={runAiEdit} disabled={!canEdit}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={runAiEdit} disabled={!canEdit}>
               <Sparkles />
               {busy ? "Editing…" : "Edit with AI"}
             </Button>

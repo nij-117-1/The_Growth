@@ -32,14 +32,14 @@ export function TaskRow({ task, today, projectName, labelNames, onOpen, onToggle
     .join(" · ");
 
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex items-start gap-4 px-4 py-3.5">
       <Checkbox
-        className="mt-1"
+        className="relative mt-1 after:absolute after:-inset-3.5 after:content-['']"
         checked={task.completed}
         onCheckedChange={onToggle}
         aria-label={task.completed ? `Reopen ${task.title}` : `Complete ${task.title}`}
       />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 space-y-1 text-left">
+      <button type="button" onClick={onOpen} className="min-h-8 min-w-0 flex-1 space-y-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span
           className={cn(
             "line-clamp-2 block text-sm font-semibold",

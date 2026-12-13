@@ -1,13 +1,15 @@
 // src/features/tools/components/FileUploadField.tsx
 /**
  * Reusable image/file picker for the upload-based tools (Vision Converter,
- * Ingredients). Shows the chosen filename with a clear button and keeps the
- * native input visually hidden but accessible.
+ * Ingredients). Three visible states: empty (tap or drop an image), selected
+ * (thumbnail, name, size, Replace / Remove) and error. The native input stays
+ * visually hidden but accessible; the whole drop area is a >= 44px target and
+ * works with the phone camera or photo library.
  */
 "use client";
 
-import { useRef } from "react";
-import { ImageUp, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { ImageUp, Replace, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,11 @@ interface FileUploadFieldProps {
   disabled?: boolean;
 }
 
+function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function FileUploadField({
   label,
   htmlFor,
@@ -34,6 +41,26 @@ export function FileUploadField({
   disabled,
 }: FileUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const errorId = `${htmlFor}-message`;
+
+  const previewUrl = useMemo(
+    () => (value && value.type.startsWith("image/") ? URL.createObjectURL(value) : null),
+    [value]
+  );
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (disabled) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) onChange(file);
+  };
 
   return (
     <div className="space-y-1.5">
@@ -48,6 +75,7 @@ export function FileUploadField({
         accept={accept}
         className="sr-only"
         disabled={disabled}
+        aria-describedby={error || hint ? errorId : undefined}
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
           onChange(file);
@@ -56,13 +84,31 @@ export function FileUploadField({
       />
 
       {value ? (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
-          <ImageUp className="h-4 w-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate text-sm">{value.name}</span>
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 p-2.5">
+          {previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewUrl} alt="Selected file preview" className="h-14 w-14 shrink-0 rounded-md border object-cover" />
+          ) : (
+            <ImageUp className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{value.name}</p>
+            <p className="text-xs text-muted-foreground">{formatSize(value.size)}</p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="size-11 shrink-0 p-0 sm:size-8"
+            aria-label="Choose a different file"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Replace className="h-4 w-4" />
+          </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            className="size-11 shrink-0 p-0 sm:size-8"
             aria-label="Remove selected file"
             disabled={disabled}
             onClick={() => {
@@ -70,29 +116,42 @@ export function FileUploadField({
               if (inputRef.current) inputRef.current.value = "";
             }}
           >
-            <X />
+            <X className="h-4 w-4" />
           </Button>
         </div>
       ) : (
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!disabled) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
           disabled={disabled}
           className={cn(
-            "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-6 text-sm text-muted-foreground transition-colors",
-            "hover:border-primary/50 hover:text-foreground",
+            "flex min-h-28 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-6 text-sm text-muted-foreground outline-none transition-colors",
+            "hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            dragging && "border-primary bg-primary/5 text-foreground",
+            error && "border-destructive/60",
             disabled && "cursor-not-allowed opacity-60"
           )}
         >
-          <ImageUp className="h-4 w-4" />
-          Choose an image…
+          <ImageUp className="h-6 w-6" aria-hidden />
+          <span className="font-medium text-foreground">Choose an image</span>
+          <span className="text-xs">Take a photo, pick from your library, or drop a file here</span>
         </button>
       )}
 
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p id={errorId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

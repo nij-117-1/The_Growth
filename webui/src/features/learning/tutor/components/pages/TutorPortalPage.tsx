@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { TutorChatSessionSummary } from "@/features/learning/tutor-chat/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
 import { TutorPage } from "./TutorPage";
 import { PromptManagerPage } from "./PromptManagerPage";
@@ -48,20 +49,22 @@ export function TutorPortalPage({ initialSessions }: TutorPortalPageProps) {
             "sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
           )}
         >
-          <TabsList className="h-9 w-full flex-wrap max-sm:justify-start max-sm:overflow-x-auto">
-            <TabsTrigger value="adaptive" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
+          <TabsList className="h-9 w-full flex-wrap max-sm:h-11 max-sm:justify-start max-sm:overflow-x-auto">
+            <TabsTrigger value="adaptive" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
               Adaptive Tutor
             </TabsTrigger>
-            <TabsTrigger value="prompts" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
+            <TabsTrigger value="prompts" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
               Prompt Templates
             </TabsTrigger>
-            <TabsTrigger value="chat" className="max-sm:h-8 max-sm:flex-none max-sm:px-3">
+            <TabsTrigger value="chat" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
               Tutor Chat
             </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="adaptive" className="pt-4">
-          <TutorPage />
+          <ToolSessions toolId="learning.tutor.adaptive" label="lesson">
+            <TutorPage />
+          </ToolSessions>
         </TabsContent>
         <TabsContent value="prompts" className="pt-4">
           <PromptManagerPage />

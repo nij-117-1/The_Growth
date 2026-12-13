@@ -22,10 +22,10 @@ export function ChatbotPage() {
         </Alert>
       )}
       <Tabs defaultValue="chat">
-        <TabsList>
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-          <TabsTrigger value="personas">Personas</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+        <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
+          <TabsTrigger value="chat" className="h-full">Chat</TabsTrigger>
+          <TabsTrigger value="personas" className="h-full">Personas</TabsTrigger>
+          <TabsTrigger value="settings" className="h-full">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="chat" className="pt-4">
           <ChatView chat={chat} />

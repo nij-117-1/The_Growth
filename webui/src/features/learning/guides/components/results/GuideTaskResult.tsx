@@ -5,11 +5,12 @@
  */
 "use client";
 
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { GuideResponse } from "../../types";
 
-export function GuideTaskResult({ result }: { result: GuideResponse }) {
+export function GuideTaskResult({ result, onRegenerate }: { result: GuideResponse; onRegenerate?: () => void }) {
   const tasksMarkdown = result.tasks
     .map((task, index) => {
       const meta: string[] = [];
@@ -32,11 +33,14 @@ export function GuideTaskResult({ result }: { result: GuideResponse }) {
     sections.push(`## Your Tasks\n\n${tasksMarkdown}`);
   }
 
+  const markdown = sections.join("\n\n---\n\n");
+
   return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <ResultActions getText={() => markdown} filename="guide-tasks" onRegenerate={onRegenerate} />
         {sections.length > 0 ? (
-          <MarkdownContent content={sections.join("\n\n---\n\n")} />
+          <MarkdownContent content={markdown} />
         ) : (
           <p className="text-sm text-muted-foreground">No tasks were generated.</p>
         )}

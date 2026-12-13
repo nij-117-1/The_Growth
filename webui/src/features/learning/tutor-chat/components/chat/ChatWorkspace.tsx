@@ -60,7 +60,7 @@ export function ChatWorkspace({ sessionId, onBackToList, onNewSession }: ChatWor
           description={loadError ?? "This session could not be loaded."}
         />
         <div className="text-center">
-          <Button variant="outline" onClick={onBackToList}>
+          <Button variant="outline" className="h-11 sm:h-8" onClick={onBackToList}>
             Back to sessions
           </Button>
         </div>
@@ -70,7 +70,7 @@ export function ChatWorkspace({ sessionId, onBackToList, onNewSession }: ChatWor
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)]">
-      <div className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
+      <div className="order-2 min-w-0 space-y-4 lg:sticky lg:top-6 lg:order-1 lg:self-start">
         <SettingsPanel
           settings={{
             master_topic: settings?.master_topic ?? session.master_topic,
@@ -85,8 +85,8 @@ export function ChatWorkspace({ sessionId, onBackToList, onNewSession }: ChatWor
         />
       </div>
 
-      <div className="min-w-0">
-        <Card>
+      <div className="order-1 min-w-0 lg:order-2">
+        <Card className="overflow-visible">
           <CardContent className="p-0">
             <ChatTranscript messages={session.chat_history} isPending={isPending} />
             {turnError && (
@@ -109,7 +109,7 @@ export function ChatWorkspace({ sessionId, onBackToList, onNewSession }: ChatWor
         </Card>
       </div>
 
-      <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+      <div className="order-3 min-w-0 lg:sticky lg:top-6 lg:self-start">
         <BreakdownPanel
           items={breakdown}
           index={breakdownIndex}

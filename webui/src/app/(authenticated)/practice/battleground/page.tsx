@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { BattlegroundPage } from "@/features/practice/battleground/components/pages/BattlegroundPage";
 
@@ -11,7 +12,9 @@ export default function BattlegroundRoutePage() {
   return (
     <>
       <SetPageTitle title="Battleground Simulator" />
-      <BattlegroundPage />
+      <ToolSessions toolId="practice.battleground" label="battleground">
+        <BattlegroundPage />
+      </ToolSessions>
     </>
   );
 }

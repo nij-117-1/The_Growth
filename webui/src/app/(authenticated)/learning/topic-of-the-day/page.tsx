@@ -17,6 +17,7 @@ export default async function TopicOfTheDayPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <SetPageTitle title="Topic of the Day" />
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Topic of the Day</h1>
       <TopicOfTheDayList initialLibrary={library} />
     </div>
   );

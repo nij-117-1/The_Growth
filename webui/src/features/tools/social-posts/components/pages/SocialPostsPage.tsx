@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -73,6 +76,7 @@ export function SocialPostsPage() {
             error={errors.system_prompt?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Platform"
             htmlFor="platform"
             placeholder="e.g. LinkedIn, X, Instagram, Thread"
@@ -88,6 +92,7 @@ export function SocialPostsPage() {
             {...persisted.form.register("user_query")}
             error={errors.user_query?.message}
           />
+          <OptionalFields label="More options (history, examples, count)">
           <TextareaField
             label="Chat History (optional)"
             htmlFor="chat_history"
@@ -113,6 +118,7 @@ export function SocialPostsPage() {
             max={10}
             formatValue={(value) => `${value} post${value === 1 ? "" : "s"}`}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -123,7 +129,15 @@ export function SocialPostsPage() {
       }
       result={
         result ? (
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Social posts")}
+              filename="social-posts"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
           <SocialPostsResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Megaphone}

@@ -96,7 +96,10 @@ export function MotivationQuotePage() {
       }
       result={
         result ? (
-          <MotivationQuoteResult result={result} />
+          <MotivationQuoteResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={Flame}

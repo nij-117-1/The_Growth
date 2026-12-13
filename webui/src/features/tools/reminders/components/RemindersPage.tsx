@@ -78,11 +78,14 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.
-        </p>
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Reminders</h1>
+          <p className="text-sm text-muted-foreground">
+            Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.
+          </p>
+        </div>
         <Dialog
           open={open}
           onOpenChange={(next) => {
@@ -91,7 +94,7 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
           }}
         >
           <DialogTrigger asChild>
-            <Button disabled={full}>
+            <Button disabled={full} className="h-11 sm:h-8">
               <Plus />
               {full ? `Limit of ${MAX_REMINDERS} reminders reached` : "Add reminder"}
             </Button>
@@ -109,7 +112,7 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
       {permission === "default" ? (
         <div className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">Allow browser notifications so reminders can reach you outside this tab.</p>
-          <Button variant="outline" onClick={() => void enableNotifications()}>
+          <Button variant="outline" className="h-11 sm:h-8" onClick={() => void enableNotifications()}>
             <Bell />
             Allow notifications
           </Button>
@@ -128,7 +131,7 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
         </p>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
             {store.reminders.map((reminder) => (
               <ReminderCard
                 key={reminder.id}

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { DiagramPage } from "@/features/tools/diagram/components/pages/DiagramPage";
 
@@ -11,7 +12,9 @@ export default function DiagramRoutePage() {
   return (
     <>
       <SetPageTitle title="Diagram Generator" />
-      <DiagramPage />
+      <ToolSessions toolId="tools.diagram" label="diagram">
+        <DiagramPage />
+      </ToolSessions>
     </>
   );
 }

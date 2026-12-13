@@ -180,7 +180,7 @@ export function Conversation({
         onStarter={handleSend}
       />
       {error && (
-        <div className="shrink-0 border-t border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+        <div role="alert" className="shrink-0 border-t border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive">
           {errorText(error)}
         </div>
       )}

@@ -15,7 +15,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants())}>
+        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 sm:h-8")}>
           <Plus className="size-4" />
           New topic list
         </Link>
@@ -26,8 +26,12 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">No topic lists yet</p>
           <p className="text-sm text-muted-foreground">
-            Find the few topics that cover most of the work in a field, then tick off the ones you keep.
+            Find the few topics that cover most of the work in a field.
           </p>
+          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-8")}>
+            <Plus className="size-4" />
+            Create your first list
+          </Link>
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

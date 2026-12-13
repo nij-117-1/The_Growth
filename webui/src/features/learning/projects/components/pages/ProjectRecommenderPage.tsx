@@ -108,7 +108,10 @@ export function ProjectRecommenderPage() {
       }
       result={
         result ? (
-          <ProjectRecommenderResult result={result} />
+          <ProjectRecommenderResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={Hammer}

@@ -132,7 +132,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, onStart }: 
           {...persisted.form.register("interview_format")}
           error={errors.interview_format?.message}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <InputField
             label="Max questions"
             htmlFor="interview_max_questions"

@@ -7,6 +7,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 
 export type PersistStatus = "idle" | "saving" | "saved";
 
@@ -20,10 +21,13 @@ interface UsePersistedStateOptions<T> {
 }
 
 export function usePersistedState<T>({
-  key,
+  key: baseKey,
   initialValue,
   debounceMs = 300,
 }: UsePersistedStateOptions<T>) {
+  // Inside a ToolSessions scope this is the active server session; elsewhere localStorage.
+  const { storage } = useSessionScope();
+  const key = baseKey;
   const [value, setValue] = useState<T>(initialValue);
   const [status, setStatus] = useState<PersistStatus>("idle");
   const [hydrated, setHydrated] = useState(false);
@@ -31,7 +35,7 @@ export function usePersistedState<T>({
   // Restore from localStorage after mount (client-only, no SSR mismatch).
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = storage.getItem(key);
       // Hydration pattern: reading a client store into state after mount.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setValue(JSON.parse(raw) as T);
@@ -40,7 +44,7 @@ export function usePersistedState<T>({
     } finally {
       setHydrated(true);
     }
-  }, [key]);
+  }, [key, storage]);
 
   // Debounced write on every change.
   useEffect(() => {
@@ -50,7 +54,7 @@ export function usePersistedState<T>({
     setStatus("saving");
     const timer = setTimeout(() => {
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        storage.setItem(key, JSON.stringify(value));
         setStatus("saved");
       } catch (error) {
         console.error(`[usePersistedState] Failed to persist "${key}":`, error);
@@ -58,17 +62,17 @@ export function usePersistedState<T>({
       }
     }, debounceMs);
     return () => clearTimeout(timer);
-  }, [key, value, debounceMs, hydrated]);
+  }, [key, value, debounceMs, hydrated, storage]);
 
   const clear = useCallback(() => {
     try {
-      localStorage.removeItem(key);
+      storage.removeItem(key);
     } catch {
       // ignore storage errors
     }
     setValue(initialValue);
     setStatus("saved");
-  }, [key, initialValue]);
+  }, [key, initialValue, storage]);
 
   return { value, setValue, status, clear, hydrated };
 }

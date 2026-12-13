@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SessionBar } from "@/features/sessions/components/session-bar";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
@@ -91,15 +93,23 @@ export function SocraticPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
+      {/* Phones: the session comes first, before the form. */}
+      <div className="lg:hidden">
+        <SessionBar block />
+      </div>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Socratic Challenger</h1>
+          <h1 className="text-xl font-bold sm:text-2xl tracking-tight">Socratic Challenger</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             State a belief and let the challenger stress-test it with falsification questions,
             edge cases, and logical fallacy checks.
           </p>
         </div>
-        <div className="w-full sm:w-48">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
+          <div className="hidden lg:block">
+            <SessionBar />
+          </div>
+          <div className="w-full sm:w-48">
           <Label htmlFor="socratic_confidence" className="text-sm font-medium">
             Your confidence
           </Label>
@@ -118,36 +128,43 @@ export function SocraticPage() {
               ))}
             </SelectContent>
           </Select>
+          </div>
         </div>
       </header>
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0 pb-0">
           <ChatTranscript
             messages={messages.value}
             isPending={tool.isPending}
-            emptyTitle="No claims yet"
             emptyDescription="State an opinion or belief and the challenger will interrogate it."
           />
-          <div className="border-t p-3">
-            <ChatComposer
-              value={statement}
-              onChange={setStatement}
-              onSubmit={submit}
-              isPending={tool.isPending}
-              placeholder="State your claim or rebuttal…"
-            />
-          </div>
+          <ChatComposer
+            value={statement}
+            onChange={setStatement}
+            onSubmit={submit}
+            isPending={tool.isPending}
+            placeholder="State your claim or rebuttal…"
+          />
         </CardContent>
       </Card>
 
       {messages.value.length > 0 && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ResultActions
+            getText={() =>
+              messages.value
+                .map((m) => `**${m.role === "user" ? "You" : "Challenger"}:**\n\n${m.content}`)
+                .join("\n\n---\n\n")
+            }
+            filename="socratic-discussion"
+          />
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            className="h-11 sm:h-8"
             onClick={() => {
+              if (!window.confirm("Clear this discussion? This cannot be undone.")) return;
               messages.setValue([]);
               setStatement("");
             }}
@@ -160,7 +177,7 @@ export function SocraticPage() {
       )}
 
       {tool.error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {tool.error}
         </div>
       )}

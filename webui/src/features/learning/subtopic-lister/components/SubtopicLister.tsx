@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { suggestSubtopicsAction } from "../actions";
@@ -22,7 +23,7 @@ import { DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft, type SubtopicDraft } fr
 import { keptCount } from "../lib/kept";
 import type { LearnedTopic, SubtopicFormValues, SubtopicLevel } from "../types";
 import { mergeSubtopicBatch, toggleSubtopicKept } from "../lib/result";
-import { DEFAULT_SUBTOPIC_FORM, INSTRUCTIONS_MAX, isSubtopicLevel, SUBTOPIC_DRAFT_KEY, SUBTOPIC_LEVELS, TOPIC_MAX } from "../options";
+import { INSTRUCTIONS_MAX, isSubtopicLevel, SUBTOPIC_DRAFT_KEY, SUBTOPIC_LEVELS, TOPIC_MAX } from "../options";
 
 export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
   const [draft, setDraft] = useLocalDraft<SubtopicDraft>(SUBTOPIC_DRAFT_KEY, DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft);
@@ -86,11 +87,11 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-end gap-1">
         {showResult ? (
-          <Button variant="outline" size="icon" aria-label="Edit form" onClick={() => setEditing(true)}>
+          <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Edit form" onClick={() => setEditing(true)}>
             <Pencil className="size-4" />
           </Button>
         ) : null}
-        <Button variant="ghost" size="icon" aria-label="Reset form and results" onClick={reset}>
+        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={reset}>
           <RotateCcw className="size-4" />
         </Button>
       </div>
@@ -102,7 +103,7 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
               <ListTree className="size-4 text-muted-foreground" />
               Next subtopics
             </h2>
-            <Button variant="outline" size="sm" onClick={() => copy(plain)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copy(plain)}>
               <Copy className="size-4" />
               Copy subtopics
             </Button>
@@ -125,7 +126,7 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
                 aria-label={`Keep subtopic ${item.name}`}
                 onClick={() => toggleKept(index)}
                 className={cn(
-                  "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60",
+                  "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   index > 0 && "border-t",
                 )}
               >
@@ -147,8 +148,8 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
             ))}
           </div>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button className="w-full" onClick={suggest} disabled={pending}>
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <Button className="h-11 w-full sm:h-9" onClick={suggest} disabled={pending}>
             <Sparkles className="size-4" />
             {pending ? "Finding subtopics…" : "Find more"}
           </Button>
@@ -160,6 +161,7 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
               <Label htmlFor="sl-topic">Topic you learned (optional)</Label>
               <p className="text-xs text-muted-foreground">Leave empty to continue from what you have finished.</p>
               <Input
+                className="h-11 sm:h-8"
                 id="sl-topic"
                 placeholder="e.g. Machine learning"
                 value={form.topic}
@@ -177,7 +179,7 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
                 }}
                 disabled={pending}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="h-11 w-full sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,18 +191,20 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="sl-known">What you know so far (optional)</Label>
-              <Textarea
-                id="sl-known"
-                placeholder="e.g. I just finished loops. Or prefer examples over theory."
-                value={form.instructions}
-                maxLength={INSTRUCTIONS_MAX}
-                disabled={pending}
-                rows={3}
-                onChange={(event) => update("instructions", event.target.value)}
-              />
-            </div>
+            <OptionalFields>
+              <div className="space-y-2">
+                <Label htmlFor="sl-known">What you know so far (optional)</Label>
+                <Textarea
+                  id="sl-known"
+                  placeholder="e.g. I just finished loops. Or prefer examples over theory."
+                  value={form.instructions}
+                  maxLength={INSTRUCTIONS_MAX}
+                  disabled={pending}
+                  rows={3}
+                  onChange={(event) => update("instructions", event.target.value)}
+                />
+              </div>
+            </OptionalFields>
           </Card>
 
           <Card className="gap-3 p-4">
@@ -226,12 +230,17 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
             )}
           </Card>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-          <Button type="submit" className="w-full" disabled={pending}>
-            <Sparkles className="size-4" />
-            {pending ? "Finding subtopics…" : "Suggest subtopics"}
-          </Button>
+          <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+              <Sparkles className="size-4" />
+              {pending ? "Finding subtopics…" : "Suggest subtopics"}
+            </Button>
+          </div>
         </form>
       )}
     </div>

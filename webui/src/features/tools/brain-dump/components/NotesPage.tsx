@@ -51,10 +51,13 @@ export function NotesPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.
-        </p>
-        <Link href="/tools/brain-dump/new" className={buttonVariants()}>
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Brain Dump &amp; Notes</h1>
+          <p className="text-sm text-muted-foreground">
+            Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.
+          </p>
+        </div>
+        <Link href="/tools/brain-dump/new" className={buttonVariants({ className: "h-11 sm:h-8" })}>
           <Plus />
           New note
         </Link>
@@ -62,7 +65,7 @@ export function NotesPage() {
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="bd-search">Search notes</Label>
-        <Input
+        <Input className="h-11 md:h-8"
           id="bd-search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -73,14 +76,14 @@ export function NotesPage() {
 
       {tags.length > 0 ? (
         <div className="flex flex-wrap gap-2" aria-label="Filter by tag">
-          <Button type="button" size="sm" variant={activeTag === null ? "default" : "outline"} onClick={() => setTag(null)}>
+          <Button type="button" className="h-11 sm:h-8" variant={activeTag === null ? "default" : "outline"} onClick={() => setTag(null)}>
             All notes
           </Button>
           {tags.map((value) => (
             <Button
               key={value}
               type="button"
-              size="sm"
+              className="h-11 sm:h-8"
               variant={activeTag === value ? "default" : "outline"}
               onClick={() => setTag(value)}
             >
@@ -141,7 +144,7 @@ function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void })
         onClick={onTogglePin}
         aria-label={`${note.pinned ? "Unpin" : "Pin"} note ${title}`}
         aria-pressed={note.pinned}
-        className={note.pinned ? "text-primary" : "text-muted-foreground"}
+        className={note.pinned ? "size-11 text-primary sm:size-8" : "size-11 text-muted-foreground sm:size-8"}
       >
         <Pin fill={note.pinned ? "currentColor" : "none"} />
       </Button>

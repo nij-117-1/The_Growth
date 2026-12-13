@@ -41,7 +41,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
   }
 
   return (
-    <div className="shrink-0 bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+    <div className="shrink-0 border-t border-transparent bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
       <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-card p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
         <Textarea
           value={input}
@@ -49,8 +49,9 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
           onKeyDown={handleKeyDown}
           placeholder="Message your agent"
           aria-label="Message"
+          enterKeyHint="send"
           disabled={disabled}
-          className="max-h-40 min-h-11 flex-1 resize-none border-0 bg-transparent px-3 py-2.5 text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
+          className="max-h-40 min-h-11 flex-1 resize-none border-0 bg-transparent px-3 py-2.5 text-base leading-relaxed md:text-[15px] shadow-none focus-visible:ring-0"
           rows={1}
         />
         {busy ? (
@@ -69,7 +70,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
           </Button>
         )}
       </div>
-      <p className="mx-auto mt-1.5 hidden max-w-3xl text-center text-[11px] text-muted-foreground sm:block">
+      <p className="mx-auto mt-1.5 hidden max-w-3xl text-center text-xs text-muted-foreground [@media(pointer:fine)]:block">
         Enter to send · Shift + Enter for a new line
       </p>
     </div>

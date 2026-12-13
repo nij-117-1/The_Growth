@@ -7,6 +7,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { KeyValueStorage } from "@/features/sessions/lib/session-storage";
+import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 
 export interface DiagramVersion {
   code: string;
@@ -17,9 +19,9 @@ export interface DiagramVersion {
 const HISTORY_KEY = "tools.diagram.history.v1";
 const MAX_VERSIONS = 20;
 
-function readHistory(): DiagramVersion[] {
+function readHistory(storage: KeyValueStorage, key: string): DiagramVersion[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -39,27 +41,29 @@ function readHistory(): DiagramVersion[] {
   }
 }
 
-function writeHistory(versions: DiagramVersion[]) {
+function writeHistory(storage: KeyValueStorage, key: string, versions: DiagramVersion[]) {
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(versions));
+    storage.setItem(key, JSON.stringify(versions));
   } catch (error) {
     console.error("[useDiagramHistory] Failed to persist history:", error);
   }
 }
 
 export function useDiagramHistory() {
+  const { storage } = useSessionScope();
+  const key = HISTORY_KEY;
   const [versions, setVersions] = useState<DiagramVersion[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      setVersions(readHistory());
+      setVersions(readHistory(storage, key));
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [key, storage]);
 
   const addVersion = useCallback((code: string, format: string) => {
     const entry: DiagramVersion = {
@@ -69,10 +73,10 @@ export function useDiagramHistory() {
     };
     setVersions((prev) => {
       const next = [...prev, entry].slice(-MAX_VERSIONS);
-      writeHistory(next);
+      writeHistory(storage, key, next);
       return next;
     });
-  }, []);
+  }, [key, storage]);
 
   return { versions, addVersion };
 }

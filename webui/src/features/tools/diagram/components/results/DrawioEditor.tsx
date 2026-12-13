@@ -93,7 +93,7 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 gap-1.5"
+          className="shrink-0 gap-1.5 h-11 sm:h-8"
           onClick={() => setExpanded(true)}
         >
           <Maximize2 className="h-3.5 w-3.5" />

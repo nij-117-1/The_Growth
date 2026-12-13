@@ -142,7 +142,7 @@ export function RoleplayRolesPage() {
                 </Label>
                 <Input
                   id="role-name"
-                  className="bg-transparent"
+                  className="bg-transparent h-11 md:h-8"
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                   placeholder="e.g. grumpy_waiter"
@@ -239,7 +239,7 @@ export function RoleplayRolesPage() {
                       <div className="flex shrink-0 gap-2">
                         <Button
                           variant="outline"
-                          size="sm"
+                          size="sm" className="h-11 sm:h-8"
                           onClick={() => void handleLoad(name)}
                           disabled={pending !== null}
                         >
@@ -252,7 +252,7 @@ export function RoleplayRolesPage() {
                         </Button>
                         <Button
                           variant="destructive"
-                          size="sm"
+                          size="sm" className="h-11 sm:h-8"
                           onClick={() => void handleDelete(name)}
                           disabled={pending !== null}
                         >

@@ -219,7 +219,7 @@ export function ChartPreview({ code }: { code: string }) {
           <Button
             variant="outline"
             size="icon"
-            className="h-7 w-7"
+            className="size-11 sm:size-8"
             onClick={zoomOut}
             disabled={status !== "ready"}
             aria-label="Zoom out"
@@ -232,7 +232,7 @@ export function ChartPreview({ code }: { code: string }) {
           <Button
             variant="outline"
             size="icon"
-            className="h-7 w-7"
+            className="size-11 sm:size-8"
             onClick={zoomIn}
             disabled={status !== "ready"}
             aria-label="Zoom in"
@@ -242,7 +242,7 @@ export function ChartPreview({ code }: { code: string }) {
           <Button
             variant="outline"
             size="icon"
-            className="h-7 w-7"
+            className="size-11 sm:size-8"
             onClick={fitView}
             disabled={status !== "ready"}
             aria-label="Fit to view"
@@ -254,7 +254,7 @@ export function ChartPreview({ code }: { code: string }) {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 gap-1.5"
+            className="gap-1.5 h-11 sm:h-8"
             onClick={handleDownloadPng}
             disabled={status !== "ready"}
           >
@@ -264,7 +264,7 @@ export function ChartPreview({ code }: { code: string }) {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 gap-1.5"
+            className="gap-1.5 h-11 sm:h-8"
             onClick={handleCopy}
             disabled={!hasCode}
           >

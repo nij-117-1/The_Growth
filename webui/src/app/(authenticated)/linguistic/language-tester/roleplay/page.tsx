@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { RoleplayAssessPage } from "@/features/linguistic/language-tester/components/pages/RoleplayAssessPage";
 
@@ -11,7 +12,9 @@ export default function RoleplayAssessRoutePage() {
   return (
     <>
       <SetPageTitle title="Roleplay Coach" />
-      <RoleplayAssessPage />
+      <ToolSessions toolId="linguistic.language-tester-roleplay" label="roleplay">
+        <RoleplayAssessPage />
+      </ToolSessions>
     </>
   );
 }

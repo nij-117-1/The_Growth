@@ -61,8 +61,7 @@ export function NegotiationBoard({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="gap-1.5"
+            className="h-11 gap-1.5 sm:h-8"
             disabled={isPending}
             onClick={() => setEnding(true)}
           >
@@ -110,7 +109,6 @@ export function NegotiationBoard({
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyTitle="Negotiation started"
             emptyDescription={`${scenario.opponent_role} opens the conversation below.`}
           />
 
@@ -124,7 +122,7 @@ export function NegotiationBoard({
           ) : ending ? (
             <div className="space-y-2 border-t p-3">
               <p className="text-sm font-medium">How did the negotiation end?</p>
-              <div className="flex items-end gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <Input
                   value={outcome}
                   onChange={(event) => setOutcome(event.target.value)}
@@ -133,10 +131,11 @@ export function NegotiationBoard({
                   }}
                   placeholder="e.g. agreement at $165k base plus two remote days"
                   disabled={isPending}
-                  className="flex-1 bg-transparent"
+                  className="h-11 flex-1 bg-transparent sm:h-8"
                 />
                 <Button
                   type="button"
+                  className="h-11 sm:h-8"
                   disabled={outcome.trim().length === 0 || isPending}
                   onClick={submitOutcome}
                 >
@@ -146,7 +145,7 @@ export function NegotiationBoard({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                className="h-11 sm:h-8"
                 disabled={isPending}
                 onClick={() => setEnding(false)}
               >

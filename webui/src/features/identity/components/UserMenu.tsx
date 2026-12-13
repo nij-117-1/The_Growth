@@ -56,7 +56,7 @@ export function UserMenu({ identity }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full border">
+        <Button variant="ghost" className="relative size-11 rounded-full border sm:size-10" aria-label={`Account menu for ${identity.username}`}>
           <Avatar className="h-9 w-9">
             <AvatarFallback className="bg-primary text-primary-foreground font-bold">
               {initial}
@@ -81,7 +81,7 @@ export function UserMenu({ identity }: UserMenuProps) {
           {identity.groups.map((group) => (
             <span
               key={group}
-              className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10"
+              className="inline-flex items-center rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary ring-1 ring-inset ring-primary/20"
             >
               <ShieldCheck className="mr-1 h-3 w-3" />
               {group}
@@ -90,7 +90,7 @@ export function UserMenu({ identity }: UserMenuProps) {
         </div>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer">
+        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8">
           <Link href="/settings/ai">
             <KeyRound className="mr-2 h-4 w-4" />
             <span>AI Settings (models and keys)</span>
@@ -100,7 +100,7 @@ export function UserMenu({ identity }: UserMenuProps) {
         <DropdownMenuItem 
           onClick={handleLogout}
           disabled={isPending}
-          className="cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-600"
+          className="min-h-11 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive sm:min-h-8"
         >
           <LogOut className="mr-2 h-4 w-4" />
           <span>{isPending ? 'Signing out...' : 'Sign out'}</span>

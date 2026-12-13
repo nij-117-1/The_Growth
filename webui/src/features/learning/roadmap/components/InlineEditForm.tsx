@@ -43,15 +43,16 @@ export function InlineEditForm({
         }}
         autoFocus
         disabled={disabled}
-        className="h-8 min-w-0 flex-1 bg-transparent"
+        className="h-11 min-w-0 flex-1 bg-transparent sm:h-8"
       />
-      <Button type="submit" size="icon-sm" variant="ghost" disabled={disabled} aria-label="Save name">
+      <Button type="submit" size="icon-sm" variant="ghost" className="size-11 sm:size-7" disabled={disabled} aria-label="Save name">
         <Check className="h-4 w-4" />
       </Button>
       <Button
         type="button"
         size="icon-sm"
         variant="ghost"
+        className="size-11 sm:size-7"
         disabled={disabled}
         aria-label="Cancel edit"
         onClick={onCancel}

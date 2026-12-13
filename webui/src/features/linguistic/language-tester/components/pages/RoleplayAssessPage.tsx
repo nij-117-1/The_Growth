@@ -9,12 +9,11 @@
 import { useCallback, useState, useTransition } from "react";
 import { Bot } from "lucide-react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
+import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField } from "@/features/learning/explainer/components/fields";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -23,8 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertTriangle, Eraser } from "lucide-react";
-import { ChatComposer } from "@/features/learning/tutor-chat/components/chat/ChatComposer";
 import { roleplayAssessAction } from "../../actions/roleplay";
 import type { CefrLevel, RoleplayAssessUiMessage } from "../../types";
 import { RoleplayAssessTranscript } from "../chat/RoleplayAssessTranscript";
@@ -130,28 +127,18 @@ export function RoleplayAssessPage() {
       title="Roleplay Coach"
       description="Converse with a character in your target language. Every line you deliver gets grammar feedback, a fluency score, and suggested strategies."
       headerAction={
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNewConversation}
-            disabled={isPending || history.value.length === 0}
-            className="gap-1.5"
-          >
-            <Eraser className="h-3.5 w-3.5" />
-            New Roleplay
-          </Button>
-          <DraftStatus
-            status={history.status}
-            onReset={handleNewConversation}
-            onClear={handleNewConversation}
-            disabled={isPending}
-          />
-        </div>
+        <ChatHeaderActions
+          newLabel="New roleplay"
+          status={history.status}
+          hasMessages={history.value.length > 0}
+          disabled={isPending}
+          onNew={handleNewConversation}
+        />
       }
       form={
         <div className="space-y-4">
           <InputField
+            className="h-11 md:h-8"
             label="Target Language"
             htmlFor="target_language"
             placeholder="e.g. French"
@@ -178,7 +165,7 @@ export function RoleplayAssessPage() {
               }
               disabled={isPending}
             >
-              <SelectTrigger id="level" className="w-full">
+              <SelectTrigger id="level" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
                 <SelectValue placeholder="Select a level" />
               </SelectTrigger>
               <SelectContent>
@@ -191,6 +178,7 @@ export function RoleplayAssessPage() {
             </Select>
           </div>
           <InputField
+            className="h-11 md:h-8"
             label="Scenario"
             htmlFor="scenario"
             placeholder="e.g. Ordering food at a busy Parisian café"
@@ -200,7 +188,9 @@ export function RoleplayAssessPage() {
             }
             disabled={isPending}
           />
+          <OptionalFields label="More options (your persona, seed)">
           <InputField
+            className="h-11 md:h-8"
             label="Your Persona"
             htmlFor="user_persona"
             placeholder="e.g. A hungry tourist in a hurry"
@@ -214,6 +204,7 @@ export function RoleplayAssessPage() {
             disabled={isPending}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (Character)"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -224,42 +215,23 @@ export function RoleplayAssessPage() {
             }
             disabled={isPending}
           />
+          </OptionalFields>
         </div>
       }
       result={
-        <Card>
-          <CardContent className="p-0">
-            {history.value.length === 0 && !isPending ? (
-              <div className="p-5">
-                <EmptyResult
-                  icon={Bot}
-                  title="Start the roleplay"
-                  description="Set a language and scenario, then deliver your first line to begin the coached conversation."
-                />
-              </div>
-            ) : (
-              <div>
-                <RoleplayAssessTranscript messages={history.value} isPending={isPending} />
-                {error && (
-                  <div
-                    role="alert"
-                    className="mx-3 mb-1 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-                <ChatComposer
-                  value={draft.value}
-                  onChange={draft.setValue}
-                  onSubmit={handleSend}
-                  isPending={isPending}
-                  placeholder="Deliver your next line…"
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <ChatSurface
+          icon={Bot}
+          emptyTitle="Start the roleplay"
+          emptyHint="Set a language and scenario, then deliver your first line below."
+          hasMessages={history.value.length > 0}
+          transcript={<RoleplayAssessTranscript messages={history.value} isPending={isPending} />}
+          pending={isPending}
+          error={error}
+          value={draft.value}
+          onChange={draft.setValue}
+          onSubmit={handleSend}
+          placeholder="Deliver your next line…"
+        />
       }
     />
   );

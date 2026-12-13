@@ -198,12 +198,12 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Card>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-2">
-              <h1 className="text-3xl font-bold tracking-tight">{roadmap.subject}</h1>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{roadmap.subject}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">{roadmap.start_level}</Badge>
                 <span className="text-xs text-muted-foreground">→</span>
@@ -217,15 +217,13 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2"
+              className="h-11 gap-2 sm:h-7"
               onClick={() => setConfirmDelete(true)}
             >
               <Trash2 className="h-4 w-4" />
               Delete roadmap
             </Button>
           </div>
-
-          <ProgressBar done={progress.done} total={progress.total} percent={progress.percent} />
 
           {roadmap.user_instructions && (
             <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
@@ -257,6 +255,11 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
         </CardContent>
       </Card>
 
+      <div className="sticky top-[var(--navbar-height,4rem)] z-20 rounded-lg border border-border bg-background/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <p className="mb-1 truncate text-xs font-medium">{roadmap.subject}</p>
+        <ProgressBar done={progress.done} total={progress.total} percent={progress.percent} />
+      </div>
+
       <AddPointForm
         placeholder="Add a main point manually…"
         submitLabel="Add main point"
@@ -271,7 +274,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           description="Add a main point manually, or restart with AI-generated points from the create flow."
         />
       ) : (
-        <ol className="space-y-3">
+        <ol className="space-y-2 sm:space-y-3">
           {roadmap.main_topics.map((point, index) => (
             <li key={point.id}>
               <MainPointItem

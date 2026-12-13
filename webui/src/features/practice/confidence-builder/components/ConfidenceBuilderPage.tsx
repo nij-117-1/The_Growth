@@ -37,9 +37,12 @@ export function ConfidenceBuilderPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          Take small, real-world steps to feel more confident. Rate your confidence before and after each task and watch it grow.
-        </p>
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Confidence Builder</h1>
+          <p className="text-sm text-muted-foreground">
+            Take small, real-world steps to feel more confident. Rate your confidence before and after each task and watch it grow.
+          </p>
+        </div>
         <Link href="/practice/confidence-builder/new" className={buttonVariants()}>
           <Plus />
           New task set

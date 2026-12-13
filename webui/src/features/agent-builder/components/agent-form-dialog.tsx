@@ -78,15 +78,18 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[100svh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none p-0 sm:max-h-[90vh] sm:max-w-3xl sm:rounded-xl">
+        <DialogHeader className="shrink-0 border-b p-4 pr-12 text-left sm:p-6 sm:pr-12">
           <DialogTitle>{agent ? "Edit agent" : "New agent"}</DialogTitle>
           <DialogDescription>
             Pick a model profile from AI Settings. Changes apply to new chat messages.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <section className="space-y-4" aria-labelledby="agent-sec-basics">
+            <h3 id="agent-sec-basics" className="text-sm font-semibold">Basics</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="agent-name">Name</Label>
@@ -143,17 +146,27 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>MCP servers</Label>
-            <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} />
-          </div>
+          </section>
 
-          <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+          <section className="space-y-4" aria-labelledby="agent-sec-behaviour">
+            <h3 id="agent-sec-behaviour" className="text-sm font-semibold">Behaviour</h3>
+          <div className="space-y-2">
+            <Label htmlFor="agent-instructions">Instructions</Label>
+            <Textarea
+              id="agent-instructions"
+              name="instructions"
+              defaultValue={agent?.instructions ?? ""}
+              placeholder="You are a helpful assistant that..."
+              className="min-h-40"
+              required
+            />
+          </div>
+          <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
             <input
               type="checkbox"
               name="memoryEnabled"
               defaultChecked={agent?.memoryEnabled ?? false}
-              className="mt-1 h-4 w-4 shrink-0"
+              className="mt-1 size-5 shrink-0 sm:size-4"
             />
             <span className="min-w-0">
               <span className="block font-medium">Remember users across chats</span>
@@ -162,6 +175,14 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
               </span>
             </span>
           </label>
+          </section>
+
+          <section className="space-y-4" aria-labelledby="agent-sec-tools">
+            <h3 id="agent-sec-tools" className="text-sm font-semibold">Tools and skills</h3>
+          <div className="space-y-2">
+            <Label>MCP servers</Label>
+            <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} />
+          </div>
 
           <div className="space-y-2">
             <Label>Sub-agents</Label>
@@ -170,13 +191,13 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {candidates.map((candidate) => (
-                  <label key={candidate.id} className="flex items-start gap-3 rounded-md border p-3 text-sm">
+                  <label key={candidate.id} className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
                     <input
                       type="checkbox"
                       name="subAgentIds"
                       value={candidate.id}
                       defaultChecked={agent?.subAgentIds.includes(candidate.id)}
-                      className="mt-1 h-4 w-4 shrink-0"
+                      className="mt-1 size-5 shrink-0 sm:size-4"
                     />
                     <span className="min-w-0">
                       <span className="block font-medium">{candidate.name}</span>
@@ -194,27 +215,18 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="agent-instructions">Instructions</Label>
-            <Textarea
-              id="agent-instructions"
-              name="instructions"
-              defaultValue={agent?.instructions ?? ""}
-              placeholder="You are a helpful assistant that..."
-              className="min-h-40"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label>Skills</Label>
             <SkillsField initial={agent?.skills ?? []} />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+          </section>
+          </div>
+
+          <DialogFooter className="mx-0 mb-0 shrink-0 flex-col-reverse gap-2 rounded-none border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:p-4">
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending || !profileId}>
+            <Button type="submit" className="h-11 sm:h-8" disabled={pending || !profileId}>
               {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
               {agent ? "Save changes" : "Create agent"}
             </Button>

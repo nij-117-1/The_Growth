@@ -5,6 +5,8 @@
  */
 "use client";
 
+import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GenerateMode } from "../modes/GenerateMode";
 import { EvaluateMode } from "../modes/EvaluateMode";
@@ -13,25 +15,49 @@ import { ClassifyMode } from "../modes/ClassifyMode";
 import { PracticeMode } from "../modes/PracticeMode";
 import { CrowdMode } from "../modes/CrowdMode";
 
+const MODES = [
+  { value: "generate", label: "Generate" },
+  { value: "evaluate", label: "Evaluate" },
+  { value: "rewrite", label: "Rewrite" },
+  { value: "classify", label: "Classify" },
+  { value: "practice", label: "Practice" },
+  { value: "crowd", label: "Crowd Sim" },
+] as const;
+
 export function JokeCoachPage() {
+  const [mode, setMode] = useState<string>("generate");
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Joke Coach</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Generate original jokes, get structured feedback, sharpen them for a goal, classify how
-          they work, drill with a coach, and simulate the crowd before you step on stage.
-        </p>
+      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Joke Coach</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Generate original jokes, get structured feedback, sharpen them for a goal, classify how
+            they work, drill with a coach, and simulate the crowd before you step on stage.
+          </p>
+        </div>
       </header>
 
-      <Tabs defaultValue="generate" className="w-full">
-        <TabsList className="w-full flex-wrap">
-          <TabsTrigger value="generate">Generate</TabsTrigger>
-          <TabsTrigger value="evaluate">Evaluate</TabsTrigger>
-          <TabsTrigger value="rewrite">Rewrite</TabsTrigger>
-          <TabsTrigger value="classify">Classify</TabsTrigger>
-          <TabsTrigger value="practice">Practice</TabsTrigger>
-          <TabsTrigger value="crowd">Crowd Sim</TabsTrigger>
+      <Tabs value={mode} onValueChange={setMode} className="w-full">
+        {/* Phones: dropdown instead of a wrapped tab row. */}
+        <Select value={mode} onValueChange={setMode}>
+          <SelectTrigger className="h-11 w-full sm:hidden" aria-label="Choose a joke coach mode">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MODES.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <TabsList className="hidden w-full flex-wrap sm:flex">
+          {MODES.map((m) => (
+            <TabsTrigger key={m.value} value={m.value}>
+              {m.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="generate" className="pt-4">
           <GenerateMode />

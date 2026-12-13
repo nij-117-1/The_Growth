@@ -22,31 +22,32 @@ export function LearningTaskRow({ task, onToggle, onRemove }: LearningTaskRowPro
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
       <div className="flex min-h-14 items-center gap-2 px-2">
-        <Checkbox
-          checked={task.done}
-          onCheckedChange={onToggle}
-          aria-label={task.done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
-          className="mx-1"
-        />
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <Checkbox
+            checked={task.done}
+            onCheckedChange={onToggle}
+            aria-label={task.done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
+          />
+        </label>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-label={`${open ? "Collapse" : "Expand"} ${task.title}`}
-          className="flex min-h-12 flex-1 items-center gap-2 px-1 text-left"
+          className="flex min-h-12 flex-1 items-center gap-2 rounded px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
             className={cn(
               "flex-1 text-sm font-semibold",
               task.done ? "text-muted-foreground line-through" : "text-foreground",
-              !open && "truncate",
+              !open && "sm:truncate",
             )}
           >
             {task.title}
           </span>
           {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
         </button>
-        <Button type="button" variant="ghost" size="icon" onClick={onRemove} aria-label={`Delete "${task.title}"`}>
+        <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={onRemove} aria-label={`Delete "${task.title}"`}>
           <Trash2 className="text-muted-foreground" />
         </Button>
       </div>

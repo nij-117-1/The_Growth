@@ -27,6 +27,8 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
   const [pendingDelete, setPendingDelete] = useState<BroadTopic | null>(null);
 
   useEffect(() => {
+    // Hydration pattern: reading a client store into state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLibrary(sanitizeLibrary(initialLibrary));
   }, [initialLibrary]);
 
@@ -76,7 +78,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Button onClick={openNew}>
+        <Button className="h-11 sm:h-8" onClick={openNew}>
           <Plus className="size-4" />
           Add broader topic
         </Button>
@@ -96,7 +98,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                 <Link
                   href={`/learning/topic-of-the-day/${broad.id}`}
                   aria-label={`Open ${broad.name}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 hover:bg-muted/60"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 font-semibold">{broad.name}</p>
@@ -104,12 +106,13 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                   </div>
                   <ChevronRight className="size-5 text-muted-foreground" />
                 </Link>
-                <Button variant="ghost" size="icon" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
+                <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
                   <Pencil className="size-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="size-11 sm:size-8"
                   aria-label={`Delete broader topic ${broad.name}`}
                   onClick={() => setPendingDelete(broad)}
                 >
@@ -134,6 +137,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
               <Label htmlFor="broad-name">Broader topic</Label>
               <Input
                 id="broad-name"
+                className="h-11 sm:h-8"
                 value={name}
                 placeholder="e.g. Biology, Machine learning, Personal finance"
                 maxLength={TOPIC_OF_THE_DAY_LIMITS.broadTopic}
@@ -143,10 +147,14 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                   setError(null);
                 }}
               />
-              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+              {error ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              ) : null}
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" className="h-11 sm:h-8" disabled={pending}>
                 {pending ? "Saving…" : "Save broader topic"}
               </Button>
             </DialogFooter>

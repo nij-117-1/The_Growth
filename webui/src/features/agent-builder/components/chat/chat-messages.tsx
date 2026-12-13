@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { isToolUIPart, type UIMessage } from "ai";
-import { Bot, Loader2 } from "lucide-react";
+import { ArrowDown, Bot, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { userOrdinalOf, type VersionSet } from "../../lib/chat-branches";
 import { MessageBubble } from "./message-bubble";
@@ -79,11 +79,22 @@ export function ChatMessages({
     }
   }
 
+  function jumpToLatest() {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    setAtBottom(true);
+  }
+
+  const busy = status === "submitted" || status === "streaming";
+
   return (
+    <div className="relative min-h-0 flex-1">
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto overscroll-y-contain"
+      role="log"
+      aria-label="Conversation"
+      aria-busy={busy}
+      className="h-full overflow-y-auto overscroll-y-contain"
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         {loadingHistory && (
@@ -153,6 +164,17 @@ export function ChatMessages({
 
         <div ref={bottomRef} />
       </div>
+    </div>
+    {!atBottom && messages.length > 0 && (
+      <Button
+        variant="outline"
+        onClick={jumpToLatest}
+        className="absolute bottom-3 left-1/2 h-11 -translate-x-1/2 gap-1.5 rounded-full bg-background px-4 shadow-md md:h-9"
+      >
+        <ArrowDown aria-hidden="true" />
+        {busy ? "Jump to latest" : "Scroll to bottom"}
+      </Button>
+    )}
     </div>
   );
 }

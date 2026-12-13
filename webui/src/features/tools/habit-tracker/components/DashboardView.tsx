@@ -108,7 +108,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <Card size="sm">
       <CardContent className="flex flex-col items-center gap-1 text-center">
-        <span className="text-xl font-semibold tabular-nums">{value}</span>
+        <span className="text-lg font-semibold tabular-nums sm:text-xl">{value}</span>
         <span className="text-xs text-muted-foreground">{label}</span>
       </CardContent>
     </Card>
@@ -119,7 +119,7 @@ function DeleteHabit({ name, onConfirm }: { name: string; onConfirm: () => void 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${name}`}>
+        <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Delete ${name}`}>
           <Trash2 className="text-destructive" />
         </Button>
       </AlertDialogTrigger>

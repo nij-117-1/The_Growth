@@ -54,7 +54,9 @@ export function ExecutiveEqBoard({ session, isPending, error, onRespond }: Execu
           {session.grades.map((grade, index) => (
             <span
               key={index}
-              className={`flex h-5 w-5 items-center justify-center rounded-full border border-border text-xs font-bold tabular-nums ${gradeTone[grade.strategic_grade] ?? ""}`}
+              title={`Turn ${index + 1} grade ${grade.strategic_grade}`}
+              aria-label={`Turn ${index + 1} grade ${grade.strategic_grade}`}
+              className={`flex h-6 w-6 items-center justify-center rounded-full border border-border text-xs font-bold tabular-nums ${gradeTone[grade.strategic_grade] ?? ""}`}
             >
               {grade.strategic_grade}
             </span>
@@ -123,7 +125,6 @@ export function ExecutiveEqBoard({ session, isPending, error, onRespond }: Execu
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyTitle="Simulation started"
             emptyDescription="The NPC's opening hook is below — respond with subtext."
           />
           <ChatComposer

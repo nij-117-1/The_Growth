@@ -88,18 +88,18 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3">
-          <Button variant="ghost" size="sm" onClick={runFetch} disabled={busy || fetching}>
+          <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={runFetch} disabled={busy || fetching}>
             {fetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             Fetch
           </Button>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(feed)} disabled={busy} aria-label={`Edit ${feed.name}`}>
+            <Button variant="ghost" size="icon-sm" className="size-11 sm:size-8" onClick={() => onEdit(feed)} disabled={busy} aria-label={`Edit ${feed.name}`}>
               <Pencil />
             </Button>
             <Button
               variant="ghost"
               size="icon-sm"
-              className="text-destructive hover:text-destructive"
+              className="text-destructive hover:text-destructive size-11 sm:size-8"
               onClick={() => setConfirmDelete(true)}
               disabled={busy}
               aria-label={`Delete ${feed.name}`}

@@ -105,6 +105,7 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <h1 className="sr-only">Edit note</h1>
       <div className="flex items-center justify-between gap-2">
         <Link href="/tools/brain-dump" className={buttonVariants({ variant: "ghost" })}>
           <ArrowLeft />
@@ -118,11 +119,11 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
             onClick={() => void togglePin()}
             aria-label={pinned ? "Unpin note" : "Pin note"}
             aria-pressed={pinned}
-            className={pinned ? "text-primary" : undefined}
+            className={pinned ? "size-11 text-primary sm:size-8" : "size-11 sm:size-8"}
           >
             <Pin fill={pinned ? "currentColor" : "none"} />
           </Button>
-          <Button type="button" variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete note" className="text-destructive">
+          <Button type="button" variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete note" className="text-destructive size-11 sm:size-8">
             <Trash2 />
           </Button>
         </div>
@@ -132,7 +133,7 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="bd-title">Title (optional)</Label>
-            <Input
+            <Input className="h-11 md:h-8"
               id="bd-title"
               placeholder="e.g. Call the bank"
               value={title}

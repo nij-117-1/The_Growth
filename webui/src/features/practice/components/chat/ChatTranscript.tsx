@@ -16,7 +16,6 @@ import type { PracticeChatMessage } from "./types";
 interface ChatTranscriptProps {
   messages: PracticeChatMessage[];
   isPending: boolean;
-  emptyTitle?: string;
   emptyDescription?: string;
   className?: string;
 }
@@ -24,19 +23,18 @@ interface ChatTranscriptProps {
 export function ChatTranscript({
   messages,
   isPending,
-  emptyTitle = "No messages yet",
   emptyDescription = "Start the session and your conversation will appear here.",
   className,
 }: ChatTranscriptProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    endRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" });
   }, [messages, isPending]);
 
   return (
-    <ScrollArea className={cn("h-96", className)}>
-      <div className="space-y-4 p-4">
+    <ScrollArea className={cn("h-[min(60dvh,28rem)] min-h-64", className)}>
+      <div role="log" aria-live="polite" aria-label="Conversation" className="space-y-3 p-3 sm:space-y-4 sm:p-4">
         {messages.length === 0 && (
           <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
             <MessageSquare className="h-6 w-6 text-muted-foreground/60" />
@@ -50,14 +48,14 @@ export function ChatTranscript({
             <div key={index} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-4 py-3",
+                  "max-w-[92%] rounded-2xl px-3.5 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3",
                   isUser
                     ? "rounded-br-sm bg-primary text-primary-foreground"
                     : "rounded-bl-sm bg-muted text-foreground"
                 )}
               >
                 {isUser ? (
-                  <p className="whitespace-pre-wrap break-words text-sm">{message.content}</p>
+                  <p className="whitespace-pre-wrap break-words text-base sm:text-sm">{message.content}</p>
                 ) : (
                   <div className="min-w-0">
                     <MarkdownContent
@@ -72,12 +70,12 @@ export function ChatTranscript({
         })}
 
         {isPending && (
-          <div className="flex justify-start">
+          <div className="flex justify-start" role="status" aria-label="Waiting for a reply">
             <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-muted px-4 py-3">
               {[0, 1, 2].map((dot) => (
                 <span
                   key={dot}
-                  className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60"
+                  className="h-1.5 w-1.5 animate-bounce rounded-full motion-reduce:animate-none bg-muted-foreground/60"
                   style={{ animationDelay: `${dot * 0.15}s` }}
                 />
               ))}

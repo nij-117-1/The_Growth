@@ -25,7 +25,7 @@ export function FormActions({
   submitPendingLabel,
 }: FormActionsProps) {
   return (
-    <div className="space-y-3 pt-2">
+    <div data-form-actions className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       {error && (
         <div
           role="alert"
@@ -36,7 +36,7 @@ export function FormActions({
         </div>
       )}
 
-      <Button type="submit" size="lg" disabled={disabled || isPending} className="w-full gap-2">
+      <Button type="submit" size="lg" disabled={disabled || isPending} className="h-12 w-full gap-2 text-base lg:h-9 lg:text-sm">
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -49,6 +49,11 @@ export function FormActions({
           </>
         )}
       </Button>
+      <p className="hidden text-center text-xs text-muted-foreground lg:block">
+        Press <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd>/
+        <kbd className="rounded border bg-muted px-1 font-sans">⌘</kbd> +{" "}
+        <kbd className="rounded border bg-muted px-1 font-sans">Enter</kbd> to run
+      </p>
     </div>
   );
 }

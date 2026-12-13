@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,16 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
   const origin = useMemo(() => traceOrigin(spans), [spans]);
   const [selectedId, setSelectedId] = useState<string | null>(rows[0]?.span.span_id ?? null);
   const selected = rows.find((row) => row.span.span_id === selectedId)?.span ?? null;
+  const inspectorRef = useRef<HTMLDivElement>(null);
+
+  function selectSpan(id: string) {
+    setSelectedId(id);
+    // Below xl the inspector sits under the list, so bring it into view.
+    if (typeof window !== "undefined" && !window.matchMedia("(min-width: 1280px)").matches) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      inspectorRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
+  }
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -39,7 +49,7 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
         <div className="border-b px-4 py-2.5 text-xs font-medium text-muted-foreground">
           {rows.length} spans
         </div>
-        <ul className="max-h-[70vh] divide-y overflow-y-auto">
+        <ul className="max-h-[50vh] divide-y overflow-y-auto xl:max-h-[70vh]">
           {rows.map(({ span, depth }) => {
             const offsetMs = (span.start_time_ns - origin) / 1e6;
             const startPct = durationMs > 0 ? Math.min((offsetMs / durationMs) * 100, 100) : 0;
@@ -50,9 +60,10 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
               <li key={span.span_id}>
                 <button
                   type="button"
-                  onClick={() => setSelectedId(span.span_id)}
+                  onClick={() => selectSpan(span.span_id)}
+                  aria-current={isSelected ? "true" : undefined}
                   className={cn(
-                    "flex w-full flex-col gap-1.5 px-3 py-2 text-left transition-colors hover:bg-muted/60",
+                    "flex min-h-11 w-full flex-col justify-center gap-1.5 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     isSelected && "bg-accent",
                   )}
                   style={{ paddingLeft: `${0.75 + depth * 1}rem` }}
@@ -83,7 +94,7 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
         </ul>
       </div>
 
-      <div className="min-w-0">
+      <div ref={inspectorRef} className="min-w-0 scroll-mt-20">
         {selected ? <SpanInspector span={selected} origin={origin} /> : null}
       </div>
     </div>
@@ -146,10 +157,10 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
       )}
 
       <details className="text-xs">
-        <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">
           All attributes ({Object.keys(attrs).length})
         </summary>
-        <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted/60 p-3 font-mono text-[11px] leading-relaxed">
+        <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed">
           {JSON.stringify(attrs, null, 2)}
         </pre>
       </details>
@@ -168,11 +179,13 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 function Block({ title, text }: { title: string; text: string }) {
   return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-medium">{title}</p>
-      <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 font-mono text-[11px] leading-relaxed">
+    <details open className="space-y-1.5">
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">
+        {title}
+      </summary>
+      <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed">
         {text}
       </pre>
-    </div>
+    </details>
   );
 }

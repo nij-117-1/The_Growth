@@ -11,6 +11,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -72,6 +75,7 @@ export function LessonPage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
+            className="h-11 md:h-8"
               label="Target Language"
               htmlFor="target_language"
               placeholder="e.g. Japanese"
@@ -80,6 +84,7 @@ export function LessonPage() {
               error={errors.target_language?.message}
             />
             <InputField
+            className="h-11 md:h-8"
               label="Native Language"
               htmlFor="native_language"
               placeholder="e.g. English"
@@ -117,6 +122,7 @@ export function LessonPage() {
             disabled={tool.isPending}
             error={errors.learning_focus?.message}
           />
+          <OptionalFields label="More options (recap, theme, seed)">
           <TextareaField
             label="Last Lesson Summary"
             htmlFor="last_lesson_summary"
@@ -136,6 +142,7 @@ export function LessonPage() {
             error={errors.user_custom_instruction?.message}
           />
           <InputField
+            className="h-11 md:h-8"
             label="Seed (Variety)"
             htmlFor="seed"
             placeholder="Leave blank to auto-generate"
@@ -144,6 +151,7 @@ export function LessonPage() {
             {...persisted.form.register("seed")}
             error={errors.seed?.message}
           />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -154,7 +162,15 @@ export function LessonPage() {
       }
       result={
         result ? (
-          <LessonResult result={result} />
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => resultToMarkdown(result, "Language lesson")}
+              filename="language-lesson"
+              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              disabled={tool.isPending}
+            />
+            <LessonResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={NotebookPen}

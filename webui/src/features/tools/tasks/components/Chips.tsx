@@ -25,7 +25,7 @@ export function ChoiceChips<T extends string | number>({
             variant={selected ? "default" : "outline"}
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className="rounded-full"
+            className="h-11 rounded-full sm:h-7"
           >
             {option.label}
           </Button>
@@ -51,7 +51,7 @@ export function ToggleChip({
       variant={selected ? "default" : "outline"}
       aria-pressed={selected}
       onClick={onClick}
-      className="rounded-full"
+      className="h-11 rounded-full sm:h-7"
     >
       {label}
     </Button>

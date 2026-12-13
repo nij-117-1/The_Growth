@@ -15,6 +15,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -162,23 +163,25 @@ export function TutorPage() {
             customLabel="Other / Custom"
             customPlaceholder="Describe your preferred learning style…"
           />
-          <InputField
-            label="Current Scenario"
-            htmlFor="current_scenario"
-            placeholder="e.g. preparing for an exam"
-            disabled={tool.isPending}
-            {...persisted.form.register("current_scenario")}
-            error={errors.current_scenario?.message}
-          />
-          <InputField
-            label="Last Topic Taught"
-            htmlFor="last_topic_taught"
-            placeholder="Optional — previous lesson context…"
-            hint="Filled automatically from your previous question."
-            disabled={tool.isPending}
-            {...persisted.form.register("last_topic_taught")}
-            error={errors.last_topic_taught?.message}
-          />
+          <OptionalFields>
+            <InputField
+              label="Current Scenario"
+              htmlFor="current_scenario"
+              placeholder="e.g. preparing for an exam"
+              disabled={tool.isPending}
+              {...persisted.form.register("current_scenario")}
+              error={errors.current_scenario?.message}
+            />
+            <InputField
+              label="Last Topic Taught"
+              htmlFor="last_topic_taught"
+              placeholder="Optional — previous lesson context…"
+              hint="Filled automatically from your previous question."
+              disabled={tool.isPending}
+              {...persisted.form.register("last_topic_taught")}
+              error={errors.last_topic_taught?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

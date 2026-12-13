@@ -11,6 +11,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -77,14 +78,6 @@ export function DailyPlanPage() {
             {...persisted.form.register("master_topic")}
             error={errors.master_topic?.message}
           />
-          <InputField
-            label="Subtopic Preference (optional)"
-            htmlFor="subtopic_preference"
-            placeholder="e.g. Compound components"
-            disabled={tool.isPending}
-            {...persisted.form.register("subtopic_preference")}
-            error={errors.subtopic_preference?.message}
-          />
           <SelectField
             label="Your Level"
             name="user_level"
@@ -120,14 +113,24 @@ export function DailyPlanPage() {
             disabled={tool.isPending}
             error={errors.learning_focus?.message}
           />
-          <TextareaField
-            label="Previous Session Context (optional)"
-            htmlFor="history"
-            placeholder="Context from your last study session…"
-            disabled={tool.isPending}
-            {...persisted.form.register("history")}
-            error={errors.history?.message}
-          />
+          <OptionalFields>
+            <InputField
+              label="Subtopic Preference (optional)"
+              htmlFor="subtopic_preference"
+              placeholder="e.g. Compound components"
+              disabled={tool.isPending}
+              {...persisted.form.register("subtopic_preference")}
+              error={errors.subtopic_preference?.message}
+            />
+            <TextareaField
+              label="Previous Session Context (optional)"
+              htmlFor="history"
+              placeholder="Context from your last study session…"
+              disabled={tool.isPending}
+              {...persisted.form.register("history")}
+              error={errors.history?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -138,7 +141,10 @@ export function DailyPlanPage() {
       }
       result={
         result ? (
-          <DailyPlanResult result={result} />
+          <DailyPlanResult
+            result={result}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             icon={CalendarDays}

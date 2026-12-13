@@ -36,7 +36,8 @@ export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Delete roadmap"
+            className="size-11 sm:size-7"
+            aria-label={`Delete roadmap ${roadmap.subject}`}
             onClick={() => onDelete(roadmap)}
           >
             <Trash2 className="h-4 w-4" />
@@ -67,7 +68,7 @@ export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
 
         <Link
           href={`/learning/roadmap/${roadmap.id}`}
-          className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         >
           Open roadmap
           <ArrowRight className="h-4 w-4" />

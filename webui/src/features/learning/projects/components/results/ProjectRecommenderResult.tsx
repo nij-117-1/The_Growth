@@ -14,6 +14,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
@@ -127,9 +128,32 @@ function ProjectCard({ project, index }: { project: ProjectRecommendation; index
   );
 }
 
-export function ProjectRecommenderResult({ result }: { result: ProjectRecommenderResponse }) {
+function toMarkdown(result: ProjectRecommenderResponse): string {
+  const list = (title: string, items: string[]) =>
+    items.length > 0 ? `**${title}**\n${items.map((item) => `- ${item}`).join("\n")}\n\n` : "";
+  const projects = result.projects
+    .map(
+      (p, i) =>
+        `## ${i + 1}. ${p.title}\n\n${p.description.trim()}\n\n` +
+        list("Key concepts", p.key_concepts) +
+        list("Prerequisites", p.prerequisites) +
+        list("Deliverables", p.deliverables) +
+        list("Stretch goals", p.stretch_goals)
+    )
+    .join("\n");
+  return result.advice?.trim() ? `${projects}\n## Advice\n\n${result.advice.trim()}\n` : projects;
+}
+
+export function ProjectRecommenderResult({
+  result,
+  onRegenerate,
+}: {
+  result: ProjectRecommenderResponse;
+  onRegenerate?: () => void;
+}) {
   return (
     <div className="space-y-4">
+      <ResultActions getText={() => toMarkdown(result)} filename="project-ideas" onRegenerate={onRegenerate} />
       <div className="space-y-4">
         {result.projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">No projects returned.</p>

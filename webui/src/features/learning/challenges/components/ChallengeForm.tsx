@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
 import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions, type ChoiceItem } from "../options";
@@ -37,7 +38,7 @@ function ChoiceGroup<T extends string | number>({
               type="button"
               size="sm"
               variant={selected ? "default" : "outline"}
-              className="rounded-full"
+              className="h-11 rounded-full sm:h-7"
               aria-pressed={selected}
               disabled={disabled}
               onClick={() => onChange(option.value)}
@@ -61,6 +62,7 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
           <Label htmlFor="ch-topic">Topic or skill</Label>
           <Input
             id="ch-topic"
+            className="h-11 sm:h-8"
             placeholder="e.g. Python list comprehensions"
             value={form.topic}
             disabled={pending}
@@ -104,17 +106,19 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
             onValueChange={(value) => update("numChallenges", Array.isArray(value) ? value[0] : value)}
           />
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="ch-instructions">Instructions (optional)</Label>
-          <Textarea
-            id="ch-instructions"
-            placeholder="e.g. Use only the standard library"
-            value={form.instructions}
-            disabled={pending}
-            maxLength={INSTRUCTIONS_MAX}
-            onChange={(event) => update("instructions", event.target.value)}
-          />
-        </div>
+        <OptionalFields>
+          <div className="grid gap-1.5">
+            <Label htmlFor="ch-instructions">Instructions (optional)</Label>
+            <Textarea
+              id="ch-instructions"
+              placeholder="e.g. Use only the standard library"
+              value={form.instructions}
+              disabled={pending}
+              maxLength={INSTRUCTIONS_MAX}
+              onChange={(event) => update("instructions", event.target.value)}
+            />
+          </div>
+        </OptionalFields>
       </CardContent>
     </Card>
   );

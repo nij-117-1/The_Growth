@@ -52,16 +52,16 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <Sidebar collapsible="icon" variant="sidebar">
+      <Sidebar collapsible="icon" variant="sidebar" aria-label={`${area.title} navigation`}>
         <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 py-1">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
+            <div className="flex min-w-0 flex-1 items-center gap-2 group-data-[collapsible=icon]:flex-none">
               <area.icon className="h-5 w-5 shrink-0 text-primary" />
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                 {area.title}
               </span>
             </div>
-            <SidebarTrigger className="group-data-[collapsible=icon]:hidden" />
+            <SidebarTrigger aria-label="Collapse or expand sidebar" />
           </div>
         </SidebarHeader>
         <SidebarSeparator />

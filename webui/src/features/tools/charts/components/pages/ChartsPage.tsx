@@ -14,6 +14,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
@@ -118,6 +119,7 @@ export function ChartsPage() {
             {...persisted.form.register("custom_instructions")}
             error={errors.custom_instructions?.message}
           />
+          <OptionalFields label="Refine previous code & versions">
           <TextareaField
             label="Previous Code (optional)"
             htmlFor="previous_code"
@@ -132,7 +134,7 @@ export function ChartsPage() {
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Restore a previous version</Label>
               <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
                   <SelectValue placeholder="Pick a past version…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,6 +152,7 @@ export function ChartsPage() {
               </Select>
             </div>
           )}
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

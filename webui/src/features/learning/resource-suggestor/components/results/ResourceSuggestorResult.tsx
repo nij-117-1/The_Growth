@@ -13,6 +13,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
@@ -102,9 +103,32 @@ function ResourceCard({ resource, index }: { resource: ResourceItem; index: numb
   );
 }
 
-export function ResourceSuggestorResult({ result }: { result: ResourceSuggestorResponse }) {
+function toMarkdown(result: ResourceSuggestorResponse): string {
+  const resources = result.recommended_resources
+    .map(
+      (r, i) =>
+        `### ${i + 1}. ${r.title}\n\n${r.type.replace(/_/g, " ")} · ${r.author_or_creator} · ${r.estimated_time} · ${r.difficulty_level}\n\n${r.description.trim()}\n\n**Why:** ${r.why_recommended}\n\n**Prerequisites:** ${r.prerequisite_knowledge}\n\n**Access:** ${r.access_info}\n`
+    )
+    .join("\n");
+  return [
+    result.learning_path_summary.trim() && `## Learning Path Summary\n\n${result.learning_path_summary.trim()}`,
+    resources && `## Resources\n\n${resources}`,
+    result.next_steps.trim() && `## Next Steps\n\n${result.next_steps.trim()}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+export function ResourceSuggestorResult({
+  result,
+  onRegenerate,
+}: {
+  result: ResourceSuggestorResponse;
+  onRegenerate?: () => void;
+}) {
   return (
     <div className="space-y-4">
+      <ResultActions getText={() => toMarkdown(result)} filename="learning-resources" onRegenerate={onRegenerate} />
       {result.learning_path_summary.trim() && (
         <ResultCallout icon={Route} title="Learning Path Summary" tone="info">
           <MarkdownContent content={result.learning_path_summary.trim()} />

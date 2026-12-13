@@ -6,7 +6,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AgentBuilderSidebar } from "./AgentBuilderSidebar";
 
 export function AgentBuilderLayoutClient({ children }: { children: ReactNode }) {
@@ -21,7 +21,16 @@ export function AgentBuilderLayoutClient({ children }: { children: ReactNode }) 
       <div className="agent-builder-sidebar-shell flex flex-1">
         <SidebarProvider defaultOpen>
           <AgentBuilderSidebar />
-          <SidebarInset className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">{children}</SidebarInset>
+          <SidebarInset className="min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+            <div className="mb-3 flex items-center gap-2">
+              <SidebarTrigger
+                className="size-11 md:size-8"
+                aria-label="Open Agent Builder menu"
+              />
+              <span className="text-sm text-muted-foreground md:hidden">Agent Builder menu</span>
+            </div>
+            {children}
+          </SidebarInset>
         </SidebarProvider>
       </div>
     </>

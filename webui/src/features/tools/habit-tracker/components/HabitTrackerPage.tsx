@@ -20,15 +20,18 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
   const [view, setView] = useState<HabitView>("today");
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
-      <p className="text-sm text-muted-foreground">
-        Create daily habits, tick them off, and review streaks. Your habits are saved to your account.
-      </p>
+    <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Habit Tracker</h1>
+        <p className="text-sm text-muted-foreground">
+          Create daily habits, tick them off, and review streaks. Your habits are saved to your account.
+        </p>
+      </header>
 
       <Tabs value={view} onValueChange={(value) => setView(value as HabitView)}>
-        <TabsList>
-          <TabsTrigger value="today">Today</TabsTrigger>
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+        <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
+          <TabsTrigger value="today" className="h-full">Today</TabsTrigger>
+          <TabsTrigger value="dashboard" className="h-full">Dashboard</TabsTrigger>
         </TabsList>
 
         <TabsContent value="today" className="mt-4">

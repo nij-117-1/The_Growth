@@ -80,7 +80,7 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
             <Eye className="h-4 w-4" />
             <span>Preview</span>
             <Switch
-              size="sm"
+              size="default"
               checked={isEditing}
               onCheckedChange={setIsEditing}
               aria-label="Toggle between editor and preview"
@@ -89,17 +89,17 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
             <Pencil className="h-4 w-4" />
           </div>
           {markdown !== "" && canSpeak && !isEditing && (
-            <Button variant="outline" size="sm" onClick={handleListen} aria-pressed={speaking}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleListen} aria-pressed={speaking}>
               {speaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               {speaking ? "Stop" : "Listen"}
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={handleCopy} disabled={markdown === ""}>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleCopy} disabled={markdown === ""}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copied" : "Copy"}
           </Button>
           {markdown !== "" && canShare && (
-            <Button variant="outline" size="sm" onClick={handleShare} aria-label="Share Markdown">
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={handleShare} aria-label="Share Markdown">
               <Share2 className="h-4 w-4" />
               Share
             </Button>
@@ -115,7 +115,7 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
           <Textarea
             value={markdown}
             onChange={(event) => setMarkdown(event.target.value)}
-            className="min-h-[24rem] font-mono text-sm"
+            className="min-h-[24rem] font-mono text-base md:text-sm"
             aria-label="Markdown source"
           />
         ) : (
