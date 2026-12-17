@@ -79,7 +79,8 @@ export function normalizeProfilesState(raw: unknown): LanguageProfilesState {
 
   const savedActive = isRecord(raw) && typeof raw.activeProfileId === "string" ? raw.activeProfileId : "";
   const activeProfileId = profiles.some((profile) => profile.id === savedActive) ? savedActive : profiles[0].id;
-  return { profiles, activeProfileId };
+  const chosen = isRecord(raw) && raw.chosen === true;
+  return { profiles, activeProfileId, chosen };
 }
 
 /** The active profile. Falls back to the first profile if the stored active id is missing. */
@@ -103,11 +104,11 @@ export function removeProfileFromState(state: LanguageProfilesState, id: string)
   const activeProfileId = profiles.some((item) => item.id === state.activeProfileId)
     ? state.activeProfileId
     : profiles[0].id;
-  return { profiles, activeProfileId };
+  return { profiles, activeProfileId, chosen: state.chosen };
 }
 
-/** Makes a profile active. Unknown ids leave the state unchanged. */
+/** Makes a profile active and marks the learner's pair as chosen. Unknown ids leave the state unchanged. */
 export function activateProfileInState(state: LanguageProfilesState, id: string): LanguageProfilesState {
   if (!state.profiles.some((item) => item.id === id)) return state;
-  return { ...state, activeProfileId: id };
+  return { ...state, activeProfileId: id, chosen: true };
 }

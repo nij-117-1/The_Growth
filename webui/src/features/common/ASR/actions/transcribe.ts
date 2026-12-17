@@ -26,6 +26,6 @@ export async function transcribeAudio(formData: FormData): Promise<ASRResponse> 
 
   const { username } = await getCurrentIdentity();
   const audioBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-  const { text, model } = await transcribeForUser(username, audioBase64, formatOf(file));
-  return { text, language: null, model };
+  const { text, model, language } = await transcribeForUser(username, audioBase64, formatOf(file));
+  return { text, language, model };
 }

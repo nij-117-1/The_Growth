@@ -120,20 +120,29 @@ export async function synthesizeForUser(username: string, text: string, voice?: 
   return { bytes, mimeType: contentType.split(";")[0].trim() || "audio/mpeg" };
 }
 
-/** Transcribes one recording (base64 audio with its format: wav, mp3, webm...). Returns the text and model used. */
+/**
+ * Transcribes one recording (base64 audio with its format: wav, mp3, webm...). The language is
+ * auto-detected by the model unless one is passed. Returns the text, the detected language
+ * (null when the endpoint does not report one), and the model used.
+ */
 export async function transcribeForUser(
   username: string,
   audioBase64: string,
   format: string,
-): Promise<{ text: string; model: string }> {
+  options: { language?: string } = {},
+): Promise<{ text: string; model: string; language: string | null }> {
   const connection = await resolveSpeechConnection(username, "transcription");
   const url = endpoint(connection.baseUrl, "audio/transcriptions");
+  const language = options.language?.trim();
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${connection.apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: connection.model,
       input_audio: { data: audioBase64, format },
+      // Verbose output adds the detected language. Extra fields are ignored by callers that only read text.
+      response_format: "verbose_json",
+      ...(language ? { language } : {}),
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
@@ -141,8 +150,9 @@ export async function transcribeForUser(
   if (!response.ok) {
     throw new Error(`Transcription failed (${response.status}) from ${hostOf(url)}: ${await failureDetail(response)}`);
   }
-  const parsed = (await response.json().catch(() => ({}))) as { text?: unknown };
+  const parsed = (await response.json().catch(() => ({}))) as { text?: unknown; language?: unknown };
   const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
   if (!text) throw new Error("The model returned no transcript. Try recording again, a little louder or closer.");
-  return { text, model: connection.model };
+  const detected = typeof parsed.language === "string" && parsed.language.trim() ? parsed.language.trim() : null;
+  return { text, model: connection.model, language: detected };
 }

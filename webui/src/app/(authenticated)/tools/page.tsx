@@ -15,6 +15,7 @@ import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
+import { liveTranscriptionTools } from "@/features/tools/lib/live-transcription-tools";
 import { assistantTools, productivityTools, speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ export default function ToolsPage() {
           <h2 className="text-lg font-semibold">Content</h2>
         </div>
         <ToolsCardGrid
-          tools={[...socialPostsTools, ...creativeAssetsTools, ...flexibleWriterTools, ...promptGeneratorTools, ...aiDetectorTools, ...markdownViewerTools]}
+          tools={[...socialPostsTools, ...creativeAssetsTools, ...flexibleWriterTools, ...promptGeneratorTools, ...aiDetectorTools, ...markdownViewerTools, ...liveTranscriptionTools]}
         />
       </section>
 

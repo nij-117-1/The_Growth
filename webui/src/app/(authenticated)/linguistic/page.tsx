@@ -12,13 +12,31 @@ import { languageTesterTools } from "@/features/linguistic/lib/language-tester-t
 import { simulatorTools } from "@/features/linguistic/lib/simulator-tools";
 import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
+import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { getActiveProfile } from "@/features/linguistic/language-profiles/lib/profiles";
+import { ActiveLanguageNotice } from "@/features/linguistic/language-profiles/components/ActiveLanguageNotice";
+import { LanguageProfilesManager } from "@/features/linguistic/language-profiles/components/LanguageProfilesManager";
 
 export const metadata: Metadata = {
   title: "Linguistic",
   description: "AI-powered language tools for idiomatic expressions and more.",
 };
 
-export default function LinguisticPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LinguisticPage() {
+  const languages = await getLanguageProfilesForCurrentUser();
+
+  // Before a pair is chosen, show only the pair picker. The tools stay hidden until then.
+  if (!languages.chosen) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-6">
+        <SetPageTitle title="Linguistic" />
+        <LanguageProfilesManager initialState={languages} mode="choose" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8">
       <SetPageTitle title="Linguistic" />
@@ -30,6 +48,8 @@ export default function LinguisticPage() {
           cultural context, and real-world usage.
         </p>
       </header>
+
+      <ActiveLanguageNotice profile={getActiveProfile(languages)} />
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">

@@ -7,6 +7,7 @@
  * Ported from the React Native LanguageProfilesScreen. Delete has an undo window (sonner toast).
  */
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,21 @@ interface ProfileDraft {
 const EMPTY_DRAFT: ProfileDraft = { id: null, name: "", nativeLanguage: "", targetLanguage: "" };
 const UNDO_MS = 6000;
 
-export function LanguageProfilesManager({ initialState }: { initialState: LanguageProfilesState }) {
+/**
+ * "manage": the settings page. "choose": the gate on /linguistic. Picking a pair there refreshes
+ * the page, which then shows the tools.
+ */
+export type LanguageProfilesMode = "manage" | "choose";
+
+export function LanguageProfilesManager({
+  initialState,
+  mode = "manage",
+}: {
+  initialState: LanguageProfilesState;
+  mode?: LanguageProfilesMode;
+}) {
+  const router = useRouter();
+  const choosing = mode === "choose";
   const [state, setState] = useState<LanguageProfilesState>(initialState);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +59,13 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
   const activeProfile = getActiveProfile(state);
   const visibleProfiles = pending ? state.profiles.filter((profile) => profile.id !== pending.id) : state.profiles;
   const editing = draft !== null;
-  const title = draft ? (draft.id ? "Edit profile" : "New profile") : "Language profiles";
+  const title = draft
+    ? draft.id
+      ? "Edit profile"
+      : "New profile"
+    : choosing
+      ? "Choose your language pair"
+      : "Language profiles";
 
   // Only refs and setters are used here, so it is safe to call from toast callbacks.
   async function commitPending(id: string) {
@@ -134,8 +155,13 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
     setError(null);
     const result = await activateLanguageProfileAction(id);
     setBusy(false);
-    if (result.ok) setState(result.data);
-    else setError(result.error);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setState(result.data);
+    // In the gate, a chosen pair unlocks the tools. The server page re-reads the state and shows them.
+    if (choosing && result.data.chosen) router.refresh();
   }
 
   function deleteDraft() {
@@ -150,7 +176,9 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
           <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           {!editing && (
             <p className="text-muted-foreground">
-              Each profile is a native and target language pair. The active profile is used by every language tool.
+              {choosing
+                ? "Pick the native and target language you are learning with. You can add more pairs and edit them any time."
+                : "Each profile is a native and target language pair. The active profile is used by every language tool."}
             </p>
           )}
         </div>
@@ -245,7 +273,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                         role="radio"
                         aria-checked={active}
                         aria-label={`Use ${profile.name}`}
-                        disabled={busy || active}
+                        disabled={busy || (active && !choosing)}
                         onClick={() => void handleActivate(profile.id)}
                         className="flex min-h-[72px] flex-1 items-center gap-3 rounded-md px-6 py-3 text-left transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent"
                       >

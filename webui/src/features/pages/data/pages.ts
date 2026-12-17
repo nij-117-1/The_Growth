@@ -224,6 +224,14 @@ export const pages: Page[] = [
     tags: ["tools", "markdown", "viewer", "editor", "preview", "writing"]
   },
   {
+    id: "live-transcription",
+    title: "Live Transcription",
+    description: "Record speech, see it transcribed as you talk, and turn the session into notes.",
+    href: "/tools/live-transcription",
+    category: "Tools",
+    tags: ["tools", "transcription", "speech", "asr", "notes", "meeting", "lecture", "dictation"]
+  },
+  {
     id: "practice",
     title: "Practice",
     description: "Generate practice questions, get expert answers, and grade your performance with AI feedback.",

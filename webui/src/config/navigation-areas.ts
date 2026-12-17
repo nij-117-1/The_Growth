@@ -55,6 +55,7 @@ import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
+import { liveTranscriptionTools } from "@/features/tools/lib/live-transcription-tools";
 import { planningTools } from "@/features/learning/lib/planning-tools";
 import { guidesTools } from "@/features/learning/lib/guides-tools";
 import { motivationTools } from "@/features/learning/lib/motivation-tools";
@@ -162,6 +163,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
           ...promptGeneratorTools,
           ...aiDetectorTools,
           ...markdownViewerTools,
+          ...liveTranscriptionTools,
         ]),
       },
       { label: "Assistant", items: fromTools(assistantTools) },
