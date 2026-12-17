@@ -1,0 +1,60 @@
+// src/features/learning/knowledge-map/actions/maps.ts
+/**
+ * Server Actions for knowledge maps. The owner always comes from the signed-in identity.
+ */
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { safeParse } from "@/lib/validate";
+import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
+import { KnowledgeMapSchema, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeMapSummary } from "../types";
+import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
+
+const SUBJECT_MAX = 120;
+
+function cleanSubject(raw: string): string {
+  const subject = raw.trim();
+  if (!subject) throw new Error("Give the map a subject.");
+  if (subject.length > SUBJECT_MAX) throw new Error(`Keep the subject under ${SUBJECT_MAX} characters.`);
+  return subject;
+}
+
+export async function listMapsAction(): Promise<KnowledgeMapSummary[]> {
+  const identity = await validateIdentity();
+  const maps = await listMaps(identity.username);
+  return maps.map(({ id, subject, updatedAt, createdAt }) => ({ id, subject, updatedAt, createdAt }));
+}
+
+export async function getMapAction(id: string): Promise<KnowledgeMap | null> {
+  const identity = await validateIdentity();
+  return getMap(identity.username, id);
+}
+
+export async function createMapAction(subject: string): Promise<KnowledgeMap> {
+  const identity = await validateIdentity();
+  const map = await createMap(identity.username, cleanSubject(subject));
+  revalidatePath("/learning/knowledge-map");
+  return map;
+}
+
+/** Saves the whole map. Used for every edit that does not need the model. */
+export async function saveMapAction(map: KnowledgeMap): Promise<KnowledgeMap> {
+  const identity = await validateIdentity();
+  if (map.owner !== identity.username) throw new Error("You are not allowed to change this map.");
+  const validated = safeParse(KnowledgeMapSchema, map, "Invalid knowledge map");
+  if (flattenNodes([validated.root]).length > MAX_MAP_NODES) {
+    throw new Error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
+  }
+  const saved = await saveMap(identity.username, { ...validated, subject: cleanSubject(validated.subject) });
+  if (!saved) throw new Error("This map no longer exists.");
+  revalidatePath("/learning/knowledge-map");
+  revalidatePath(`/learning/knowledge-map/${saved.id}`);
+  return saved;
+}
+
+export async function deleteMapAction(id: string): Promise<void> {
+  const identity = await validateIdentity();
+  await deleteMap(identity.username, id);
+  revalidatePath("/learning/knowledge-map");
+}

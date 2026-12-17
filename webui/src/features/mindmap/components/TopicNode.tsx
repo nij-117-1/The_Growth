@@ -1,17 +1,17 @@
-// src/features/learning/roadmap/components/mindmap/TopicNode.tsx
+// src/features/mindmap/components/TopicNode.tsx
 /**
- * Mind-map cards. The subject is the root (not editable). Every other node shows its title, done
- * state, and how many children it has. Its collapse button shows or hides the branch. Clicking the
- * title opens the node panel. Actions live in the panel, so the canvas stays readable.
+ * Mind-map cards. The root shows the map's title and cannot be selected. Each other node shows
+ * its title, an optional done mark, and its child count. The count button collapses the branch.
+ * Clicking the title opens the node's panel. Actions live in the panel, so the canvas stays readable.
  */
 "use client";
 
 import { memo, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { ChevronDown, ChevronRight, CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "../lib/layout";
 import { MindMapContext } from "./mindmap-context";
-import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "./layout";
 
 type TopicFlowNode = Node<TopicNodeData, "topic">;
 
@@ -36,16 +36,17 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
         onClick={() => onOpen(data.path)}
         aria-label={`Open ${data.title}`}
       >
-        {data.done ? (
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-        ) : (
-          <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-        )}
+        {data.showDone &&
+          (data.done ? (
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          ) : (
+            <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          ))}
         <span
           className={cn(
             "line-clamp-2 text-sm leading-snug",
             data.depth === 1 && "font-semibold",
-            data.done && "text-muted-foreground line-through",
+            data.showDone && data.done && "text-muted-foreground line-through",
           )}
         >
           {data.title}

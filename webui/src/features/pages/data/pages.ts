@@ -392,6 +392,14 @@ export const pages: Page[] = [
     tags: ["roadmap", "learning", "planner", "study", "education"]
   },
   {
+    id: "knowledge-map",
+    title: "Knowledge Map",
+    description: "Start from one point, write what you know, and grow a tree of branches from it.",
+    href: "/learning/knowledge-map",
+    category: "Education",
+    tags: ["knowledge", "map", "mind map", "notes", "learning", "study"]
+  },
+  {
     id: "guides",
     title: "Learning Guides",
     description: "Guided tasks, daily study plans, project blueprints, and topic and project suggestions powered by AI.",

@@ -1,6 +1,6 @@
-// src/features/learning/roadmap/components/mindmap/mindmap-context.ts
+// src/features/mindmap/components/mindmap-context.ts
 /**
- * Passes the mind map's actions into its node cards without putting functions in node data.
+ * Passes a mind map's actions into its node cards without putting functions in node data.
  */
 "use client";
 
