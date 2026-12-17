@@ -6,53 +6,39 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHabitStore } from "../hooks/useHabitStore";
 import { useToday } from "../hooks/useToday";
 import type { HabitData, HabitView } from "../types";
-import { DashboardView } from "./DashboardView";
+import { InsightsView } from "./InsightsView";
+import { ManageView } from "./ManageView";
 import { TodayView } from "./TodayView";
 
 interface HabitTrackerPageProps {
   initialData: HabitData;
 }
 
-/** Habit Tracker: tick today's habits, or open the dashboard for streaks and history. */
+/** Habit Tracker: log today's habits, read the charts and metrics, or add and edit habits. */
 export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
   const store = useHabitStore(initialData);
   const today = useToday();
   const [view, setView] = useState<HabitView>("today");
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Habit Tracker</h1>
-        <p className="text-sm text-muted-foreground">
-          Create daily habits, tick them off, and review streaks. Your habits are saved to your account.
-        </p>
-      </header>
-
+    <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
       <Tabs value={view} onValueChange={(value) => setView(value as HabitView)}>
         <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
           <TabsTrigger value="today" className="h-full">Today</TabsTrigger>
-          <TabsTrigger value="dashboard" className="h-full">Dashboard</TabsTrigger>
+          <TabsTrigger value="insights" className="h-full">Insights</TabsTrigger>
+          <TabsTrigger value="manage" className="h-full">Manage</TabsTrigger>
         </TabsList>
 
         <TabsContent value="today" className="mt-4">
-          {today ? (
-            <TodayView store={store} today={today} />
-          ) : (
-            <p className="text-sm text-muted-foreground">Loading habits…</p>
-          )}
+          {today ? <TodayView store={store} today={today} onManage={() => setView("manage")} /> : <p className="text-sm text-muted-foreground">Loading habits…</p>}
         </TabsContent>
 
-        <TabsContent value="dashboard" className="mt-4">
-          {today ? (
-            <DashboardView
-              habits={store.habits}
-              completions={store.completions}
-              today={today}
-              onRemove={store.removeOne}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">Loading habits…</p>
-          )}
+        <TabsContent value="insights" className="mt-4">
+          {today ? <InsightsView data={store.data} today={today} /> : <p className="text-sm text-muted-foreground">Loading metrics…</p>}
+        </TabsContent>
+
+        <TabsContent value="manage" className="mt-4">
+          <ManageView store={store} />
         </TabsContent>
       </Tabs>
     </div>

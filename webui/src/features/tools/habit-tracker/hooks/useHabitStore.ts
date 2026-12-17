@@ -4,22 +4,26 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { saveHabitDataAction } from "../actions";
-import { MAX_HABITS, NAME_MAX, removeHabit, toggleCompletion } from "../lib/habits";
+import { MAX_HABITS, NAME_MAX, normalizeHabitData, removeHabit, setAmount, toggleCompletion } from "../lib/habits";
 import { newId } from "../lib/ids";
-import type { HabitData } from "../types";
+import type { Habit, HabitData } from "../types";
+
+/** Fields the user chooses when creating or editing a habit. */
+export type HabitInput = Omit<Habit, "id" | "createdAt" | "archivedAt">;
 
 /**
- * Habits and daily ticks. The page keeps the full document in state and saves it to the
- * server after every change, the same whole-document model the RN app used.
+ * Habits, ticks, and logged amounts. The page keeps the whole document in state and saves it to
+ * the server after every change (the same whole-document model as before).
  */
 export function useHabitStore(initial: HabitData) {
   const [data, setData] = useState<HabitData>(initial);
   const latest = useRef<HabitData>(initial);
 
   const commit = useCallback((next: HabitData) => {
-    latest.current = next;
-    setData(next);
-    saveHabitDataAction(next)
+    const clean = normalizeHabitData(next);
+    latest.current = clean;
+    setData(clean);
+    saveHabitDataAction(clean)
       .then((result) => {
         if (!result.ok) toast.error(result.error);
       })
@@ -27,15 +31,42 @@ export function useHabitStore(initial: HabitData) {
   }, []);
 
   const addHabit = useCallback(
-    (name: string) => {
+    (input: HabitInput) => {
       const current = latest.current;
       if (current.habits.length >= MAX_HABITS) return;
+      const habit: Habit = {
+        ...input,
+        name: input.name.trim().slice(0, NAME_MAX),
+        id: newId(),
+        createdAt: new Date().toISOString(),
+        archivedAt: null,
+      };
+      commit({ ...current, habits: [...current.habits, habit] });
+    },
+    [commit],
+  );
+
+  const updateHabit = useCallback(
+    (habitId: string, input: HabitInput) => {
+      const current = latest.current;
       commit({
         ...current,
-        habits: [
-          ...current.habits,
-          { id: newId(), name: name.trim().slice(0, NAME_MAX), createdAt: new Date().toISOString() },
-        ],
+        habits: current.habits.map((habit) =>
+          habit.id === habitId ? { ...habit, ...input, name: input.name.trim().slice(0, NAME_MAX) } : habit,
+        ),
+      });
+    },
+    [commit],
+  );
+
+  const setArchived = useCallback(
+    (habitId: string, archived: boolean) => {
+      const current = latest.current;
+      commit({
+        ...current,
+        habits: current.habits.map((habit) =>
+          habit.id === habitId ? { ...habit, archivedAt: archived ? new Date().toISOString() : null } : habit,
+        ),
       });
     },
     [commit],
@@ -49,6 +80,14 @@ export function useHabitStore(initial: HabitData) {
     [commit],
   );
 
+  const logAmount = useCallback(
+    (habitId: string, day: string, value: number) => {
+      const current = latest.current;
+      commit({ ...current, amounts: setAmount(current.amounts, day, habitId, value) });
+    },
+    [commit],
+  );
+
   const removeOne = useCallback(
     (habitId: string) => {
       commit(removeHabit(latest.current, habitId));
@@ -56,7 +95,18 @@ export function useHabitStore(initial: HabitData) {
     [commit],
   );
 
-  return { habits: data.habits, completions: data.completions, addHabit, toggleDay, removeOne };
+  return {
+    habits: data.habits,
+    completions: data.completions,
+    amounts: data.amounts,
+    data,
+    addHabit,
+    updateHabit,
+    setArchived,
+    toggleDay,
+    logAmount,
+    removeOne,
+  };
 }
 
 export type HabitStore = ReturnType<typeof useHabitStore>;

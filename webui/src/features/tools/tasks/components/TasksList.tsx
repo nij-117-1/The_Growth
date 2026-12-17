@@ -6,17 +6,20 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Check, Inbox, Sun, Tags, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, Inbox, Search, Sun, Tags, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { TaskStore } from "../hooks/useTasks";
-import { filterTasks, VIEW_LABELS } from "../lib/tasks";
+import { filterTasks, searchTasks, SORT_LABELS, sortTasks, VIEW_LABELS, type TaskSort } from "../lib/tasks";
 import type { TaskView } from "../types";
 import { ChoiceChips, ToggleChip } from "./Chips";
 import { TaskRow } from "./TaskRow";
 
 const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
+const SORTS = Object.keys(SORT_LABELS) as TaskSort[];
+export const SEARCH_ID = "task-search";
 
 const VIEW_ICONS: Record<TaskView, LucideIcon> = {
   inbox: Inbox,
@@ -44,6 +47,8 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [labelFilter, setLabelFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<TaskSort>("smart");
 
   const projectNames = new Map(store.projects.map((project) => [project.id, project.name]));
   const labelNames = new Map(store.labels.map((label) => [label.id, label.name]));
@@ -53,22 +58,26 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
 
   const countFor = (item: TaskView) =>
     store.loaded ? filterTasks(store.tasks, { view: item, ...scope }, today).length : 0;
-  const visible = filterTasks(store.tasks, { view, ...scope }, today);
+  const inView = filterTasks(store.tasks, { view, ...scope }, today);
+  const searched = searchTasks(inView, query);
+  const visible = view === "completed" ? searched : sortTasks(searched, sort);
   const filterSummary =
     [activeProject ? projectNames.get(activeProject) : null, activeLabel ? `#${labelNames.get(activeLabel)}` : null]
       .filter(Boolean)
       .join(" · ") || "No filters";
   const emptyText = !store.loaded
     ? "Loading tasks…"
-    : activeProject || activeLabel
-      ? "No tasks match these filters."
-      : EMPTY_TEXT[view];
+    : query.trim()
+      ? `No tasks match “${query.trim()}”.`
+      : activeProject || activeLabel
+        ? "No tasks match these filters."
+        : EMPTY_TEXT[view];
   const EmptyIcon = VIEW_ICONS[view];
 
   return (
     <div className="space-y-4">
       <Tabs value={view} onValueChange={(value) => setView(value as TaskView)}>
-        <TabsList className="grid h-auto w-full grid-cols-4">
+        <TabsList className="grid !h-auto w-full grid-cols-4">
           {VIEWS.map((item) => (
             <TabsTrigger key={item} value={item} aria-label={`${VIEW_LABELS[item]}, ${countFor(item)} tasks`} className="min-h-12 flex-col py-1.5">
               <span className="text-base font-semibold">{countFor(item)}</span>
@@ -77,6 +86,36 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
           ))}
         </TabsList>
       </Tabs>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <label htmlFor={SEARCH_ID} className="sr-only">Search tasks</label>
+          <Input
+            id={SEARCH_ID}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search tasks (press / to focus)"
+            className="h-11 pl-9 md:h-8"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="shrink-0">Sort</span>
+          <select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as TaskSort)}
+            disabled={view === "completed"}
+            className="h-11 flex-1 rounded-md border bg-background px-3 text-sm text-foreground md:h-8 sm:flex-none"
+          >
+            {SORTS.map((option) => (
+              <option key={option} value={option}>
+                {SORT_LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">{filterSummary}</span>

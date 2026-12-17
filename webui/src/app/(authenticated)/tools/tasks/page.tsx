@@ -1,11 +1,6 @@
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { TasksPage } from "@/features/tools/tasks/components/TasksPage";
+import { redirect } from "next/navigation";
 
-export default function TasksRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Task Manager" />
-      <TasksPage />
-    </>
-  );
+/** The Task Manager moved to the top-level Tasks area. Old links keep working. */
+export default function TasksMovedPage() {
+  redirect("/tasks");
 }

@@ -1,0 +1,251 @@
+// src/features/tools/habit-tracker/lib/metrics.ts
+/**
+ * Pure metrics for the Habit Tracker: streaks, completion rates, daily and weekday series, and
+ * the yearly heatmap. Each habit is judged by its own schedule:
+ *   - daily and weekdays habits are judged per scheduled day;
+ *   - perWeek habits are judged per Monday-to-Sunday week (met when ticked on enough days).
+ * The current, unfinished day or week is left out until it is met, so it never breaks a streak
+ * or lowers a rate.
+ */
+import type { Habit, HabitData } from "../types";
+import { addDays, dateKey, dayRange, daysBetween, parseDateKey, weekdayOf, weekStartKey } from "./dates";
+import { activeHabits, amountOn, isDone, isScheduled } from "./habits";
+
+/** How far back streak calculations look. Two years keeps the work small and is more than any streak needs. */
+const STREAK_LOOKBACK_DAYS = 730;
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export interface Period {
+  key: string;
+  met: boolean;
+  current: boolean;
+}
+
+/** The day a habit was created, as a day key. Invalid dates count as the earliest possible day. */
+function createdKey(habit: Habit): string {
+  const created = new Date(habit.createdAt);
+  return Number.isNaN(created.getTime()) ? "0000-01-01" : dateKey(created);
+}
+
+/** The first day a habit can be judged on: its creation day, but never after today. */
+function habitStartKey(habit: Habit, today: string): string {
+  const start = createdKey(habit);
+  return start > today ? today : start;
+}
+
+/**
+ * The periods a habit is judged on between two day keys, oldest first. Unfinished current periods
+ * are dropped (see the file comment).
+ */
+export function habitPeriods(data: HabitData, habit: Habit, from: string, to: string, today: string): Period[] {
+  if (from > to) return [];
+
+  if (habit.frequency !== "perWeek") {
+    return dayRange(from, to)
+      .filter((day) => isScheduled(habit, day))
+      .map((day) => ({ key: day, met: isDone(data, habit, day), current: day === today }))
+      .filter((period) => period.met || !period.current);
+  }
+
+  const perWeek = new Map<string, number>();
+  for (const day of dayRange(weekStartKey(from), to)) {
+    const week = weekStartKey(day);
+    const count = perWeek.get(week) ?? 0;
+    perWeek.set(week, count + (isDone(data, habit, day) ? 1 : 0));
+  }
+  const currentWeek = weekStartKey(today);
+  const periods: Period[] = [];
+  for (const [key, count] of perWeek) {
+    const met = count >= habit.timesPerWeek;
+    const current = key === currentWeek;
+    if (met || !current) periods.push({ key, met, current });
+  }
+  return periods;
+}
+
+/** Consecutive met periods ending at the latest completed one. */
+export function currentStreak(data: HabitData, habit: Habit, today: string): number {
+  const from = dateKey(addDays(parseDateKey(today), -STREAK_LOOKBACK_DAYS));
+  const periods = habitPeriods(data, habit, from, today, today);
+  let count = 0;
+  for (let index = periods.length - 1; index >= 0; index -= 1) {
+    if (!periods[index].met) break;
+    count += 1;
+  }
+  return count;
+}
+
+/** The longest run of met periods since the habit was created. */
+export function longestStreak(data: HabitData, habit: Habit, today: string): number {
+  const periods = habitPeriods(data, habit, habitStartKey(habit, today), today, today);
+  let best = 0;
+  let run = 0;
+  for (const period of periods) {
+    run = period.met ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+/**
+ * Share of the last `days` days (or weeks, for perWeek habits) that were met, as a percentage.
+ * Days before the habit existed are not counted. Returns null when there is nothing to judge yet.
+ */
+export function completionRate(data: HabitData, habit: Habit, today: string, days: number): number | null {
+  const windowStart = dateKey(addDays(parseDateKey(today), -(days - 1)));
+  const from = windowStart > habitStartKey(habit, today) ? windowStart : habitStartKey(habit, today);
+  const periods = habitPeriods(data, habit, from, today, today);
+  if (periods.length === 0) return null;
+  const met = periods.filter((period) => period.met).length;
+  return Math.round((met / periods.length) * 100);
+}
+
+/** Total logged for a habit across all days. Yes/no habits count ticks. */
+export function totalLogged(data: HabitData, habit: Habit): number {
+  const days = new Set([...Object.keys(data.completions), ...Object.keys(data.amounts)]);
+  let total = 0;
+  for (const day of days) total += amountOn(data, habit, day);
+  return total;
+}
+
+/** Daily series for one habit: what was logged and whether it was met, oldest first. */
+export function dailySeries(data: HabitData, habit: Habit, today: string, days: number) {
+  const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
+  return dayRange(start, today).map((day) => ({
+    day,
+    amount: amountOn(data, habit, day),
+    scheduled: isScheduled(habit, day),
+    done: isDone(data, habit, day),
+  }));
+}
+
+/**
+ * Overall score for one day across the daily and weekday habits that existed that day.
+ * Weekly habits are left out here because they are judged per week.
+ */
+export function dayScore(data: HabitData, habits: Habit[], day: string): { done: number; scheduled: number } {
+  let done = 0;
+  let scheduled = 0;
+  for (const habit of habits) {
+    if (habit.frequency === "perWeek") continue;
+    if (createdKey(habit) > day) continue;
+    if (!isScheduled(habit, day)) continue;
+    scheduled += 1;
+    if (isDone(data, habit, day)) done += 1;
+  }
+  return { done, scheduled };
+}
+
+export interface HeatCell {
+  day: string;
+  ratio: number | null;
+  done: number;
+  scheduled: number;
+}
+
+/** One cell per day for the yearly heatmap, oldest first. ratio is null on days with nothing scheduled. */
+export function heatmap(data: HabitData, habits: Habit[], today: string, days = 365): HeatCell[] {
+  const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
+  return dayRange(start, today).map((day) => {
+    const { done, scheduled } = dayScore(data, habits, day);
+    return { day, ratio: scheduled === 0 ? null : done / scheduled, done, scheduled };
+  });
+}
+
+/** Percentage done per day for the last `days` days. null where nothing was scheduled. */
+export function dailyTrend(data: HabitData, habits: Habit[], today: string, days: number) {
+  const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
+  return dayRange(start, today).map((day) => {
+    const { done, scheduled } = dayScore(data, habits, day);
+    return { day, percent: scheduled === 0 ? null : Math.round((done / scheduled) * 100) };
+  });
+}
+
+/** Average percentage done for each weekday over the last `days` days. */
+export function weekdayAverages(data: HabitData, habits: Habit[], today: string, days = 90) {
+  const totals = Array.from({ length: 7 }, () => ({ sum: 0, count: 0 }));
+  const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
+  for (const day of dayRange(start, today)) {
+    const { done, scheduled } = dayScore(data, habits, day);
+    if (scheduled === 0) continue;
+    const bucket = totals[weekdayOf(day)];
+    bucket.sum += done / scheduled;
+    bucket.count += 1;
+  }
+  return totals.map((bucket, index) => ({
+    weekday: WEEKDAY_NAMES[index],
+    short: WEEKDAY_NAMES[index].slice(0, 3),
+    percent: bucket.count === 0 ? null : Math.round((bucket.sum / bucket.count) * 100),
+  }));
+}
+
+export interface OverviewMetrics {
+  todayDone: number;
+  todayScheduled: number;
+  rate30: number | null;
+  perfectDays30: number;
+  bestCurrentStreak: number;
+  totalLogged: number;
+  bestWeekday: string | null;
+  habits: {
+    id: string;
+    name: string;
+    color: Habit["color"];
+    rate30: number | null;
+    current: number;
+    longest: number;
+    total: number;
+  }[];
+}
+
+/** Summary numbers for the Insights tab, across active habits. */
+export function overviewMetrics(data: HabitData, allHabits: Habit[], today: string): OverviewMetrics {
+  const habits = activeHabits(allHabits);
+  const todayScore = dayScore(data, habits, today);
+
+  const last30 = dayRange(dateKey(addDays(parseDateKey(today), -29)), today);
+  let doneSum = 0;
+  let scheduledSum = 0;
+  let perfectDays30 = 0;
+  for (const day of last30) {
+    const { done, scheduled } = dayScore(data, habits, day);
+    doneSum += done;
+    scheduledSum += scheduled;
+    if (scheduled > 0 && done === scheduled) perfectDays30 += 1;
+  }
+
+  const weekdays = weekdayAverages(data, habits, today);
+  const ranked = weekdays.filter((entry) => entry.percent !== null);
+  const best = ranked.reduce<(typeof ranked)[number] | null>(
+    (top, entry) => (top === null || (entry.percent ?? 0) > (top.percent ?? 0) ? entry : top),
+    null,
+  );
+
+  const perHabit = habits.map((habit) => ({
+    id: habit.id,
+    name: habit.name,
+    color: habit.color,
+    rate30: completionRate(data, habit, today, 30),
+    current: currentStreak(data, habit, today),
+    longest: longestStreak(data, habit, today),
+    total: totalLogged(data, habit),
+  }));
+
+  return {
+    todayDone: todayScore.done,
+    todayScheduled: todayScore.scheduled,
+    rate30: scheduledSum === 0 ? null : Math.round((doneSum / scheduledSum) * 100),
+    perfectDays30,
+    bestCurrentStreak: perHabit.reduce((best, habit) => Math.max(best, habit.current), 0),
+    totalLogged: perHabit.reduce((sum, habit) => sum + habit.total, 0),
+    bestWeekday: best ? best.weekday : null,
+    habits: perHabit,
+  };
+}
+
+/** Whole days since the habit was created, for display. */
+export function daysSince(createdAt: string, today: string): number {
+  const created = new Date(createdAt);
+  if (Number.isNaN(created.getTime())) return 0;
+  return Math.max(0, daysBetween(dateKey(created), today));
+}

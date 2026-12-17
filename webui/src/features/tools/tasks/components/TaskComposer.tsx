@@ -1,7 +1,8 @@
 // src/features/tools/tasks/components/TaskComposer.tsx
 /**
- * Quick-add bar. Date, priority, and project options appear once the user
- * has focused the field or started typing.
+ * Quick-add bar. Type a task in plain words: "Pay rent on friday p1 #Home @bills". The date,
+ * priority, project, and labels are read from the text and shown as a preview before Enter.
+ * The chips below the field are defaults for anything the text does not set.
  */
 "use client";
 
@@ -11,9 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { TaskStore } from "../hooks/useTasks";
+import { parseQuickAdd } from "../lib/quick-add";
 import { createTask, dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
 import type { TaskPriority } from "../types";
 import { ChoiceChips } from "./Chips";
+
+export const QUICK_ADD_ID = "task-quick-add";
 
 export function TaskComposer({ store }: { store: TaskStore }) {
   const [title, setTitle] = useState("");
@@ -23,12 +27,22 @@ export function TaskComposer({ store }: { store: TaskStore }) {
   const [projectId, setProjectId] = useState<string | null>(null);
 
   const activeProject = store.projects.some((project) => project.id === projectId) ? projectId : null;
-  const canAdd = title.trim().length > 0;
-  const showOptions = focused || canAdd;
+  const now = new Date();
+  const parsed = parseQuickAdd(title, { today: now, projects: store.projects, labels: store.labels });
+  const hasText = title.trim().length > 0;
+  const showOptions = focused || hasText;
+  const showPreview = hasText && parsed.applied.length > 0;
 
   function add() {
-    if (!canAdd) return;
-    store.addTask(createTask({ title, dueDate, priority, projectId: activeProject, now: new Date() }));
+    if (!hasText) return;
+    const task = createTask({
+      title: parsed.title,
+      dueDate: parsed.dueDate ?? dueDate,
+      priority: parsed.priority ?? priority,
+      projectId: parsed.projectId ?? activeProject,
+      now,
+    });
+    store.addTask({ ...task, labelIds: parsed.labelIds });
     setTitle("");
   }
 
@@ -38,7 +52,7 @@ export function TaskComposer({ store }: { store: TaskStore }) {
         {showOptions ? (
           <div className="space-y-3">
             <ChoiceChips
-              options={dueDateOptions(new Date())}
+              options={dueDateOptions(now)}
               value={dueDate ?? "none"}
               onChange={(value) => setDueDate(value === "none" ? null : value)}
             />
@@ -61,18 +75,26 @@ export function TaskComposer({ store }: { store: TaskStore }) {
           }}
         >
           <Input
+            id={QUICK_ADD_ID}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             onFocus={() => setFocused(true)}
             maxLength={200}
-            placeholder="Add a task…"
+            placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
             aria-label="New task"
+            aria-describedby={showPreview ? `${QUICK_ADD_ID}-preview` : undefined}
             className="h-11 md:h-8"
           />
-          <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!canAdd} aria-label="Add task">
+          <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!hasText} aria-label="Add task">
             <Plus />
           </Button>
         </form>
+
+        {showPreview ? (
+          <p id={`${QUICK_ADD_ID}-preview`} className="text-xs text-muted-foreground">
+            Will add “{parsed.title}” · {parsed.applied.join(" · ")}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );

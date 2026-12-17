@@ -1,48 +1,136 @@
 // src/features/tools/habit-tracker/lib/habits.ts
-/** Pure habit rules: ticking days, streaks, completion rates, and reading stored data safely. */
-import type { Completions, Habit, HabitData } from "../types";
-import { addDays, dateKey, isDateKey, parseDateKey } from "./dates";
+/**
+ * Pure habit rules: scheduling, ticking and logging, and reading stored data safely.
+ * Stored documents from earlier versions (no frequency, target, or archive fields) still load,
+ * with defaults filled in.
+ */
+import {
+  HABIT_COLORS,
+  type Amounts,
+  type Completions,
+  type Habit,
+  type HabitColor,
+  type HabitData,
+  type HabitFrequency,
+} from "../types";
+import { isDateKey, weekdayOf } from "./dates";
 
-/** Per-user storage namespace (see user-data-store). */
+/** Per-user storage namespace (see user-data-store). Unchanged, so existing data keeps loading. */
 export const HABIT_NAMESPACE = "tools-habit-tracker";
 export const NAME_MAX = 80;
+export const UNIT_MAX = 20;
 export const MAX_HABITS = 50;
+export const MAX_TARGET = 100_000;
 const ID_MAX = 64;
+const FREQUENCIES: HabitFrequency[] = ["daily", "weekdays", "perWeek"];
+const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+
+export const EMPTY_HABIT_DATA: HabitData = { habits: [], completions: {}, amounts: {} };
+
+export const COLOR_CLASSES: Record<HabitColor, { bar: string; soft: string; text: string }> = {
+  orange: { bar: "bg-orange-500", soft: "bg-orange-500/20", text: "text-orange-500" },
+  blue: { bar: "bg-blue-500", soft: "bg-blue-500/20", text: "text-blue-500" },
+  green: { bar: "bg-green-500", soft: "bg-green-500/20", text: "text-green-600" },
+  violet: { bar: "bg-violet-500", soft: "bg-violet-500/20", text: "text-violet-500" },
+  rose: { bar: "bg-rose-500", soft: "bg-rose-500/20", text: "text-rose-500" },
+  amber: { bar: "bg-amber-500", soft: "bg-amber-500/20", text: "text-amber-600" },
+};
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, Math.round(value)))
+    : fallback;
+}
+
+function normalizeHabit(item: unknown): Habit[] {
+  if (typeof item !== "object" || item === null) return [];
+  const raw = item as Partial<Record<keyof Habit, unknown>>;
+  if (typeof raw.id !== "string" || raw.id.length === 0 || raw.id.length > ID_MAX) return [];
+  if (typeof raw.name !== "string" || !raw.name.trim()) return [];
+
+  const frequency = FREQUENCIES.includes(raw.frequency as HabitFrequency)
+    ? (raw.frequency as HabitFrequency)
+    : "daily";
+  const weekdays = Array.isArray(raw.weekdays)
+    ? [...new Set(raw.weekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
+    : [];
+  const createdAt =
+    typeof raw.createdAt === "string" && !Number.isNaN(Date.parse(raw.createdAt))
+      ? raw.createdAt
+      : new Date(0).toISOString();
+
+  return [
+    {
+      id: raw.id,
+      name: raw.name.trim().slice(0, NAME_MAX),
+      createdAt,
+      frequency,
+      // A weekdays habit with no days would never be due, so fall back to every day.
+      weekdays: frequency === "weekdays" ? (weekdays.length > 0 ? weekdays : ALL_WEEKDAYS) : weekdays,
+      timesPerWeek: clampInt(raw.timesPerWeek, 1, 7, 3),
+      target: typeof raw.target === "number" && raw.target > 0 ? Math.min(MAX_TARGET, raw.target) : null,
+      unit: typeof raw.unit === "string" ? raw.unit.trim().slice(0, UNIT_MAX) : "",
+      color: HABIT_COLORS.includes(raw.color as HabitColor) ? (raw.color as HabitColor) : "orange",
+      archivedAt:
+        typeof raw.archivedAt === "string" && !Number.isNaN(Date.parse(raw.archivedAt)) ? raw.archivedAt : null,
+    },
+  ];
+}
 
 /** Reads stored or submitted data, dropping anything malformed. Used on the server before every save. */
 export function normalizeHabitData(raw: unknown): HabitData {
   const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
 
-  const habits: Habit[] = Array.isArray(record.habits)
-    ? record.habits
-        .flatMap((item): Habit[] => {
-          if (typeof item !== "object" || item === null) return [];
-          const candidate = item as Partial<Habit>;
-          if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.id.length > ID_MAX) return [];
-          if (typeof candidate.name !== "string" || !candidate.name.trim()) return [];
-          const createdAt =
-            typeof candidate.createdAt === "string" && !Number.isNaN(Date.parse(candidate.createdAt))
-              ? candidate.createdAt
-              : new Date(0).toISOString();
-          return [{ id: candidate.id, name: candidate.name.trim().slice(0, NAME_MAX), createdAt }];
-        })
-        .slice(0, MAX_HABITS)
-    : [];
+  const habits = Array.isArray(record.habits) ? record.habits.flatMap(normalizeHabit).slice(0, MAX_HABITS) : [];
+  const known = new Set(habits.map((habit) => habit.id));
 
   const completions: Completions = {};
   if (typeof record.completions === "object" && record.completions !== null && !Array.isArray(record.completions)) {
     for (const [day, ids] of Object.entries(record.completions as Record<string, unknown>)) {
       if (isDateKey(day) && Array.isArray(ids)) {
-        completions[day] = ids.filter((id): id is string => typeof id === "string" && id.length <= ID_MAX);
+        const kept = ids.filter((id): id is string => typeof id === "string" && known.has(id));
+        if (kept.length > 0) completions[day] = kept;
       }
     }
   }
 
-  return { habits, completions };
+  const amounts: Amounts = {};
+  if (typeof record.amounts === "object" && record.amounts !== null && !Array.isArray(record.amounts)) {
+    for (const [day, perHabit] of Object.entries(record.amounts as Record<string, unknown>)) {
+      if (!isDateKey(day) || typeof perHabit !== "object" || perHabit === null) continue;
+      const entries: Record<string, number> = {};
+      for (const [id, value] of Object.entries(perHabit as Record<string, unknown>)) {
+        if (known.has(id) && typeof value === "number" && value > 0 && Number.isFinite(value)) {
+          entries[id] = Math.min(MAX_TARGET, value);
+        }
+      }
+      if (Object.keys(entries).length > 0) amounts[day] = entries;
+    }
+  }
+
+  return { habits, completions, amounts };
 }
 
-export function isDone(completions: Completions, day: string, habitId: string): boolean {
-  return (completions[day] ?? []).includes(habitId);
+export function activeHabits(habits: Habit[]): Habit[] {
+  return habits.filter((habit) => habit.archivedAt === null);
+}
+
+/** Whether a day is one the habit asks for. Weekly habits are due every day and judged per week. */
+export function isScheduled(habit: Habit, day: string): boolean {
+  if (habit.frequency === "weekdays") return habit.weekdays.includes(weekdayOf(day));
+  return true;
+}
+
+/** Amount logged for a day. Yes/no habits count as 1 when ticked. */
+export function amountOn(data: HabitData, habit: Habit, day: string): number {
+  if (habit.target === null) return (data.completions[day] ?? []).includes(habit.id) ? 1 : 0;
+  return data.amounts[day]?.[habit.id] ?? 0;
+}
+
+/** A day is done when a yes/no habit is ticked, or a counted habit has reached its target. */
+export function isDone(data: HabitData, habit: Habit, day: string): boolean {
+  const amount = amountOn(data, habit, day);
+  return habit.target === null ? amount > 0 : amount >= habit.target;
 }
 
 export function toggleCompletion(completions: Completions, day: string, habitId: string): Completions {
@@ -53,27 +141,15 @@ export function toggleCompletion(completions: Completions, day: string, habitId:
   return updated;
 }
 
-/** Days in a row, ending today. If today is not ticked yet, the streak counts back from yesterday. */
-export function currentStreak(completions: Completions, habitId: string, today: string): number {
-  let day = parseDateKey(today);
-  if (!isDone(completions, dateKey(day), habitId)) day = addDays(day, -1);
-  let count = 0;
-  while (isDone(completions, dateKey(day), habitId)) {
-    count += 1;
-    day = addDays(day, -1);
-  }
-  return count;
-}
-
-/** The last `days` day keys, oldest first, ending with today. */
-export function lastDays(today: string, days: number): string[] {
-  const start = parseDateKey(today);
-  return Array.from({ length: days }, (_, index) => dateKey(addDays(start, index - (days - 1))));
-}
-
-export function completionRate(completions: Completions, habitId: string, today: string, days: number): number {
-  const done = lastDays(today, days).filter((day) => isDone(completions, day, habitId)).length;
-  return Math.round((done / days) * 100);
+/** Sets the logged amount for a counted habit. Zero removes the entry. */
+export function setAmount(amounts: Amounts, day: string, habitId: string, value: number): Amounts {
+  const clamped = Math.min(MAX_TARGET, Math.max(0, Math.round(value)));
+  const dayEntries = { ...(amounts[day] ?? {}) };
+  if (clamped > 0) dayEntries[habitId] = clamped;
+  else delete dayEntries[habitId];
+  const updated = { ...amounts, [day]: dayEntries };
+  if (Object.keys(dayEntries).length === 0) delete updated[day];
+  return updated;
 }
 
 export function removeHabit(data: HabitData, habitId: string): HabitData {
@@ -82,5 +158,17 @@ export function removeHabit(data: HabitData, habitId: string): HabitData {
     const next = ids.filter((id) => id !== habitId);
     if (next.length > 0) completions[day] = next;
   }
-  return { habits: data.habits.filter((habit) => habit.id !== habitId), completions };
+  const amounts: Amounts = {};
+  for (const [day, perHabit] of Object.entries(data.amounts)) {
+    const rest = Object.fromEntries(Object.entries(perHabit).filter(([id]) => id !== habitId));
+    if (Object.keys(rest).length > 0) amounts[day] = rest;
+  }
+  return { habits: data.habits.filter((habit) => habit.id !== habitId), completions, amounts };
+}
+
+export function describeFrequency(habit: Habit): string {
+  if (habit.frequency === "daily") return "Every day";
+  if (habit.frequency === "perWeek") return `${habit.timesPerWeek}× per week`;
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return habit.weekdays.map((d) => names[d]).join(", ");
 }

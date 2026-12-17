@@ -5,17 +5,40 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTasks } from "../hooks/useTasks";
 import { useReminderSync } from "../hooks/useReminderSync";
 import { dateKey } from "../lib/dates";
 import { ManageLists } from "./ManageLists";
-import { TaskComposer } from "./TaskComposer";
+import { QUICK_ADD_ID, TaskComposer } from "./TaskComposer";
 import { TaskEditor } from "./TaskEditor";
-import { TasksList } from "./TasksList";
+import { SEARCH_ID, TasksList } from "./TasksList";
+
+/** Shortcuts: "n" adds a task, "/" searches. They are ignored while the user is typing somewhere. */
+function useTaskShortcuts() {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      if (typing) return;
+      if (event.key === "n") {
+        event.preventDefault();
+        document.getElementById(QUICK_ADD_ID)?.focus();
+      } else if (event.key === "/") {
+        event.preventDefault();
+        document.getElementById(SEARCH_ID)?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
 
 export function TasksPage() {
   const store = useTasks();
+  useTaskShortcuts();
   useReminderSync(store.tasks, store.loaded);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
@@ -44,7 +67,12 @@ export function TasksPage() {
   } else {
     body = (
       <div className="mx-auto w-full max-w-3xl space-y-4">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Task Manager</h1>
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tasks</h1>
+          <p className="text-sm text-muted-foreground">
+            Press <kbd className="rounded border px-1 text-xs">n</kbd> to add a task or <kbd className="rounded border px-1 text-xs">/</kbd> to search.
+          </p>
+        </header>
         <TaskComposer store={store} />
         <TasksList store={store} today={today} onOpen={setSelectedId} onManage={() => setManaging(true)} />
       </div>

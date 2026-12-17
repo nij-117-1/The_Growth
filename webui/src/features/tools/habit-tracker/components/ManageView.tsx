@@ -1,0 +1,178 @@
+// src/features/tools/habit-tracker/components/ManageView.tsx
+/** Manage tab: add, edit, archive, restore, and delete habits. */
+"use client";
+
+import { useState } from "react";
+import { ArchiveRestore, Archive, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import type { HabitInput, HabitStore } from "../hooks/useHabitStore";
+import { COLOR_CLASSES, describeFrequency, MAX_HABITS } from "../lib/habits";
+import type { Habit } from "../types";
+import { HabitForm } from "./HabitForm";
+
+export function ManageView({ store }: { store: HabitStore }) {
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const full = store.habits.length >= MAX_HABITS;
+  const active = store.habits.filter((habit) => habit.archivedAt === null);
+  const archived = store.habits.filter((habit) => habit.archivedAt !== null);
+
+  return (
+    <div className="space-y-6">
+      {adding ? (
+        <HabitForm
+          onSave={(input) => {
+            store.addHabit(input);
+            setAdding(false);
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      ) : (
+        <Button type="button" onClick={() => setAdding(true)} disabled={full} className="h-11 md:h-8">
+          <Plus />
+          {full ? `Limit of ${MAX_HABITS} habits reached` : "Add a habit"}
+        </Button>
+      )}
+
+      <section aria-labelledby="active-habits" className="space-y-3">
+        <h2 id="active-habits" className="text-base font-semibold">Active</h2>
+        {active.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No active habits.</p>
+        ) : (
+          <ul className="space-y-3">
+            {active.map((habit) => (
+              <HabitItem
+                key={habit.id}
+                habit={habit}
+                editing={editingId === habit.id}
+                onEdit={() => setEditingId(editingId === habit.id ? null : habit.id)}
+                onSave={(input) => {
+                  store.updateHabit(habit.id, input);
+                  setEditingId(null);
+                }}
+                onArchive={() => store.setArchived(habit.id, true)}
+                onDelete={() => store.removeOne(habit.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {archived.length > 0 ? (
+        <section aria-labelledby="archived-habits" className="space-y-3">
+          <h2 id="archived-habits" className="text-base font-semibold">Archived</h2>
+          <p className="text-sm text-muted-foreground">Archived habits keep their history and are hidden from Today and new metrics.</p>
+          <ul className="space-y-3">
+            {archived.map((habit) => (
+              <HabitItem
+                key={habit.id}
+                habit={habit}
+                editing={false}
+                onEdit={() => undefined}
+                onSave={() => undefined}
+                onArchive={() => store.setArchived(habit.id, false)}
+                onDelete={() => store.removeOne(habit.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function HabitItem({
+  habit,
+  editing,
+  onEdit,
+  onSave,
+  onArchive,
+  onDelete,
+}: {
+  habit: Habit;
+  editing: boolean;
+  onEdit: () => void;
+  onSave: (input: HabitInput) => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const isArchived = habit.archivedAt !== null;
+  const tracking = habit.target === null ? "Yes / no" : `Target ${habit.target}${habit.unit ? ` ${habit.unit}` : ""}`;
+
+  if (editing) {
+    return (
+      <li>
+        <HabitForm initial={habit} onSave={onSave} onCancel={onEdit} />
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <Card>
+        <CardContent className="flex items-center gap-3">
+          <span className={cn("size-3 shrink-0 rounded-full", COLOR_CLASSES[habit.color].bar)} aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{habit.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {describeFrequency(habit)} · {tracking}
+            </p>
+          </div>
+          {!isArchived ? (
+            <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Edit ${habit.name}`} onClick={onEdit}>
+              <Pencil />
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-11 md:size-8"
+            aria-label={isArchived ? `Restore ${habit.name}` : `Archive ${habit.name}`}
+            onClick={onArchive}
+          >
+            {isArchived ? <ArchiveRestore /> : <Archive />}
+          </Button>
+          <DeleteHabit name={habit.name} onConfirm={onDelete} />
+        </CardContent>
+      </Card>
+    </li>
+  );
+}
+
+function DeleteHabit({ name, onConfirm }: { name: string; onConfirm: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Delete ${name}`}>
+          <Trash2 className="text-destructive" />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogDescription>Its streaks and history will be removed. Archiving keeps them instead.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-destructive text-white hover:bg-destructive/90">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

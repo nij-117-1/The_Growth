@@ -3,7 +3,7 @@
  * Tool registries for the Tools sidebar and area page, grouped the same way the
  * area page shows them: assistant, productivity, writing, and speech.
  */
-import { Bell, Bot, Brain, CheckSquare, Flame, MessageSquareText, Timer, Volume2, Wand2 } from "lucide-react";
+import { Bell, Bot, Brain, MessageSquareText, Timer, Volume2, Wand2 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
 export const assistantTools: LearningTool[] = [
@@ -20,15 +20,6 @@ export const assistantTools: LearningTool[] = [
 
 export const productivityTools: LearningTool[] = [
   {
-    id: "tasks",
-    title: "Task Manager",
-    shortTitle: "Tasks",
-    description: "Organise tasks into lists, with subtasks and dates.",
-    href: "/tools/tasks",
-    icon: CheckSquare,
-    accent: "from-blue-500/15 to-cyan-500/15 text-blue-500",
-  },
-  {
     id: "reminders",
     title: "Reminders",
     shortTitle: "Reminders",
@@ -36,15 +27,6 @@ export const productivityTools: LearningTool[] = [
     href: "/tools/reminders",
     icon: Bell,
     accent: "from-amber-500/15 to-yellow-500/15 text-amber-500",
-  },
-  {
-    id: "habit-tracker",
-    title: "Habit Tracker",
-    shortTitle: "Habits",
-    description: "Create daily habits, tick them off, and review streaks on the dashboard.",
-    href: "/tools/habit-tracker",
-    icon: Flame,
-    accent: "from-orange-500/15 to-red-500/15 text-orange-500",
   },
   {
     id: "counter-countdown",

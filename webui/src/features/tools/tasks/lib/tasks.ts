@@ -182,3 +182,46 @@ function formatDateKey(key: string): string {
     day: "numeric",
   });
 }
+
+export type TaskSort = "smart" | "due" | "priority" | "added" | "title";
+
+export const SORT_LABELS: Record<TaskSort, string> = {
+  smart: "Smart",
+  due: "Due date",
+  priority: "Priority",
+  added: "Newest",
+  title: "Title A–Z",
+};
+
+/** Case-insensitive search across the title, notes, and subtask titles. */
+export function searchTasks(tasks: Task[], query: string): Task[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return tasks;
+  return tasks.filter(
+    (task) =>
+      task.title.toLowerCase().includes(needle) ||
+      task.notes.toLowerCase().includes(needle) ||
+      task.subtasks.some((subtask) => subtask.title.toLowerCase().includes(needle)),
+  );
+}
+
+/** Reorders a list. "smart" keeps the default order: due date, then priority, then creation time. */
+export function sortTasks(tasks: Task[], sort: TaskSort): Task[] {
+  if (sort === "smart") return tasks;
+  const copy = [...tasks];
+  if (sort === "due") {
+    return copy.sort((a, b) => {
+      if (a.dueDate !== b.dueDate) {
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate < b.dueDate ? -1 : 1;
+      }
+      return a.priority - b.priority;
+    });
+  }
+  if (sort === "priority") {
+    return copy.sort((a, b) => a.priority - b.priority || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+  }
+  if (sort === "added") return copy.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  return copy.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+}

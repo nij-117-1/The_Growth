@@ -8,6 +8,22 @@ import { Page } from "../types/page";
 
 export const pages: Page[] = [
   {
+    id: "tasks",
+    title: "Tasks",
+    description: "Capture tasks in plain words, like “Call Ravi tomorrow p1 #Work”, then organise them by project, label, date, and priority.",
+    href: "/tasks",
+    category: "Tools",
+    tags: ["tasks", "todo", "productivity", "planning", "projects"]
+  },
+  {
+    id: "habits",
+    title: "Habits",
+    description: "Track daily, weekday, and weekly habits, or count toward a target. See streaks, a year heatmap, and charts.",
+    href: "/habits",
+    category: "Tools",
+    tags: ["habits", "streaks", "charts", "metrics", "productivity"]
+  },
+  {
     id: "notes",
     title: "Notes",
     description: "Markdown notes with live preview, folders, [[wikilinks]], backlinks and #tags, saved as .md files in your notes folder.",
@@ -656,28 +672,12 @@ export const pages: Page[] = [
     tags: ["tools", "chat", "persona", "assistant"]
   },
   {
-    id: "tool-tasks",
-    title: "Task Manager",
-    description: "Organise tasks into lists, with subtasks and dates.",
-    href: "/tools/tasks",
-    category: "Tools",
-    tags: ["tools", "tasks", "productivity", "planning"]
-  },
-  {
     id: "reminders",
     title: "Reminders",
     description: "Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.",
     href: "/tools/reminders",
     category: "Tools",
     tags: ["tools", "reminders", "productivity", "schedule"]
-  },
-  {
-    id: "habit-tracker",
-    title: "Habit Tracker",
-    description: "Create daily habits, tick them off, and review streaks on the dashboard.",
-    href: "/tools/habit-tracker",
-    category: "Tools",
-    tags: ["tools", "habits", "streaks", "productivity"]
   },
   {
     id: "counter-countdown",
