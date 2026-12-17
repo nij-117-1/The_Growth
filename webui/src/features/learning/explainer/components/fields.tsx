@@ -49,9 +49,9 @@ function FieldWrap({ label, htmlFor, error, hint, children }: FieldWrapProps) {
       </Label>
       {children}
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
+        <p className="text-sm text-destructive sm:text-xs">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="text-sm text-muted-foreground sm:text-xs">{hint}</p>
       ) : null}
     </div>
   );

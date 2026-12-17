@@ -14,14 +14,22 @@ import { ingredientsInstructions, ingredientsOrder, ingredientsSchema } from "..
 const TEMPERATURE = 0.1;
 
 export async function checkIngredientsAction(
-  file: File,
+  file: File | null,
   manualText: string,
 ): Promise<IngredientAnalysisResponse> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("File must be an image.");
-  }
-  const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
   const trimmedManualText = manualText.trim();
+  if (!file && !trimmedManualText) {
+    throw new Error("Add a photo or type the ingredients to analyze.");
+  }
+
+  let images: { mimeType: string; base64: string }[] = [];
+  if (file) {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("File must be an image.");
+    }
+    const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    images = [{ mimeType: file.type, base64 }];
+  }
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -29,7 +37,7 @@ export async function checkIngredientsAction(
     modelName,
     instructions: ingredientsInstructions,
     sections: [{ label: "Manual text input", value: trimmedManualText }],
-    images: [{ mimeType: file.type, base64 }],
+    images,
     schema: ingredientsSchema,
     toolName: "report_ingredient_health",
     toolDescription:

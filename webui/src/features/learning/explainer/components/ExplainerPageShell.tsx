@@ -35,6 +35,8 @@ interface ExplainerPageShellProps {
   busy?: boolean;
   /** Optional loading text shown in the result panel while `busy` is true. */
   busyLabel?: string;
+  /** Phones only: whether the input dock starts open. Pages pass `!result`, so first-time users see the inputs. */
+  defaultDockOpen?: boolean;
 }
 
 const NARROW_QUERY = "(max-width: 1023.98px)";
@@ -60,6 +62,7 @@ export function ExplainerPageShell({
   result,
   busy = false,
   busyLabel,
+  defaultDockOpen = false,
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -69,7 +72,14 @@ export function ExplainerPageShell({
   const [formMaxHeight, setFormMaxHeight] = useState<number | undefined>(undefined);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dockable, setDockable] = useState(false);
-  const [dockOpen, setDockOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(defaultDockOpen);
+  // When the page goes back to "no result" (reset or clear), reopen the inputs. Adjusting state
+  // during render, rather than in an effect, avoids an extra render pass.
+  const [dockDefault, setDockDefault] = useState(defaultDockOpen);
+  if (defaultDockOpen !== dockDefault) {
+    setDockDefault(defaultDockOpen);
+    if (defaultDockOpen) setDockOpen(true);
+  }
 
   // Only forms with a FormActions footer can be docked.
   useEffect(() => {

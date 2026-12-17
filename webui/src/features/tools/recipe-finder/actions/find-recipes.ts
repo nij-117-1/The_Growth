@@ -1,0 +1,70 @@
+// src/features/tools/recipe-finder/actions/find-recipes.ts
+/**
+ * Server Action for the What Can I Cook? recipe finder.
+ * Reads an optional photo of food items plus typed items and preferences, and
+ * returns recipes that use them. Images are sent to the model and not stored.
+ */
+"use server";
+
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
+import type { RecipeFinderResult } from "../types";
+import { recipeFinderInstructions, recipeFinderSchema } from "../lib/prompts";
+
+const TEMPERATURE = 0.4;
+
+export async function findRecipesAction(
+  file: File | null,
+  itemsText: string,
+  preferences: {
+    meal: string;
+    max_time: string;
+    skill: string;
+    servings: string;
+    diet: string;
+    cuisine: string;
+  },
+): Promise<RecipeFinderResult> {
+  const trimmedItems = itemsText.trim();
+  if (!file && !trimmedItems) {
+    throw new Error("Add a photo or list the food you have.");
+  }
+
+  let images: { mimeType: string; base64: string }[] = [];
+  if (file) {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("File must be an image.");
+    }
+    const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    images = [{ mimeType: file.type, base64 }];
+  }
+
+  const { client, modelName } = await getLlmForCurrentUser();
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: recipeFinderInstructions,
+    sections: [
+      { label: "Food items I have (typed)", value: trimmedItems },
+      { label: "Meal type", value: preferences.meal },
+      { label: "Maximum cooking time", value: preferences.max_time },
+      { label: "My cooking skill", value: preferences.skill },
+      { label: "Servings", value: preferences.servings },
+      { label: "Diet and restrictions", value: preferences.diet },
+      { label: "Cuisine preference", value: preferences.cuisine },
+    ],
+    images,
+    schema: recipeFinderSchema,
+    toolName: "report_recipes",
+    toolDescription:
+      "Return the detected food items, a short pantry summary, up to five recipes that use them (with missing items, steps, time, and difficulty), and a summary.",
+    temperature: TEMPERATURE,
+  });
+
+  if (!result.ok) {
+    console.error("Recipe search failed:", result.error);
+    throw new Error(result.error);
+  }
+
+  return result.data;
+}

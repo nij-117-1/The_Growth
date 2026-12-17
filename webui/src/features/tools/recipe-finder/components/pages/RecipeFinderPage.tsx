@@ -1,0 +1,263 @@
+// src/features/tools/recipe-finder/components/pages/RecipeFinderPage.tsx
+/**
+ * What Can I Cook? page. A photo of food items and/or a typed list, plus
+ * meal, time, skill, servings, diet, and cuisine preferences. Runs the
+ * find-recipes Server Action.
+ */
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { ChefHat } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { FileUploadField } from "../../../components/FileUploadField";
+import { OptionalSection } from "../../../components/OptionalSection";
+import { prepareImageForUpload } from "../../../lib/prepare-image";
+import { findRecipesAction } from "../../actions/find-recipes";
+import { RecipeResults } from "../results/RecipeResults";
+import type { RecipeFinderPayload, RecipeFinderResult } from "../../types";
+
+const STORAGE_KEY = "tools.recipe_finder.v1";
+
+interface RecipeDraft {
+  items_text: string;
+  meal: string;
+  max_time: string;
+  skill: string;
+  servings: string;
+  diet: string;
+  cuisine: string;
+}
+
+const DEFAULT_DRAFT: RecipeDraft = {
+  items_text: "",
+  meal: "Any meal",
+  max_time: "No limit",
+  skill: "Everyday cook",
+  servings: "2 servings",
+  diet: "",
+  cuisine: "",
+};
+
+const MEAL_OPTIONS = ["Any meal", "Breakfast", "Lunch", "Dinner", "Snack", "Dessert"];
+const TIME_OPTIONS = ["No limit", "Up to 15 minutes", "Up to 30 minutes", "Up to 45 minutes", "Up to 60 minutes"];
+const SKILL_OPTIONS = ["Beginner", "Everyday cook", "Confident cook"];
+const SERVING_OPTIONS = ["1 serving", "2 servings", "3 servings", "4 servings", "6 servings", "8 servings"];
+
+function ChoiceField({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (next: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </Label>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+export function RecipeFinderPage() {
+  const draft = usePersistedState<RecipeDraft>({
+    key: `${STORAGE_KEY}.draft`,
+    initialValue: DEFAULT_DRAFT,
+  });
+  const resultState = usePersistedState<RecipeFinderResult | null>({
+    key: `${STORAGE_KEY}.result`,
+    initialValue: null,
+  });
+  const [file, setFile] = useState<File | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const tool = useToolRequest<RecipeFinderPayload, RecipeFinderResult>({
+    run: ({ file: uploadFile, items_text, meal, max_time, skill, servings, diet, cuisine }) =>
+      findRecipesAction(uploadFile, items_text, { meal, max_time, skill, servings, diet, cuisine }),
+    onSuccess: resultState.setValue,
+  });
+
+  const update = (patch: Partial<RecipeDraft>) => draft.setValue({ ...draft.value, ...patch });
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file && !draft.value.items_text.trim()) {
+      setFormError("Add a photo or list the food you have.");
+      return;
+    }
+    setFormError(null);
+    let prepared: File | null = null;
+    if (file) {
+      try {
+        prepared = await prepareImageForUpload(file);
+      } catch (error) {
+        setFormError(error instanceof Error ? error.message : "Could not read this photo.");
+        return;
+      }
+    }
+    tool.execute({
+      file: prepared,
+      items_text: draft.value.items_text,
+      meal: draft.value.meal,
+      max_time: draft.value.max_time,
+      skill: draft.value.skill,
+      servings: draft.value.servings,
+      diet: draft.value.diet,
+      cuisine: draft.value.cuisine,
+    });
+  };
+
+  const preferencesSummary = [
+    draft.value.servings,
+    draft.value.meal !== "Any meal" ? draft.value.meal : null,
+    draft.value.max_time !== "No limit" ? draft.value.max_time : null,
+    draft.value.diet.trim() || null,
+    draft.value.cuisine.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const reset = () => {
+    draft.setValue(DEFAULT_DRAFT);
+    resultState.clear();
+    setFile(null);
+    setFormError(null);
+  };
+
+  const result = tool.data ?? resultState.value;
+
+  return (
+    <ExplainerPageShell
+      title="What Can I Cook?"
+      description="Show a photo of your fridge or pantry, or list what you have, and get recipes you can make with it."
+      headerAction={
+        <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} />
+      }
+      busy={tool.isPending}
+      busyLabel="Finding recipes…"
+      defaultDockOpen={!resultState.value}
+      form={
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <FileUploadField
+            label="Photo of your food (optional)"
+            htmlFor="recipe_file"
+            value={file}
+            onChange={(next) => {
+              setFile(next);
+              if (next) setFormError(null);
+            }}
+            hint="A fridge, pantry, or counter photo. PNG, JPG, or WEBP."
+            disabled={tool.isPending}
+          />
+          <TextareaField
+            label="Food you have"
+            htmlFor="recipe_items_text"
+            placeholder="e.g. eggs, spinach, rice, tomatoes, garlic, feta"
+            value={draft.value.items_text}
+            onChange={(event) => update({ items_text: event.target.value })}
+            error={formError ?? undefined}
+            disabled={tool.isPending}
+            hint="Add anything the photo misses, or type the whole list."
+          />
+          <OptionalSection title="Preferences" summary={preferencesSummary} disabled={tool.isPending}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ChoiceField
+                id="recipe_meal"
+                label="Meal"
+                value={draft.value.meal}
+                options={MEAL_OPTIONS}
+                onChange={(meal) => update({ meal })}
+                disabled={tool.isPending}
+              />
+              <ChoiceField
+                id="recipe_time"
+                label="Maximum time"
+                value={draft.value.max_time}
+                options={TIME_OPTIONS}
+                onChange={(max_time) => update({ max_time })}
+                disabled={tool.isPending}
+              />
+              <ChoiceField
+                id="recipe_skill"
+                label="Cooking skill"
+                value={draft.value.skill}
+                options={SKILL_OPTIONS}
+                onChange={(skill) => update({ skill })}
+                disabled={tool.isPending}
+              />
+              <ChoiceField
+                id="recipe_servings"
+                label="Servings"
+                value={draft.value.servings}
+                options={SERVING_OPTIONS}
+                onChange={(servings) => update({ servings })}
+                disabled={tool.isPending}
+              />
+            </div>
+            <InputField
+              label="Diet or restrictions (optional)"
+              htmlFor="recipe_diet"
+              placeholder="e.g. vegetarian, gluten-free, no nuts"
+              value={draft.value.diet}
+              onChange={(event) => update({ diet: event.target.value })}
+              disabled={tool.isPending}
+            />
+            <InputField
+              label="Cuisine preference (optional)"
+              htmlFor="recipe_cuisine"
+              placeholder="e.g. Indian, Mediterranean, comfort food"
+              value={draft.value.cuisine}
+              onChange={(event) => update({ cuisine: event.target.value })}
+              disabled={tool.isPending}
+            />
+          </OptionalSection>
+          <FormActions
+            isPending={tool.isPending}
+            error={tool.error}
+            submitLabel="Find Recipes"
+            submitPendingLabel="Finding recipes…"
+          />
+        </form>
+      }
+      result={
+        result ? (
+          <RecipeResults result={result} />
+        ) : (
+          <EmptyResult
+            icon={ChefHat}
+            title="No recipes yet"
+            description="Add a photo or list your food to see what you can cook."
+          />
+        )
+      }
+    />
+  );
+}

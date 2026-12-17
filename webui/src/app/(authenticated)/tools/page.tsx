@@ -3,6 +3,8 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ToolsCardGrid } from "@/features/learning/components/ToolsCardGrid";
 import { visionConverterTools } from "@/features/tools/lib/vision-converter-tools";
 import { ingredientsTools } from "@/features/tools/lib/ingredients-tools";
+import { nutritionTools } from "@/features/tools/lib/nutrition-tools";
+import { recipeFinderTools } from "@/features/tools/lib/recipe-finder-tools";
 import { socialPostsTools } from "@/features/tools/lib/social-posts-tools";
 import { promptGeneratorTools } from "@/features/tools/lib/prompt-generator-tools";
 import { flexibleWriterTools } from "@/features/tools/lib/flexible-writer-tools";
@@ -68,7 +70,7 @@ export default function ToolsPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Lifestyle</h2>
         </div>
-        <ToolsCardGrid tools={ingredientsTools} />
+        <ToolsCardGrid tools={[...ingredientsTools, ...nutritionTools, ...recipeFinderTools]} />
       </section>
     </div>
   );

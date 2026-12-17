@@ -1,0 +1,50 @@
+# Project-level compose file for the Growth web app.
+# Builds the image from ./webui using webui/Dockerfile, so there is one
+# Dockerfile to maintain. Run from this folder:
+#
+#   docker compose up -d --build
+#   docker compose logs -f web
+#   docker compose down
+#
+# Secrets and settings come from webui/.env.local (not committed). Copy
+# webui/.env.example to webui/.env.local first. Data is bind-mounted from
+# webui/data so it can be inspected by hand. The container runs as uid 1000,
+# so make sure that folder is writable by it:
+#   mkdir -p webui/data && sudo chown -R 1000:1000 webui/data
+
+services:
+  web:
+    build:
+      context: ./webui
+      dockerfile: Dockerfile
+      args:
+        # Public values are baked into the browser bundle at build time.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_APP_MODE: ${NEXT_PUBLIC_APP_MODE:-}
+        NEXT_PUBLIC_CLIENT_ID: ${NEXT_PUBLIC_CLIENT_ID:-}
+        NEXT_PUBLIC_LOCAL_OIDC_URL: ${NEXT_PUBLIC_LOCAL_OIDC_URL:-}
+        NEXT_PUBLIC_LOGOUT_URL: ${NEXT_PUBLIC_LOGOUT_URL:-}
+        NEXT_PUBLIC_AUTH_USER_HEADER: ${NEXT_PUBLIC_AUTH_USER_HEADER:-}
+        NEXT_PUBLIC_AUTH_EMAIL_HEADER: ${NEXT_PUBLIC_AUTH_EMAIL_HEADER:-}
+        NEXT_PUBLIC_AUTH_GROUPS_HEADER: ${NEXT_PUBLIC_AUTH_GROUPS_HEADER:-}
+    image: growth-webui:latest
+    container_name: growth-webui
+    env_file:
+      - path: ./webui/.env.local
+        required: false
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - ./webui/data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

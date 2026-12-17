@@ -43,6 +43,8 @@ import { languageTesterTools } from "@/features/linguistic/lib/language-tester-t
 import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 import { visionConverterTools } from "@/features/tools/lib/vision-converter-tools";
 import { ingredientsTools } from "@/features/tools/lib/ingredients-tools";
+import { nutritionTools } from "@/features/tools/lib/nutrition-tools";
+import { recipeFinderTools } from "@/features/tools/lib/recipe-finder-tools";
 import { socialPostsTools } from "@/features/tools/lib/social-posts-tools";
 import { promptGeneratorTools } from "@/features/tools/lib/prompt-generator-tools";
 import { flexibleWriterTools } from "@/features/tools/lib/flexible-writer-tools";
@@ -153,7 +155,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       },
       { label: "Search", items: fromTools(webSearchTools) },
       { label: "Reading", items: fromTools(rssTools) },
-      { label: "Lifestyle", items: fromTools(ingredientsTools) },
+      { label: "Lifestyle", items: fromTools([...ingredientsTools, ...nutritionTools, ...recipeFinderTools]) },
     ],
   },
 

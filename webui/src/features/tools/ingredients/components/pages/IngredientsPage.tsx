@@ -15,6 +15,7 @@ import { FormActions } from "@/features/learning/explainer/components/FormAction
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { FileUploadField } from "../../../components/FileUploadField";
+import { prepareImageForUpload } from "../../../lib/prepare-image";
 import { checkIngredientsAction } from "../../actions/check";
 import { IngredientsResult } from "../results/IngredientsResult";
 import type {
@@ -43,14 +44,23 @@ export function IngredientsPage() {
     onSuccess: resultState.setValue,
   });
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!file) {
-      setFileError("Choose an ingredients photo to analyze.");
+    if (!file && !manualText.value.trim()) {
+      setFileError("Add a photo or type the ingredients to analyze.");
       return;
     }
     setFileError(null);
-    tool.execute({ file, manual_text: manualText.value });
+    let prepared: File | null = null;
+    if (file) {
+      try {
+        prepared = await prepareImageForUpload(file);
+      } catch (error) {
+        setFileError(error instanceof Error ? error.message : "Could not read this photo.");
+        return;
+      }
+    }
+    tool.execute({ file: prepared, manual_text: manualText.value });
   };
 
   const reset = () => {
@@ -66,6 +76,9 @@ export function IngredientsPage() {
     <ExplainerPageShell
       title="Ingredients Checker"
       description="Upload a photo of a product's ingredients list and get a clear 1–5 health score with the reasons behind it."
+      busy={tool.isPending}
+      busyLabel="Reading label…"
+      defaultDockOpen={!resultState.value}
       headerAction={
         <DraftStatus
           status={manualText.status}
@@ -77,7 +90,7 @@ export function IngredientsPage() {
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
           <FileUploadField
-            label="Ingredients photo"
+            label="Ingredients photo (optional)"
             htmlFor="ingredients_file"
             value={file}
             onChange={(next) => {
@@ -85,17 +98,17 @@ export function IngredientsPage() {
               if (next) setFileError(null);
             }}
             error={fileError ?? undefined}
-            hint="PNG, JPG, or WEBP. Compressed automatically if larger than 1MB."
+            hint="PNG, JPG, or WEBP. Large photos are resized automatically before upload."
             disabled={tool.isPending}
           />
           <TextareaField
-            label="Manual text (optional)"
+            label="Ingredients text"
             htmlFor="manual_text"
             placeholder="e.g. water, sugar, citric acid"
             value={manualText.value}
             onChange={(event) => manualText.setValue(event.target.value)}
             disabled={tool.isPending}
-            hint="Paste the ingredient list if the photo is blurry."
+            hint="Type or paste the ingredient list. Use it alone or with a photo."
           />
           <FormActions
             isPending={tool.isPending}

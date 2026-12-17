@@ -1,0 +1,165 @@
+// src/features/tools/nutrition/components/pages/NutritionPage.tsx
+/**
+ * Vitamin & Nutrition Checker page. A label or food photo and/or typed foods,
+ * with an optional quantity and goal, run through the analyze Server Action.
+ */
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { HeartPulse } from "lucide-react";
+import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { FileUploadField } from "../../../components/FileUploadField";
+import { OptionalSection } from "../../../components/OptionalSection";
+import { prepareImageForUpload } from "../../../lib/prepare-image";
+import { analyzeNutritionAction } from "../../actions/analyze";
+import { NutritionResult } from "../results/NutritionResult";
+import type { NutritionAnalysis } from "../../types";
+
+const STORAGE_KEY = "tools.nutrition.v1";
+
+interface NutritionDraft {
+  food_text: string;
+  quantity: string;
+  goal: string;
+}
+
+const DEFAULT_DRAFT: NutritionDraft = { food_text: "", quantity: "", goal: "" };
+
+export function NutritionPage() {
+  const draft = usePersistedState<NutritionDraft>({
+    key: `${STORAGE_KEY}.draft`,
+    initialValue: DEFAULT_DRAFT,
+  });
+  const resultState = usePersistedState<NutritionAnalysis | null>({
+    key: `${STORAGE_KEY}.result`,
+    initialValue: null,
+  });
+  const [file, setFile] = useState<File | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const tool = useToolRequest<
+    { file: File | null; food_text: string; quantity: string; goal: string },
+    NutritionAnalysis
+  >({
+    run: ({ file: uploadFile, food_text, quantity, goal }) =>
+      analyzeNutritionAction(uploadFile, food_text, quantity, goal),
+    onSuccess: resultState.setValue,
+  });
+
+  const update = (patch: Partial<NutritionDraft>) => draft.setValue({ ...draft.value, ...patch });
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file && !draft.value.food_text.trim()) {
+      setFormError("Add a photo or type the foods you want checked.");
+      return;
+    }
+    setFormError(null);
+    let prepared: File | null = null;
+    if (file) {
+      try {
+        prepared = await prepareImageForUpload(file);
+      } catch (error) {
+        setFormError(error instanceof Error ? error.message : "Could not read this photo.");
+        return;
+      }
+    }
+    tool.execute({
+      file: prepared,
+      food_text: draft.value.food_text,
+      quantity: draft.value.quantity,
+      goal: draft.value.goal,
+    });
+  };
+
+  const detailsSummary =
+    [draft.value.quantity.trim(), draft.value.goal.trim()].filter(Boolean).join(" · ") || "Nothing added";
+
+  const reset = () => {
+    draft.setValue(DEFAULT_DRAFT);
+    resultState.clear();
+    setFile(null);
+    setFormError(null);
+  };
+
+  const result = tool.data ?? resultState.value;
+
+  return (
+    <ExplainerPageShell
+      title="Vitamin & Nutrition Checker"
+      description="Photograph a nutrition label or a meal, or type the foods, and see the nutrients, vitamin coverage, and gaps."
+      headerAction={
+        <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} />
+      }
+      busy={tool.isPending}
+      busyLabel="Checking nutrients…"
+      defaultDockOpen={!resultState.value}
+      form={
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <FileUploadField
+            label="Label or food photo (optional)"
+            htmlFor="nutrition_file"
+            value={file}
+            onChange={(next) => {
+              setFile(next);
+              if (next) setFormError(null);
+            }}
+            hint="A nutrition facts label works best. PNG, JPG, or WEBP."
+            disabled={tool.isPending}
+          />
+          <TextareaField
+            label="Foods or label text"
+            htmlFor="nutrition_food_text"
+            placeholder="e.g. 1 cup cooked oats, 1 banana, 200 ml milk"
+            value={draft.value.food_text}
+            onChange={(event) => update({ food_text: event.target.value })}
+            error={formError ?? undefined}
+            disabled={tool.isPending}
+            hint="List the foods, or paste the label text if the photo is unclear."
+          />
+          <OptionalSection title="Quantity and goal" summary={detailsSummary} disabled={tool.isPending}>
+            <InputField
+              label="Quantity or serving (optional)"
+              htmlFor="nutrition_quantity"
+              placeholder="e.g. 1 bowl, 100 g, two slices"
+              value={draft.value.quantity}
+              onChange={(event) => update({ quantity: event.target.value })}
+              disabled={tool.isPending}
+            />
+            <InputField
+              label="Your goal (optional)"
+              htmlFor="nutrition_goal"
+              placeholder="e.g. more iron, lower sodium, muscle building"
+              value={draft.value.goal}
+              onChange={(event) => update({ goal: event.target.value })}
+              disabled={tool.isPending}
+            />
+          </OptionalSection>
+          <FormActions
+            isPending={tool.isPending}
+            error={tool.error}
+            submitLabel="Check Nutrients"
+            submitPendingLabel="Checking nutrients…"
+          />
+        </form>
+      }
+      result={
+        result ? (
+          <NutritionResult result={result} />
+        ) : (
+          <EmptyResult
+            icon={HeartPulse}
+            title="No nutrient check yet"
+            description="Add a label photo or type the foods to see vitamins, minerals, and gaps."
+          />
+        )
+      }
+    />
+  );
+}

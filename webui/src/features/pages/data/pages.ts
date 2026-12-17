@@ -120,6 +120,22 @@ export const pages: Page[] = [
     tags: ["tools", "ingredients", "health", "nutrition", "food"]
   },
   {
+    id: "nutrition",
+    title: "Vitamin & Nutrition Checker",
+    description: "Check the vitamins, minerals, and macros in a nutrition label, a meal photo, or a list of foods.",
+    href: "/tools/nutrition",
+    category: "Tools",
+    tags: ["tools", "nutrition", "vitamins", "minerals", "health", "food"]
+  },
+  {
+    id: "recipe-finder",
+    title: "What Can I Cook?",
+    description: "Show a photo of your fridge or pantry, or list what you have, and get recipes you can make with it.",
+    href: "/tools/recipe-finder",
+    category: "Tools",
+    tags: ["tools", "recipes", "cooking", "food", "meals", "pantry"]
+  },
+  {
     id: "social-posts",
     title: "Social Media Post Generator",
     description: "Generate platform-specific social posts with designer notes, matched to your brand voice.",

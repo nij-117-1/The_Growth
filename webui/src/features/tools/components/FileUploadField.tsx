@@ -145,11 +145,11 @@ export function FileUploadField({
       )}
 
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-sm text-destructive sm:text-xs">
           {error}
         </p>
       ) : hint ? (
-        <p id={errorId} className="text-xs text-muted-foreground">
+        <p id={errorId} className="text-sm text-muted-foreground sm:text-xs">
           {hint}
         </p>
       ) : null}

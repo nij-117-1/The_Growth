@@ -1,0 +1,180 @@
+// src/features/tools/nutrition/components/results/NutritionResult.tsx
+/**
+ * Renders the Vitamin & Nutrition Checker output: a 1-5 score, the foods
+ * checked, a nutrient table grouped by category, highlights, gaps, and cautions.
+ */
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { Nutrient, NutritionAnalysis } from "../../types";
+
+const SCORE_INFO: Record<number, { description: string; className: string }> = {
+  1: {
+    description: "Mostly ultra-processed or nutrient-poor",
+    className: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
+  },
+  2: {
+    description: "High in sugar, sodium, or fat with little nutrition",
+    className: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
+  },
+  3: {
+    description: "Mixed: some useful nutrients, some to limit",
+    className: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-500/30",
+  },
+  4: {
+    description: "Mostly whole foods with good nutrient density",
+    className: "bg-lime-500/15 text-lime-700 dark:text-lime-400 border-lime-500/30",
+  },
+  5: {
+    description: "Nutrient-dense whole foods",
+    className: "bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/30",
+  },
+};
+
+const CATEGORY_ORDER: { key: Nutrient["category"]; label: string }[] = [
+  { key: "macronutrient", label: "Macronutrients" },
+  { key: "vitamin", label: "Vitamins" },
+  { key: "mineral", label: "Minerals" },
+  { key: "other", label: "Other" },
+];
+
+const STATUS_CLASS: Record<Nutrient["status"], string> = {
+  low: "border-amber-500/40 text-amber-700 dark:text-amber-400",
+  adequate: "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
+  high: "border-red-500/40 text-red-600 dark:text-red-400",
+  unknown: "text-muted-foreground",
+};
+
+function List({ title, items, empty }: { title: string; items: string[]; empty?: string }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {items.length ? (
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">{empty ?? "Nothing to report."}</p>
+      )}
+    </div>
+  );
+}
+
+export function NutritionResult({ result }: { result: NutritionAnalysis }) {
+  const score = SCORE_INFO[result.health_score] ?? SCORE_INFO[3];
+
+  return (
+    <Card>
+      <CardContent className="space-y-6 p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", score.className)}>
+            Health score {result.health_score} / 5
+          </span>
+          <span className="text-sm text-muted-foreground">{score.description}</span>
+        </div>
+
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Foods checked</h3>
+          {result.items_checked.length ? (
+            <div className="flex flex-wrap gap-2">
+              {result.items_checked.map((item) => (
+                <span key={item} className="rounded-md bg-muted px-2.5 py-1 text-sm">
+                  {item}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No foods were identified.</p>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold">Nutrients</h3>
+          {result.nutrients.length ? (
+            CATEGORY_ORDER.map(({ key, label }) => {
+              const rows = result.nutrients.filter((nutrient) => nutrient.category === key);
+              if (!rows.length) return null;
+              return (
+                <div key={key} className="space-y-1.5">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+                  <ul className="divide-y rounded-md border sm:hidden" aria-label={`${label} nutrients`}>
+                    {rows.map((nutrient) => (
+                      <li key={`${key}-${nutrient.name}`} className="space-y-1 px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{nutrient.name}</span>
+                          <Badge variant="outline" className={cn("shrink-0 capitalize", STATUS_CLASS[nutrient.status])}>
+                            {nutrient.status}
+                          </Badge>
+                        </div>
+                        <p className="text-sm tabular-nums text-muted-foreground">
+                          {nutrient.amount}
+                          <span className="mx-1.5" aria-hidden>
+                            ·
+                          </span>
+                          % Daily Value: {nutrient.percent_daily_value}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="hidden overflow-x-auto rounded-md border sm:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Nutrient</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>% Daily Value</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rows.map((nutrient) => (
+                          <TableRow key={`${key}-${nutrient.name}`}>
+                            <TableCell className="font-medium">{nutrient.name}</TableCell>
+                            <TableCell className="tabular-nums">{nutrient.amount}</TableCell>
+                            <TableCell className="tabular-nums">{nutrient.percent_daily_value}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className={cn("capitalize", STATUS_CLASS[nutrient.status])}>
+                                {nutrient.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <p className="text-sm text-muted-foreground">No nutrient values could be estimated.</p>
+          )}
+        </div>
+
+        <div className="grid gap-6 border-t pt-5 md:grid-cols-2">
+          <List title="Vitamin highlights" items={result.vitamin_highlights} empty="No standout vitamins or minerals." />
+          <List title="Likely gaps" items={result.likely_gaps} empty="No obvious gaps for this goal." />
+        </div>
+
+        {result.cautions.length > 0 && (
+          <div className="border-t pt-5">
+            <List title="Cautions" items={result.cautions} />
+          </div>
+        )}
+
+        <div className="space-y-2 border-t pt-5">
+          <h3 className="text-sm font-semibold">Summary</h3>
+          <MarkdownContent content={result.summary} />
+          <p className="text-xs text-muted-foreground">
+            Estimates for general information only, not medical advice. Check labels and talk to a clinician about specific needs.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

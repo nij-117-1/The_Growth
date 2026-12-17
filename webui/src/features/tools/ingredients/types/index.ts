@@ -25,6 +25,6 @@ export const IngredientAnalysisResponseSchema = z.object({
 export type IngredientAnalysisResponse = z.infer<typeof IngredientAnalysisResponseSchema>;
 
 export interface IngredientCheckPayload {
-  file: File;
+  file: File | null;
   manual_text: string;
 }
