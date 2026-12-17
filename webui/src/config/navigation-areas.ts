@@ -12,8 +12,6 @@ import {
   GraduationCap,
   Languages,
   LayoutGrid,
-  MapPinned,
-  Network,
   CreditCard,
   Settings,
   ShieldCheck,
@@ -22,12 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
-import { conceptualBridgeTools } from "@/features/learning/lib/conceptual-bridge-tools";
-import { explainerTools } from "@/features/learning/lib/explainer-tools";
-import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
-import { projectsTools } from "@/features/learning/lib/projects-tools";
-import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggestor-tools";
-import { skillArchitectTools } from "@/features/learning/lib/skill-architect-tools";
+import { learningSections } from "@/features/learning/lib/learning-sections";
 import { testingPortalTools } from "@/features/practice/lib/testing-portal-tools";
 import { graderTools } from "@/features/practice/lib/grader-tools";
 import { reasoningTools } from "@/features/practice/lib/reasoning-tools";
@@ -58,11 +51,6 @@ import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
 import { liveTranscriptionTools } from "@/features/tools/lib/live-transcription-tools";
-import { planningTools } from "@/features/learning/lib/planning-tools";
-import { guidesTools } from "@/features/learning/lib/guides-tools";
-import { motivationTools } from "@/features/learning/lib/motivation-tools";
-import { tutorTools } from "@/features/learning/lib/tutor-tools";
-import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
 import { assistantTools, productivityTools, speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
@@ -78,11 +66,17 @@ export interface NavGroup {
   /** Shown above the group. Omit for an unlabelled list. */
   label?: string;
   items: NavItem[];
+  /** Renders the label as a dropdown. The group opens when it holds the current page. */
+  collapsible?: boolean;
 }
 
 export interface AreaDefinition {
   title: string;
   icon: LucideIcon;
+  /** When set, the area title at the top of the sidebar links here. */
+  homeHref?: string;
+  /** Taller rows and icon-mode dividers between groups. Used by Learning. */
+  comfortableNav?: boolean;
   groups: NavGroup[];
 }
 
@@ -100,26 +94,14 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
   learning: {
     title: "Learning",
     icon: GraduationCap,
-    groups: [
-      {
-        items: [
-          { label: "All Tools", href: "/learning/tools", icon: LayoutGrid },
-          ...fromTools(explainerTools),
-          { label: "Roadmap", href: "/learning/roadmap", icon: MapPinned },
-          { label: "Knowledge Map", href: "/learning/knowledge-map", icon: Network },
-          ...fromTools(memoryHelperTools),
-          ...withAll("/learning/motivation", motivationTools),
-          ...fromTools(projectsTools),
-          ...fromTools(resourceSuggestorTools),
-          ...fromTools(skillArchitectTools),
-          ...withAll("/learning/guides", guidesTools),
-          ...fromTools(tutorTools),
-          ...fromTools(tutorChatTools),
-          ...fromTools(conceptualBridgeTools),
-          ...fromTools(planningTools),
-        ],
-      },
-    ],
+    homeHref: "/learning/tools",
+    comfortableNav: true,
+    // Structure comes from the shared section list, so the sidebar matches the All Tools page.
+    groups: learningSections.map((section) => ({
+      label: section.label,
+      collapsible: section.collapsible,
+      items: [...(section.hubs ?? []), ...fromTools(section.tools)],
+    })),
   },
 
   practice: {

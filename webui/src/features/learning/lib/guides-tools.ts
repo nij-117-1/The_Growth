@@ -34,8 +34,8 @@ export interface GuidesTool {
 export const guidesTools: GuidesTool[] = [
   {
     id: "task",
-    title: "Guide Tasks",
-    shortTitle: "Tasks",
+    title: "Task Guide",
+    shortTitle: "Task Guide",
     description: "Get mentor feedback and a set of actionable tasks that push you toward your goal.",
     href: "/learning/guides/task",
     icon: ListChecks,
@@ -61,8 +61,8 @@ export const guidesTools: GuidesTool[] = [
   },
   {
     id: "suggest-topics",
-    title: "Topic Suggestions",
-    shortTitle: "Topics",
+    title: "Topic Guide",
+    shortTitle: "Topic Guide",
     description: "Get next-topic recommendations that build on your knowledge without repeating past suggestions.",
     href: "/learning/guides/suggest-topics",
     icon: Lightbulb,
@@ -70,8 +70,8 @@ export const guidesTools: GuidesTool[] = [
   },
   {
     id: "suggest-projects",
-    title: "Project Suggestions",
-    shortTitle: "Projects",
+    title: "Project Guide",
+    shortTitle: "Project Guide",
     description: "Generate strategic project use cases for a technology and industry pairing.",
     href: "/learning/guides/suggest-projects",
     icon: FolderGit2,

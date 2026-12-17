@@ -54,7 +54,7 @@ export function GuideTaskPage() {
 
   return (
     <ExplainerPageShell
-      title="Guide Tasks"
+      title="Task Guide"
       description="Get mentor feedback and a set of actionable tasks that push you toward your goal."
       headerAction={
         <DraftStatus

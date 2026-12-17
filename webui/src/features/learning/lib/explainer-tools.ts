@@ -54,7 +54,7 @@ export const explainerTools: ExplainerTool[] = [
   },
   {
     id: "atozpointer",
-    title: "Knowledge Roadmap",
+    title: "A-to-Z Roadmap",
     shortTitle: "A-to-Z Roadmap",
     description: "Build a structured A-to-Z roadmap with concept pointers for guided learning.",
     href: "/learning/explainer/atozpointer",

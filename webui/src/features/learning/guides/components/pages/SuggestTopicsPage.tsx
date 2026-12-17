@@ -53,7 +53,7 @@ export function SuggestTopicsPage() {
 
   return (
     <ExplainerPageShell
-      title="Topic Suggestions"
+      title="Topic Guide"
       description="Get next-topic recommendations that build on what you already know, without repeating previous suggestions."
       headerAction={
         <DraftStatus

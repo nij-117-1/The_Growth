@@ -51,7 +51,7 @@ export function SuggestProjectsPage() {
 
   return (
     <ExplainerPageShell
-      title="Project Suggestions"
+      title="Project Guide"
       description="Generate strategic project use cases for a technology and industry pairing."
       headerAction={
         <DraftStatus

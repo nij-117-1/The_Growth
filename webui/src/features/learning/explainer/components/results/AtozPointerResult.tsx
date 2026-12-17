@@ -28,7 +28,7 @@ export function AtozPointerResult({ result }: { result: AtoZResponse }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ListTree className="h-4 w-4 text-primary" />
-            Knowledge Roadmap
+            A-to-Z Roadmap
           </CardTitle>
         </CardHeader>
         <CardContent>
