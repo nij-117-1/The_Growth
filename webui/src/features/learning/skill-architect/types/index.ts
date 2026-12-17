@@ -52,7 +52,7 @@ export const SkillArchitectResponseSchema = z.object({
 export type SkillArchitectResponse = z.infer<typeof SkillArchitectResponseSchema>;
 
 // ---------------------------------------------------------------------------
-// Persisted skill trees (stored in data/skill-architect/<id>.json)
+// Persisted skill trees (stored in DATA_DIR/skill-architect/<id>.json)
 // ---------------------------------------------------------------------------
 
 /**

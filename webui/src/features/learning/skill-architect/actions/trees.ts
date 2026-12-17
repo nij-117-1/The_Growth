@@ -1,7 +1,7 @@
 // src/features/learning/skill-architect/actions/trees.ts
 /**
  * Server Actions for the saved skill-tree library, backed by per-user files
- * in data/skill-architect/. The owner is always derived from the authenticated
+ * in DATA_DIR/skill-architect/. The owner is always derived from the authenticated
  * session, never trusted from the client.
  */
 "use server";

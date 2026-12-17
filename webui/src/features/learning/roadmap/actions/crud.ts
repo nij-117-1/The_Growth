@@ -1,6 +1,6 @@
 // src/features/learning/roadmap/actions/crud.ts
 /**
- * Server Actions for roadmap CRUD backed by data/roadmaps.json.
+ * Server Actions for roadmap CRUD backed by DATA_DIR/roadmaps.json.
  * The owner is always derived from the authenticated session (never trusted
  * from the client), so roadmaps stay scoped per user.
  */

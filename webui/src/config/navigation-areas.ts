@@ -55,6 +55,13 @@ import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
+import { planningTools } from "@/features/learning/lib/planning-tools";
+import { guidesTools } from "@/features/learning/lib/guides-tools";
+import { motivationTools } from "@/features/learning/lib/motivation-tools";
+import { tutorTools } from "@/features/learning/lib/tutor-tools";
+import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
+import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
+import { assistantTools, productivityTools, speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
 export type AreaId = "learning" | "practice" | "linguistic" | "tools" | "admin";
 
@@ -94,15 +101,17 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       {
         items: [
           { label: "Explainer", href: "/learning/explainer", icon: LayoutGrid },
-          { label: "Guides", href: "/learning/guides", icon: LayoutGrid },
           { label: "Roadmap", href: "/learning/roadmap", icon: MapPinned },
           ...fromTools(memoryHelperTools),
-          { label: "Motivation", href: "/learning/motivation", icon: LayoutGrid },
+          ...withAll("/learning/motivation", motivationTools),
           ...fromTools(projectsTools),
           ...fromTools(resourceSuggestorTools),
           ...fromTools(skillArchitectTools),
-          { label: "Tutor", href: "/learning/tutor", icon: LayoutGrid },
+          ...withAll("/learning/guides", guidesTools),
+          ...fromTools(tutorTools),
+          ...fromTools(tutorChatTools),
           ...fromTools(conceptualBridgeTools),
+          ...fromTools(planningTools),
         ],
       },
     ],
@@ -134,6 +143,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       { label: "Language Tester", items: withAll("/linguistic/language-tester", languageTesterTools) },
       { label: "Simulator", items: withAll("/linguistic/simulator", simulatorTools) },
       { label: "Roleplay", items: withAll("/linguistic/roleplay", roleplayTools) },
+      { label: "Profiles", items: fromTools(languageProfilesTools) },
     ],
   },
 
@@ -153,6 +163,10 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
           ...markdownViewerTools,
         ]),
       },
+      { label: "Assistant", items: fromTools(assistantTools) },
+      { label: "Productivity", items: fromTools(productivityTools) },
+      { label: "Writing", items: fromTools(writingTools) },
+      { label: "Speech", items: fromTools(speechTools) },
       { label: "Search", items: fromTools(webSearchTools) },
       { label: "Reading", items: fromTools(rssTools) },
       { label: "Lifestyle", items: fromTools([...ingredientsTools, ...nutritionTools, ...recipeFinderTools]) },

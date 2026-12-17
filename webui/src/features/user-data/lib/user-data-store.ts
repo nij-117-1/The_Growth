@@ -5,8 +5,9 @@
  * signed-in user gets their own data on the server. Server-only.
  *
  * Layout: <USER_DATA_DIR>/<username>/<namespace>.json
- *   USER_DATA_DIR defaults to ./data/user-data.
+ *   user data lives in DATA_DIR/user-data (or USER_DATA_DIR).
  */
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -14,7 +15,7 @@ import path from "node:path";
 const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,64}$/;
 
 function baseDir(): string {
-  return path.resolve(process.cwd(), process.env.USER_DATA_DIR || "./data/user-data");
+  return dataLocationFromEnv("USER_DATA_DIR", "user-data");
 }
 
 function fileFor(username: string, namespace: string): string {

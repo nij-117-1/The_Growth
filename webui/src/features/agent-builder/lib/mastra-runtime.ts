@@ -14,6 +14,7 @@
  * approvals.
  */
 
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { Agent } from "@mastra/core/agent";
@@ -52,10 +53,7 @@ let storage: LibSQLStore | undefined;
 
 function getStorage(): LibSQLStore {
   if (!storage) {
-    const dbPath = path.resolve(
-      /*turbopackIgnore: true*/ process.cwd(),
-      process.env.AGENT_MEMORY_DB_PATH || "./data/mastra.db",
-    );
+    const dbPath = dataLocationFromEnv("AGENT_MEMORY_DB_PATH", "mastra.db");
     mkdirSync(path.dirname(dbPath), { recursive: true });
     storage = new LibSQLStore({ id: "agent-builder-storage", url: `file:${dbPath}` });
   }

@@ -7,6 +7,7 @@
 import {
   Bot,
   GraduationCap,
+  NotebookPen,
   Languages,
   LayoutDashboard,
   ShieldCheck,
@@ -33,6 +34,7 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice" },
   { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic" },
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
+  { key: "notes", label: "Notes", href: "/notes", icon: NotebookPen, prefixes: ["/notes"] },
   { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder", "/chat"] },
   { key: "admin", label: "Admin", href: "/admin", icon: ShieldCheck, prefixes: ["/admin"], areaId: "admin", adminOnly: true },
 ];

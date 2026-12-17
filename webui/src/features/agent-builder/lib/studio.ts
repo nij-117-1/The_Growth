@@ -1,7 +1,7 @@
 // src/features/agent-builder/lib/studio.ts
 /**
- * Versioned library store for the Prompt Studio and Skill Studio (data/prompts.json,
- * data/skills.json). A save or restore appends a new version, so older text is
+ * Versioned library store for the Prompt Studio and Skill Studio (DATA_DIR/prompts.json,
+ * DATA_DIR/skills.json). A save or restore appends a new version, so older text is
  * kept. Names are unique within each library. Server only.
  */
 

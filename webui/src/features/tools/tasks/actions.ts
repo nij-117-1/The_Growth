@@ -2,7 +2,7 @@
 /**
  * Server Actions that load and save the signed-in user's task document.
  * Replaces the device-local storage the React Native app used. Storage is
- * per user: data/user-data/<username>/tasks.json.
+ * per user: DATA_DIR/user-data/<username>/tasks.json.
  */
 "use server";
 

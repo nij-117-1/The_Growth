@@ -1,10 +1,30 @@
 "use server";
 
+import { dataPath } from "@/lib/data-dir";
 import { revalidatePath } from "next/cache";
+import { promises as fs } from "fs";
+import path from "path";
 import { Page } from "@/features/pages/types/page";
 import { z } from "zod";
 import { readPages, writePages } from "@/lib/db/pages-db";
 import { pages as defaultPages } from "@/features/pages/data/pages";
+
+/** Records which default page hrefs have already been offered to the stored list. */
+const SEED_MARKER = dataPath("pages-seeded.json");
+
+async function readSeededHrefs(): Promise<Set<string> | null> {
+  try {
+    const parsed = JSON.parse(await fs.readFile(SEED_MARKER, "utf8")) as unknown;
+    return Array.isArray(parsed) ? new Set(parsed.filter((h): h is string => typeof h === "string")) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeSeededHrefs(hrefs: string[]): Promise<void> {
+  await fs.mkdir(path.dirname(SEED_MARKER), { recursive: true });
+  await fs.writeFile(SEED_MARKER, JSON.stringify(hrefs, null, 2), "utf8");
+}
 
 const PageSchema = z.object({
   id: z.string().optional(),
@@ -17,12 +37,28 @@ const PageSchema = z.object({
 
 export type PageFormData = z.infer<typeof PageSchema>;
 
+/**
+ * Seeds an empty store with the defaults. For an existing store, adds any default
+ * page whose href has not been offered before, so new subapps reach the dashboard.
+ * A page the admin deleted stays deleted, because its href is already recorded.
+ */
 async function seedDb() {
   try {
     const current = await readPages();
     if (!current || current.length === 0) {
       await writePages(defaultPages);
+      await writeSeededHrefs(defaultPages.map((page) => page.href));
+      return;
     }
+
+    const offered = (await readSeededHrefs()) ?? new Set<string>();
+    const present = new Set(current.map((page) => page.href));
+    const missing = defaultPages.filter((page) => !offered.has(page.href) && !present.has(page.href));
+
+    if (missing.length > 0) {
+      await writePages([...current, ...missing]);
+    }
+    await writeSeededHrefs([...new Set([...offered, ...defaultPages.map((page) => page.href)])]);
   } catch (error) {
     console.error("Seeding error:", error);
   }

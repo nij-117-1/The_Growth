@@ -1,7 +1,7 @@
 // src/features/learning/tutor/actions/prompts.ts
 /**
  * Server Actions for the Adaptive Tutor prompt template library, now backed by
- * local files in data/tutor/prompts/ instead of the backend. The PromptManager
+ * local files in DATA_DIR/tutor/prompts/ instead of the backend. The PromptManager
  * page and the Tutor page both call these; templates are shared, not per-user.
  */
 "use server";

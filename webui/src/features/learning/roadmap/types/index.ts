@@ -1,7 +1,7 @@
 // src/features/learning/roadmap/types/index.ts
 /**
  * Zod schemas + types for the Roadmap Generator service and the persisted
- * roadmap documents stored in data/roadmaps.json.
+ * roadmap documents stored in DATA_DIR/roadmaps.json.
  */
 import { z } from "zod";
 

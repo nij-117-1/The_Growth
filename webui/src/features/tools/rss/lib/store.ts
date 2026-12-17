@@ -3,16 +3,15 @@
  * JSON file persistence for the RSS feed provider configuration.
  * Mirrors the pages-db.ts pattern: reads/writes an array of RssFeedConfig
  * from a server-side JSON file whose path comes from RSS_FEEDS_JSON_PATH
- * (default: data/rss-feeds.json) and is never exposed to the browser.
+ * (default: DATA_DIR/rss-feeds.json) and is never exposed to the browser.
  */
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import { RssFeedConfigSchema, type RssFeedConfig } from "../types";
 
 function storePath(): string {
-  const configured = process.env.RSS_FEEDS_JSON_PATH;
-  if (configured) return path.resolve(configured);
-  return path.join(process.cwd(), "data", "rss-feeds.json");
+  return dataLocationFromEnv("RSS_FEEDS_JSON_PATH", "rss-feeds.json");
 }
 
 /** Reads all configured feed providers; returns [] when absent or corrupt. */

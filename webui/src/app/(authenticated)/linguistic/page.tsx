@@ -11,6 +11,7 @@ import { poetEngineTools } from "@/features/linguistic/lib/poet-engine-tools";
 import { languageTesterTools } from "@/features/linguistic/lib/language-tester-tools";
 import { simulatorTools } from "@/features/linguistic/lib/simulator-tools";
 import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
+import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
 
 export const metadata: Metadata = {
   title: "Linguistic",
@@ -98,6 +99,13 @@ export default function LinguisticPage() {
           <h2 className="text-lg font-semibold">Roleplay</h2>
         </div>
         <ToolsCardGrid tools={roleplayTools} />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Language Profiles</h2>
+        </div>
+        <ToolsCardGrid tools={languageProfilesTools} />
       </section>
     </div>
   );

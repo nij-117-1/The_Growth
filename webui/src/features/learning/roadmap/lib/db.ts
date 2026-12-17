@@ -4,11 +4,12 @@
  * Mirrors the pages-db.ts pattern: a single JSON file read/modified/written
  * with graceful error recovery when the file is missing or corrupt.
  */
+import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import { Roadmap } from "../types";
 
-const DB_PATH = path.join(process.cwd(), "data", "roadmaps.json");
+const DB_PATH = dataPath("roadmaps.json");
 
 async function readAll(): Promise<Roadmap[]> {
   try {

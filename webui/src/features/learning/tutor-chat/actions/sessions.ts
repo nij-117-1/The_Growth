@@ -1,7 +1,7 @@
 // src/features/learning/tutor-chat/actions/sessions.ts
 /**
  * Server Actions for tutor chat session CRUD + turn handling, backed by
- * per-user session files in data/tutor/. The owner is always derived from the
+ * per-user session files in DATA_DIR/tutor/. The owner is always derived from the
  * authenticated session, never trusted from the client. Sending a turn is a
  * single atomic action: append the user message, call the backend, persist the
  * assistant reply with its breakdown, and return the updated session.

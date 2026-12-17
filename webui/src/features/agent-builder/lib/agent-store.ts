@@ -1,11 +1,12 @@
 // src/features/agent-builder/lib/agent-store.ts
 /**
  * JSON file store for agent definitions created on the setup page.
- * Path is set by AGENTS_JSON_PATH (default ./data/agents.json).
+ * Path is set by DATA_DIR/agents.json (or AGENTS_JSON_PATH).
  * API keys and MCP bearer tokens live only in this file on the server;
  * clients get PublicAgent, which omits them.
  */
 
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -80,10 +81,7 @@ export function toPublicAgent(agent: AgentConfig): PublicAgent {
 }
 
 function storePath() {
-  return path.resolve(
-    /*turbopackIgnore: true*/ process.cwd(),
-    process.env.AGENTS_JSON_PATH || "./data/agents.json",
-  );
+  return dataLocationFromEnv("AGENTS_JSON_PATH", "agents.json");
 }
 
 /** Secrets in agents.json are stored as "enc:v1:<ciphertext>". Older plain values still load. */

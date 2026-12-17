@@ -38,11 +38,7 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    USER_DATA_DIR=/app/data/user-data \
-    USERS_JSON_PATH=/app/data/users.json \
-    AI_SETTINGS_JSON_PATH=/app/data/ai-settings.json \
-    AGENTS_JSON_PATH=/app/data/agents.json \
-    AGENT_MEMORY_DB_PATH=/app/data/mastra.db
+    DATA_DIR=/app/data
 WORKDIR /app
 
 # Create the data directory owned by the non-root "node" user (uid 1000).

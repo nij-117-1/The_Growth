@@ -1,15 +1,16 @@
 // src/features/learning/tutor/lib/prompt-db.ts
 /**
  * File-backed storage for tutor persona system prompts, one JSON file per
- * template under data/tutor/prompts/<name>.json. Replaces the backend-managed
+ * template under DATA_DIR/tutor/prompts/<name>.json. Replaces the backend-managed
  * prompt library so templates live entirely in the Next.js app. Templates are
  * shared across users (a persona library), not owner-scoped.
  */
+import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import { PromptResponseSchema, type PromptResponse } from "../types";
 
-const PROMPTS_DIR = path.join(process.cwd(), "data", "tutor", "prompts");
+const PROMPTS_DIR = dataPath("tutor", "prompts");
 
 /** Prompt names are validated by PromptSaveSchema; guard file paths anyway. */
 function isSafeName(name: string): boolean {

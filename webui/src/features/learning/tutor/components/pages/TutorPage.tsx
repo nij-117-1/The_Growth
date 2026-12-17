@@ -1,7 +1,7 @@
 // src/features/learning/tutor/components/pages/TutorPage.tsx
 /**
  * Adaptive Tutor tool page. Users can autofill the system prompt from a saved
- * template (stored server-side in data/tutor/prompts/), pick a preset or custom
+ * template (stored server-side in DATA_DIR/tutor/prompts/), pick a preset or custom
  * learning style, and generate an explanation. After each generation the
  * question moves to "last topic taught" and the question clears for the next
  * turn. Every response is kept as a resettable version history in localStorage.

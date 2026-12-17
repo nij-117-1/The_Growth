@@ -15,6 +15,7 @@ import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
+import { assistantTools, productivityTools, speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
 export const metadata: Metadata = {
   title: "Tools",
@@ -71,6 +72,34 @@ export default function ToolsPage() {
           <h2 className="text-lg font-semibold">Lifestyle</h2>
         </div>
         <ToolsCardGrid tools={[...ingredientsTools, ...nutritionTools, ...recipeFinderTools]} />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Assistant</h2>
+        </div>
+        <ToolsCardGrid tools={assistantTools} />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Productivity</h2>
+        </div>
+        <ToolsCardGrid tools={productivityTools} />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Writing</h2>
+        </div>
+        <ToolsCardGrid tools={writingTools} />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Speech</h2>
+        </div>
+        <ToolsCardGrid tools={speechTools} />
       </section>
     </div>
   );

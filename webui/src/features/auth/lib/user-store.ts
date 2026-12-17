@@ -2,7 +2,7 @@
 /**
  * Unified user store facade.
  * Selects the storage backend based on the USER_DB_TYPE environment variable:
- *   - "json"  (default) -> JSON file at USERS_JSON_PATH (./data/users.json)
+ *   - "json"  (default) -> JSON file at DATA_DIR/users.json (or USERS_JSON_PATH)
  *   - "mongo"           -> MongoDB via MONGODB_URI / MONGODB_DB_NAME
  *
  * All auth actions must import from this module instead of a concrete backend.

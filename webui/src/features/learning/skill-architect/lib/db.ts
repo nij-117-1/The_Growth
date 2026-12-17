@@ -1,10 +1,11 @@
 // src/features/learning/skill-architect/lib/db.ts
 /**
  * File-backed storage for generated skill trees, scoped by owner username.
- * Each tree lives in its own file under data/skill-architect/<id>.json so
+ * Each tree lives in its own file under DATA_DIR/skill-architect/<id>.json so
  * concurrent users never contend for a single shared file. Missing/corrupt
  * files degrade gracefully to empty results.
  */
+import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import {
@@ -12,7 +13,7 @@ import {
   type SkillArchitectTree,
 } from "../types";
 
-const DATA_DIR = path.join(process.cwd(), "data", "skill-architect");
+const DATA_DIR = dataPath("skill-architect");
 
 function treeFile(id: string): string {
   return path.join(DATA_DIR, `${id}.json`);

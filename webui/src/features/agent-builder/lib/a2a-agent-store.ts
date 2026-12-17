@@ -2,9 +2,10 @@
 /**
  * JSON file store for remote agents that speak the A2A protocol. An entry holds
  * the agent card as it was last fetched, plus the JSON-RPC endpoint the chat
- * sends messages to. Path is set by A2A_AGENTS_JSON_PATH (default ./data/a2a-agents.json).
+ * sends messages to. Path is set by DATA_DIR/a2a-agents.json (or A2A_AGENTS_JSON_PATH).
  */
 
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,10 +31,7 @@ export interface A2AAgentConfig {
 }
 
 function storePath() {
-  return path.resolve(
-    /*turbopackIgnore: true*/ process.cwd(),
-    process.env.A2A_AGENTS_JSON_PATH || "./data/a2a-agents.json",
-  );
+  return dataLocationFromEnv("A2A_AGENTS_JSON_PATH", "a2a-agents.json");
 }
 
 async function readAll(): Promise<A2AAgentConfig[]> {

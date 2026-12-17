@@ -13,11 +13,8 @@ data:
   USER_DB_TYPE: "json"
   BCRYPT_ROUNDS: "12"
   # Single-writer storage: keep this at 1 replica (see deployment.yaml).
-  USER_DATA_DIR: "/app/data/user-data"
-  USERS_JSON_PATH: "/app/data/users.json"
-  AI_SETTINGS_JSON_PATH: "/app/data/ai-settings.json"
-  AGENTS_JSON_PATH: "/app/data/agents.json"
-  AGENT_MEMORY_DB_PATH: "/app/data/mastra.db"
+  # All JSON files and databases live under DATA_DIR (mounted from the PVC).
+  DATA_DIR: "/app/data"
   NEXT_TELEMETRY_DISABLED: "1"
   # SSO header auth is off by default. Turn it on only when an auth proxy in front
   # of the app sets the identity headers, because the app trusts them:

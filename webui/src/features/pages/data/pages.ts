@@ -8,6 +8,14 @@ import { Page } from "../types/page";
 
 export const pages: Page[] = [
   {
+    id: "notes",
+    title: "Notes",
+    description: "Markdown notes with live preview, folders, [[wikilinks]], backlinks and #tags, saved as .md files in your notes folder.",
+    href: "/notes",
+    category: "Tools",
+    tags: ["notes", "markdown", "writing", "obsidian", "notion", "productivity"]
+  },
+  {
     id: "linguistic",
     title: "Linguistic",
     description: "AI-powered language tools: idiomatic expressions with meaning, cultural context, and real-world usage.",
@@ -478,5 +486,253 @@ export const pages: Page[] = [
     href: "/admin",
     category: "Administration",
     tags: ["admin", "management", "settings", "users", "configuration"]
+  },
+  {
+    id: "guide-tasks",
+    title: "Guide Tasks",
+    description: "Get mentor feedback and a set of actionable tasks that push you toward your goal.",
+    href: "/learning/guides/task",
+    category: "Education",
+    tags: ["learning", "guides", "tasks", "mentor", "education"]
+  },
+  {
+    id: "guide-daily-plan",
+    title: "Daily Study Plan",
+    description: "Generate a detailed daily study plan with a structured roadmap and gap analysis.",
+    href: "/learning/guides/daily-plan",
+    category: "Education",
+    tags: ["learning", "guides", "plan", "schedule", "education"]
+  },
+  {
+    id: "guide-project-blueprint",
+    title: "Project Blueprint",
+    description: "Generate a unique, industry-specific project blueprint with requirements and validation.",
+    href: "/learning/guides/project-blueprint",
+    category: "Education",
+    tags: ["learning", "guides", "project", "blueprint", "education"]
+  },
+  {
+    id: "guide-suggest-topics",
+    title: "Topic Suggestions",
+    description: "Get next-topic recommendations that build on your knowledge without repeating past suggestions.",
+    href: "/learning/guides/suggest-topics",
+    category: "Education",
+    tags: ["learning", "guides", "topics", "suggestions", "education"]
+  },
+  {
+    id: "guide-suggest-projects",
+    title: "Project Suggestions",
+    description: "Generate strategic project use cases for a technology and industry pairing.",
+    href: "/learning/guides/suggest-projects",
+    category: "Education",
+    tags: ["learning", "guides", "projects", "ideas", "education"]
+  },
+  {
+    id: "motivation-quote",
+    title: "Motivational Quote",
+    description: "Get a personalized quote matched to your emotional state and a micro-action to take.",
+    href: "/learning/motivation/quote",
+    category: "Education",
+    tags: ["learning", "motivation", "quote", "education"]
+  },
+  {
+    id: "motivation-reflect",
+    title: "Reflection Journal",
+    description: "Generate deep journaling prompts and a perspective shift for your mood and goals.",
+    href: "/learning/motivation/reflect",
+    category: "Education",
+    tags: ["learning", "motivation", "journal", "reflection", "education"]
+  },
+  {
+    id: "tutor-prompts",
+    title: "Prompt Templates",
+    description: "Manage the tutor persona system prompts stored by the Adaptive Tutor service.",
+    href: "/learning/tutor/prompts",
+    category: "Education",
+    tags: ["learning", "tutor", "prompts", "templates", "education"]
+  },
+  {
+    id: "explainer",
+    title: "Explainer",
+    description: "Seven AI-powered tools for explaining, simplifying, and mastering any topic.",
+    href: "/learning/explainer",
+    category: "Education",
+    tags: ["learning", "explainer", "tutorial", "study", "education"]
+  },
+  {
+    id: "resource-suggestor",
+    title: "Resource Suggestor",
+    description: "Get personalized learning resources, a path summary, and next steps based on your background and goals.",
+    href: "/learning/resource-suggestor",
+    category: "Education",
+    tags: ["learning", "resources", "books", "courses", "education"]
+  },
+  {
+    id: "challenges",
+    title: "Challenge Giver",
+    description: "Get a challenge sized to what you are learning, then check your answer.",
+    href: "/learning/challenges",
+    category: "Education",
+    tags: ["learning", "challenge", "practice", "quiz", "education"]
+  },
+  {
+    id: "next-topic-suggestor",
+    title: "Next Topic Suggestor",
+    description: "Recommend the next topics to study, built on what you already know.",
+    href: "/learning/next-topic-suggestor",
+    category: "Education",
+    tags: ["learning", "topics", "next", "study", "education"]
+  },
+  {
+    id: "pareto-topics",
+    title: "80/20 Topics",
+    description: "Find the handful of topics that cover most of the day-to-day work in a field.",
+    href: "/learning/pareto-topics",
+    category: "Education",
+    tags: ["learning", "pareto", "priorities", "topics", "education"]
+  },
+  {
+    id: "subtopic-lister",
+    title: "Subtopic Lister",
+    description: "Suggest your next subtopics from what you have learned.",
+    href: "/learning/subtopic-lister",
+    category: "Education",
+    tags: ["learning", "subtopics", "study", "education"]
+  },
+  {
+    id: "learning-tasks",
+    title: "Learning Tasks",
+    description: "Keep a list of study tasks and track what you have finished.",
+    href: "/learning/tasks",
+    category: "Education",
+    tags: ["learning", "tasks", "study", "productivity", "education"]
+  },
+  {
+    id: "topic-of-the-day",
+    title: "Topic of the Day",
+    description: "Keep a list of broader topics and get a focused daily topic inside each one, with a small task for today.",
+    href: "/learning/topic-of-the-day",
+    category: "Education",
+    tags: ["learning", "topic", "daily", "study", "education"]
+  },
+  {
+    id: "topic-suggestions",
+    title: "Topic Suggestions",
+    description: "Next-topic recommendations that build on what you know, without repeating past ideas.",
+    href: "/learning/topic-suggestions",
+    category: "Education",
+    tags: ["learning", "topics", "suggestions", "education"]
+  },
+  {
+    id: "what-to-do-now",
+    title: "What To Do Now",
+    description: "Pick one concrete study step for the time and energy you have right now.",
+    href: "/learning/what-to-do-now",
+    category: "Education",
+    tags: ["learning", "focus", "next-step", "study", "education"]
+  },
+  {
+    id: "language-profiles",
+    title: "Language Profiles",
+    description: "Set the native and target language pair used by every language tool.",
+    href: "/linguistic/language-profiles",
+    category: "Education",
+    tags: ["linguistic", "language", "profile", "settings", "education"]
+  },
+  {
+    id: "confidence-builder",
+    title: "Confidence Builder",
+    description: "Take small, real-world steps to feel more confident. Rate your confidence before and after each task.",
+    href: "/practice/confidence-builder",
+    category: "Practice",
+    tags: ["practice", "confidence", "communication", "habits"]
+  },
+  {
+    id: "chatbot",
+    title: "Chatbot",
+    description: "Chat with a persona. Each persona has its own system prompt, model settings, and saved chats.",
+    href: "/tools/chatbot",
+    category: "Tools",
+    tags: ["tools", "chat", "persona", "assistant"]
+  },
+  {
+    id: "tool-tasks",
+    title: "Task Manager",
+    description: "Organise tasks into lists, with subtasks and dates.",
+    href: "/tools/tasks",
+    category: "Tools",
+    tags: ["tools", "tasks", "productivity", "planning"]
+  },
+  {
+    id: "reminders",
+    title: "Reminders",
+    description: "Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.",
+    href: "/tools/reminders",
+    category: "Tools",
+    tags: ["tools", "reminders", "productivity", "schedule"]
+  },
+  {
+    id: "habit-tracker",
+    title: "Habit Tracker",
+    description: "Create daily habits, tick them off, and review streaks on the dashboard.",
+    href: "/tools/habit-tracker",
+    category: "Tools",
+    tags: ["tools", "habits", "streaks", "productivity"]
+  },
+  {
+    id: "counter-countdown",
+    title: "Counter & Countdown",
+    description: "Count toward a target, such as 8 glasses of water, or run a timed countdown with pause and reset.",
+    href: "/tools/counter-countdown",
+    category: "Tools",
+    tags: ["tools", "counter", "timer", "countdown"]
+  },
+  {
+    id: "brain-dump",
+    title: "Brain Dump & Notes",
+    description: "Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.",
+    href: "/tools/brain-dump",
+    category: "Tools",
+    tags: ["tools", "notes", "brain dump", "productivity"]
+  },
+  {
+    id: "message-refiner",
+    title: "Message Refiner",
+    description: "Rewrite a draft message for the right tone, audience, and goal, with a subject line for emails.",
+    href: "/tools/message-refiner",
+    category: "Tools",
+    tags: ["tools", "writing", "email", "tone"]
+  },
+  {
+    id: "prompt-refiner",
+    title: "Prompt Refiner",
+    description: "Turn a rough prompt into a clearer, more specific one an AI model can follow reliably.",
+    href: "/tools/prompt-refiner",
+    category: "Tools",
+    tags: ["tools", "prompt", "writing", "ai"]
+  },
+  {
+    id: "text-to-speech",
+    title: "Text to Speech",
+    description: "Type or paste text and hear it read aloud.",
+    href: "/tools/text-to-speech",
+    category: "Tools",
+    tags: ["tools", "speech", "audio", "accessibility"]
+  },
+  {
+    id: "web-search",
+    title: "Web Search",
+    description: "Search the web with DuckDuckGo — no API key needed — and get clean page links, titles, and snippets.",
+    href: "/tools/web-search",
+    category: "Tools",
+    tags: ["tools", "search", "web", "research"]
+  },
+  {
+    id: "rss",
+    title: "RSS Reader",
+    description: "Read and manage your RSS feeds in one place.",
+    href: "/tools/rss",
+    category: "Tools",
+    tags: ["tools", "rss", "feeds", "reading"]
   }
 ];

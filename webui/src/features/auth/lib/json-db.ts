@@ -5,11 +5,12 @@
  * Provides read and write operations for the user database.
  */
 
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import { promises as fs } from 'fs';
 import { UserRecord } from '@/features/identity/types';
 
 function getDbPath(): string {
-  return process.env.USERS_JSON_PATH || './data/users.json';
+  return dataLocationFromEnv("USERS_JSON_PATH", "users.json");
 }
 
 /**

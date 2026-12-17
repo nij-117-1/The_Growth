@@ -13,6 +13,7 @@ import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggest
 import { skillArchitectTools } from "@/features/learning/lib/skill-architect-tools";
 import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { tutorTools } from "@/features/learning/lib/tutor-tools";
+import { planningTools } from "@/features/learning/lib/planning-tools";
 
 export const metadata: Metadata = {
   title: "Learning",
@@ -133,6 +134,11 @@ export default function LearningPage() {
           icon={conceptualBridgeTools[0].icon}
           accent={conceptualBridgeTools[0].accent}
         />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">Planning &amp; Topics</h2>
+        <ToolsCardGrid tools={planningTools} />
       </section>
     </div>
   );

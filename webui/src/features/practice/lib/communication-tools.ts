@@ -7,10 +7,12 @@ import { clarityTrainerTools } from "./clarity-trainer-tools";
 import { executiveEqTools } from "./executive-eq-tools";
 import { jokeCoachTools } from "./joke-coach-tools";
 import { negotiationTools } from "./negotiation-tools";
+import { confidenceBuilderTools } from "./confidence-builder-tools";
 
 export const communicationTools: LearningTool[] = [
   ...clarityTrainerTools,
   ...executiveEqTools,
   ...jokeCoachTools,
   ...negotiationTools,
+  ...confidenceBuilderTools,
 ];

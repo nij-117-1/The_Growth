@@ -2,13 +2,14 @@
 /**
  * JSON-file store for per-user model profiles and the optional admin shared key.
  * Secrets are encrypted at rest (see crypto.ts).
- * Server-only. Path: AI_SETTINGS_JSON_PATH (default ./data/ai-settings.json).
+ * Server-only. Path: DATA_DIR/ai-settings.json (or AI_SETTINGS_JSON_PATH).
  *
  * Shape per user:
  *   profiles          list of model profiles (name, model, base URL, encrypted key)
  *   defaultProfileId  profile used on pages with no choice of their own
  *   pageSelections    { "/some/page": profileId } the profile the user last picked on that page
  */
+import { dataLocationFromEnv } from "@/lib/data-dir";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -57,8 +58,7 @@ function emptyUserState(): UserAiState {
 }
 
 function storePath(): string {
-  const configured = process.env.AI_SETTINGS_JSON_PATH || "./data/ai-settings.json";
-  return path.resolve(process.cwd(), configured);
+  return dataLocationFromEnv("AI_SETTINGS_JSON_PATH", "ai-settings.json");
 }
 
 /** Files written before profiles existed hold one config per user. Turn each into a "Default" profile. */

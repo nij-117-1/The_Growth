@@ -1,10 +1,11 @@
 // src/features/learning/tutor-chat/lib/db.ts
 /**
  * File-backed storage for tutor chat sessions, scoped by owner username.
- * Each session lives in its own file under data/tutor/<id>.json so concurrent
+ * Each session lives in its own file under DATA_DIR/tutor/<id>.json so concurrent
  * users never contend for a single shared file. Missing/corrupt files degrade
  * gracefully to empty results.
  */
+import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import {
@@ -13,7 +14,7 @@ import {
   type TutorChatSession,
 } from "../types";
 
-const TUTOR_DATA_DIR = path.join(process.cwd(), "data", "tutor");
+const TUTOR_DATA_DIR = dataPath("tutor");
 
 function sessionFile(id: string): string {
   return path.join(TUTOR_DATA_DIR, `${id}.json`);

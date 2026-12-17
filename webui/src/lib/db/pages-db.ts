@@ -3,11 +3,11 @@
  * Database utility for JSON file persistence with error recovery.
  */
 
+import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
-import path from "path";
 import { Page } from "@/features/pages/types/page";
 
-const DB_PATH = path.join(process.cwd(), "data", "db.json");
+const DB_PATH = dataPath("db.json");
 
 export async function readPages(): Promise<Page[]> {
   try {

@@ -45,7 +45,7 @@ export const TutorChatResponseSchema = z.object({
 export type TutorChatResponse = z.infer<typeof TutorChatResponseSchema>;
 
 // ---------------------------------------------------------------------------
-// Persisted session documents (stored in data/tutor/<id>.json)
+// Persisted session documents (stored in DATA_DIR/tutor/<id>.json)
 // ---------------------------------------------------------------------------
 
 /**

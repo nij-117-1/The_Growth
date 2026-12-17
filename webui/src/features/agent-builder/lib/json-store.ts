@@ -1,9 +1,10 @@
 // src/features/agent-builder/lib/json-store.ts
 /**
- * Small JSON file helpers for the autonomous agent stores. Files live in ./data.
+ * Small JSON file helpers for the autonomous agent stores. Files live in DATA_DIR.
  * Updates to one file run one at a time, so concurrent run updates don't overwrite each other.
  */
 
+import { dataPath } from "@/lib/data-dir";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -12,7 +13,7 @@ const globalForQueues = globalThis as unknown as { jsonStoreQueues?: Map<string,
 const queues = (globalForQueues.jsonStoreQueues ??= new Map<string, Promise<unknown>>());
 
 export function dataFile(name: string) {
-  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), "data", name);
+  return dataPath(name);
 }
 
 export async function readJsonFile<T>(file: string, fallback: T): Promise<T> {
