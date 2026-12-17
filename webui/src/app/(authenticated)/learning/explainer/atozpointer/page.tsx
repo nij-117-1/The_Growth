@@ -1,5 +1,17 @@
-import { redirect } from "next/navigation";
+import { Metadata } from "next";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { AtozPointerToolPage } from "@/features/learning/explainer/components/pages/AtozPointerToolPage";
 
-export default function AtozpointerRedirectPage() {
-  redirect("/learning/explainer?tool=atozpointer");
+export const metadata: Metadata = {
+  title: "A-to-Z Roadmap | Explainer",
+  description: "Build a structured A-to-Z roadmap with concept pointers for guided learning.",
+};
+
+export default function AtozPointerRoutePage() {
+  return (
+    <>
+      <SetPageTitle title="A-to-Z Roadmap" />
+      <AtozPointerToolPage />
+    </>
+  );
 }

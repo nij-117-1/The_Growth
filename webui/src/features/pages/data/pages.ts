@@ -586,10 +586,50 @@ export const pages: Page[] = [
   {
     id: "explainer",
     title: "Explainer",
-    description: "Seven AI-powered tools for explaining, simplifying, and mastering any topic.",
+    description: "AI-powered tools for explaining, simplifying, and mastering any topic.",
     href: "/learning/explainer",
     category: "Education",
     tags: ["learning", "explainer", "tutorial", "study", "education"]
+  },
+  {
+    id: "explainer-quick-explain",
+    title: "Quick Explain",
+    description: "Get a structured explanation of any topic, tuned to your expertise level.",
+    href: "/learning/explainer/explain",
+    category: "Education",
+    tags: ["learning", "explainer", "explain", "study", "education"]
+  },
+  {
+    id: "explainer-a-to-z",
+    title: "A-to-Z Tutorial",
+    description: "Generate a high-depth tutorial covering a topic from A to Z.",
+    href: "/learning/explainer/atoz",
+    category: "Education",
+    tags: ["learning", "explainer", "tutorial", "a-to-z", "study", "education"]
+  },
+  {
+    id: "explainer-a-to-z-roadmap",
+    title: "A-to-Z Roadmap",
+    description: "Build a structured A-to-Z roadmap with concept pointers for guided learning.",
+    href: "/learning/explainer/atozpointer",
+    category: "Education",
+    tags: ["learning", "explainer", "roadmap", "concepts", "study", "education"]
+  },
+  {
+    id: "explainer-feynman",
+    title: "Feynman Explainer",
+    description: "Simplify jargon-heavy concepts with child-friendly metaphors and analogies.",
+    href: "/learning/explainer/feynman",
+    category: "Education",
+    tags: ["learning", "explainer", "feynman", "simplify", "study", "education"]
+  },
+  {
+    id: "explainer-socratic",
+    title: "Socratic Mentor",
+    description: "Guided questions and hints that lead you to the crux of a topic, without giving the answer away.",
+    href: "/learning/explainer/socratic",
+    category: "Education",
+    tags: ["learning", "explainer", "socratic", "questions", "study", "education"]
   },
   {
     id: "resource-suggestor",

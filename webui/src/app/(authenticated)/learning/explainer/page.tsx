@@ -1,20 +1,16 @@
-import { Suspense } from "react";
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ExplainerPortalPage } from "@/features/learning/explainer/components/pages/ExplainerPortalPage";
+import { redirect } from "next/navigation";
+import { explainerTools } from "@/features/learning/lib/explainer-tools";
 
-export const metadata: Metadata = {
-  title: "Explainer Tools | Learning",
-  description: "Seven AI-powered tools for explaining, simplifying, and mastering any topic.",
-};
+interface ExplainerIndexPageProps {
+  searchParams: Promise<{ tool?: string }>;
+}
 
-export default function ExplainerPage() {
-  return (
-    <>
-      <SetPageTitle title="Explainer Tools" />
-      <Suspense fallback={null}>
-        <ExplainerPortalPage />
-      </Suspense>
-    </>
-  );
+/**
+ * /learning/explainer used to hold every tool in one tabbed page. Each tool now has its own
+ * page, so this route forwards to the right one. Old `?tool=` links still work.
+ */
+export default async function ExplainerIndexPage({ searchParams }: ExplainerIndexPageProps) {
+  const { tool } = await searchParams;
+  const match = explainerTools.find((item) => item.id === tool);
+  redirect(match ? match.href : explainerTools[0].href);
 }

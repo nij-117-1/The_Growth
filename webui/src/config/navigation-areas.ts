@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import { conceptualBridgeTools } from "@/features/learning/lib/conceptual-bridge-tools";
+import { explainerTools } from "@/features/learning/lib/explainer-tools";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
 import { projectsTools } from "@/features/learning/lib/projects-tools";
 import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggestor-tools";
@@ -103,7 +104,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       {
         items: [
           { label: "All Tools", href: "/learning/tools", icon: LayoutGrid },
-          { label: "Explainer", href: "/learning/explainer", icon: LayoutGrid },
+          ...fromTools(explainerTools),
           { label: "Roadmap", href: "/learning/roadmap", icon: MapPinned },
           { label: "Knowledge Map", href: "/learning/knowledge-map", icon: Network },
           ...fromTools(memoryHelperTools),
