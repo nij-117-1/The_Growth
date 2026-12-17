@@ -52,6 +52,7 @@ export async function expandTopicAction(
       id: crypto.randomUUID(),
       title,
       done: false,
+      subtopics: [],
     })),
   };
 

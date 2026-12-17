@@ -48,19 +48,35 @@ export type ExpandTopicResponse = z.infer<typeof ExpandTopicResponseSchema>;
 // Persisted roadmap documents
 // ---------------------------------------------------------------------------
 
-export const RoadmapSubtopicSchema = z.object({
-  id: z.string(),
-  title: z.string().min(1, "Subtopic title is required"),
-  done: z.boolean(),
-});
-export type RoadmapSubtopic = z.infer<typeof RoadmapSubtopicSchema>;
+/**
+ * A subpoint at any depth. Its own `subtopics` are the next level down. Records saved
+ * before the mind map existed have no `subtopics` on subpoints, so it defaults to [].
+ */
+export interface RoadmapSubtopic {
+  id: string;
+  title: string;
+  done: boolean;
+  subtopics: RoadmapSubtopic[];
+}
+
+export const RoadmapSubtopicSchema: z.ZodType<RoadmapSubtopic> = z.lazy(() =>
+  z.object({
+    id: z.string(),
+    title: z.string().min(1, "Subtopic title is required"),
+    done: z.boolean(),
+    subtopics: z.array(RoadmapSubtopicSchema).default([]),
+  }),
+) as z.ZodType<RoadmapSubtopic>;
+
+/** Maximum number of points (all depths, all main points) in one roadmap. */
+export const MAX_ROADMAP_NODES = 200;
 
 export const RoadmapMainPointSchema = z.object({
   id: z.string(),
   title: z.string().min(1, "Main point title is required"),
   done: z.boolean(),
   milestone: z.string().optional(),
-  subtopics: z.array(RoadmapSubtopicSchema),
+  subtopics: z.array(RoadmapSubtopicSchema).default([]),
 });
 export type RoadmapMainPoint = z.infer<typeof RoadmapMainPointSchema>;
 
@@ -94,3 +110,11 @@ export const CreateRoadmapInputSchema = z.object({
   main_topics: z.array(z.string().min(1)).min(0),
 });
 export type CreateRoadmapInput = z.infer<typeof CreateRoadmapInputSchema>;
+
+/** One AI expansion step: add `count` new children under the node at `path` (main point id first, then subpoint ids). */
+export const ExpandNodeInputSchema = z.object({
+  path: z.array(z.string().min(1)).min(1).max(50),
+  count: z.number().int().min(1).max(8),
+  focus: z.string().max(300).default(""),
+});
+export type ExpandNodeInput = z.infer<typeof ExpandNodeInputSchema>;

@@ -21,10 +21,7 @@ interface RoadmapCardProps {
 
 export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
   const progress = computeProgress(roadmap);
-  const subtopicCount = roadmap.main_topics.reduce(
-    (sum, point) => sum + point.subtopics.length,
-    0
-  );
+  const subtopicCount = progress.total - roadmap.main_topics.length;
 
   return (
     <Card className="transition-all hover:-translate-y-0.5 hover:ring-primary/40">

@@ -112,3 +112,49 @@ export async function generateSubtopics(input: ExpandTopicRequest): Promise<Expa
   );
   return { topic: input.current_module, subtopics: data.subtopics, milestone: data.milestone, status: "success" };
 }
+
+export interface ChildPointsInput {
+  persona: string;
+  subject: string;
+  target_level: string;
+  mode: string;
+  /** Titles from the top of the roadmap down to the point being expanded. */
+  path_titles: string[];
+  /** Titles of the point's existing children and its siblings, so new points do not repeat them. */
+  existing_titles: string[];
+  count: number;
+  focus: string;
+}
+
+const CHILD_POINTS_INSTRUCTIONS = `Break one point of a learning roadmap into its next level of sub-points. Each sub-point must be a distinct part of the point's path, not a repeat of the point's ancestors, siblings, or existing children.
+
+Write points: exactly the number requested, in learning order. Each point is a short title of 2 to 10 words. If a focus is given, the points must follow it.`;
+
+const childPointsSchema = z.object({ points: z.array(z.string().min(1)) });
+
+/** One level of children under a point at any depth. Returns exactly `count` titles when the model complies. */
+export async function generateChildPoints(input: ChildPointsInput): Promise<string[]> {
+  const { client, modelName } = await getLlmForCurrentUser();
+  const data = unwrap(
+    await runStructured({
+      client,
+      modelName,
+      instructions: `${CHILD_POINTS_INSTRUCTIONS}\n\nPersona to adopt:\n${input.persona}`,
+      sections: [
+        { label: "Learning topic", value: input.subject },
+        { label: "Target level", value: input.target_level },
+        { label: "Roadmap type", value: input.mode },
+        { label: "Path to the point", value: input.path_titles.join(" > ") },
+        { label: "Existing points at this level", value: input.existing_titles.join("\n") || "(none)" },
+        { label: "Number of sub-points", value: String(input.count) },
+        { label: "Focus", value: input.focus || "(none)" },
+      ],
+      schema: childPointsSchema,
+      toolName: "return_child_points",
+      toolDescription: "Return the next level of sub-points for the point.",
+      temperature: 0.5,
+      maxTokens: 1500,
+    }),
+  );
+  return data.points.slice(0, input.count);
+}

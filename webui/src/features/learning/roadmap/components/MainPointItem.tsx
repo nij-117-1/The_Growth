@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapMainPoint } from "../types";
+import type { NodeOps } from "../lib/tree";
 import { SubtopicItem } from "./SubtopicItem";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
@@ -30,15 +31,9 @@ interface MainPointItemProps {
   expanded: boolean;
   generating: boolean;
   disabled?: boolean;
+  ops: NodeOps;
   onToggleExpand: () => void;
-  onToggleDone: () => void;
-  onRename: (title: string) => void;
-  onDelete: () => void;
   onGenerateSubtopics: () => void;
-  onToggleSubtopic: (subtopicId: string) => void;
-  onAddSubtopic: (title: string) => void;
-  onRenameSubtopic: (subtopicId: string, title: string) => void;
-  onDeleteSubtopic: (subtopicId: string) => void;
 }
 
 export function MainPointItem({
@@ -47,19 +42,14 @@ export function MainPointItem({
   expanded,
   generating,
   disabled,
+  ops,
   onToggleExpand,
-  onToggleDone,
-  onRename,
-  onDelete,
   onGenerateSubtopics,
-  onToggleSubtopic,
-  onAddSubtopic,
-  onRenameSubtopic,
-  onDeleteSubtopic,
 }: MainPointItemProps) {
   const [editing, setEditing] = useState(false);
+  const path = [point.id];
   const confirmDelete = () => {
-    if (window.confirm(`Delete "${point.title}" and its subpoints?`)) onDelete();
+    if (window.confirm(`Delete "${point.title}" and its subpoints?`)) ops.remove(path);
   };
 
   return (
@@ -85,7 +75,7 @@ export function MainPointItem({
             <Checkbox
               checked={point.done}
               disabled={disabled}
-              onCheckedChange={onToggleDone}
+              onCheckedChange={() => ops.toggle(path)}
               aria-label={`Mark "${point.title}" done`}
             />
           </label>
@@ -93,7 +83,7 @@ export function MainPointItem({
             <InlineEditForm
               initialValue={point.title}
               onSave={(title) => {
-                onRename(title);
+                ops.rename(path, title);
                 setEditing(false);
               }}
               onCancel={() => setEditing(false)}
@@ -165,10 +155,9 @@ export function MainPointItem({
                   <SubtopicItem
                     key={subtopic.id}
                     subtopic={subtopic}
+                    path={[point.id, subtopic.id]}
+                    ops={ops}
                     disabled={disabled}
-                    onToggle={() => onToggleSubtopic(subtopic.id)}
-                    onRename={(title) => onRenameSubtopic(subtopic.id, title)}
-                    onDelete={() => onDeleteSubtopic(subtopic.id)}
                   />
                 ))}
               </ul>
@@ -223,7 +212,7 @@ export function MainPointItem({
               placeholder="Add a subpoint manually…"
               submitLabel="Add subpoint"
               disabled={disabled}
-              onSubmit={(title) => onAddSubtopic(title)}
+              onSubmit={(title) => ops.add(path, title)}
             />
           </div>
         )}

@@ -1,89 +1,129 @@
 // src/features/learning/roadmap/components/SubtopicItem.tsx
 /**
- * A single subpoint row: done checkbox, title, inline rename, and delete.
+ * One subpoint row at any depth: done checkbox, title, inline rename, add child, and delete.
+ * Children render below it, indented, using the same component.
  */
 "use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapSubtopic } from "../types";
+import type { NodeOps, NodePath } from "../lib/tree";
+import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
 
 interface SubtopicItemProps {
   subtopic: RoadmapSubtopic;
+  /** Path from the main point down to this subpoint, including its own id. */
+  path: NodePath;
+  ops: NodeOps;
   disabled?: boolean;
-  onToggle: () => void;
-  onRename: (title: string) => void;
-  onDelete: () => void;
 }
 
-export function SubtopicItem({
-  subtopic,
-  disabled,
-  onToggle,
-  onRename,
-  onDelete,
-}: SubtopicItemProps) {
+export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProps) {
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   return (
-    <li className="group flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9">
-      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
-        <Checkbox
-          checked={subtopic.done}
-          disabled={disabled}
-          onCheckedChange={onToggle}
-          aria-label={`Mark "${subtopic.title}" done`}
-        />
-      </label>
-      {editing ? (
-        <InlineEditForm
-          initialValue={subtopic.title}
-          onSave={(title) => {
-            onRename(title);
-            setEditing(false);
-          }}
-          onCancel={() => setEditing(false)}
-          disabled={disabled}
-        />
-      ) : (
-        <>
-          <span
-            className={cn(
-              "min-w-0 flex-1 text-sm",
-              subtopic.done && "text-muted-foreground line-through"
-            )}
-          >
-            {subtopic.title}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Rename subtopic"
+    <li className="space-y-0.5">
+      <div className="group flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9">
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
+          <Checkbox
+            checked={subtopic.done}
             disabled={disabled}
-            onClick={() => setEditing(true)}
-            className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete subtopic"
-            disabled={disabled}
-            onClick={() => {
-              if (window.confirm(`Delete subpoint "${subtopic.title}"?`)) onDelete();
+            onCheckedChange={() => ops.toggle(path)}
+            aria-label={`Mark "${subtopic.title}" done`}
+          />
+        </label>
+        {editing ? (
+          <InlineEditForm
+            initialValue={subtopic.title}
+            onSave={(title) => {
+              ops.rename(path, title);
+              setEditing(false);
             }}
-            className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </>
+            onCancel={() => setEditing(false)}
+            disabled={disabled}
+          />
+        ) : (
+          <>
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-sm",
+                subtopic.done && "text-muted-foreground line-through"
+              )}
+            >
+              {subtopic.title}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Add subpoint under this point"
+              disabled={disabled}
+              onClick={() => setAdding((value) => !value)}
+              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Rename subtopic"
+              disabled={disabled}
+              onClick={() => setEditing(true)}
+              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Delete subtopic"
+              disabled={disabled}
+              onClick={() => {
+                if (window.confirm(`Delete "${subtopic.title}" and its subpoints?`)) ops.remove(path);
+              }}
+              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </>
+        )}
+      </div>
+
+      {subtopic.subtopics.length > 0 && (
+        <ul className="ml-4 space-y-0.5 border-l border-border pl-2">
+          {subtopic.subtopics.map((child) => (
+            <SubtopicItem
+              key={child.id}
+              subtopic={child}
+              path={[...path, child.id]}
+              ops={ops}
+              disabled={disabled}
+            />
+          ))}
+        </ul>
+      )}
+
+      {adding && (
+        <div className="ml-4 border-l border-border pl-2">
+          <AddPointForm
+            placeholder="Add a subpoint…"
+            submitLabel="Add"
+            disabled={disabled}
+            autoFocus
+            onSubmit={(title) => {
+              ops.add(path, title);
+              setAdding(false);
+            }}
+          />
+        </div>
       )}
     </li>
   );

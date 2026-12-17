@@ -1,0 +1,81 @@
+// src/features/learning/roadmap/components/mindmap/TopicNode.tsx
+/**
+ * Mind-map cards. The subject is the root (not editable). Every other node shows its title, done
+ * state, and how many children it has. Its collapse button shows or hides the branch. Clicking the
+ * title opens the node panel. Actions live in the panel, so the canvas stays readable.
+ */
+"use client";
+
+import { memo, useContext } from "react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { ChevronDown, ChevronRight, CheckCircle2, Circle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { MindMapContext } from "./mindmap-context";
+import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "./layout";
+
+type TopicFlowNode = Node<TopicNodeData, "topic">;
+
+export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<TopicFlowNode>) {
+  const { onOpen, onToggleCollapse } = useContext(MindMapContext);
+  const isSelected = selected || data.selected;
+
+  return (
+    <div
+      style={{ width: NODE_WIDTH, minHeight: NODE_HEIGHT }}
+      className={cn(
+        "flex items-stretch gap-1 rounded-lg border bg-card p-2 text-card-foreground shadow-sm transition-colors",
+        data.depth === 1 ? "border-primary/40" : "border-border",
+        isSelected && "ring-2 ring-ring",
+        data.done && "bg-muted/40",
+      )}
+    >
+      <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
+      <button
+        type="button"
+        className="nodrag flex min-w-0 flex-1 items-start gap-2 text-left"
+        onClick={() => onOpen(data.path)}
+        aria-label={`Open ${data.title}`}
+      >
+        {data.done ? (
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+        ) : (
+          <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        )}
+        <span
+          className={cn(
+            "line-clamp-2 text-sm leading-snug",
+            data.depth === 1 && "font-semibold",
+            data.done && "text-muted-foreground line-through",
+          )}
+        >
+          {data.title}
+        </span>
+      </button>
+      {data.childCount > 0 && (
+        <button
+          type="button"
+          className="nodrag flex shrink-0 flex-col items-center justify-center rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted"
+          onClick={() => onToggleCollapse(data.nodeId)}
+          aria-label={data.collapsed ? `Show ${data.childCount} under ${data.title}` : `Hide the branch under ${data.title}`}
+          aria-expanded={!data.collapsed}
+        >
+          {data.collapsed ? <ChevronRight className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
+          <span className="tabular-nums">{data.childCount}</span>
+        </button>
+      )}
+      <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />
+    </div>
+  );
+});
+
+export function RootNode({ data }: NodeProps<Node<{ title: string }, "root">>) {
+  return (
+    <div
+      style={{ width: NODE_WIDTH, minHeight: NODE_HEIGHT }}
+      className="flex items-center rounded-xl border-2 border-primary bg-primary/10 p-3 text-primary shadow-sm"
+    >
+      <Handle type="source" position={Position.Right} className="!bg-primary" />
+      <span className="line-clamp-2 text-sm font-bold">{data.title}</span>
+    </div>
+  );
+}
