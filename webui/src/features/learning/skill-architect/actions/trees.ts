@@ -64,6 +64,7 @@ export async function saveTreeAction(input: unknown): Promise<SkillArchitectTree
     created_at: timestamp,
     updated_at: timestamp,
     response: payload.response,
+    completed_skills: [],
   };
 
   const validated = safeParse(SkillArchitectTreeSchema, tree, "Invalid skill tree document");

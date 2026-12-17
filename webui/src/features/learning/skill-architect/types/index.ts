@@ -59,6 +59,15 @@ export type SkillArchitectResponse = z.infer<typeof SkillArchitectResponseSchema
  * A full skill tree persisted server-side: the topic it was generated for plus
  * the complete generated response document.
  */
+/** The most recent AI progress update, kept on the tree so the learner sees it again. */
+export const TreeUpdateSchema = z.object({
+  progress_note: z.string(),
+  summary: z.string(),
+  next_steps: z.string(),
+  created_at: z.string(),
+});
+export type TreeUpdate = z.infer<typeof TreeUpdateSchema>;
+
 export const SkillArchitectTreeSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
@@ -66,8 +75,23 @@ export const SkillArchitectTreeSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   response: SkillArchitectResponseSchema,
+  /** Root skills the learner has finished. Defaults to none for trees saved before progress tracking. */
+  completed_skills: z.array(z.string()).default([]),
+  last_update: TreeUpdateSchema.optional(),
 });
 export type SkillArchitectTree = z.infer<typeof SkillArchitectTreeSchema>;
+
+/** Output of the AI progress update: the adjusted tree plus a read of progress and next steps. */
+export const ProgressUpdateResultSchema = z.object({
+  summary: z.string(),
+  skill_tree_levels: z.array(SkillTreeLevelSchema),
+  completed_skills: z.array(z.string()),
+  next_steps: z.string(),
+});
+export type ProgressUpdateResult = z.infer<typeof ProgressUpdateResultSchema>;
+
+export const PROGRESS_NOTE_MIN = 3;
+export const PROGRESS_NOTE_MAX = 1000;
 
 /** Lightweight row for the saved-trees library list. */
 export const SkillArchitectTreeSummarySchema = z.object({

@@ -1,12 +1,23 @@
-// src/features/practice/socratic/lib/schema.ts
 /**
- * Output schema for the Socratic challenge. Field order is the order the model writes the fields.
+ * Output schemas for the Socratic challenge and wrap-up. Field order is the
+ * order the model writes the fields.
  */
 import { z } from "zod";
 
-export const socraticOutput = z.object({
+const text = z.string().min(1);
+
+export const socraticChallengeOutput = z.object({
   logical_fallacy_check: z.string(),
-  falsification_question: z.string().min(1),
-  edge_case_scenario: z.string().min(1),
-  refined_perspective: z.string().min(1),
+  hidden_assumption: text,
+  strongest_counterargument: text,
+  both_sides_view: text,
+  probing_question: text,
+});
+
+export const socraticSynthesisOutput = z.object({
+  strongest_case_for_user_view: text,
+  strongest_case_against_user_view: text,
+  shared_ground: text,
+  unresolved_questions: z.array(text),
+  refined_position: text,
 });

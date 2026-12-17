@@ -20,12 +20,14 @@ import { AtozPointerToolPage } from "./AtozPointerToolPage";
 import { AtozToolPage } from "./AtozToolPage";
 import { ExplainToolPage } from "./ExplainToolPage";
 import { FeynmanToolPage } from "./FeynmanToolPage";
+import { SocraticToolPage } from "./SocraticToolPage";
 
 const TOOL_OPTIONS = [
   { value: "explain", label: "Quick Explain" },
   { value: "atoz", label: "A-to-Z" },
   { value: "atozpointer", label: "Roadmap" },
   { value: "feynman", label: "Feynman" },
+  { value: "socratic", label: "Socratic" },
 ] as const;
 
 type ToolTab = (typeof TOOL_OPTIONS)[number]["value"];
@@ -88,6 +90,9 @@ export function ExplainerPortalPage() {
         </TabsContent>
         <TabsContent value="feynman" className="pt-4">
           <FeynmanToolPage />
+        </TabsContent>
+        <TabsContent value="socratic" className="pt-4">
+          <SocraticToolPage />
         </TabsContent>
       </Tabs>
     </div>

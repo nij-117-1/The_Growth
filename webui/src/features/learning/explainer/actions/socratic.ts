@@ -1,0 +1,33 @@
+// src/features/learning/explainer/actions/socratic.ts
+/**
+ * Server Action for the Socratic Mentor. Validates the request, asks the
+ * signed-in user's model for exactly `num_questions` guiding questions, and
+ * returns them with hints (no answers).
+ */
+"use server";
+
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { SOCRATIC_INSTRUCTIONS } from "../lib/prompts";
+import { socraticOutput } from "../lib/schemas";
+import { parseInput, runExplainerStep } from "../lib/run";
+import { SocraticRequest, SocraticRequestSchema, SocraticResponse } from "../types";
+
+export async function socraticAction(input: SocraticRequest): Promise<SocraticResponse> {
+  const payload = parseInput(SocraticRequestSchema, input, "Invalid socratic request");
+  const llm = await getLlmForCurrentUser();
+  const result = await runExplainerStep(llm, {
+    instructions: SOCRATIC_INSTRUCTIONS,
+    sections: [
+      { label: "Topic", value: payload.topic },
+      { label: "Context / background material", value: payload.context },
+      { label: "Special instructions", value: payload.user_instructions },
+      { label: "Level", value: payload.level },
+      { label: "Cognitive framework", value: payload.question_category },
+      { label: "Number of questions", value: String(payload.num_questions) },
+    ],
+    schema: socraticOutput(payload.num_questions),
+    toolName: "return_socratic_questions",
+    toolDescription: "Return the pedagogical goal and the Socratic discovery questions with hints.",
+  });
+  return { ...result, question_category: payload.question_category };
+}

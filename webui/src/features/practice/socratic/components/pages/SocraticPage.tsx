@@ -1,13 +1,15 @@
 // src/features/practice/socratic/components/pages/SocraticPage.tsx
 /**
- * Socratic Challenger page: submit an opinion, and the challenger responds with
- * a fallacy check, a falsification question, an edge case, and a refined
- * perspective. Conversation history is maintained across turns.
+ * Socratic Challenger page. The learner states a claim, picks a focus (challenge,
+ * both sides, or assumptions) and a confidence level, and the challenger replies
+ * with a fallacy check, a hidden assumption, the strongest counterargument, a
+ * both-sides view, and one probing question. "Wrap up" adds a fair summary of
+ * the whole discussion to the chat.
  */
 "use client";
 
 import { useState } from "react";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,119 +28,157 @@ import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscri
 import { ChatComposer } from "@/features/practice/components/chat/ChatComposer";
 import type { PracticeChatMessage } from "@/features/practice/components/chat/types";
 import { challengeStatementAction } from "../../actions/challenge";
-import { type SocraticResponse } from "../../types";
-import { confidenceLevelOptions } from "../../lib/options";
+import { synthesizeDiscussionAction } from "../../actions/synthesize";
+import { confidenceLevelOptions, focusOptions } from "../../lib/options";
+import { formatChallenge, formatSynthesis, toHistory } from "../../lib/format";
+import type { SocraticChallenge, SocraticFocus, SocraticSynthesis } from "../../types";
 
-const HISTORY_KEY = "practice.socratic.messages.v1";
+const HISTORY_KEY = "practice.socratic.messages.v2";
 const CONFIDENCE_KEY = "practice.socratic.confidence.v1";
+const FOCUS_KEY = "practice.socratic.focus.v1";
 
-function formatChallenge(response: SocraticResponse): string {
-  const parts: string[] = [];
-  if (response.logical_fallacy_check) {
-    parts.push(`**Logical fallacy detected:** ${response.logical_fallacy_check}`);
-  } else {
-    parts.push(`**Logical fallacy check:** None detected`);
-  }
-  parts.push(`**Falsification question:** ${response.falsification_question}`);
-  parts.push(`**Edge case to consider:** ${response.edge_case_scenario}`);
-  parts.push(`**Refined perspective:** ${response.refined_perspective}`);
-  return parts.join("\n\n");
+const CONFIDENCE_VALUES = confidenceLevelOptions.map((option) => option.value);
+const FOCUS_VALUES = focusOptions.map((option) => option.value);
+
+function sanitizeConfidence(value: string): string {
+  return CONFIDENCE_VALUES.includes(value) ? value : "medium";
 }
 
-function toHistory(messages: PracticeChatMessage[]): string[] {
-  return messages.map((message) =>
-    message.role === "user" ? `User: ${message.content}` : `AI: ${message.content}`
-  );
+function sanitizeFocus(value: string): SocraticFocus {
+  return (FOCUS_VALUES as string[]).includes(value) ? (value as SocraticFocus) : "both-sides";
+}
+
+interface ChallengeRequest {
+  statement: string;
+  history: string[];
+  confidence: string;
+  focus: SocraticFocus;
 }
 
 export function SocraticPage() {
-  const messages = usePersistedState<PracticeChatMessage[]>({
-    key: HISTORY_KEY,
-    initialValue: [],
-  });
-  const confidence = usePersistedState<string>({
-    key: CONFIDENCE_KEY,
-    initialValue: "medium",
-  });
+  const messages = usePersistedState<PracticeChatMessage[]>({ key: HISTORY_KEY, initialValue: [] });
+  const confidence = usePersistedState<string>({ key: CONFIDENCE_KEY, initialValue: "medium" });
+  const focus = usePersistedState<string>({ key: FOCUS_KEY, initialValue: "both-sides" });
   const [statement, setStatement] = useState("");
-  const tool = useToolRequest<{ statement: string; history: string[]; confidence: string }, SocraticResponse>({
-    run: ({ statement: userStatement, history, confidence: level }) =>
+
+  const challenge = useToolRequest<ChallengeRequest, SocraticChallenge>({
+    run: ({ statement: userStatement, history, confidence: level, focus: mode }) =>
       challengeStatementAction({
         conversation_history: history,
         user_statement: userStatement,
-        confidence_level: level as "low" | "medium" | "high" | "certain",
+        confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
+        focus: mode,
+      }),
+    onSuccess: (result) => {
+      messages.setValue([...messages.value, { role: "assistant", content: formatChallenge(result) }]);
+    },
+  });
+
+  const wrapUp = useToolRequest<{ history: string[]; confidence: string }, SocraticSynthesis>({
+    run: ({ history, confidence: level }) =>
+      synthesizeDiscussionAction({
+        conversation_history: history,
+        confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
       }),
     onSuccess: (result) => {
       messages.setValue([
         ...messages.value,
-        { role: "assistant", content: formatChallenge(result) },
+        { role: "assistant", content: `### Wrap-up\n\n${formatSynthesis(result)}` },
       ]);
     },
   });
 
+  const busy = challenge.isPending || wrapUp.isPending;
+  const error = challenge.error ?? wrapUp.error;
+  const hasUserTurn = messages.value.some((message) => message.role === "user");
+  const selectedFocus = sanitizeFocus(focus.value);
+  const focusHint = focusOptions.find((option) => option.value === selectedFocus)?.hint;
+
   const submit = () => {
-    if (!statement.trim() || tool.isPending) return;
-    const nextMessages: PracticeChatMessage[] = [
-      ...messages.value,
-      { role: "user", content: statement.trim() },
-    ];
-    messages.setValue(nextMessages);
-    tool.execute({
-      statement: statement.trim(),
-      history: toHistory(nextMessages),
+    const text = statement.trim();
+    if (!text || busy) return;
+    const history = toHistory(messages.value);
+    messages.setValue([...messages.value, { role: "user", content: text }]);
+    challenge.execute({
+      statement: text,
+      history,
       confidence: confidence.value,
+      focus: selectedFocus,
     });
     setStatement("");
+  };
+
+  const finish = () => {
+    if (!hasUserTurn || busy) return;
+    wrapUp.execute({ history: toHistory(messages.value), confidence: confidence.value });
   };
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
       {/* The session switcher lives in the navbar. */}
       <SessionBar />
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold sm:text-2xl tracking-tight">Socratic Challenger</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Socratic Challenger</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            State a belief and let the challenger stress-test it with falsification questions,
-            edge cases, and logical fallacy checks.
+            State a belief and let the challenger stress-test it. Pick how it should push, then wrap up
+            to see a fair summary of the discussion.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
-          <div className="w-full sm:w-48">
-          <Label htmlFor="socratic_confidence" className="text-sm font-medium">
-            Your confidence
-          </Label>
-          <Select
-            value={confidence.value}
-            onValueChange={(value) => confidence.setValue(value)}
-          >
-            <SelectTrigger id="socratic_confidence" className="mt-1.5 w-full">
-              <SelectValue placeholder="Select level" />
-            </SelectTrigger>
-            <SelectContent>
-              {confidenceLevelOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:grid-cols-2">
+          <div className="space-y-1.5 sm:w-52">
+            <Label htmlFor="socratic_focus" className="text-sm font-medium">
+              Focus
+            </Label>
+            <Select value={selectedFocus} onValueChange={(value) => focus.setValue(value)}>
+              <SelectTrigger id="socratic_focus" className="w-full">
+                <SelectValue placeholder="Select focus" />
+              </SelectTrigger>
+              <SelectContent>
+                {focusOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5 sm:w-40">
+            <Label htmlFor="socratic_confidence" className="text-sm font-medium">
+              Your confidence
+            </Label>
+            <Select
+              value={sanitizeConfidence(confidence.value)}
+              onValueChange={(value) => confidence.setValue(value)}
+            >
+              <SelectTrigger id="socratic_confidence" className="w-full">
+                <SelectValue placeholder="Select level" />
+              </SelectTrigger>
+              <SelectContent>
+                {confidenceLevelOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </header>
+      {focusHint && <p className="text-sm text-muted-foreground">{focusHint}</p>}
 
       <Card>
         <CardContent className="p-0 pb-0">
           <ChatTranscript
             messages={messages.value}
-            isPending={tool.isPending}
+            isPending={busy}
             emptyDescription="State an opinion or belief and the challenger will interrogate it."
           />
           <ChatComposer
             value={statement}
             onChange={setStatement}
             onSubmit={submit}
-            isPending={tool.isPending}
+            isPending={busy}
             placeholder="State your claim or rebuttal…"
           />
         </CardContent>
@@ -154,26 +194,38 @@ export function SocraticPage() {
             }
             filename="socratic-discussion"
           />
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 sm:h-8"
-            onClick={() => {
-              if (!window.confirm("Clear this discussion? This cannot be undone.")) return;
-              messages.setValue([]);
-              setStatement("");
-            }}
-            disabled={tool.isPending}
-          >
-            <MessagesSquare className="mr-1.5 h-4 w-4" />
-            Start a new discussion
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-1.5 sm:h-8"
+              onClick={finish}
+              disabled={!hasUserTurn || busy}
+            >
+              <Sparkles className="h-4 w-4" />
+              {wrapUp.isPending ? "Summarising…" : "Wrap up discussion"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 sm:h-8"
+              onClick={() => {
+                if (!window.confirm("Clear this discussion? This cannot be undone.")) return;
+                messages.setValue([]);
+                setStatement("");
+              }}
+              disabled={busy}
+            >
+              <MessagesSquare className="mr-1.5 h-4 w-4" />
+              Start a new discussion
+            </Button>
+          </div>
         </div>
       )}
 
-      {tool.error && (
+      {error && (
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {tool.error}
+          {error}
         </div>
       )}
     </div>

@@ -7,6 +7,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { SkillProgressPanel } from "./SkillProgressPanel";
+import { treeProgress } from "../lib/progress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -33,20 +35,22 @@ interface SkillTreeDetailPageProps {
 
 export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
   const router = useRouter();
+  const [tree, setTree] = useState(initialTree);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, startDelete] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const levels = initialTree.response.skill_tree_levels ?? [];
+  const levels = tree.response.skill_tree_levels ?? [];
   const rootSkillCount = levels.reduce(
     (total, level) => total + (level.root_skills?.length ?? 0),
     0
   );
+  const progress = treeProgress(tree);
 
   const handleDelete = () => {
     startDelete(async () => {
       try {
-        await deleteTreeAction(initialTree.id);
+        await deleteTreeAction(tree.id);
         router.push("/learning/skill-architect");
         router.refresh();
       } catch (err) {
@@ -70,7 +74,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{initialTree.topic}</h1>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{tree.topic}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">
                   {levels.length} level{levels.length === 1 ? "" : "s"}
@@ -78,7 +82,10 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
                 <Badge variant="outline">
                   {rootSkillCount} root skill{rootSkillCount === 1 ? "" : "s"}
                 </Badge>
-                <Badge variant="outline">Updated {initialTree.updated_at.slice(0, 10)}</Badge>
+                <Badge variant="outline">
+                  {progress.done}/{progress.total} done
+                </Badge>
+                <Badge variant="outline">Updated {tree.updated_at.slice(0, 10)}</Badge>
               </div>
             </div>
             <Button
@@ -100,14 +107,16 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
         </CardContent>
       </Card>
 
-      <SkillArchitectResult result={initialTree.response} />
+      <SkillProgressPanel tree={tree} onChange={setTree} />
+
+      <SkillArchitectResult result={tree.response} />
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this skill tree?</AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{initialTree.topic}&rdquo; and its generated skill levels will be
+              &ldquo;{tree.topic}&rdquo; and its generated skill levels will be
               permanently removed.
             </AlertDialogDescription>
           </AlertDialogHeader>

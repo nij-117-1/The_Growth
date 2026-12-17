@@ -1,21 +1,25 @@
 // src/features/practice/socratic/actions/challenge.ts
 /**
- * Server Action for the Socratic Challenger: returns a logical challenge to the user's latest statement.
- * The model runs on the server with the signed-in user's AI settings.
+ * Server Action for one Socratic challenge turn: a fallacy check, a hidden
+ * assumption, the strongest counterargument, a both-sides view, and one
+ * probing question. Runs on the server with the signed-in user's AI settings.
  */
 "use server";
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
-import { SOCRATIC_INSTRUCTIONS } from "../lib/prompts";
-import { socraticOutput } from "../lib/schema";
-import { SocraticRequestSchema, type SocraticRequest, type SocraticResponse } from "../types";
+import { SOCRATIC_TURN_INSTRUCTIONS } from "../lib/prompts";
+import { socraticChallengeOutput } from "../lib/schema";
+import { formatHistory } from "../lib/format";
+import { SocraticRequestSchema, type SocraticChallenge, type SocraticRequest } from "../types";
 
-const TEMPERATURE = 0.4;
+const TEMPERATURE = 0.5;
 
-export async function challengeStatementAction(input: SocraticRequest): Promise<SocraticResponse> {
+export async function challengeStatementAction(input: SocraticRequest): Promise<SocraticChallenge> {
   const parsed = SocraticRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid challenge request");
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues.map((issue) => issue.message).join(", "));
+  }
   const data = parsed.data;
 
   const { client, modelName } = await getLlmForCurrentUser();
@@ -23,28 +27,30 @@ export async function challengeStatementAction(input: SocraticRequest): Promise<
     client,
     modelName,
     temperature: TEMPERATURE,
-    instructions: SOCRATIC_INSTRUCTIONS,
+    instructions: SOCRATIC_TURN_INSTRUCTIONS,
     sections: [
-      {
-        label: "Conversation history",
-        value: data.conversation_history.length ? data.conversation_history.join("\n") : "No prior history.",
-      },
+      { label: "Conversation history", value: formatHistory(data.conversation_history) },
       { label: "User statement", value: data.user_statement },
       { label: "Confidence level", value: data.confidence_level },
+      { label: "Focus", value: data.focus },
     ],
-    schema: socraticOutput,
+    schema: socraticChallengeOutput,
     toolName: "challenge_statement",
-    toolDescription: "Return the fallacy check, the falsification question, the edge case, and the refined perspective.",
+    toolDescription:
+      "Return the fallacy check, the hidden assumption, the strongest counterargument, the both-sides view, and one probing question.",
   });
   if (!result.ok) throw new Error(result.error);
 
   const output = result.data;
   return {
-    // An empty fallacy check becomes null, as the Python service did.
-    logical_fallacy_check: output.logical_fallacy_check || null,
-    falsification_question: output.falsification_question,
-    edge_case_scenario: output.edge_case_scenario,
-    refined_perspective: output.refined_perspective,
-    status: "success",
+    // An empty or "None detected" fallacy check becomes null.
+    logical_fallacy_check:
+      output.logical_fallacy_check.trim() && !/^none/i.test(output.logical_fallacy_check.trim())
+        ? output.logical_fallacy_check.trim()
+        : null,
+    hidden_assumption: output.hidden_assumption,
+    strongest_counterargument: output.strongest_counterargument,
+    both_sides_view: output.both_sides_view,
+    probing_question: output.probing_question,
   };
 }
