@@ -5,8 +5,9 @@
  * the All Tools page (/learning/tools) both read from here, so they always match.
  * To add or move a tool, edit this file only.
  */
-import { BookOpen, MapPinned, Network, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, MapPinned, Network, Sparkles } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
+import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { conceptualBridgeTools } from "@/features/learning/lib/conceptual-bridge-tools";
 import { explainerTools } from "@/features/learning/lib/explainer-tools";
 import { guidesTools } from "@/features/learning/lib/guides-tools";
@@ -18,24 +19,6 @@ import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggest
 import { skillArchitectTools } from "@/features/learning/lib/skill-architect-tools";
 import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { tutorTools } from "@/features/learning/lib/tutor-tools";
-
-/** A sidebar link to a hub page (an "All ..." page), not a tool. */
-export interface LearningHub {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-}
-
-export interface LearningSection {
-  id: string;
-  /** Group name. Omit for a standalone page with no category. */
-  label?: string;
-  /** Sidebar dropdown group. */
-  collapsible?: boolean;
-  /** Hub links shown first in the sidebar and as links on the page. */
-  hubs?: LearningHub[];
-  tools: LearningTool[];
-}
 
 const knowledgeMapTool: LearningTool = {
   id: "knowledge-map",
@@ -62,7 +45,7 @@ function pick(tools: LearningTool[], hrefs: string[]): LearningTool[] {
   return tools.filter((tool) => hrefs.includes(tool.href));
 }
 
-export const learningSections: LearningSection[] = [
+export const learningSections: ToolSection[] = [
   // Standalone page: no category, so it has no label.
   { id: "knowledge-map", tools: [knowledgeMapTool] },
   {

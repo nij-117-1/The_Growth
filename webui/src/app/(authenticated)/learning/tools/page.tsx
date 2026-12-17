@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { LearningToolsDirectory } from "@/features/learning/components/LearningToolsDirectory";
+import { ToolsDirectory } from "@/features/learning/components/ToolsDirectory";
+import { learningSections } from "@/features/learning/lib/learning-sections";
 
 export const metadata: Metadata = {
   title: "Learning Tools",
@@ -19,7 +20,7 @@ export default function LearningToolsPage() {
         </p>
       </header>
 
-      <LearningToolsDirectory />
+      <ToolsDirectory sections={learningSections} />
     </div>
   );
 }
