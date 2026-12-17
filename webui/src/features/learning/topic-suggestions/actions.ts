@@ -3,6 +3,7 @@
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { ActionResult, AppendTopicsResult, SavedTopic, TopicFormValues, TopicRecommendation } from "./types";
 import { buildTopicInput } from "./lib/input";
 import { normalizeRecommendations } from "./lib/normalize";
@@ -11,17 +12,30 @@ import { topicSuggestionInstructions, topicSuggestionSchema } from "./lib/schema
 import { changeTopicsFor, loadTopicsFor } from "./lib/store";
 
 const TEMPERATURE = 0.7;
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
   return { ok: false, error: error instanceof Error ? error.message : "Request failed." };
 }
 
+/** The saved topics for the active master subject. */
+export async function loadTopicsAction(): Promise<ActionResult<SavedTopic[]>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    return { ok: true, data: await loadTopicsFor(identity.username, scope) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Suggests new topics. Topics already on the saved list are passed to the model so they are not repeated. */
 export async function suggestTopicsAction(values: TopicFormValues): Promise<ActionResult<TopicRecommendation[]>> {
   try {
     const identity = await getCurrentIdentity();
-    const list = await loadTopicsFor(identity.username);
+    const scope = await getMasterSubjectScope(identity.username);
+    const list = await loadTopicsFor(identity.username, scope);
     const input = buildTopicInput(values, listHistory(list), globalThis.crypto.randomUUID());
 
     const { client, modelName } = await getLlmForCurrentUser();
@@ -54,9 +68,11 @@ export async function suggestTopicsAction(values: TopicFormValues): Promise<Acti
 export async function keepTopicsAction(picks: TopicRecommendation[]): Promise<ActionResult<AppendTopicsResult>> {
   try {
     const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) return { ok: false, error: NO_SUBJECT_ERROR };
     const ctx = { now: new Date().toISOString(), newId: () => globalThis.crypto.randomUUID() };
     const holder: { outcome?: AppendTopicsResult } = {};
-    await changeTopicsFor(identity.username, (current) => {
+    await changeTopicsFor(identity.username, scope, (current) => {
       const next = appendTopics(current, picks, ctx);
       holder.outcome = next;
       return next.topics;
@@ -71,7 +87,8 @@ export async function keepTopicsAction(picks: TopicRecommendation[]): Promise<Ac
 export async function toggleTopicAction(id: string): Promise<ActionResult<SavedTopic[]>> {
   try {
     const identity = await getCurrentIdentity();
-    const data = await changeTopicsFor(identity.username, (current) => toggleTopic(current, id));
+    const scope = await getMasterSubjectScope(identity.username);
+    const data = await changeTopicsFor(identity.username, scope, (current) => toggleTopic(current, id));
     return { ok: true, data };
   } catch (error) {
     return failure(error);
@@ -81,7 +98,8 @@ export async function toggleTopicAction(id: string): Promise<ActionResult<SavedT
 export async function removeTopicAction(id: string): Promise<ActionResult<SavedTopic[]>> {
   try {
     const identity = await getCurrentIdentity();
-    const data = await changeTopicsFor(identity.username, (current) => removeTopic(current, id));
+    const scope = await getMasterSubjectScope(identity.username);
+    const data = await changeTopicsFor(identity.username, scope, (current) => removeTopic(current, id));
     return { ok: true, data };
   } catch (error) {
     return failure(error);

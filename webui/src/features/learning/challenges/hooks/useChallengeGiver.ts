@@ -6,6 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { giveChallenges, loadChallengeDraft, saveChallengeDraft } from "../actions";
 import { keptCount, mergeKept } from "../lib/kept";
 import { DEFAULT_CHALLENGES } from "../lib/validate";
@@ -31,9 +32,16 @@ export function useChallengeGiver() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const { activeId } = useMasterSubjects();
 
+  // Loads the draft for the active subject. Switching subject resets the form first, and saving
+  // waits until the new draft has loaded, so one subject's form is never saved under another.
   useEffect(() => {
     let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReady(false);
+    setForm(DEFAULTS);
+    setResult(null);
     loadChallengeDraft().then((loaded) => {
       if (!active) return;
       if (loaded.ok) {
@@ -45,7 +53,7 @@ export function useChallengeGiver() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeId]);
 
   useEffect(() => {
     if (!ready) return;

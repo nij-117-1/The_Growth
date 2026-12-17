@@ -13,6 +13,7 @@ import { ContinueSection } from "@/features/dashboard/components/ContinueSection
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
 import { HubGrid } from "@/features/dashboard/components/HubGrid";
 import { HUBS, SETTINGS_LINKS, hubPages } from "@/features/dashboard/lib/hubs";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function DashboardPage() {
 
   const visibleHubs = HUBS.filter((hub) => !hub.adminOnly || isAdmin);
   const totalTools = visibleHubs.reduce((sum, hub) => sum + hubPages(hub, pages).length, 0);
+  const masterSubject = (await getMasterSubjectScope(identity.username)).subject;
 
   return (
     <div className="w-full space-y-6 sm:space-y-8">
@@ -46,6 +48,20 @@ export default async function DashboardPage() {
         <p className="text-muted-foreground">
           Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.{" "}
           {totalTools} tools across {visibleHubs.length} areas.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {masterSubject ? (
+            <>
+              Studying <span className="font-medium text-foreground">{masterSubject.name}</span>.{" "}
+              <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline">
+                Change subject
+              </Link>
+            </>
+          ) : (
+            <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline">
+              Choose a master subject
+            </Link>
+          )}
         </p>
       </header>
 

@@ -14,6 +14,7 @@
 import "server-only";
 import type OpenAI from "openai";
 import { z } from "zod";
+import { currentMasterSubject, masterSubjectPromptBlock, type ActiveMasterSubject } from "@/features/master-subject/lib/context";
 
 /** Output keys that must appear in this order: every reasoning key before every numeric key. */
 export interface OrderRule {
@@ -40,6 +41,11 @@ export interface StructuredInput<S extends z.ZodType> {
   maxTokens?: number;
   /** Total attempts including the first. Default 2 (one retry). */
   maxAttempts?: number;
+  /**
+   * The learner's master subject, sent as hidden system-prompt context. Leave unset to use the
+   * signed-in user's active subject. Pass null to send none.
+   */
+  masterSubject?: ActiveMasterSubject | null;
 }
 
 export type StructuredResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -94,8 +100,9 @@ export async function runStructured<S extends z.ZodType>(
     function: { name: input.toolName, description: input.toolDescription, parameters },
   };
 
+  const subject = input.masterSubject !== undefined ? input.masterSubject : await currentMasterSubject();
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: "system", content: `${input.instructions.trim()}\n\n${OUTPUT_RULES}` },
+    { role: "system", content: `${input.instructions.trim()}\n\n${OUTPUT_RULES}${masterSubjectPromptBlock(subject)}` },
     { role: "user", content: userContent(buildUserText(input.sections), input.images) },
   ];
 

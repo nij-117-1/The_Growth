@@ -8,6 +8,7 @@
 
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
 import {
   CreateRoadmapInput,
@@ -25,24 +26,29 @@ import {
 
 export async function listRoadmapsAction(): Promise<Roadmap[]> {
   const identity = await validateIdentity();
-  return dbList(identity.username);
+  const scope = await getMasterSubjectScope(identity.username);
+  return dbList(identity.username, scope);
 }
 
 export async function getRoadmapAction(id: string): Promise<Roadmap | null> {
   const identity = await validateIdentity();
-  return dbGet(id, identity.username);
+  const scope = await getMasterSubjectScope(identity.username);
+  return dbGet(id, identity.username, scope);
 }
 
 export async function createRoadmapAction(
   input: CreateRoadmapInput
 ): Promise<Roadmap> {
   const identity = await validateIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
   const payload = safeParse(CreateRoadmapInputSchema, input, "Invalid roadmap");
 
   const now = new Date().toISOString();
   const roadmap: Roadmap = {
     id: crypto.randomUUID(),
     owner: identity.username,
+    masterSubjectId: scope.activeId,
     subject: payload.subject.trim(),
     start_level: payload.start_level,
     target_level: payload.target_level,
@@ -73,8 +79,9 @@ export async function saveRoadmapAction(roadmap: Roadmap): Promise<Roadmap> {
     throw new Error("You are not allowed to modify this roadmap.");
   }
 
+  const scope = await getMasterSubjectScope(identity.username);
   const validated = safeParse(RoadmapSchema, roadmap, "Invalid roadmap document");
-  const saved = await dbSave(validated.id, identity.username, validated);
+  const saved = await dbSave(validated.id, identity.username, validated, scope);
   if (!saved) throw new Error("Roadmap not found.");
 
   revalidatePath("/learning/roadmap");
@@ -84,6 +91,7 @@ export async function saveRoadmapAction(roadmap: Roadmap): Promise<Roadmap> {
 
 export async function deleteRoadmapAction(id: string): Promise<void> {
   const identity = await validateIdentity();
-  await dbDelete(id, identity.username);
+  const scope = await getMasterSubjectScope(identity.username);
+  await dbDelete(id, identity.username, scope);
   revalidatePath("/learning/roadmap");
 }

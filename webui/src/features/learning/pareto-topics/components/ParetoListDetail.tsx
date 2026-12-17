@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Archive, ArrowLeft, Check, Circle, CircleCheck, Copy, Lightbulb, ListChecks, Percent, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { cn } from "@/lib/utils";
 import { deleteParetoListAction, findMoreParetoTopicsAction, toggleParetoTopicAction } from "../actions";
 import { coverageOf } from "../lib/coverage";
@@ -23,15 +24,27 @@ import type { ParetoList, ParetoTopic } from "../types";
 
 export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
   const router = useRouter();
+  const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
   const [list, setList] = useState<ParetoList>(initialList);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [finding, startFind] = useTransition();
   const [toggling, startToggle] = useTransition();
   const [deleting, startDelete] = useTransition();
+  const subjectRef = useRef<string | null | undefined>(undefined);
   const topics = list.result.topics;
   const kept = keptCount(topics);
   const coverage = coverageOf(topics);
+
+  // This list belongs to the subject it was opened under. If the learner switches subjects, go back to the lists.
+  useEffect(() => {
+    if (!subjectsLoaded) return;
+    if (subjectRef.current === undefined) {
+      subjectRef.current = activeId;
+      return;
+    }
+    if (subjectRef.current !== activeId) router.replace("/learning/pareto-topics");
+  }, [activeId, subjectsLoaded, router]);
 
   function findMore() {
     setError(null);

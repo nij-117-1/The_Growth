@@ -2,21 +2,37 @@
 // src/features/learning/topic-suggestions/components/TopicSuggestionsList.tsx
 /** Topic Suggestions home: the saved topic list. Tick a topic to mark it done, or remove it. */
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Check, ListChecks, Sparkles, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { cn } from "@/lib/utils";
-import { removeTopicAction, toggleTopicAction } from "../actions";
+import { loadTopicsAction, removeTopicAction, toggleTopicAction } from "../actions";
 import type { SavedTopic } from "../types";
 
 export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTopic[] }) {
+  const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
   const [topics, setTopics] = useState<SavedTopic[]>(initialTopics);
   const [pendingRemove, setPendingRemove] = useState<SavedTopic | null>(null);
   const [pending, startTransition] = useTransition();
   const doneCount = topics.filter((topic) => topic.done).length;
+  const noSubject = subjectsLoaded && activeId === null;
+
+  useEffect(() => {
+    if (!subjectsLoaded) return;
+    let active = true;
+    void loadTopicsAction().then((result) => {
+      if (!active) return;
+      if (result.ok) setTopics(result.data);
+      else toast.error(result.error);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeId, subjectsLoaded]);
 
   function toggle(id: string) {
     startTransition(async () => {
@@ -51,7 +67,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
           My topic list
         </h2>
         <div className="flex items-center gap-3">
-          {topics.length > 0 ? (
+          {!noSubject && topics.length > 0 ? (
             <p className="text-xs text-muted-foreground">
               {doneCount} of {topics.length} done
             </p>
@@ -63,7 +79,11 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
         </div>
       </div>
 
-      {topics.length === 0 ? (
+      {noSubject ? (
+        <Card className="items-center gap-2 p-8 text-center">
+          <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+        </Card>
+      ) : topics.length === 0 ? (
         <Card className="items-center gap-2 p-8 text-center">
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">Your list is empty</p>

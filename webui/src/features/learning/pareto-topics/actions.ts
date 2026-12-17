@@ -3,6 +3,7 @@
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoResult, ParetoTopic } from "./types";
 import { toParetoInput } from "./lib/input";
 import { mergeKept } from "./lib/kept";
@@ -11,6 +12,7 @@ import { toParetoResult } from "./lib/normalise";
 import { changeParetoListsFor, loadParetoListsFor } from "./lib/store";
 
 const TEMPERATURE = 0.5;
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
 
 const keyOf = (topic: ParetoTopic) => topic.title.trim().toLowerCase();
 
@@ -43,14 +45,34 @@ async function findTopics(values: ParetoFormValues): Promise<ParetoResult> {
   return toParetoResult(result.data);
 }
 
+/** The saved lists for the active master subject, newest first. */
+export async function loadParetoListsAction(): Promise<ActionResult<ParetoList[]>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    return { ok: true, data: await loadParetoListsFor(identity.username, scope) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Generates a topic list, saves it, and returns it. */
 export async function createParetoListAction(values: ParetoFormValues): Promise<ActionResult<ParetoList>> {
   try {
     const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) return { ok: false, error: NO_SUBJECT_ERROR };
     const result = await findTopics(values);
     const now = new Date().toISOString();
-    const list: ParetoList = { id: globalThis.crypto.randomUUID(), form: values, result, createdAt: now, updatedAt: now };
-    await changeParetoListsFor(identity.username, (current) => [list, ...current]);
+    const list: ParetoList = {
+      id: globalThis.crypto.randomUUID(),
+      form: values,
+      result,
+      createdAt: now,
+      updatedAt: now,
+      masterSubjectId: scope.activeId,
+    };
+    await changeParetoListsFor(identity.username, scope, (current) => [list, ...current]);
     return { ok: true, data: list };
   } catch (error) {
     return failure(error);
@@ -61,11 +83,12 @@ export async function createParetoListAction(values: ParetoFormValues): Promise<
 export async function findMoreParetoTopicsAction(listId: string): Promise<ActionResult<ParetoList>> {
   try {
     const identity = await getCurrentIdentity();
-    const existing = (await loadParetoListsFor(identity.username)).find((item) => item.id === listId);
+    const scope = await getMasterSubjectScope(identity.username);
+    const existing = (await loadParetoListsFor(identity.username, scope)).find((item) => item.id === listId);
     if (!existing) return { ok: false, error: "This list was not found." };
 
     const next = await findTopics(existing.form);
-    const updated = await changeParetoListsFor(identity.username, (current) =>
+    const updated = await changeParetoListsFor(identity.username, scope, (current) =>
       current.map((item) =>
         item.id === listId
           ? {
@@ -88,7 +111,8 @@ export async function findMoreParetoTopicsAction(listId: string): Promise<Action
 export async function toggleParetoTopicAction(listId: string, index: number): Promise<ActionResult<ParetoList>> {
   try {
     const identity = await getCurrentIdentity();
-    const updated = await changeParetoListsFor(identity.username, (current) =>
+    const scope = await getMasterSubjectScope(identity.username);
+    const updated = await changeParetoListsFor(identity.username, scope, (current) =>
       current.map((item) =>
         item.id === listId
           ? {
@@ -113,7 +137,13 @@ export async function toggleParetoTopicAction(listId: string, index: number): Pr
 export async function deleteParetoListAction(listId: string): Promise<ActionResult<true>> {
   try {
     const identity = await getCurrentIdentity();
-    await changeParetoListsFor(identity.username, (current) => current.filter((item) => item.id !== listId));
+    const scope = await getMasterSubjectScope(identity.username);
+    const holder: { found?: boolean } = {};
+    await changeParetoListsFor(identity.username, scope, (current) => {
+      holder.found = current.some((item) => item.id === listId);
+      return current.filter((item) => item.id !== listId);
+    });
+    if (!holder.found) return { ok: false, error: "This list was not found." };
     return { ok: true, data: true };
   } catch (error) {
     return failure(error);

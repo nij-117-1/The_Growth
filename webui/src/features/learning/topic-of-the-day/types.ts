@@ -26,11 +26,13 @@ export interface SavedTopic extends TopicOfTheDay {
   broadId: string;
   focus: string;
   createdAt: number;
+  masterSubjectId?: string;
 }
 
 export interface BroadTopic {
   id: string;
   name: string;
+  masterSubjectId?: string;
 }
 
 export interface TopicLibrary {

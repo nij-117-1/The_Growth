@@ -5,7 +5,7 @@
  * Once subtopics are back, they show as a checklist with Copy and Find more. Kept items stay when
  * more are found. The form and the last result stay in this browser.
  */
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { BookOpen, Check, Copy, ListTree, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { suggestSubtopicsAction } from "../actions";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
+import { listLearnedAction, suggestSubtopicsAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft, type SubtopicDraft } from "../lib/draft";
 import { keptCount } from "../lib/kept";
@@ -25,9 +26,27 @@ import type { LearnedTopic, SubtopicFormValues, SubtopicLevel } from "../types";
 import { mergeSubtopicBatch, toggleSubtopicKept } from "../lib/result";
 import { INSTRUCTIONS_MAX, isSubtopicLevel, SUBTOPIC_DRAFT_KEY, SUBTOPIC_LEVELS, TOPIC_MAX } from "../options";
 
-export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
+export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTopic[] }) {
   const [draft, setDraft] = useLocalDraft<SubtopicDraft>(SUBTOPIC_DRAFT_KEY, DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft);
   const { form, result } = draft;
+  const [learned, setLearned] = useState<LearnedTopic[]>(initialLearned);
+  const { activeId, loaded } = useMasterSubjects();
+
+  // Reload the finished topics when the master subject changes.
+  useEffect(() => {
+    if (!loaded) return;
+    let cancelled = false;
+    listLearnedAction()
+      .then((topics) => {
+        if (!cancelled) setLearned(topics);
+      })
+      .catch(() => {
+        if (!cancelled) setLearned([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, activeId]);
   const subtopics = result?.subtopics ?? [];
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +231,9 @@ export function SubtopicLister({ learned }: { learned: LearnedTopic[] }) {
               <BookOpen className="size-4 text-muted-foreground" />
               Finished in your roadmaps
             </h2>
-            {learned.length === 0 ? (
+            {loaded && activeId === null ? (
+              <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+            ) : learned.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing is marked done yet. Tick items off in your roadmaps.</p>
             ) : (
               learned.map((topic) => (

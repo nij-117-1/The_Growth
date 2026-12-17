@@ -46,7 +46,8 @@ export function normalizeList(raw: unknown): LearningTask[] {
     const task = normalizeGuideTask(item);
     const id = textOf(item.id);
     if (!task || !id) return [];
-    return [{ ...task, id, done: item.done === true, addedAt: textOf(item.addedAt) }];
+    const masterSubjectId = textOf(item.masterSubjectId);
+    return [{ ...task, id, done: item.done === true, addedAt: textOf(item.addedAt), ...(masterSubjectId ? { masterSubjectId } : {}) }];
   });
 }
 

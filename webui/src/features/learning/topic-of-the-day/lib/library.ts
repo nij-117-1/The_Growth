@@ -4,6 +4,8 @@
  * and topics. Each change returns a new library and leaves the input unchanged.
  * Safe for client and server code (no server-only imports).
  */
+import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
+import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import type { BroadTopic, SavedTopic, TopicLibrary } from "../types";
 import { normalizeTopicOfTheDay } from "./normalize";
 import { isRecord, listOf, textOf } from "./text";
@@ -22,7 +24,7 @@ export function sanitizeLibrary(raw: unknown): TopicLibrary {
     if (!isRecord(item)) return [];
     const id = textOf(item.id);
     const name = textOf(item.name);
-    return id && name ? [{ id, name }] : [];
+    return id && name ? [{ id, name, ...subjectTag(item) }] : [];
   });
 
   const topics = listOf(raw.topics).flatMap((item): SavedTopic[] => {
@@ -32,10 +34,35 @@ export function sanitizeLibrary(raw: unknown): TopicLibrary {
     if (!id || !broadId) return [];
     const content = normalizeTopicOfTheDay(item, textOf(item.date));
     const createdAt = typeof item.createdAt === "number" ? item.createdAt : 0;
-    return [{ ...content, id, broadId, focus: textOf(item.focus), createdAt }];
+    return [{ ...content, id, broadId, focus: textOf(item.focus), createdAt, ...subjectTag(item) }];
   });
 
   return { broadTopics, topics };
+}
+
+/** Keeps the master subject tag when a stored record has one. */
+function subjectTag(item: Record<string, unknown>): { masterSubjectId?: string } {
+  const masterSubjectId = textOf(item.masterSubjectId);
+  return masterSubjectId ? { masterSubjectId } : {};
+}
+
+/** Only the broader topics and topics that belong to the scope (the active master subject). */
+export function scopeLibrary(library: TopicLibrary, scope: MasterSubjectScope): TopicLibrary {
+  return {
+    broadTopics: library.broadTopics.filter((broad) => inMasterSubjectScope(broad, scope)),
+    topics: library.topics.filter((topic) => inMasterSubjectScope(topic, scope)),
+  };
+}
+
+/**
+ * Puts back the records outside the scope unchanged, so a change made under one subject
+ * never drops another subject's data.
+ */
+export function keepOutOfScope(full: TopicLibrary, next: TopicLibrary, scope: MasterSubjectScope): TopicLibrary {
+  return {
+    broadTopics: [...full.broadTopics.filter((broad) => !inMasterSubjectScope(broad, scope)), ...next.broadTopics],
+    topics: [...full.topics.filter((topic) => !inMasterSubjectScope(topic, scope)), ...next.topics],
+  };
 }
 
 export function findBroadTopic(library: TopicLibrary, id: string | undefined): BroadTopic | undefined {
@@ -47,8 +74,8 @@ export function topicsFor(library: TopicLibrary, broadId: string): SavedTopic[] 
   return library.topics.filter((topic) => topic.broadId === broadId).sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function addBroadTopic(library: TopicLibrary, name: string): TopicLibrary {
-  return { ...library, broadTopics: [...library.broadTopics, { id: newId("broad"), name }] };
+export function addBroadTopic(library: TopicLibrary, name: string, masterSubjectId: string): TopicLibrary {
+  return { ...library, broadTopics: [...library.broadTopics, { id: newId("broad"), name, masterSubjectId }] };
 }
 
 export function renameBroadTopic(library: TopicLibrary, id: string, name: string): TopicLibrary {

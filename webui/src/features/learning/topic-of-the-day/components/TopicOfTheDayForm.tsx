@@ -19,14 +19,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { generateTopicOfTheDayAction } from "../actions";
 import { LEVEL_PRESETS, TOPIC_OF_THE_DAY_DEFAULTS, TOPIC_OF_THE_DAY_FORM_KEY, TOPIC_OF_THE_DAY_LIMITS } from "../options";
 import { normalizeTopicForm } from "../lib/draft";
-import { findBroadTopic, sanitizeLibrary } from "../lib/library";
+import { findBroadTopic } from "../lib/library";
 import type { TopicLibrary, TopicOfTheDayFormValues } from "../types";
 import { useLocalDraft } from "../hooks/useLocalDraft";
+import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 
 export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary: TopicLibrary; broadId: string }) {
   const router = useRouter();
-  const library = sanitizeLibrary(initialLibrary);
+  const { library, activeId, loaded } = useScopedLibrary(initialLibrary);
   const broad = findBroadTopic(library, broadId);
   const [form, setForm] = useLocalDraft<TopicOfTheDayFormValues>(
     TOPIC_OF_THE_DAY_FORM_KEY,
@@ -35,6 +36,10 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  if (loaded && !activeId) {
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+  }
 
   if (!broad) {
     return (

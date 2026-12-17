@@ -12,8 +12,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { deleteTopicsAction } from "../actions";
-import { findBroadTopic, sanitizeLibrary } from "../lib/library";
+import { findBroadTopic } from "../lib/library";
 import type { SavedTopic, TopicLibrary } from "../types";
+import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 
 export function TopicDetail({
@@ -26,12 +27,16 @@ export function TopicDetail({
   topicId: string;
 }) {
   const router = useRouter();
-  const library = sanitizeLibrary(initialLibrary);
+  const { library, activeId, loaded } = useScopedLibrary(initialLibrary);
   const broad = findBroadTopic(library, broadId);
   const topic = library.topics.find((item) => item.id === topicId && item.broadId === broadId);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const backHref = `/learning/topic-of-the-day/${broadId}`;
+
+  if (loaded && !activeId) {
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+  }
 
   if (!topic) {
     return (

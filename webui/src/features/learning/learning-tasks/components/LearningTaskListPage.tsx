@@ -17,6 +17,14 @@ export function LearningTaskListPage() {
   const doneCount = state.tasks.filter((task) => task.done).length;
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const visibleTasks = state.tasks.filter((task) => (filter === "all" ? true : filter === "done" ? task.done : !task.done));
+  if (state.noSubject) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
+        <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+      </div>
+    );
+  }
   const generateLink = (
     <Link href="/learning/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-8")}>
       {state.tasks.length > 0 ? <Plus /> : <Sparkles />}

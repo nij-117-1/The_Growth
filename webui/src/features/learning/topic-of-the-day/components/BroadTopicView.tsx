@@ -5,7 +5,7 @@
  * mode, where topics are picked and deleted together.
  */
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, Check, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -13,22 +13,21 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { deleteTopicsAction } from "../actions";
-import { findBroadTopic, sanitizeLibrary, topicsFor } from "../lib/library";
+import { findBroadTopic, topicsFor } from "../lib/library";
 import type { TopicLibrary } from "../types";
+import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 
 export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: TopicLibrary; broadId: string }) {
-  const [library, setLibrary] = useState<TopicLibrary>(() => sanitizeLibrary(initialLibrary));
+  const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    // Hydration pattern: reading a client store into state after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLibrary(sanitizeLibrary(initialLibrary));
-  }, [initialLibrary]);
+  if (loaded && !activeId) {
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+  }
 
   const broad = findBroadTopic(library, broadId);
   const topics = broad ? topicsFor(library, broad.id) : [];

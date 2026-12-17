@@ -29,6 +29,7 @@ export interface ChallengeResult {
 export interface ChallengeDraft {
   form: ChallengeFormValues;
   result: ChallengeResult | null;
+  masterSubjectId?: string;
 }
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };

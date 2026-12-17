@@ -1,0 +1,59 @@
+"use client";
+
+// src/features/master-subject/components/master-subject-switcher.tsx
+/**
+ * Navbar control that shows the active master subject and switches it. Saved data in the app
+ * follows the choice, so the router refreshes server components after a change.
+ */
+import Link from "next/link";
+import { useTransition } from "react";
+import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { selectMasterSubject } from "../actions/master-subjects";
+import { useMasterSubjects } from "../hooks/use-master-subjects";
+import { notifyMasterSubjectChanged, type MasterSubjectsState } from "../types";
+
+export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsState | null }) {
+  const { state, loaded } = useMasterSubjects(initial);
+  const [pending, startTransition] = useTransition();
+
+  if (!loaded || !state) return null;
+
+  if (state.subjects.length === 0) {
+    return (
+      <Link href="/learning" className="whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline">
+        Choose subject
+      </Link>
+    );
+  }
+
+  function choose(id: string) {
+    startTransition(async () => {
+      const result = await selectMasterSubject(id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      // selectMasterSubject calls revalidatePath, so the current page re-renders without a second refresh.
+      notifyMasterSubjectChanged();
+    });
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:inline">Subject</span>
+      <Select value={state.activeId ?? undefined} onValueChange={choose} disabled={pending}>
+        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 md:w-44" aria-label="Master subject">
+          <SelectValue placeholder="Choose a subject" />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {state.subjects.map((subject) => (
+            <SelectItem key={subject.id} value={subject.id}>
+              {subject.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}

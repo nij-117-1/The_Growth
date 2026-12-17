@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +20,8 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { MapPinned, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { Roadmap } from "../types";
-import { deleteRoadmapAction } from "../actions/crud";
+import { deleteRoadmapAction, listRoadmapsAction } from "../actions/crud";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { RoadmapCard } from "./RoadmapCard";
 import { CreateRoadmapForm } from "./CreateRoadmapForm";
 
@@ -34,6 +35,23 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
   const [isDeleting, startDelete] = useTransition();
   const [query, setQuery] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { activeId, loaded } = useMasterSubjects();
+
+  // Reload the list when the master subject changes.
+  useEffect(() => {
+    if (!loaded) return;
+    let cancelled = false;
+    listRoadmapsAction()
+      .then((list) => {
+        if (!cancelled) setRoadmaps(list);
+      })
+      .catch(() => {
+        if (!cancelled) setDeleteError("Failed to load roadmaps.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, activeId]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -88,7 +106,9 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         </div>
       )}
 
-      {roadmaps.length === 0 ? (
+      {loaded && activeId === null ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+      ) : roadmaps.length === 0 ? (
         <EmptyResult
           icon={MapPinned}
           title="No roadmaps yet"

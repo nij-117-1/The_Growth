@@ -27,6 +27,8 @@ export interface LearningTask extends GuideTask {
   id: string;
   done: boolean;
   addedAt: string;
+  /** The master subject the task was saved under. Missing on records saved before master subjects. */
+  masterSubjectId?: string;
 }
 
 /** The generate page's saved state: the form and the batch waiting for review. */

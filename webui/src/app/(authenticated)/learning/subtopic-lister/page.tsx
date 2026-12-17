@@ -4,6 +4,7 @@ import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { listRoadmaps } from "@/features/learning/roadmap/lib/db";
 import { summarizeLearned } from "@/features/learning/subtopic-lister/lib/learned";
 import { SubtopicLister } from "@/features/learning/subtopic-lister/components/SubtopicLister";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -15,7 +16,8 @@ export const metadata: Metadata = {
 
 export default async function SubtopicListerPage() {
   const identity = await getCurrentIdentity();
-  const learned = summarizeLearned(await listRoadmaps(identity.username));
+  const scope = await getMasterSubjectScope(identity.username);
+  const learned = summarizeLearned(await listRoadmaps(identity.username, scope));
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">

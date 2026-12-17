@@ -10,6 +10,7 @@ import type OpenAI from "openai";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { OUTPUT_RULES, buildUserText } from "@/features/ai/lib/structured";
+import { currentMasterSubject, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
 import type { DebateTurnRequest, DebateTurnResponse } from "../types";
 import { TURN_INSTRUCTIONS } from "./instructions";
 import { turnOutput } from "./schemas";
@@ -30,6 +31,7 @@ function historyMessages(history: DebateTurnRequest["history"]): OpenAI.Chat.Cha
 /** Generates one debate turn for the persona in the request. */
 export async function runDebateTurn(input: DebateTurnRequest): Promise<DebateTurnResponse> {
   const { client, modelName } = await getLlmForCurrentUser();
+  const background = masterSubjectPromptBlock(await currentMasterSubject());
 
   const parameters = z.toJSONSchema(turnOutput, { target: "draft-7" }) as Record<string, unknown>;
   delete parameters.$schema;
@@ -45,7 +47,7 @@ export async function runDebateTurn(input: DebateTurnRequest): Promise<DebateTur
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     {
       role: "system",
-      content: `${TURN_INSTRUCTIONS}\n\nPersona definition:\n${input.system_prompt.trim()}\n\n${OUTPUT_RULES}`,
+      content: `${TURN_INSTRUCTIONS}\n\nPersona definition:\n${input.system_prompt.trim()}\n\n${OUTPUT_RULES}${background}`,
     },
     ...historyMessages(input.history),
     {

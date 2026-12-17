@@ -44,6 +44,7 @@ export function toWhatToDoNowDraft(raw: unknown): WhatToDoNowDraft {
   const record = asRecord(raw);
   const form = asRecord(record.form);
   const hasResult = typeof record.result === "object" && record.result !== null;
+  const masterSubjectId = textOf(record.masterSubjectId);
   return {
     form: {
       goals: textOf(form.goals).slice(0, GOALS_MAX),
@@ -52,5 +53,6 @@ export function toWhatToDoNowDraft(raw: unknown): WhatToDoNowDraft {
       extraInfo: textOf(form.extraInfo).slice(0, EXTRA_INFO_MAX),
     },
     result: hasResult ? toWhatToDoNowResult(record.result) : null,
+    ...(masterSubjectId ? { masterSubjectId } : {}),
   };
 }

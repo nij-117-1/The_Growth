@@ -9,6 +9,7 @@
 "use server";
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import {
   ExpandTopicRequestSchema,
   RoadmapMainPoint,
@@ -22,7 +23,8 @@ export async function expandTopicAction(
   mainPointId: string
 ): Promise<RoadmapMainPoint> {
   const identity = await validateIdentity();
-  const roadmap = await getRoadmap(roadmapId, identity.username);
+  const scope = await getMasterSubjectScope(identity.username);
+  const roadmap = await getRoadmap(roadmapId, identity.username, scope);
   if (!roadmap) throw new Error("Roadmap not found.");
 
   const point = roadmap.main_topics.find((topic) => topic.id === mainPointId);
@@ -58,7 +60,7 @@ export async function expandTopicAction(
   );
   roadmap.updatedAt = new Date().toISOString();
 
-  const saved = await saveRoadmap(roadmap.id, identity.username, roadmap);
+  const saved = await saveRoadmap(roadmap.id, identity.username, roadmap, scope);
   if (!saved) throw new Error("Failed to save the roadmap.");
 
   return updatedPoint;

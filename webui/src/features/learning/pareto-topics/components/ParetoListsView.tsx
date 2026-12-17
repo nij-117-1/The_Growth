@@ -1,16 +1,43 @@
 "use client";
 // src/features/learning/pareto-topics/components/ParetoListsView.tsx
 /** 80/20 Topics home: every saved topic list as a compact card. New list is in the header, or the empty state. */
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { ChevronRight, ListChecks, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { cn } from "@/lib/utils";
+import { loadParetoListsAction } from "../actions";
 import { formSummary } from "../options";
 import type { ParetoList } from "../types";
 
 export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }) {
-  const lists = initialLists;
+  const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
+  const [lists, setLists] = useState<ParetoList[]>(initialLists);
+  const noSubject = subjectsLoaded && activeId === null;
+
+  useEffect(() => {
+    if (!subjectsLoaded) return;
+    let active = true;
+    void loadParetoListsAction().then((result) => {
+      if (!active) return;
+      if (result.ok) setLists(result.data);
+      else toast.error(result.error);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeId, subjectsLoaded]);
+
+  if (noSubject) {
+    return (
+      <Card className="items-center gap-2 p-8 text-center">
+        <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">

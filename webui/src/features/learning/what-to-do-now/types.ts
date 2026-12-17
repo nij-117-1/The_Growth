@@ -25,6 +25,7 @@ export interface WhatToDoNowResult {
 export interface WhatToDoNowDraft {
   form: WhatToDoNowFormValues;
   result: WhatToDoNowResult | null;
+  masterSubjectId?: string;
 }
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };

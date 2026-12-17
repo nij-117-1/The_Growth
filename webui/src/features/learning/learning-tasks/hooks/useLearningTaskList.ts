@@ -11,29 +11,37 @@ import { toast } from "sonner";
 import { loadLearningTaskList, saveLearningTaskList } from "../actions";
 import { removeTask, toggleTask } from "../lib/learning-tasks";
 import type { LearningTask } from "../types";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 
 const UNDO_MS = 5000;
 
 export function useLearningTaskList() {
+  const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
   const [tasks, setTasks] = useState<LearningTask[]>([]);
   const [pending, setPending] = useState<LearningTask | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef<LearningTask[]>([]);
   const pendingRef = useRef<LearningTask | null>(null);
+  const subjectRef = useRef<string | null>(null);
 
   const save = useCallback((next: LearningTask[]) => {
     latest.current = next;
     setTasks(next);
-    void saveLearningTaskList(next).then((result) => {
+    void saveLearningTaskList(next, subjectRef.current ?? "").then((result) => {
       if (!result.ok) setError(result.error);
     });
   }, []);
 
   useEffect(() => {
+    if (!subjectsLoaded) return;
     let active = true;
+    subjectRef.current = activeId;
+    // A delete still waiting for undo belongs to the previous subject. Drop it, so it is not saved under the new one.
+    pendingRef.current = null;
     loadLearningTaskList().then((result) => {
       if (!active) return;
+      setPending(null);
       if (result.ok) {
         latest.current = result.data;
         setTasks(result.data);
@@ -46,7 +54,7 @@ export function useLearningTaskList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeId, subjectsLoaded]);
 
   /** Deletes the pending task, but only if it is still the pending one. */
   const commitIfPending = useCallback(
@@ -87,6 +95,7 @@ export function useLearningTaskList() {
   return {
     tasks: pending ? tasks.filter((task) => task.id !== pending.id) : tasks,
     loaded,
+    noSubject: subjectsLoaded && activeId === null,
     error,
     toggle: (id: string) => save(toggleTask(latest.current, id)),
     remove,

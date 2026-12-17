@@ -27,6 +27,8 @@ export interface SavedTopic extends TopicRecommendation {
   id: string;
   done: boolean;
   addedAt: string;
+  /** The master subject the topic was saved under. Missing on records saved before master subjects. */
+  masterSubjectId?: string;
 }
 
 export interface TopicContext {

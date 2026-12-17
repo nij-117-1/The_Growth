@@ -67,6 +67,8 @@ export type RoadmapMainPoint = z.infer<typeof RoadmapMainPointSchema>;
 export const RoadmapSchema = z.object({
   id: z.string(),
   owner: z.string(),
+  /** The master subject this roadmap was created under. Missing on records saved before master subjects. */
+  masterSubjectId: z.string().optional(),
   subject: z.string().min(1, "Subject is required"),
   start_level: z.string().min(1),
   target_level: z.string().min(1),

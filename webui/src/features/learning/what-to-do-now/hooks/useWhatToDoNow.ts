@@ -6,6 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { getNextActions, loadWhatToDoNowDraft, saveWhatToDoNowDraft } from "../actions";
 import { formatDateTime } from "../lib/validate";
 import type { WhatToDoNowFormValues, WhatToDoNowResult } from "../types";
@@ -25,9 +26,16 @@ export function useWhatToDoNow() {
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { activeId } = useMasterSubjects();
 
+  // Loads the draft for the active subject. Switching subject resets the form first, and saving
+  // waits until the new draft has loaded, so one subject's form is never saved under another.
   useEffect(() => {
     let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReady(false);
+    setForm(DEFAULTS);
+    setResult(null);
     loadWhatToDoNowDraft().then((loaded) => {
       if (!active) return;
       if (loaded.ok) {
@@ -39,7 +47,7 @@ export function useWhatToDoNow() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeId]);
 
   useEffect(() => {
     if (!ready) return;

@@ -33,4 +33,6 @@ export interface ParetoList {
   result: ParetoResult;
   createdAt: string;
   updatedAt: string;
+  /** The master subject the list was saved under. Missing on lists saved before master subjects. */
+  masterSubjectId?: string;
 }

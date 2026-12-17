@@ -2,7 +2,7 @@
 // src/features/learning/topic-of-the-day/components/TopicOfTheDayList.tsx
 /** Broader topics as cards. Each card opens its topics. Add, rename, and delete sit beside it. */
 import Link from "next/link";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -13,12 +13,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addBroadTopicAction, deleteBroadTopicAction, renameBroadTopicAction } from "../actions";
 import { TOPIC_OF_THE_DAY_LIMITS } from "../options";
-import { sanitizeLibrary, topicsFor } from "../lib/library";
+import { topicsFor } from "../lib/library";
 import type { BroadTopic, TopicLibrary } from "../types";
+import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 
 export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLibrary }) {
-  const [library, setLibrary] = useState<TopicLibrary>(() => sanitizeLibrary(initialLibrary));
+  const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
   const [pending, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BroadTopic | null>(null);
@@ -26,11 +27,9 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BroadTopic | null>(null);
 
-  useEffect(() => {
-    // Hydration pattern: reading a client store into state after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLibrary(sanitizeLibrary(initialLibrary));
-  }, [initialLibrary]);
+  if (loaded && !activeId) {
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+  }
 
   function openNew() {
     setEditing(null);

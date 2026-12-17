@@ -30,7 +30,8 @@ export function normalizeList(raw: unknown): SavedTopic[] {
     const topic = toRecommendation(item);
     const id = textOf(item.id);
     if (!topic || !id) return [];
-    return [{ ...topic, id, done: item.done === true, addedAt: textOf(item.addedAt) }];
+    const masterSubjectId = textOf(item.masterSubjectId);
+    return [{ ...topic, id, done: item.done === true, addedAt: textOf(item.addedAt), ...(masterSubjectId ? { masterSubjectId } : {}) }];
   });
 }
 

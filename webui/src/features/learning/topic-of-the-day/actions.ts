@@ -9,7 +9,7 @@ import { dailyDate } from "./lib/daily";
 import { addBroadTopic, addTopic, deleteBroadTopic, deleteTopics, findBroadTopic, newId, renameBroadTopic } from "./lib/library";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
 import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
-import { changeTopicLibraryFor, loadTopicLibraryFor } from "./lib/store";
+import { changeTopicLibraryFor, loadTopicLibraryFor, requireActiveSubjectId } from "./lib/store";
 import { optionalText, requireText } from "./lib/validate";
 
 const TEMPERATURE = 0.8;
@@ -27,6 +27,7 @@ export async function generateTopicOfTheDayAction(
 ): Promise<ActionResult<SavedTopic>> {
   try {
     const identity = await getCurrentIdentity();
+    const subjectId = await requireActiveSubjectId(identity.username);
     const library = await loadTopicLibraryFor(identity.username);
     const broad = findBroadTopic(library, broadId);
     if (!broad) return { ok: false, error: "Broader topic not found." };
@@ -69,6 +70,7 @@ export async function generateTopicOfTheDayAction(
       broadId: broad.id,
       focus: focus ?? "",
       createdAt: Date.now(),
+      masterSubjectId: subjectId,
     };
 
     await changeTopicLibraryFor(identity.username, (current) => {
@@ -81,11 +83,22 @@ export async function generateTopicOfTheDayAction(
   }
 }
 
+/** The active master subject's library. Used when the learner switches subject. */
+export async function loadTopicLibraryAction(): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    return { ok: true, data: await loadTopicLibraryFor(identity.username) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 export async function addBroadTopicAction(name: string): Promise<ActionResult<TopicLibrary>> {
   try {
     const identity = await getCurrentIdentity();
     const trimmed = requireText(name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
-    const data = await changeTopicLibraryFor(identity.username, (current) => addBroadTopic(current, trimmed));
+    const subjectId = await requireActiveSubjectId(identity.username);
+    const data = await changeTopicLibraryFor(identity.username, (current) => addBroadTopic(current, trimmed, subjectId));
     return { ok: true, data };
   } catch (error) {
     return failure(error);

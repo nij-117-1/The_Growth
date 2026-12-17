@@ -3,8 +3,9 @@
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { listRoadmaps } from "@/features/learning/roadmap/lib/db";
-import type { ActionResult, SubtopicFormValues, SubtopicResult } from "./types";
+import type { ActionResult, LearnedTopic, SubtopicFormValues, SubtopicResult } from "./types";
 import { formatLearned, summarizeLearned } from "./lib/learned";
 import { toSubtopicResult } from "./lib/normalise";
 import { subtopicListerInstructions, subtopicListerSchema } from "./lib/schema";
@@ -19,11 +20,17 @@ function failure(error: unknown): { ok: false; error: string } {
   return { ok: false, error: error instanceof Error ? error.message : "Request failed." };
 }
 
+/** What the signed-in user has finished in their roadmaps under the active master subject. */
+export async function listLearnedAction(): Promise<LearnedTopic[]> {
+  const identity = await getCurrentIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  return summarizeLearned(await listRoadmaps(identity.username, scope));
+}
+
 /** Suggests the next subtopics from what the signed-in user has finished in their roadmaps. */
 export async function suggestSubtopicsAction(values: SubtopicFormValues): Promise<ActionResult<SubtopicResult>> {
   try {
-    const identity = await getCurrentIdentity();
-    const learned = summarizeLearned(await listRoadmaps(identity.username));
+    const learned = await listLearnedAction();
     const { client, modelName } = await getLlmForCurrentUser();
     const result = await runStructured({
       client,

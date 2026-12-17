@@ -8,6 +8,7 @@
 import "server-only";
 import type OpenAI from "openai";
 import { z } from "zod";
+import { currentMasterSubject, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
 import { OPPONENT_INSTRUCTIONS, OPPONENT_TOOL_DESCRIPTION } from "./prompts";
 import { opponentOutput } from "./schema";
 import { concessionWillingness, type ChatMessage, type ConcessionWillingness, type InternalPosition, type NegotiationScenario } from "../types";
@@ -68,10 +69,11 @@ export async function opponentReply(input: OpponentTurnInput): Promise<{ reply: 
     function: { name: TOOL_NAME, description: OPPONENT_TOOL_DESCRIPTION, parameters: toolParameters },
   };
 
+  const background = masterSubjectPromptBlock(await currentMasterSubject());
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     {
       role: "system",
-      content: `${OPPONENT_INSTRUCTIONS}\n\nScenario (JSON):\n${JSON.stringify(input.scenario, null, 2)}`,
+      content: `${OPPONENT_INSTRUCTIONS}\n\nScenario (JSON):\n${JSON.stringify(input.scenario, null, 2)}${background}`,
     },
     ...input.history.map((item): OpenAI.Chat.ChatCompletionMessageParam =>
       item.role === "user" ? { role: "user", content: item.message } : { role: "assistant", content: item.message },

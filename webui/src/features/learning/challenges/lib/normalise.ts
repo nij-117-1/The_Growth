@@ -46,8 +46,10 @@ export function toChallengeForm(raw: unknown, defaults: ChallengeFormValues): Ch
 
 export function toChallengeDraft(raw: unknown, defaults: ChallengeFormValues): ChallengeDraft {
   const record = isRecord(raw) ? raw : {};
+  const masterSubjectId = typeof record.masterSubjectId === "string" && record.masterSubjectId ? record.masterSubjectId : undefined;
   return {
     form: toChallengeForm(record.form, defaults),
     result: isRecord(record.result) ? toChallengeResult(record.result) : null,
+    ...(masterSubjectId ? { masterSubjectId } : {}),
   };
 }

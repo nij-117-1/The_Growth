@@ -8,6 +8,7 @@
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { appendTasks, describeAppend, listHistory } from "./lib/learning-tasks";
 import { normalizeGuideTasks } from "./lib/normalize";
 import { taskGuideInstructions, taskGuideOrder, taskGuideSchema } from "./lib/schema";
@@ -20,6 +21,7 @@ import type { ActionResult, GenerateDraft, GuideTask, GuideTaskResult, LearningT
 const TEMPERATURE = 0.7;
 const MAX_TASKS = 10;
 const HISTORY_LIMIT = 2000;
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -29,17 +31,25 @@ function failure(error: unknown): { ok: false; error: string } {
 export async function loadLearningTaskList(): Promise<ActionResult<LearningTask[]>> {
   try {
     const identity = await getCurrentIdentity();
-    return { ok: true, data: await readTaskList(identity.username) };
+    const scope = await getMasterSubjectScope(identity.username);
+    return { ok: true, data: await readTaskList(identity.username, scope) };
   } catch (error) {
     return failure(error);
   }
 }
 
-/** Saves the whole list after a tick or a delete. The list is normalised before it is stored. */
-export async function saveLearningTaskList(tasks: LearningTask[]): Promise<ActionResult> {
+/**
+ * Saves the active subject's list after a tick or a delete. `subjectId` is the subject the list was
+ * loaded for. If the learner has switched subjects since, the save is refused so a stale list
+ * cannot overwrite the new subject's tasks.
+ */
+export async function saveLearningTaskList(tasks: LearningTask[], subjectId: string): Promise<ActionResult> {
   try {
     const identity = await getCurrentIdentity();
-    await writeTaskList(identity.username, tasks);
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) return { ok: false, error: NO_SUBJECT_ERROR };
+    if (scope.activeId !== subjectId) return { ok: false, error: "Your master subject changed. Reload the page and try again." };
+    await writeTaskList(identity.username, tasks, scope);
     return { ok: true, data: undefined };
   } catch (error) {
     return failure(error);
@@ -72,7 +82,8 @@ export async function saveLearningTaskDraft(draft: GenerateDraft): Promise<Actio
 export async function generateLearningTasks(values: TaskFormValues): Promise<ActionResult<GuideTaskResult>> {
   try {
     const identity = await getCurrentIdentity();
-    const current = await readTaskList(identity.username);
+    const scope = await getMasterSubjectScope(identity.username);
+    const current = await readTaskList(identity.username, scope);
     const history = listHistory(current, HISTORY_LIMIT);
 
     const subject = requireText(values.subject, "Subject", 200);
@@ -118,15 +129,17 @@ export async function addGeneratedTasks(
 ): Promise<ActionResult<{ tasks: LearningTask[]; added: number; skipped: number; message: string }>> {
   try {
     const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) return { ok: false, error: NO_SUBJECT_ERROR };
     const candidates = normalizeGuideTasks({ taskList: picks.slice(0, MAX_TASKS) }).tasks;
     if (candidates.length === 0) return { ok: false, error: "Select at least one task to add." };
 
-    const current = await readTaskList(identity.username);
+    const current = await readTaskList(identity.username, scope);
     const result = appendTasks(current, candidates, {
       now: new Date().toISOString(),
       newId: () => crypto.randomUUID(),
     });
-    await writeTaskList(identity.username, result.tasks);
+    await writeTaskList(identity.username, result.tasks, scope);
     return {
       ok: true,
       data: {

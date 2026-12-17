@@ -59,11 +59,13 @@ export function toParetoList(raw: unknown, defaults: ParetoFormValues): ParetoLi
   const id = textOf(record.id);
   if (id === "") return null;
   const updatedAt = typeof record.updatedAt === "string" ? record.updatedAt : new Date(0).toISOString();
+  const masterSubjectId = textOf(record.masterSubjectId);
   return {
     id,
     form: toParetoForm(record.form, defaults),
     result: toParetoResult(record.result),
     createdAt: typeof record.createdAt === "string" ? record.createdAt : updatedAt,
     updatedAt,
+    ...(masterSubjectId ? { masterSubjectId } : {}),
   };
 }

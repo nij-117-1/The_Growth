@@ -7,6 +7,7 @@
 import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
+import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { Roadmap } from "../types";
 
 const DB_PATH = dataPath("roadmaps.json");
@@ -31,16 +32,21 @@ async function writeAll(roadmaps: Roadmap[]): Promise<void> {
   await fs.writeFile(DB_PATH, JSON.stringify({ roadmaps }, null, 2), "utf8");
 }
 
-export async function listRoadmaps(owner: string): Promise<Roadmap[]> {
+/** Owner plus active master subject. Records outside the active subject are treated as not found. */
+export async function listRoadmaps(owner: string, scope: MasterSubjectScope): Promise<Roadmap[]> {
   const all = await readAll();
   return all
-    .filter((roadmap) => roadmap.owner === owner)
+    .filter((roadmap) => roadmap.owner === owner && inMasterSubjectScope(roadmap, scope))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function getRoadmap(id: string, owner: string): Promise<Roadmap | null> {
+export async function getRoadmap(id: string, owner: string, scope: MasterSubjectScope): Promise<Roadmap | null> {
   const all = await readAll();
-  return all.find((roadmap) => roadmap.id === id && roadmap.owner === owner) ?? null;
+  return (
+    all.find(
+      (roadmap) => roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope),
+    ) ?? null
+  );
 }
 
 export async function insertRoadmap(roadmap: Roadmap): Promise<void> {
@@ -49,18 +55,29 @@ export async function insertRoadmap(roadmap: Roadmap): Promise<void> {
   await writeAll(all);
 }
 
-export async function saveRoadmap(id: string, owner: string, next: Roadmap): Promise<Roadmap | null> {
+export async function saveRoadmap(
+  id: string,
+  owner: string,
+  next: Roadmap,
+  scope: MasterSubjectScope,
+): Promise<Roadmap | null> {
   const all = await readAll();
-  const index = all.findIndex((roadmap) => roadmap.id === id && roadmap.owner === owner);
+  const index = all.findIndex(
+    (roadmap) => roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope),
+  );
   if (index === -1) return null;
-  all[index] = next;
+  // The subject tag is fixed at creation. Keep the stored tag, whatever the client sends.
+  all[index] = { ...next, masterSubjectId: all[index].masterSubjectId };
   await writeAll(all);
-  return next;
+  return all[index];
 }
 
-export async function deleteRoadmap(id: string, owner: string): Promise<boolean> {
+export async function deleteRoadmap(id: string, owner: string, scope: MasterSubjectScope): Promise<boolean> {
   const all = await readAll();
-  const filtered = all.filter((roadmap) => !(roadmap.id === id && roadmap.owner === owner));
+  const filtered = all.filter(
+    (roadmap) =>
+      !(roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope)),
+  );
   if (filtered.length === all.length) return false;
   await writeAll(filtered);
   return true;

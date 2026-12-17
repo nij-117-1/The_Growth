@@ -100,6 +100,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     groups: [
       {
         items: [
+          { label: "All Tools", href: "/learning/tools", icon: LayoutGrid },
           { label: "Explainer", href: "/learning/explainer", icon: LayoutGrid },
           { label: "Roadmap", href: "/learning/roadmap", icon: MapPinned },
           ...fromTools(memoryHelperTools),

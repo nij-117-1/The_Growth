@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertDialog,
@@ -31,6 +31,7 @@ import { computeProgress } from "../lib/progress";
 import { ProgressBar } from "./ProgressBar";
 import { AddPointForm } from "./AddPointForm";
 import { MainPointItem } from "./MainPointItem";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 
 interface RoadmapDetailPageProps {
   initialRoadmap: Roadmap;
@@ -45,6 +46,21 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   const [isSaving, startSave] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+  const { activeId, loaded } = useMasterSubjects();
+  const seenSubjectRef = useRef<string | null | undefined>(undefined);
+
+  // A roadmap from another master subject is out of scope after a switch, so go back to the list.
+  useEffect(() => {
+    if (!loaded) return;
+    if (seenSubjectRef.current === undefined) {
+      seenSubjectRef.current = activeId;
+      return;
+    }
+    if (seenSubjectRef.current !== activeId) {
+      seenSubjectRef.current = activeId;
+      router.replace("/learning/roadmap");
+    }
+  }, [loaded, activeId, router]);
 
   const progress = useMemo(() => computeProgress(roadmap), [roadmap]);
 
