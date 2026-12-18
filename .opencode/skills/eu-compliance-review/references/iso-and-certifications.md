@@ -5,11 +5,11 @@ Contents: 1 What they are, 2 What this skill can and cannot do, 3 Which to sugge
 ## 1. What they are
 ISO standards of this kind are **management-system** standards. An accredited auditor certifies the organization's processes (policies, risk assessment, roles, reviews, internal audits), not a codebase. Code and configuration supply evidence for some controls.
 
-| Standard | What it certifies | Best fit for this app |
+| Standard | What it certifies | Best fit |
 |---|---|---|
 | **ISO/IEC 27001:2022** | Information security management system (ISMS), with Annex A controls (93) | The baseline. Evidence for GDPR Art. 32, NIS2 risk measures, and customer security questionnaires |
 | **ISO/IEC 27701:2025** | Privacy information management system (PIMS). The 2025 edition is standalone and can be certified without 27001, though it still pairs well with it | Shows GDPR-aligned privacy governance for a controller or processor |
-| **ISO/IEC 42001:2023** | AI management system (AIMS): AI policy, impact assessment, lifecycle controls, oversight | Useful because the app has many AI features. Supports AI Act governance but does not by itself prove AI Act compliance |
+| **ISO/IEC 42001:2023** | AI management system (AIMS): AI policy, impact assessment, lifecycle controls, oversight | Useful when AI is a core part of the product. Supports AI Act governance but does not by itself prove AI Act compliance |
 | ISO/IEC 27017 / 27018 | Cloud security controls / protection of personal data in public cloud | Add-ons if the app is sold as a cloud service |
 
 Certification does not equal legal compliance with GDPR, NIS2, or the AI Act. It is supporting evidence.
@@ -29,7 +29,7 @@ Ask first: do customers, tenders, or contracts ask for it? Certification costs r
 ## 4. ISO 27001 evidence map (Annex A themes, 2022)
 Report as Evidence found / Partial / Missing / Organizational (not code).
 
-| Theme | Technical evidence to look for in this app |
+| Theme | Technical evidence to look for in the product |
 |---|---|
 | Organizational (A.5) | Asset and dependency inventory, supplier list with DPAs, an incident response plan, backup and continuity plan |
 | People (A.6) | Mostly organizational: training records, joiner/leaver process |

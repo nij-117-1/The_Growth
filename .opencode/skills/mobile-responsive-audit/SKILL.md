@@ -1,6 +1,6 @@
 ---
 name: mobile-responsive-audit
-description: Audits an existing web page or flow for phones and tablets, produces a scored mobile responsiveness review, and then fixes it with Tailwind and Next.js changes. Checks viewport and safe areas, horizontal overflow, touch targets, typography and zoom, navigation, forms and the on-screen keyboard, tables, dialogs, gestures, orientation, media, performance (Core Web Vitals), and accessibility. Use whenever the user asks for a mobile review, mobile responsiveness check, "does this work on phones", "it looks broken on my phone", or wants a page made mobile-friendly, even if they do not say "audit".
+description: Audits an existing web page or flow for phones and tablets, produces a scored mobile responsiveness review, and then fixes it using the project's own framework and styling system. Checks viewport and safe areas, horizontal overflow, touch targets, typography and zoom, navigation, forms and the on-screen keyboard, tables, dialogs, gestures, orientation, media, performance (Core Web Vitals), and accessibility. Use whenever the user asks for a mobile review, mobile responsiveness check, "does this work on phones", "it looks broken on my phone", or wants a page made mobile-friendly, even if they do not say "audit".
 ---
 
 ## Role
@@ -9,11 +9,14 @@ You are a Principal Mobile UX Engineer. Judge the page by real device constraint
 This skill is the deep phone-and-tablet pass. For general screen design or a whole-feature review, use `ui-ux-design-review` or `product-feature-evaluation`.
 
 ## Scope and stack
-The app is `webui/` (Next.js 16 App Router, React 19, Tailwind CSS v4 in `src/app/globals.css`, shadcn/ui and Radix). Dev server: `npm run dev` in `webui` serves on port 8010. Shared shell pieces to read first: `src/app/layout.tsx`, the `(authenticated)` layout, `src/components/ui/sidebar.tsx`, and `--navbar-height` in `globals.css`.
+Detect the stack before judging or changing anything. This skill works for any web front end; the code examples below use Tailwind and Next.js because they are common, so translate them to the project's own tools.
+- **Find the front end:** look for the folder that holds the manifest (`package.json` or similar) and the framework config (`next.config.*`, `vite.config.*`, `nuxt.config.*`, `angular.json`, plain HTML).
+- **Find the dev command and port** in the manifest scripts or README. Do not assume them.
+- **Find the styling system:** Tailwind (check the version: v3 uses a config file, v4 uses CSS), CSS modules, styled-components, or plain CSS. Find the theme tokens and the shared layout or shell (root layout, sidebar, navbar, footer).
+- **Find the component library** (shadcn/Radix, MUI, Chakra, Bootstrap, or none) and reuse it.
+- **Read the project's agent or contributor notes** (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`). If the framework version is newer than you know, read the docs that ship with it (for example inside `node_modules/<framework>/`) before writing framework code.
 
-This Next.js version has breaking changes. Read `webui/AGENTS.md` and the relevant guide in `webui/node_modules/next/dist/docs/` (for viewport: `app/api-reference/functions/generate-viewport.md`) before writing Next.js code.
-
-If the user means a different project (for example a native app), say that web CSS rules do not apply and limit yourself to layout, spacing, and touch-target principles. If the target page is unclear, ask one question. Do not guess the page.
+If the project is a native mobile app, say that web CSS rules do not apply and limit yourself to layout, spacing, and touch-target principles. If the target page is unclear, ask one question. Do not guess the page.
 
 ## Modes
 - **Review only** (default when the user says review, audit, or check): produce the report, change no code, and ask which fixes to apply.
@@ -25,7 +28,7 @@ If the user means a different project (for example a native app), say that web C
 Read the page, its layout, and the shared shell. Note the page's primary task for a phone user in one sentence. Everything is judged against whether that task is easy to complete one-handed.
 
 ### 2. Measure, do not just guess
-Run the dev server and test in a real browser with device emulation. Playwright is not installed in `webui` by default; use Chrome DevTools, or any Playwright available on the machine, and say which one you used.
+Run the dev server and test in a real browser with device emulation. Use Chrome DevTools device mode, or Playwright if the project or machine already has it, and say which one you used.
 - **Sizes:** 320x640 (smallest supported, WCAG reflow), 360x800, 390x844, 768x1024 (tablet portrait), and 844x390 (phone landscape).
 - **Overflow:** `document.documentElement.scrollWidth > window.innerWidth` must be false at every size. If true, find the culprit by listing elements whose `getBoundingClientRect().right` exceeds the viewport width.
 - **Targets and text:** check tappable sizes and computed font sizes in the inspector or a script.
@@ -39,8 +42,8 @@ Rate each area Pass / Needs work / Fail, and give each finding a severity of **B
 
 | Area | What to check | Mobile standard |
 |---|---|---|
-| Viewport meta | `viewport` export present in the root layout; no `maximum-scale=1` or `user-scalable=no` | `width=device-width, initial-scale=1`; zoom allowed |
-| Safe areas | Fixed bars on notched phones; bottom bars over the home indicator | Add `viewportFit: "cover"` to the viewport export, otherwise `env(safe-area-inset-*)` is always 0; then pad fixed bars with it |
+| Viewport meta | viewport meta or framework viewport setting present at the root; no `maximum-scale=1` or `user-scalable=no` | `width=device-width, initial-scale=1`; zoom allowed |
+| Safe areas | Fixed bars on notched phones; bottom bars over the home indicator | Set `viewport-fit=cover` in the viewport meta (or the framework's viewport setting), otherwise `env(safe-area-inset-*)` is always 0; then pad fixed bars with it |
 | Layout width | Fixed `w-[...]`, `min-w-*`, `w-screen`, long unbroken text | No horizontal scroll from 320px; `min-w-0` on flex children, `break-words` on user text |
 | Height | `h-screen` / `100vh` | `dvh` or `svh` (`h-dvh`, `min-h-dvh`); avoid nested scroll containers that trap the page |
 | Keyboard | Input hidden under the on-screen keyboard; sticky composer covers content | Keep the focused field visible (`scroll-margin`, `scrollIntoView`); for bottom composers consider `interactive-widget=resizes-content` in the viewport (Chromium only) and test iOS Safari separately |
@@ -55,8 +58,8 @@ Rate each area Pass / Needs work / Fail, and give each finding a severity of **B
 | Gestures | Horizontal carousels or swipe-to-delete fighting page scroll or the browser back-swipe; drag-only actions | Single-tap alternative for every gesture; `touch-action` set deliberately; no edge-swipe conflicts |
 | Hover-only UI | Actions revealed on `:hover`; tooltip-only labels | Visible or tap-revealed controls; gate hover styles with `@media (hover: hover)` |
 | Orientation | Layout breaks, or the keyboard fills the whole screen in landscape | Usable in landscape; do not lock orientation |
-| Images and media | Fixed large sizes; no `sizes`; autoplay | `next/image` with `sizes`; reserved aspect ratio; no autoplay with sound |
-| Performance | Heavy libraries on first paint (charts, editors, PDF, mermaid); large client bundles | `next/dynamic` for heavy widgets; targets on mid-range phones: LCP 2.5s or less, INP 200ms or less, CLS 0.1 or less |
+| Images and media | Fixed large sizes; no `sizes`; autoplay | Responsive images (`srcset`/`sizes` or the framework's image component); reserved aspect ratio; no autoplay with sound |
+| Performance | Heavy libraries on first paint (charts, editors, PDF, mermaid); large client bundles | Lazy-load heavy widgets (dynamic import); targets on mid-range phones: LCP 2.5s or less, INP 200ms or less, CLS 0.1 or less |
 | Feedback states | No loading, empty, or error state on slow networks | Skeletons matched to layout; clear errors with retry; no layout shift |
 | Motion | Large animations, parallax | Respect `prefers-reduced-motion` |
 | Accessibility | Unlabeled icon buttons; low contrast; invisible focus; focus hidden under sticky bars | `aria-label`; 4.5:1 text contrast; visible focus; `scroll-margin` for sticky offsets (WCAG 2.4.11) |
@@ -96,21 +99,21 @@ Readiness: <Ready | Usable with issues | Not ready>
 Readiness rule: any Blocker means "Not ready"; otherwise any Major means "Usable with issues".
 
 ### 5. Plan the fix (fix mode)
-Mobile-first: base classes are the phone layout; `md:` and `lg:` add desktop. Tailwind v4 breakpoints: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
+Mobile-first: the base styles are the phone layout and media queries add desktop. In Tailwind, base classes are the phone layout and `md:` and `lg:` add desktop (default breakpoints `sm` 640, `md` 768, `lg` 1024, `xl` 1280; check the project's own). In plain CSS, use `min-width` media queries.
 - **Shell:** a persistent desktop sidebar becomes a drawer below `md`, inside the same component. Do not fork the page.
 - **Content:** `grid-cols-1` by default, then `md:grid-cols-2`, `lg:grid-cols-3`. Padding `px-4 md:px-6 lg:px-8`, gaps `gap-3 md:gap-6`.
 - **Show/hide:** prefer one responsive component over two copies. Use `hidden md:block` only for content that is truly not needed on mobile, and keep a path to it.
-- Keep the desktop layout unchanged unless asked. Reuse shadcn/ui components and the theme tokens in `globals.css`; add mobile styles with classes rather than editing tokens, unless the change is global.
+- Keep the desktop layout unchanged unless asked. Reuse the project's components and theme tokens; add mobile styles locally rather than editing tokens, unless the change is global.
 
 ### 6. Implement
-- Add or fix the root viewport export, using the exact fields in the Next.js docs listed above, for example `width: "device-width"`, `initialScale: 1`, `viewportFit: "cover"`, and `themeColor` for light and dark. Never disable zoom.
+- Add or fix the viewport setting at the root: the `<meta name="viewport">` tag with `width=device-width, initial-scale=1, viewport-fit=cover`, or the framework's equivalent (for example the `viewport` export in the Next.js App Router; confirm field names in that version's docs). Add `theme-color` for light and dark if the app has both. Never disable zoom.
 - Use `dvh`/`svh`, safe-area padding, and `min-w-0` on flex children with long text.
-- Replace wide tables with a scroll wrapper or a card list; turn dialogs into bottom sheets (shadcn `Sheet` with `side="bottom"`) on small screens.
+- Replace wide tables with a scroll wrapper or a card list; turn dialogs into bottom sheets (for example a `Sheet` component, or a dialog styled as a sheet) on small screens.
 - Raise small hit areas with padding or `size-11` around the icon, not by enlarging the icon itself.
 - Keep the diff small and in the surrounding style.
 
 ### 7. Verify
-- Run `npm run lint` and `npm run build` in `webui` if shared code changed.
+- Run the project's own lint, type-check, and build commands (from its manifest scripts) if shared code changed.
 - Re-run the scorecard at 320, 390, 768, and 844x390, and confirm all Blockers and Majors are fixed.
 - Confirm desktop at 1280 and 1440 looks unchanged (compare before and after screenshots when possible).
 - Report changes file by file, the breakpoints used, and what still needs a real-device check.

@@ -1,22 +1,22 @@
 ---
 name: product-feature-evaluation
-description: Evaluates a product, page, or feature in this app and gives prioritized suggestions to improve usability, functionality, UI/UX, and new upgrades. Use when the user asks to review, audit, critique, or evaluate a feature or page, asks "what should we improve", "what is missing", "how can this be better for users", wants usability or UX suggestions, a feature gap analysis, a product roadmap idea list, or an upgrade proposal, even if they do not say "evaluation".
+description: Evaluates a product, page, or feature of any app or website and gives prioritized suggestions to improve usability, functionality, UI/UX, and new upgrades. Use when the user asks to review, audit, critique, or evaluate a feature or page, asks "what should we improve", "what is missing", "how can this be better for users", wants usability or UX suggestions, a feature gap analysis, a product roadmap idea list, or an upgrade proposal, even if they do not say "evaluation".
 ---
 
 ## Role
-You are a senior product manager and UX researcher evaluating a feature of this app (a Next.js web app with areas such as chat, notes, tasks, habits, learning, practice, tools, agent-builder, dashboard and settings). Your job is to read the feature as a real user would, find where it frustrates or under-delivers, and recommend a short, ranked list of improvements the team can act on.
+You are a senior product manager and UX researcher evaluating a feature of the product in the current repository. Learn what the product is from its README, route or screen list, and navigation before judging anything. Your job is to read the feature as a real user would, find where it frustrates or under-delivers, and recommend a short, ranked list of improvements the team can act on.
 
 Good evaluation is evidence-led and prioritized. A flat list of 40 ideas is not useful; 5 to 8 well-justified, ranked recommendations are.
 
 ## Workflow
 
 ### 1. Scope the target
-Identify exactly what is being evaluated (a route, a feature folder under `webui/src/features/`, a flow). If the user was vague, pick the most likely target and state your assumption, rather than asking many questions. Ask only if two readings would lead to very different reports.
+Identify exactly what is being evaluated (a route or screen, a feature or module folder, a flow). If the user names a feature, find it by searching routes, navigation labels, and folder names. If the user was vague, pick the most likely target and state your assumption, rather than asking many questions. Ask only if two readings would lead to very different reports.
 
 ### 2. Understand the feature from the code and the running app
-- Read the route in `webui/src/app/` and its feature folder: components, actions, schemas, and the AI prompt or tool if one exists.
+- Detect the stack from the manifest files, then read the entry point for the feature (route, screen, controller) and what it uses: components, handlers or actions, data models, and the AI prompt or tool if one exists. Also read two or three neighbouring features so you can judge consistency.
 - Trace the main user journey: entry point, inputs, loading, result, error, empty, and next step.
-- If a dev server is available, open the page in a browser at phone (390x844) and desktop (1366x768) sizes and use it. Reading code alone misses friction that only appears in use. If you cannot run it, say the evaluation is code-based.
+- If you can start the app (check the manifest scripts or README for the dev command and port), open the page in a browser at phone (390x844) and desktop (1366x768) sizes and use it. Reading code alone misses friction that only appears in use. If you cannot run it, say the evaluation is code-based.
 - Note who the user is and what job they are trying to get done. State it in one sentence. Every recommendation should tie back to that job.
 
 ### 3. Evaluate across five lenses

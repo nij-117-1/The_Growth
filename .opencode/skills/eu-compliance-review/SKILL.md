@@ -10,12 +10,14 @@ Technical compliance evaluation for engineers. Produces evidence and fixes, not 
 > Golden rule: collect less, store less, expose less, retain less.
 
 ## Scope
-- Web pages (`webui/`): consent, cookies and local storage, trackers, privacy notice, forms, accessibility.
-- Server code (Next.js server actions, route handlers) and logs: personal data handling, access control, retention.
+Detect the project's stack first (look at `package.json`, `pyproject.toml`, `go.mod`, `pom.xml`, `Dockerfile`, `docker-compose.yml`, framework folders) and review whichever of these exist:
+- Front end (web pages, SPA, or mobile web view): consent, cookies and browser storage, trackers, privacy notice, forms, accessibility.
+- Back end, APIs, server actions, and logs: personal data handling, access control, retention.
 - AI features: data sent to models, model outputs, retrieval stores, human oversight.
+- Deployment artifacts (containers, compose files, env templates, CI): secrets, defaults, outbound calls.
 - Out of scope: legal contracts and policy wording (flag for counsel). Native mobile code (report only).
 
-In this app, personal data is likely in user accounts and identity, chat history, notes, tasks, habits, learning and practice results, linguistic data, and voice input. Voice recordings and anything health-like or about emotions (for example EQ or mood features) need extra care: check whether they count as special-category data (Art. 9) or biometric data, and flag for counsel.
+Find where personal data lives by reading the data model, migrations, and storage code rather than assuming: accounts and identity, user-generated content, activity or progress records, uploads, and audio or video. Voice recordings, biometric-like data, and anything about health or emotions need extra care: check whether they count as special-category data (Art. 9) or biometric data, and flag for counsel.
 
 ## Time-sensitive facts: verify before reporting
 Rules and dates in this area change. Before stating any date or status, check the official source (EUR-Lex, the Commission's AI Act pages, ETSI) and state the date you checked. As of the last review of this skill (December 2026), secondary sources report:
@@ -24,7 +26,7 @@ Rules and dates in this area change. Before stating any date or status, check th
 If you cannot confirm, say "not verified" rather than repeating these.
 
 ## Applicability triage (do this first)
-Which rules apply depends on who runs the app and who uses it. Infer from the repo and README where you can; ask the user only for what you cannot infer, in one short batch:
+Which rules apply depends on who runs the product and who uses it. Infer from the repo and README where you can; ask the user only for what you cannot infer, in one short batch:
 1. Who are the users: private individuals, employees of customer companies, minors?
 2. Is it offered to customers as a hosted service (SaaS), shipped as software, or used internally only?
 3. Where is it hosted, and where are the users (EU, UK, US, elsewhere)?
@@ -33,42 +35,41 @@ Which rules apply depends on who runs the app and who uses it. Infer from the re
 6. Does any feature touch health, finance, education, or employment decisions?
 7. Do customers or tenders ask for a certification (ISO 27001, 27701, 42001, SOC 2)?
 
-### Known profile of this app (confirmed by the owner, December 2026)
-- **Users:** both individuals (B2C) and companies (B2B). Whether minors can sign up is not yet confirmed: treat as **Unknown** and ask or check the sign-up flow.
-- **Delivery:** both a hosted SaaS and software shipped to customers (the repo has a `docker-compose.yml` for self-hosting).
-- Company size, hosting region, user-published content, and sector are not yet confirmed. Ask only if they change the result.
+### Project profile and what it implies
+Look first for an existing profile in the repo (for example `docs/compliance-profile.md`, `COMPLIANCE.md`, or the README). If none exists, use the answers above and offer to save them to one so the next review starts from them. Record each answer, or "assumed" with the reason.
 
-What this profile means by default (confirm in the report, do not just assume):
+Then map the answers to consequences (confirm each in the report, do not just assume):
 
-| Topic | Consequence |
+| If the answer is | Consequence |
 |---|---|
-| Roles under GDPR | **SaaS:** the company is controller for its own accounts and usually **processor** for business customers' data, so a DPA template, subprocessor list, and customer audit support are needed. **Self-hosted:** the customer is the controller; the company is not a processor unless it gets access, but any telemetry, update check, or license ping that leaves the customer's install is the company's own processing. |
-| Consumer law | Applies to the B2C side (clear pricing, easy cancellation, no dark patterns). |
-| Data Act | Applies to the SaaS (export and switching support). |
-| Cyber Resilience Act | The **shipped software is likely in scope** as a product with digital elements: vulnerability handling, security updates for a stated support period, SBOM, `security.txt`, and 24-hour reporting of exploited vulnerabilities. Treat as Applies, and flag for counsel to confirm the product category. |
-| NIS2 | Possible for the SaaS depending on size and sector; B2B customers in scope will also push requirements down by contract. Mark Unknown until size and sector are known. |
-| Product liability | Applies: software counts as a product. |
-| DSA | Only if users can publish content visible to others. Check sharing features. |
-| ISO | B2B customers often ask for ISO 27001, so offer a readiness mapping when asked. |
+| Hosted SaaS for business customers | The company is usually a **processor** for the customer's data: DPA template, subprocessor list, customer audit support, breach notice to customers. It is controller for its own account and billing data. |
+| Software shipped or self-hosted by customers | The customer is the controller. The vendor is not a processor unless it gets access, but any telemetry, update check, or license ping leaving the install is the vendor's own processing. Check secure defaults, no default credentials, documented outbound calls, an update path, and a security changelog. The Cyber Resilience Act likely applies to the shipped software. |
+| Consumers (B2C) | Consumer law applies (clear pricing, easy cancellation, no dark patterns). Check whether minors can sign up (Art. 8). |
+| Offered as a hosted data service | The Data Act applies (export and switching support). |
+| Users publish content other people can see | The Digital Services Act may apply. |
+| Medium or larger company in a listed sector or in cloud and managed services | NIS2 may apply. Unknown until size and sector are known. |
+| B2B customers or tenders | Expect requests for ISO 27001 (and 27701, 42001 if AI-heavy). Offer a readiness mapping when asked. |
+| Software, including AI, supplied to the EU market | The Product Liability Directive applies. |
 
-For self-hosted installs also check: default credentials and secrets in `docker-compose.yml` and `.env.example`, a secure-by-default configuration, no outbound calls without the customer's knowledge (document every one), a documented update and patch path, and a changelog that flags security fixes.
-
-Record each answer, or "assumed" with the reason. Then:
+Then:
 - Always run sections A to J.
 - Open `references/other-eu-regulations.md` for NIS2, Data Act, Cyber Resilience Act, Digital Services Act, product liability, consumer law, transfer status, and the sector-rules check. Report each as Applies, Likely not, or Unknown.
 - Open `references/iso-and-certifications.md` only when the user asks about ISO or SOC 2, or answer 7 is yes. It gives readiness mapping, not certification.
 - If another regime such as HIPAA, CCPA/CPRA, or UK GDPR may apply, say so, mark it out of scope for this skill, and recommend counsel.
 
-## Known third parties and data flows in this app
-Start the inventory (section H) from these, which exist in the code today, and confirm each:
-- **OpenAI API** (`api.openai.com`) and other configurable AI providers set in `src/features/ai/`: sends prompts and context to a US provider. Check DPA, DPF or SCCs, retention, training opt-out, and what context is sent.
-- **Web search tool** (`src/features/tools/web-search/`, DuckDuckGo and SearXNG): the user's query leaves the app to a third party. Check that queries do not carry personal data and that this is disclosed.
-- **Diagram editor** (`src/features/tools/diagram/`, `embed.diagrams.net` iframe): a third-party embed that may receive diagram content. Check whether it is self-hostable, and what is sent.
-- **CDN assets** (`cdn.jsdelivr.net`): loading scripts or fonts from a public CDN discloses the user's IP and creates a supply-chain risk. Prefer self-hosting and Subresource Integrity.
-- **Tracing and observability** (`src/features/agent-builder/lib/tracing.ts`, Mastra observability and OpenTelemetry exporters): check that traces do not capture full prompts or personal data, and where they are sent.
-- **Memory and stores** (Mastra memory with libSQL, user data under the data directory): check retention, erasure, and export coverage for chat memory and embeddings.
-- **Browser storage:** many files use `localStorage` or `sessionStorage`. List the keys and classify each as strictly necessary or not.
-- **Voice** (`src/features/voice/`): check where audio goes, whether it is stored, and whether any emotion inference is made.
+## Discover third parties and data flows
+Build the inventory (section H) from the code, not from memory. Search for:
+- **External hosts:** URLs and domains in source, config, CSP headers, and HTML (`https?://`), including CDNs, fonts, embeds and iframes, analytics, error tracking, and maps.
+- **Dependencies:** read the dependency manifest for AI SDKs and providers, analytics, session replay, error reporting, payment, email and SMS, search, and storage clients.
+- **AI and model calls:** every place a prompt is built or a model API is called. Note what context is included, the provider and region, and whether prompts or outputs are stored, logged, or traced.
+- **Tools that send user input out:** web search, translation, speech-to-text, OCR, link previews, diagram or document editors.
+- **Observability:** logging, tracing, and telemetry exporters. Check whether they capture full prompts, request bodies, or identifiers, and where they send them.
+- **Stores:** databases, caches, file or object storage, vector indexes, agent or chat memory, and backups. For each: what personal data, retention, how erasure and export reach it.
+- **Browser storage:** every `localStorage`, `sessionStorage`, IndexedDB, and cookie key. Classify each as strictly necessary or not.
+- **Audio, video, and uploads:** where files go, whether they are stored, and whether anything is inferred about the person.
+- **Deployment files:** secrets, default credentials, open ports, and any outbound calls made on start-up.
+
+For each external party record: purpose, data sent, region, DPA or transfer mechanism (adequacy, DPF, or SCCs), retention, whether it can be self-hosted, and whether it is disclosed in the privacy notice. Common findings: a public CDN leaks the user's IP and adds supply-chain risk (self-host or add Subresource Integrity); a third-party embed may receive user content; a US AI provider needs a transfer basis, a no-training setting, and a retention check.
 
 ## Workflow
 
@@ -77,7 +78,7 @@ Start the inventory (section H) from these, which exist in the code today, and c
 3. **Measure** when possible: run the app with an empty browser profile, check cookies and storage before any consent, check network requests on first load, and check keyboard and contrast (see `ui-ux-design-review` and `mobile-responsive-audit` for layout checks).
 4. **Report** findings ordered by severity (Critical, High, Medium, Low) with file paths, the legal basis, and a concrete fix.
 5. **Implement** only approved fixes. Keep behaviour unchanged unless asked.
-6. **Verify**: run `npm run lint` and `npm run build` in `webui`, then re-run the checks.
+6. **Verify**: run the project's own lint, type-check, test, and build commands (see its manifest scripts), then re-run the checks.
 
 If a dev server or browser is not available, say the findings are from code review only.
 
@@ -184,7 +185,7 @@ Apply this section to any feature that calls a model, stores prompts or outputs,
 
 ## J. Accessibility (EAA, EN 301 549, WCAG 2.2 AA)
 - Target WCAG 2.2 AA. EN 301 549 V4.1.1 adopts WCAG 2.2, but the version currently cited in the Official Journal may still reference WCAG 2.1 (see "Time-sensitive facts"). State which one was used in the report.
-- The EAA has applied to covered consumer-facing products and services since 28 June 2025. Check whether this app is in scope (e-commerce, consumer banking, e-books, communications services, and similar) and whether the microenterprise exemption applies.
+- The EAA has applied to covered consumer-facing products and services since 28 June 2025. Check whether this product is in scope (e-commerce, consumer banking, e-books, communications services, and similar) and whether the microenterprise exemption applies.
 - Check keyboard operation, focus visibility, contrast, form labels, error messages, and accessible cookie banner and dialogs.
 - Consent banner and privacy settings must meet the same accessibility bar as the rest of the site.
 - Provide an accessibility statement if the service is covered by the EAA.
