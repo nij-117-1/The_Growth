@@ -56,6 +56,7 @@ export function RewriterPage() {
     <ExplainerPageShell
       title="Rewriter"
       description="Rewrite text to improve quality, adjust tone, or change structure while preserving the original intent."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

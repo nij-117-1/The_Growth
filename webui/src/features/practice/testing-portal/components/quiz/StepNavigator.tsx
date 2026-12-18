@@ -37,7 +37,7 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
   return (
     <nav
       aria-label="Question navigation"
-      className="sticky bottom-0 z-10 order-last space-y-2 rounded-lg border border-border bg-card/95 p-2 shadow-sm backdrop-blur"
+      className="lg:sticky lg:bottom-0 z-10 order-last space-y-2 rounded-lg border border-border bg-card/95 p-2 shadow-sm backdrop-blur"
     >
       <div className="flex items-center gap-3 px-1">
         <p className="shrink-0 text-xs font-medium text-muted-foreground" aria-live="polite">

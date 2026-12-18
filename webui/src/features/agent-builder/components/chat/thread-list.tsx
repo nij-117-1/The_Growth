@@ -8,7 +8,7 @@
 import { GitBranch, MessageSquare, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { cn, relativeTime } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
 import { groupThreadsByDate } from "../../lib/chat-branches";
@@ -33,7 +33,7 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
       <div className="px-3 pb-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
+          <VoiceInput
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search chats"

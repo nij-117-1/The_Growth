@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ChallengeResponse } from "../../types";
 
@@ -64,7 +64,7 @@ export function TranslationChallengeResult({ result }: { result: ChallengeRespon
               )}
             </Button>
           </div>
-          <Textarea
+          <VoiceTextarea
             className="min-h-32 resize-none bg-transparent"
             placeholder="Write your translation or explanation here…"
             value={attempt}
@@ -76,6 +76,7 @@ export function TranslationChallengeResult({ result }: { result: ChallengeRespon
                 Reference answer
               </p>
               <p className="mt-1 text-sm">{result.correct_reference}</p>
+              <ListenButton label="reference answer" text={result.correct_reference} className="mt-1" />
             </div>
           )}
         </CardContent>

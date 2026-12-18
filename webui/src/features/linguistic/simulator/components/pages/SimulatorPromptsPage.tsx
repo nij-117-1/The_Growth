@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { PromptSaveSchema, type PromptSaveValues } from "../../types";
 import {
   getSimulatorPromptAction,
@@ -124,7 +124,7 @@ export function SimulatorPromptsPage() {
                 <Label htmlFor="prompt-content" className="text-sm font-medium">
                   Content
                 </Label>
-                <Textarea
+                <VoiceTextarea
                   id="prompt-content"
                   className="min-h-40 resize-none bg-transparent"
                   value={form.content}

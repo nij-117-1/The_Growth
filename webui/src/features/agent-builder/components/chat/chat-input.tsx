@@ -9,7 +9,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -43,7 +43,8 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
   return (
     <div className="shrink-0 border-t border-transparent bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
       <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-card p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
-        <Textarea
+        <VoiceTextarea
+          wrapperClassName="flex-1 min-w-0"
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -51,7 +52,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
           aria-label="Message"
           enterKeyHint="send"
           disabled={disabled}
-          className="max-h-40 min-h-11 flex-1 resize-none border-0 bg-transparent px-3 py-2.5 text-base leading-relaxed md:text-[15px] shadow-none focus-visible:ring-0"
+          className="w-full max-h-40 min-h-11 resize-none border-0 bg-transparent px-3 pr-11 py-2.5 text-base leading-relaxed md:text-[15px] shadow-none focus-visible:ring-0"
           rows={1}
         />
         {busy ? (

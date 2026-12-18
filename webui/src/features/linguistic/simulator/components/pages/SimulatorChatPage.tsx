@@ -101,6 +101,7 @@ export function SimulatorChatPage() {
     <ExplainerPageShell
       title="Simulator Chat"
       description="Hold a running, in-character conversation with a persona — the simulator keeps the scenario and every previous turn in mind."
+      hasResult={history.value.length > 0}
       headerAction={
         <ChatHeaderActions
           newLabel="New simulation"

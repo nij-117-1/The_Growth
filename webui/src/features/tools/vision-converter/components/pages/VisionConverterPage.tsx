@@ -87,6 +87,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
     <ExplainerPageShell
       title="Vision Converter"
       description="Upload an image — a chart, report, whiteboard, or screenshot — and get clean, well-structured Markdown."
+      hasResult={markdown !== null}
       headerAction={
         <DraftStatus
           status={instruction.status}

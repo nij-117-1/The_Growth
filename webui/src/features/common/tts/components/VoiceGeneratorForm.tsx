@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -59,7 +59,7 @@ export function VoiceGeneratorForm() {
         <Label htmlFor="voice-text" className="text-base font-semibold text-slate-900">
           Text to Speak
         </Label>
-        <Textarea
+        <VoiceTextarea
           id="voice-text"
           placeholder="Hello! I am speaking using the Google Gemini TTS engine..."
           value={text}

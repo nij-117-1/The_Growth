@@ -25,7 +25,7 @@ export function FormActions({
   submitPendingLabel,
 }: FormActionsProps) {
   return (
-    <div data-form-actions className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <div data-form-actions className="space-y-2 pt-2 lg:sticky lg:bottom-0 lg:z-10 lg:-mx-1 lg:border-t lg:border-border/60 lg:bg-background/95 lg:px-1 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pt-3 lg:backdrop-blur lg:supports-[backdrop-filter]:bg-background/80">
       {error && (
         <div
           role="alert"

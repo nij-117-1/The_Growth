@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import type { NamedItem } from "../types";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -76,7 +76,7 @@ function NamedListPanel({ title, noun, hint, items, onAdd, onRename, onRemove }:
             add();
           }}
         >
-          <Input
+          <VoiceInput wrapperClassName="min-w-0 flex-1"
             value={name}
             className="h-11 md:h-8"
             maxLength={60}
@@ -129,7 +129,7 @@ function NamedRow({
 
   return (
     <div className="flex items-center gap-2">
-      <Input
+      <VoiceInput wrapperClassName="min-w-0 flex-1"
         value={draft}
         className="h-11 md:h-8"
         maxLength={60}

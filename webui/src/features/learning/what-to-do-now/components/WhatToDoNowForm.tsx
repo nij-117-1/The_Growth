@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import type { WhatToDoNowState } from "../hooks/useWhatToDoNow";
 import { EXTRA_INFO_MAX, GOALS_MAX, SITUATION_MAX } from "../lib/validate";
 
@@ -22,7 +22,7 @@ export function WhatToDoNowForm({ state }: { state: WhatToDoNowState }) {
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
             <Label htmlFor="wtdn-goals">Goals</Label>
-            <Textarea
+            <VoiceTextarea
               id="wtdn-goals"
               placeholder={"Finish the Android report by Friday\nLearn React Native navigation"}
               value={form.goals}
@@ -45,7 +45,7 @@ export function WhatToDoNowForm({ state }: { state: WhatToDoNowState }) {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="wtdn-situation">Current situation</Label>
-            <Textarea
+            <VoiceTextarea
               id="wtdn-situation"
               placeholder="I have 2 hours free, I'm tired, and I haven't started the report."
               value={form.situation}
@@ -77,7 +77,7 @@ export function WhatToDoNowForm({ state }: { state: WhatToDoNowState }) {
           {extraOpen ? (
             <div className="grid gap-1.5">
               <Label htmlFor="wtdn-extra">Constraints or context (optional)</Label>
-              <Textarea
+              <VoiceTextarea
                 id="wtdn-extra"
                 placeholder="Dinner at 19:00. Laptop only."
                 value={form.extraInfo}

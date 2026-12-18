@@ -1,19 +1,19 @@
 "use client";
 // src/features/learning/topic-suggestions/components/GenerateTopicsView.tsx
 /**
- * Suggest page. Setup: the form. Review: the suggested topics as a checklist, with Find more and
- * Keep N topics. Only the kept topics join the saved list. The form and the batch stay in this browser.
+ * Suggest page. The form comes first. Once suggestions are back, they show as a checklist, with
+ * Find more and Keep N topics. Only the kept topics join the saved list. The form and the batch stay in this browser.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Lightbulb, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Check, Lightbulb, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ListenButton, VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { cn } from "@/lib/utils";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { keepTopicsAction, suggestTopicsAction } from "../actions";
@@ -33,12 +33,11 @@ export function GenerateTopicsView() {
   const router = useRouter();
   const [draft, setDraft] = useLocalDraft<Draft>(TOPIC_DRAFT_KEY, DRAFT_DEFAULTS, normalizeDraft);
   const { form, batch } = draft;
-  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startFind] = useTransition();
   const [adding, startKeep] = useTransition();
-  const reviewing = batch !== null && !editing;
+  const reviewing = batch !== null;
   const kept = keptCount(batch ?? []);
 
   function update<K extends keyof TopicFormValues>(key: K, value: TopicFormValues[K]) {
@@ -64,7 +63,6 @@ export function GenerateTopicsView() {
       }
       const fresh = result.data.map((topic) => ({ ...topic, kept: false }));
       setDraft((prev) => ({ ...prev, batch: mergeKept(prev.batch ?? [], fresh, keyOf) }));
-      setEditing(false);
     });
   }
 
@@ -96,14 +94,12 @@ export function GenerateTopicsView() {
   function discardBatch() {
     setBatch(null);
     setNotice(null);
-    setEditing(false);
   }
 
   function reset() {
     setDraft(DRAFT_DEFAULTS);
     setNotice(null);
     setError(null);
-    setEditing(false);
   }
 
   function submitSetup(event: FormEvent<HTMLFormElement>) {
@@ -113,19 +109,133 @@ export function GenerateTopicsView() {
 
   const messages = [notice, error].filter((item): item is string => Boolean(item));
 
+  const formPage = (
+    <form onSubmit={submitSetup} className="space-y-6">
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-muted-foreground">Your goal</legend>
+        <div className="space-y-2">
+          <Label htmlFor="ts-broad">Broader topic</Label>
+          <VoiceInput
+            className="h-11 sm:h-8"
+            id="ts-broad"
+            placeholder="e.g. Cybersecurity"
+            value={form.broaderTopic}
+            maxLength={TOPIC_LIMITS.broaderTopic}
+            disabled={busy}
+            onChange={(event) => update("broaderTopic", event.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ts-interest">Specific interest</Label>
+          <VoiceInput
+            className="h-11 sm:h-8"
+            id="ts-interest"
+            placeholder="e.g. Web application security"
+            value={form.specificInterest}
+            maxLength={TOPIC_LIMITS.specificInterest}
+            disabled={busy}
+            onChange={(event) => update("specificInterest", event.target.value)}
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-muted-foreground">What you know</legend>
+        <div className="space-y-2">
+          <Label htmlFor="ts-known">Background knowledge</Label>
+          <VoiceTextarea
+            id="ts-known"
+            placeholder="e.g. Flask routing and SQL basics"
+            value={form.learnedBefore}
+            maxLength={TOPIC_LIMITS.learnedBefore}
+            disabled={busy}
+            rows={3}
+            onChange={(event) => update("learnedBefore", event.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Topic level</Label>
+          <Select
+            value={form.topicLevel}
+            onValueChange={(value) => update("topicLevel", value as TopicLevel)}
+            disabled={busy}
+          >
+            <SelectTrigger className="h-11 w-full sm:h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TOPIC_LEVELS.map((level) => (
+                <SelectItem key={level} value={level}>
+                  {level}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </fieldset>
+
+      <OptionalFields>
+        <div className="space-y-2">
+          <Label htmlFor="ts-custom">Custom input (optional)</Label>
+          <VoiceTextarea
+            id="ts-custom"
+            placeholder="e.g. Focus on hands-on prevention techniques"
+            value={form.customUserInput}
+            maxLength={TOPIC_LIMITS.customUserInput}
+            disabled={busy}
+            rows={3}
+            onChange={(event) => update("customUserInput", event.target.value)}
+          />
+        </div>
+      </OptionalFields>
+
+      {!reviewing
+        ? messages.map((message) => (
+            <p key={message} role="alert" className="text-sm text-destructive">
+              {message}
+            </p>
+          ))
+        : null}
+
+      <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy}>
+        <Sparkles className="size-4" />
+        {busy ? "Finding topics…" : "Suggest topics"}
+      </Button>
+    </form>
+  );
+
+  const resultPage =
+    batch !== null ? (
+      <div className="space-y-6">
+        <ReviewBody batch={batch} kept={kept} onToggle={toggleKept} onSetAll={setAllKept} />
+        {messages.map((message) => (
+          <p key={message} role="alert" className="text-sm text-destructive">
+            {message}
+          </p>
+        ))}
+        <div className="flex flex-col gap-3">
+          <Button className="h-11 w-full sm:h-9" onClick={generate} disabled={busy || adding}>
+            <Sparkles className="size-4" />
+            {busy ? "Finding topics…" : "Find more"}
+          </Button>
+          <Button variant="outline" className="h-11 w-full sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
+            <Check className="size-4" />
+            {adding ? "Keeping…" : `Keep ${kept} ${kept === 1 ? "topic" : "topics"}`}
+          </Button>
+        </div>
+      </div>
+    ) : null;
+
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/learning/topic-suggestions" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
-          <ArrowLeft className="size-4" />
-          Back to my list
-        </Link>
-        <div className="flex items-center gap-1">
-          {reviewing ? (
-            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Edit form" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" />
-            </Button>
-          ) : null}
+    <ExplainerPageShell
+      title="Suggest topics"
+      description="Describe what you want to learn. Keep the suggested topics you want, and they join your list."
+      headerAction={
+        <>
+          <Link href="/learning/topic-suggestions" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+            <ArrowLeft className="size-4" />
+            Back to my list
+          </Link>
           {reviewing ? (
             <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Discard suggested topics" disabled={adding} onClick={discardBatch}>
               <X className="size-4" />
@@ -134,132 +244,14 @@ export function GenerateTopicsView() {
           <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={reset}>
             <RotateCcw className="size-4" />
           </Button>
-        </div>
-      </div>
-
-      {reviewing && batch ? (
-        <ReviewBody batch={batch} kept={kept} onToggle={toggleKept} onSetAll={setAllKept} />
-      ) : (
-        <form onSubmit={submitSetup} className="space-y-6">
-          <fieldset className="space-y-4">
-            <legend className="text-sm font-semibold text-muted-foreground">Your goal</legend>
-            <div className="space-y-2">
-              <Label htmlFor="ts-broad">Broader topic</Label>
-              <Input
-                className="h-11 sm:h-8"
-                id="ts-broad"
-                placeholder="e.g. Cybersecurity"
-                value={form.broaderTopic}
-                maxLength={TOPIC_LIMITS.broaderTopic}
-                disabled={busy}
-                onChange={(event) => update("broaderTopic", event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ts-interest">Specific interest</Label>
-              <Input
-                className="h-11 sm:h-8"
-                id="ts-interest"
-                placeholder="e.g. Web application security"
-                value={form.specificInterest}
-                maxLength={TOPIC_LIMITS.specificInterest}
-                disabled={busy}
-                onChange={(event) => update("specificInterest", event.target.value)}
-              />
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-4">
-            <legend className="text-sm font-semibold text-muted-foreground">What you know</legend>
-            <div className="space-y-2">
-              <Label htmlFor="ts-known">Background knowledge</Label>
-              <Textarea
-                id="ts-known"
-                placeholder="e.g. Flask routing and SQL basics"
-                value={form.learnedBefore}
-                maxLength={TOPIC_LIMITS.learnedBefore}
-                disabled={busy}
-                rows={3}
-                onChange={(event) => update("learnedBefore", event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Topic level</Label>
-              <Select
-                value={form.topicLevel}
-                onValueChange={(value) => update("topicLevel", value as TopicLevel)}
-                disabled={busy}
-              >
-                <SelectTrigger className="h-11 w-full sm:h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TOPIC_LEVELS.map((level) => (
-                    <SelectItem key={level} value={level}>
-                      {level}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </fieldset>
-
-          <OptionalFields>
-            <div className="space-y-2">
-              <Label htmlFor="ts-custom">Custom input (optional)</Label>
-              <Textarea
-                id="ts-custom"
-                placeholder="e.g. Focus on hands-on prevention techniques"
-                value={form.customUserInput}
-                maxLength={TOPIC_LIMITS.customUserInput}
-                disabled={busy}
-                rows={3}
-                onChange={(event) => update("customUserInput", event.target.value)}
-              />
-            </div>
-          </OptionalFields>
-
-          {messages.map((message) => (
-            <p key={message} role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
-          ))}
-
-          <div className="flex flex-col gap-3">
-            <Button type="submit" className="h-11 sm:h-9" disabled={busy}>
-              <Sparkles className="size-4" />
-              {busy ? "Finding topics…" : "Suggest topics"}
-            </Button>
-            {batch ? (
-              <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={() => setEditing(false)}>
-                <ArrowLeft className="size-4" />
-                Back to suggestions
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      )}
-
-      {reviewing ? (
-        <div className="space-y-3">
-          {messages.map((message) => (
-            <p key={message} role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
-          ))}
-          <div className="flex flex-col gap-3">
-            <Button className="h-11 sm:h-9" onClick={generate} disabled={busy || adding}>
-              <Sparkles className="size-4" />
-              {busy ? "Finding topics…" : "Find more"}
-            </Button>
-            <Button variant="outline" className="h-11 sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
-              <Check className="size-4" />
-              {adding ? "Keeping…" : `Keep ${kept} ${kept === 1 ? "topic" : "topics"}`}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </div>
+        </>
+      }
+      busy={busy}
+      busyLabel="Finding topics…"
+      hasResult={reviewing}
+      form={formPage}
+      result={resultPage}
+    />
   );
 }
 
@@ -283,9 +275,15 @@ function ReviewBody({
           <Lightbulb className="size-4 text-muted-foreground" />
           Suggested topics
         </h2>
-        <Button variant="ghost" className="h-11 text-primary sm:h-8" onClick={() => onSetAll(!allKept)}>
-          {allKept ? "Clear all" : "Select all"}
-        </Button>
+        <div className="flex items-center gap-1">
+          <ListenButton
+            text={batch.map((topic) => (topic.reason.trim() ? `${topic.topicName}: ${topic.reason}` : topic.topicName)).join("\n")}
+            label="topics"
+          />
+          <Button variant="ghost" className="h-11 text-primary sm:h-8" onClick={() => onSetAll(!allKept)}>
+            {allKept ? "Clear all" : "Select all"}
+          </Button>
+        </div>
       </div>
 
       {kept > 0 ? (

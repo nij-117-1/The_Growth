@@ -103,6 +103,7 @@ export function PuzzlePage() {
     <ExplainerPageShell
       title="Puzzle Generator"
       description="Generate a personalized cognitive puzzle — riddle, logic grid, sequence, wordplay, or cipher — then keep guessing until you crack it and get scored on each attempt."
+      hasResult={Boolean(round.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

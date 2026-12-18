@@ -21,7 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { toast } from "sonner";
 
@@ -242,7 +242,7 @@ export function MarkdownViewerPage() {
             </h2>
             <span className="text-xs text-muted-foreground">{stats}</span>
           </div>
-          <Textarea
+          <VoiceTextarea
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder="Write your Markdown here…"

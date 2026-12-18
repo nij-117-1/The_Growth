@@ -2,7 +2,7 @@
 
 import { Search, X, Shuffle, SortAsc } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SortMode } from "../hooks/usePageSearch";
@@ -75,7 +75,7 @@ export function PageSearchFilters({
         <div className="flex gap-3 w-full sm:w-auto flex-1 max-w-xl items-center">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
+            <VoiceInput
               placeholder="Search pages..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}

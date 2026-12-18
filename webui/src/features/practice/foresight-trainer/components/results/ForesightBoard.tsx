@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Loader2, Timer, Flag, RotateCcw } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
@@ -69,6 +69,7 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
             {session.progressReport.skill_assessment})
           </p>
           <p className="mt-1 text-muted-foreground">{session.progressReport.recommended_focus}</p>
+          <ListenButton text={session.progressReport.recommended_focus} label="coaching focus" />
         </div>
       )}
 
@@ -148,13 +149,14 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                     Write your own option instead
                   </button>
                   {customSelected && (
-                    <Textarea
+                    <VoiceTextarea
                       value={customChoice}
                       onChange={(event) => setCustomChoice(event.target.value)}
                       aria-label="Your own option"
                   placeholder={session.customOptionPrompt}
                       disabled={isPending}
-                      className="mt-2 min-h-16 resize-none bg-transparent"
+                      wrapperClassName="mt-2"
+                      className="min-h-16 resize-none bg-transparent"
                     />
                   )}
                 </div>
@@ -164,7 +166,7 @@ export function ForesightBoard({ session, isPending, error, onDecide }: Foresigh
                 <p className="mb-1.5 text-sm font-medium">
                   Your reasoning (the AI will evaluate this)
                 </p>
-                <Textarea
+                <VoiceTextarea
                   value={reasoning}
                   onChange={(event) => setReasoning(event.target.value)}
                   aria-label="Your reasoning"

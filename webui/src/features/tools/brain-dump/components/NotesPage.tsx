@@ -7,7 +7,7 @@ import Link from "next/link";
 import { NotebookPen, Pin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { listNotesAction, togglePinAction } from "../actions";
 import { allTags, displayTitle, filterNotes, formatUpdated, noteTags } from "../lib/notes";
@@ -65,7 +65,7 @@ export function NotesPage() {
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="bd-search">Search notes</Label>
-        <Input className="h-11 md:h-8"
+        <VoiceInput className="h-11 md:h-8"
           id="bd-search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

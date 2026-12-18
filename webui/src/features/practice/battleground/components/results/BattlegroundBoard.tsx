@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Loader2, Swords, Crosshair, FileText, Flag } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
@@ -158,7 +158,7 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
             )}
 
             <div className="space-y-2 pt-1">
-              <Textarea
+              <VoiceTextarea
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
                 placeholder="What's your move? Walk through your tactical decision…"
@@ -202,6 +202,7 @@ export function BattlegroundBoard({ session, isPending, error, onAnswer }: Battl
               />
             </div>
             <p className="text-sm text-muted-foreground">{lastEval.feedback}</p>
+            <ListenButton text={lastEval.feedback} label="round feedback" />
             <Disclosure title="Narrative and impact">
             <p className="italic text-muted-foreground">{lastEval.narrative}</p>
             <div className="flex flex-wrap gap-1.5 text-xs">

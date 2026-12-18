@@ -4,7 +4,7 @@
 /** Ctrl/⌘+O dialog: type part of a note's name, then Enter to open it. */
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
 
 interface QuickSwitcherProps {
@@ -56,7 +56,7 @@ export function QuickSwitcher({ open, onOpenChange, notePaths, onPick }: QuickSw
         <DialogDescription className="sr-only">
           Type to filter notes by name or folder. Use the arrow keys and Enter to open one.
         </DialogDescription>
-        <Input
+        <VoiceInput
           autoFocus
           value={query}
           placeholder="Type a note name…"

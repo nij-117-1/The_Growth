@@ -9,7 +9,7 @@
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@/lib/zod-resolver";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,
@@ -97,7 +97,7 @@ function QueryField({
 }) {
   return (
     <div className="min-w-0 flex-1 space-y-1.5">
-      <Input
+      <VoiceInput
         placeholder="Search the web…"
         type="search"
         aria-label="Search query"

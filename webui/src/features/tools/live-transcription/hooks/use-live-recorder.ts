@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FRAME_MS, SpeechSegmenter } from "../lib/segmenter";
-import { encodeWav, resample, TARGET_RATE } from "../lib/wav";
+import { encodeWav, resample, TARGET_RATE } from "@/features/voice/lib/wav";
 import type { SegmentResponse, TranscriptSegment } from "../types";
 
 export const SEGMENT_ROUTE = "/api/live-transcription/segments";

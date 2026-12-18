@@ -61,6 +61,7 @@ export function SuggestProjectsPage() {
           disabled={tool.isPending}
         />
       }
+      hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField

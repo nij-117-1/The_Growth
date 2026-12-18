@@ -136,6 +136,7 @@ export function NegotiationPage() {
     <ExplainerPageShell
       title="Negotiation Practice"
       description="Get dropped into a negotiation scenario, trade offers with an AI opponent in real time, and get coached on your tactics."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

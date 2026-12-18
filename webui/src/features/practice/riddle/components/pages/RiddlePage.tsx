@@ -101,6 +101,7 @@ export function RiddlePage() {
     <ExplainerPageShell
       title="Riddle Generator"
       description="Generate an adaptive riddle tuned to your topic and cognitive domain, then keep guessing until you crack it — each attempt gets feedback that redirects your thinking."
+      hasResult={Boolean(round.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

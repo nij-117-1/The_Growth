@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { ChevronDown, RotateCcw, StepForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StageShell, StageBadge } from "./StageShell";
@@ -90,7 +90,7 @@ export function QuestionStage({
 
       <div className="space-y-1.5">
         <Label htmlFor="question_edit">Question wording</Label>
-        <Textarea
+        <VoiceTextarea
           id="question_edit"
           className="min-h-24 resize-none bg-transparent text-lg font-medium leading-relaxed"
           value={draft}
@@ -100,6 +100,7 @@ export function QuestionStage({
         <p className="text-xs text-muted-foreground">
           Edit the generated question directly, or proceed with it as written.
         </p>
+        <ListenButton text={draft} label="question" />
       </div>
 
       <div className="space-y-2">

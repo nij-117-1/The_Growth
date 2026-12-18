@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import type { SkillConfig } from "../lib/agent-store";
 
 interface Row extends SkillConfig {
@@ -70,7 +70,7 @@ export function SkillsField({ initial }: SkillsFieldProps) {
             </div>
             <div className="space-y-1">
               <span className="text-xs font-medium text-muted-foreground">When to use it</span>
-              <Input
+              <VoiceInput
                 value={row.description}
                 onChange={(event) => update(row.id, { description: event.target.value })}
                 placeholder="Use when reviewing code changes"
@@ -81,7 +81,7 @@ export function SkillsField({ initial }: SkillsFieldProps) {
           </div>
           <div className="space-y-1">
             <span className="text-xs font-medium text-muted-foreground">Instructions</span>
-            <Textarea
+            <VoiceTextarea
               value={row.instructions}
               onChange={(event) => update(row.id, { instructions: event.target.value })}
               placeholder="When reviewing code: check correctness, style, and edge cases..."

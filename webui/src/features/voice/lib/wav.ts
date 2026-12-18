@@ -1,4 +1,4 @@
-// src/features/tools/live-transcription/lib/wav.ts
+// src/features/voice/lib/wav.ts
 /**
  * Browser-side audio helpers: resample a segment to 16 kHz and encode it as 16-bit mono WAV.
  * Client-safe (no Node Buffer). The server-side helper in ai/lib/speech.ts does the same job for PCM.

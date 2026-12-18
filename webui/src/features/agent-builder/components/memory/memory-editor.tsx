@@ -11,7 +11,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { loadAgentMemory, saveAgentMemory } from "../../actions/memory-actions";
 
 interface MemoryEditorProps {
@@ -58,7 +58,7 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
           <Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : (
-        <Textarea
+        <VoiceTextarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           className="min-h-64 font-mono text-base md:text-sm"

@@ -24,6 +24,7 @@ export function AiDetectorPage() {
     <ExplainerPageShell
       title="AI Detector"
       description="Scan writing for AI patterns, humanize it, then re-detect to verify — each step only runs when you press its button."
+      hasResult={Boolean(step === "humanize" ? draft.humanize : step === "recheck" ? draft.recheck : draft.detect)}
       headerAction={
         <DraftStatus
           status={wizard.persistStatus}

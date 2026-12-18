@@ -78,7 +78,7 @@ export function IngredientsPage() {
       description="Upload a photo of a product's ingredients list and get a clear 1–5 health score with the reasons behind it."
       busy={tool.isPending}
       busyLabel="Reading label…"
-      defaultDockOpen={!resultState.value}
+      hasResult={Boolean(resultState.value)}
       headerAction={
         <DraftStatus
           status={manualText.status}

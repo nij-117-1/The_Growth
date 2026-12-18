@@ -99,7 +99,7 @@ export function NutritionPage() {
       }
       busy={tool.isPending}
       busyLabel="Checking nutrients…"
-      defaultDockOpen={!resultState.value}
+      hasResult={Boolean(resultState.value)}
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
           <FileUploadField

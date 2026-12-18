@@ -10,8 +10,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -190,7 +189,7 @@ export function PersonaCard({
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor={`persona_name_${side}`}>Name</Label>
-              <Input
+              <VoiceInput
                 id={`persona_name_${side}`}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -213,7 +212,7 @@ export function PersonaCard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`persona_priorities_${side}`}>Strategic priorities</Label>
-              <Textarea
+              <VoiceTextarea
                 id={`persona_priorities_${side}`}
                 value={priorities}
                 onChange={(event) => setPriorities(event.target.value)}
@@ -223,7 +222,7 @@ export function PersonaCard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`persona_values_${side}`}>Core values</Label>
-              <Textarea
+              <VoiceTextarea
                 id={`persona_values_${side}`}
                 value={coreValues}
                 onChange={(event) => setCoreValues(event.target.value)}
@@ -233,7 +232,7 @@ export function PersonaCard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`persona_quirks_${side}`}>Linguistic quirks</Label>
-              <Textarea
+              <VoiceTextarea
                 id={`persona_quirks_${side}`}
                 value={quirks}
                 onChange={(event) => setQuirks(event.target.value)}
@@ -243,7 +242,7 @@ export function PersonaCard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`persona_prompt_${side}`}>System prompt</Label>
-              <Textarea
+              <VoiceTextarea
                 id={`persona_prompt_${side}`}
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}

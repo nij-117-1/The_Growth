@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronsUpDown, Copy, FolderClock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import {
   Sheet,
   SheetContent,
@@ -150,11 +150,12 @@ export function SessionBar({ className }: { className?: string }) {
                       commitRename();
                     }}
                   >
-                    <Input
+                    <VoiceInput
                       autoFocus
                       value={draftName}
                       onChange={(event) => setDraftName(event.target.value)}
                       aria-label="Session name"
+                      wrapperClassName="min-w-0 flex-1"
                       className="h-11 sm:h-9"
                       maxLength={60}
                     />

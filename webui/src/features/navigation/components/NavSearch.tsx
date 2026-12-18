@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { NavigationNode } from "../types";
@@ -102,11 +102,12 @@ export function NavSearch({ rootNode }: NavSearchProps) {
           </DialogHeader>
           <div className="flex items-center border-b pb-3">
             <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
-            <Input
+            <VoiceInput
               placeholder="Search pages..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search pages"
+              wrapperClassName="min-w-0 flex-1"
               className="h-11 border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0"
               autoFocus
             />

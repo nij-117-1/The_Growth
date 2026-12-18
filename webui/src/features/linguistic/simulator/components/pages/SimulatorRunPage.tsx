@@ -50,6 +50,7 @@ export function SimulatorRunPage() {
     <ExplainerPageShell
       title="Simulator Run"
       description="Drop a persona into a scenario and deliver your line — the simulator thinks, acts, and responds in character."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

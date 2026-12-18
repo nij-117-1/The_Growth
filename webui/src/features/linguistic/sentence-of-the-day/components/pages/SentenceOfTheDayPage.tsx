@@ -51,6 +51,7 @@ export function SentenceOfTheDayPage() {
     <ExplainerPageShell
       title="Sentence of the Day"
       description="Discover the daily featured sentence in a target language — grammar, culture, and natural variations."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

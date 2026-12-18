@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Pencil, RotateCcw, StepForward } from "lucide-react";
 import { StageShell, StageBadge } from "./StageShell";
 import { useSyncedDraft } from "../../hooks/useSyncedDraft";
@@ -156,13 +156,14 @@ export function ReviewStage({
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm leading-relaxed">
           <p className="mb-1 font-medium text-emerald-600 dark:text-emerald-500">How an ideal answer looks</p>
           <p className="text-foreground/85">{review.improved_answer}</p>
+          <ListenButton text={review.improved_answer} label="ideal answer" />
         </div>
       ) : null}
 
       {editing ? (
         <div className="space-y-1.5 border-t pt-3">
           <Label htmlFor="review_answer_edit">Your answer</Label>
-          <Textarea
+          <VoiceTextarea
             id="review_answer_edit"
             className="min-h-32 resize-y bg-transparent"
             value={draft}

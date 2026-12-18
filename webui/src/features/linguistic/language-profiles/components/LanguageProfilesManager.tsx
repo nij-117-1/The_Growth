@@ -12,7 +12,7 @@ import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   activateLanguageProfileAction,
@@ -195,7 +195,7 @@ export function LanguageProfilesManager({
           <CardContent className="space-y-6 pt-6">
             <div className="space-y-2">
               <Label htmlFor="profile-name">Profile name</Label>
-              <Input className="h-11 md:h-8"
+              <VoiceInput className="h-11 md:h-8"
                 id="profile-name"
                 placeholder="e.g. English to French"
                 value={draft.name}

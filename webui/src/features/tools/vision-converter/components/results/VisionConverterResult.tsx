@@ -11,7 +11,7 @@ import { Check, Copy, Eye, Pencil, Share2, Volume2, VolumeX } from "lucide-react
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 
 export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: string }) {
@@ -112,7 +112,7 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
             The model returned no Markdown. Try a clearer image or a more specific instruction.
           </p>
         ) : isEditing ? (
-          <Textarea
+          <VoiceTextarea
             value={markdown}
             onChange={(event) => setMarkdown(event.target.value)}
             className="min-h-[24rem] font-mono text-base md:text-sm"

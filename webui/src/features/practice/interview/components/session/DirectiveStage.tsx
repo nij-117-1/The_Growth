@@ -8,9 +8,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pencil, RotateCcw, StepForward } from "lucide-react";
 import { StageShell, StageBadge } from "./StageShell";
@@ -96,7 +95,7 @@ export function DirectiveStage({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="directive_topic">Topic</Label>
-            <Input
+            <VoiceInput
               id="directive_topic"
               className="bg-transparent"
               value={draft.topic ?? ""}
@@ -135,7 +134,7 @@ export function DirectiveStage({
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="directive_focus">Focus area</Label>
-            <Input
+            <VoiceInput
               id="directive_focus"
               className="bg-transparent"
               value={draft.focus_area ?? ""}
@@ -144,7 +143,7 @@ export function DirectiveStage({
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="directive_constraints">Constraints</Label>
-            <Textarea
+            <VoiceTextarea
               id="directive_constraints"
               className="min-h-16 resize-none bg-transparent"
               value={draft.constraints ?? ""}

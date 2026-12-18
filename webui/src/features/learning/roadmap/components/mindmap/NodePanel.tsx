@@ -11,6 +11,7 @@ import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
@@ -120,7 +121,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
                   <Label htmlFor="node-focus" className="text-sm">
                     Focus
                   </Label>
-                  <Input
+                  <VoiceInput
                     id="node-focus"
                     value={focus}
                     onChange={(event) => setFocus(event.target.value)}

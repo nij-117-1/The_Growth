@@ -55,6 +55,7 @@ export function PromptGeneratorPage() {
     <ExplainerPageShell
       title="Prompt Generator"
       description="Generate or refine a full LLM system persona — name, system prompt, and a reproducible seed."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

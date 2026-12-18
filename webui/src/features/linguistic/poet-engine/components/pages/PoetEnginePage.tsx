@@ -57,6 +57,7 @@ export function PoetEnginePage() {
     <ExplainerPageShell
       title="Poet Engine"
       description="Explain the 'Soul' of a word using AI-driven poetic philology — etymology, original poetry, and a visual metaphor."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

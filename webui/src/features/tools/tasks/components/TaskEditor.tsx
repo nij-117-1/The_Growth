@@ -11,9 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { dateKey, parseDateKey } from "../lib/dates";
 import { newId } from "../lib/ids";
 import { requestReminderPermission } from "../lib/notifications";
@@ -182,11 +181,11 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
             <Label htmlFor="task-title">Title</Label>
-            <Input id="task-title" className="h-11 md:h-8" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
+            <VoiceInput id="task-title" className="h-11 md:h-8" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="task-notes">Notes</Label>
-            <Textarea
+            <VoiceTextarea
               id="task-notes"
               value={draft.notes}
               placeholder="Add details"
@@ -304,7 +303,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
           <div className="grid gap-2">
             <Label htmlFor="task-subtask">Subtask</Label>
             <div className="flex gap-2">
-              <Input
+              <VoiceInput wrapperClassName="min-w-0 flex-1"
                 id="task-subtask"
                 className="h-11 md:h-8"
                 placeholder="Name the next step"

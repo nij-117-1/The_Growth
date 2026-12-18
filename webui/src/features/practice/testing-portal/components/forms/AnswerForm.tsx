@@ -51,6 +51,7 @@ export function AnswerForm() {
     <ExplainerPageShell
       title="Expert Answer"
       description="Ask a high-level question and get a comprehensive subject-matter-expert response."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

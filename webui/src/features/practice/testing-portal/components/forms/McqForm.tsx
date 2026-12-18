@@ -76,6 +76,7 @@ export function McqForm() {
     <ExplainerPageShell
       title="Multiple Choice Questions"
       description="Generate a set of MCQs tuned to a difficulty level, question style, and interview or exam scenario."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

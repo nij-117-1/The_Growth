@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Plus } from "lucide-react";
 
 interface AddPointFormProps {
@@ -36,8 +36,9 @@ export function AddPointForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
-      <Input
+      <VoiceInput
         value={value}
+        wrapperClassName="min-w-0 sm:flex-1"
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
         disabled={disabled}

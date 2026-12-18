@@ -7,9 +7,8 @@ import { Copy, FileText, ListChecks, MessageSquareText, Sparkles, Volume2 } from
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { editMessageAction } from "../actions";
 import { toneOptions } from "../options";
 import type { SavedMessageRefinement } from "../lib/persistence";
@@ -69,7 +68,7 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="mr-subject">Subject line (optional)</Label>
-            <Input className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-8"
               id="mr-subject"
               placeholder="e.g. Moving our call to later"
               value={result.subjectLine}
@@ -80,7 +79,7 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="mr-refined">Message</Label>
-            <Textarea
+            <VoiceTextarea
               id="mr-refined"
               className="min-h-40"
               value={result.refinedMessage}
@@ -106,7 +105,7 @@ export function MessageRefinerResultView({ saved, onChange }: MessageRefinerResu
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="mr-instruction">Change it with AI</Label>
-            <Textarea
+            <VoiceTextarea
               id="mr-instruction"
               placeholder="e.g. make it shorter, sound less formal, add a deadline"
               value={instruction}

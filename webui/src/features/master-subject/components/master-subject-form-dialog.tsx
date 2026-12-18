@@ -6,9 +6,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { saveMasterSubject } from "../actions/master-subjects";
 import { MASTER_SUBJECT_DESCRIPTION_MAX, MASTER_SUBJECT_NAME_MAX, type MasterSubjectView } from "../types";
 
@@ -61,7 +60,7 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="ms-name">Name</Label>
-            <Input
+            <VoiceInput
               id="ms-name"
               value={name}
               maxLength={MASTER_SUBJECT_NAME_MAX}
@@ -74,7 +73,7 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="ms-description">About this subject (optional)</Label>
-            <Textarea
+            <VoiceTextarea
               id="ms-description"
               value={description}
               maxLength={MASTER_SUBJECT_DESCRIPTION_MAX}

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -46,7 +46,7 @@ export function FilterBar({ feeds, filters, availableCategories, onFilterChange 
         <Label htmlFor="rss-search">Search</Label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <VoiceInput
             id="rss-search"
             type="search"
             placeholder="Search articles…"

@@ -59,6 +59,7 @@ export function CreativeAssetsPage() {
     <ExplainerPageShell
       title="Creative Assets"
       description="Generate high-impact marketing assets — names, titles, hashtags, slogans — each with an explanation."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

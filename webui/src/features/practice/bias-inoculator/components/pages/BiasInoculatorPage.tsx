@@ -43,6 +43,7 @@ export function BiasInoculatorPage() {
     <ExplainerPageShell
       title="Cognitive Bias Inoculator"
       description="Get dropped into a stealthy scenario where a cognitive bias is waiting to trip you up, then learn how your System 1 gut reaction differs from the rational path."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

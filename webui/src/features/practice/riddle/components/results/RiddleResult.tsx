@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   AlertTriangle,
@@ -133,6 +133,7 @@ export function RiddleResult({
               <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <p className="text-sm font-semibold">Shift your perspective</p>
                 <p className="text-sm">{latest.evaluation.thought_redirection}</p>
+                <ListenButton text={latest.evaluation.thought_redirection} label="nudge" />
               </div>
               <Button
                 type="button"
@@ -161,7 +162,7 @@ export function RiddleResult({
             </div>
           ) : (
             <div className="space-y-2">
-              <Textarea
+              <VoiceTextarea
                 value={userAnswer}
                 onChange={(event) => onAnswerChange(event.target.value)}
                 placeholder={attempts.length > 0 ? "Try a different answer…" : "Your answer (or ask for a hint)…"}

@@ -59,6 +59,7 @@ export function LanguageTesterPage() {
     <ExplainerPageShell
       title="Language Tester"
       description="Generate a personalized multiple-choice assessment tuned to your CEFR level, scenario, and persona."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

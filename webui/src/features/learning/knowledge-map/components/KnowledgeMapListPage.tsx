@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { MapPinned, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { createMapAction, deleteMapAction } from "../actions/maps";
 import type { KnowledgeMapSummary } from "../types";
 
@@ -63,8 +63,9 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
       <Card>
         <CardContent className="p-4 sm:p-5">
           <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row">
-            <Input
+            <VoiceInput
               value={subject}
+              wrapperClassName="min-w-0 sm:flex-1"
               onChange={(event) => setSubject(event.target.value)}
               placeholder="Subject of the new map, e.g. Photosynthesis"
               maxLength={120}

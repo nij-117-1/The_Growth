@@ -55,6 +55,7 @@ export function TranslatorPage() {
     <ExplainerPageShell
       title="Translator"
       description="Translate with context: choose a tone, add reference material, and get a reasoned translation with cultural notes."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

@@ -163,7 +163,7 @@ export function RecipeFinderPage() {
       }
       busy={tool.isPending}
       busyLabel="Finding recipes…"
-      defaultDockOpen={!resultState.value}
+      hasResult={Boolean(resultState.value)}
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
           <FileUploadField

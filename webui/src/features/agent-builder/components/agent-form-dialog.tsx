@@ -19,10 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
 import { saveAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
@@ -93,7 +92,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="agent-name">Name</Label>
-              <Input
+              <VoiceInput
                 id="agent-name"
                 name="name"
                 defaultValue={agent?.name ?? ""}
@@ -138,7 +137,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
 
           <div className="space-y-2">
             <Label htmlFor="agent-description">Description</Label>
-            <Input
+            <VoiceInput
               id="agent-description"
               name="description"
               defaultValue={agent?.description ?? ""}
@@ -152,7 +151,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             <h3 id="agent-sec-behaviour" className="text-sm font-semibold">Behaviour</h3>
           <div className="space-y-2">
             <Label htmlFor="agent-instructions">Instructions</Label>
-            <Textarea
+            <VoiceTextarea
               id="agent-instructions"
               name="instructions"
               defaultValue={agent?.instructions ?? ""}

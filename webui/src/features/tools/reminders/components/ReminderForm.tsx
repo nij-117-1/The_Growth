@@ -4,6 +4,7 @@
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { ReminderDraftState } from "../hooks/useReminderDraft";
@@ -32,7 +33,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
     >
       <div className="space-y-2">
         <Label htmlFor="reminder-name">What to remember</Label>
-        <Input
+        <VoiceInput
           className="h-11 md:h-8"
           id="reminder-name"
           placeholder="e.g. Drink water"

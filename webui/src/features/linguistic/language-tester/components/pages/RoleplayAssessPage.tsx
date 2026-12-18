@@ -126,6 +126,7 @@ export function RoleplayAssessPage() {
     <ExplainerPageShell
       title="Roleplay Coach"
       description="Converse with a character in your target language. Every line you deliver gets grammar feedback, a fluency score, and suggested strategies."
+      hasResult={history.value.length > 0}
       headerAction={
         <ChatHeaderActions
           newLabel="New roleplay"

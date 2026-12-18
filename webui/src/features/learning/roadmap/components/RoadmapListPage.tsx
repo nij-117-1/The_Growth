@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { MapPinned, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import type { Roadmap } from "../types";
 import { deleteRoadmapAction, listRoadmapsAction } from "../actions/crud";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
@@ -95,7 +95,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
       {roadmaps.length > 3 && (
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <VoiceInput
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

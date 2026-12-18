@@ -9,6 +9,8 @@ import { cookies } from "next/headers";
 import { Navbar } from "@/features/navigation/components/Navbar";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { VoiceProvider } from "@/features/voice/context/voice-context";
+import { getVoiceStatus } from "@/features/voice/lib/status";
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;
@@ -27,8 +29,10 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   
   // 2. Comprehensive identity check
   await validateIdentity();
-  
+  const voice = await getVoiceStatus();
+
   return (
+    <VoiceProvider status={voice}>
     <PageTitleProvider>
       <div className="relative flex min-h-screen flex-col bg-background">
         {/* Global Application Navigation */}
@@ -43,5 +47,6 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
         </main>
       </div>
     </PageTitleProvider>
+    </VoiceProvider>
   );
 }

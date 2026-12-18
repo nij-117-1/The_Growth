@@ -162,6 +162,7 @@ export function GuessGamePage() {
     <ExplainerPageShell
       title="Guess Game"
       description="Guess a hidden mystery item using increasingly revealing hints, with an AI coach that keeps you on the right track."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

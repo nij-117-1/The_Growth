@@ -9,9 +9,8 @@ import { ArrowLeft, Pin, Save, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { deleteNoteAction, getNoteAction, togglePinAction, updateNoteAction } from "../actions";
 import { extractTags } from "../lib/notes";
 import type { Note } from "../types";
@@ -133,7 +132,7 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="bd-title">Title (optional)</Label>
-            <Input className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-8"
               id="bd-title"
               placeholder="e.g. Call the bank"
               value={title}
@@ -147,7 +146,7 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="bd-body">Note</Label>
-            <Textarea
+            <VoiceTextarea
               id="bd-body"
               className="min-h-56"
               placeholder="Write it all down."

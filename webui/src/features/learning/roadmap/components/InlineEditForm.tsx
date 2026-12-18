@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Check, X } from "lucide-react";
 
 interface InlineEditFormProps {
@@ -35,15 +35,16 @@ export function InlineEditForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center gap-1.5">
-      <Input
+      <VoiceInput
         value={draft}
+        wrapperClassName="min-w-0 flex-1"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") onCancel();
         }}
         autoFocus
         disabled={disabled}
-        className="h-11 min-w-0 flex-1 bg-transparent sm:h-8"
+        className="h-11 bg-transparent sm:h-8"
       />
       <Button type="submit" size="icon-sm" variant="ghost" className="size-11 sm:size-7" disabled={disabled} aria-label="Save name">
         <Check className="h-4 w-4" />

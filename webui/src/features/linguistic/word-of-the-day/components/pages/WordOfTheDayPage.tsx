@@ -54,6 +54,7 @@ export function WordOfTheDayPage() {
     <ExplainerPageShell
       title="Word of the Day"
       description="Discover a rich word from a target language with pronunciation, morphology, history, and a usage sentence."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

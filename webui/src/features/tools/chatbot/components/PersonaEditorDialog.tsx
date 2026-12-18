@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { generatePersonaDraft } from "../actions";
 import { EMPTY_PERSONA_DRAFT, PERSONA_LIMITS, draftFromPersona, parseStarterText, validatePersonaDraft } from "../lib/persona-model";
 import type { Persona, PersonaDraft } from "../types";
@@ -76,7 +76,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           <div className="space-y-2 rounded-md border p-3">
             <Label htmlFor="persona-idea">Describe the persona</Label>
             <div className="flex gap-2">
-              <Input className="h-11 md:h-8"
+              <VoiceInput wrapperClassName="min-w-0 flex-1" className="h-11 md:h-8"
                 id="persona-idea"
                 placeholder="e.g. A patient maths tutor who explains each step for teenagers"
                 maxLength={PERSONA_LIMITS.ideaChars}
@@ -92,7 +92,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           <div className="grid gap-4 sm:grid-cols-[1fr_96px]">
             <div className="space-y-2">
               <Label htmlFor="persona-name">Name</Label>
-              <Input className="h-11 md:h-8"
+              <VoiceInput className="h-11 md:h-8"
                 id="persona-name"
                 placeholder="Maths tutor"
                 maxLength={PERSONA_LIMITS.nameChars}
@@ -108,7 +108,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="persona-description">Description (optional)</Label>
-            <Input className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-8"
               id="persona-description"
               placeholder="Explains algebra step by step"
               maxLength={PERSONA_LIMITS.descriptionChars}
@@ -119,7 +119,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="persona-prompt">System prompt (optional)</Label>
-            <Textarea
+            <VoiceTextarea
               id="persona-prompt"
               rows={6}
               placeholder="You are a patient maths tutor. Explain each step and check understanding."
@@ -130,7 +130,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="persona-starters">Starter prompts (optional)</Label>
-            <Textarea
+            <VoiceTextarea
               id="persona-starters"
               rows={3}
               placeholder={"Explain quadratic equations\nCheck my working"}

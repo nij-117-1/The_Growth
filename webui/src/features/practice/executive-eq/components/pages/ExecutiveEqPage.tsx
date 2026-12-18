@@ -139,6 +139,7 @@ export function ExecutiveEqPage() {
     <ExplainerPageShell
       title="Executive EQ Trainer"
       description="Drop into a high-stakes corporate simulation where everything is said through subtext — and get graded on your emotional intelligence."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

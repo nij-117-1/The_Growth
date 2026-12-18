@@ -10,7 +10,7 @@ import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
@@ -127,7 +127,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           <label htmlFor="progress-note" className="text-sm font-medium">
             What have you done since last time?
           </label>
-          <Textarea
+          <VoiceTextarea
             id="progress-note"
             value={note}
             onChange={(event) => setNote(event.target.value)}

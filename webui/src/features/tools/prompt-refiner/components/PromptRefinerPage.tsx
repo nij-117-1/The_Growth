@@ -6,9 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { HelpCircle, ListChecks, RefreshCcw, Sparkles, Volume2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
@@ -90,7 +89,7 @@ export function PromptRefinerPage() {
                 {form.originalPrompt.length} / {ORIGINAL_MAX}
               </span>
             </div>
-            <Textarea
+            <VoiceTextarea
               id="pr-prompt"
               className="min-h-40"
               placeholder="e.g. write something about our new app for social media"
@@ -103,7 +102,7 @@ export function PromptRefinerPage() {
           <OptionalFields label="More options (goal, constraints)">
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-goal">Goal (optional)</Label>
-            <Input
+            <VoiceInput
               className="h-11 md:h-8"
               id="pr-goal"
               placeholder="What should the AI produce?"
@@ -115,7 +114,7 @@ export function PromptRefinerPage() {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-constraints">Constraints (optional)</Label>
-            <Input
+            <VoiceInput
               className="h-11 md:h-8"
               id="pr-constraints"
               placeholder="e.g. under 100 words, bullet points, friendly tone"

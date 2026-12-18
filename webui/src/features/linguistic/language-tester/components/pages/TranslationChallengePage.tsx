@@ -57,6 +57,7 @@ export function TranslationChallengePage() {
     <ExplainerPageShell
       title="Translation Challenge"
       description="Generate a translation challenge — active or passive, chosen from your seed — and compare your attempt with the reference answer."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   latestVersion,
@@ -115,7 +115,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
               ))}
               <div className="space-y-1.5 md:col-span-2">
                 <Label htmlFor="studio-note">What changed? (optional)</Label>
-                <Input
+                <VoiceInput
                   id="studio-note"
                   className="h-11 text-base md:h-8 md:text-sm"
                   value={note}
@@ -125,7 +125,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                   onChange={(event) => setNote(event.target.value)}
                 />
               </div>
-              <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+              <div className="lg:sticky lg:bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
                 <Button type="button" variant="outline" className="h-11 md:h-8" disabled={pending} onClick={remove}>
                   <Trash2 aria-hidden="true" />
                   Delete {label}

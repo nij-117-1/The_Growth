@@ -25,7 +25,7 @@ import {
   Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import {
   createFolderAction,
@@ -665,7 +665,7 @@ export function NotesApp() {
               </label>
               <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
+                <VoiceInput
                   id="notes-search"
                   type="search"
                   value={query}

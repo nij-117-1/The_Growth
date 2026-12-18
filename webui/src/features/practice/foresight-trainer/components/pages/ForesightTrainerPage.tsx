@@ -200,6 +200,7 @@ export function ForesightTrainerPage() {
     <ExplainerPageShell
       title="Foresight Trainer"
       description="Drop into an immersive decision scenario, make consequential choices with real reasoning, and get coached on your strategic thinking."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

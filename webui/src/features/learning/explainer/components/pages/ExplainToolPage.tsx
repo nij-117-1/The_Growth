@@ -56,6 +56,7 @@ export function ExplainToolPage() {
       }
       busy={tool.isPending}
       busyLabel="Generating explanation…"
+      hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField

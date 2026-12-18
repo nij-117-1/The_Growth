@@ -10,8 +10,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea, ListenButton } from "@/features/voice";
 import { Loader2, Gavel, Crosshair, MessageSquareQuote, Pencil, Wand2 } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import {
@@ -152,6 +151,10 @@ export function DebateBoard({
                 <p className="mt-0.5">{session.lastTurn.closing_question}</p>
               </div>
             </div>
+            <ListenButton
+              text={[session.lastTurn.opponent_analysis, session.lastTurn.core_claim, session.lastTurn.reasoning_and_evidence, session.lastTurn.closing_question].join(" ")}
+              label="turn breakdown"
+            />
             </details>
           </CardContent>
         </Card>
@@ -220,17 +223,18 @@ export function DebateBoard({
 
               {mode === "ai" && (
                 <div className="flex items-end gap-2">
-                  <Input
+                  <VoiceInput
                     value={evidence}
                     onChange={(event) => setEvidence(event.target.value)}
                     placeholder="Optional evidence / facts to anchor this turn"
                     disabled={isPending}
-                    className="h-11 flex-1 bg-transparent sm:h-8"
+                    wrapperClassName="flex-1"
+                    className="h-11 w-full bg-transparent sm:h-8"
                   />
                 </div>
               )}
 
-              <Textarea
+              <VoiceTextarea
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder={

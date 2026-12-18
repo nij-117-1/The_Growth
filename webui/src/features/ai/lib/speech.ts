@@ -17,6 +17,14 @@ export interface SpeechConnection {
 }
 
 export const DEFAULT_TTS_VOICE = "Zephyr";
+
+/** Thrown when a speech kind has no endpoint, key, or model yet. Callers can fall back or show a setup hint. */
+export class SpeechNotConfiguredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SpeechNotConfiguredError";
+  }
+}
 const REQUEST_TIMEOUT_MS = 120_000;
 
 /** Builds the connection for one speech kind. Throws a readable error when something required is missing. */
@@ -35,9 +43,9 @@ export async function resolveSpeechConnection(username: string, kind: SpeechKind
   const voice = (config?.voice ?? "").trim();
 
   const label = kind === "tts" ? "Text to speech" : "Transcription";
-  if (!baseUrl) throw new Error(`${label} needs a base URL. Set it in AI Settings.`);
-  if (!apiKey) throw new Error(`${label} needs an API key. Set it in AI Settings or add a model profile.`);
-  if (!model) throw new Error(`${label} needs a model name. Set it in AI Settings.`);
+  if (!baseUrl) throw new SpeechNotConfiguredError(`${label} needs a base URL. Set it in AI Settings.`);
+  if (!apiKey) throw new SpeechNotConfiguredError(`${label} needs an API key. Set it in AI Settings or add a model profile.`);
+  if (!model) throw new SpeechNotConfiguredError(`${label} needs a model name. Set it in AI Settings.`);
 
   return { baseUrl, apiKey, model, voice: voice || DEFAULT_TTS_VOICE };
 }

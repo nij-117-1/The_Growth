@@ -10,7 +10,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { AlertTriangle, Loader2, Send, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 
 interface ChatSurfaceProps {
   icon: LucideIcon;
@@ -75,7 +75,8 @@ export function ChatSurface({
 
       <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="flex items-end gap-2">
-          <Textarea
+          <VoiceTextarea
+            wrapperClassName="flex-1 min-w-0"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={handleKeyDown}
@@ -83,7 +84,7 @@ export function ChatSurface({
             aria-label="Your message"
             rows={1}
             disabled={pending}
-            className="max-h-40 min-h-11 flex-1 resize-none bg-transparent text-base md:text-sm"
+            className="w-full max-h-40 min-h-11 resize-none bg-transparent text-base md:text-sm"
           />
           <Button
             type="button"

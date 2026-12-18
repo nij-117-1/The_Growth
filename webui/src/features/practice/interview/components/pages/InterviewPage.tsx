@@ -150,6 +150,7 @@ export function InterviewPage() {
     <ExplainerPageShell
       title="Interview Simulator"
       description="Run a DSPy-powered mock interview: the session manager plans each move, you answer, and every AI step waits for your Proceed / Edit before continuing."
+      hasResult={Boolean(state)}
       headerAction={
         <DraftStatus
           status={draft.status}

@@ -13,7 +13,7 @@ import { isToolUIPart, type UIMessage } from "ai";
 import { Bot, Check, ChevronLeft, ChevronRight, Copy, Pencil, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
@@ -144,14 +144,14 @@ export function MessageBubble({
       <div className="group flex flex-col items-end gap-1">
         {editing ? (
           <div className="w-full max-w-[90%] space-y-2 rounded-3xl border bg-card p-3 shadow-sm sm:max-w-[80%]">
-            <Textarea
+            <VoiceTextarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Escape") setEditing(false);
               }}
               aria-label="Edit message"
-              className="min-h-20 resize-none border-0 bg-transparent px-2 text-base shadow-none focus-visible:ring-0 md:text-sm"
+              className="min-h-20 resize-none border-0 bg-transparent px-2 pr-11 text-base shadow-none focus-visible:ring-0 md:text-sm"
               autoFocus
             />
             <div className="flex justify-end gap-2">

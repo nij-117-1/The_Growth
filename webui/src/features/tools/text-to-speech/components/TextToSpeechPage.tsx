@@ -12,7 +12,7 @@ import { AudioLines, Loader2, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { clearSpeechHistory, loadSpeechHistory, recordSpeech } from "../actions";
@@ -147,7 +147,7 @@ export function TextToSpeechPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="tts-text">Text to speak</Label>
-            <Textarea
+            <VoiceTextarea
               id="tts-text"
               rows={8}
               className="min-h-40 text-base md:text-sm"

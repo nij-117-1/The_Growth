@@ -20,6 +20,7 @@ import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
 import { CodeBlock } from "./code-block";
 import { Components } from "react-markdown";
+import { ListenButton } from "@/features/voice/components/ListenButton";
 
 interface MarkdownContentProps {
   /** Raw Markdown content string */
@@ -30,6 +31,8 @@ interface MarkdownContentProps {
   variant?: "default" | "amber" | "slate";
   /** Enable LaTeX math rendering */
   enableMath?: boolean;
+  /** Show a Listen control that reads the response aloud. On by default. */
+  listen?: boolean;
 }
 
 const variantStyles = {
@@ -43,6 +46,7 @@ export function MarkdownContent({
   className,
   variant = "default",
   enableMath = true,
+  listen = true,
 }: MarkdownContentProps) {
   const components: Components = {
     // Syntax-highlighted code blocks vs inline code
@@ -193,7 +197,7 @@ export function MarkdownContent({
     ),
   };
 
-  return (
+  const article = (
     <article className={cn(
       "prose prose-sm md:prose-base lg:prose-lg max-w-none",
       "prose-headings:scroll-m-20 prose-headings:tracking-tight",
@@ -214,5 +218,18 @@ export function MarkdownContent({
         {content}
       </ReactMarkdown>
     </article>
+  );
+
+  if (!listen) return article;
+
+  return (
+    <div className="relative min-w-0">
+      {article}
+      {content.trim() && (
+        <div className="mt-1 flex justify-end">
+          <ListenButton text={content} label="response" />
+        </div>
+      )}
+    </div>
   );
 }

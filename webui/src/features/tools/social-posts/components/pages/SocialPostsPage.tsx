@@ -57,6 +57,7 @@ export function SocialPostsPage() {
     <ExplainerPageShell
       title="Social Media Post Generator"
       description="Generate platform-specific post suggestions with designer notes, matched to your brand voice and favorite styles."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

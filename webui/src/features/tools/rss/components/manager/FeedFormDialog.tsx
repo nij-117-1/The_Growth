@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -145,7 +146,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
         >
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-name">Name</Label>
-            <Input className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-8"
               id="rss-feed-name"
               placeholder="e.g. Hacker News"
               aria-invalid={!!errors.name}
@@ -181,7 +182,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
 
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-category">Category</Label>
-            <Input className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-8"
               id="rss-feed-category"
               placeholder="e.g. Tech"
               aria-invalid={!!errors.category}

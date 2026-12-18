@@ -54,6 +54,7 @@ export function FlexibleWriterPage() {
     <ExplainerPageShell
       title="Flexible Writer"
       description="Give the agent any persona or rule set, then transform your input data however you ask."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

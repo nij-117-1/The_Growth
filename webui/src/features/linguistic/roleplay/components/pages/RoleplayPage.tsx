@@ -109,6 +109,7 @@ export function RoleplayPage() {
     <ExplainerPageShell
       title="Roleplay Chat"
       description="Step into a scene with any persona you describe — the roleplay chatbot stays in character and keeps the conversation history in mind."
+      hasResult={history.value.length > 0}
       headerAction={
         <ChatHeaderActions
           newLabel="New roleplay"

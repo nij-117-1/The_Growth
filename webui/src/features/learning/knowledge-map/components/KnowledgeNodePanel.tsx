@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AddPointForm } from "@/features/learning/roadmap/components/AddPointForm";
 import { InlineEditForm } from "@/features/learning/roadmap/components/InlineEditForm";
@@ -97,7 +97,7 @@ export function KnowledgeNodePanel({
                     Write it in your own words, in any language. The model adds as many branches as your text supports.
                   </p>
                 </div>
-                <Textarea
+                <VoiceTextarea
                   id="knowledge-text"
                   value={text}
                   onChange={(event) => setText(event.target.value)}

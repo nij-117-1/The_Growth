@@ -9,7 +9,7 @@ import { ArrowLeft, Save } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { createNoteAction } from "../actions";
 
 export const NEW_NOTE_DRAFT_KEY = "tools.brain-dump.draft.v1";
@@ -83,7 +83,7 @@ export function NewNotePage() {
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="bd-capture">Brain dump</Label>
-            <Textarea
+            <VoiceTextarea
               id="bd-capture"
               className="min-h-48"
               placeholder="What's on your mind? Add #tags to group ideas."

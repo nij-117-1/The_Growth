@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, ListenButton } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import type { EvaluationResponse, FibQuestion, FibResponse } from "../../types";
 import { fibEvaluateAction } from "../../actions/fib";
@@ -72,8 +72,9 @@ export function FibQuiz({ result }: { result: FibResponse }) {
                 </p>
               )}
               <div className="flex items-end gap-2">
-                <Input
-                  className="flex-1 bg-transparent h-11 md:h-8"
+                <VoiceInput
+                  wrapperClassName="flex-1 min-w-0"
+                  className="w-full bg-transparent h-11 md:h-8"
                   placeholder="Type your answer…"
                   value={answers[question.sentence] ?? ""}
                   onChange={(event) =>
@@ -131,6 +132,12 @@ export function FibQuiz({ result }: { result: FibResponse }) {
                       Tip: {evaluation.improvement_tip}
                     </p>
                   )}
+                  <ListenButton
+                    label="feedback"
+                    text={[evaluation.feedback, evaluation.improvement_tip && `Tip: ${evaluation.improvement_tip}`]
+                      .filter(Boolean)
+                      .join(" ")}
+                  />
                 </div>
               )}
             </CardContent>

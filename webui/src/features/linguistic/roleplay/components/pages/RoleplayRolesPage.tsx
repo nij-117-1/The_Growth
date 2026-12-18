@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { RoleSaveSchema, type RoleSaveValues } from "../../types";
 import {
   createRoleplayRoleAction,
@@ -152,7 +152,7 @@ export function RoleplayRolesPage() {
                 <Label htmlFor="role-prompt" className="text-sm font-medium">
                   Prompt
                 </Label>
-                <Textarea
+                <VoiceTextarea
                   id="role-prompt"
                   className="min-h-40 resize-none bg-transparent"
                   value={form.prompt}

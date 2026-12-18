@@ -7,7 +7,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   AlertTriangle,
@@ -65,6 +65,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
         </div>
       </div>
       <p className="text-sm text-muted-foreground">{feedback.coach_message}</p>
+      <ListenButton text={feedback.coach_message} label="coach feedback" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
@@ -100,6 +101,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
       <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Make it punchier</p>
         <p className="text-sm">{feedback.rewrite_suggestion}</p>
+        <ListenButton text={feedback.rewrite_suggestion} label="suggestion" />
         <p className="pt-1 text-xs italic text-muted-foreground">Remember: {feedback.one_principle}</p>
       </div>
     </div>
@@ -296,7 +298,7 @@ export function ClarityTrainerResult({
               {scenario.prompt_to_user}
             </div>
             <div className="space-y-2">
-              <Textarea
+              <VoiceTextarea
                 value={response}
                 onChange={(event) => onResponseChange(event.target.value)}
                 placeholder="Write your response…"

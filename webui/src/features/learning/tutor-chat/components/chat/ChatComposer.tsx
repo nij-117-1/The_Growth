@@ -8,7 +8,7 @@
 
 import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Loader2, Send } from "lucide-react";
 
 interface ChatComposerProps {
@@ -37,15 +37,16 @@ export function ChatComposer({
 
   return (
     <div className="sticky bottom-0 z-10 flex items-end gap-2 rounded-b-xl border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <Textarea
+      <VoiceTextarea
         value={value}
+        wrapperClassName="min-w-0 flex-1"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         rows={1}
         disabled={isPending}
         aria-label="Message to tutor"
-        className="max-h-40 min-h-11 flex-1 resize-none bg-transparent"
+        className="max-h-40 min-h-11 resize-none bg-transparent"
       />
       <Button
         type="button"

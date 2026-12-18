@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import type { CounterStore } from "../hooks/useCounterStore";
 import { MAX_ITEMS, NAME_MAX, parseTarget } from "../lib/counters";
@@ -46,7 +47,7 @@ export function CounterTool({ store }: { store: CounterStore }) {
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <div className="space-y-2">
           <Label htmlFor="counter-name">Counter name</Label>
-          <Input className="h-11 md:h-8"
+          <VoiceInput className="h-11 md:h-8"
             id="counter-name"
             placeholder="e.g. Drink water"
             value={name}

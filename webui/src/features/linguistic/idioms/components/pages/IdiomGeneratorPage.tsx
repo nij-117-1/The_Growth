@@ -55,6 +55,7 @@ export function IdiomGeneratorPage() {
     <ExplainerPageShell
       title="Idioms"
       description="Learn a natural idiomatic expression in a target language — its meaning, cultural context, pronunciation, and a real-life dialogue."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

@@ -4,11 +4,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { Textarea } from "@/components/ui/textarea";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
 import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions, type ChoiceItem } from "../options";
 import { INSTRUCTIONS_MAX, MAX_CHALLENGES, TOPIC_MAX } from "../lib/validate";
@@ -60,7 +59,7 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
       <CardContent className="space-y-5">
         <div className="grid gap-1.5">
           <Label htmlFor="ch-topic">Topic or skill</Label>
-          <Input
+          <VoiceInput
             id="ch-topic"
             className="h-11 sm:h-8"
             placeholder="e.g. Python list comprehensions"
@@ -109,7 +108,7 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
         <OptionalFields>
           <div className="grid gap-1.5">
             <Label htmlFor="ch-instructions">Instructions (optional)</Label>
-            <Textarea
+            <VoiceTextarea
               id="ch-instructions"
               placeholder="e.g. Use only the standard library"
               value={form.instructions}

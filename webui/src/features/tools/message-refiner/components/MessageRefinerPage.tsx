@@ -8,9 +8,8 @@ import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   loadMessageRefinementAction,
   refineMessageAction,
@@ -140,7 +139,7 @@ export function MessageRefinerPage() {
                 {form.message.length} / {MESSAGE_MAX}
               </span>
             </div>
-            <Textarea
+            <VoiceTextarea
               id="mr-message"
               className="min-h-40"
               placeholder="e.g. Hi, can we move our call to later? I'm stuck in another meeting."
@@ -178,7 +177,7 @@ export function MessageRefinerPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-audience">Who is it for? (optional)</Label>
-              <Input
+              <VoiceInput
                 className="h-11 md:h-8"
                 id="mr-audience"
                 placeholder="e.g. my manager, a new client, a friend"
@@ -190,7 +189,7 @@ export function MessageRefinerPage() {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-goal">What should it achieve? (optional)</Label>
-              <Input
+              <VoiceInput
                 className="h-11 md:h-8"
                 id="mr-goal"
                 placeholder="e.g. get a reply by Friday, confirm the meeting"

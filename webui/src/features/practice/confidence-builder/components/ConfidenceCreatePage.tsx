@@ -8,9 +8,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { createConfidenceSetAction } from "../actions";
 import { comfortOptions, CONFIDENCE_DEFAULTS, focusOptions } from "../options";
 import { toConfidenceForm } from "../lib/normalise";
@@ -109,7 +108,7 @@ export function ConfidenceCreatePage() {
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="cb-situation">Coming up (optional)</Label>
-            <Input
+            <VoiceInput
               id="cb-situation"
               placeholder="e.g. Team meeting on Thursday"
               value={form.situation}
@@ -121,7 +120,7 @@ export function ConfidenceCreatePage() {
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="cb-instructions">Instructions (optional)</Label>
-            <Textarea
+            <VoiceTextarea
               id="cb-instructions"
               placeholder="e.g. Keep tasks at home or online"
               value={form.instructions}

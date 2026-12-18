@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import {
   Table,
   TableBody,
@@ -107,7 +107,7 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
+          <VoiceInput
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

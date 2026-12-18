@@ -77,6 +77,7 @@ export function ObservationTrainerPage() {
     <ExplainerPageShell
       title="Observation Trainer"
       description="Upload an image, report what you notice in it, and get scored on accuracy and relevance — plus the subtle details you likely missed."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

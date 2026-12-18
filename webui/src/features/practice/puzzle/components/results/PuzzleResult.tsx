@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   AlertTriangle,
@@ -148,11 +148,13 @@ export function PuzzleResult({
                 <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Nudge toward the right path</p>
                   <p className="text-sm">{latest.evaluation.hint_redirection}</p>
+                  <ListenButton text={latest.evaluation.hint_redirection} label="nudge" />
                 </div>
               )}
               <div className="space-y-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                 <p className="text-sm font-semibold">Rethink it</p>
                 <p className="text-sm">{latest.evaluation.metacognitive_prompt}</p>
+                <ListenButton text={latest.evaluation.metacognitive_prompt} label="prompt" />
               </div>
               <Button
                 type="button"
@@ -181,7 +183,7 @@ export function PuzzleResult({
             </div>
           ) : (
             <div className="space-y-2">
-              <Textarea
+              <VoiceTextarea
                 value={userAnswer}
                 onChange={(event) => onAnswerChange(event.target.value)}
                 placeholder={attempts.length > 0 ? "Try a different answer…" : "Your answer…"}

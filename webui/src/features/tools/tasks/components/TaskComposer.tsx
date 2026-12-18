@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import { parseQuickAdd } from "../lib/quick-add";
 import { createTask, dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
@@ -74,7 +74,7 @@ export function TaskComposer({ store }: { store: TaskStore }) {
             add();
           }}
         >
-          <Input
+          <VoiceInput wrapperClassName="min-w-0 flex-1"
             id={QUICK_ADD_ID}
             value={title}
             onChange={(event) => setTitle(event.target.value)}

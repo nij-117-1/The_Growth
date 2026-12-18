@@ -17,7 +17,7 @@ import {
 } from "react-hook-form";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import {
   Select,
   SelectContent,
@@ -57,11 +57,13 @@ function FieldWrap({ label, htmlFor, error, hint, children }: FieldWrapProps) {
   );
 }
 
-interface InputFieldProps extends React.ComponentProps<typeof Input> {
+interface InputFieldProps extends React.ComponentProps<typeof VoiceInput> {
   label: string;
   htmlFor: string;
   error?: string;
   hint?: string;
+  /** Opt in to the mic for free-text inputs only. Off by default: this field also holds URLs, numbers and keys. */
+  voice?: boolean;
 }
 
 export function InputField({
@@ -70,13 +72,15 @@ export function InputField({
   error,
   hint,
   className,
+  voice = false,
   ...props
 }: InputFieldProps) {
   return (
     <FieldWrap label={label} htmlFor={htmlFor} error={error} hint={hint}>
-      <Input
+      <VoiceInput
         id={htmlFor}
         aria-invalid={!!error}
+        voice={voice}
         className={cn("bg-transparent", className)}
         {...props}
       />
@@ -84,7 +88,7 @@ export function InputField({
   );
 }
 
-interface TextareaFieldProps extends React.ComponentProps<typeof Textarea> {
+interface TextareaFieldProps extends React.ComponentProps<typeof VoiceTextarea> {
   label: string;
   htmlFor: string;
   error?: string;
@@ -107,7 +111,7 @@ export function TextareaField({
 }: TextareaFieldProps) {
   return (
     <FieldWrap label={label} htmlFor={htmlFor} error={error} hint={hint}>
-      <Textarea
+      <VoiceTextarea
         id={htmlFor}
         aria-invalid={!!error}
         className={cn("min-h-20 max-h-64 resize-y bg-transparent", className)}

@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import { Loader2, Sparkles } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -88,7 +88,7 @@ export function TheoreticalQuestionCard({
           <label htmlFor={`theo_answer_${index}`} className="text-sm font-medium">
             Your answer
           </label>
-          <Textarea
+          <VoiceTextarea
             id={`theo_answer_${index}`}
             className="min-h-20 resize-none bg-transparent"
             placeholder="Write your answer here, then grade it against the objective."

@@ -11,11 +11,10 @@ import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { Textarea } from "@/components/ui/textarea";
 import { generateTopicOfTheDayAction } from "../actions";
 import { LEVEL_PRESETS, TOPIC_OF_THE_DAY_DEFAULTS, TOPIC_OF_THE_DAY_FORM_KEY, TOPIC_OF_THE_DAY_LIMITS } from "../options";
 import { normalizeTopicForm } from "../lib/draft";
@@ -96,7 +95,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
 
       <div className="space-y-2">
         <Label htmlFor="totd-level">Level</Label>
-        <Input
+        <VoiceInput
           id="totd-level"
           className="h-11 sm:h-8"
           list="totd-level-presets"
@@ -116,7 +115,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
       <OptionalFields>
         <div className="space-y-2">
           <Label htmlFor="totd-focus">Focus (optional)</Label>
-          <Input
+          <VoiceInput
             id="totd-focus"
             className="h-11 sm:h-8"
             placeholder="e.g. Cell division, Recursion, Budgeting for beginners"
@@ -129,7 +128,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
 
         <div className="space-y-2">
           <Label htmlFor="totd-context">Context (optional)</Label>
-          <Input
+          <VoiceInput
             id="totd-context"
             className="h-11 sm:h-8"
             placeholder="e.g. I have a biology exam next week"
@@ -142,7 +141,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
 
         <div className="space-y-2">
           <Label htmlFor="totd-instructions">User instructions (optional)</Label>
-          <Textarea
+          <VoiceTextarea
             id="totd-instructions"
             placeholder="e.g. focus on everyday examples…"
             value={form.customInstructions}

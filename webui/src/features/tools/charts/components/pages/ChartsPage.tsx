@@ -92,6 +92,7 @@ export function ChartsPage() {
     <ExplainerPageShell
       title="Chart.js Generator"
       description="Generate a Chart.js HTML/JS visualization from raw data and your style preferences."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

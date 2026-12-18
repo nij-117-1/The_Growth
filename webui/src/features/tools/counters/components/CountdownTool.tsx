@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import type { CounterStore } from "../hooks/useCounterStore";
 import { MAX_ITEMS, NAME_MAX } from "../lib/counters";
@@ -51,7 +52,7 @@ export function CountdownTool({ store }: { store: CounterStore }) {
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="countdown-name">Countdown name</Label>
-          <Input className="h-11 md:h-8"
+          <VoiceInput className="h-11 md:h-8"
             id="countdown-name"
             placeholder="e.g. Read"
             value={name}

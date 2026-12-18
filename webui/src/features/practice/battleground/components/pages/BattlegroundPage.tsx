@@ -207,6 +207,7 @@ export function BattlegroundPage() {
     <ExplainerPageShell
       title="Battleground Simulator"
       description="Enter an adaptive tactical scenario, face an adversary that learns your patterns, and get adjudicated on every move."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

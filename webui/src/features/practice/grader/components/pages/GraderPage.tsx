@@ -65,6 +65,7 @@ export function GraderPage() {
     <ExplainerPageShell
       title="Performance Grader"
       description="Grade your answer — text, image, or both — against a target objective and see where you stand."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

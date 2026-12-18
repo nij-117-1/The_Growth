@@ -52,6 +52,7 @@ export function SolverForm() {
     <ExplainerPageShell
       title="Solve an MCQ"
       description="Paste an existing multiple choice question and the model will pick the correct option and explain why."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

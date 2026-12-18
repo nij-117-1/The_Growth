@@ -9,7 +9,7 @@ import { useState } from "react";
 import { CalendarDays, Check, Inbox, Search, Sun, Tags, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { TaskStore } from "../hooks/useTasks";
 import { filterTasks, searchTasks, SORT_LABELS, sortTasks, VIEW_LABELS, type TaskSort } from "../lib/tasks";
@@ -91,7 +91,7 @@ export function TasksList({ store, today, onOpen, onManage }: TasksListProps) {
         <div className="relative flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <label htmlFor={SEARCH_ID} className="sr-only">Search tasks</label>
-          <Input
+          <VoiceInput
             id={SEARCH_ID}
             type="search"
             value={query}

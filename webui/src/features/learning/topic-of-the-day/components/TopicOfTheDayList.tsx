@@ -9,7 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { addBroadTopicAction, deleteBroadTopicAction, renameBroadTopicAction } from "../actions";
 import { TOPIC_OF_THE_DAY_LIMITS } from "../options";
@@ -134,7 +134,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="broad-name">Broader topic</Label>
-              <Input
+              <VoiceInput
                 id="broad-name"
                 className="h-11 sm:h-8"
                 value={name}

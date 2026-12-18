@@ -109,6 +109,7 @@ export function TutorPage() {
     <ExplainerPageShell
       title="Adaptive Tutor"
       description="Get a personalized explanation adapted to your level, learning style, and current scenario — with an analogy and a question to test your understanding."
+      hasResult={Boolean(displayed)}
       headerAction={
         <DraftStatus
           status={persisted.status}

@@ -63,6 +63,7 @@ export function LessonPage() {
     <ExplainerPageShell
       title="Language Lesson"
       description="Generate a scaffolded language lesson tuned to your CEFR level, learning focus, and a theme of your choice."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

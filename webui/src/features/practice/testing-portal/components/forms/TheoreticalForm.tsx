@@ -83,6 +83,7 @@ export function TheoreticalForm() {
     <ExplainerPageShell
       title="Theoretical Questions"
       description="Generate open-ended, scenario-based questions — then write and grade an answer right here."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

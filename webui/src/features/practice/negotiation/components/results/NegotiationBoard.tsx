@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Flag, Gavel } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { ChatComposer } from "@/features/practice/components/chat/ChatComposer";
@@ -123,7 +123,7 @@ export function NegotiationBoard({
             <div className="space-y-2 border-t p-3">
               <p className="text-sm font-medium">How did the negotiation end?</p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <Input
+                <VoiceInput
                   value={outcome}
                   onChange={(event) => setOutcome(event.target.value)}
                   onKeyDown={(event) => {
@@ -131,7 +131,8 @@ export function NegotiationBoard({
                   }}
                   placeholder="e.g. agreement at $165k base plus two remote days"
                   disabled={isPending}
-                  className="h-11 flex-1 bg-transparent sm:h-8"
+                  wrapperClassName="flex-1"
+                  className="h-11 w-full bg-transparent sm:h-8"
                 />
                 <Button
                   type="button"

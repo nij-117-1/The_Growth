@@ -7,7 +7,7 @@ import { CircleCheck, Flag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/voice";
 import type { ConfidenceLogState } from "../hooks/useConfidenceLog";
 import { ratingOptions } from "../options";
 import { REFLECTION_MAX } from "../lib/validate";
@@ -77,7 +77,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
             />
             <div className="flex flex-col gap-2">
               <Label htmlFor="cb-reflection">What happened? (optional)</Label>
-              <Textarea
+              <VoiceTextarea
                 id="cb-reflection"
                 placeholder="e.g. I asked, and the answer helped"
                 value={reflection}

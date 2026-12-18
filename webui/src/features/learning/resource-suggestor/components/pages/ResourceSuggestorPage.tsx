@@ -47,6 +47,7 @@ export function ResourceSuggestorPage() {
     <ExplainerPageShell
       title="Resource Suggestor"
       description="Get personalized learning resources, a path summary, and next steps based on your background and goals."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

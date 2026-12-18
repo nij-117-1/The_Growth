@@ -1,25 +1,25 @@
 // src/features/learning/explainer/components/ExplainerPageShell.tsx
 /**
- * Two-column tool layout (per page_layout.md): form on the left, result on
- * the right. Below the `lg` breakpoint it becomes a phone layout built around
- * the thumb:
+ * Tool layout: form and result.
  *
- * - The session switcher and draft controls live in the navbar.
- * - The result gets the screen. The form lives in a bottom dock: the Generate
- *   button is its footer, and a handle folds the input fields open or closed.
- *   The dock closes itself when a run starts and opens again if validation
- *   fails, so an error is never hidden in a closed panel.
- * - Pages whose form has no `FormActions` keep the plain stacked layout.
+ * - Desktop (lg and up): two columns. The form is sticky on the left, the result on the right.
+ * - Phones and tablets (below lg): two pages, one at a time, with no footer dock.
+ *   1. Form page: the full form, with its own Generate button at the end.
+ *   2. Result page: the output alone. "New query" at the bottom returns to the form, keeping the
+ *      inputs so the next question is one edit away.
+ *   A run moves the user to the result page. If a run fails, the user goes back to the form so the
+ *   error sits next to the button that caused it. A "View last result" button opens a result that
+ *   was already generated.
  *
- * On desktop the form is sticky and capped to the visible height, so its
- * submit button stays reachable on a short laptop window.
+ * Pass `hasResult` (true when there is a result to show) so the phone pages know whether to offer it.
  */
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronUp, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { SessionBar } from "@/features/sessions/components/session-bar";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ExplainerPageShellProps {
@@ -27,32 +27,24 @@ interface ExplainerPageShellProps {
   description: string;
   /** Rendered in the page header (e.g. <DraftStatus />). */
   headerAction?: ReactNode;
-  /** Left column: the tool's form. Sticky on desktop, a bottom dock on phones. */
+  /** The tool's form. On phones this is the form page. */
   form: ReactNode;
-  /** Right column: the tool's result / output panel. */
+  /** The tool's result panel. On phones this is the result page. */
   result: ReactNode;
-  /** True while the tool is running. Closes the dock and shows the result on phones. */
+  /** True while the tool is running. On phones this moves the user to the result page. */
   busy?: boolean;
-  /** Optional loading text shown in the result panel while `busy` is true. */
+  /** Optional loading text shown above the result while `busy` is true. */
   busyLabel?: string;
-  /** Phones only: whether the input dock starts open. Pages pass `!result`, so first-time users see the inputs. */
-  defaultDockOpen?: boolean;
+  /** True when there is a result to show. Enables "View last result" on phones. */
+  hasResult?: boolean;
 }
+
+type Phase = "form" | "result";
 
 const NARROW_QUERY = "(max-width: 1023.98px)";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const BOTTOM_GAP_PX = 16;
 const MIN_FORM_HEIGHT_PX = 240;
-
-// Written out in full on purpose: Tailwind only generates classes it can read as literal text.
-const dockClasses = cn(
-  "max-lg:data-[dock=on]:fixed max-lg:data-[dock=on]:inset-x-0 max-lg:data-[dock=on]:bottom-0 max-lg:data-[dock=on]:z-40",
-  "max-lg:data-[dock=on]:max-h-[82dvh] max-lg:data-[dock=on]:overflow-y-auto max-lg:data-[dock=on]:overscroll-contain",
-  "max-lg:data-[dock=on]:rounded-t-2xl max-lg:data-[dock=on]:border-t max-lg:data-[dock=on]:border-border max-lg:data-[dock=on]:bg-background",
-  "max-lg:data-[dock=on]:px-4 max-lg:data-[dock=on]:pt-1 max-lg:data-[dock=on]:pb-[env(safe-area-inset-bottom)] max-lg:data-[dock=on]:shadow-[0_-10px_30px_-12px_rgb(0_0_0/0.25)]",
-  // Closed dock: hide every direct child of the form except the action footer.
-  "max-lg:data-[dock=on]:data-[open=false]:[&_form>:not([data-form-actions])]:hidden"
-);
 
 export function ExplainerPageShell({
   title,
@@ -62,7 +54,7 @@ export function ExplainerPageShell({
   result,
   busy = false,
   busyLabel,
-  defaultDockOpen = false,
+  hasResult = false,
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -71,22 +63,8 @@ export function ExplainerPageShell({
   const wasBusy = useRef(false);
   const [formMaxHeight, setFormMaxHeight] = useState<number | undefined>(undefined);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [dockable, setDockable] = useState(false);
-  const [dockOpen, setDockOpen] = useState(defaultDockOpen);
-  // When the page goes back to "no result" (reset or clear), reopen the inputs. Adjusting state
-  // during render, rather than in an effect, avoids an extra render pass.
-  const [dockDefault, setDockDefault] = useState(defaultDockOpen);
-  if (defaultDockOpen !== dockDefault) {
-    setDockDefault(defaultDockOpen);
-    if (defaultDockOpen) setDockOpen(true);
-  }
-
-  // Only forms with a FormActions footer can be docked.
-  useEffect(() => {
-    const found = !!formRef.current?.querySelector("[data-form-actions]");
-    // Measuring rendered DOM after mount is a legitimate effect.
-    setDockable(found);
-  }, [form]);
+  const [phase, setPhase] = useState<Phase>("form");
+  const onResultPage = phase === "result";
 
   // Desktop: cap the sticky form to the space visible below it.
   useEffect(() => {
@@ -116,29 +94,34 @@ export function ExplainerPageShell({
     };
   }, []);
 
-  // Phones: when a run starts, close the dock and bring the result into view.
+  // Phones: a run starts on the result page. When it ends, show the result if there is one,
+  // otherwise return to the form so the error is visible beside the Generate button.
   useEffect(() => {
     const started = busy && !wasBusy.current;
+    const finished = !busy && wasBusy.current;
     wasBusy.current = busy;
-    if (started && window.matchMedia(NARROW_QUERY).matches) {
-      // Collapse the input dock so the output is not covered.
-      setDockOpen(false);
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [busy]);
+    if (!window.matchMedia(NARROW_QUERY).matches) return;
 
-  // Validation errors live inside the fields: reopen the dock so they are seen.
+    if (started) {
+      setPhase("result");
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (finished) {
+      setPhase(hasResult ? "result" : "form");
+    }
+  }, [busy, hasResult]);
+
+  // Validation errors live inside the form: go back to it so they are seen.
   function revealInvalidFields() {
     window.setTimeout(() => {
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       if (!invalid) return;
-      setDockOpen(true);
+      setPhase("form");
       window.setTimeout(() => invalid.focus({ preventScroll: false }), 60);
     }, 250);
   }
 
   return (
-    <div className={cn("mx-auto w-full max-w-7xl space-y-4 lg:space-y-6", dockable && "max-lg:pb-40")}>
+    <div className="mx-auto w-full max-w-7xl space-y-4 lg:space-y-6">
       {/* The session switcher lives in the navbar. */}
       <SessionBar />
 
@@ -177,29 +160,33 @@ export function ExplainerPageShell({
       <div ref={gridRef} className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <div
           ref={formRef}
-          data-dock={dockable ? "on" : "off"}
-          data-open={dockOpen}
+          data-phase={phase}
           style={{ maxHeight: formMaxHeight }}
           onSubmitCapture={revealInvalidFields}
           className={cn(
             "min-w-0 space-y-4 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start lg:overflow-y-auto lg:pr-1",
-            dockClasses
+            onResultPage && "max-lg:hidden"
           )}
         >
-          {dockable && (
-            <button
+          {hasResult && !onResultPage && (
+            <Button
               type="button"
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
-              aria-expanded={dockOpen}
-              onClick={() => setDockOpen((open) => !open)}
+              variant="outline"
+              className="h-11 w-full gap-2 lg:hidden"
+              onClick={() => setPhase("result")}
             >
-              <ChevronUp className={cn("h-4 w-4 transition-transform", dockOpen && "rotate-180")} />
-              {dockOpen ? "Hide inputs" : "Edit inputs"}
-            </button>
+              View last result
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
           )}
           {form}
         </div>
-        <div ref={resultRef} className="min-w-0 scroll-mt-(--sticky-top) space-y-4">
+
+        <div
+          ref={resultRef}
+          data-phase={phase}
+          className={cn("min-w-0 scroll-mt-(--sticky-top) space-y-4", !onResultPage && "max-lg:hidden")}
+        >
           {busy && busyLabel && (
             <div
               role="status"
@@ -211,6 +198,16 @@ export function ExplainerPageShell({
             </div>
           )}
           {result}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full gap-2 lg:hidden"
+            onClick={() => setPhase("form")}
+            disabled={busy}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            New query
+          </Button>
         </div>
       </div>
     </div>

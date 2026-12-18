@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { HabitInput } from "../hooks/useHabitStore";
@@ -60,7 +61,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
         <form onSubmit={submit} className="space-y-5" aria-label={initial ? `Edit ${initial.name}` : "New habit"}>
           <div className="space-y-2">
             <Label htmlFor={`${id}-name`}>Name</Label>
-            <Input
+            <VoiceInput
               id={`${id}-name`}
               value={name}
               maxLength={NAME_MAX}
@@ -145,7 +146,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-unit`}>Unit</Label>
-                  <Input
+                  <VoiceInput
                     id={`${id}-unit`}
                     value={unit}
                     maxLength={UNIT_MAX}

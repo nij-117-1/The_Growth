@@ -56,6 +56,7 @@ export function FibPage() {
     <ExplainerPageShell
       title="Fill in the Blank"
       description="Generate sentence-completion questions tuned to your CEFR level and scenario, then get answers evaluated for typos, correctness, and grammar."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

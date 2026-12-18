@@ -9,9 +9,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { createParetoListAction } from "../actions";
@@ -73,7 +72,7 @@ export function ParetoNewView() {
 
       <div className="space-y-2">
         <Label htmlFor="pt-field">Field or subject</Label>
-        <Input
+        <VoiceInput
           id="pt-field"
           className="h-11 sm:h-8"
           placeholder="e.g. Data analysis"
@@ -86,7 +85,7 @@ export function ParetoNewView() {
 
       <div className="space-y-2">
         <Label htmlFor="pt-goal">Your goal</Label>
-        <Input
+        <VoiceInput
           id="pt-goal"
           className="h-11 sm:h-8"
           placeholder="e.g. Get a first job as an analyst"
@@ -99,7 +98,7 @@ export function ParetoNewView() {
 
       <div className="space-y-2">
         <Label htmlFor="pt-level">Level to achieve</Label>
-        <Input
+        <VoiceInput
           id="pt-level"
           className="h-11 sm:h-8"
           list="pt-level-presets"
@@ -119,7 +118,7 @@ export function ParetoNewView() {
       <OptionalFields>
         <div className="space-y-2">
           <Label htmlFor="pt-instructions">Instructions (optional)</Label>
-          <Textarea
+          <VoiceTextarea
             id="pt-instructions"
             placeholder="e.g. Only free tools and courses"
             value={form.instructions}

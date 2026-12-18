@@ -204,6 +204,7 @@ export function DebatePage() {
     <ExplainerPageShell
       title="Debate Engine"
       description="Generate opposing Pro and Con personas, play both sides turn by turn — typing statements yourself or generating them with AI — and get a judge's verdict. Edit either persona anytime."
+      hasResult={Boolean(session.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}

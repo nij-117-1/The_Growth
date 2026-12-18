@@ -137,6 +137,7 @@ export function DiagramPage() {
     <ExplainerPageShell
       title="Diagram Generator"
       description="Generate or refine Mermaid / Draw.io diagram code from a natural-language instruction."
+      hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
           status={persisted.status}

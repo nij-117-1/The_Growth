@@ -19,7 +19,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/features/voice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/site";
@@ -76,7 +76,7 @@ export function MobileNavigation({ rootNode, identity, isAdmin, children }: Mobi
           <SheetDescription className="sr-only">Navigate between areas and pages</SheetDescription>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
+            <VoiceInput
               type="search"
               aria-label="Search pages"
               placeholder="Search pages..."

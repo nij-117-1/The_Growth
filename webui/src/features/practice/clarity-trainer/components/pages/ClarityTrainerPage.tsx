@@ -80,6 +80,7 @@ export function ClarityTrainerPage() {
     <ExplainerPageShell
       title="Clarity Trainer"
       description="Practice crisp, direct communication on a realistic scenario and get verbosity, clarity, and effectiveness feedback."
+      hasResult={Boolean(round.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}
