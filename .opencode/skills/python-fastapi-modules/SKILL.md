@@ -1,5 +1,5 @@
 ---
-name: python-fastapi
+name: python-fastapi-modules
 description: Senior Python developer for modular FastAPI/Flask services built as pluggable sub-projects (router, schemas, services, dependencies, models). Use when adding or structuring a FastAPI module, router, or endpoint in a larger app.
 ---
 

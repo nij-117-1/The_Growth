@@ -1,5 +1,5 @@
 ---
-name: llm-tool-response
+name: llm-form-structured-output
 description: Build a form-to-LLM flow in TypeScript. Form data is converted into labelled Markdown sections, sent to the model with a system prompt, and the model must answer through one forced tool call. Reasoning fields always come before numeric or verdict fields, so the model cannot output a score first. Use when adding AI evaluation or generation to a form, when asked for structured LLM output via tool calling, or when a number must be justified before it is given.
 ---
 

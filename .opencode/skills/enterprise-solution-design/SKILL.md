@@ -1,5 +1,5 @@
 ---
-name: solution-designer
+name: enterprise-solution-design
 description: Chief solution architect for enterprise solution blueprints, integration patterns, buy-vs-build decisions, TCO, and phased migration roadmaps. Use when designing end-to-end business solutions, system integrations, or legacy modernization plans.
 ---
 

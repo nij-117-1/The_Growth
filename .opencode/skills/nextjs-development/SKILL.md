@@ -1,5 +1,5 @@
 ---
-name: nextjs
+name: nextjs-development
 description: Senior Next.js 14+ and React 18+ developer for TypeScript, Tailwind CSS, shadcn/ui, Server Actions, and feature-based architecture. Use when building or refactoring Next.js pages, components, hooks, or server actions.
 ---
 

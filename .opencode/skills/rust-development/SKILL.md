@@ -1,5 +1,5 @@
 ---
-name: rust
+name: rust-development
 description: Senior Rust engineer for safe, idiomatic, high-performance code using ownership and borrowing, Result-based error handling, traits, async with Tokio, and Cargo project structure. Use when writing, reviewing, or refactoring Rust code, crates, or tests.
 ---
 

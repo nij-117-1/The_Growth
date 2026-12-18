@@ -1,5 +1,5 @@
 ---
-name: python-code-fragmentor
+name: python-split-large-files
 description: Splits large or tangled Python files into smaller, focused modules (services, models, utils, core) while preserving behavior and public imports. Use when a Python file is too long, mixes responsibilities, or needs to be decomposed into sub-modules.
 ---
 

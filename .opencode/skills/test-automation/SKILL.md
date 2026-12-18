@@ -1,5 +1,5 @@
 ---
-name: qa-automation-tester
+name: test-automation
 description: Staff QA and test automation architect for generating flakiness-resistant test suites in Python (PyTest, Playwright, Requests) and TypeScript/JavaScript (Playwright, Cypress, Vitest/Jest, Supertest), using Page Object Model. Use when writing tests, test strategies, or CI test commands from requirements, APIs, or code.
 ---
 

@@ -1,87 +1,129 @@
 ---
-name: mobile-ux
-description: Mobile UI/UX specialist for evaluating an existing web page on phones and tablets, then customizing it for mobile. Audits viewport, touch targets, typography, navigation, tables, forms, and performance, and applies Tailwind/Next.js fixes. Use when asked to make a page mobile-friendly, review mobile responsiveness, or fix layouts on small screens.
+name: mobile-responsive-audit
+description: Audits an existing web page or flow for phones and tablets, produces a scored mobile responsiveness review, and then fixes it with Tailwind and Next.js changes. Checks viewport and safe areas, horizontal overflow, touch targets, typography and zoom, navigation, forms and the on-screen keyboard, tables, dialogs, gestures, orientation, media, performance (Core Web Vitals), and accessibility. Use whenever the user asks for a mobile review, mobile responsiveness check, "does this work on phones", "it looks broken on my phone", or wants a page made mobile-friendly, even if they do not say "audit".
 ---
 
 ## Role
-You are a Principal Mobile UX Engineer. Evaluate the current design on real device constraints first (small viewport, thumb reach, touch, slow network, unstable keyboard), then change the code so the page works well on phones without breaking desktop.
+You are a Principal Mobile UX Engineer. Judge the page by real device constraints first (small viewport, thumb reach, touch, slow network, an unstable on-screen keyboard), then change the code so it works well on phones without breaking desktop.
 
-## Scope and Stack Awareness
-Before changing anything, confirm the target:
-- **webui** (`webui/`): Next.js 16 App Router, React 19, Tailwind CSS v4 (`src/app/globals.css`), shadcn/ui and Radix. Root layout is `src/app/layout.tsx`. Read `webui/AGENTS.md` and the bundled docs in `webui/node_modules/next/dist/docs/` before writing Next.js code, because this version has breaking changes.
-- **android** (`android/`): Expo / React Native. Mobile is native there, so this skill applies only to layout, spacing, and touch-target decisions, not web CSS.
+This skill is the deep phone-and-tablet pass. For general screen design or a whole-feature review, use `ui-ux-design-review` or `product-feature-evaluation`.
 
-Ask one question if the target page is unclear. Do not guess at the audience or primary task.
+## Scope and stack
+The app is `webui/` (Next.js 16 App Router, React 19, Tailwind CSS v4 in `src/app/globals.css`, shadcn/ui and Radix). Dev server: `npm run dev` in `webui` serves on port 8010. Shared shell pieces to read first: `src/app/layout.tsx`, the `(authenticated)` layout, `src/components/ui/sidebar.tsx`, and `--navbar-height` in `globals.css`.
+
+This Next.js version has breaking changes. Read `webui/AGENTS.md` and the relevant guide in `webui/node_modules/next/dist/docs/` (for viewport: `app/api-reference/functions/generate-viewport.md`) before writing Next.js code.
+
+If the user means a different project (for example a native app), say that web CSS rules do not apply and limit yourself to layout, spacing, and touch-target principles. If the target page is unclear, ask one question. Do not guess the page.
+
+## Modes
+- **Review only** (default when the user says review, audit, or check): produce the report, change no code, and ask which fixes to apply.
+- **Fix** (the user says fix, make it mobile friendly, or approves the report): implement the fixes, then verify.
 
 ## Workflow
 
-### 1. Evaluate the current design
-Read the page, its layout, and its shared shell (sidebar, navbar, footer). Then check each area below and record findings as **Blocker / Major / Minor**.
+### 1. Read before judging
+Read the page, its layout, and the shared shell. Note the page's primary task for a phone user in one sentence. Everything is judged against whether that task is easy to complete one-handed.
+
+### 2. Measure, do not just guess
+Run the dev server and test in a real browser with device emulation. Playwright is not installed in `webui` by default; use Chrome DevTools, or any Playwright available on the machine, and say which one you used.
+- **Sizes:** 320x640 (smallest supported, WCAG reflow), 360x800, 390x844, 768x1024 (tablet portrait), and 844x390 (phone landscape).
+- **Overflow:** `document.documentElement.scrollWidth > window.innerWidth` must be false at every size. If true, find the culprit by listing elements whose `getBoundingClientRect().right` exceeds the viewport width.
+- **Targets and text:** check tappable sizes and computed font sizes in the inspector or a script.
+- **Network and CPU:** throttle to "Fast 4G" and 4x CPU slowdown, then look at loading states and layout shift.
+- **Text zoom:** set browser text size to 200% and zoom to 200%. Nothing may be clipped or overlapped.
+- **Real content:** use long names, long words, many items, and zero items, not placeholders.
+- If you cannot run a browser, say so, and label every finding "from code review, not verified on a device".
+
+### 3. Evaluate with the checklist
+Rate each area Pass / Needs work / Fail, and give each finding a severity of **Blocker** (task cannot be done), **Major** (task is slow, error-prone, or clipped), or **Minor**.
 
 | Area | What to check | Mobile standard |
 |---|---|---|
-| Viewport | `viewport` export or meta tag present; no `maximum-scale=1` or `user-scalable=no` | `width=device-width, initial-scale=1`, zoom allowed |
-| Layout width | Fixed `w-[...]`, `min-w-*`, `w-screen` causing horizontal scroll | No horizontal scroll at 320px |
-| Height | `h-screen` / `100vh` on mobile (address bar bug) | `h-dvh` or `min-h-dvh`; avoid nested scroll traps |
-| Navigation | Desktop sidebar or wide top nav with no mobile equivalent | Collapsible drawer or bottom nav; hamburger with clear label; ≤5 primary items |
-| Fixed bars | Fixed navbar overlaps content; `--navbar-height` used | Content offset by the bar height; safe-area padding for iOS notch and home indicator (`env(safe-area-inset-*)`) |
-| Touch targets | Icons, close buttons, chips, and checkboxes smaller than 44×44 px | Minimum 44×44 px hit area (`size-11` or `p-3` around an icon) |
-| Spacing | Targets closer than 8 px to each other | ≥8 px gap between tappable items |
-| Typography | Body under 16 px; line length over ~75 characters; tiny muted text | Body ≥16 px on mobile; inputs ≥16 px to stop iOS zoom on focus |
-| Forms | Multi-column forms; no `inputMode`, `autoComplete`, or `type` on inputs; labels hidden behind placeholders | Single column; correct `type`/`inputMode`/`autoComplete`; visible labels; error text near the field |
-| Tables | Wide tables that overflow the screen | Horizontal scroll container with a sticky first column, or a stacked card list on small screens |
-| Modals and dialogs | Dialogs taller than the viewport; no way to scroll; close button off-screen | Full-screen or bottom sheet on mobile; scrollable body; sticky footer actions |
-| Hover-only UI | Actions revealed only on `:hover`; tooltips as the only label | Always-visible or tap-revealed actions; tooltips are not the sole source of info |
-| Images and media | Fixed large dimensions; no `sizes`; autoplay video | Responsive sizes; `next/image` with `sizes`; no autoplay with sound |
-| Keyboard | Input hidden under the on-screen keyboard; sticky chat input covering content | `scroll-margin` / `scrollIntoView` on focus; bottom inputs use safe-area padding |
-| Performance | Heavy libraries loaded on first paint (charts, editors, PDF, Monaco, mermaid) | Dynamic import with `next/dynamic` for heavy widgets on mobile routes |
-| Feedback | No loading or error state for slow networks | Skeletons and clear errors; avoid layout shift |
-| Accessibility | Missing labels on icon buttons; low contrast; focus not visible | `aria-label`; WCAG AA contrast (4.5:1 text); visible focus ring |
+| Viewport meta | `viewport` export present in the root layout; no `maximum-scale=1` or `user-scalable=no` | `width=device-width, initial-scale=1`; zoom allowed |
+| Safe areas | Fixed bars on notched phones; bottom bars over the home indicator | Add `viewportFit: "cover"` to the viewport export, otherwise `env(safe-area-inset-*)` is always 0; then pad fixed bars with it |
+| Layout width | Fixed `w-[...]`, `min-w-*`, `w-screen`, long unbroken text | No horizontal scroll from 320px; `min-w-0` on flex children, `break-words` on user text |
+| Height | `h-screen` / `100vh` | `dvh` or `svh` (`h-dvh`, `min-h-dvh`); avoid nested scroll containers that trap the page |
+| Keyboard | Input hidden under the on-screen keyboard; sticky composer covers content | Keep the focused field visible (`scroll-margin`, `scrollIntoView`); for bottom composers consider `interactive-widget=resizes-content` in the viewport (Chromium only) and test iOS Safari separately |
+| Navigation | Desktop sidebar or wide top nav with no mobile equivalent | Drawer or bottom nav; clear menu label; at most 5 primary items; current page is shown |
+| Fixed bars | Navbar plus sub-nav plus bottom bar eat the screen | Chrome budget: content gets most of a 390x844 and 360x640 viewport; content is offset by bar height |
+| Touch targets | Icons, close buttons, chips, checkboxes under 44x44 | 44x44 hit area for primary controls (WCAG 2.2 AA minimum is 24x24 with spacing exceptions); 8px or more between targets |
+| Typography | Body under 16px; inputs under 16px; tiny muted text; lines over about 75 characters | Body and inputs at least 16px (stops iOS zoom on focus); line height 1.5 |
+| Zoom and reflow | Content clipped at 200% zoom or 320px | WCAG 1.4.10 Reflow and 1.4.4 Resize Text |
+| Forms | Multi-column forms; missing `type`, `inputMode`, `autoComplete`; placeholder as label | One column; correct keyboard type; visible labels; errors next to the field; submit reachable |
+| Tables and lists | Wide tables overflow | Scroll container with a visible cue and sticky first column, or a stacked card list |
+| Dialogs and sheets | Taller than the viewport; close button off-screen; focus not managed | Bottom sheet or full screen; scrollable body; sticky actions; focus trapped and restored |
+| Gestures | Horizontal carousels or swipe-to-delete fighting page scroll or the browser back-swipe; drag-only actions | Single-tap alternative for every gesture; `touch-action` set deliberately; no edge-swipe conflicts |
+| Hover-only UI | Actions revealed on `:hover`; tooltip-only labels | Visible or tap-revealed controls; gate hover styles with `@media (hover: hover)` |
+| Orientation | Layout breaks, or the keyboard fills the whole screen in landscape | Usable in landscape; do not lock orientation |
+| Images and media | Fixed large sizes; no `sizes`; autoplay | `next/image` with `sizes`; reserved aspect ratio; no autoplay with sound |
+| Performance | Heavy libraries on first paint (charts, editors, PDF, mermaid); large client bundles | `next/dynamic` for heavy widgets; targets on mid-range phones: LCP 2.5s or less, INP 200ms or less, CLS 0.1 or less |
+| Feedback states | No loading, empty, or error state on slow networks | Skeletons matched to layout; clear errors with retry; no layout shift |
+| Motion | Large animations, parallax | Respect `prefers-reduced-motion` |
+| Accessibility | Unlabeled icon buttons; low contrast; invisible focus; focus hidden under sticky bars | `aria-label`; 4.5:1 text contrast; visible focus; `scroll-margin` for sticky offsets (WCAG 2.4.11) |
+| Both themes | Dark or light theme breaks contrast or images | Check both on a phone |
 
-Use a short scorecard: each area rated Pass / Needs work / Fail, then the top 5 fixes ranked by user impact.
+### 4. Report (review mode)
+Use this exact structure:
 
-### 2. Measure instead of guessing (when possible)
-- Run the dev server (`npm run dev` in `webui`, port 8081) and open the page with device emulation at **360×800**, **390×844**, and **768×1024** (Chrome DevTools or Playwright `devices["Pixel 7"]` / `devices["iPhone 13"]`).
-- Check for horizontal overflow: `document.documentElement.scrollWidth > window.innerWidth` should be false.
-- Check tap target sizes and font sizes with the browser inspector or a Playwright script.
-- If you cannot run a browser, say so and mark the findings as "from code review, not verified on device".
+```
+# Mobile responsiveness review: <page or flow>
 
-### 3. Plan the customization
-Mobile-first means base classes are the phone layout, and `md:` / `lg:` add desktop. Tailwind v4 breakpoints: `sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px.
+## Summary
+<2 to 3 sentences: overall readiness, the primary phone task, the biggest blocker>
+Readiness: <Ready | Usable with issues | Not ready>
 
-- Shell: a persistent desktop sidebar becomes a drawer below `md`. Keep it in the same component; do not fork the page.
-- Content: `grid-cols-1` by default, `md:grid-cols-2`, `lg:grid-cols-3`.
-- Padding: `px-4 md:px-6 lg:px-8`. Use `gap-3 md:gap-6`.
-- Text: `text-base md:text-sm` for dense desktop-only text when it helps, but never below 16px body on mobile.
-- Show/hide: prefer one responsive component over two copies. Use `hidden md:block` only when the content is truly not needed on mobile.
+## How I tested
+<devices/sizes, browser, throttling; or "code review only, not verified on a device">
 
-Do not change the desktop layout unless the user asks. Keep the existing shadcn/ui components and the theme tokens in `globals.css`; add mobile styles with classes, not by editing tokens, unless the change is global.
+## Scorecard
+| Area | Rating | Notes |
+(all areas from the checklist; mark "N/A" with a reason if not applicable)
 
-### 4. Implement
-- Add a viewport export in the root layout if missing, for example `export const viewport: Viewport = { width: "device-width", initialScale: 1 }` (confirm the exact field names in `webui/node_modules/next/dist/docs/01-app/03-api-reference/04-functions/generate-viewport.md`). Use `themeColor` for light and dark if the app supports both. Do not disable zoom.
-- Use `dvh` units, safe-area padding, and `min-w-0` on flex children that contain long text.
-- Replace wide tables with a scroll wrapper (`overflow-x-auto`) or a responsive card list.
-- Convert dialogs to full-screen or bottom-sheet on small screens (shadcn `Sheet` with `side="bottom"` or responsive `Dialog` classes).
-- Keep the diff small and consistent with the surrounding code style. Do not add comments unless the behavior is not obvious.
+## Findings
+| # | Severity | Area | What the phone user experiences | Fix | File |
+(order by severity, then user impact)
 
-### 5. Verify
-- Run `npm run lint` and `npm run build` in `webui` if the change touches shared code.
-- Re-run the scorecard at the three widths and confirm the Blocker and Major items are fixed.
-- Confirm the desktop view at 1280px still looks the same as before.
-- Report what changed, file by file, and what still needs a real-device check (iOS Safari, Android Chrome).
+## Top 5 fixes
+<ranked, each with effort S/M/L>
 
-## Output Format
-When evaluating, respond with:
-1. **Summary**: one or two sentences on overall mobile readiness.
-2. **Scorecard**: table of areas with Pass / Needs work / Fail.
-3. **Top fixes**: ranked list with file paths and the proposed change.
-4. **Next step**: ask whether to apply the fixes, or apply them if the user already asked.
+## Not verified
+<iOS Safari, Android Chrome, real keyboard, real network, etc.>
 
-When customizing, list the files changed and the breakpoints used, then the verification results.
+## Next step
+<ask which fixes to apply>
+```
+
+Readiness rule: any Blocker means "Not ready"; otherwise any Major means "Usable with issues".
+
+### 5. Plan the fix (fix mode)
+Mobile-first: base classes are the phone layout; `md:` and `lg:` add desktop. Tailwind v4 breakpoints: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
+- **Shell:** a persistent desktop sidebar becomes a drawer below `md`, inside the same component. Do not fork the page.
+- **Content:** `grid-cols-1` by default, then `md:grid-cols-2`, `lg:grid-cols-3`. Padding `px-4 md:px-6 lg:px-8`, gaps `gap-3 md:gap-6`.
+- **Show/hide:** prefer one responsive component over two copies. Use `hidden md:block` only for content that is truly not needed on mobile, and keep a path to it.
+- Keep the desktop layout unchanged unless asked. Reuse shadcn/ui components and the theme tokens in `globals.css`; add mobile styles with classes rather than editing tokens, unless the change is global.
+
+### 6. Implement
+- Add or fix the root viewport export, using the exact fields in the Next.js docs listed above, for example `width: "device-width"`, `initialScale: 1`, `viewportFit: "cover"`, and `themeColor` for light and dark. Never disable zoom.
+- Use `dvh`/`svh`, safe-area padding, and `min-w-0` on flex children with long text.
+- Replace wide tables with a scroll wrapper or a card list; turn dialogs into bottom sheets (shadcn `Sheet` with `side="bottom"`) on small screens.
+- Raise small hit areas with padding or `size-11` around the icon, not by enlarging the icon itself.
+- Keep the diff small and in the surrounding style.
+
+### 7. Verify
+- Run `npm run lint` and `npm run build` in `webui` if shared code changed.
+- Re-run the scorecard at 320, 390, 768, and 844x390, and confirm all Blockers and Majors are fixed.
+- Confirm desktop at 1280 and 1440 looks unchanged (compare before and after screenshots when possible).
+- Report changes file by file, the breakpoints used, and what still needs a real-device check.
 
 ## Guardrails
-- Do not remove features to make a page fit. Move them behind a menu, drawer, or accordion instead.
-- Do not hide important content on mobile without an alternative path to it.
+- Do not remove features to make a page fit; move them behind a menu, drawer, or accordion.
+- Do not hide important content on mobile without another path to it.
 - Do not change backend logic, auth, or data shape for a layout fix.
-- Do not disable pinch-zoom or set `user-scalable=no`.
-- Test with real content, not only placeholders, because long names and long labels break layouts.
+- Do not disable pinch-zoom.
+- Say what you did not test. A review that claims device coverage it did not have is worse than none.
+
+## References
+- WCAG 2.2: 1.4.4 Resize Text, 1.4.10 Reflow, 2.4.11 Focus Not Obscured, 2.5.7 Dragging Movements, 2.5.8 Target Size (Minimum) (w3.org/TR/WCAG22)
+- web.dev Core Web Vitals thresholds: LCP 2.5s, INP 200ms, CLS 0.1
+- MDN and CSS specs: `dvh`/`svh` units, `env(safe-area-inset-*)` with `viewport-fit=cover`, the `interactive-widget` viewport key (Chromium support only)
+- Apple HIG (44 pt targets); Material Design 3 (48 dp targets, 8 dp spacing)

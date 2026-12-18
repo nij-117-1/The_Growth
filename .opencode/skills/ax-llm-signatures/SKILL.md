@@ -1,5 +1,5 @@
 ---
-name: ax-llm
+name: ax-llm-signatures
 description: Write and review Ax (@ax-llm/ax) signatures in TypeScript, the DSPy-style equivalent of dspy.Signature. Use when defining the instruction (the class docstring equivalent), input and output field descriptions, types, constraints, or class/boolean value guidance with ax(), s(), or f(). Also covers running a signature as a generator (the dspy.Predict / ChainOfThought equivalent) and multimodal inputs (image, audio, file).
 license: MIT
 compatibility: opencode

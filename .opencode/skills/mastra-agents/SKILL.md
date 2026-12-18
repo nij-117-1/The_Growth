@@ -1,5 +1,5 @@
 ---
-name: mastra
+name: mastra-agents
 description: Build and debug TypeScript AI agents, tools, structured output, memory, and workflows with Mastra (@mastra/core). Use for Agent, createTool, createStep/createWorkflow, structured output, and memory, with models set as provider/model strings or as OpenAI-compatible custom endpoints.
 license: MIT
 compatibility: opencode

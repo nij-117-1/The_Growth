@@ -1,5 +1,5 @@
 ---
-name: code
+name: code-split-and-standardise
 description: Code maintenance skill that splits oversized or tangled source files into focused modules (fragmentation) and brings code up to team standards without changing behavior (standardisation). Use when a file is too long, mixes responsibilities, or needs formatting, typing, docs, or lint cleanup.
 ---
 

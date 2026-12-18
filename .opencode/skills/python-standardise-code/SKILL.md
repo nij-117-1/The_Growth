@@ -1,5 +1,5 @@
 ---
-name: python-code-standardiser
+name: python-standardise-code
 description: Standardises existing Python code to PEP 8 and team conventions (type hints, Google-style docstrings, logging instead of print, specific exceptions, Pydantic/dataclass models) without changing behavior. Use when cleaning up, reviewing, or aligning Python code with project standards, or setting up uv and lint tooling.
 ---
 

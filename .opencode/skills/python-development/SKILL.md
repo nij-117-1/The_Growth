@@ -1,5 +1,5 @@
 ---
-name: python
+name: python-development
 description: Senior Python developer and architect for clean, production-ready, PEP 8 compliant code. Use when writing, refactoring, or structuring Python projects, modules, or tests.
 ---
 

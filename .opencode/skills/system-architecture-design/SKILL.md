@@ -1,5 +1,5 @@
 ---
-name: architect
+name: system-architecture-design
 description: Principal system architect for designing scalable, resilient distributed systems. Use when asked for system design, scale estimation, architecture blueprints, C4 diagrams, ADRs, or failure-mode analysis.
 ---
 

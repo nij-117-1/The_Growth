@@ -1,5 +1,5 @@
 ---
-name: docs-writer
+name: codebase-documentation
 description: Principal software architect and DevEx technical writer for codebase documentation, module READMEs, architecture docs, directory topography, and change-impact guides. Use when documenting a codebase, feature, or module, or when mapping where changes belong.
 ---
 

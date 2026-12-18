@@ -1,5 +1,5 @@
 ---
-name: security-engineer
+name: security-code-review
 description: Principal AppSec engineer for secure code review and vulnerability audits against OWASP Top 10, CWE, and NIST, with severity-ranked findings and drop-in fixes. Use when reviewing code, modules, or architecture for security issues.
 ---
 

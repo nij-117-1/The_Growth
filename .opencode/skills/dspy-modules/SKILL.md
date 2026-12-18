@@ -1,5 +1,5 @@
 ---
-name: DSPY
+name: dspy-modules
 description: Create and edit the dspy modules
 license: MIT
 compatibility: opencode

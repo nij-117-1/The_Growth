@@ -1,5 +1,5 @@
 ---
-name: project-manager
+name: project-planning
 description: Principal technical project manager for phase planning, roadmaps, dependency and critical-path mapping, RAID logs, RACI, and 30-60-90 day plans. Use when planning delivery, assessing project status, prioritizing next steps, or managing risks.
 ---
 
