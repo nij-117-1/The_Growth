@@ -14,6 +14,11 @@ metadata:
 
 A signature declares a task: its instruction, its typed inputs, and its typed outputs. Ax renders all three into the prompt. This skill covers signatures only.
 
+## Before you start
+- Read `package.json` for the installed `@ax-llm/ax` version and look at how existing signatures in the project are written (string, fluent, or Zod form). Match that style.
+- The upstream docs below track the `main` branch, which can be newer than the installed version. If a call or helper does not exist, check the installed package's types and README before changing the signature.
+- Keep provider keys in environment variables. Never log full prompts that contain personal data.
+
 ## Reference
 
 - Signature reference (most complete): https://raw.githubusercontent.com/ax-llm/ax/main/src/ax/skills/ax-signature.md
@@ -109,33 +114,6 @@ Rules for field descriptions:
 - For a date, state the format.
 - Do not put the instruction in a field description. Put it in the signature instruction.
 
-### Long field guidance (the multi-line docstring case)
-
-DSPy often puts a dict spec inside a multi-line `description=`. In Ax, use a template literal in the fluent form:
-
-```typescript
-const analysis = f()
-  .input('userQuestions', f.string('Clarifying questions the candidate asked').array())
-  .output(
-    'questionsAnalysis',
-    f.object({
-      question: f.string("The candidate's question"),
-      category: f.class(
-        ['functional', 'non_functional', 'scale', 'edge_case', 'constraint', 'priority'],
-        'Which area the question covers',
-      ),
-      quality: f.class(['excellent', 'good', 'neutral', 'redundant', 'misguided'], 'How useful the question was'),
-      reasoning: f.string('Why this quality was assigned'),
-    }, `
-      Analysis of each question the candidate asked.
-      One entry per question. Keep reasoning to one sentence.
-    `).array(),
-  )
-  .build();
-```
-
-For the string form, keep the same guidance short and put the detail in the nested field descriptions instead of a long quoted string.
-
 ## 3. Types
 
 | Type | String syntax | Fluent | TypeScript result |
@@ -221,187 +199,15 @@ Descriptions are guidance, not extra validation. Partial descriptions are allowe
 - Names cannot start with a number.
 - Keep input and output names distinct within one signature.
 
-## 7. Converting a DSPy Class
+## 7. Running, Converting, and Multimodal
 
-Source (DSPy):
+These are in `references/` so this file stays short:
 
-```python
-class RequirementsClarifier(dspy.Signature):
-    """You are a senior interviewer evaluating the first phase of a system design
-    interview: requirements clarification. Evaluate whether the user asked about
-    scale, clarified edge cases, and prioritized features correctly."""
+- `references/running-generators.md`: `ax(sig)`, `forward(llm, values)`, `streamingForward`, chain of thought with `!` fields, per-call options, `AxGenerateError`, and `getChatLog()` to confirm the prompt the model received.
+- `references/dspy-conversion.md`: converting a `dspy.Signature` class (docstring, field descriptions, `Literal`, `Optional`, `List`) and the long multi-line description pattern.
+- `references/multimodal.md`: `image`, `audio`, and `file` fields, how to pass base64 data, and the top-level-only rules.
 
-    problem_statement: str = dspy.InputField(description="The system design problem given to the user.")
-    user_questions: List[str] = dspy.InputField(description="List of clarifying questions the user asked.")
-    clarification_score: float = dspy.OutputField(description="Score from 0.0 to 100.0 for quality of clarification.")
-    red_flags: List[str] = dspy.OutputField(description="Warning signs (e.g., jumped straight to design without asking questions).")
-```
-
-Ax, fluent form (preferred for multi-line guidance):
-
-```typescript
-import { f } from '@ax-llm/ax';
-
-const requirementsClarifier = f()
-  .description(`You are a senior interviewer evaluating the first phase of a system design
-    interview: requirements clarification. Evaluate whether the user asked about
-    scale, clarified edge cases, and prioritized features correctly.`)
-  .input('problemStatement', f.string('The system design problem given to the user'))
-  .input('userQuestions', f.string('Clarifying questions the user asked').array())
-  .output('clarificationScore', f.number('Score from 0 to 100 for clarification quality').min(0).max(100))
-  .output('redFlags', f.string('Warning signs, e.g. jumped to design without asking questions').array())
-  .build();
-```
-
-Ax, string form (same contract, one line):
-
-```typescript
-const requirementsClarifier = ax(
-  '"You are a senior interviewer evaluating requirements clarification. Evaluate whether the user asked about scale, edge cases, and priorities." problemStatement:string "The system design problem given to the user", userQuestions:string[] "Clarifying questions the user asked" -> clarificationScore:number(min 0, max 100) "Score 0 to 100 for clarification quality", redFlags:string[] "Warning signs, e.g. jumped to design without asking questions"',
-);
-```
-
-Steps to convert:
-1. Move the class docstring to the instruction (`.description()` or the leading quoted string).
-2. Move each `description=` onto its field, one short line each. Move dict or key specs into a template literal on an `object` field.
-3. Map `Literal[...]` to `class`, `Optional` to `?` or `.optional()`, `List` to `[]` or `.array()`, and `float` to `number` with `min`/`max` where the range is known.
-4. Keep the field names the same, so calling code only changes its input and output keys in one place.
-5. Move any `default=None` input fields to optional.
-
-## 8. Running a Signature (Generator)
-
-In DSPy you wrap a signature in `dspy.Predict(Sig)` and call it. In Ax, `ax(sig)` creates the generator, and `forward()` calls it. The generator is the `Predict` equivalent.
-
-```typescript
-import { ai, ax } from '@ax-llm/ax';
-
-const llm = ai({ name: 'openai', apiKey: process.env.OPENAI_APIKEY! });
-const predictor = ax(requirementsClarifier);   // dspy.Predict(RequirementsClarifier)
-
-const result = await predictor.forward(llm, {  // predictor(problemStatement=..., userQuestions=...)
-  problemStatement: 'Design a URL shortener for 100M DAU.',
-  userQuestions: ['What is the read/write ratio?', 'Do links expire?'],
-});
-console.log(result.clarificationScore, result.redFlags);
-```
-
-Rules:
-- The first argument to `forward()` is the `ai(...)` client, not an API key.
-- Input keys must match the signature's input field names. Output keys come back typed.
-- Create the generator once and reuse it. Build a new one only when the signature changes.
-- Use `streamingForward()` when you want partial output. Do not pass a stream option to `forward()`.
-
-### Chain of thought (ChainOfThought equivalent)
-
-In DSPy, `dspy.ChainOfThought(Sig)` adds a `reasoning` field before the outputs. In Ax, add an internal output with `!`. Ax generates it but strips it from the result:
-
-```typescript
-const reasoned = ax(
-  'problemText:string -> reasoning!:string, solutionText:string',
-);
-```
-
-Fluent form: `.output('reasoning', f.string('Step-by-step reasoning').internal())`.
-
-To read the reasoning, set `showThoughts: true` on the call and read `result.thought`. Use this for models with native reasoning instead of an extra field.
-
-### Per-call options
-
-```typescript
-const result = await predictor.forward(llm, input, {
-  maxRetries: 3,
-  modelConfig: { temperature: 0.2 },
-  abortSignal: AbortSignal.timeout(15_000),
-});
-```
-
-Set defaults once on the generator with `ax(sig, { description, maxRetries, modelConfig })`. A value passed on the call overrides the default.
-
-### Validation errors
-
-If the output fails a constraint (for example `min`/`max`, `class`, or a `pattern`), Ax retries with the error as feedback, up to `maxRetries`. If retries run out, it throws `AxGenerateError`:
-
-```typescript
-import { AxGenerateError } from '@ax-llm/ax';
-
-try {
-  await predictor.forward(llm, input);
-} catch (err) {
-  if (err instanceof AxGenerateError) console.log(err.details.model, err.details.signature);
-}
-```
-
-### Checking the prompt
-
-To confirm the instruction and field descriptions the model actually received, read the chat log after a call:
-
-```typescript
-for (const entry of predictor.getChatLog()) {
-  for (const msg of entry.messages) {
-    if (msg.role === 'system') console.log(msg.content);
-  }
-}
-```
-
-If the instruction does not show up in the system message, the signature was not built as intended.
-
-## 9. Multimodal Inputs
-
-Multimodal fields are declared in the signature like any other field, with the media type. Pass the media as an object in `forward()`.
-
-| Type | Declare | Value you pass |
-|---|---|---|
-| Image | `photo:image` | `{ mimeType: 'image/png', data: '<base64>' }`, optional `details: 'low' \| 'high' \| 'auto'` |
-| Audio | `recording:audio` | `{ data: '<base64>', format: 'wav' }` (also `mimeType`, `sampleRate`, `channels`) |
-| File | `document:file` | `{ mimeType: 'application/pdf', data: '<base64>', filename: 'doc.pdf' }`, or `fileUri` instead of `data` |
-
-Fluent form:
-
-```typescript
-import { f } from '@ax-llm/ax';
-
-const productScan = f()
-  .description('Describe a product from its photo and any attached spec sheet.')
-  .input('productPhoto', f.image('Photo of the product'))
-  .input('specSheet', f.file('Optional spec sheet PDF').optional())
-  .input('question', f.string('What the user wants to know').optional())
-  .output('productDescription', f.string('Short description of what is shown'))
-  .output('detectedObjects', f.string('Objects visible in the photo').array())
-  .build();
-```
-
-Usage:
-
-```typescript
-import { readFileSync } from 'node:fs';
-import { ai, ax } from '@ax-llm/ax';
-
-const llm = ai({ name: 'openai', apiKey: process.env.OPENAI_APIKEY! });
-const scan = ax(productScan);
-
-const photo = readFileSync('./shoe.png').toString('base64');
-
-const result = await scan.forward(llm, {
-  productPhoto: { mimeType: 'image/png', data: photo },
-  question: 'Is this waterproof?',
-});
-```
-
-String form for the same idea:
-
-```typescript
-const scan = ax('productPhoto:image, question?:string -> productDescription:string, detectedObjects:string[]');
-```
-
-Rules for multimodal:
-- Image and file fields are top-level inputs only. They cannot sit inside `object{...}`.
-- Audio can be a top-level input, and a single top-level output (`speech:audio`) produces spoken output. Media arrays are supported for inputs only.
-- Pass `data` as base64 (no `data:` URL prefix). Set `mimeType` correctly.
-- Use `cache: true` (`.cache()`, or `(cache)` in the string form) on large media that repeats across calls, such as a shared document.
-- Not every model accepts every media type. Check the provider's model capabilities before you rely on a type. Ax lists image support for OpenAI, Gemini, and Anthropic. Test with one real call first.
-- When a signature has an audio output, the model writes the script and Ax synthesizes the speech. Pass `speech: { speak: { voice: 'alloy', format: 'mp3' } }` as a call option and read `result.speech.data`.
-
-## 10. Common Mistakes
+## 8. Common Mistakes
 
 - Trying to find a docstring. Put the instruction on the signature with `.description()` or the leading quoted string.
 - Putting the task instruction in every field description. Keep it on the signature, and keep fields short.
@@ -423,3 +229,9 @@ Rules for multimodal:
 - [ ] After one real call, the system message in `getChatLog()` shows the expected instruction and field descriptions.
 - [ ] The generator is created once with `ax(sig)` and called with `forward(llm, values)`.
 - [ ] Multimodal fields are top-level, media is passed as base64 with the correct `mimeType`, and the chosen model supports that media type.
+
+## Related skills
+- `dspy-modules` for the Python (DSPy) original of a signature you are converting
+- `llm-form-structured-output` for forced tool-call output where reasoning must come before scores
+- `mastra-agents` for agents, tools, memory, and workflows around the model call
+- `security-code-review` for prompt-injection and data-leak review; `test-automation` for tests with a stubbed model

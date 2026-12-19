@@ -122,4 +122,4 @@ Keep raw outputs (k6 summaries, graphs, query plans) for the user.
 - **Be honest about limits.** Report the capacity number you measured, not the one you hoped for.
 
 ## Related skills
-`system-architecture-design` for larger redesigns (multi-region, event-driven), `security-code-review` and `pentest-self-assessment` (rate limits and abuse protection overlap), `project-planning` to schedule the fixes, `test-automation` to keep performance checks in CI.
+`system-architecture-design` for larger redesigns (multi-region, event-driven), `security-code-review` and `pentest-self-assessment` (rate limits and abuse protection overlap), `project-planning` to turn the fixes into an ordered step-by-step plan, `test-automation` to keep performance checks in CI.

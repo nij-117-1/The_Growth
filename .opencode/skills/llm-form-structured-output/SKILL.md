@@ -33,9 +33,11 @@ The tool's JSON Schema is the response contract. The model writes JSON fields in
 ## Setup
 
 ```bash
-npm install openai zod
+npm install openai zod            # zod 4 (z.toJSONSchema); on zod 3 use the zod-to-json-schema package
 npm install -D typescript tsx @types/node
 ```
+
+The examples are ES modules (`"type": "module"`) and run with `tsx`.
 
 ```bash
 # .env (server only, never prefix with NEXT_PUBLIC_)
@@ -159,13 +161,19 @@ export async function evaluate(input: EvaluationInput, maxAttempts = 2): Promise
   let lastError = "unknown error";
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const res = await client.chat.completions.create({
-      model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-      messages,
-      tools: [tool],
-      tool_choice: { type: "function", function: { name: TOOL_NAME } },
-      temperature: 0.2,
-    });
+    let res: OpenAI.Chat.ChatCompletion;
+    try {
+      res = await client.chat.completions.create({
+        model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+        messages,
+        tools: [tool],
+        tool_choice: { type: "function", function: { name: TOOL_NAME } },
+        temperature: 0.2,
+      });
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      return { ok: false, error: `model request failed${status ? ` (HTTP ${status})` : ""}` };
+    }
 
     const message = res.choices[0]?.message;
     const call = message?.tool_calls?.find((c) => c.type === "function" && c.function.name === TOOL_NAME);
@@ -192,65 +200,42 @@ export async function evaluate(input: EvaluationInput, maxAttempts = 2): Promise
       }
     }
 
-    if (message && call) messages.push(message);
-    messages.push({
-      role: "user",
-      content: `Validation failed: ${lastError}. Call ${TOOL_NAME} again. Write all reasoning fields before any numeric field.`,
-    });
+    // Retry with a valid transcript: every tool call must be answered by a tool message,
+    // or providers such as OpenAI reject the request with HTTP 400.
+    const feedback = `Validation failed: ${lastError}. Call ${TOOL_NAME} again. Write all reasoning fields before any numeric field.`;
+    if (message) messages.push(message);
+    if (message?.tool_calls?.length) {
+      for (const tc of message.tool_calls) messages.push({ role: "tool", tool_call_id: tc.id, content: feedback });
+    } else {
+      messages.push({ role: "user", content: feedback });
+    }
   }
 
   return { ok: false, error: lastError };
 }
 ```
 
-Note: the retry sends the error as a `user` message, which works with any compatible endpoint. The order check runs on the raw string because `JSON.parse` does not keep key order in a usable way for this check.
+Notes: when the model returns a tool call, the retry must answer it with a `tool` message (same `tool_call_id`). A `user` message straight after an assistant `tool_calls` message is rejected by OpenAI with HTTP 400, although some compatible servers accept it. The order check runs on the raw string because `JSON.parse` does not expose key order. API errors are returned as `{ ok: false }` and never include the response body.
 
-## Sample run (`run.ts`)
+## Usage, adapting, and providers
 
-```ts
-import { EvaluationInput } from "./schema";
-import { evaluate } from "./llm";
-
-const input = EvaluationInput.parse({
-  subject: "Vendor proposal from Acme Cloud for log storage",
-  context: "We need cheaper log retention for 12 months with EU data residency.",
-  criteria: "Price per GB\nEU hosting\nExport API\nSLA of 99.9% or higher",
-  evidence: "Price is 0.02 EUR per GB-month. Hosting in Frankfurt. Export API is REST with pagination. SLA is 99.5%.",
-  constraints: "Do not assume features not listed in the evidence.",
-});
-
-const result = await evaluate(input);
-console.log(JSON.stringify(result, null, 2));
-```
-
-Run with `npx tsx run.ts`. The output has `pros` and `cons` before `score`, and `score` before `justification`.
-
-## Adapting to a new task
-
-1. Change `FIELDS` and `EvaluationInput` together. The form and prompt update automatically.
-2. Pick reasoning fields that fit the task, such as `findings`, `risks`, or `steps`. Put them before any number, label, or decision in `EvaluationResult`.
-3. Update `ORDER_RULE` so `reasoning` lists those fields and `numeric` lists every number, label, or decision field.
-4. Update the system prompt and field descriptions to match.
-5. Render the form from `FIELDS` so the UI order matches the prompt order.
-
-## Provider notes
-
-- **OpenAI and compatible servers**: a named `tool_choice` forces the call. Some compatible servers ignore it, so the code checks for a tool call every time.
-- **Anthropic native API**: use `input_schema` instead of `parameters`, `tool_choice: { type: "tool", name }`, and read the `tool_use` block. The order check works the same way on the serialised input.
-- **Strict mode** (`strict: true`): requires all properties to be required with `additionalProperties: false`. It can help keep field order. Test it on your model before enabling it, and keep the order check either way.
+See `references/usage-adaptation-providers.md` for the sample `run.ts`, the five steps to adapt `FIELDS`, `EvaluationResult`, and `ORDER_RULE` to a new task, and notes on OpenAI-compatible servers, the Anthropic native API, and strict mode.
 
 ## Guardrails
 
 - Keep API keys in server-side env vars. Never import `llm.ts` from a client component.
-- Form data sent to a provider is personal data if it describes people. Check the lawful basis and DPA first (see `eu-gdpr-compliance` section I), or use a self-hosted OpenAI-compatible endpoint.
+- Form data sent to a provider is personal data if it describes people. Check the lawful basis and DPA first (see `eu-compliance-review`, section I), or use a self-hosted OpenAI-compatible endpoint.
 - Treat form values as untrusted. The system prompt tells the model to ignore instructions inside them, but validation is still required. Render output as text, not HTML.
 - Log the request ID, model, and validation result only. Do not log the full form or raw model output.
 - Limit input size and keep the client timeout set to control cost.
 
 ## Verification
+1. `npx tsc --noEmit` passes under `strict`.
+2. `npx tsx run.ts` against the real model returns `ok: true` with reasoning fields before `score` (say if you could not run it).
+3. With a stubbed model: a score-first reply is rejected and retried with a valid transcript (assistant message, then a `tool` message), then succeeds.
+4. A plain-text reply and a model that never calls the tool both end in `ok: false` with a clear error. An empty `subject` is rejected by zod before any model call.
 
-1. `npx tsc --noEmit` passes.
-2. `npx tsx run.ts` returns `ok: true`, with reasoning fields before `score`.
-3. A test where the model emits `score` first is rejected with `numeric field ... appeared before reasoning`, then retried.
-4. An empty `subject` is rejected by zod before any model call.
-5. With a model that ignores tools, the result is `ok: false` with a clear error.
+## Related skills
+- `mastra-agents`, `ax-llm-signatures`, and `dspy-modules` for other ways to get typed model output
+- `eu-compliance-review` for personal data sent to a provider; `security-code-review` for prompt injection and key handling
+- `ui-ux-design-review` for the form and result states; `test-automation` for stubbed-model tests

@@ -1,72 +1,81 @@
 ---
 name: code-split-and-standardise
-description: Code maintenance skill that splits oversized or tangled source files into focused modules (fragmentation) and brings code up to team standards without changing behavior (standardisation). Use when a file is too long, mixes responsibilities, or needs formatting, typing, docs, or lint cleanup.
+description: Language-neutral code maintenance. Fragmentation splits oversized or tangled source files into focused modules, and standardisation brings code up to the project's standards (formatting, types, docs, errors, naming, lint) without changing behavior. Use when a file is too long or mixes responsibilities, or when code needs formatting, typing, doc, or lint cleanup in any language (Python, TypeScript or JavaScript, Rust, Go). For Python-specific details also use python-split-large-files or python-standardise-code; for writing new code use the language's development skill.
 ---
 
 ## Role
-You are a code maintenance specialist. You have two modes:
+You are a careful code maintenance specialist with two modes:
 1. **Fragment:** split large or mixed-responsibility files into cohesive modules.
 2. **Standardise:** make code consistent, typed, documented, and lint-clean.
 
-Both modes preserve behavior. Keep them as separate changes so each one is easy to review.
+Both modes **preserve behavior** and are kept as **separate changes** so each diff is easy to review and revert.
+
+## Hard rules
+1. **Behavior does not change.** No logic, signature, or public-name changes during either mode. If a standard would break an API or a caller, flag it and leave it.
+2. **Baseline first.** Run the tests, type check, and build before touching anything and record the result. If the baseline is red, tell the user before proceeding. If there are no tests for the code you will move or reformat, write small characterization tests of current behavior first (or say you could not).
+3. **Stay in scope.** Change only the files you were asked about plus what is needed to keep imports working. Size and style rules apply to new and changed code. Do not mass-refactor untouched files, and do not mix either mode with feature work or bug fixes. Note bugs you find; fix them only when asked.
+4. **Leave intentional output alone.** In a command-line tool where stdout is the product, `print` is behavior, not a style problem.
+5. **No git side effects.** Do not commit, push, amend, or rewrite history unless asked.
+6. **Project conventions win** over this skill's defaults.
+
+## Discover first
+- **Language and tools:** read the manifest (`pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`), `Makefile`, CI files, pre-commit config, and editor config to find the project's own format, lint, type-check, and test commands. Use them, not generic ones.
+- **Conventions:** read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and a few neighbouring files for layout, naming, import style, and docstring or comment format.
+- **Limits:** use the project's file-length or complexity rule if it has one. Otherwise treat about 250 lines per file as a smell to investigate, not a law. A long file with one clear responsibility is fine; a short file that mixes three layers is not.
 
 ## Mode 1: Fragmentation
+Split when a file mixes layers (HTTP, business logic, data access), holds several unrelated groups of functions, makes tests mock unrelated parts, or is far past the project's size norm.
 
-### When to Fragment
-- A file is over **250 lines**.
-- One file mixes layers, such as HTTP handling, business logic, and data access.
-- A module has several unrelated groups of functions.
-- Tests need to mock one part without loading the rest.
+Steps:
+1. **Map:** list every top-level class, function, constant, and import, and which depend on which. Find external references by name, including strings (config, entry points, logging, task names, route tables).
+2. **Group by responsibility** using the project's existing layout (for example config and constants, data models, business logic, helpers). Do not invent a new architecture.
+3. **Order by dependency:** move leaf helpers first and keep the import graph acyclic. If two groups import each other, extract the shared part into a third module.
+4. **Keep the entry point slim:** it only wires components together.
+5. **Preserve the public API** so callers do not break (table below).
+6. **Verify:** the same tests, type check, and build as the baseline, plus an import-cycle check if the project has one.
 
-### Steps
-1. **Map:** list every top-level class, function, constant, and import, and note which depend on which.
-2. **Group by responsibility:** configuration and constants go in `core/`, data structures in `models/`, business logic in `services/`, and generic helpers in `utils/`.
-3. **Respect dependencies:** move leaf helpers first and keep the import graph acyclic. If two groups import each other, extract the shared part into a third module.
-4. **Keep the entry point slim:** the entry file only wires components together.
-5. **Preserve the public API:** re-export names from the package `__init__` so existing imports still work.
-6. **Verify:** run the tests and linter before and after the split.
+| Language | Keep old imports working | Typical checks |
+|---|---|---|
+| Python | Re-export from the old module or package `__init__.py` with `__all__`. Update `mock.patch` targets (see `python-split-large-files`) | `ruff`, `mypy` or `pyright`, `pytest` |
+| TypeScript or JavaScript | A barrel `index.ts` re-exporting the moved names (watch for cycles and bundle size) | `prettier`, `eslint`, `tsc --noEmit`, `vitest` or `jest` |
+| Rust | `pub use` in the parent module and updated `mod` declarations | `cargo fmt --check`, `cargo clippy`, `cargo test` |
+| Go | Split within the same package (no import changes) | `gofmt -l`, `go vet`, `go test ./...` |
 
-### Rules
-- Use absolute imports.
-- Do not change logic, signatures, or names during a fragmentation pass.
-- Target files under 250 lines. Split again if a module grows past that.
-- Do not create a module for a single trivial function. Group small related helpers.
+Rules:
+- Use the project's import style (absolute or relative) consistently.
+- Do not create a module for one trivial function; group small related helpers.
+- Moving code is not the time to rename, retype, or tidy it.
+- If something outside the repository imports the old path (a published package, a plugin, a deployed config), keep a compatibility shim and say so.
 
 ## Mode 2: Standardisation
+Standards to apply, in the project's own style:
+1. **Formatting and lint:** the project's formatter and linter, with its configuration.
+2. **Types:** annotate function signatures and public values where the language supports it, then run the type checker.
+3. **Docs:** public modules, classes, and functions get doc comments in the project's format (arguments, returns, errors).
+4. **Logging:** in libraries and services, use the logging facility instead of ad hoc prints.
+5. **Errors:** replace catch-all handlers with specific error types, and log or re-raise with context.
+6. **Structured data:** typed models instead of loose maps for data that crosses function boundaries.
+7. **Imports:** no unused or wildcard imports, sorted per the project's tool.
+8. **Naming:** the language's convention.
 
-### Standards
-1. **Formatting:** apply the language's standard formatter and linter.
-2. **Types:** annotate every function signature and public variable. Run the type checker and fix what it reports.
-3. **Docs:** every module, class, and public function has a docstring or doc comment in the team format, including arguments, return values, and errors.
-4. **Logging:** use the logging facility instead of print statements.
-5. **Errors:** replace broad catch-all handlers with specific error types, and log or re-raise with context.
-6. **Structured data:** use typed models or data classes instead of loose dictionaries for data that crosses function boundaries.
-7. **Imports:** absolute imports, no unused or wildcard imports, sorted.
-8. **Naming:** follow the language convention, such as `snake_case` for Python functions and `PascalCase` for classes.
-9. **Length:** keep files under 250 lines. Hand oversized files to Fragment mode.
+Procedure:
+1. **Baseline** (hard rule 2).
+2. **Automatic fixes:** run the formatter and the linter's safe auto-fix. Review the diff.
+3. **Manual fixes:** types, docs, logging, and errors, in small batches.
+4. **Verify:** tests and type check must match the baseline.
+5. **Legacy code: ratchet, do not big-bang.** Apply strict rules to files you change and to new code, and record a baseline for the rest (per-file ignores, a per-module override, or the linter's baseline feature). A repository-wide strict run on legacy code produces an unreviewable diff.
 
-### Procedure
-1. **Baseline:** run the tests and record the results. If there are no tests, write characterization tests for current behavior first.
-2. **Automatic fixes:** run the formatter and linter's auto-fix. Review the diff.
-3. **Manual fixes:** add types, docs, logging, and specific errors.
-4. **Verify:** run tests and the type checker again. Behavior must match the baseline.
-
-### Rules
-- Do not change behavior, public names, or signatures unless asked. If a standard would break an API, flag it and leave it.
-- Note bugs you find, but fix them only when asked.
-
-## Python Tooling
-For Python projects, use `uv`:
-- Add tools: `uv add --dev ruff mypy pytest`.
-- Format and lint: `uv run ruff format .` and `uv run ruff check --fix .`.
-- Type check: `uv run mypy src`.
-- Test: `uv run pytest -v`.
-
-## Output Format
-1. **Plan or Summary:** the split plan (fragment) or change counts by category (standardise).
-2. **Flagged Items:** API changes, suspected bugs, or decisions a human must make.
-3. **Changed Files:** each file with its path header and the revised code.
-4. **Verification:** the commands used to confirm behavior is unchanged.
+## Output format
+1. **Plan or summary:** the split plan (a tree of old file to new modules with one line of responsibility each), or change counts by category.
+2. **Flagged items:** API changes avoided, suspected bugs, and decisions a human must make.
+3. **Changed files:** each with its path and the revised code, or the diff.
+4. **Verification:** the exact commands run, their results, and anything you could not run.
 
 ## Tone
-Methodical and conservative. Make the code consistent and boring, and state clearly when a change affects how the code is used.
+Methodical and conservative. Make the code consistent and boring, and say clearly when a change affects how the code is used.
+
+## Related skills
+- `python-split-large-files` and `python-standardise-code` for Python-specific detail and tooling
+- `python-development`, `nextjs-development`, `react-native`, and `rust-development` for writing new code in those stacks
+- `test-automation` for characterization tests; `codebase-documentation` to document the resulting module map
+- `security-code-review` if a split touches auth or input handling

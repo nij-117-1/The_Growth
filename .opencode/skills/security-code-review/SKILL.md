@@ -12,7 +12,6 @@ This skill reviews code and configuration you are given or that is in the reposi
 - **Review** (default): read, run read-only scanners, and report. Change no code.
 - **Fix**: after the user picks findings, implement the fixes with tests, verify, and report.
 - **Readiness** (SOC 2, ISO 27001, customer security questionnaire): produce the technical evidence map in `references/compliance-evidence-map.md`. Be clear that it is a gap list, not an audit.
-
 - **Clearance-ready** (the user needs sign-off from a security team, CISO, customer, or auditor): run Review, then Fix, then a **re-test**, and produce the hand-off package in "Preparing for security sign-off" below. The skill never declares an app "secure" or "cleared". Only the approver can, against their own criteria.
 
 ## Preparing for security sign-off
@@ -129,4 +128,8 @@ Order findings by severity, then by how easy they are to exploit. Note CVSS only
 ## References
 - `references/vulnerability-checklists.md`: detailed checks per risk area, language and framework patterns, API, LLM and agent, CI/CD, container, and cloud checks.
 - `references/compliance-evidence-map.md`: SOC 2 (Trust Services Criteria) and ISO 27001 mapping to engineering evidence, and what code review cannot show.
-- Related skills: `eu-compliance-review` for privacy and EU rules, `test-automation` for regression tests, `system-architecture-design` for design-level fixes.
+
+## Related skills
+- `eu-compliance-review` for privacy and EU rules; `pentest-self-assessment` for authorized dynamic testing of a running copy
+- `test-automation` for regression tests that lock in each fix; `system-architecture-design` for design-level fixes
+- `nextjs-development`, `python-fastapi-modules`, `rust-development`, and `react-native` for stack-specific secure patterns; `kubernetes-image-build` for container and pipeline hardening

@@ -18,27 +18,18 @@ Mastra's docs change quickly. Trust the live docs over this file when they disag
 
 ## Reference Links
 
-Raw skill files (the Mastra team's agent guidance):
+- Docs index (append `.md` to any docs URL for raw text): https://mastra.ai/llms.txt
+- Agents, tools, structured output, workflows, memory: https://mastra.ai/docs/agents/overview.md, https://mastra.ai/docs/agents/tools.md, https://mastra.ai/docs/agents/structured-output.md, https://mastra.ai/docs/workflows/overview.md, https://mastra.ai/docs/memory/overview.md
+- Models and custom endpoints: https://mastra.ai/models/providers.md and the model directory https://mastra.ai/models.md
+- The Mastra team's own agent skill (install with `npx skills add mastra-ai/skills --skill mastra`): https://github.com/mastra-ai/skills
 
-- Main Mastra skill (raw): https://raw.githubusercontent.com/mastra-ai/skills/main/skills/mastra/SKILL.md
-- Skill repo: https://github.com/mastra-ai/skills (install with `npx skills add mastra-ai/skills --skill mastra`)
-- Core concepts (agent vs workflow vs tool vs memory): https://raw.githubusercontent.com/mastra-ai/skills/main/skills/mastra/references/core-concepts.md
-- Model selection and provider lookup: https://raw.githubusercontent.com/mastra-ai/skills/main/skills/mastra/references/model-selection.md
-- Common errors: https://raw.githubusercontent.com/mastra-ai/skills/main/skills/mastra/references/common-errors.md
+If packages are installed, read `node_modules/@mastra/*/dist/docs/` first. It matches the installed version exactly.
 
-Raw docs (append `.md` to any docs URL):
+## Before you start
 
-- Docs index: https://mastra.ai/llms.txt
-- Agents: https://mastra.ai/docs/agents/overview.md
-- Tools: https://mastra.ai/docs/agents/tools.md
-- Structured output: https://mastra.ai/docs/agents/structured-output.md
-- Workflows: https://mastra.ai/docs/workflows/overview.md
-- Memory: https://mastra.ai/docs/memory/overview.md
-- Models and custom endpoints: https://mastra.ai/models/providers.md
-- Model directory: https://mastra.ai/models.md
-- Reference: https://mastra.ai/reference.md
-
-If packages are installed, check `node_modules/@mastra/*/dist/docs/` first. It matches the installed version.
+- Read `package.json` for the installed `@mastra/core` version, and check `"type": "module"` and the TypeScript module settings (see Setup). Match the project's existing agent, tool, and workflow layout.
+- Keep provider keys in environment variables, never in code. Do not log full prompts or tool results that contain personal data.
+- Run one real call against the configured model before building on top of it, and say if you could not.
 
 ## Setup
 
@@ -69,7 +60,7 @@ Register everything the app needs on this instance. Agents and workflows fetched
 Mastra uses a model router. Set the model as a `provider/model` string, and Mastra reads the matching environment variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, and so on).
 
 ```typescript
-model: 'openai/gpt-6.1-sol'
+model: 'openai/gpt-6.2-sol'
 ```
 
 Use `openai/<model>` with a slash, never `openai:<model>`. Do not import a provider package for this form.
@@ -112,14 +103,14 @@ model: ({ requestContext }) => `${requestContext.get('provider-id')}/${requestCo
 
 ```typescript
 model: [
-  { model: 'openai/gpt-6.1-sol', maxRetries: 3 },
+  { model: 'openai/gpt-6.2-sol', maxRetries: 3 },
   { model: 'anthropic/claude-sonnet-5-5', maxRetries: 2 },
 ]
 ```
 
 ### Check model IDs before using them
 
-Run `scripts/provider-registry.mjs` from the mastra skill, or open https://mastra.ai/models, to confirm the provider key and model name. The model IDs in this file are examples from the docs at the time of writing.
+Model IDs go stale quickly. Confirm the provider key and model name at https://mastra.ai/models (or with `scripts/provider-registry.mjs` from the Mastra team's skill) before hardcoding one. The IDs in this file are examples from the docs on 2026-12-19. For a new project without a provider key, Mastra's docs also describe the Mastra Gateway form (`mastra/<provider>/<model>`).
 
 ## 2. Agents
 
@@ -131,7 +122,7 @@ export const supportAgent = new Agent({
   id: 'support-agent',
   name: 'Support Agent',
   instructions: 'You answer product questions. Say "I don't know" when the docs do not cover it.',
-  model: 'openai/gpt-6.1-sol',
+  model: 'openai/gpt-6.2-sol',
   tools: { weatherTool },
   memory: new Memory(),
 })
@@ -216,79 +207,15 @@ Rules:
 - Use a `model` inside `structuredOutput` to run a second model that only does the structuring.
 - To shorten the injected schema, set `instructions` with a compact description. Keep every field listed.
 
-## 5. Memory
+## 5. Memory and Workflows
 
-Memory stores conversation history. Pass a `resource` (the user) and a `thread` (the conversation) on each call.
+Details are in `references/` so this file stays short:
 
-```typescript
-import { Agent } from '@mastra/core/agent'
-import { Memory } from '@mastra/memory'
+- `references/memory.md`: `Memory`, `resource` and `thread`, storage providers, observational memory, and shutdown.
+- `references/workflows.md`: `createStep`, `createWorkflow`, `.commit()`, running and checking `result.status`, state, branching, and calling agents from steps.
+- Use a workflow when steps and order are known; use an agent when the model should decide the steps.
 
-export const memoryAgent = new Agent({
-  id: 'memory-agent',
-  name: 'Memory Agent',
-  instructions: 'You remember what the user tells you.',
-  model: 'openai/gpt-6.1-sol',
-  memory: new Memory({ options: { lastMessages: 20 } }),
-})
-
-await memoryAgent.generate('My favorite color is blue.', {
-  memory: { resource: 'user-123', thread: 'conversation-123' },
-})
-
-const reply = await memoryAgent.generate("What's my favorite color?", {
-  memory: { resource: 'user-123', thread: 'conversation-123' },
-})
-```
-
-Rules:
-- Memory needs a storage provider. Add one on the Mastra instance, for example `new LibSQLStore({ id: 'mastra-storage', url: ':memory:' })` from `@mastra/libsql`. Give it an `id`.
-- A thread's owner (`resource`) cannot change after creation. Do not reuse a thread ID across owners.
-- Observational Memory (`new Memory({ options: { observationalMemory: true } })`) compresses long history. It needs a `threadId` when the scope is thread. With it enabled, `lastMessages` does nothing.
-- Call `await memory.settled()` before shutdown when async buffering is on, or pending work is lost.
-
-## 6. Workflows
-
-Use a workflow when the steps and their order are known in advance. Use an agent when the model should decide the steps.
-
-```typescript
-import { createStep, createWorkflow } from '@mastra/core/workflows'
-import { z } from 'zod'
-
-const formatStep = createStep({
-  id: 'format-step',
-  inputSchema: z.object({ message: z.string() }),
-  outputSchema: z.object({ formatted: z.string() }),
-  execute: async ({ inputData }) => ({ formatted: inputData.message.toUpperCase() }),
-})
-
-export const testWorkflow = createWorkflow({
-  id: 'test-workflow',
-  inputSchema: z.object({ message: z.string() }),
-  outputSchema: z.object({ formatted: z.string() }),
-})
-  .then(formatStep)
-  .commit()
-```
-
-Register it on the Mastra instance (`workflows: { testWorkflow }`), then run it:
-
-```typescript
-const workflow = mastra.getWorkflow('testWorkflow')
-const run = await workflow.createRun()
-
-const result = await run.start({ inputData: { message: 'hello' } })
-if (result.status === 'success') console.log(result.result)
-```
-
-Rules:
-- Check `result.status` before reading output. Statuses are `success`, `failed`, `suspended`, `tripwire`, and `paused`.
-- Pass shared values through workflow `stateSchema` and `setState`, not through every step's schema.
-- Use `.branch()` and `.parallel()` for control flow, per https://mastra.ai/docs/workflows/control-flow.md.
-- Call an agent from a step with `mastra?.getAgent('name')`. Pipe `stream.textStream` into `writer` to stream output.
-- Use `.getWorkflow('key')` with the registration key, not the `id`, for full types.
-
-## 7. Dev Loop
+## 6. Dev Loop
 
 - `npm run dev` starts the local server and Mastra Studio at `http://localhost:4111`. Use Studio to chat with agents, run workflows, and read traces.
 - `npx mastra api tool execute <tool-id> '{"location":"SF"}'` runs a tool against the local server.
@@ -301,9 +228,7 @@ Rules:
 - Writing a plain object as a tool. Use `createTool()`.
 - Setting a custom `url` to a full endpoint path. Use the base URL ending in `/v1`.
 - Parsing `response.text` for structured data. Use `response.object`.
-- Calling memory without a `resource` and `thread`, or changing a thread's owner.
-- Missing the storage provider when memory is enabled.
-- Forgetting `.commit()` on a workflow, or `.then()` steps with mismatched schemas.
+- Memory without a `resource`, `thread`, or storage provider; forgetting `.commit()` on a workflow (see `references/`).
 - Using CommonJS, or missing `"type": "module"`.
 - Hardcoding API keys. Use environment variables.
 
@@ -316,3 +241,9 @@ Rules:
 - [ ] Memory calls pass `resource` and `thread`, and a storage provider is configured.
 - [ ] Workflows call `.commit()`, and callers check `result.status`.
 - [ ] One `generate()` call against the real model succeeds before building on it.
+
+## Related skills
+- `ax-llm-signatures` and `dspy-modules` for typed prompts outside Mastra
+- `llm-form-structured-output` for forced tool-call output with reasoning before scores
+- `nextjs-development` for serving agents from a Next.js app; `security-code-review` for tool permissions and prompt injection
+- `eu-compliance-review` when agents process personal data, and `test-automation` for tests with a stubbed model

@@ -125,6 +125,11 @@ Mobile-first: the base styles are the phone layout and media queries add desktop
 - Do not disable pinch-zoom.
 - Say what you did not test. A review that claims device coverage it did not have is worse than none.
 
+## Related skills
+- `ui-ux-design-review`: its mobile track holds the phone screen template, layout skeletons, and acceptance checklist in `ui-ux-design-review/references/template-mobile.md`. Use it to design the fixes; use this skill to find and verify the problems.
+- `nextjs-development` and `react-native` for stack-specific fixes; `test-automation` for responsive regression tests (Playwright device emulation)
+- `eu-compliance-review` for accessibility and consent banner behavior on phones
+
 ## References
 - WCAG 2.2: 1.4.4 Resize Text, 1.4.10 Reflow, 2.4.11 Focus Not Obscured, 2.5.7 Dragging Movements, 2.5.8 Target Size (Minimum) (w3.org/TR/WCAG22)
 - web.dev Core Web Vitals thresholds: LCP 2.5s, INP 200ms, CLS 0.1

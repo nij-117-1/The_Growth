@@ -21,7 +21,7 @@ Find where personal data lives by reading the data model, migrations, and storag
 
 ## Time-sensitive facts: verify before reporting
 Rules and dates in this area change. Before stating any date or status, check the official source (EUR-Lex, the Commission's AI Act pages, ETSI) and state the date you checked. As of the last review of this skill (December 2026), secondary sources report:
-- **AI Act Art. 50 (transparency)** applies from 2 August 2026, with a grace period for some systems placed on the market before that date. The Digital Omnibus changes (Regulation (EU) 2026/1744) delayed the high-risk obligations (reported as 2 December 2027 for Annex III and 2 August 2028 for Annex I products), but not Art. 50.
+- **AI Act Art. 50 (transparency)** applies from 2 August 2026, with a grace period for some systems placed on the market before that date. The Commission reports that the AI Act "Digital Omnibus" amendments took effect on 27 July 2026 and moved the high-risk obligations to 2 December 2027 (Annex III) and 2 August 2028 (Annex I products), without changing Art. 50. The instrument's exact number and citation were not verified here, so look it up on EUR-Lex before citing it.
 - **EN 301 549 V4.1.1** was published in September 2026 and aligns web clauses with WCAG 2.2. Presumption of conformity starts once it is cited in the Official Journal; check whether that has happened.
 If you cannot confirm, say "not verified" rather than repeating these.
 
@@ -82,113 +82,11 @@ For each external party record: purpose, data sent, region, DPA or transfer mech
 
 If a dev server or browser is not available, say the findings are from code review only.
 
-## A. Cookies, trackers, consent (ePrivacy Art. 5(3), GDPR Art. 4(11), Art. 7)
-- No non-essential cookie, localStorage item, pixel, or script runs before consent. Check on first load with an empty profile.
-- Consent banner: "Reject all" on the first layer with equal prominence to "Accept all". No pre-ticked boxes. No dark patterns (low-contrast reject, hidden reject, nudging).
-- Granular categories (necessary, analytics, marketing). Only necessary cookies are on by default.
-- Consent is recorded with timestamp and version, stored separately from profile data.
-- Withdrawal is as easy as consent: a persistent "Cookie settings" link in the footer.
-- Honour Global Privacy Control (GPC) where required by national law.
-- The ePrivacy rule covers any read or write on the device, not only cookies: localStorage, sessionStorage, IndexedDB, fingerprinting. Strictly necessary storage (login session, security, remembering the consent choice itself) is exempt; theme, language, and analytics preferences need a case-by-case look, and analytics generally needs consent unless a national regulator's exemption clearly applies.
-- Consent is re-asked at sensible intervals and when purposes change, and a refusal is not re-prompted on every visit.
-- Essential cookies are truly necessary (session, CSRF, auth). Document each one.
-
-## B. Transparency (GDPR Arts. 12–14)
-- Privacy notice is linked from every page and from every form that collects data.
-- Notice states controller, purposes, legal basis, recipients, transfers outside the EEA, retention, and rights.
-- Notice names AI processing when AI features are used.
-- Forms show purpose at point of collection. No pre-filled personal data.
-
-## C. Data minimisation and forms (GDPR Art. 5(1)(c), Art. 25)
-- Every input field maps to a documented need. Remove optional fields that are not used.
-- Sensitive fields (date of birth, national ID, health) have an explicit legal basis.
-- No personal data in URLs or query strings.
-- Autocomplete and form persistence do not store sensitive fields on shared devices.
-
-## D. Data subject rights (GDPR Arts. 15–22)
-- Access and export endpoint covers all personal fields, including AI conversation history.
-- Erasure or anonymisation path covers every store (DB, logs, caches, vector index, backups per documented policy).
-- Rectification path exists for profile data.
-- Objection and withdrawal of consent are possible without loss of basic service.
-- Response within one month (Art. 12(3)), with an owner and a tracked workflow.
-
-- Children: if under-16s (or the national age, 13 to 16) may use the service, consent needs a parent or guardian (Art. 8) and notices need age-appropriate wording. Check whether sign-up asks for age at all.
-- Account deletion is self-service and removes the data in every store, not just the account row.
-
-## E. Retention and erasure (GDPR Art. 5(1)(e))
-- Every table, log, and store holding personal data has an explicit TTL, set at schema design.
-- A scheduled job enforces TTL. Manual deletion is not a control.
-- Soft-delete is followed by hard-delete after the erasure window.
-- Backups have a documented retention and erasure approach.
-
-## F. Logging and errors (GDPR Art. 5(1)(f), Art. 32)
-- Never log passwords, tokens, session IDs, card numbers, national IDs, health data, or full request/response bodies that may contain personal data.
-- Mask IPs (last octet for IPv4, last 80 bits for IPv6) in application logs.
-- Structured logs use internal user IDs, not emails.
-- Audit logs are separate from application logs, with their own retention and access.
-- **Breach readiness (Arts. 33-34):** there is a way to detect and record a personal-data breach, a named owner, and a path to notify the supervisory authority within 72 hours and affected users where the risk is high. Flag if none exists.
-- Errors return generic messages and a correlation ID (RFC 7807). No stack traces or DB errors to the client, and no personal data in messages.
-
-## G. Security of processing (GDPR Art. 32, OWASP ASVS)
-- TLS 1.2+ (prefer 1.3) with HSTS. No mixed content.
-- Security headers: `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin` (or stricter), `X-Content-Type-Options: nosniff`, `frame-ancestors` (or `X-Frame-Options`), `Permissions-Policy`.
-- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`.
-- Authentication: Argon2id or bcrypt (cost ≥ 12) for passwords. Rate limiting on login, password reset, and export.
-- Authorisation: ownership checks on every resource. Identity comes from the session or JWT, never from the request body.
-- No secrets in client bundles (`NEXT_PUBLIC_*` must not hold secrets). Secrets live in a KMS or secret manager. `.gitignore` covers `.env*`, `*.pem`, `*.key`.
-- CORS: no `Access-Control-Allow-Origin: *` on authenticated APIs.
-- Pre-commit secret scanning (`gitleaks` or `detect-secrets`).
-- No production personal data in dev, staging, or CI. Use synthetic data (Faker, `@example.com`).
-
-## H. Third parties, transfers, processors (GDPR Arts. 28, 44–49)
-- Inventory every third-party script, iframe, font host, analytics, CDN, and AI API. Note its region.
-- Each processor has a signed DPA. Each transfer outside the EEA has an adequacy decision (for example the EU-US Data Privacy Framework), or SCCs with a transfer impact assessment.
-- Self-host fonts and static assets where practical to avoid transfers to third parties.
-- Map subprocessors to the RoPA and the privacy notice.
-
-## I. AI features (EU AI Act and GDPR)
-
-Apply this section to any feature that calls a model, stores prompts or outputs, builds embeddings or a RAG index, or takes automated actions.
-
-**AI literacy and transparency (AI Act Art. 4, Art. 50)**
-- **Interaction (Art. 50(1)):** people are told they are talking to an AI system (chat, voice, agents) unless that is obvious from context. Check the first message, the UI label, and voice calls.
-- **Generated content (Art. 50(2)):** providers of systems that generate synthetic text, audio, image, or video make the output machine-readable as AI-generated where technically feasible. Check whether the app only uses a third-party model (the model provider carries most of this) or also builds its own generator.
-- **Deepfakes and published text (Art. 50(4)):** AI-generated or manipulated image, audio, or video that resembles real people, and AI text published to inform the public on matters of public interest, is disclosed. Flag voice cloning or realistic synthetic voices.
-- **Emotion recognition or biometric categorisation (Art. 50(3)):** if any feature infers emotion from voice, text, or video, users must be informed, and some uses (workplace, education) are prohibited under Art. 5. Flag for counsel.
-- **AI literacy (Art. 4):** staff who operate AI features have documented training.
-- Confirm current obligations and dates against the official text (see "Time-sensitive facts").
-
-**Risk classification (AI Act Art. 5, Annex III)**
-- Check whether the use case is prohibited (Art. 5), high-risk (Annex III, for example employment, education, credit, essential services), or limited/minimal risk.
-- High-risk systems need conformity assessment, risk management, data governance, logging, human oversight, and accuracy documentation. Flag for counsel.
-
-**GDPR for AI (Arts. 5, 6, 9, 13–14, 22, 25, 35)**
-- Identify the lawful basis for each AI processing step (prompt, retrieval, training, fine-tuning, logging). Consent or legitimate interest need a documented balancing test.
-- Data minimisation for context: send the model only the fields the task needs. Redact or pseudonymise personal data before the model call where possible.
-- Confirm the provider does not train on customer data by default, or that the opt-out is set. Check provider retention and processing region.
-- Prompts, outputs, and conversation history are personal data. Apply retention TTLs and the same erasure and export rules as other data.
-- RAG and vector stores: personal data in documents and embeddings must be erasable. Track source-to-chunk mapping so deletion removes embeddings too.
-- Do not use personal data to train or fine-tune models without a separate lawful basis and notice (see EDPB Opinion 28/2024 on AI models).
-- Automated decisions with legal or similarly significant effects (Art. 22): require human review or a valid exception, plus the right to contest.
-- Run a DPIA before launch for AI processing that is large-scale, profiling, or uses new technology (Art. 35).
-- Log model version, prompt template version, and decision-relevant output for audit. Do not log full prompts that contain personal data (see section F).
-
-**AI security (OWASP Top 10 for LLM Applications, NIST AI RMF)**
-- Prompt injection: treat user and retrieved content as untrusted. Separate system instructions from data.
-- Data leakage: the model must not reveal other users' data. Enforce per-user retrieval filters.
-- Output handling: sanitise model output before rendering (XSS) or running tools.
-- Tool and agent permissions: least privilege, human confirmation for irreversible actions.
-- Rate limiting and cost controls on AI endpoints.
-
-**Documentation**
-- Keep a model and data card per AI feature: purpose, data categories, providers, regions, retention, risk class, evaluation results, and known limits.
-
-## J. Accessibility (EAA, EN 301 549, WCAG 2.2 AA)
-- Target WCAG 2.2 AA. EN 301 549 V4.1.1 adopts WCAG 2.2, but the version currently cited in the Official Journal may still reference WCAG 2.1 (see "Time-sensitive facts"). State which one was used in the report.
-- The EAA has applied to covered consumer-facing products and services since 28 June 2025. Check whether this product is in scope (e-commerce, consumer banking, e-books, communications services, and similar) and whether the microenterprise exemption applies.
-- Check keyboard operation, focus visibility, contrast, form labels, error messages, and accessible cookie banner and dialogs.
-- Consent banner and privacy settings must meet the same accessibility bar as the rest of the site.
-- Provide an accessibility statement if the service is covered by the EAA.
+## Checklists (read the relevant file before scoring)
+Always run A to J. The detailed checks live in two files so this file stays short:
+- `references/checklist-a-to-h.md`: A cookies, trackers, and consent (ePrivacy Art. 5(3), GDPR Arts. 4(11) and 7); B transparency (Arts. 12 to 14); C data minimisation and forms (Art. 5(1)(c), Art. 25); D data subject rights (Arts. 15 to 22); E retention and erasure (Art. 5(1)(e)); F logging, errors, and breach readiness (Arts. 5(1)(f), 32 to 34); G security of processing (Art. 32); H third parties, transfers, and processors (Arts. 28, 44 to 49).
+- `references/checklist-ai-and-accessibility.md`: I AI features (AI Act transparency, risk class, GDPR for AI, AI security, documentation); J accessibility (EAA, EN 301 549, WCAG 2.2 AA).
+Apply section I to any feature that calls a model, stores prompts or outputs, builds embeddings or a retrieval index, or takes automated actions.
 
 ## Report structure
 
@@ -234,3 +132,12 @@ Severity guide:
 - Re-check AI Act dates and EN 301 549 status before reporting, as they change. Treat blog posts as leads and confirm against official sources.
 - Do not paste real user data, secrets, or tokens found in code or logs into the report or into web searches. Describe them generically ("an API key in a client file").
 - Do not copy the app's name or private details into web search queries; search the rule, not the project.
+
+## Output format
+Use the report structure above: summary, method, applicability, inventory, findings in the scoring table, quick fixes, items for counsel, and what was not verified. Keep it factual and evidence-based.
+
+## Related skills
+- `security-code-review` and `pentest-self-assessment` for deeper technical security testing behind sections F and G
+- `ui-ux-design-review` and `mobile-responsive-audit` for consent banner design, accessibility, and phone behavior
+- `nextjs-development`, `react-native`, and `mastra-agents` for stack-specific fixes (server-only env vars, secure storage, AI data flows)
+- `llm-form-structured-output` when personal data goes from forms to a model; `enterprise-solution-design` for governance and DPA structure
