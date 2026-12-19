@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPinned, Trash2 } from "lucide-react";
 import type { Roadmap } from "../types";
-import { computeProgress } from "../lib/progress";
+import { computeProgress, nextOpenTitle } from "../lib/progress";
 import { ProgressBar } from "./ProgressBar";
 
 interface RoadmapCardProps {
@@ -22,6 +22,7 @@ interface RoadmapCardProps {
 export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
   const progress = computeProgress(roadmap);
   const subtopicCount = progress.total - roadmap.main_topics.length;
+  const nextTitle = nextOpenTitle(roadmap);
 
   return (
     <Card className="transition-all hover:-translate-y-0.5 hover:ring-primary/40">
@@ -56,12 +57,20 @@ export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
           {subtopicCount === 1 ? "" : "s"}
         </p>
 
-        <ProgressBar
-          done={progress.done}
-          total={progress.total}
-          percent={progress.percent}
-          className="mt-auto"
-        />
+        <div className="mt-auto space-y-2">
+          <ProgressBar done={progress.done} total={progress.total} percent={progress.percent} />
+          {progress.total > 0 && (
+            <p className="truncate text-xs text-muted-foreground">
+              {nextTitle ? (
+                <>
+                  <span className="font-medium text-foreground">Next:</span> {nextTitle}
+                </>
+              ) : (
+                "All points done"
+              )}
+            </p>
+          )}
+        </div>
 
         <Link
           href={`/learning/roadmap/${roadmap.id}`}

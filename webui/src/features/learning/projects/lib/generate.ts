@@ -9,6 +9,7 @@ import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import type { ProjectRecommenderRequest, ProjectRecommenderResponse } from "../types";
+import { titleKey } from "./title";
 
 const SIZE_GUIDE: Record<string, string> = {
   small: "small (1-2 days)",
@@ -51,17 +52,37 @@ const projectsSchema = z.object({
 export async function generateProjectRecommendations(
   input: ProjectRecommenderRequest,
 ): Promise<ProjectRecommenderResponse> {
+  const excluded = input.exclude_titles ?? [];
+  const excludedKeys = new Set(excluded.map(titleKey));
+
+  const sections = [
+    { label: "Topic", value: input.topic },
+    { label: "Project size", value: SIZE_GUIDE[input.project_size] ?? input.project_size },
+    { label: "Learner's difficulty level", value: input.difficulty_level },
+    { label: "Number of recommendations", value: String(input.num_recommendations ?? 3) },
+  ];
+  if (input.custom_instructions?.trim()) {
+    sections.push({ label: "Custom instructions from the learner", value: input.custom_instructions.trim() });
+  }
+  if (input.feedback_notes?.trim()) {
+    sections.push({
+      label: "Learner feedback on ideas they rejected (avoid these kinds of ideas)",
+      value: input.feedback_notes.trim(),
+    });
+  }
+  if (excluded.length > 0) {
+    sections.push({
+      label: "Already suggested (do not repeat these or propose a near-duplicate)",
+      value: excluded.map((title) => `- ${title}`).join("\n"),
+    });
+  }
+
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
     client,
     modelName,
     instructions: INSTRUCTIONS,
-    sections: [
-      { label: "Topic", value: input.topic },
-      { label: "Project size", value: SIZE_GUIDE[input.project_size] ?? input.project_size },
-      { label: "Learner's difficulty level", value: input.difficulty_level },
-      { label: "Number of recommendations", value: String(input.num_recommendations ?? 3) },
-    ],
+    sections,
     schema: projectsSchema,
     toolName: "return_project_recommendations",
     toolDescription: "Return the recommended projects and the advice.",
@@ -69,5 +90,13 @@ export async function generateProjectRecommendations(
     temperature: 0.5,
   });
   if (!result.ok) throw new Error(result.error);
-  return result.data;
+
+  // Safety net: drop any project the model repeated anyway, and count them so the UI can say so.
+  if (excludedKeys.size === 0) return { ...result.data, repeats_removed: 0 };
+  const kept = result.data.projects.filter((project) => !excludedKeys.has(titleKey(project.title)));
+  return {
+    ...result.data,
+    projects: kept,
+    repeats_removed: result.data.projects.length - kept.length,
+  };
 }

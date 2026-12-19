@@ -14,6 +14,7 @@ import type { RoadmapSubtopic } from "../types";
 import type { NodeOps, NodePath } from "../lib/tree";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 
 interface SubtopicItemProps {
   subtopic: RoadmapSubtopic;
@@ -26,6 +27,7 @@ interface SubtopicItemProps {
 export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProps) {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <li className="space-y-0.5">
@@ -65,7 +67,7 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
               aria-label="Add subpoint under this point"
               disabled={disabled}
               onClick={() => setAdding((value) => !value)}
-              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
             >
               <Plus className="h-3.5 w-3.5" />
             </Button>
@@ -76,7 +78,7 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
               aria-label="Rename subtopic"
               disabled={disabled}
               onClick={() => setEditing(true)}
-              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
@@ -86,10 +88,8 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
               size="icon-sm"
               aria-label="Delete subtopic"
               disabled={disabled}
-              onClick={() => {
-                if (window.confirm(`Delete "${subtopic.title}" and its subpoints?`)) ops.remove(path);
-              }}
-              className="size-11 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
+              onClick={() => setConfirmingDelete(true)}
+              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -125,6 +125,13 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
           />
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title={subtopic.title}
+        onConfirm={() => ops.remove(path)}
+      />
     </li>
   );
 }

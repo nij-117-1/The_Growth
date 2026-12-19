@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import type { z } from "zod";
 import {
   RoadmapRequestSchema,
@@ -37,6 +37,7 @@ import {
 } from "@/features/learning/explainer/components/fields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { AddPointForm } from "./AddPointForm";
+import { InlineEditForm } from "./InlineEditForm";
 import {
   roadmapLevelOptions,
   roadmapModeOptions,
@@ -63,6 +64,7 @@ interface CreateRoadmapFormProps {
 export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const persisted = usePersistedForm<CreateFormValues, RoadmapResponse>({
     schema: RoadmapRequestSchema,
@@ -125,6 +127,9 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
             Describe what you want to learn. Generate the main points with AI, or
             skip straight to adding them yourself.
           </DialogDescription>
+          <p className="text-xs text-muted-foreground">
+            When you generate points, your subject, levels, and instructions are sent to an AI model.
+          </p>
         </DialogHeader>
 
         <form
@@ -217,17 +222,43 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                     {index + 1}
                   </span>
-                  <span className="min-w-0 flex-1">{topic}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={disabled}
-                    aria-label={`Remove ${topic}`}
-                    onClick={() => setTopics(topics.filter((_, i) => i !== index))}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  {editingIndex === index ? (
+                    <InlineEditForm
+                      initialValue={topic}
+                      disabled={disabled}
+                      onSave={(title) => {
+                        setTopics(topics.map((t, i) => (i === index ? title : t)));
+                        setEditingIndex(null);
+                      }}
+                      onCancel={() => setEditingIndex(null)}
+                    />
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1">{topic}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-11 sm:size-7"
+                        disabled={disabled}
+                        aria-label={`Rename ${topic}`}
+                        onClick={() => setEditingIndex(index)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-11 sm:size-7"
+                        disabled={disabled}
+                        aria-label={`Remove ${topic}`}
+                        onClick={() => setTopics(topics.filter((_, i) => i !== index))}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
                 </li>
               ))}
             </ol>
@@ -249,7 +280,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
             type="button"
             size="lg"
             className="w-full gap-2"
-            disabled={disabled}
+            disabled={disabled || topics.length === 0}
             onClick={() => persisted.form.handleSubmit(handleCreate)()}
           >
             {isCreating ? "Creating…" : "Create Roadmap"}

@@ -24,6 +24,7 @@ import type { RoadmapMainPoint, RoadmapSubtopic } from "../../types";
 import type { NodeOps } from "../../lib/tree";
 import { AddPointForm } from "../AddPointForm";
 import { InlineEditForm } from "../InlineEditForm";
+import { ConfirmDeleteDialog } from "../ConfirmDeleteDialog";
 
 export const MIN_CHILDREN = 1;
 export const MAX_CHILDREN = 8;
@@ -45,6 +46,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
   const [editing, setEditing] = useState(false);
   const [count, setCount] = useState(DEFAULT_CHILDREN);
   const [focus, setFocus] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const open = node !== null;
   const childCount = node?.subtopics.length ?? 0;
@@ -169,17 +171,23 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
                   variant="ghost"
                   className="h-11 w-full gap-2 text-destructive hover:text-destructive sm:h-9"
                   disabled={disabled || generating}
-                  onClick={() => {
-                    if (window.confirm(`Delete "${node.title}" and everything under it?`)) {
-                      ops.remove(path);
-                      onClose();
-                    }
-                  }}
+                  onClick={() => setConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" /> Delete this point
                 </Button>
               </section>
             </div>
+
+            <ConfirmDeleteDialog
+              open={confirmingDelete}
+              onOpenChange={setConfirmingDelete}
+              title={node.title}
+              scope="and everything under it"
+              onConfirm={() => {
+                ops.remove(path);
+                onClose();
+              }}
+            />
           </>
         )}
       </SheetContent>

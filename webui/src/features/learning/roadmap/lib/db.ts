@@ -12,24 +12,40 @@ import { Roadmap } from "../types";
 
 const DB_PATH = dataPath("roadmaps.json");
 
+/**
+ * Reads every roadmap. A missing file is an empty store. A file that exists but cannot be read
+ * or parsed throws, so a later write can never replace it with a partial copy.
+ */
 async function readAll(): Promise<Roadmap[]> {
+  let data: string;
   try {
-    await fs.access(DB_PATH);
-    const data = await fs.readFile(DB_PATH, "utf8");
-    if (!data || data.trim() === "") return [];
-    const parsed = JSON.parse(data);
-    // Accept both a bare array (older shape) and the object wrapper.
-    if (Array.isArray(parsed)) return parsed as Roadmap[];
-    if (parsed && Array.isArray(parsed.roadmaps)) return parsed.roadmaps as Roadmap[];
-    return [];
-  } catch {
-    return [];
+    data = await fs.readFile(DB_PATH, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new Error("Roadmap storage could not be read. Your roadmaps were not changed.");
   }
+  if (data.trim() === "") return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch {
+    throw new Error("Roadmap storage is damaged. Your roadmaps were not changed.");
+  }
+  // Accept both a bare array (older shape) and the object wrapper.
+  if (Array.isArray(parsed)) return parsed as Roadmap[];
+  if (parsed && typeof parsed === "object" && Array.isArray((parsed as { roadmaps?: unknown }).roadmaps)) {
+    return (parsed as { roadmaps: Roadmap[] }).roadmaps;
+  }
+  throw new Error("Roadmap storage has an unexpected shape. Your roadmaps were not changed.");
 }
 
+/** Writes to a temp file, then renames it over the store, so a crash never leaves a half-written file. */
 async function writeAll(roadmaps: Roadmap[]): Promise<void> {
   await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify({ roadmaps }, null, 2), "utf8");
+  const tempPath = `${DB_PATH}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  await fs.writeFile(tempPath, JSON.stringify({ roadmaps }, null, 2), "utf8");
+  await fs.rename(tempPath, DB_PATH);
 }
 
 /** Owner plus active master subject. Records outside the active subject are treated as not found. */

@@ -3,8 +3,24 @@
  * Progress calculation for a roadmap: every point at every depth counts equally
  * toward the completion percentage.
  */
-import { Roadmap } from "../types";
+import { Roadmap, RoadmapSubtopic } from "../types";
 import { flattenNodes } from "./tree";
+
+/**
+ * Title of the first point not yet done, in reading order (a point, then its subpoints).
+ * Returns null when there is nothing left or the roadmap is empty.
+ */
+export function nextOpenTitle(roadmap: Roadmap): string | null {
+  const visit = (nodes: RoadmapSubtopic[]): string | null => {
+    for (const node of nodes) {
+      if (!node.done) return node.title;
+      const inner = visit(node.subtopics);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return visit(roadmap.main_topics);
+}
 
 export interface RoadmapProgress {
   done: number;

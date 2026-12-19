@@ -22,12 +22,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
 import type { Roadmap } from "../types";
 import { deleteRoadmapAction, saveRoadmapAction } from "../actions/crud";
 import { expandTopicAction } from "../actions/expand";
 import { expandNodeAction } from "../actions/expand-node";
-import { computeProgress } from "../lib/progress";
+import { computeProgress, nextOpenTitle } from "../lib/progress";
 import { mapAtPath, newSubtopic, removeAtPath, type NodeOps } from "../lib/tree";
 import { ProgressBar } from "./ProgressBar";
 import { AddPointForm } from "./AddPointForm";
@@ -91,6 +92,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   }, [loaded, activeId, router]);
 
   const progress = useMemo(() => computeProgress(roadmap), [roadmap]);
+  const nextTitle = useMemo(() => nextOpenTitle(roadmap), [roadmap]);
 
   const persist = (updater: (current: Roadmap) => Roadmap) => {
     const previous = roadmap;
@@ -207,6 +209,14 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      <Link
+        href="/learning/roadmap"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        All roadmaps
+      </Link>
+
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -244,7 +254,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             <details className="group">
               <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
                 <ScrollText className="h-4 w-4" />
-                AI persona prompt
+                How the AI was asked to write this roadmap
               </summary>
               <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
                 {roadmap.persona}
@@ -264,7 +274,15 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
       </Card>
 
       <div className="sticky top-[var(--navbar-height,4rem)] z-20 rounded-lg border border-border bg-background/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <p className="mb-1 truncate text-xs font-medium">{roadmap.subject}</p>
+        <p className="mb-1 truncate text-xs font-medium">
+          {roadmap.subject}
+          {progress.total > 0 && (
+            <span className="font-normal text-muted-foreground">
+              {" · "}
+              {nextTitle ? `Next: ${nextTitle}` : "All points done"}
+            </span>
+          )}
+        </p>
         <ProgressBar done={progress.done} total={progress.total} percent={progress.percent} />
       </div>
 

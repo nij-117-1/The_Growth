@@ -6,6 +6,16 @@
 "use client";
 
 import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +34,22 @@ import type { NodeOps } from "../lib/tree";
 import { SubtopicItem } from "./SubtopicItem";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
+import type { RoadmapSubtopic } from "../types";
+
+/** Counts every subpoint under the given list, at any depth, and how many are done. */
+function countDescendants(nodes: RoadmapSubtopic[]): { total: number; done: number } {
+  return nodes.reduce(
+    (acc, node) => {
+      const inner = countDescendants(node.subtopics);
+      return {
+        total: acc.total + 1 + inner.total,
+        done: acc.done + (node.done ? 1 : 0) + inner.done,
+      };
+    },
+    { total: 0, done: 0 },
+  );
+}
 
 interface MainPointItemProps {
   point: RoadmapMainPoint;
@@ -47,9 +73,16 @@ export function MainPointItem({
   onGenerateSubtopics,
 }: MainPointItemProps) {
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingRegenerate, setConfirmingRegenerate] = useState(false);
   const path = [point.id];
-  const confirmDelete = () => {
-    if (window.confirm(`Delete "${point.title}" and its subpoints?`)) ops.remove(path);
+  const confirmDelete = () => setConfirmingDelete(true);
+  const existing = countDescendants(point.subtopics);
+
+  const handleGenerateClick = () => {
+    // Generating replaces the current subpoints, so ask first when there are any to lose.
+    if (existing.total > 0) setConfirmingRegenerate(true);
+    else onGenerateSubtopics();
   };
 
   return (
@@ -170,7 +203,7 @@ export function MainPointItem({
                 size="sm"
                 className="h-11 sm:h-7"
                 disabled={disabled || generating}
-                onClick={onGenerateSubtopics}
+                onClick={handleGenerateClick}
               >
                 {generating ? (
                   <>
@@ -217,6 +250,37 @@ export function MainPointItem({
           </div>
         )}
       </CardContent>
+
+      <ConfirmDeleteDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title={point.title}
+        onConfirm={() => ops.remove(path)}
+      />
+
+      <AlertDialog open={confirmingRegenerate} onOpenChange={setConfirmingRegenerate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace the subpoints under &ldquo;{point.title}&rdquo;?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the {existing.total} existing subpoint{existing.total === 1 ? "" : "s"}
+              {existing.done > 0 && `, including ${existing.done} marked done,`} and any you added by
+              hand, then generates new ones. It cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep them</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmingRegenerate(false);
+                onGenerateSubtopics();
+              }}
+            >
+              Replace
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

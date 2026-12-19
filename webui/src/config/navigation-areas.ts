@@ -74,7 +74,18 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     icon: GraduationCap,
     homeHref: "/learning/tools",
     comfortableNav: true,
-    groups: groupsFromSections(learningSections),
+    // One flat list of every Learning tool and hub, with the Roadmap moved into its own category.
+    groups: (() => {
+      const items = learningSections.flatMap((section) => [
+        ...(section.hubs ?? []),
+        ...fromTools(section.tools),
+      ]);
+      const isRoadmap = (item: NavItem) => item.href === "/learning/roadmap";
+      return [
+        { label: "Planner", items: items.filter(isRoadmap) },
+        { items: items.filter((item) => !isRoadmap(item)) },
+      ];
+    })(),
   },
 
   practice: {
