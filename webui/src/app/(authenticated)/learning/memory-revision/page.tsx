@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { Metadata } from "next";
+import { Brain } from "lucide-react";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { loadMemorySetsAction } from "@/features/learning/memory-revision/actions/crud";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: "Memory Revision | Learning",
+  description: "Saved memory sets with hooks and retention plans, scheduled for revision.",
+};
+
+export default async function MemoryRevisionPage() {
+  const { sets, asOf } = await loadMemorySetsAction();
+  const dueCount = sets.filter((set) => Date.parse(set.dueAt) <= asOf).length;
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-6">
+      <SetPageTitle title="Memory Revision" />
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Revision</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Your saved mnemonic sets. Revisit them on schedule so what you learned stays fresh.
+          </p>
+        </div>
+        <Button asChild className="h-11 sm:h-9">
+          <Link href="/learning/memory-helper">Create a set</Link>
+        </Button>
+      </header>
+
+      <p className="text-sm text-muted-foreground" role="status">
+        {sets.length} saved · {dueCount} due for revision
+      </p>
+
+      {sets.length === 0 ? (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+            <p className="text-sm font-medium">No saved sets yet</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Create mnemonics, then choose “Save for revision” to keep them here.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {sets.map((set) => {
+            const due = Date.parse(set.dueAt) <= asOf;
+            return (
+              <li key={set.id}>
+                <Link href={`/learning/memory-revision/${set.id}`} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Card className="h-full transition-colors hover:border-primary/40">
+                    <CardContent className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="font-semibold leading-snug">{set.title}</h2>
+                        {due ? <Badge>Due</Badge> : <Badge variant="secondary">Scheduled</Badge>}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {(set.technique_used?.trim() || set.technique) || "Best Fit"} · {set.memory_hooks.length} hooks ·{" "}
+                        {set.timesReviewed > 0 ? `reviewed ${set.timesReviewed}×` : "not reviewed yet"}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

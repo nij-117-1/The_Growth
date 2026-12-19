@@ -12,13 +12,16 @@
 "use client";
 
 import React from "react";
+import { ChevronDown } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
+import { splitMarkdownCards } from "@/lib/markdown-cards";
 import { CodeBlock } from "./code-block";
+import { Card, CardContent } from "./card";
 import { Components } from "react-markdown";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 
@@ -33,6 +36,11 @@ interface MarkdownContentProps {
   enableMath?: boolean;
   /** Show a Listen control that reads the response aloud. On by default. */
   listen?: boolean;
+  /**
+   * "prose" (default) renders one long document. "cards" splits it into one card per "##"
+   * section (or "---" block), with each "###" item in its own card, so long results scan easily.
+   */
+  layout?: "prose" | "cards";
 }
 
 const variantStyles = {
@@ -41,13 +49,83 @@ const variantStyles = {
   slate: "prose-slate prose-headings:text-slate-900 prose-p:text-slate-700 prose-strong:text-slate-900 dark:prose-invert"
 };
 
+function MarkdownCards({
+  content,
+  className,
+  variant,
+  enableMath,
+  listen,
+}: Required<Pick<MarkdownContentProps, "content" | "variant" | "enableMath" | "listen">> & { className?: string }) {
+  const sections = splitMarkdownCards(content);
+  const cards = (
+    <div className={cn("min-w-0 space-y-4", className)}>
+      {sections.map((section, index) => (
+        <Card key={`${index}-${section.title}`} className="min-w-0">
+          <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
+            {section.title && <h3 className="text-base font-semibold tracking-tight text-foreground">{section.title}</h3>}
+            {section.intro && (
+              <MarkdownContent content={section.intro} variant={variant} enableMath={enableMath} listen={false} />
+            )}
+            {section.items.length > 0 && (
+              <ul className="grid items-start gap-3 md:grid-cols-2">
+                {section.items.map((item, itemIndex) => (
+                  <li key={`${itemIndex}-${item.title}`} className="min-w-0">
+                    {/* Collapsed by default so a long result fits on screen. Native details: keyboard and screen-reader friendly. */}
+                    <details className="group min-w-0 rounded-lg border border-border bg-card">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                        <h4 className="min-w-0 break-words text-left">{item.title}</h4>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                      </summary>
+                      {item.body && (
+                        <div className="min-w-0 px-4 pb-4 pt-1">
+                          <MarkdownContent content={item.body} variant={variant} enableMath={enableMath} listen={false} />
+                        </div>
+                      )}
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+
+  if (!listen) return cards;
+
+  return (
+    <div className="relative min-w-0">
+      {cards}
+      {content.trim() && (
+        <div className="mt-1 flex justify-end">
+          <ListenButton text={content} label="response" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MarkdownContent({
   content,
   className,
   variant = "default",
   enableMath = true,
   listen = true,
+  layout = "prose",
 }: MarkdownContentProps) {
+  if (layout === "cards") {
+    return (
+      <MarkdownCards
+        content={content}
+        className={className}
+        variant={variant}
+        enableMath={enableMath}
+        listen={listen}
+      />
+    );
+  }
+
   const components: Components = {
     // Syntax-highlighted code blocks vs inline code
     code: ({ node, className: codeClassName, children, ...props }) => {

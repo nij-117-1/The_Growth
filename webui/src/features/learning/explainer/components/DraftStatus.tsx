@@ -31,6 +31,8 @@ interface DraftStatusProps {
   onReset: () => void;
   onClear: () => void;
   disabled?: boolean;
+  /** Opt-in: reset needs a second tap, like clear, because it replaces what the user typed. */
+  confirmReset?: boolean;
 }
 
 type SaveKind = "error" | "saving" | "saved" | "idle";
@@ -59,8 +61,9 @@ function SaveIcon({ kind, className }: { kind: SaveKind; className?: string }) {
   return <CircleDashed className={cn(base, "text-muted-foreground")} aria-hidden />;
 }
 
-export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusProps) {
+export function DraftStatus({ status, onReset, onClear, disabled, confirmReset = false }: DraftStatusProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const info = useSaveInfo(status);
 
   useEffect(() => {
@@ -68,6 +71,12 @@ export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusP
     const timer = setTimeout(() => setConfirmingClear(false), CONFIRM_WINDOW_MS);
     return () => clearTimeout(timer);
   }, [confirmingClear]);
+
+  useEffect(() => {
+    if (!confirmingReset) return;
+    const timer = setTimeout(() => setConfirmingReset(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingReset]);
 
   function handleClearClick() {
     if (confirmingClear) {
@@ -78,13 +87,33 @@ export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusP
     setConfirmingClear(true);
   }
 
+  function handleResetClick() {
+    if (!confirmReset) {
+      onReset();
+      return;
+    }
+    if (confirmingReset) {
+      setConfirmingReset(false);
+      onReset();
+      return;
+    }
+    setConfirmingReset(true);
+  }
+
   const liveRole = info.kind === "error" ? "alert" : "status";
 
   return (
     <InNavbar>
       {/* Phones: one button, everything else in a small menu. */}
       <div className="sm:hidden">
-        <DropdownMenu onOpenChange={(open) => !open && setConfirmingClear(false)}>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (!open) {
+              setConfirmingClear(false);
+              setConfirmingReset(false);
+            }
+          }}
+        >
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
@@ -110,8 +139,16 @@ export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusP
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={disabled} className="min-h-11" onSelect={onReset}>
-              <RotateCcw /> Reset to defaults
+            <DropdownMenuItem
+              disabled={disabled}
+              variant={confirmingReset ? "destructive" : "default"}
+              className="min-h-11"
+              onSelect={(event) => {
+                if (confirmReset && !confirmingReset) event.preventDefault(); // keep the menu open for the second tap
+                handleResetClick();
+              }}
+            >
+              <RotateCcw /> {confirmingReset ? "Tap again to reset" : "Reset to defaults"}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={disabled}
@@ -145,21 +182,36 @@ export function DraftStatus({ status, onReset, onClear, disabled }: DraftStatusP
           <TooltipContent side="bottom">{info.text}</TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={disabled}
-              onClick={onReset}
-              aria-label="Reset form to defaults"
-            >
-              <RotateCcw />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Reset to defaults</TooltipContent>
-        </Tooltip>
+        {confirmingReset ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="h-8"
+            disabled={disabled}
+            onClick={handleResetClick}
+            aria-label="Confirm resetting the form to defaults"
+          >
+            <RotateCcw />
+            Confirm reset
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={disabled}
+                onClick={handleResetClick}
+                aria-label="Reset form to defaults"
+              >
+                <RotateCcw />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Reset to defaults</TooltipContent>
+          </Tooltip>
+        )}
 
         {confirmingClear ? (
           <Button

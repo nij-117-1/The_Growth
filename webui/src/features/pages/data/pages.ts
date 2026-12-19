@@ -416,6 +416,30 @@ export const pages: Page[] = [
     tags: ["learning", "memory", "mnemonics", "study", "education"]
   },
   {
+    id: "memory-question-bank",
+    title: "Question Bank",
+    description: "Generate memory recall questions from your content and keep them in one bank.",
+    href: "/learning/memory-questions",
+    category: "Education",
+    tags: ["learning", "memory", "questions", "flashcards", "study", "education"]
+  },
+  {
+    id: "memory-revision",
+    title: "Memory Revision",
+    description: "Saved mnemonic sets with retention steps, scheduled so you revisit them on time.",
+    href: "/learning/memory-revision",
+    category: "Education",
+    tags: ["learning", "memory", "revision", "retention", "study", "education"]
+  },
+  {
+    id: "memory-quiz",
+    title: "Memory Quiz",
+    description: "Random recall quiz from your question bank, scheduled so forgotten questions return first.",
+    href: "/learning/memory-quiz",
+    category: "Education",
+    tags: ["learning", "memory", "quiz", "recall", "spaced repetition", "study", "education"]
+  },
+  {
     id: "motivation",
     title: "Motivation & Reflection",
     description: "Personalized motivational quotes and deep journaling prompts tuned to your emotional state.",

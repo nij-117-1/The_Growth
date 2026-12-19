@@ -5,8 +5,10 @@
  */
 "use client";
 
+import { useState } from "react";
 import type { z } from "zod";
 import { Brain } from "lucide-react";
+import { SaveSetButton } from "@/features/learning/memory-revision/components/SaveSetButton";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -17,11 +19,12 @@ import { SelectField, TextareaField } from "@/features/learning/explainer/compon
 import { MemoryRequestFormSchema, type MemoryResponse } from "../../types";
 import { memoryProcessAction } from "../../actions/process";
 import { MemoryProcessResult } from "../results/MemoryProcessResult";
-import { techniqueOptions } from "../../lib/options";
+import { techniqueDescriptions, techniqueOptions } from "../../lib/options";
 
 type MemoryRequestFormValues = z.infer<typeof MemoryRequestFormSchema>;
 
 const STORAGE_KEY = "learning.memory-helper.process.v1";
+const TOPIC_MAX = 2000;
 
 const DEFAULTS: MemoryRequestFormValues = {
   topic: "Photosynthesis produces glucose from CO2, water, and sunlight",
@@ -41,6 +44,26 @@ export function MemoryHelperPage() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const topic = persisted.form.watch("topic") ?? "";
+  const technique = persisted.form.watch("technique") ?? "";
+
+  // The inputs that produced the current result, so a saved set is labelled correctly
+  // even if the form is edited afterwards.
+  const [generatedFrom, setGeneratedFrom] = useState<MemoryRequestFormValues | null>(null);
+  const submit = (values: MemoryRequestFormValues) => {
+    setGeneratedFrom(values);
+    tool.execute(values);
+  };
+
+  // Reset and clear must also drop the on-screen result from this run, not only the saved one.
+  const resetDraft = () => {
+    tool.reset();
+    persisted.resetDraft();
+  };
+  const clearDraft = () => {
+    tool.reset();
+    persisted.clearDraft();
+  };
 
   return (
     <ExplainerPageShell
@@ -49,19 +72,22 @@ export function MemoryHelperPage() {
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={resetDraft}
+          onClear={clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
+      busy={tool.isPending}
+      busyLabel="Building memory hooks…"
       hasResult={Boolean(result)}
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(submit)} className="space-y-4">
           <TextareaField
             label="Facts or Data to Memorize"
             htmlFor="topic"
             placeholder="Paste the facts, terms, or list you need to remember…"
-            hint="At least 5 characters."
+            hint={`At least 5 characters. ${topic.trim().length}/${TOPIC_MAX}`}
             disabled={tool.isPending}
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
@@ -72,9 +98,13 @@ export function MemoryHelperPage() {
             htmlFor="technique"
             control={persisted.form.control}
             options={techniqueOptions}
+            hint={techniqueDescriptions[technique]}
             disabled={tool.isPending}
             error={errors.technique?.message}
           />
+          <p className="text-xs text-muted-foreground">
+            Your text is sent to the AI model set up for your account to create these mnemonics.
+          </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -85,10 +115,17 @@ export function MemoryHelperPage() {
       }
       result={
         result ? (
-          <MemoryProcessResult
-            result={result}
-            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
-          />
+          <div className="space-y-3">
+            <SaveSetButton
+              topic={generatedFrom?.topic ?? topic}
+              technique={generatedFrom?.technique ?? technique}
+              result={result}
+            />
+            <MemoryProcessResult
+              result={result}
+              onRegenerate={() => void persisted.form.handleSubmit(submit)()}
+            />
+          </div>
         ) : (
           <EmptyResult
             icon={Brain}

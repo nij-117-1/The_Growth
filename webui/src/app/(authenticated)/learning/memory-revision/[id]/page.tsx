@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { Metadata } from "next";
+import { BookMarked } from "lucide-react";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { buttonVariants } from "@/components/ui/button";
+import { getMemorySetAction } from "@/features/learning/memory-revision/actions/crud";
+import { RevisionDetail } from "@/features/learning/memory-revision/components/RevisionDetail";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: "Memory Revision | Learning",
+  description: "Revise a saved memory set and mark how well you remember it.",
+};
+
+interface RevisionPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function MemoryRevisionDetailPage({ params }: RevisionPageProps) {
+  const { id } = await params;
+  const { set, asOf } = await getMemorySetAction(id);
+
+  if (!set) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-6">
+        <SetPageTitle title="Memory Revision" />
+        <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-8 text-center">
+          <BookMarked className="size-8 text-muted-foreground" aria-hidden />
+          <p className="font-semibold">Set not found</p>
+          <p className="text-sm text-muted-foreground">It may have been deleted.</p>
+          <Link href="/learning/memory-revision" className={buttonVariants({ variant: "outline" })}>
+            All saved sets
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <SetPageTitle title={set.title} />
+      <RevisionDetail initialSet={set} asOf={asOf} />
+    </>
+  );
+}

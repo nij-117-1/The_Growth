@@ -10,6 +10,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
+import { MotivationQuote } from "@/features/dashboard/components/MotivationQuote";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
 import { HubGrid } from "@/features/dashboard/components/HubGrid";
 import { HUBS, SETTINGS_LINKS, hubPages } from "@/features/dashboard/lib/hubs";
@@ -65,6 +66,7 @@ export default async function DashboardPage() {
         </p>
       </header>
 
+      <MotivationQuote />
       <ContinueSection />
       <QuickActions />
       <HubGrid hubs={visibleHubs} pages={pages} />

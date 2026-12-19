@@ -36,6 +36,7 @@ export const MemoryHookSchema = z.object({
 export type MemoryHook = z.infer<typeof MemoryHookSchema>;
 
 export const MemoryResponseSchema = z.object({
+  technique_used: z.string().optional(),
   explanation: z.string(),
   memory_hooks: z.array(MemoryHookSchema).default([]),
   retention_plan: z.string(),
