@@ -1,28 +1,37 @@
 // src/features/learning/memory-questions/components/QuestionBankPage.tsx
 /**
- * Question Bank: generate recall questions from content, browse them grouped by
- * label, search them, and delete the ones you no longer need.
+ * Question Bank: a compact, paginated list of saved questions. Each question
+ * opens on its own page to reveal the answer. New questions are generated in a
+ * panel that stays closed once the bank has questions.
  */
 "use client";
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { AlertTriangle, Brain, Loader2, Play, Search, Trash2, Wand2 } from "lucide-react";
+import { AlertTriangle, Brain, ChevronDown, ChevronLeft, ChevronRight, Loader2, Play, Search, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { generateMemoryQuestionsAction } from "../actions/crud";
 import {
-  deleteMemoryQuestionAction,
-  generateMemoryQuestionsAction,
-} from "../actions/crud";
+  AUTO_COUNT,
+  COUNT_OPTIONS,
+  CUSTOM_TYPE_MAX,
+  DEFAULT_COUNT,
+  DEFAULT_QUESTION_TYPE,
+  OTHER_QUESTION_TYPE,
+  QUESTION_TYPE_OPTIONS,
+  resolveCount,
+  resolveQuestionType,
+  type CountChoice,
+} from "../lib/options";
 import type { MemoryQuestion } from "../types";
 
-const COUNT_OPTIONS = [3, 5, 8, 10] as const;
+const PAGE_SIZE = 10;
 const CONTENT_MAX = 4000;
 const LABEL_MAX = 80;
+const ALL_TOPICS = "__all__";
 
 function formatDue(dueAt: string, asOf: number): string {
   if (Date.parse(dueAt) <= asOf) return "Due now";
@@ -37,56 +46,53 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
   const [items, setItems] = useState<MemoryQuestion[]>(initialQuestions);
   const [content, setContent] = useState("");
   const [label, setLabel] = useState("");
-  const [count, setCount] = useState<(typeof COUNT_OPTIONS)[number]>(5);
+  const [count, setCount] = useState<CountChoice>(DEFAULT_COUNT);
+  const [typeChoice, setTypeChoice] = useState(DEFAULT_QUESTION_TYPE);
+  const [customType, setCustomType] = useState("");
   const [filter, setFilter] = useState("");
+  const [topic, setTopic] = useState(ALL_TOPICS);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const dueCount = useMemo(() => items.filter((item) => Date.parse(item.dueAt) <= asOf).length, [items, asOf]);
+  const topics = useMemo(() => [...new Set(items.map((item) => item.label))].sort((a, b) => a.localeCompare(b)), [items]);
 
-  const groups = useMemo(() => {
+  const filtered = useMemo(() => {
     const query = filter.trim().toLowerCase();
-    const visible = query
-      ? items.filter((item) => `${item.label} ${item.question} ${item.answer}`.toLowerCase().includes(query))
-      : items;
-    const map = new Map<string, MemoryQuestion[]>();
-    for (const item of visible) {
-      const list = map.get(item.label) ?? [];
-      list.push(item);
-      map.set(item.label, list);
-    }
-    return [...map.entries()];
-  }, [items, filter]);
+    return items.filter(
+      (item) =>
+        (topic === ALL_TOPICS || item.label === topic) &&
+        (!query || `${item.label} ${item.question} ${item.answer}`.toLowerCase().includes(query)),
+    );
+  }, [items, filter, topic]);
+
+  // Clamp here instead of resetting in an effect: the page can only go past the end
+  // when the filter shrinks the list, and the handlers below reset it to the first page.
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageItems = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const firstShown = filtered.length === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+  const lastShown = Math.min(filtered.length, (currentPage + 1) * PAGE_SIZE);
+
+  const resolvedType = resolveQuestionType(typeChoice, customType);
+  const typeHint = QUESTION_TYPE_OPTIONS.find((option) => option.value === typeChoice)?.hint;
+  const canGenerate = content.trim().length >= 5 && resolvedType.length > 0 && !isPending;
 
   function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canGenerate) return;
     setError(null);
+    const input = { content, label, count: resolveCount(count), questionType: resolvedType };
     startTransition(async () => {
       try {
-        const created = await generateMemoryQuestionsAction({ content, label, count });
+        const created = await generateMemoryQuestionsAction(input);
         setItems((prev) => [...created, ...prev]);
         setContent("");
         setLabel("");
+        setPage(0);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not create questions. Please try again.");
-      }
-    });
-  }
-
-  function remove(id: string) {
-    if (confirmingId !== id) {
-      setConfirmingId(id);
-      return;
-    }
-    setConfirmingId(null);
-    startTransition(async () => {
-      try {
-        const ok = await deleteMemoryQuestionAction(id);
-        if (ok) setItems((prev) => prev.filter((item) => item.id !== id));
-        else setError("That question was already removed.");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not delete the question.");
       }
     });
   }
@@ -97,7 +103,7 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Question Bank</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Turn what you learn into short recall questions, then review them in the quiz so the memory stays fresh.
+            Short recall questions from what you learn. Review them in the quiz to keep the memory fresh.
           </p>
         </div>
         <Button asChild className="h-11 gap-2 sm:h-9">
@@ -108,147 +114,248 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
         </Button>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3">
         <Stat label="Questions" value={items.length} />
         <Stat label="Due now" value={dueCount} />
-        <Stat label="Topics" value={new Set(items.map((item) => item.label)).size} />
+        <Stat label="Topics" value={topics.length} />
       </div>
 
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={generate} className="space-y-4">
+      {/* Closed once the bank has questions, so the list is the first thing on the page. */}
+      <details className="group rounded-xl border border-border bg-card" open={items.length === 0 ? true : undefined}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 font-semibold">
+            <Wand2 className="h-4 w-4 text-primary" aria-hidden />
+            Generate new questions
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+
+        <form onSubmit={generate} className="space-y-4 border-t border-border p-4 sm:p-5">
+          <div className="space-y-1.5">
+            <label htmlFor="mq-content" className="text-sm font-medium">
+              Content to turn into questions
+            </label>
+            <Textarea
+              id="mq-content"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              maxLength={CONTENT_MAX}
+              disabled={isPending}
+              placeholder="Paste the facts, definitions, or notes you want to remember…"
+              className="min-h-24"
+            />
+            <p className="text-xs text-muted-foreground">
+              At least 5 characters. {content.trim().length}/{CONTENT_MAX}
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-1.5">
-              <label htmlFor="mq-content" className="text-sm font-medium">
-                Content to turn into questions
+              <label htmlFor="mq-label" className="text-sm font-medium">
+                Topic name <span className="font-normal text-muted-foreground">(optional)</span>
               </label>
-              <Textarea
-                id="mq-content"
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                maxLength={CONTENT_MAX}
+              <Input
+                id="mq-label"
+                value={label}
+                maxLength={LABEL_MAX}
+                onChange={(event) => setLabel(event.target.value)}
                 disabled={isPending}
-                placeholder="Paste the facts, definitions, or notes you want to remember…"
-                className="min-h-24"
+                placeholder="e.g. Photosynthesis"
               />
-              <p className="text-xs text-muted-foreground">
-                At least 5 characters. {content.trim().length}/{CONTENT_MAX}
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="mq-type" className="text-sm font-medium">
+                Question type
+              </label>
+              <select
+                id="mq-type"
+                value={typeChoice}
+                disabled={isPending}
+                onChange={(event) => setTypeChoice(event.target.value)}
+                aria-describedby="mq-type-hint"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+              >
+                {QUESTION_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.value}
+                  </option>
+                ))}
+              </select>
+              <p id="mq-type-hint" className="text-xs text-muted-foreground">
+                {typeHint}
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-              <div className="space-y-1.5">
-                <label htmlFor="mq-label" className="text-sm font-medium">
-                  Group name <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <Input
-                  id="mq-label"
-                  value={label}
-                  maxLength={LABEL_MAX}
-                  onChange={(event) => setLabel(event.target.value)}
-                  disabled={isPending}
-                  placeholder="e.g. Photosynthesis"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="mq-count" className="text-sm font-medium">
-                  Questions
-                </label>
-                <select
-                  id="mq-count"
-                  value={count}
-                  disabled={isPending}
-                  onChange={(event) => setCount(Number(event.target.value) as (typeof COUNT_OPTIONS)[number])}
-                  className="h-9 w-full rounded-md border bg-transparent px-2 text-sm sm:w-24"
-                >
-                  {COUNT_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-1.5">
+              <label htmlFor="mq-count" className="text-sm font-medium">
+                How many
+              </label>
+              <select
+                id="mq-count"
+                value={String(count)}
+                disabled={isPending}
+                onChange={(event) =>
+                  setCount(event.target.value === AUTO_COUNT ? AUTO_COUNT : (Number(event.target.value) as CountChoice))
+                }
+                aria-describedby="mq-count-hint"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+              >
+                <option value={AUTO_COUNT}>Auto (3 to 8, based on content)</option>
+                {COUNT_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option} questions
+                  </option>
+                ))}
+              </select>
+              <p id="mq-count-hint" className="text-xs text-muted-foreground">
+                Auto picks the number the content supports.
+              </p>
             </div>
+          </div>
 
-            {error && (
-              <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+          {typeChoice === OTHER_QUESTION_TYPE && (
+            <div className="space-y-1.5">
+              <label htmlFor="mq-custom-type" className="text-sm font-medium">
+                Describe your question type
+              </label>
+              <Input
+                id="mq-custom-type"
+                value={customType}
+                maxLength={CUSTOM_TYPE_MAX}
+                disabled={isPending}
+                onChange={(event) => setCustomType(event.target.value)}
+                placeholder="e.g. Match the cause to its effect"
+              />
+              <p className="text-xs text-muted-foreground">Up to {CUSTOM_TYPE_MAX} characters.</p>
+            </div>
+          )}
 
-            <Button type="submit" size="lg" disabled={isPending || content.trim().length < 5} className="h-11 w-full gap-2 sm:w-auto">
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+          {error && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Your text is sent to the AI model set up for your account.</p>
+            <Button type="submit" disabled={!canGenerate} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
               {isPending ? "Writing questions…" : "Generate questions"}
             </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          aria-label="Search questions"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Search questions and answers"
-          className="pl-9"
-        />
-      </div>
+          </div>
+        </form>
+      </details>
 
       {items.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
             <p className="text-sm font-medium">No questions yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Paste some content above and generate questions to build your bank.</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Paste some content above and generate questions to build your bank.
+            </p>
           </CardContent>
         </Card>
-      ) : groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No questions match “{filter}”.</p>
       ) : (
-        groups.map(([groupLabel, questions]) => (
-          <section key={groupLabel} className="space-y-3" aria-label={groupLabel}>
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              {groupLabel}
-              <Badge variant="secondary">{questions.length}</Badge>
-            </h2>
-            <ul className="space-y-3">
-              {questions.map((item) => (
-                <li key={item.id}>
-                  <Card>
-                    <CardContent className="space-y-2 p-4">
-                      <p className="font-medium">{item.question}</p>
-                      <details className="group text-sm text-muted-foreground">
-                        <summary className="cursor-pointer select-none text-primary underline-offset-2 hover:underline">
-                          Show answer
-                        </summary>
-                        <p className="mt-2 text-foreground">{item.answer}</p>
-                      </details>
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-                        <span>
-                          {item.timesAsked > 0 ? `Recalled ${item.timesCorrect} of ${item.timesAsked}` : "Not quizzed yet"} ·{" "}
-                          {formatDue(item.dueAt, asOf)}
-                        </span>
-                        <Button
-                          type="button"
-                          variant={confirmingId === item.id ? "destructive" : "ghost"}
-                          size="sm"
-                          className={cn("h-9 gap-1.5", confirmingId !== item.id && "text-muted-foreground")}
-                          disabled={isPending}
-                          onClick={() => remove(item.id)}
-                          aria-label={confirmingId === item.id ? "Confirm deleting this question" : "Delete this question"}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {confirmingId === item.id ? "Tap again to delete" : "Delete"}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </li>
+        <div className="space-y-3">
+          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                aria-label="Search questions"
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setPage(0);
+                }}
+                placeholder="Search questions and answers"
+                className="h-11 pl-9 sm:h-9"
+              />
+            </div>
+            <select
+              aria-label="Filter by topic"
+              value={topic}
+              onChange={(event) => {
+                setTopic(event.target.value);
+                setPage(0);
+              }}
+              className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+            >
+              <option value={ALL_TOPICS}>All topics</option>
+              {topics.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
               ))}
-            </ul>
-          </section>
-        ))
+            </select>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No questions match your search or topic.</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground" role="status">
+                Showing {firstShown}–{lastShown} of {filtered.length}
+              </p>
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                {pageItems.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`/learning/memory-questions/${item.id}`}
+                      className="flex min-h-14 items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="line-clamp-2 break-words font-medium leading-snug">{item.question}</p>
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                          <span>{item.label}</span>
+                          {item.questionType && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>{item.questionType}</span>
+                            </>
+                          )}
+                          <span aria-hidden>·</span>
+                          <span>{formatDue(item.dueAt, asOf)}</span>
+                        </p>
+                      </div>
+                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              {pageCount > 1 && (
+                <nav aria-label="Question pages" className="flex items-center justify-between gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 gap-1.5 sm:h-9"
+                    disabled={currentPage === 0}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    Page {currentPage + 1} of {pageCount}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 gap-1.5 sm:h-9"
+                    disabled={currentPage >= pageCount - 1}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                  </Button>
+                </nav>
+              )}
+            </>
+          )}
+        </div>
       )}
     </div>
   );
@@ -257,9 +364,9 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <Card>
-      <CardContent className="flex items-center justify-between p-4">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+      <CardContent className="flex flex-col gap-1 p-3 sm:p-4">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</span>
       </CardContent>
     </Card>
   );

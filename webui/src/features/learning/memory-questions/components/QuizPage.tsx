@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { AlertTriangle, Brain, Check, Eye, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { recordQuizAnswerAction, pickQuizQuestionAction } from "../actions/crud";
 import type { MemoryQuestion } from "../types";
@@ -81,9 +82,18 @@ export function QuizPage() {
         </Button>
       </header>
 
-      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-        This session: {session.answered} answered, {session.correct} recalled
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+          This session: {session.answered} answered, {session.correct} recalled
+          {session.answered > 0 && ` (${Math.round((session.correct / session.answered) * 100)}%)`}
+        </p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div
+            className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
+            style={{ width: `${session.answered ? Math.round((session.correct / session.answered) * 100) : 0}%` }}
+          />
+        </div>
+      </div>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -113,8 +123,11 @@ export function QuizPage() {
       ) : (
         <Card aria-busy={isPending}>
           <CardContent className="space-y-5 p-5 sm:p-6">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{current.label}</p>
-            <h2 className="text-lg font-semibold leading-snug sm:text-xl">{current.question}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{current.label}</Badge>
+              {current.questionType && <Badge variant="outline">{current.questionType}</Badge>}
+            </div>
+            <h2 className="break-words text-lg font-semibold leading-snug sm:text-xl">{current.question}</h2>
 
             {revealed ? (
               <div className="space-y-4">

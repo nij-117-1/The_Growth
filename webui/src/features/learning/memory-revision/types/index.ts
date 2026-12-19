@@ -24,7 +24,8 @@ export const MemorySetSchema = z.object({
   technique_used: z.string().optional(),
   explanation: z.string(),
   memory_hooks: z.array(z.object({ concept: z.string(), hook: z.string() })),
-  retention_plan: z.string(),
+  // Same field as the generator result, including the conversion for older saved sets.
+  retention_plan: MemoryResponseSchema.shape.retention_plan,
   /** Leitner box, 0 to 5. Sets the gap before the next review. */
   box: z.number().int().min(0),
   dueAt: z.string(),

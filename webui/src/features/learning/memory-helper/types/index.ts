@@ -4,6 +4,7 @@
  * (Backend/learning/memory_helper/api.md).
  */
 import { z } from "zod";
+import { legacyPlanToSteps } from "../lib/plan";
 
 export const memoryTechniques = [
   "Best Fit",
@@ -35,10 +36,20 @@ export const MemoryHookSchema = z.object({
 });
 export type MemoryHook = z.infer<typeof MemoryHookSchema>;
 
+export const RetentionStepSchema = z.object({
+  when: z.string(),
+  task: z.string(),
+});
+export type RetentionStep = z.infer<typeof RetentionStepSchema>;
+
 export const MemoryResponseSchema = z.object({
   technique_used: z.string().optional(),
   explanation: z.string(),
   memory_hooks: z.array(MemoryHookSchema).default([]),
-  retention_plan: z.string(),
+  // Saved sets from before the list format hold one text block. Convert it on read.
+  retention_plan: z.preprocess(
+    (value) => (typeof value === "string" ? legacyPlanToSteps(value) : value),
+    z.array(RetentionStepSchema).default([]),
+  ),
 });
 export type MemoryResponse = z.infer<typeof MemoryResponseSchema>;

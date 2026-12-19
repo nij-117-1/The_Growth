@@ -47,7 +47,11 @@ export async function generateMemoryQuestionsAction(input: GenerateQuestionsInpu
   if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
   const payload = safeParse(GenerateQuestionsInputSchema, input, "Invalid question request");
 
-  const generated = await generateMemoryQuestions({ content: payload.content, count: payload.count });
+  const generated = await generateMemoryQuestions({
+    content: payload.content,
+    count: payload.count,
+    questionType: payload.questionType,
+  });
   if (generated.questions.length === 0) throw new Error("The model did not return any questions. Try again.");
 
   const now = new Date().toISOString();
@@ -59,6 +63,7 @@ export async function generateMemoryQuestionsAction(input: GenerateQuestionsInpu
     label,
     question: item.question.trim(),
     answer: item.answer.trim(),
+    questionType: payload.questionType,
     box: 0,
     // New questions are due right away, so the first quiz includes them.
     dueAt: now,
@@ -71,6 +76,14 @@ export async function generateMemoryQuestionsAction(input: GenerateQuestionsInpu
 
   await appendQuestions(items);
   return items;
+}
+
+/** One question plus the server time, for the question page. */
+export async function getMemoryQuestionAction(id: string): Promise<{ question: MemoryQuestion | null; asOf: number }> {
+  const identity = await validateIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  const question = await dbGet(id, identity.username, scope);
+  return { question: question ?? null, asOf: Date.now() };
 }
 
 /** Picks the next quiz question at random, preferring ones that are due. */

@@ -9,7 +9,14 @@ import { z } from "zod";
 export const GenerateQuestionsInputSchema = z.object({
   content: z.string().trim().min(5, "Content must be at least 5 characters").max(4000, "Content is too long (4000 characters max)"),
   label: z.string().trim().max(80, "Label is too long (80 characters max)").default(""),
-  count: z.number().int().min(1, "Choose at least 1 question").max(10, "Choose up to 10 questions").default(5),
+  // null means auto: the model chooses between 3 and 8 questions.
+  count: z.number().int().min(1, "Choose at least 1 question").max(10, "Choose up to 10 questions").nullable().default(null),
+  questionType: z
+    .string()
+    .trim()
+    .min(1, "Choose or describe a question type")
+    .max(60, "Question type is too long (60 characters max)")
+    .default("Recall (short answer)"),
 });
 export type GenerateQuestionsInput = z.infer<typeof GenerateQuestionsInputSchema>;
 
@@ -27,6 +34,8 @@ export const MemoryQuestionSchema = z.object({
   label: z.string(),
   question: z.string(),
   answer: z.string(),
+  /** The question type the learner chose when generating. Optional for questions saved before this field existed. */
+  questionType: z.string().optional(),
   /** Leitner box, 0 (just missed or new) to 5 (well known). Sets the review gap. */
   box: z.number().int().min(0),
   /** When the question is next due for review (ISO string). */

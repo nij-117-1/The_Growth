@@ -9,11 +9,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, Check, Loader2, RotateCcw, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Loader2, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MemoryProcessResult } from "@/features/learning/memory-helper/components/results/MemoryProcessResult";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { buildHooksMarkdown, explanationTitle } from "@/features/learning/memory-helper/components/results/MemoryProcessResult";
+import { RetentionPlanList } from "@/features/learning/memory-helper/components/results/RetentionPlanList";
+import { toRetentionSteps } from "@/features/learning/memory-helper/lib/plan";
 import { deleteMemorySetAction, reviewMemorySetAction } from "../actions/crud";
 import type { MemorySet } from "../types";
 
@@ -29,6 +32,7 @@ export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; as
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
   const technique = set.technique_used?.trim() || set.technique;
+  const steps = toRetentionSteps(set.retention_plan);
 
   function review(remembered: boolean) {
     setError(null);
@@ -104,9 +108,40 @@ export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; as
         </div>
       )}
 
-      <section aria-label="Saved memory set" className={isPending ? "opacity-70" : undefined}>
-        <MemoryProcessResult result={set} />
-      </section>
+      <div className={`space-y-4 ${isPending ? "opacity-70" : ""}`}>
+        {set.explanation.trim() && (
+          <Card>
+            <CardContent className="min-w-0 space-y-3 p-4 sm:p-5">
+              <h2 className="text-base font-semibold tracking-tight">Main knowledge</h2>
+              <p className="text-xs text-muted-foreground">{explanationTitle(set)}</p>
+              <MarkdownContent content={set.explanation} listen={false} />
+            </CardContent>
+          </Card>
+        )}
+
+        {steps.length > 0 && (
+          <Card>
+            <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
+              <h2 className="text-base font-semibold tracking-tight">Retention plan</h2>
+              <RetentionPlanList steps={steps} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* The breakdown is closed by default so the page stays short. */}
+        <details className="group rounded-xl border border-border bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <span>
+              Show breakdown
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{set.memory_hooks.length} memory hooks</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="min-w-0 space-y-3 px-4 pb-4">
+            <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" />
+          </div>
+        </details>
+      </div>
 
       <div className="flex justify-end">
         <Button
