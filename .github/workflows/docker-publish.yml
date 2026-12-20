@@ -16,13 +16,8 @@
 name: Docker publish
 
 on:
-  push:
-    branches: [main, v1]
-    tags: ["v*"]
-  pull_request:
-    paths:
-      - "webui/**"
-      - ".github/workflows/docker-publish.yml"
+  # Manual only: the build runs when someone starts it from the Actions tab
+  # or with build_ghcr.sh. Pushes and pull requests do not trigger it.
   workflow_dispatch:
 
 permissions:
@@ -50,8 +45,6 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GHCR
-        # Pull requests from forks get no write token, so only log in when we push.
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -75,7 +68,7 @@ jobs:
         with:
           context: ./webui
           file: ./webui/Dockerfile
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
