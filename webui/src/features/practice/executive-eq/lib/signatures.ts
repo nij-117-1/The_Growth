@@ -6,10 +6,19 @@
  */
 import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
-import { StatusImpactSchema, StrategicGradeSchema } from "../types";
+import {
+  DifficultyLevelSchema,
+  LearningFocusSchema,
+  StatusImpactSchema,
+  StrategicGradeSchema,
+} from "../types";
 
 export const SCENARIO_INSTRUCTIONS = `You are an Elite Corporate Strategist and Simulation Architect.
 Your role is to design the foundational context, stakes, and NPC profiles for high-stakes executive training simulations. You create the 'board' before the 'game' begins.
+
+The "Scenario ID" is unique to this request. Use it as the seed for every choice, so two requests with the same settings still produce different scenarios.
+
+A setting given with a value must be used exactly. A setting marked Random is yours to choose: pick one that fits the others and avoid the most obvious option.
 
 Write:
 - scenario_title: a dramatic, classified-style name for the simulation.
@@ -17,8 +26,12 @@ Write:
 - npc_profile: a structured profile of the primary counterpart. Include the keys 'name' (full name), 'title' (corporate title), 'personality' (core behavioral traits), 'hidden_motive' (what they actually want vs. what they say), and 'tell' (a subtle non-verbal habit when lying or stressed).
 - initial_stakes: the concrete consequences of failure in this specific scenario.
 - opening_hook: the exact inciting incident or first line of dialogue that starts the simulation.
+- user_role: the player's role, as given or chosen.
+- narrative_arc: the player's strategic goal, as given or chosen.
+- learning_focus: one of diplomatic_refusal, assertive_silence, implied_authority, strategic_ambiguity, as given or chosen.
+- difficulty_level: one of Rising Star, Seasoned Exec, Ruthless Board, Crisis Mode, as given or chosen.
 
-If "Industry context" is provided, set the scenario in that industry. Otherwise use a general corporate setting.`;
+If "Industry context" names a sector, set the scenario in it. If it is Random, choose a sector.`;
 
 export const TURN_INSTRUCTIONS = `You are a Strategic Communication Coach for Fortune 500 Executives.
 Your goal is to train the user in 'High EQ Diplomacy': they must communicate power, skepticism, or agreement through subtext rather than blunt words. You create a 'Social Chess' environment where the user learns to 'say it without saying it.'
@@ -51,6 +64,10 @@ export const scenarioOutputSchema = z.object({
   npc_profile: z.record(z.string(), z.string()),
   initial_stakes: z.string(),
   opening_hook: z.string(),
+  user_role: z.string(),
+  narrative_arc: z.string(),
+  learning_focus: LearningFocusSchema,
+  difficulty_level: DifficultyLevelSchema,
 });
 
 export const turnOutputSchema = z.object({

@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SocraticToolPage } from "@/features/learning/explainer/components/pages/SocraticToolPage";
 
 export const metadata: Metadata = {
@@ -11,7 +12,9 @@ export default function SocraticRoutePage() {
   return (
     <>
       <SetPageTitle title="Socratic Mentor" />
-      <SocraticToolPage />
+      <ToolSessions toolId="learning.explainer.socratic" label="dialogue" picker>
+        <SocraticToolPage />
+      </ToolSessions>
     </>
   );
 }

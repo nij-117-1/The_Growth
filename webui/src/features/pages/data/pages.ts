@@ -312,14 +312,6 @@ export const pages: Page[] = [
     tags: ["practice", "riddle", "brain-teaser", "reasoning", "education"]
   },
   {
-    id: "socratic",
-    title: "Socratic Challenger",
-    description: "Stress-test your opinions with falsification questions, edge cases, and logical fallacy checks.",
-    href: "/practice/socratic",
-    category: "Practice",
-    tags: ["practice", "socratic", "logic", "philosophy", "education"]
-  },
-  {
     id: "debate",
     title: "Debate Engine",
     description: "Build a debate persona, trade arguments with it, and get a judge's verdict.",
@@ -329,7 +321,7 @@ export const pages: Page[] = [
   },
   {
     id: "clarity-trainer",
-    title: "Clarity Trainer",
+    title: "Say It Straight",
     description: "Practice crisp communication on real scenarios and get verbosity, clarity, and rewrite feedback.",
     href: "/practice/clarity-trainer",
     category: "Practice",

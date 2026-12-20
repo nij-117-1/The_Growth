@@ -48,7 +48,11 @@ export type PuzzleRequest = z.infer<typeof PuzzleRequestSchema>;
 export const PuzzleResponseSchema = z.object({
   puzzler_persona: z.string(),
   puzzle_text: z.string(),
-  solution: z.string(),
+  /**
+   * The solution, encrypted by the server. The browser cannot read it: it is sent back
+   * only to evaluate an answer, get a hint, or reveal the solution, and the server opens it.
+   */
+  sealed_solution: z.string().min(1),
   cognitive_trigger: z.string(),
   /** The puzzle type actually used (a preset, or the custom value). */
   puzzle_type: z.string().optional(),
@@ -59,7 +63,7 @@ export type PuzzleResponse = z.infer<typeof PuzzleResponseSchema>;
 export const PuzzleEvaluationRequestSchema = z.object({
   puzzle_context: z.string().min(1),
   puzzle_type: z.string().min(1),
-  official_solution: z.string().min(1),
+  sealed_solution: z.string().min(1),
   user_response: z.string().min(1),
 });
 export type PuzzleEvaluationRequest = z.infer<typeof PuzzleEvaluationRequestSchema>;
@@ -77,7 +81,7 @@ export type PuzzleEvaluationResponse = z.infer<typeof PuzzleEvaluationResponseSc
 export const PuzzleHintRequestSchema = z.object({
   puzzle_context: z.string().min(1),
   puzzle_type: z.string().min(1),
-  official_solution: z.string().min(1),
+  sealed_solution: z.string().min(1),
   previous_hints: z.array(z.string()),
 });
 export type PuzzleHintRequest = z.infer<typeof PuzzleHintRequestSchema>;
@@ -88,17 +92,42 @@ export const PuzzleHintResponseSchema = z.object({
 });
 export type PuzzleHintResponse = z.infer<typeof PuzzleHintResponseSchema>;
 
+export const PuzzleRevealRequestSchema = z.object({
+  sealed_solution: z.string().min(1),
+});
+export type PuzzleRevealRequest = z.infer<typeof PuzzleRevealRequestSchema>;
+
+export const PuzzleRevealResponseSchema = z.object({
+  solution: z.string(),
+  status: z.string().default("success"),
+});
+export type PuzzleRevealResponse = z.infer<typeof PuzzleRevealResponseSchema>;
+
+/** The form settings a puzzle was generated with, kept for the history list. */
+export interface PuzzleSettings {
+  field_of_interest: string;
+  puzzle_type: string;
+  target_domain: string;
+  difficulty_level: DifficultyLevel;
+}
+
 /** A single answer attempt in a puzzle round, with its evaluation. */
 export interface PuzzleAttempt {
   answer: string;
   evaluation: PuzzleEvaluationResponse;
 }
 
-/** Persisted state for an in-progress puzzle round (the guess-until-correct game). */
+/** One puzzle round: the puzzle, its attempts, and what the learner has asked for. */
 export interface PuzzleRound {
+  id: string;
+  /** ISO time the puzzle was generated. Set in an event handler, never during render. */
+  createdAt: string;
+  settings: PuzzleSettings;
   puzzle: PuzzleResponse;
   attempts: PuzzleAttempt[];
   userAnswer: string;
   /** Hints requested on demand for this puzzle, in the order they were given. */
-  hints?: string[];
+  hints: string[];
+  /** The solution, once the learner asks to see it. */
+  revealedSolution?: string;
 }

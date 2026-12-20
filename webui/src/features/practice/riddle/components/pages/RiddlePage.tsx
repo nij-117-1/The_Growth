@@ -1,38 +1,47 @@
 // src/features/practice/riddle/components/pages/RiddlePage.tsx
 /**
- * Riddle Generator page: generate an adaptive riddle, answer it, and get
- * feedback plus a thought-redirection nudge.
+ * Riddle Generator page: generate an adaptive riddle, answer it, ask for hints as needed,
+ * and get feedback plus a thought-redirection nudge. Past riddles are kept in a local history.
  */
 "use client";
 
 import { useRef } from "react";
-import { Brain } from "lucide-react";
+import { Brain, Sparkles } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { generateRiddleAction, evaluateRiddleAction } from "../../actions";
+import { generateRiddleAction, evaluateRiddleAction, riddleHintAction } from "../../actions";
+import { archiveRound, isRoundSolved } from "../../lib/history";
 import {
+  RANDOM_CHOICE,
   RiddleFormSchema,
   type RiddleEvaluationRequest,
   type RiddleEvaluationResponse,
   type RiddleFormValues,
+  type RiddleHintRequest,
+  type RiddleHintResponse,
+  type RiddleHistoryEntry,
   type RiddleResponse,
   type RiddleRound,
 } from "../../types";
-import { cognitiveDomainOptions, difficultyLevelOptions } from "../../lib/options";
+import { cognitiveDomainOptions, difficultyLevelOptions, riddleTypeOptions } from "../../lib/options";
 import { RiddleResult } from "../results/RiddleResult";
+import { RiddleHistory } from "../results/RiddleHistory";
 
 const STORAGE_KEY = "practice.riddle.form.v1";
 const ROUND_KEY = "practice.riddle.round.v2";
+const HISTORY_KEY = "practice.riddle.history.v1";
 
 const DEFAULTS: RiddleFormValues = {
-  field_of_interest: "Space",
-  target_domain: "lateral",
+  field_of_interest: "",
+  riddle_type: RANDOM_CHOICE,
+  target_domain: RANDOM_CHOICE,
   difficulty_level: "intermediate",
 };
 
@@ -46,11 +55,26 @@ export function RiddlePage() {
     key: ROUND_KEY,
     initialValue: null,
   });
+  const history = usePersistedState<RiddleHistoryEntry[]>({
+    key: HISTORY_KEY,
+    initialValue: [],
+  });
+
+  // Archives the riddle on screen before it is replaced, so generating or resetting never loses it.
+  const archiveCurrent = (current: RiddleRound | null) => {
+    if (!current) return;
+    history.setValue((previous) =>
+      archiveRound(previous, current, new Date().toISOString(), crypto.randomUUID()),
+    );
+  };
+
   const generate = useToolRequest<RiddleFormValues, RiddleResponse>({
     run: generateRiddleAction,
     onSuccess: (result) => {
       evaluate.reset();
-      round.setValue({ riddle: result, attempts: [], userAnswer: "" });
+      hint.reset();
+      archiveCurrent(round.value);
+      round.setValue({ riddle: result, attempts: [], userAnswer: "", hints: [] });
     },
   });
   const pendingAnswerRef = useRef("");
@@ -69,7 +93,19 @@ export function RiddlePage() {
       });
     },
   });
+  // Each hint request carries the riddle text it was asked for, so a hint that
+  // returns after a new riddle was generated is dropped instead of applied to the wrong round.
+  const hint = useToolRequest<RiddleHintRequest & { riddleText: string }, RiddleHintResponse & { riddleText: string }>({
+    run: async ({ riddleText, ...request }) => ({ ...(await riddleHintAction(request)), riddleText }),
+    onSuccess: (result) => {
+      round.setValue((current) => {
+        if (!current || current.riddle.riddle_text !== result.riddleText) return current;
+        return { ...current, hints: [...(current.hints ?? []), result.hint] };
+      });
+    },
+  });
 
+  const submitGenerate = persisted.form.handleSubmit(generate.execute);
   const errors = persisted.form.formState.errors;
 
   const handleEvaluate = (answer: string) => {
@@ -86,8 +122,35 @@ export function RiddlePage() {
     });
   };
 
+  const handleHint = () => {
+    const current = round.value;
+    if (!current) return;
+    const { riddle } = current;
+    hint.execute({
+      riddleText: riddle.riddle_text,
+      riddle_context: riddle.riddle_text,
+      riddle_type: riddle.riddle_type ?? "riddle",
+      official_solution: riddle.solution,
+      previous_hints: current.hints ?? [],
+    });
+  };
+
+  const handleToggleSolution = () => {
+    const current = round.value;
+    if (!current) return;
+    const opening = !current.solutionVisible;
+    round.setValue({
+      ...current,
+      solutionVisible: opening,
+      // Opening the solution before a correct answer counts as giving up.
+      gaveUp: current.gaveUp || (opening && !isRoundSolved(current)),
+    });
+  };
+
   const handleNewRiddle = () => {
     evaluate.reset();
+    hint.reset();
+    archiveCurrent(round.value);
     round.setValue(null);
     persisted.resetDraft();
   };
@@ -100,44 +163,64 @@ export function RiddlePage() {
   return (
     <ExplainerPageShell
       title="Riddle Generator"
-      description="Generate an adaptive riddle tuned to your topic and cognitive domain, then keep guessing until you crack it — each attempt gets feedback that redirects your thinking."
+      description="Generate a riddle — classic, wordplay, logic, lateral, cryptic clue, or your own type — then keep guessing until you crack it, using hints when you need them."
       hasResult={Boolean(round.value)}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={handleNewRiddle}
           onClear={handleNewRiddle}
-          disabled={generate.isPending || evaluate.isPending}
+          confirmReset
+          disabled={generate.isPending || evaluate.isPending || hint.isPending}
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(generate.execute)} className="space-y-4">
+        <form onSubmit={submitGenerate} className="space-y-4">
           <InputField
-            label="Topic"
+            label="Topic (optional)"
             htmlFor="riddle_topic"
-            placeholder="e.g. Space, Ancient Architecture"
+            placeholder="e.g. Space, Ancient Architecture — or leave blank"
             disabled={generate.isPending}
+            hint="Leave blank to let the riddle come from any theme."
             {...persisted.form.register("field_of_interest")}
             error={errors.field_of_interest?.message}
           />
-          <SelectField
-            label="Cognitive Domain"
-            name="target_domain"
-            htmlFor="riddle_domain"
+          <CustomSelectField
+            label="Riddle Type"
+            name="riddle_type"
+            htmlFor="riddle_type"
             control={persisted.form.control}
-            options={cognitiveDomainOptions}
+            options={riddleTypeOptions}
             disabled={generate.isPending}
-            error={errors.target_domain?.message}
+            customPlaceholder="e.g. Rebus, Rhyming riddle, Kenning"
+            error={errors.riddle_type?.message}
           />
-          <SelectField
-            label="Difficulty"
-            name="difficulty_level"
-            htmlFor="riddle_difficulty"
-            control={persisted.form.control}
-            options={difficultyLevelOptions}
-            disabled={generate.isPending}
-            error={errors.difficulty_level?.message}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <CustomSelectField
+              label="Cognitive Domain"
+              name="target_domain"
+              htmlFor="riddle_domain"
+              control={persisted.form.control}
+              options={cognitiveDomainOptions}
+              disabled={generate.isPending}
+              customPlaceholder="e.g. Memory, Pattern recognition"
+              error={errors.target_domain?.message}
+            />
+            <SelectField
+              label="Difficulty"
+              name="difficulty_level"
+              htmlFor="riddle_difficulty"
+              control={persisted.form.control}
+              options={difficultyLevelOptions}
+              disabled={generate.isPending}
+              error={errors.difficulty_level?.message}
+            />
+          </div>
+          <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            Riddles and feedback are AI-generated. Your topic, your choices, and your answers are sent to your
+            configured AI model.
+          </p>
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
@@ -147,23 +230,37 @@ export function RiddlePage() {
         </form>
       }
       result={
-        round.value ? (
-          <RiddleResult
-            riddle={round.value.riddle}
-            attempts={round.value.attempts}
-            userAnswer={round.value.userAnswer}
-            isPending={evaluate.isPending}
-            error={evaluate.error}
-            onAnswerChange={handleAnswerChange}
-            onEvaluate={handleEvaluate}
-          />
-        ) : (
-          <EmptyResult
-            icon={Brain}
-            title="No riddle yet"
-            description="Pick a topic and difficulty, then generate your first riddle."
-          />
-        )
+        <div className="space-y-4">
+          {round.value ? (
+            <RiddleResult
+              key={round.value.riddle.riddle_text}
+              riddle={round.value.riddle}
+              attempts={round.value.attempts}
+              userAnswer={round.value.userAnswer}
+              hints={round.value.hints ?? []}
+              isPending={evaluate.isPending}
+              error={evaluate.error}
+              isHintPending={hint.isPending}
+              hintError={hint.error}
+              isGenerating={generate.isPending}
+              solutionVisible={Boolean(round.value.solutionVisible)}
+              onAnswerChange={handleAnswerChange}
+              onEvaluate={handleEvaluate}
+              onRequestHint={handleHint}
+              onToggleSolution={handleToggleSolution}
+              onNextRiddle={() => submitGenerate()}
+            />
+          ) : (
+            <EmptyResult
+              icon={Brain}
+              title="No riddle yet"
+              description="Pick a riddle type, cognitive domain, and difficulty, or leave them on Random, then generate your first riddle."
+            />
+          )}
+          {history.value.length > 0 && (
+            <RiddleHistory entries={history.value} onClear={history.clear} />
+          )}
+        </div>
       }
     />
   );

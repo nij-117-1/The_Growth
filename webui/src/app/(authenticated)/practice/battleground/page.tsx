@@ -12,7 +12,7 @@ export default function BattlegroundRoutePage() {
   return (
     <>
       <SetPageTitle title="Battleground Simulator" />
-      <ToolSessions toolId="practice.battleground" label="battleground">
+      <ToolSessions toolId="practice.battleground" label="battleground" picker>
         <BattlegroundPage />
       </ToolSessions>
     </>

@@ -12,7 +12,7 @@ export default function ObservationTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Observation Trainer" />
-      <ToolSessions toolId="practice.observation-trainer" label="exercise">
+      <ToolSessions toolId="practice.observation-trainer" label="exercise" picker>
         <ObservationTrainerPage />
       </ToolSessions>
     </>

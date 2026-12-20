@@ -13,7 +13,7 @@ export default function InterviewRoutePage() {
   return (
     <>
       <SetPageTitle title="Interview Simulator" />
-      <ToolSessions toolId="practice.interview" label="interview">
+      <ToolSessions toolId="practice.interview" label="interview" picker>
         <InterviewPage />
       </ToolSessions>
     </>

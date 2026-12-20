@@ -12,7 +12,7 @@ export default function ChartsRoutePage() {
   return (
     <>
       <SetPageTitle title="Chart.js Generator" />
-      <ToolSessions toolId="tools.charts" label="chart">
+      <ToolSessions toolId="tools.charts" label="chart" picker>
         <ChartsPage />
       </ToolSessions>
     </>

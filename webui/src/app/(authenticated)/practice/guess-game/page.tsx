@@ -12,7 +12,7 @@ export default function GuessGameRoutePage() {
   return (
     <>
       <SetPageTitle title="Guess Game" />
-      <ToolSessions toolId="practice.guess-game" label="game">
+      <ToolSessions toolId="practice.guess-game" label="game" picker>
         <GuessGamePage />
       </ToolSessions>
     </>

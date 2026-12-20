@@ -17,6 +17,10 @@ export const riddleEvaluationOutput = z.object({
   is_correct: z.boolean(),
 });
 
+export const riddleHintOutput = z.object({
+  hint: z.string().min(1),
+});
+
 export const riddleEvaluationOrder: OrderRule = {
   reasoning: ["feedback", "thought_redirection"],
   numeric: ["is_correct"],

@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Swords } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -18,9 +18,30 @@ import {
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { createPersonaAction, debateTurnAction, judgeDebateAction } from "../../actions";
+import {
+  coachDebateStatementAction,
+  createPersonaAction,
+  debateTurnAction,
+  getDebateRecordAction,
+  judgeDebateAction,
+} from "../../actions";
+import {
+  ARCHETYPE_PRESETS,
+  DEBATE_TOPIC_PRESETS,
+  INFLUENCE_PRESETS,
+  STYLE_PRESETS,
+  archetypeOptions,
+  influenceOptions,
+  resolvePreset,
+  styleOptions,
+} from "../../lib/options";
+import { SESSION_KEY, STORAGE_KEY, newId } from "../../lib/constants";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import {
   PersonaFormSchema,
+  type CoachNotes,
+  type CoachRequest,
+  type DebateRecord as DebateRecordData,
   type DebateSession,
   type DebateSide,
   type PersonaFormValues,
@@ -31,9 +52,8 @@ import {
   type JudgeResponse,
 } from "../../types";
 import { DebateBoard } from "../results/DebateBoard";
-
-const STORAGE_KEY = "practice.debate.form.v1";
-const SESSION_KEY = "practice.debate.session.v2";
+import { DebateRecord as DebateRecordCard } from "../results/DebateRecord";
+import { DebateTopicField } from "../fields/DebateTopicField";
 
 const DEFAULTS: PersonaFormValues = {
   archetype: "Cynical Academic",
@@ -55,25 +75,47 @@ export function DebatePage() {
     initialValue: null,
   });
 
-  const start = useToolRequest<PersonaFormValues, { pro: PersonaProfile; con: PersonaProfile }>({
+  const hasSession = Boolean(session.value);
+  const [record, setRecord] = useState<DebateRecordData | null>(null);
+
+  // The record is shown on the empty view. Reload it whenever that view appears, so a debate
+  // judged a moment ago is included once the user leaves it.
+  useEffect(() => {
+    if (hasSession) return;
+    let active = true;
+    getDebateRecordAction()
+      .then((data) => {
+        if (active) setRecord(data);
+      })
+      .catch(() => {
+        if (active) setRecord(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasSession]);
+
+  const start = useToolRequest<
+    PersonaFormValues,
+    { pro: PersonaProfile; con: PersonaProfile; topic: string }
+  >({
     run: async (values) => {
       const [pro, con] = await Promise.all([
         createPersonaAction({ ...values, side: "pro" }),
         createPersonaAction({ ...values, side: "con" }),
       ]);
-      return { pro: pro.persona, con: con.persona };
+      return { pro: pro.persona, con: con.persona, topic: values.topic };
     },
     onSuccess: (result) => {
-      const values = persisted.form.getValues();
       session.setValue({
-        topic: values.topic,
+        topic: result.topic,
         proPersona: result.pro,
         conPersona: result.con,
         history: [],
         log: [
           {
             role: "assistant",
-            content: `**${result.pro.persona_name}** (for) and **${result.con.persona_name}** (against) are ready on "${values.topic}". Each turn, pick a side and either type the argument yourself or generate it with AI.`,
+            content: `**${result.pro.persona_name}** (for) and **${result.con.persona_name}** (against) are ready on "${result.topic}". Each turn, pick a side and either type the argument yourself or generate it with AI.`,
           },
         ],
         lastTurn: null,
@@ -81,24 +123,37 @@ export function DebatePage() {
         conTranscript: "",
         complete: false,
         verdict: null,
+        statements: [],
       });
     },
   });
 
+  /**
+   * Records one statement in the chat, the history sent to the model, the transcript for the judge,
+   * and the statement list (used for coaching and the transcript download).
+   * The label says whether the user typed the statement or the AI wrote it.
+   */
   const appendStatement = (
     prev: DebateSession,
     side: DebateSide,
     statement: string,
-    lastTurn: DebateTurnResponse | null
+    lastTurn: DebateTurnResponse | null,
+    source: "typed" | "ai"
   ): DebateSession => {
     const persona = side === "pro" ? prev.proPersona : prev.conPersona;
     const sideLabel = side.toUpperCase();
+    const origin = source === "ai" ? "AI-generated" : "You typed";
     return {
       ...prev,
-      history: [...prev.history, { role: "user", content: statement }],
+      // The side is part of the content, so the model can tell its own statements from the opponent's.
+      history: [...prev.history, { role: "user", content: `${sideLabel}: ${statement}` }],
       log: [
         ...prev.log,
-        { role: "assistant", content: `**${sideLabel} (${persona.persona_name})**: ${statement}` },
+        { role: "assistant", content: `**${sideLabel} (${persona.persona_name})** · *${origin}*: ${statement}` },
+      ],
+      statements: [
+        ...(prev.statements ?? []),
+        { id: newId(), side, source, text: statement, coach: null },
       ],
       lastTurn,
       proTranscript: side === "pro" ? prev.proTranscript + `${statement}\n\n` : prev.proTranscript,
@@ -107,7 +162,7 @@ export function DebatePage() {
   };
 
   const turn = useToolRequest<TurnPayload, { response: DebateTurnResponse; side: DebateSide }>({
-    run: async ({ side, text, strategy, evidence }) => {
+    run: async ({ side, text, strategy, evidence, length }) => {
       const current = session.value;
       if (!current) throw new Error("No active debate session.");
       const persona = side === "pro" ? current.proPersona : current.conPersona;
@@ -117,7 +172,8 @@ export function DebatePage() {
         history: current.history,
         strategy,
         evidence: evidence || undefined,
-        instructions: text || "Keep the spoken argument concise.",
+        instructions: text || undefined,
+        length,
       });
       return { response, side };
     },
@@ -125,7 +181,7 @@ export function DebatePage() {
       const current = session.value;
       if (!current) return;
       session.setValue((prev) =>
-        prev ? appendStatement(prev, side, response.spoken_argument, response) : prev
+        prev ? appendStatement(prev, side, response.spoken_argument, response, "ai") : prev
       );
     },
   });
@@ -140,10 +196,43 @@ export function DebatePage() {
       const side = regenSideRef.current;
       session.setValue((prev) => {
         if (!prev) return prev;
+        // Earlier statements keep the old name, so say when the persona changed.
+        const note = {
+          role: "assistant" as const,
+          content: `**${side.toUpperCase()}** persona regenerated. Earlier statements keep the previous persona's name.`,
+        };
         return side === "pro"
-          ? { ...prev, proPersona: result.persona }
-          : { ...prev, conPersona: result.persona };
+          ? { ...prev, proPersona: result.persona, log: [...prev.log, note] }
+          : { ...prev, conPersona: result.persona, log: [...prev.log, note] };
       });
+    },
+  });
+
+  const coach = useToolRequest<
+    { id: string; request: CoachRequest },
+    { id: string; notes: CoachNotes }
+  >({
+    run: async ({ id, request }) => {
+      const result = await coachDebateStatementAction(request);
+      const notes: CoachNotes = {
+        strength: result.strength,
+        weakness: result.weakness,
+        suggestion: result.suggestion,
+        rating: result.rating,
+      };
+      return { id, notes };
+    },
+    onSuccess: ({ id, notes }) => {
+      session.setValue((prev) =>
+        prev
+          ? {
+              ...prev,
+              statements: (prev.statements ?? []).map((item) =>
+                item.id === id ? { ...item, coach: notes } : item
+              ),
+            }
+          : prev
+      );
     },
   });
 
@@ -164,6 +253,25 @@ export function DebatePage() {
   const errors = persisted.form.formState.errors;
   const isPending = start.isPending || turn.isPending || judge.isPending || regen.isPending;
 
+  const handleSubmitPersona = persisted.form.handleSubmit((values) => {
+    // "Random" picks become real values here. Each field shows its pick so it can be edited.
+    const resolved = {
+      topic: resolvePreset(values.topic, DEBATE_TOPIC_PRESETS),
+      archetype: resolvePreset(values.archetype, ARCHETYPE_PRESETS),
+      style: resolvePreset(values.style, STYLE_PRESETS),
+      influences: resolvePreset(values.influences, INFLUENCE_PRESETS),
+    };
+    (Object.keys(resolved) as (keyof typeof resolved)[]).forEach((key) => {
+      if (resolved[key] !== values[key]) persisted.form.setValue(key, resolved[key]);
+    });
+    start.execute({ ...values, ...resolved });
+  });
+
+  const handleFinalizeTopic = (topic: string, build: boolean) => {
+    persisted.form.setValue("topic", topic, { shouldDirty: true, shouldValidate: true });
+    if (build) void handleSubmitPersona();
+  };
+
   const handleNewDebate = () => {
     session.setValue(null);
     persisted.resetDraft();
@@ -174,7 +282,7 @@ export function DebatePage() {
     if (!current) return;
     if (payload.mode === "type") {
       session.setValue((prev) =>
-        prev ? appendStatement(prev, payload.side, payload.text.trim(), null) : prev
+        prev ? appendStatement(prev, payload.side, payload.text.trim(), null, "typed") : prev
       );
     } else {
       turn.execute(payload);
@@ -183,7 +291,25 @@ export function DebatePage() {
 
   const handleJudge = () => {
     const current = session.value;
-    if (current) judge.execute({ session: current });
+    // The button is disabled until both sides have spoken. Check again here as well.
+    if (!current || !current.proTranscript.trim() || !current.conTranscript.trim()) return;
+    judge.execute({ session: current });
+  };
+
+  const handleCoach = (id: string) => {
+    const current = session.value;
+    if (!current) return;
+    const statements = current.statements ?? [];
+    const target = statements.find((item) => item.id === id);
+    if (!target) return;
+    const context = statements
+      .filter((item) => item.id !== id)
+      .slice(-6)
+      .map((item) => ({ side: item.side, text: item.text }));
+    coach.execute({
+      id,
+      request: { topic: current.topic, side: target.side, statement: target.text, context },
+    });
   };
 
   const handleUpdatePersona = (side: DebateSide, persona: PersonaProfile) => {
@@ -214,57 +340,74 @@ export function DebatePage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
-          <InputField
+        <form onSubmit={handleSubmitPersona} className="space-y-4">
+          <CustomSelectField
             label="Archetype"
+            name="archetype"
             htmlFor="debate_archetype"
-            placeholder="e.g. Cynical Academic, Aggressive Trial Lawyer"
-            disabled={start.isPending}
-            {...persisted.form.register("archetype")}
-            error={errors.archetype?.message}
-          />
-          <InputField
-            label="Speech Style"
-            htmlFor="debate_style"
-            placeholder="e.g. sesquipedalian, punchy and short, data-driven"
-            disabled={start.isPending}
-            {...persisted.form.register("style")}
-            error={errors.style?.message}
-          />
-          <SliderField
-            label="Rhetorical Intensity"
-            name="intensity"
-            htmlFor="debate_intensity"
             control={persisted.form.control}
-            min={1}
-            max={10}
-            formatValue={(value) => `${value}/10`}
+            options={archetypeOptions}
             disabled={start.isPending}
+            error={errors.archetype?.message}
+            placeholder="Choose an archetype"
+            customPlaceholder="e.g. Ruthless Venture Capitalist"
           />
-          <InputField
+          <CustomSelectField
+            label="Speech Style"
+            name="style"
+            htmlFor="debate_style"
+            control={persisted.form.control}
+            options={styleOptions}
+            disabled={start.isPending}
+            error={errors.style?.message}
+            placeholder="Choose a speech style"
+            customPlaceholder="e.g. courtroom-formal, heavy on metaphor"
+          />
+          <CustomSelectField
             label="Influences"
+            name="influences"
             htmlFor="debate_influences"
-            placeholder="Comma-separated, e.g. Sartre, Game Theory"
+            control={persisted.form.control}
+            options={influenceOptions}
             disabled={start.isPending}
-            {...persisted.form.register("influences")}
             error={errors.influences?.message}
+            placeholder="Choose influences"
+            customPlaceholder="Comma-separated, e.g. Sartre, Game Theory"
           />
-          <InputField
-            label="Debate Topic"
-            htmlFor="debate_topic"
-            placeholder="e.g. Universal Basic Income"
-            disabled={start.isPending}
-            {...persisted.form.register("topic")}
+          <DebateTopicField
+            control={persisted.form.control}
             error={errors.topic?.message}
-          />
-          <InputField
-            label="Custom Constraints (optional)"
-            htmlFor="debate_constraints"
-            placeholder="e.g. Never uses emojis"
             disabled={start.isPending}
-            {...persisted.form.register("custom_constraints")}
-            error={errors.custom_constraints?.message}
+            onFinalize={handleFinalizeTopic}
           />
+          <details className="group rounded-md border p-3">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
+              More options
+              <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">
+                Intensity, constraints
+              </span>
+            </summary>
+            <div className="mt-3 space-y-4">
+              <SliderField
+                label="Rhetorical Intensity"
+                name="intensity"
+                htmlFor="debate_intensity"
+                control={persisted.form.control}
+                min={1}
+                max={10}
+                formatValue={(value) => `${value}/10`}
+                disabled={start.isPending}
+              />
+              <InputField
+                label="Custom Constraints (optional)"
+                htmlFor="debate_constraints"
+                placeholder="e.g. Never uses emojis"
+                disabled={start.isPending}
+                {...persisted.form.register("custom_constraints")}
+                error={errors.custom_constraints?.message}
+              />
+            </div>
+          </details>
           <FormActions
             isPending={start.isPending}
             error={start.error}
@@ -284,13 +427,19 @@ export function DebatePage() {
             onUpdatePersona={handleUpdatePersona}
             onRegenerate={handleRegenerate}
             regenPending={regen.isPending}
+            onCoach={handleCoach}
+            coachPending={coach.isPending}
+            coachError={coach.error}
           />
         ) : (
-          <EmptyResult
-            icon={Swords}
-            title="No persona yet"
-            description="Define an archetype, style, and topic, then face your opponent."
-          />
+          <div className="space-y-4">
+            <DebateRecordCard record={record} />
+            <EmptyResult
+              icon={Swords}
+              title="No persona yet"
+              description="Define an archetype, style, and topic, then face your opponent."
+            />
+          </div>
         )
       }
     />

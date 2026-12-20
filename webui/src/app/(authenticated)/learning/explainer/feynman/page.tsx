@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { FeynmanToolPage } from "@/features/learning/explainer/components/pages/FeynmanToolPage";
 
 export const metadata: Metadata = {
@@ -11,7 +12,9 @@ export default function FeynmanRoutePage() {
   return (
     <>
       <SetPageTitle title="Feynman Explainer" />
-      <FeynmanToolPage />
+      <ToolSessions toolId="learning.explainer.feynman" label="explanation" picker>
+        <FeynmanToolPage />
+      </ToolSessions>
     </>
   );
 }

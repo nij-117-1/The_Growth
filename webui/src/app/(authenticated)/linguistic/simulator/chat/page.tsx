@@ -12,7 +12,7 @@ export default function SimulatorChatRoutePage() {
   return (
     <>
       <SetPageTitle title="Simulator Chat" />
-      <ToolSessions toolId="linguistic.simulator-chat" label="simulation">
+      <ToolSessions toolId="linguistic.simulator-chat" label="simulation" picker>
         <SimulatorChatPage />
       </ToolSessions>
     </>

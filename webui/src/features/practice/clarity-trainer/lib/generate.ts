@@ -1,8 +1,12 @@
 // src/features/practice/clarity-trainer/lib/generate.ts
 /**
- * Server-only clarity pipelines. Replaces the Python ClarityTrainerService: scenario generation,
- * and the evaluation chain (analysis, then critic, rewrite and gold standard). Each model step is
- * one forced tool call through runStructured. Python's clamps and defaults are applied after validation.
+ * Server-only clarity pipelines. Replaces the Python ClarityTrainerService.
+ *  - Scenario generation: one forced tool call. A fresh UUID is sent with every request so each
+ *    scenario is unique, and the model is run warmer for more variety.
+ *  - Evaluation: analysis, then the coach's feedback. No rewrite and no gold standard here.
+ *  - Tightened version and gold standard: separate calls, run only when the user asks for them.
+ * Each model step is one forced tool call through runStructured. Python's clamps and defaults are
+ * applied after validation.
  */
 import "server-only";
 import type OpenAI from "openai";
@@ -13,6 +17,10 @@ import type {
   CommunicationScenario,
   EvaluateRequest,
   EvaluateResponse,
+  GoldStandardRequest,
+  GoldStandardResponse,
+  RewriteRequest,
+  RewriteResponse,
   ScenarioRequest,
   ScenarioResponse,
 } from "../types";
@@ -26,12 +34,24 @@ import {
 import { analyzerOutput, criticOutput, idealOutput, rewriterOutput, scenarioOutput } from "./schemas";
 
 const TEMPERATURE = 0.4;
+/** Higher than evaluation, so the same settings give different scenarios. */
+const SCENARIO_TEMPERATURE = 0.9;
 
 type Llm = { client: OpenAI; modelName: string };
 
 /** Fields written before the counts, scores and labels (see schemas.ts). */
 const SCENARIO_ORDER: OrderRule = {
-  reasoning: ["scenario_title", "situation", "characters", "your_goal", "constraints", "prompt_to_user"],
+  reasoning: [
+    "scenario_title",
+    "situation",
+    "characters",
+    "your_goal",
+    "constraints",
+    "prompt_to_user",
+    "channel_used",
+    "audience_used",
+    "tone_used",
+  ],
   numeric: ["difficulty_assigned", "ideal_length_seconds"],
 };
 const ANALYZER_ORDER: OrderRule = {
@@ -55,8 +75,9 @@ const IDEAL_ORDER: OrderRule = {
 async function step<T extends z.ZodType>(
   llm: Llm,
   options: Omit<StructuredInput<T>, "client" | "modelName" | "temperature">,
+  temperature: number = TEMPERATURE,
 ): Promise<z.output<T>> {
-  const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature: TEMPERATURE, ...options });
+  const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature, ...options });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }
@@ -85,36 +106,63 @@ function analysisSummary(analysis: z.output<typeof analyzerOutput>): string {
   );
 }
 
+/** Shows a setting as the model should read it: the chosen value, or a note that it is free. */
+function settingValue(value: string | undefined, randomNote: string): string {
+  return value ? value : randomNote;
+}
+
 /** Generates one communication practice scenario. The client saves it and sends it back for evaluation. */
 export async function generateCommunicationScenario(input: ScenarioRequest): Promise<ScenarioResponse> {
   const llm = await getLlmForCurrentUser();
-  const data = await step(llm, {
-    instructions: SCENARIO_INSTRUCTIONS,
-    sections: [
-      { label: "Desired difficulty", value: input.difficulty ?? "Random: choose any level" },
-      { label: "Desired scenario type", value: input.category ?? "Random: choose any type" },
-      { label: "User's role or industry", value: input.user_context },
-    ],
-    schema: scenarioOutput,
-    orderRule: SCENARIO_ORDER,
-    toolName: "return_communication_scenario",
-    toolDescription: "Return the scenario first, then its assigned difficulty and ideal length.",
-  });
+  // A new ID for every request. It is shown to the model and stored on the scenario.
+  const scenarioId = globalThis.crypto.randomUUID();
+  const data = await step(
+    llm,
+    {
+      instructions: SCENARIO_INSTRUCTIONS,
+      sections: [
+        { label: "Scenario ID (unique; use it as the seed for every detail)", value: scenarioId },
+        { label: "Desired difficulty", value: settingValue(input.difficulty, "Random: choose any level") },
+        { label: "Desired scenario type", value: settingValue(input.category, "Random: choose any type") },
+        { label: "Audience (who the user speaks to)", value: settingValue(input.audience, "Random: choose any") },
+        { label: "Channel", value: settingValue(input.channel, "Random: choose any channel") },
+        { label: "Tone", value: settingValue(input.tone, "Random: choose any tone") },
+        { label: "Stakes", value: settingValue(input.stakes, "Random: choose any stakes") },
+        {
+          label: "Ideal spoken length",
+          value: input.time_limit_seconds
+            ? `About ${input.time_limit_seconds} seconds`
+            : "Random: choose 30 to 120 seconds",
+        },
+        { label: "User's role or industry", value: input.user_context || "Not given: choose any" },
+      ],
+      schema: scenarioOutput,
+      orderRule: SCENARIO_ORDER,
+      toolName: "return_communication_scenario",
+      toolDescription: "Return the scenario first, then its settings, assigned difficulty and ideal length.",
+    },
+    SCENARIO_TEMPERATURE,
+  );
 
   const scenario: CommunicationScenario = {
+    id: scenarioId,
     title: data.scenario_title,
     situation: data.situation,
     characters: data.characters,
     goal: data.your_goal,
     constraints: data.constraints,
     prompt_to_user: data.prompt_to_user,
-    ideal_length_seconds: nonNegInt(data.ideal_length_seconds),
+    // The requested length wins when the user chose one; otherwise the model's estimate.
+    ideal_length_seconds: input.time_limit_seconds ?? nonNegInt(data.ideal_length_seconds),
     difficulty: data.difficulty_assigned,
+    channel: data.channel_used,
+    audience: data.audience_used,
+    tone: data.tone_used,
   };
   return { scenario, status: "success" };
 }
 
-/** Runs the full evaluation: analysis first, then critic, rewrite and gold standard (in parallel). */
+/** Evaluates one response: analysis first, then the coach's feedback. The gold standard is separate. */
 export async function evaluateCommunicationResponse(input: EvaluateRequest): Promise<EvaluateResponse> {
   const llm = await getLlmForCurrentUser();
   const { scenario, user_response: response } = input;
@@ -133,49 +181,20 @@ export async function evaluateCommunicationResponse(input: EvaluateRequest): Pro
     toolDescription: "Return the filler words, core message and fit first, then the counts and scores.",
   });
 
-  const [critic, rewrite, ideal] = await Promise.all([
-    step(llm, {
-      instructions: CRITIC_INSTRUCTIONS,
-      sections: [
-        { label: "Scenario title", value: scenario.title },
-        { label: "Situation", value: scenario.situation },
-        { label: "User's response", value: response },
-        { label: "Analysis summary", value: analysisSummary(analysis) },
-      ],
-      schema: criticOutput,
-      orderRule: CRITIC_ORDER,
-      toolName: "return_coach_feedback",
-      toolDescription: "Return the coach feedback first, then the quality score.",
-    }),
-    step(llm, {
-      instructions: REWRITER_INSTRUCTIONS,
-      sections: [
-        { label: "Scenario context", value: `Situation: ${scenario.situation}. Goal: ${scenario.goal}.` },
-        { label: "User's original response", value: response },
-        { label: "Core message to preserve", value: analysis.core_message },
-      ],
-      schema: rewriterOutput,
-      orderRule: REWRITER_ORDER,
-      toolName: "return_concise_rewrite",
-      toolDescription: "Return the rewrite and the reasons first, then the word counts.",
-    }),
-    step(llm, {
-      instructions: IDEAL_INSTRUCTIONS,
-      sections: [
-        { label: "Scenario title", value: scenario.title },
-        { label: "Situation", value: scenario.situation },
-        { label: "Goal", value: scenario.goal },
-        {
-          label: "Constraints to address",
-          value: scenario.constraints.length ? scenario.constraints.map((item) => `- ${item}`).join("\n") : "None",
-        },
-      ],
-      schema: idealOutput,
-      orderRule: IDEAL_ORDER,
-      toolName: "return_ideal_response",
-      toolDescription: "Return the ideal response and the reasons first, then the length figures.",
-    }),
-  ]);
+  // The critic reads the analysis, so it runs after it.
+  const critic = await step(llm, {
+    instructions: CRITIC_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario title", value: scenario.title },
+      { label: "Situation", value: scenario.situation },
+      { label: "User's response", value: response },
+      { label: "Analysis summary", value: analysisSummary(analysis) },
+    ],
+    schema: criticOutput,
+    orderRule: CRITIC_ORDER,
+    toolName: "return_coach_feedback",
+    toolDescription: "Return the coach feedback first, then the quality score.",
+  });
 
   return {
     scenario,
@@ -200,19 +219,69 @@ export async function evaluateCommunicationResponse(input: EvaluateRequest): Pro
       one_principle: critic.one_principle,
       coach_message: critic.coach_message,
     },
-    better_version: {
-      rewritten: rewrite.rewritten_response,
-      original_words: nonNegInt(rewrite.original_words),
-      new_words: nonNegInt(rewrite.new_words),
-      percent_reduced: clamp(rewrite.percent_cut, 0, 100),
-      why_better: rewrite.why_better,
-    },
+    status: "success",
+  };
+}
+
+/** The ideal response for a scenario. Runs only when the user asks for it. */
+export async function generateGoldStandard(input: GoldStandardRequest): Promise<GoldStandardResponse> {
+  const llm = await getLlmForCurrentUser();
+  const { scenario } = input;
+
+  const ideal = await step(llm, {
+    instructions: IDEAL_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario title", value: scenario.title },
+      { label: "Situation", value: scenario.situation },
+      { label: "Goal", value: scenario.goal },
+      {
+        label: "Constraints to address",
+        value: scenario.constraints.length ? scenario.constraints.map((item) => `- ${item}`).join("\n") : "None",
+      },
+    ],
+    schema: idealOutput,
+    orderRule: IDEAL_ORDER,
+    toolName: "return_ideal_response",
+    toolDescription: "Return the ideal response and the reasons first, then the length figures.",
+  });
+
+  return {
     gold_standard: {
       opening: ideal.ideal_opening,
       full_response: ideal.ideal_full_response,
       why_ideal: ideal.why_ideal,
       word_count: nonNegInt(ideal.word_count),
       seconds: nonNegInt(ideal.estimated_seconds),
+    },
+    status: "success",
+  };
+}
+
+/** Tightened version of one response. Runs only when the user asks for it. */
+export async function rewriteCommunicationResponse(input: RewriteRequest): Promise<RewriteResponse> {
+  const llm = await getLlmForCurrentUser();
+  const { scenario, user_response: response } = input;
+
+  const rewrite = await step(llm, {
+    instructions: REWRITER_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario context", value: `Situation: ${scenario.situation}. Goal: ${scenario.goal}.` },
+      { label: "User's original response", value: response },
+      { label: "Core message to preserve", value: input.core_message },
+    ],
+    schema: rewriterOutput,
+    orderRule: REWRITER_ORDER,
+    toolName: "return_concise_rewrite",
+    toolDescription: "Return the rewrite and the reasons first, then the word counts.",
+  });
+
+  return {
+    better_version: {
+      rewritten: rewrite.rewritten_response,
+      original_words: nonNegInt(rewrite.original_words),
+      new_words: nonNegInt(rewrite.new_words),
+      percent_reduced: clamp(rewrite.percent_cut, 0, 100),
+      why_better: rewrite.why_better,
     },
     status: "success",
   };

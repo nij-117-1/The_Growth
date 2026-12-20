@@ -20,6 +20,9 @@ export const scenarioOutput = z.object({
   prompt_to_user: z
     .string()
     .describe("The question posed to the user. E.g., 'What do you say to open this conversation?'"),
+  channel_used: z.string().describe("The channel the conversation happens in (e.g., 'video call')."),
+  audience_used: z.string().describe("Who the user is speaking to (e.g., 'skeptical VP of Sales')."),
+  tone_used: z.string().describe("The tone the user must strike (e.g., 'firm but respectful')."),
   difficulty_assigned: z.enum(scenarioDifficulties).describe("Actual difficulty of this scenario."),
   ideal_length_seconds: z
     .number()

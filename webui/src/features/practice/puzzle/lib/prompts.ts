@@ -12,6 +12,8 @@ Fill the fields in this order:
 - solution: the correct answer, with a step-by-step logical breakdown.
 - cognitive_trigger: the mental "trap" or insight needed to solve it.
 
+For a logic grid, write the clues as a numbered list and draw the empty grid as a markdown table, so the learner can fill it in and check it. Keep the answer format clear in the puzzle text: say what to submit (for example, "Name — value" for each item).
+
 Use "Field of interest" as the theme, "Puzzle type" as the format, "Target cognitive domain" as the skill to exercise, and "Difficulty level" as the depth of reasoning required. Use the "Variety seed" to make this puzzle different from earlier ones.`;
 
 export const HINT_INSTRUCTIONS = `You give a hint to a user who is stuck on a puzzle. The "Official solution" section is for your reference only: never state the answer, the final value, or the key step that gives it away.

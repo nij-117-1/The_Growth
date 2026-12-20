@@ -12,7 +12,7 @@ export default function RoleplayAssessRoutePage() {
   return (
     <>
       <SetPageTitle title="Roleplay Coach" />
-      <ToolSessions toolId="linguistic.language-tester-roleplay" label="roleplay">
+      <ToolSessions toolId="linguistic.language-tester-roleplay" label="roleplay" picker>
         <RoleplayAssessPage />
       </ToolSessions>
     </>

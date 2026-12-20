@@ -12,7 +12,7 @@ export default function BiasInoculatorRoutePage() {
   return (
     <>
       <SetPageTitle title="Cognitive Bias Inoculator" />
-      <ToolSessions toolId="practice.bias-inoculator" label="bias session">
+      <ToolSessions toolId="practice.bias-inoculator" label="bias session" picker>
         <BiasInoculatorPage />
       </ToolSessions>
     </>

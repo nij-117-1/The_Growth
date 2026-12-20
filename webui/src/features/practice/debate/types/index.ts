@@ -10,15 +10,19 @@ export const debateSides = ["pro", "con"] as const;
 export const turnStrategies = ["attack", "defend", "counter"] as const;
 export const rhetoricalStances = ["aggressive", "defensive", "moderate", "socratic"] as const;
 export const turnModes = ["type", "ai"] as const;
+/** "auto" lets the model pick a length that fits the point. The rest are fixed targets. */
+export const statementLengths = ["auto", "very-short", "short", "medium", "long"] as const;
 
 export const DebateSideSchema = z.enum(debateSides);
 export const TurnStrategySchema = z.enum(turnStrategies);
 export const RhetoricalStanceSchema = z.enum(rhetoricalStances);
 export const TurnModeSchema = z.enum(turnModes);
+export const StatementLengthSchema = z.enum(statementLengths);
 export type DebateSide = z.infer<typeof DebateSideSchema>;
 export type TurnStrategy = z.infer<typeof TurnStrategySchema>;
 export type RhetoricalStance = z.infer<typeof RhetoricalStanceSchema>;
 export type TurnMode = z.infer<typeof TurnModeSchema>;
+export type StatementLength = z.infer<typeof StatementLengthSchema>;
 
 export const PersonaFormSchema = z.object({
   archetype: z.string().trim().min(1, "Pick an archetype").max(300),
@@ -55,19 +59,56 @@ export const DebateTurnRequestSchema = z.object({
   strategy: TurnStrategySchema,
   evidence: z.string().nullable().optional(),
   instructions: z.string().nullable().optional(),
+  length: StatementLengthSchema.default("auto"),
 });
 export type DebateTurnRequest = z.infer<typeof DebateTurnRequestSchema>;
 
+/**
+ * One AI turn. `spoken_argument` is the only part shown in the chat. The other fields are short
+ * notes for the "Notes on the last turn" panel, outside the chat.
+ */
 export const DebateTurnResponseSchema = z.object({
+  spoken_argument: z.string(),
   opponent_analysis: z.string(),
   core_claim: z.string(),
-  reasoning_and_evidence: z.string(),
-  spoken_argument: z.string(),
-  rhetorical_devices: z.array(z.string()),
   closing_question: z.string(),
   status: z.string().default("success"),
 });
 export type DebateTurnResponse = z.infer<typeof DebateTurnResponseSchema>;
+
+/** Asks for topic ideas. `direction` steers them, `avoid` lists topics already shown. */
+export const TopicSuggestionsRequestSchema = z.object({
+  direction: z.string().trim().max(200).optional(),
+  avoid: z.array(z.string().max(300)).max(100).default([]),
+});
+export type TopicSuggestionsRequest = z.infer<typeof TopicSuggestionsRequestSchema>;
+
+export const TopicSuggestionsResponseSchema = z.object({
+  /** UUID of this batch of ideas. */
+  batchId: z.string().min(1),
+  /** Each idea has its own UUID. */
+  topics: z
+    .array(z.object({ id: z.string().min(1), text: z.string().trim().min(5).max(200) }))
+    .min(3)
+    .max(8),
+  status: z.string().default("success"),
+});
+export type TopicSuggestionsResponse = z.infer<typeof TopicSuggestionsResponseSchema>;
+
+/** Rewrites one topic into a sharper, arguable proposition. */
+export const ImproveTopicRequestSchema = z.object({
+  topic: z.string().trim().min(3).max(300),
+  direction: z.string().trim().max(200).optional(),
+});
+export type ImproveTopicRequest = z.infer<typeof ImproveTopicRequestSchema>;
+
+export const ImproveTopicResponseSchema = z.object({
+  /** UUID of the improved topic. */
+  id: z.string().min(1),
+  topic: z.string().trim().min(5).max(200),
+  status: z.string().default("success"),
+});
+export type ImproveTopicResponse = z.infer<typeof ImproveTopicResponseSchema>;
 
 export const JudgeRequestSchema = z.object({
   topic: z.string().min(1),
@@ -96,6 +137,8 @@ export interface TurnPayload {
   text: string;
   strategy: TurnStrategy;
   evidence: string;
+  /** Only used for "ai" turns. */
+  length: StatementLength;
 }
 
 /** Persisted client-side session state for an ongoing debate. */
@@ -113,4 +156,61 @@ export interface DebateSession {
   conTranscript: string;
   complete: boolean;
   verdict: JudgeResponse | null;
+  /** Every spoken statement with its origin. Optional so sessions saved before this field still load. */
+  statements?: DebateStatement[];
 }
+
+/** Feedback on one typed statement. Reasoning fields come before the rating, as in the other generators. */
+export const CoachNotesSchema = z.object({
+  strength: z.string(),
+  weakness: z.string(),
+  suggestion: z.string(),
+  rating: z.number().int().min(1).max(5),
+});
+export type CoachNotes = z.infer<typeof CoachNotesSchema>;
+
+export const DebateStatementSchema = z.object({
+  id: z.string().min(1),
+  side: DebateSideSchema,
+  /** "typed" = the user wrote it; "ai" = the model generated it. */
+  source: z.enum(["typed", "ai"]),
+  text: z.string(),
+  coach: CoachNotesSchema.nullable(),
+});
+export type DebateStatement = z.infer<typeof DebateStatementSchema>;
+
+export const CoachRequestSchema = z.object({
+  topic: z.string().min(1).max(300),
+  side: DebateSideSchema,
+  statement: z.string().trim().min(1).max(4000),
+  context: z.array(z.object({ side: DebateSideSchema, text: z.string().max(4000) })).max(10),
+});
+export type CoachRequest = z.infer<typeof CoachRequestSchema>;
+
+export const CoachResponseSchema = CoachNotesSchema.extend({
+  status: z.string().default("success"),
+});
+export type CoachResponse = z.infer<typeof CoachResponseSchema>;
+
+export const DebateRecordEntrySchema = z.object({
+  sessionId: z.string(),
+  name: z.string(),
+  topic: z.string(),
+  updatedAt: z.string(),
+  winner: z.enum(["pro", "con", "tie"]),
+  proScore: z.number().int(),
+  conScore: z.number().int(),
+});
+export type DebateRecordEntry = z.infer<typeof DebateRecordEntrySchema>;
+
+/** Summary of the user's judged debates. `entries` is the newest few; `totals` covers all of them. */
+export const DebateRecordSchema = z.object({
+  entries: z.array(DebateRecordEntrySchema),
+  totals: z.object({
+    judged: z.number().int(),
+    proWins: z.number().int(),
+    conWins: z.number().int(),
+    ties: z.number().int(),
+  }),
+});
+export type DebateRecord = z.infer<typeof DebateRecordSchema>;

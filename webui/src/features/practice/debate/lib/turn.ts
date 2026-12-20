@@ -12,6 +12,7 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { OUTPUT_RULES, buildUserText } from "@/features/ai/lib/structured";
 import { currentMasterSubject, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
 import type { DebateTurnRequest, DebateTurnResponse } from "../types";
+import { STATEMENT_LENGTH_GUIDE } from "./options";
 import { TURN_INSTRUCTIONS } from "./instructions";
 import { turnOutput } from "./schemas";
 
@@ -19,13 +20,35 @@ const TEMPERATURE = 0.6;
 const TOOL_NAME = "return_debate_turn";
 const MAX_ATTEMPTS = 2;
 
-/** Maps the stored history to chat messages. The webui stores every statement as role "user". */
+/** Recent statements sent in full. Older ones are abridged so long debates do not grow without limit. */
+const RECENT_STATEMENTS = 8;
+const ABRIDGE_CHARS = 160;
+
+function toMessage(entry: DebateTurnRequest["history"][number]): OpenAI.Chat.ChatCompletionMessageParam {
+  return entry.role === "assistant"
+    ? { role: "assistant", content: entry.content }
+    : { role: "user", content: entry.content };
+}
+
+/**
+ * Maps the stored history to chat messages. The webui stores every statement as role "user", with
+ * the side as a prefix ("PRO: ..."). Older statements are cut to a short abridged list.
+ */
 function historyMessages(history: DebateTurnRequest["history"]): OpenAI.Chat.ChatCompletionMessageParam[] {
-  return history.map((entry): OpenAI.Chat.ChatCompletionMessageParam =>
-    entry.role === "assistant"
-      ? { role: "assistant", content: entry.content }
-      : { role: "user", content: entry.content },
-  );
+  if (history.length <= RECENT_STATEMENTS) return history.map(toMessage);
+
+  const older = history
+    .slice(0, -RECENT_STATEMENTS)
+    .map((entry) => {
+      const text = entry.content.replace(/\s+/g, " ").trim();
+      return `- ${text.length > ABRIDGE_CHARS ? `${text.slice(0, ABRIDGE_CHARS)}…` : text}`;
+    })
+    .join("\n");
+
+  return [
+    { role: "user", content: `Earlier in this debate (abridged, oldest first):\n${older}` },
+    ...history.slice(-RECENT_STATEMENTS).map(toMessage),
+  ];
 }
 
 /** Generates one debate turn for the persona in the request. */
@@ -39,7 +62,7 @@ export async function runDebateTurn(input: DebateTurnRequest): Promise<DebateTur
     type: "function",
     function: {
       name: TOOL_NAME,
-      description: "Return the opponent analysis, core claim, reasoning, spoken argument, devices and closing question.",
+      description: "Return a short analysis and core claim, then the spoken statement at the requested length, then a closing question.",
       parameters,
     },
   };
@@ -56,6 +79,7 @@ export async function runDebateTurn(input: DebateTurnRequest): Promise<DebateTur
         { label: "Debate topic", value: input.topic },
         { label: "Debate context", value: input.context ?? "General debate" },
         { label: "Turn strategy", value: input.strategy },
+        { label: "Statement length", value: STATEMENT_LENGTH_GUIDE[input.length] ?? STATEMENT_LENGTH_GUIDE.auto },
         { label: "External evidence", value: input.evidence },
         { label: "Custom instructions", value: input.instructions },
       ]),

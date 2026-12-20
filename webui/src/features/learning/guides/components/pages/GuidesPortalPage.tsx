@@ -78,7 +78,7 @@ export function GuidesPortalPage() {
           <DailyPlanPage />
         </TabsContent>
         <TabsContent value="project-blueprint" className="pt-4">
-          <ToolSessions toolId="learning.guides.project-blueprint" label="blueprint">
+          <ToolSessions toolId="learning.guides.project-blueprint" label="blueprint" picker>
             <ProjectBlueprintPage />
           </ToolSessions>
         </TabsContent>

@@ -17,7 +17,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
-import { SessionBar } from "@/features/sessions/components/session-bar";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -122,9 +121,6 @@ export function ExplainerPageShell({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 lg:space-y-6">
-      {/* The session switcher lives in the navbar. */}
-      <SessionBar />
-
       <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>

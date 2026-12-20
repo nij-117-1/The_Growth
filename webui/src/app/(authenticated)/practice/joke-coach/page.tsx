@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { JokeCoachPage } from "@/features/practice/joke-coach/components/pages/JokeCoachPage";
 
@@ -11,7 +12,9 @@ export default function JokeCoachRoutePage() {
   return (
     <>
       <SetPageTitle title="Joke Coach" />
-      <JokeCoachPage />
+      <ToolSessions toolId="practice.joke-coach" label="joke" picker>
+        <JokeCoachPage />
+      </ToolSessions>
     </>
   );
 }

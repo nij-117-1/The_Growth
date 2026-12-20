@@ -7,12 +7,10 @@ import { biasInoculatorTools } from "./bias-inoculator-tools";
 import { debateTools } from "./debate-tools";
 import { puzzleTools } from "./puzzle-tools";
 import { riddleTools } from "./riddle-tools";
-import { socraticTools } from "./socratic-tools";
 
 export const reasoningTools: LearningTool[] = [
   ...biasInoculatorTools,
   ...puzzleTools,
   ...riddleTools,
-  ...socraticTools,
   ...debateTools,
 ];

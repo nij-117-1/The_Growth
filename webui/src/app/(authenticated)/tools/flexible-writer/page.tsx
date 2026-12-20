@@ -12,7 +12,7 @@ export default function FlexibleWriterRoutePage() {
   return (
     <>
       <SetPageTitle title="Flexible Writer" />
-      <ToolSessions toolId="tools.flexible-writer" label="draft">
+      <ToolSessions toolId="tools.flexible-writer" label="draft" picker>
         <FlexibleWriterPage />
       </ToolSessions>
     </>

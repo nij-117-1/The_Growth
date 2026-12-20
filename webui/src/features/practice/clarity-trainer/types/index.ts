@@ -2,6 +2,9 @@
 /**
  * Zod schemas + TypeScript types for the Clarity Trainer API
  * (Backend/practice/clarity_trainer/api.md).
+ *
+ * Category, audience and channel accept a preset, "random" (the model chooses), or a custom
+ * free-text value typed by the user ("Other / Custom").
  */
 import { z } from "zod";
 
@@ -18,8 +21,35 @@ export const scenarioCategories = [
   "negotiation",
   "apology",
 ] as const;
+export const scenarioAudiences = [
+  "manager",
+  "peer",
+  "direct report",
+  "executive",
+  "client",
+  "customer",
+  "investor",
+  "cross-functional team",
+  "new hire",
+] as const;
+export const scenarioChannels = [
+  "in person",
+  "video call",
+  "phone call",
+  "chat message",
+  "email",
+  "presentation",
+  "written memo",
+] as const;
+export const scenarioTones = ["warm", "neutral", "firm", "empathetic", "urgent"] as const;
+export const scenarioStakes = ["low", "medium", "high"] as const;
+/** Ideal spoken length in seconds. "0" is the form value for random. */
+export const scenarioTimeLimits = [30, 60, 90, 120] as const;
 export const verbosityLevels = ["concise", "moderate", "verbose", "redundant"] as const;
 export const clarityScores = ["excellent", "good", "fair", "poor"] as const;
+
+/** Sentinel form value: the model chooses. */
+export const RANDOM_CHOICE = "random";
 
 export const ScenarioDifficultySchema = z.enum(scenarioDifficulties);
 export const ScenarioCategorySchema = z.enum(scenarioCategories);
@@ -30,7 +60,12 @@ export type ScenarioCategory = z.infer<typeof ScenarioCategorySchema>;
 export type VerbosityLevel = z.infer<typeof VerbosityLevelSchema>;
 export type ClarityScore = z.infer<typeof ClarityScoreSchema>;
 
+/** Free-text value typed by the user for an "Other" choice. Kept short and trimmed. */
+const CustomTextSchema = z.string().trim().max(100, "Keep custom values under 100 characters");
+
 export const CommunicationScenarioSchema = z.object({
+  /** Unique per generated scenario (server-made UUID), so a round can always be told apart. */
+  id: z.string().min(1),
   title: z.string(),
   situation: z.string(),
   characters: z.array(z.string()),
@@ -39,19 +74,38 @@ export const CommunicationScenarioSchema = z.object({
   prompt_to_user: z.string(),
   ideal_length_seconds: z.number().int().min(0),
   difficulty: ScenarioDifficultySchema,
+  /** The setting the model used, so the user can see what they are practising in. */
+  channel: z.string().optional(),
+  audience: z.string().optional(),
+  tone: z.string().optional(),
 });
 export type CommunicationScenario = z.infer<typeof CommunicationScenarioSchema>;
 
+/**
+ * Category, audience and channel hold either a preset, "random", or the custom text the user
+ * typed under "Other / Custom" (CustomSelectField stores the text in the same field).
+ */
 export const ScenarioFormSchema = z.object({
-  difficulty: z.string().default("random"),
-  category: z.string().default("random"),
+  difficulty: z.string().default(RANDOM_CHOICE),
+  category: CustomTextSchema.default(RANDOM_CHOICE),
+  audience: CustomTextSchema.default(RANDOM_CHOICE),
+  channel: CustomTextSchema.default(RANDOM_CHOICE),
+  tone: z.string().default(RANDOM_CHOICE),
+  stakes: z.string().default(RANDOM_CHOICE),
+  time_limit: z.string().default(RANDOM_CHOICE),
   user_context: z.string().trim().max(200).default(""),
 });
 export type ScenarioFormValues = z.infer<typeof ScenarioFormSchema>;
 
+/** What the server sends to the model. Built by the action from the form, never from the browser. */
 export const ScenarioRequestSchema = z.object({
   difficulty: ScenarioDifficultySchema.optional(),
-  category: ScenarioCategorySchema.optional(),
+  category: CustomTextSchema.optional(),
+  audience: CustomTextSchema.optional(),
+  channel: CustomTextSchema.optional(),
+  tone: z.enum(scenarioTones).optional(),
+  stakes: z.enum(scenarioStakes).optional(),
+  time_limit_seconds: z.number().int().positive().optional(),
   user_context: z.string().optional(),
 });
 export type ScenarioRequest = z.infer<typeof ScenarioRequestSchema>;
@@ -115,15 +169,61 @@ export const EvaluateResponseSchema = z.object({
   user_response: z.string(),
   analysis: ResponseAnalysisSchema,
   feedback: CoachFeedbackSchema,
-  better_version: BetterVersionSchema,
-  gold_standard: GoldStandardSchema,
   status: z.string().default("success"),
 });
 export type EvaluateResponse = z.infer<typeof EvaluateResponseSchema>;
 
-/** Persisted state for an in-progress clarity round. */
-export interface ClarityRound {
-  scenario: CommunicationScenario;
+/** The ideal response for a scenario. Written only when the user asks, once per round. */
+export const GoldStandardRequestSchema = z.object({
+  scenario: CommunicationScenarioSchema,
+});
+export type GoldStandardRequest = z.infer<typeof GoldStandardRequestSchema>;
+
+export const GoldStandardResponseSchema = z.object({
+  gold_standard: GoldStandardSchema,
+  status: z.string().default("success"),
+});
+export type GoldStandardResponse = z.infer<typeof GoldStandardResponseSchema>;
+
+/** On-demand tightened version of one response. Only requested when the user asks for it. */
+export const RewriteRequestSchema = z.object({
+  scenario: CommunicationScenarioSchema,
+  user_response: z.string().min(1),
+  core_message: z.string(),
+});
+export type RewriteRequest = z.infer<typeof RewriteRequestSchema>;
+
+export const RewriteResponseSchema = z.object({
+  better_version: BetterVersionSchema,
+  status: z.string().default("success"),
+});
+export type RewriteResponse = z.infer<typeof RewriteResponseSchema>;
+
+/** One submitted response and its evaluation. Earlier attempts are kept when the user resubmits. */
+export interface ClarityAttempt {
   response: string;
-  evaluation: EvaluateResponse | null;
+  evaluation: EvaluateResponse;
+  /** Loaded only when the user asks for the tightened version of this attempt. */
+  rewrite?: BetterVersion;
+}
+
+/** Persisted state for one clarity round: a scenario and every attempt made on it. */
+export interface ClarityRound {
+  id: string;
+  createdAt: string;
+  scenario: CommunicationScenario;
+  /** Text in the response box, kept between attempts so the user can revise and resubmit. */
+  draft: string;
+  attempts: ClarityAttempt[];
+  /** Written only when the user asks for it. Not shown until then. */
+  gold?: GoldStandard;
+}
+
+/** Progress for one scenario in this session: each attempt's score and the filler words it used. */
+export interface ClarityHistoryEntry {
+  roundId: string;
+  title: string;
+  startedAt: string;
+  scores: number[];
+  fillers: string[];
 }

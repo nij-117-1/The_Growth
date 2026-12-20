@@ -1,6 +1,6 @@
 // src/features/practice/riddle/actions/index.ts
 /**
- * Server Actions for the Riddle Generator: generate a riddle and evaluate an answer.
+ * Server Actions for the Riddle Generator: generate a riddle, evaluate an answer, and give a hint.
  * The model runs on the server with the signed-in user's AI settings.
  */
 "use server";
@@ -8,21 +8,33 @@
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
-import { RIDDLE_EVALUATOR_INSTRUCTIONS, RIDDLE_INSTRUCTIONS } from "../lib/prompts";
-import { riddleEvaluationOrder, riddleEvaluationOutput, riddleOutput } from "../lib/schema";
+import { RIDDLE_EVALUATOR_INSTRUCTIONS, RIDDLE_HINT_INSTRUCTIONS, RIDDLE_INSTRUCTIONS } from "../lib/prompts";
+import {
+  riddleEvaluationOrder,
+  riddleEvaluationOutput,
+  riddleHintOutput,
+  riddleOutput,
+} from "../lib/schema";
 import {
   RiddleEvaluationRequestSchema,
   RiddleFormSchema,
+  RiddleHintRequestSchema,
   RiddleRequestSchema,
+  RANDOM_CHOICE,
+  cognitiveDomains,
+  riddleTypes,
   type RiddleEvaluationRequest,
   type RiddleEvaluationResponse,
   type RiddleFormValues,
+  type RiddleHintRequest,
+  type RiddleHintResponse,
   type RiddleRequest,
   type RiddleResponse,
 } from "../types";
 
 const GENERATE_TEMPERATURE = 0.7;
 const EVALUATE_TEMPERATURE = 0.2;
+const HINT_TEMPERATURE = 0.4;
 
 /** One structured call for the signed-in user. Throws a readable error when the model fails. */
 async function runModel<S extends z.ZodType>(
@@ -35,26 +47,42 @@ async function runModel<S extends z.ZodType>(
   return result.data;
 }
 
+/** Returns a preset at random when the user picked "Random"; otherwise the value as typed. */
+function resolveChoice(value: string, presets: readonly string[]): string {
+  if (value === RANDOM_CHOICE) return presets[Math.floor(Math.random() * presets.length)];
+  return value;
+}
+
 export async function generateRiddleAction(input: RiddleFormValues): Promise<RiddleResponse> {
   const form = RiddleFormSchema.safeParse(input);
   if (!form.success) throw new Error("Invalid riddle request");
 
+  const riddleType = resolveChoice(form.data.riddle_type, riddleTypes);
+  const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+
   const payload: RiddleRequest = {
     field_of_interest: form.data.field_of_interest,
-    target_domain: form.data.target_domain,
+    riddle_type: riddleType,
+    target_domain: targetDomain,
     difficulty_level: form.data.difficulty_level,
   };
   const request = RiddleRequestSchema.safeParse(payload);
   if (!request.success) throw new Error("Invalid riddle payload");
 
+  const topic = request.data.field_of_interest;
+
   const output = await runModel(
     {
       instructions: RIDDLE_INSTRUCTIONS,
       sections: [
-        { label: "Field of interest", value: request.data.field_of_interest },
+        {
+          label: "Field of interest",
+          value: topic || "Not chosen: pick any theme that suits the riddle.",
+        },
+        { label: "Riddle type", value: request.data.riddle_type },
         { label: "Target cognitive domain", value: request.data.target_domain },
         { label: "Difficulty level", value: request.data.difficulty_level },
-        { label: "Variety seed", value: String(Math.floor(Math.random() * 1_000_000)) },
+        { label: "Variety seed", value: globalThis.crypto.randomUUID() },
       ],
       schema: riddleOutput,
       toolName: "write_riddle",
@@ -62,7 +90,13 @@ export async function generateRiddleAction(input: RiddleFormValues): Promise<Rid
     },
     GENERATE_TEMPERATURE,
   );
-  return { ...output, status: "success" };
+  return {
+    ...output,
+    riddle_type: request.data.riddle_type,
+    target_domain: request.data.target_domain,
+    difficulty_level: request.data.difficulty_level,
+    status: "success",
+  };
 }
 
 export async function evaluateRiddleAction(input: RiddleEvaluationRequest): Promise<RiddleEvaluationResponse> {
@@ -86,4 +120,30 @@ export async function evaluateRiddleAction(input: RiddleEvaluationRequest): Prom
     EVALUATE_TEMPERATURE,
   );
   return { ...output, status: "success" };
+}
+
+/** On-demand hint. Works before any attempt and never reveals the solution. */
+export async function riddleHintAction(input: RiddleHintRequest): Promise<RiddleHintResponse> {
+  const parsed = RiddleHintRequestSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Invalid hint request");
+  const data = parsed.data;
+
+  const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
+
+  const output = await runModel(
+    {
+      instructions: RIDDLE_HINT_INSTRUCTIONS,
+      sections: [
+        { label: "Riddle", value: data.riddle_context },
+        { label: "Riddle type", value: data.riddle_type },
+        { label: "Official solution", value: data.official_solution },
+        { label: "Hints already given", value: previous || "None yet." },
+      ],
+      schema: riddleHintOutput,
+      toolName: "write_riddle_hint",
+      toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
+    },
+    HINT_TEMPERATURE,
+  );
+  return { hint: output.hint, status: "success" };
 }

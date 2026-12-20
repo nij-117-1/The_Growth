@@ -12,7 +12,7 @@ export default function DebateRoutePage() {
   return (
     <>
       <SetPageTitle title="Debate Engine" />
-      <ToolSessions toolId="practice.debate" label="debate">
+      <ToolSessions toolId="practice.debate" label="debate" picker>
         <DebatePage />
       </ToolSessions>
     </>

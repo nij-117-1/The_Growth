@@ -12,7 +12,7 @@ export default function ExecutiveEqRoutePage() {
   return (
     <>
       <SetPageTitle title="Executive EQ Trainer" />
-      <ToolSessions toolId="practice.executive-eq" label="executive-eq">
+      <ToolSessions toolId="practice.executive-eq" label="executive-eq" picker>
         <ExecutiveEqPage />
       </ToolSessions>
     </>

@@ -97,6 +97,15 @@ async function mutate<T>(
   });
 }
 
+/** Every session of one tool with its stored data, newest first. Server-only, for cross-session summaries. */
+export async function readAllSessionData(
+  username: string,
+  toolId: string
+): Promise<Array<SessionMeta & { data: Record<string, string> }>> {
+  const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
+  return byRecent(file.sessions).map((meta) => ({ ...meta, data: file.data[meta.id] ?? {} }));
+}
+
 export interface OpenResult {
   sessions: SessionMeta[];
   activeId: string;

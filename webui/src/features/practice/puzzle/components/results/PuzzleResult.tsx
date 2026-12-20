@@ -1,22 +1,26 @@
 // src/features/practice/puzzle/components/results/PuzzleResult.tsx
 /**
  * Displays the generated puzzle with its persona, a running history of the
- * user's attempts, and an answer box to keep guessing until the puzzle is
- * solved. Each attempt is evaluated (accuracy, feedback, hint redirection,
- * metacognitive prompt); the solution is revealed only after the user answers.
+ * user's attempts, hints on request, and an answer box to keep guessing until
+ * the puzzle is solved. Each attempt is evaluated (accuracy, feedback, hint
+ * redirection, metacognitive prompt). The solution is only shown when the
+ * learner asks for it.
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   AlertTriangle,
+  ArrowRight,
   Brain,
   CheckCircle2,
   Eye,
+  EyeOff,
+  HelpCircle,
   Lightbulb,
   Loader2,
   RefreshCw,
@@ -34,25 +38,66 @@ interface PuzzleResultProps {
   puzzle: PuzzleResponse;
   attempts: PuzzleAttempt[];
   userAnswer: string;
+  /** Hints received so far for this puzzle. */
+  hints: string[];
+  /** The solution, once the learner has asked to see it. */
+  revealedSolution?: string;
   isPending: boolean;
   error: string | null;
+  isHintPending: boolean;
+  hintError: string | null;
+  isRevealPending: boolean;
+  revealError: string | null;
+  /** True while a new puzzle is being generated (from "Next puzzle"). */
+  isGenerating: boolean;
   onAnswerChange: (answer: string) => void;
   onEvaluate: (answer: string) => void;
+  onRequestHint: () => void;
+  onRevealSolution: () => void;
+  onNextPuzzle: () => void;
 }
 
 export function PuzzleResult({
   puzzle,
   attempts,
   userAnswer,
+  hints,
+  revealedSolution,
   isPending,
   error,
+  isHintPending,
+  hintError,
+  isRevealPending,
+  revealError,
+  isGenerating,
   onAnswerChange,
   onEvaluate,
+  onRequestHint,
+  onRevealSolution,
+  onNextPuzzle,
 }: PuzzleResultProps) {
-  const [showSolution, setShowSolution] = useState(false);
+  const [solutionOpen, setSolutionOpen] = useState(false);
   const latest = attempts.length > 0 ? attempts[attempts.length - 1] : null;
   const solved = latest?.evaluation.is_correct ?? false;
   const accuracyPct = latest ? Math.round(latest.evaluation.accuracy_score * 100) : 0;
+  const busy = isPending || isGenerating;
+
+  const handleRevealClick = () => {
+    if (revealedSolution === undefined) {
+      onRevealSolution();
+      setSolutionOpen(true);
+      return;
+    }
+    setSolutionOpen((open) => !open);
+  };
+
+  // Ctrl+Enter (Cmd+Enter on Mac) submits the answer, as in the other forms.
+  const handleAnswerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (userAnswer.trim() && !busy) onEvaluate(userAnswer);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -79,6 +124,10 @@ export function PuzzleResult({
             </p>
             <p className="text-muted-foreground">{puzzle.cognitive_trigger}</p>
           </Disclosure>
+
+          <p className="text-xs text-muted-foreground">
+            AI-generated puzzle. Your answers and the puzzle text are sent to your AI model to be checked and to give hints.
+          </p>
 
           {attempts.length > 0 && (
             <div className="space-y-2">
@@ -118,7 +167,7 @@ export function PuzzleResult({
           )}
 
           {latest && (
-            <div className="space-y-4 border-t border-border pt-4">
+            <div className="space-y-4 border-t border-border pt-4" role="status" aria-live="polite">
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={cn(
@@ -156,70 +205,162 @@ export function PuzzleResult({
                 <p className="text-sm">{latest.evaluation.metacognitive_prompt}</p>
                 <ListenButton text={latest.evaluation.metacognitive_prompt} label="prompt" />
               </div>
+            </div>
+          )}
+
+          {(latest || solved) && (
+            <div className="space-y-3">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="h-11 gap-2 sm:h-7"
-                aria-expanded={showSolution}
-                onClick={() => setShowSolution((value) => !value)}
+                aria-expanded={solutionOpen}
+                disabled={isRevealPending}
+                onClick={handleRevealClick}
               >
-                <Eye className="h-4 w-4" />
-                {showSolution ? "Hide solution" : "Reveal solution"}
+                {isRevealPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : solutionOpen ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+                {isRevealPending ? "Opening solution…" : solutionOpen ? "Hide solution" : "Reveal solution"}
               </Button>
-              {showSolution && (
+              {revealError && (
+                <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  {revealError}
+                </p>
+              )}
+              {solutionOpen && revealedSolution !== undefined && (
                 <div className="space-y-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
                   <p className="text-sm font-semibold">Solution &amp; breakdown</p>
-                  <MarkdownContent content={puzzle.solution} className="text-sm" />
+                  <MarkdownContent content={revealedSolution} className="text-sm" />
                 </div>
               )}
             </div>
           )}
 
           {solved ? (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-              <Trophy className="h-4 w-4 shrink-0" />
-              Solved in {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"} — nice work!
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                <Trophy className="h-4 w-4 shrink-0" />
+                Solved in {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"} — nice work!
+              </div>
+              <Button
+                type="button"
+                size="lg"
+                disabled={isGenerating}
+                onClick={onNextPuzzle}
+                className="h-11 w-full gap-2"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Crafting the next puzzle…
+                  </>
+                ) : (
+                  <>
+                    Next puzzle
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </Button>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
+              {hints.length > 0 && (
+                <div className="space-y-1.5 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <HelpCircle className="h-4 w-4 text-sky-500" />
+                    {hints.length === 1 ? "Hint" : `Hints (${hints.length})`}
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1.5 text-sm">
+                    {hints.map((text, index) => (
+                      <li key={index}>
+                        <span className="align-middle">{text}</span>
+                        <span className="ml-2 inline-block align-middle">
+                          <ListenButton text={text} label={`hint ${index + 1}`} />
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               <VoiceTextarea
                 value={userAnswer}
                 onChange={(event) => onAnswerChange(event.target.value)}
-                placeholder={attempts.length > 0 ? "Try a different answer…" : "Your answer…"}
+                onKeyDown={handleAnswerKeyDown}
+                placeholder={
+                  attempts.length > 0
+                    ? "Try a different answer…"
+                    : "Your answer… (for a logic grid, write one “item — value” per line)"
+                }
                 aria-label="Your answer"
                 disabled={isPending}
                 className="min-h-24 resize-none bg-transparent"
               />
+              <p className="text-xs text-muted-foreground">Press Ctrl+Enter (Cmd+Enter on Mac) to submit.</p>
               {error && (
                 <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
                   <AlertTriangle className="h-4 w-4" />
                   {error}
                 </p>
               )}
-              <Button
-                type="button"
-                size="lg"
-                disabled={!userAnswer.trim() || isPending}
-                onClick={() => onEvaluate(userAnswer)}
-                className="h-11 w-full gap-2"
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Evaluating…
-                  </>
-                ) : (
-                  <>
-                    {attempts.length > 0 ? (
-                      <RefreshCw className="h-4 w-4" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                    {attempts.length > 0 ? "Check again" : "Submit answer"}
-                  </>
-                )}
-              </Button>
+              {hintError && (
+                <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  {hintError}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={isHintPending || busy}
+                  onClick={onRequestHint}
+                  className="h-11 gap-2 sm:w-auto"
+                  aria-label={hints.length > 0 ? "Get another hint" : "Get a hint"}
+                >
+                  {isHintPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Finding a hint…
+                    </>
+                  ) : (
+                    <>
+                      <HelpCircle className="h-4 w-4" />
+                      {hints.length > 0 ? "Get another hint" : "Get a hint"}
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  disabled={!userAnswer.trim() || busy}
+                  onClick={() => onEvaluate(userAnswer)}
+                  className="h-11 w-full gap-2"
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Evaluating…
+                    </>
+                  ) : (
+                    <>
+                      {attempts.length > 0 ? (
+                        <RefreshCw className="h-4 w-4" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                      {attempts.length > 0 ? "Check again" : "Submit answer"}
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           )}
 
@@ -232,8 +373,9 @@ export function PuzzleResult({
                   `## Attempts\n${attempts
                     .map((a, i) => `${i + 1}. ${a.answer} — ${a.evaluation.is_correct ? "correct" : `${Math.round(a.evaluation.accuracy_score * 100)}%`}`)
                     .join("\n")}`,
+                  hints.length > 0 ? `## Hints\n${hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}` : "",
                   latest ? `## Latest feedback\n${latest.evaluation.evaluation_feedback}` : "",
-                  solved || showSolution ? `## Solution\n${puzzle.solution}` : "",
+                  revealedSolution !== undefined ? `## Solution\n${revealedSolution}` : "",
                 ]
                   .filter(Boolean)
                   .join("\n\n")

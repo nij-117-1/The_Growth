@@ -1,8 +1,8 @@
 // src/features/practice/debate/components/results/DebateBoard.tsx
 /**
- * The in-progress debate board: editable Pro and Con persona cards, a
- * transcript of exchanges, a turn composer (pick a side, then type the
- * statement yourself or generate it with AI), and an end-and-judge flow.
+ * The in-progress debate board: editable Pro and Con persona cards, the chat of statements, a turn
+ * composer (pick a side, then type the statement yourself or generate it with AI, with a length
+ * choice), notes on the last AI turn (outside the chat), and an end-and-judge flow.
  */
 "use client";
 
@@ -11,8 +11,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VoiceInput, VoiceTextarea, ListenButton } from "@/features/voice";
-import { Loader2, Gavel, Crosshair, MessageSquareQuote, Pencil, Wand2 } from "lucide-react";
+import { Loader2, Gavel, Crosshair, GraduationCap, Pencil, Wand2 } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import {
   Select,
   SelectContent,
@@ -25,11 +26,12 @@ import type {
   DebateSession,
   DebateSide,
   PersonaProfile,
+  StatementLength,
   TurnMode,
   TurnPayload,
   TurnStrategy,
 } from "../../types";
-import { strategyOptions } from "../../lib/options";
+import { statementLengthOptions, strategyOptions } from "../../lib/options";
 import { DebateVerdict } from "./DebateVerdict";
 import { PersonaCard } from "./PersonaCard";
 
@@ -42,6 +44,9 @@ interface DebateBoardProps {
   onUpdatePersona: (side: DebateSide, persona: PersonaProfile) => void;
   onRegenerate: (side: DebateSide) => void;
   regenPending: boolean;
+  onCoach: (statementId: string) => void;
+  coachPending: boolean;
+  coachError: string | null;
 }
 
 export function DebateBoard({
@@ -53,19 +58,38 @@ export function DebateBoard({
   onUpdatePersona,
   onRegenerate,
   regenPending,
+  onCoach,
+  coachPending,
+  coachError,
 }: DebateBoardProps) {
   const [side, setSide] = useState<DebateSide>("pro");
   const [mode, setMode] = useState<TurnMode>("type");
   const [text, setText] = useState("");
   const [strategy, setStrategy] = useState<TurnStrategy>("counter");
+  const [length, setLength] = useState<StatementLength>("auto");
   const [evidence, setEvidence] = useState("");
 
   const sideLabel = side === "pro" ? "Pro" : "Con";
   const canSubmit = !isPending && (mode === "ai" || text.trim().length > 0);
+  // Judging needs at least one statement from each side.
+  const canJudge = session.proTranscript.trim().length > 0 && session.conTranscript.trim().length > 0;
+  const lastTyped = [...(session.statements ?? [])].reverse().find((item) => item.source === "typed") ?? null;
+
+  const transcriptText = () =>
+    [
+      `# Debate: ${session.topic}`,
+      `Pro: ${session.proPersona.persona_name}. Con: ${session.conPersona.persona_name}.`,
+      ...session.log.map((message) => message.content),
+      session.verdict
+        ? `## Verdict\n${session.verdict.winner === "tie" ? "Tie" : `${session.verdict.winner === "pro" ? "Pro" : "Con"} wins`} (Pro ${session.verdict.pro_score} – ${session.verdict.con_score} Con)\n\n${session.verdict.reasoning}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
   const submit = () => {
     if (!canSubmit) return;
-    onTurn({ side, mode, text: text.trim(), strategy, evidence: evidence.trim() });
+    onTurn({ side, mode, text: text.trim(), strategy, evidence: evidence.trim(), length });
     setText("");
     setEvidence("");
   };
@@ -78,18 +102,26 @@ export function DebateBoard({
           <span className="font-medium">{session.topic}</span>
         </div>
         {!session.complete && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 gap-1.5 sm:h-8"
-            disabled={isPending}
-            onClick={() => {
-              if (window.confirm("End the debate and ask the judge for a verdict? You will not be able to add more statements.")) onJudge();
-            }}
-          >
-            <Gavel className="h-4 w-4" />
-            End &amp; judge
-          </Button>
+          <div className="flex flex-col items-end gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-1.5 sm:h-8"
+              disabled={isPending || !canJudge}
+              aria-describedby={canJudge ? undefined : "debate_judge_hint"}
+              onClick={() => {
+                if (window.confirm("End the debate and ask the judge for a verdict? You will not be able to add more statements.")) onJudge();
+              }}
+            >
+              <Gavel className="h-4 w-4" />
+              End &amp; judge
+            </Button>
+            {!canJudge && (
+              <p id="debate_judge_hint" className="text-xs text-muted-foreground">
+                Add a statement for each side to judge.
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -113,52 +145,6 @@ export function DebateBoard({
       </div>
 
       {session.verdict && <DebateVerdict verdict={session.verdict} />}
-
-      {session.lastTurn && !session.complete && (
-        <Card>
-          <CardContent className="p-4">
-            <details className="group">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold sm:min-h-0">
-              <Crosshair className="h-4 w-4 text-primary" />
-              Turn breakdown
-              <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
-            </summary>
-            <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Opponent analysis</p>
-                <p className="mt-0.5">{session.lastTurn.opponent_analysis}</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Core claim</p>
-                <p className="mt-0.5">{session.lastTurn.core_claim}</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3 sm:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground">Reasoning &amp; evidence</p>
-                <p className="mt-0.5">{session.lastTurn.reasoning_and_evidence}</p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 sm:col-span-2">
-                {session.lastTurn.rhetorical_devices.map((device) => (
-                  <Badge key={device} variant="outline">
-                    {device}
-                  </Badge>
-                ))}
-              </div>
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                  <MessageSquareQuote className="h-3.5 w-3.5" />
-                  Closing question
-                </p>
-                <p className="mt-0.5">{session.lastTurn.closing_question}</p>
-              </div>
-            </div>
-            <ListenButton
-              text={[session.lastTurn.opponent_analysis, session.lastTurn.core_claim, session.lastTurn.reasoning_and_evidence, session.lastTurn.closing_question].join(" ")}
-              label="turn breakdown"
-            />
-            </details>
-          </CardContent>
-        </Card>
-      )}
 
       <Card>
         <CardContent className="p-0">
@@ -249,24 +235,44 @@ export function DebateBoard({
 
               <div className="flex flex-wrap items-center gap-2">
                 {mode === "ai" && (
-                  <div className="w-full sm:w-44">
-                    <Select
-                      value={strategy}
-                      onValueChange={(value) => setStrategy(value as TurnStrategy)}
-                      disabled={isPending}
-                    >
-                      <SelectTrigger id="debate_strategy" className="h-11 w-full sm:h-8" aria-label="Strategy">
-                        <SelectValue placeholder="Strategy" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {strategyOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <>
+                    <div className="w-full sm:w-44">
+                      <Select
+                        value={strategy}
+                        onValueChange={(value) => setStrategy(value as TurnStrategy)}
+                        disabled={isPending}
+                      >
+                        <SelectTrigger id="debate_strategy" className="h-11 w-full sm:h-8" aria-label="Strategy">
+                          <SelectValue placeholder="Strategy" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {strategyOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full sm:w-44">
+                      <Select
+                        value={length}
+                        onValueChange={(value) => setLength(value as StatementLength)}
+                        disabled={isPending}
+                      >
+                        <SelectTrigger id="debate_length" className="h-11 w-full sm:h-8" aria-label="Statement length">
+                          <SelectValue placeholder="Length" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statementLengthOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
                 <Button
                   type="button"
@@ -297,6 +303,107 @@ export function DebateBoard({
           )}
         </CardContent>
       </Card>
+
+      <ResultActions filename={`debate-${session.topic}`} getText={transcriptText} />
+
+      {lastTyped && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            {lastTyped.coach ? (
+              <details className="group">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold sm:min-h-0">
+                  <GraduationCap className="h-4 w-4 text-primary" aria-hidden />
+                  Coach notes on your last statement
+                  <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground group-open:hidden">
+                    {lastTyped.coach.rating}/5
+                  </span>
+                </summary>
+                <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                  <div className="rounded-lg bg-muted/50 p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Strength</p>
+                    <p className="mt-0.5">{lastTyped.coach.strength}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/50 p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Weakness</p>
+                    <p className="mt-0.5">{lastTyped.coach.weakness}</p>
+                  </div>
+                  <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
+                    <p className="text-xs font-medium text-primary">Try adding</p>
+                    <p className="mt-0.5">{lastTyped.coach.suggestion}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">Rating {lastTyped.coach.rating}/5 · AI-generated feedback</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11 gap-1.5 sm:h-8"
+                    onClick={() => onCoach(lastTyped.id)}
+                    disabled={isPending || coachPending}
+                  >
+                    {coachPending ? "Coaching…" : "Coach again"}
+                  </Button>
+                </div>
+              </details>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm">
+                  <span className="font-medium">Want feedback on your last typed statement?</span>{" "}
+                  <span className="text-xs text-muted-foreground">AI-generated coaching, saved with the debate.</span>
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 gap-1.5 sm:h-8"
+                  onClick={() => onCoach(lastTyped.id)}
+                  disabled={isPending || coachPending}
+                >
+                  <GraduationCap className="h-4 w-4" aria-hidden />
+                  {coachPending ? "Coaching…" : "Coach my statement"}
+                </Button>
+              </div>
+            )}
+            {coachError && (
+              <p role="alert" className="text-sm text-destructive">
+                {coachError}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {session.lastTurn && !session.complete && (
+        <Card>
+          <CardContent className="p-4">
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold sm:min-h-0">
+                <Crosshair className="h-4 w-4 text-primary" />
+                Notes on the last AI turn
+                <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
+              </summary>
+              <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-xs font-medium text-muted-foreground">Opponent analysis</p>
+                  <p className="mt-0.5">{session.lastTurn.opponent_analysis}</p>
+                </div>
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-xs font-medium text-muted-foreground">Core claim</p>
+                  <p className="mt-0.5">{session.lastTurn.core_claim}</p>
+                </div>
+                <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
+                  <p className="text-xs font-medium text-primary">Closing question</p>
+                  <p className="mt-0.5">{session.lastTurn.closing_question}</p>
+                </div>
+              </div>
+              <ListenButton
+                text={[session.lastTurn.opponent_analysis, session.lastTurn.core_claim, session.lastTurn.closing_question].join(" ")}
+                label="turn notes"
+              />
+            </details>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

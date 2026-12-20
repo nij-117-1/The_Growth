@@ -62,7 +62,7 @@ export function TutorPortalPage({ initialSessions }: TutorPortalPageProps) {
           </TabsList>
         </div>
         <TabsContent value="adaptive" className="pt-4">
-          <ToolSessions toolId="learning.tutor.adaptive" label="lesson">
+          <ToolSessions toolId="learning.tutor.adaptive" label="lesson" picker>
             <TutorPage />
           </ToolSessions>
         </TabsContent>

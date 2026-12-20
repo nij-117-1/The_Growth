@@ -22,23 +22,21 @@ export const personaOutput = z.object({
     .describe("The overarching rhetorical stance this persona will default to."),
 });
 
+/**
+ * One debate turn. Notes come first (one sentence each), then the statement itself, then the
+ * closing question. Only spoken_argument is shown in the chat.
+ */
 export const turnOutput = z.object({
   opponent_analysis: z
     .string()
-    .describe("A brief, strategic analysis of the opponent's previous point and its weaknesses."),
-  core_claim: z.string().describe("The core assertion or claim for this turn."),
-  reasoning_and_evidence: z
-    .string()
-    .describe("The logical explanation and supporting evidence/data for the claim."),
+    .describe("One sentence on the opponent's last point and where it is weak."),
+  core_claim: z.string().describe("The single claim this turn makes, in one sentence."),
   spoken_argument: z
     .string()
-    .describe("The actual persuasive response, written entirely in the persona's voice and style."),
-  rhetorical_devices: z
-    .array(z.string())
-    .describe("List of techniques used in the spoken argument (e.g., Ethos, Pathos, Logos, Reductio ad absurdum)."),
+    .describe("The statement to read out, written entirely in the persona's voice. Follow the requested length."),
   closing_question: z
     .string()
-    .describe("A piercing, strategic question aimed at the opponent to pivot or press the advantage."),
+    .describe("One sharp question for the opponent that presses the advantage."),
 });
 
 const argumentPoint = z.object({

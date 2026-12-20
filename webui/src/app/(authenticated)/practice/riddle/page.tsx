@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { RiddlePage } from "@/features/practice/riddle/components/pages/RiddlePage";
 
@@ -11,7 +12,9 @@ export default function RiddleRoutePage() {
   return (
     <>
       <SetPageTitle title="Riddle Master" />
-      <RiddlePage />
+      <ToolSessions toolId="practice.riddle" label="riddle" picker>
+        <RiddlePage />
+      </ToolSessions>
     </>
   );
 }

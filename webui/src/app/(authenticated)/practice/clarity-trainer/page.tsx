@@ -4,15 +4,15 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ClarityTrainerPage } from "@/features/practice/clarity-trainer/components/pages/ClarityTrainerPage";
 
 export const metadata: Metadata = {
-  title: "Clarity Trainer | Practice",
+  title: "Say It Straight | Practice",
   description: "Practice writing ultra-precise, ambiguity-free instructions and get them scored.",
 };
 
 export default function ClarityTrainerRoutePage() {
   return (
     <>
-      <SetPageTitle title="Clarity Trainer" />
-      <ToolSessions toolId="practice.clarity-trainer" label="clarity session">
+      <SetPageTitle title="Say It Straight" />
+      <ToolSessions toolId="practice.clarity-trainer" label="session" picker>
         <ClarityTrainerPage />
       </ToolSessions>
     </>

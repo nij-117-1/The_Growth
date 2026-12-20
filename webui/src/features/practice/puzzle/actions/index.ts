@@ -1,65 +1,108 @@
 // src/features/practice/puzzle/actions/index.ts
 /**
- * Server Actions for the Puzzle Generator: generate a puzzle and evaluate an answer.
- * The model runs on the server with the signed-in user's AI settings.
+ * Server Actions for the Puzzle Generator: generate a puzzle, evaluate an answer, give a hint,
+ * and reveal the solution. The model runs on the server with the signed-in user's AI settings.
+ * The solution is sealed on the server and opened only here.
  */
 "use server";
 
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
-import { EVALUATOR_INSTRUCTIONS, PUZZLE_INSTRUCTIONS } from "../lib/prompts";
-import { puzzleEvaluationOrder, puzzleEvaluationOutput, puzzleOutput } from "../lib/schema";
+import { EVALUATOR_INSTRUCTIONS, HINT_INSTRUCTIONS, PUZZLE_INSTRUCTIONS } from "../lib/prompts";
+import { openSolution, sealSolution } from "../lib/seal";
+import {
+  puzzleEvaluationOrder,
+  puzzleEvaluationOutput,
+  puzzleHintOutput,
+  puzzleOutput,
+} from "../lib/schema";
 import {
   PuzzleEvaluationRequestSchema,
   PuzzleFormSchema,
+  PuzzleHintRequestSchema,
   PuzzleRequestSchema,
+  PuzzleRevealRequestSchema,
+  RANDOM_CHOICE,
+  cognitiveDomains,
+  puzzleTypes,
   type PuzzleEvaluationRequest,
   type PuzzleEvaluationResponse,
   type PuzzleFormValues,
+  type PuzzleHintRequest,
+  type PuzzleHintResponse,
   type PuzzleRequest,
   type PuzzleResponse,
+  type PuzzleRevealRequest,
+  type PuzzleRevealResponse,
 } from "../types";
 
-const TEMPERATURE = 0.7;
+const GENERATE_TEMPERATURE = 0.7;
+const EVALUATE_TEMPERATURE = 0.2;
+const HINT_TEMPERATURE = 0.4;
 
 /** One structured call for the signed-in user. Throws a readable error when the model fails. */
 async function runModel<S extends z.ZodType>(
   options: Omit<StructuredInput<S>, "client" | "modelName" | "temperature">,
+  temperature: number,
 ): Promise<z.output<S>> {
   const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({ ...options, client, modelName, temperature: TEMPERATURE });
+  const result = await runStructured({ ...options, client, modelName, temperature });
   if (!result.ok) throw new Error(result.error);
   return result.data;
+}
+
+/** Returns a preset at random when the user picked "Random"; otherwise the value as typed. */
+function resolveChoice(value: string, presets: readonly string[]): string {
+  if (value === RANDOM_CHOICE) return presets[Math.floor(Math.random() * presets.length)];
+  return value;
 }
 
 export async function generatePuzzleAction(input: PuzzleFormValues): Promise<PuzzleResponse> {
   const form = PuzzleFormSchema.safeParse(input);
   if (!form.success) throw new Error("Invalid puzzle request");
 
+  const puzzleType = resolveChoice(form.data.puzzle_type, puzzleTypes);
+  const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+
   const payload: PuzzleRequest = {
     field_of_interest: form.data.field_of_interest,
-    puzzle_type: form.data.puzzle_type,
-    target_domain: form.data.target_domain,
+    puzzle_type: puzzleType,
+    target_domain: targetDomain,
     difficulty_level: form.data.difficulty_level,
   };
   const request = PuzzleRequestSchema.safeParse(payload);
   if (!request.success) throw new Error("Invalid puzzle payload");
 
-  const output = await runModel({
-    instructions: PUZZLE_INSTRUCTIONS,
-    sections: [
-      { label: "Field of interest", value: request.data.field_of_interest },
-      { label: "Puzzle type", value: request.data.puzzle_type },
-      { label: "Target cognitive domain", value: request.data.target_domain },
-      { label: "Difficulty level", value: request.data.difficulty_level },
-      { label: "Variety seed", value: String(Math.floor(Math.random() * 1_000_000)) },
-    ],
-    schema: puzzleOutput,
-    toolName: "write_puzzle",
-    toolDescription: "Return a new puzzle with its persona, the puzzle text, the solution, and the cognitive trigger.",
-  });
-  return { ...output, status: "success" };
+  const topic = request.data.field_of_interest;
+
+  const output = await runModel(
+    {
+      instructions: PUZZLE_INSTRUCTIONS,
+      sections: [
+        {
+          label: "Field of interest",
+          value: topic || "Not chosen: pick any theme that suits the puzzle.",
+        },
+        { label: "Puzzle type", value: request.data.puzzle_type },
+        { label: "Target cognitive domain", value: request.data.target_domain },
+        { label: "Difficulty level", value: request.data.difficulty_level },
+        { label: "Variety seed", value: globalThis.crypto.randomUUID() },
+      ],
+      schema: puzzleOutput,
+      toolName: "write_puzzle",
+      toolDescription: "Return a new puzzle with its persona, the puzzle text, the solution, and the cognitive trigger.",
+    },
+    GENERATE_TEMPERATURE,
+  );
+  return {
+    puzzler_persona: output.puzzler_persona,
+    puzzle_text: output.puzzle_text,
+    cognitive_trigger: output.cognitive_trigger,
+    sealed_solution: sealSolution(output.solution),
+    puzzle_type: request.data.puzzle_type,
+    status: "success",
+  };
 }
 
 export async function evaluatePuzzleAction(
@@ -68,20 +111,24 @@ export async function evaluatePuzzleAction(
   const parsed = PuzzleEvaluationRequestSchema.safeParse(input);
   if (!parsed.success) throw new Error("Invalid puzzle answer");
   const data = parsed.data;
+  const solution = openSolution(data.sealed_solution);
 
-  const output = await runModel({
-    instructions: EVALUATOR_INSTRUCTIONS,
-    sections: [
-      { label: "Puzzle", value: data.puzzle_context },
-      { label: "Puzzle type", value: data.puzzle_type },
-      { label: "Official solution", value: data.official_solution },
-      { label: "User response", value: data.user_response },
-    ],
-    schema: puzzleEvaluationOutput,
-    toolName: "evaluate_puzzle_answer",
-    toolDescription: "Return the verdict, the accuracy score, the feedback, the hint, and the metacognitive prompt.",
-    orderRule: puzzleEvaluationOrder,
-  });
+  const output = await runModel(
+    {
+      instructions: EVALUATOR_INSTRUCTIONS,
+      sections: [
+        { label: "Puzzle", value: data.puzzle_context },
+        { label: "Puzzle type", value: data.puzzle_type },
+        { label: "Official solution", value: solution },
+        { label: "User response", value: data.user_response },
+      ],
+      schema: puzzleEvaluationOutput,
+      toolName: "evaluate_puzzle_answer",
+      toolDescription: "Return the verdict, the accuracy score, the feedback, the hint, and the metacognitive prompt.",
+      orderRule: puzzleEvaluationOrder,
+    },
+    EVALUATE_TEMPERATURE,
+  );
   return {
     is_correct: output.is_correct,
     accuracy_score: output.accuracy_score,
@@ -91,4 +138,38 @@ export async function evaluatePuzzleAction(
     metacognitive_prompt: output.metacognitive_prompt,
     status: "success",
   };
+}
+
+/** On-demand hint. Works before any attempt and never reveals the solution. */
+export async function puzzleHintAction(input: PuzzleHintRequest): Promise<PuzzleHintResponse> {
+  const parsed = PuzzleHintRequestSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Invalid hint request");
+  const data = parsed.data;
+  const solution = openSolution(data.sealed_solution);
+
+  const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
+
+  const output = await runModel(
+    {
+      instructions: HINT_INSTRUCTIONS,
+      sections: [
+        { label: "Puzzle", value: data.puzzle_context },
+        { label: "Puzzle type", value: data.puzzle_type },
+        { label: "Official solution", value: solution },
+        { label: "Hints already given", value: previous || "None yet." },
+      ],
+      schema: puzzleHintOutput,
+      toolName: "write_puzzle_hint",
+      toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
+    },
+    HINT_TEMPERATURE,
+  );
+  return { hint: output.hint, status: "success" };
+}
+
+/** Returns the solution for a puzzle the learner has chosen to reveal. */
+export async function revealPuzzleSolutionAction(input: PuzzleRevealRequest): Promise<PuzzleRevealResponse> {
+  const parsed = PuzzleRevealRequestSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Invalid reveal request");
+  return { solution: openSolution(parsed.data.sealed_solution), status: "success" };
 }
