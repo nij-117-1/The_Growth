@@ -78,18 +78,19 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
     setDraft((prev) => ({ ...prev, ...patch }));
   }
 
-  async function save() {
+  /** Saves the draft. Returns false when validation fails, so the caller can stay on the page. */
+  async function save(): Promise<boolean> {
     const title = draft.title.trim();
     if (!title) {
       setError("A task needs a title.");
-      return;
+      return false;
     }
     const reminder = parseReminderInput(draft.reminderText, new Date(), {
       allowPast: draft.reminderText === baseline.reminderText,
     });
     if (!reminder.ok) {
       setError(reminder.error);
-      return;
+      return false;
     }
     setError(null);
     setNotice(null);
@@ -110,6 +111,14 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         .filter((subtask) => subtask.title),
     });
     setBaseline(draft);
+    return true;
+  }
+
+  /** Completing from the editor keeps unsaved edits: they are saved first, and a validation error keeps the user here. */
+  async function completeAndLeave() {
+    if (dirty && !(await save())) return;
+    onToggle();
+    onBack();
   }
 
   function goBack() {
@@ -330,10 +339,7 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         type="button"
         variant="outline"
         className="w-full"
-        onClick={() => {
-          onToggle();
-          onBack();
-        }}
+        onClick={() => void completeAndLeave()}
       >
         {task.completed ? <RotateCcw /> : <Check />}
         {task.completed ? "Reopen task" : task.recurrence !== "none" ? "Done for this round" : "Mark complete"}

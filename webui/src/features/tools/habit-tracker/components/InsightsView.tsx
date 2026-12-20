@@ -180,7 +180,7 @@ export function InsightsView({ data, today }: InsightsViewProps) {
             return (
               <li key={habit.id}>
                 <Link
-                  href={`/habits/${habit.id}`}
+                  href={`/tasks/habits/${habit.id}`}
                   className="flex items-center gap-3 rounded-xl border bg-card p-4 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className={cn("size-2.5 shrink-0 rounded-full", colors.bar)} aria-hidden />

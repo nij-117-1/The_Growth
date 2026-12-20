@@ -21,12 +21,12 @@ export function TaskRow({ task, today, projectName, labelNames, onOpen, onToggle
   const overdue = isOverdue(task, today);
   const progress = subtaskProgress(task);
   const urgent = !task.completed && task.priority === 1;
-  const flagged = !task.completed && task.priority <= 2;
+  const flagged = !task.completed && task.priority <= 3;
   const meta = [
     task.dueDate ? formatDueDate(task.dueDate, today) : null,
     projectName,
     progress.total > 0 ? `${progress.done}/${progress.total} subtasks` : null,
-    ...labelNames.map((name) => `#${name}`),
+    ...labelNames.map((name) => `@${name}`),
   ]
     .filter(Boolean)
     .join(" · ");

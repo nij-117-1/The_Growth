@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TasksRoutePage() {
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="w-full">
       <SetPageTitle title="Tasks" />
       <TasksPage />
     </div>

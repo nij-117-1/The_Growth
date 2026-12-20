@@ -1,6 +1,7 @@
 // src/features/tools/counters/lib/counters.ts
 /** Counter rules and safe reading of stored counters and countdowns. */
-import type { Countdown, Counter, TimerState, TimerStatus } from "../types";
+import type { Countdown, Counter, CounterPeriod, TimerState, TimerStatus } from "../types";
+import { KEY_PATTERN, MAX_MET, PERIODS } from "./periods";
 
 /** Per-user storage namespace (see user-data-store). */
 export const COUNTERS_NAMESPACE = "tools-counters";
@@ -47,6 +48,17 @@ export function progressOf(count: number, target: number): number {
   return Math.min(1, count / target);
 }
 
+/** Period fields of a stored counter. Older counters have none, so they become plain running totals. */
+function periodFieldsOf(candidate: Partial<Counter>): Pick<Counter, "period" | "periodKey" | "met"> {
+  const period = PERIODS.includes(candidate.period as CounterPeriod) ? (candidate.period as CounterPeriod) : "none";
+  if (period === "none") return { period, periodKey: null, met: [] };
+  const periodKey = typeof candidate.periodKey === "string" && KEY_PATTERN.test(candidate.periodKey) ? candidate.periodKey : null;
+  const met = Array.isArray(candidate.met)
+    ? [...new Set(candidate.met.filter((key): key is string => typeof key === "string" && KEY_PATTERN.test(key)))].sort().slice(-MAX_MET)
+    : [];
+  return { period, periodKey, met };
+}
+
 function textOf(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -77,6 +89,7 @@ export function normalizeCounterData(raw: unknown): CounterData {
               target,
               count,
               createdAt: typeof candidate.createdAt === "string" ? candidate.createdAt : createdFallback,
+              ...periodFieldsOf(candidate),
             },
           ];
         })

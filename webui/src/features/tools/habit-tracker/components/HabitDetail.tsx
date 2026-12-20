@@ -115,7 +115,7 @@ function Body({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="ghost" size="sm" className="h-11 md:h-8">
-          <Link href="/habits">
+          <Link href="/tasks/habits">
             <ArrowLeft />
             All habits
           </Link>

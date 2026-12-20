@@ -1,7 +1,7 @@
 // src/features/tools/counters/components/CounterCard.tsx
 "use client";
 
-import { Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Flame, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,24 +17,40 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { progressOf } from "../lib/counters";
+import { displayCount, PERIOD_LABELS, PERIOD_UNITS, streakOf, type RepeatingPeriod } from "../lib/periods";
 import type { Counter } from "../types";
 
 interface CounterCardProps {
   counter: Counter;
+  now: Date;
   onChange: (delta: number) => void;
   onReset: () => void;
   onDelete: () => void;
 }
 
-/** One counter: the count against its target, with buttons to change it. Delete asks first. */
-export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCardProps) {
-  const progress = progressOf(counter.count, counter.target);
-  const reached = counter.count >= counter.target;
+/**
+ * One counter: the count against its target, with buttons to change it. A period counter
+ * shows its streak. Delete asks first.
+ */
+export function CounterCard({ counter, now, onChange, onReset, onDelete }: CounterCardProps) {
+  const count = displayCount(counter, now);
+  const progress = progressOf(count, counter.target);
+  const reached = count >= counter.target;
+  const periodic = counter.period !== "none";
+  const unit = periodic ? PERIOD_UNITS[counter.period as RepeatingPeriod] : null;
+  const streak = streakOf(counter, now);
 
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-2 space-y-0">
-        <CardTitle className="min-w-0 flex-1 truncate">{counter.name}</CardTitle>
+        <div className="min-w-0 flex-1">
+          <CardTitle className="truncate">{counter.name}</CardTitle>
+          {periodic && unit ? (
+            <p className="text-xs text-muted-foreground">
+              {PERIOD_LABELS[counter.period]} target · resets each {unit.one}
+            </p>
+          ) : null}
+        </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Delete ${counter.name}`}>
@@ -58,8 +74,8 @@ export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCar
 
       <CardContent className="space-y-3">
         <div className="flex items-baseline gap-2">
-          <span className="text-5xl font-bold tabular-nums tracking-tight">{counter.count}</span>
-          <span className="text-sm text-muted-foreground">of {counter.target}</span>
+          <span className="text-5xl font-bold tabular-nums tracking-tight">{count}</span>
+          <span className="text-sm text-muted-foreground">of {counter.target}{periodic && unit ? ` this ${unit.one}` : ""}</span>
         </div>
 
         <div
@@ -67,14 +83,28 @@ export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCar
           aria-label={`${counter.name} progress`}
           aria-valuemin={0}
           aria-valuemax={counter.target}
-          aria-valuenow={counter.count}
+          aria-valuenow={count}
           className="h-2 overflow-hidden rounded-full bg-muted"
         >
           <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress * 100}%` }} />
         </div>
         <p aria-live="polite" className={cn("text-sm", reached ? "font-semibold text-primary" : "text-muted-foreground")}>
-          {reached ? "Goal reached" : `${counter.target - counter.count} to go`}
+          {reached ? (periodic && unit ? `Goal reached this ${unit.one}` : "Goal reached") : `${counter.target - count} to go`}
         </p>
+
+        {periodic && unit ? (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <Flame aria-hidden className={streak.current > 0 ? "size-4 text-orange-500" : "size-4 text-muted-foreground"} />
+            {streak.current > 0 ? (
+              <span className="font-semibold">
+                {streak.current} {streak.current === 1 ? unit.one : unit.many} in a row
+              </span>
+            ) : (
+              <span className="text-muted-foreground">Reach the target this {unit.one} to start a streak</span>
+            )}
+            {streak.best > 0 ? <span className="text-muted-foreground">· best {streak.best}</span> : null}
+          </p>
+        ) : null}
 
         <div className="flex items-center justify-between">
           <Button
@@ -83,7 +113,7 @@ export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCar
             size="icon"
             className="size-11 rounded-full"
             aria-label={`Reset ${counter.name}`}
-            disabled={counter.count === 0}
+            disabled={count === 0}
             onClick={onReset}
           >
             <RotateCcw />
@@ -95,7 +125,7 @@ export function CounterCard({ counter, onChange, onReset, onDelete }: CounterCar
               size="icon"
               className="size-11 rounded-full"
               aria-label={`Subtract 1 from ${counter.name}`}
-              disabled={counter.count === 0}
+              disabled={count === 0}
               onClick={() => onChange(-1)}
             >
               <Minus />

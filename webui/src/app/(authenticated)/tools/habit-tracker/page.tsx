@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The Habit Tracker moved to the top-level Habits area. Old links keep working. */
+/** The Habit Tracker moved into the Tasks area. Old links keep working. */
 export default function HabitTrackerMovedPage() {
-  redirect("/habits");
+  redirect("/tasks/habits");
 }

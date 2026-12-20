@@ -19,7 +19,7 @@ export const pages: Page[] = [
     id: "habits",
     title: "Habits",
     description: "Track daily, weekday, and weekly habits, or count toward a target. See streaks, a year heatmap, and charts.",
-    href: "/habits",
+    href: "/tasks/habits",
     category: "Tools",
     tags: ["habits", "streaks", "charts", "metrics", "productivity"]
   },
@@ -731,7 +731,7 @@ export const pages: Page[] = [
     id: "reminders",
     title: "Reminders",
     description: "Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.",
-    href: "/tools/reminders",
+    href: "/tasks/reminders",
     category: "Tools",
     tags: ["tools", "reminders", "productivity", "schedule"]
   },
@@ -739,7 +739,7 @@ export const pages: Page[] = [
     id: "counter-countdown",
     title: "Counter & Countdown",
     description: "Count toward a target, such as 8 glasses of water, or run a timed countdown with pause and reset.",
-    href: "/tools/counter-countdown",
+    href: "/tasks/counters",
     category: "Tools",
     tags: ["tools", "counter", "timer", "countdown"]
   },

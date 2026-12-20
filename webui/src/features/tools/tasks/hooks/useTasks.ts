@@ -6,7 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadTaskDocument, saveTaskDocument } from "../actions";
+import { loadTaskDocument, saveTaskDocument, type ActionResult } from "../actions";
 import { dateKey } from "../lib/dates";
 import { newId } from "../lib/ids";
 import { toggleTaskCompletion } from "../lib/tasks";
@@ -18,20 +18,37 @@ export function useTasks() {
   const [doc, setDoc] = useState<TaskDocument>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const pendingSave = useRef(false);
+
+  /**
+   * A failed load leaves the page locked (loaded stays false, loadError is set), so an
+   * empty document is never saved over the user's real data.
+   */
+  const applyLoad = useCallback((result: ActionResult<TaskDocument>) => {
+    if (result.ok) {
+      setDoc(result.data);
+      setLoadError(null);
+      setLoaded(true);
+    } else {
+      setLoadError(result.error);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
     loadTaskDocument().then((result) => {
-      if (!active) return;
-      if (result.ok) setDoc(result.data);
-      else setError(result.error);
-      setLoaded(true);
+      if (active) applyLoad(result);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyLoad]);
+
+  const retry = useCallback(() => {
+    setLoadError(null);
+    loadTaskDocument().then(applyLoad);
+  }, [applyLoad]);
 
   useEffect(() => {
     if (!loaded || !pendingSave.current) return;
@@ -142,6 +159,8 @@ export function useTasks() {
     labels: doc.labels as Label[],
     loaded,
     error,
+    loadError,
+    retry,
     addTask,
     updateTask,
     toggleTask,

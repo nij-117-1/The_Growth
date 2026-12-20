@@ -21,7 +21,7 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
   const [view, setView] = useState<HabitView>("today");
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
       <Tabs value={view} onValueChange={(value) => setView(value as HabitView)}>
         <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
           <TabsTrigger value="today" className="h-full">Today</TabsTrigger>

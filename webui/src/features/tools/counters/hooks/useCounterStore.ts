@@ -1,24 +1,24 @@
 // src/features/tools/counters/hooks/useCounterStore.ts
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { saveCounterDataAction } from "../actions";
 import { adjustCount, MAX_ITEMS, NAME_MAX, type CounterData } from "../lib/counters";
 import { newId } from "../lib/ids";
-import type { Countdown, Counter, TimerState } from "../types";
+import { periodKeyFor, settleCounters, type RepeatingPeriod } from "../lib/periods";
+import type { Countdown, Counter, CounterPeriod, TimerState } from "../types";
 
 /**
  * Counters, countdown presets, and running timer states. The page keeps the full document in
- * state and saves it to the server after every change.
+ * state and saves it to the server after every change. Period counters are moved into the
+ * current period before each change, so a count from yesterday is never added to today.
  */
 export function useCounterStore(initial: CounterData) {
-  const [data, setData] = useState<CounterData>(initial);
-  const latest = useRef<CounterData>(initial);
+  const [data, setData] = useState<CounterData>(() => settleCounters(initial, new Date()));
+  const latest = useRef<CounterData>(data);
 
-  const commit = useCallback((next: CounterData) => {
-    latest.current = next;
-    setData(next);
+  const persist = useCallback((next: CounterData) => {
     saveCounterDataAction(next)
       .then((result) => {
         if (!result.ok) toast.error(result.error);
@@ -26,16 +26,37 @@ export function useCounterStore(initial: CounterData) {
       .catch(() => toast.error("Could not save counters. Check your connection and try again."));
   }, []);
 
+  // A period may have rolled over while the page was closed. Save the settled data once.
+  useEffect(() => {
+    if (latest.current !== initial) persist(latest.current);
+  }, [initial, persist]);
+
+  const commit = useCallback(
+    (next: CounterData) => {
+      latest.current = next;
+      setData(next);
+      persist(next);
+    },
+    [persist],
+  );
+
+  /** The current data, moved into the current period first. */
+  const settled = () => settleCounters(latest.current, new Date());
+
   const addCounter = useCallback(
-    (name: string, target: number) => {
-      const current = latest.current;
+    (name: string, target: number, period: CounterPeriod) => {
+      const current = settled();
       if (current.counters.length >= MAX_ITEMS) return;
+      const now = new Date();
       const counter: Counter = {
         id: newId(),
         name: name.trim().slice(0, NAME_MAX),
         target,
         count: 0,
-        createdAt: new Date().toISOString(),
+        createdAt: now.toISOString(),
+        period,
+        periodKey: period === "none" ? null : periodKeyFor(now, period as RepeatingPeriod),
+        met: [],
       };
       commit({ ...current, counters: [...current.counters, counter] });
     },
@@ -44,7 +65,7 @@ export function useCounterStore(initial: CounterData) {
 
   const changeCount = useCallback(
     (id: string, delta: number) => {
-      const current = latest.current;
+      const current = settled();
       commit({
         ...current,
         counters: current.counters.map((counter) =>
@@ -57,7 +78,7 @@ export function useCounterStore(initial: CounterData) {
 
   const resetCount = useCallback(
     (id: string) => {
-      const current = latest.current;
+      const current = settled();
       commit({
         ...current,
         counters: current.counters.map((counter) => (counter.id === id ? { ...counter, count: 0 } : counter)),
@@ -68,7 +89,7 @@ export function useCounterStore(initial: CounterData) {
 
   const removeCounter = useCallback(
     (id: string) => {
-      const current = latest.current;
+      const current = settled();
       commit({ ...current, counters: current.counters.filter((counter) => counter.id !== id) });
     },
     [commit],

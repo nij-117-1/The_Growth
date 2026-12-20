@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
@@ -19,7 +20,7 @@ import { ChoiceChips } from "./Chips";
 
 export const QUICK_ADD_ID = "task-quick-add";
 
-export function TaskComposer({ store }: { store: TaskStore }) {
+export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id: string) => void }) {
   const [title, setTitle] = useState("");
   const [focused, setFocused] = useState(false);
   const [dueDate, setDueDate] = useState<string | null>(null);
@@ -44,6 +45,10 @@ export function TaskComposer({ store }: { store: TaskStore }) {
     });
     store.addTask({ ...task, labelIds: parsed.labelIds });
     setTitle("");
+    // The new task may sort below the fold, so confirm it and offer a way to open it.
+    toast.success(`Added “${task.title}”`, {
+      action: { label: "Open", onClick: () => onOpen(task.id) },
+    });
   }
 
   return (
