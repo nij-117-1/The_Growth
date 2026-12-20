@@ -1,101 +1,113 @@
 "use client";
 
-/** The terminal: the command history and one input line. Input pauses while a step runs or a task awaits its next step. */
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ENVIRONMENTS } from "../lib/environments";
+/**
+ * The workspace: the conversation with the simulated environment and one input box. Any text can be
+ * sent: an action, a question, a plan, a message, or pasted data. Enter sends; Shift+Enter adds a line.
+ */
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SimRun } from "../types";
 
-interface TerminalPanelProps {
+interface WorkspacePanelProps {
   run: SimRun;
   busy: boolean;
-  onCommand: (command: string) => void;
+  onSend: (input: string) => void;
 }
 
-export function TerminalPanel({ run, busy, onCommand }: TerminalPanelProps) {
-  const [command, setCommand] = useState("");
+export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
+  const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const profile = ENVIRONMENTS[run.environment];
   const paused = busy || run.taskDone;
-  const promptText = run.environment === "custom" ? run.customTool || profile.prompt : profile.prompt;
+  const examples = run.simulator.exampleInputs;
 
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [run.transcript.length, busy]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = command.trim();
+  function send() {
+    const value = draft.trim();
     if (!value || paused) return;
-    onCommand(value);
-    setCommand("");
+    onSend(value);
+    setDraft("");
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
   }
 
   return (
-    <section aria-label="Simulated terminal" className="flex min-h-[360px] flex-col rounded-xl border border-border bg-card">
-      <header className="flex items-center justify-between border-b border-border px-4 py-2 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{profile.label}</span>
-        <span>Simulation: output is generated, not a real system</span>
+    <section aria-label="Session workspace" className="flex min-h-[420px] flex-col rounded-xl border border-border bg-card">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{run.simulator.name}</span>
+        <span>{run.simulator.field} · simulated, not real</span>
       </header>
 
-      <div ref={scrollRef} role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto p-4 font-mono text-sm">
+      <div ref={scrollRef} role="log" aria-live="polite" className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
         {run.transcript.length === 0 ? (
           <div className="space-y-2 text-muted-foreground">
-            <p>Type a command to start. For example:</p>
-            <ul className="list-disc space-y-1 pl-5">
-              {(profile.examples.length ? profile.examples : ["Type the command you would run."]).map((example) => (
-                <li key={example}>
-                  <code>{example}</code>
-                </li>
-              ))}
-            </ul>
+            <p>{run.simulator.summary} Work the task in your own way: take actions, ask questions, write your plan, or paste what you have.</p>
+            {examples.length ? (
+              <ul className="list-disc space-y-1 pl-5">
+                {examples.map((example) => (
+                  <li key={example}>{example}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : (
           run.transcript.map((entry, index) => (
-            <div key={`${entry.at}-${index}`} className="space-y-1">
-              <p className="text-foreground">
-                <span className="text-muted-foreground">{promptText} $ </span>
-                {entry.command}
-              </p>
-              {entry.stdout ? <pre className="whitespace-pre-wrap break-words text-foreground">{entry.stdout}</pre> : null}
-              {entry.stderr ? (
-                <pre className="whitespace-pre-wrap break-words text-red-500 dark:text-red-400">{entry.stderr}</pre>
-              ) : null}
-              {entry.exitCode !== 0 ? (
-                <p className="text-xs text-muted-foreground">exit {entry.exitCode}</p>
-              ) : null}
+            <div key={`${entry.at}-${index}`} className="space-y-2">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">You</p>
+                <pre className="whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 font-sans text-foreground">{entry.input}</pre>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">{run.simulator.name}</p>
+                <pre className="whitespace-pre-wrap break-words font-sans text-foreground">{entry.output || "(no reply)"}</pre>
+              </div>
             </div>
           ))
         )}
         {busy ? (
           <p role="status" className="text-xs text-muted-foreground">
-            Running on the simulated system…
+            Working in the simulation…
           </p>
         ) : null}
       </div>
 
-      <form onSubmit={submit} className="flex items-center gap-2 border-t border-border p-3">
-        <label htmlFor="simulator-command" className="shrink-0 font-mono text-sm text-muted-foreground">
-          {promptText} $
+      <div className="space-y-2 border-t border-border p-3">
+        <label htmlFor="simulator-input" className="sr-only">
+          Your message to the simulation
         </label>
-        <input
-          id="simulator-command"
-          value={command}
-          onChange={(event) => setCommand(event.target.value)}
+        <textarea
+          id="simulator-input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onKeyDown}
           disabled={paused}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={run.taskDone ? "Task complete. Get the next task first." : "Type a command"}
-          className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:min-h-8"
+          rows={3}
+          maxLength={4000}
+          placeholder={
+            run.taskDone
+              ? "Goal met. Get the next task to keep going."
+              : "Write an action, a question, or a message. Enter sends, Shift+Enter adds a line."
+          }
+          className="w-full resize-y rounded-md border border-input bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         />
-        <button
-          type="submit"
-          disabled={paused || command.trim().length === 0}
-          className="min-h-11 rounded-md border border-border px-3 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:min-h-8"
-        >
-          Run
-        </button>
-      </form>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={send}
+            disabled={paused || draft.trim().length === 0}
+            className="min-h-11 rounded-md border border-border px-4 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:min-h-9"
+          >
+            Send
+          </button>
+        </div>
+      </div>
     </section>
   );
 }

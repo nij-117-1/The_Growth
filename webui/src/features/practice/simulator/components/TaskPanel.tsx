@@ -1,7 +1,7 @@
 "use client";
 
-/** The current task, progress, the latest feedback, and the hint, next-task, and delete actions. */
-import { Lightbulb, ArrowRight } from "lucide-react";
+/** The current task, progress, the latest goal-check feedback, and the check, hint, next-task, and delete actions. */
+import { ArrowRight, CircleCheck, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import type { SimRun } from "../types";
@@ -10,25 +10,32 @@ interface TaskPanelProps {
   run: SimRun;
   busy: boolean;
   hint: string | null;
+  onCheck: () => void;
   onHint: () => void;
   onNextTask: () => void;
   onDelete: () => void;
 }
 
-export function TaskPanel({ run, busy, hint, onHint, onNextTask, onDelete }: TaskPanelProps) {
+export function TaskPanel({ run, busy, hint, onCheck, onHint, onNextTask, onDelete }: TaskPanelProps) {
   return (
     <aside aria-label="Current task" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
       <div className="space-y-1">
         <p className="text-xs text-muted-foreground">
-          Task {run.pastTasks.length} · {run.tasksPassed} passed · {run.hintsUsed} hints
+          Task {run.pastTasks.length} · {run.tasksPassed} passed · {run.hintsUsed} hints · {run.goalChecks} checks
         </p>
         <h2 className="text-lg font-semibold">{run.task.title}</h2>
         <p className="text-sm text-muted-foreground">{run.task.goal}</p>
       </div>
 
+      {run.taskDone ? (
+        <p role="status" className="flex items-center gap-2 rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+          <CircleCheck className="size-4 shrink-0" aria-hidden="true" /> Goal met.
+        </p>
+      ) : null}
+
       {run.feedback ? (
         <div className="rounded-md bg-muted/50 p-3 text-sm" role="status">
-          <p className="mb-1 text-xs font-medium text-muted-foreground">Latest feedback</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Latest goal check</p>
           {run.feedback}
         </div>
       ) : null}
@@ -47,21 +54,23 @@ export function TaskPanel({ run, busy, hint, onHint, onNextTask, onDelete }: Tas
           <ArrowRight aria-hidden="true" /> Get next task
         </Button>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onHint}
-          disabled={busy}
-          className="min-h-11 sm:min-h-9"
-        >
-          <Lightbulb aria-hidden="true" /> Hint
-        </Button>
+        <div className="grid gap-2">
+          <Button type="button" onClick={onCheck} disabled={busy || run.transcript.length === 0} className="min-h-11 sm:min-h-9">
+            <CircleCheck aria-hidden="true" /> Check goal
+          </Button>
+          <Button type="button" variant="outline" onClick={onHint} disabled={busy} className="min-h-11 sm:min-h-9">
+            <Lightbulb aria-hidden="true" /> Hint
+          </Button>
+          {run.transcript.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Try something on the system first, then check the goal.</p>
+          ) : null}
+        </div>
       )}
 
       <div className="mt-auto border-t border-border pt-3">
         <TwoTapButton
-          label="Delete this simulation"
-          armedLabel="Tap again to delete"
+          label="Delete this session"
+          armedLabel="Tap again to delete this session"
           onConfirm={onDelete}
           disabled={busy}
         />

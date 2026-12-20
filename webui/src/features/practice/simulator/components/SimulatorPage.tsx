@@ -1,54 +1,52 @@
 "use client";
 
 /**
- * Virtual Simulator page. The learner starts a run (Kubernetes, Linux, Docker, or a named tool),
- * reads the task, types commands in the terminal, and gets the output, the task result, and the next
- * task. Runs are saved per user and listed below.
+ * Virtual Simulator page. The learner builds simulators for any environment, turns them on or off,
+ * and starts as many sessions as they like from the active ones. A session is one attempt at a task
+ * in one simulator; its inputs and replies are saved per user.
  */
-import { useState, type FormEvent } from "react";
-import { Play, Terminal } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  deleteSimulatorRunAction,
-  requestSimulatorHintAction,
-  requestSimulatorNextTaskAction,
-  runSimulatorCommandAction,
-  startSimulatorRunAction,
+  checkSessionGoalAction,
+  deleteSessionAction,
+  deleteSimulatorAction,
+  sendSessionInputAction,
+  sessionHintAction,
+  sessionNextTaskAction,
+  setSimulatorActiveAction,
+  startSessionAction,
 } from "../actions";
-import { ENVIRONMENTS } from "../lib/environments";
-import {
-  SIMULATOR_DIFFICULTIES,
-  SIMULATOR_ENVIRONMENTS,
-  type ActionResult,
-  type SimRun,
-  type SimulatorDifficulty,
-  type SimulatorEnvironment,
-} from "../types";
+import type { ActionResult, Simulator, SimRun, SimulatorDifficulty } from "../types";
+import { CreateSimulatorForm } from "./CreateSimulatorForm";
 import { RunList } from "./RunList";
+import { SimulatorLibrary } from "./SimulatorLibrary";
 import { TaskPanel } from "./TaskPanel";
 import { TerminalPanel } from "./TerminalPanel";
 
 interface SimulatorPageProps {
+  initialSimulators: Simulator[];
   initialRuns: SimRun[];
   initialError: string | null;
 }
 
 interface HintState {
   runId: string;
-  /** Number of tasks given when the hint was asked. A hint only applies to that task. */
+  /** Tasks given when the hint was asked. A hint only applies to that task. */
   taskNumber: number;
   text: string;
 }
 
-export function SimulatorPage({ initialRuns, initialError }: SimulatorPageProps) {
+export function SimulatorPage({ initialSimulators, initialRuns, initialError }: SimulatorPageProps) {
+  const [simulators, setSimulators] = useState<Simulator[]>(initialSimulators);
   const [runs, setRuns] = useState<SimRun[]>(initialRuns);
   const [active, setActive] = useState<SimRun | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [difficulty, setDifficulty] = useState<SimulatorDifficulty>("easy");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [hint, setHint] = useState<HintState | null>(null);
-  const [environment, setEnvironment] = useState<SimulatorEnvironment>("kubernetes");
-  const [customTool, setCustomTool] = useState("");
-  const [difficulty, setDifficulty] = useState<SimulatorDifficulty>("easy");
 
   async function perform<T>(action: () => Promise<ActionResult<T>>): Promise<T | null> {
     setBusy(true);
@@ -67,24 +65,51 @@ export function SimulatorPage({ initialRuns, initialError }: SimulatorPageProps)
     setActive(run);
   }
 
-  async function start(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const run = await perform(() => startSimulatorRunAction({ environment, customTool, difficulty }));
+  async function startSession(simulator: Simulator) {
+    const run = await perform(() => startSessionAction({ simulatorId: simulator.id, difficulty }));
     if (run) {
       setHint(null);
       keep(run);
     }
   }
 
-  async function sendCommand(command: string) {
+  async function toggle(simulator: Simulator) {
+    const updated = await perform(() => setSimulatorActiveAction(simulator.id, !simulator.active));
+    if (updated) {
+      setSimulators((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+    }
+  }
+
+  async function removeSimulator(simulator: Simulator) {
+    const removed = await perform(() => deleteSimulatorAction(simulator.id));
+    if (removed) {
+      setSimulators((previous) => previous.filter((item) => item.id !== simulator.id));
+      setRuns((previous) => previous.filter((run) => run.simulator.id !== simulator.id));
+      if (active?.simulator.id === simulator.id) setActive(null);
+    }
+  }
+
+  function simulatorSaved(simulator: Simulator) {
+    setSimulators((previous) => [simulator, ...previous.filter((item) => item.id !== simulator.id)]);
+    setCreating(false);
+    setError(null);
+  }
+
+  async function sendInput(input: string) {
     if (!active) return;
-    const run = await perform(() => runSimulatorCommandAction({ runId: active.id, command }));
+    const run = await perform(() => sendSessionInputAction({ runId: active.id, input }));
     if (run) keep(run);
+  }
+
+  async function checkGoal() {
+    if (!active) return;
+    const data = await perform(() => checkSessionGoalAction(active.id));
+    if (data) keep(data.run);
   }
 
   async function askHint() {
     if (!active) return;
-    const data = await perform(() => requestSimulatorHintAction(active.id));
+    const data = await perform(() => sessionHintAction(active.id));
     if (data) {
       keep(data.run);
       setHint({ runId: data.run.id, taskNumber: data.run.pastTasks.length, text: data.hint });
@@ -93,14 +118,14 @@ export function SimulatorPage({ initialRuns, initialError }: SimulatorPageProps)
 
   async function nextTask() {
     if (!active) return;
-    const run = await perform(() => requestSimulatorNextTaskAction(active.id));
+    const run = await perform(() => sessionNextTaskAction(active.id));
     if (run) keep(run);
   }
 
-  async function remove() {
+  async function removeSession() {
     if (!active) return;
     const id = active.id;
-    const result = await perform(() => deleteSimulatorRunAction(id));
+    const result = await perform(() => deleteSessionAction(id));
     if (result) {
       setRuns((previous) => previous.filter((item) => item.id !== id));
       setActive(null);
@@ -119,13 +144,17 @@ export function SimulatorPage({ initialRuns, initialError }: SimulatorPageProps)
             <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Practise on a simulated system. Type real commands, read the output, and finish the task. The system is generated, so
-            treat its output as a close imitation, not a real cluster.
+            Build a simulator for any environment, then run as many sessions as you like. Work the task in your own way. When you
+            think the goal is met, press Check goal. The environment is generated, so treat it as a close imitation.
           </p>
         </div>
         {active ? (
-          <Button type="button" variant="outline" onClick={() => setActive(null)} className="min-h-11 sm:min-h-9" disabled={busy}>
-            New simulation
+          <Button type="button" variant="outline" onClick={() => setActive(null)} disabled={busy} className="min-h-11 sm:min-h-9">
+            <ArrowLeft aria-hidden="true" /> Back to simulators
+          </Button>
+        ) : !creating ? (
+          <Button type="button" onClick={() => setCreating(true)} className="min-h-11 sm:min-h-9">
+            Create a simulator
           </Button>
         ) : null}
       </header>
@@ -137,77 +166,43 @@ export function SimulatorPage({ initialRuns, initialError }: SimulatorPageProps)
       ) : null}
 
       {active ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <TerminalPanel run={active} busy={busy} onCommand={sendCommand} />
-          <TaskPanel
-            run={active}
-            busy={busy}
-            hint={currentHint}
-            onHint={askHint}
-            onNextTask={nextTask}
-            onDelete={remove}
-          />
-        </div>
-      ) : (
-        <form onSubmit={start} className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">Start a simulation</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">System</span>
-              <select
-                value={environment}
-                onChange={(event) => setEnvironment(event.target.value as SimulatorEnvironment)}
-                disabled={busy}
-                className="min-h-11 rounded-md border border-input bg-background px-3 sm:min-h-9"
-              >
-                {SIMULATOR_ENVIRONMENTS.map((value) => (
-                  <option key={value} value={value}>
-                    {value === "custom" ? "Another tool (name it)" : ENVIRONMENTS[value].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Difficulty</span>
-              <select
-                value={difficulty}
-                onChange={(event) => setDifficulty(event.target.value as SimulatorDifficulty)}
-                disabled={busy}
-                className="min-h-11 rounded-md border border-input bg-background px-3 capitalize sm:min-h-9"
-              >
-                {SIMULATOR_DIFFICULTIES.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
+        <>
+          <p className="text-sm text-muted-foreground">
+            Session in <span className="font-medium text-foreground">{active.simulator.name}</span>
+          </p>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <TerminalPanel run={active} busy={busy} onSend={sendInput} />
+            <TaskPanel
+              run={active}
+              busy={busy}
+              hint={currentHint}
+              onCheck={checkGoal}
+              onHint={askHint}
+              onNextTask={nextTask}
+              onDelete={removeSession}
+            />
           </div>
-          {environment === "custom" ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Tool name</span>
-              <input
-                value={customTool}
-                onChange={(event) => setCustomTool(event.target.value)}
-                disabled={busy}
-                maxLength={60}
-                placeholder="For example: git, psql, terraform"
-                className="min-h-11 rounded-md border border-input bg-background px-3 sm:min-h-9"
-              />
-            </label>
+        </>
+      ) : (
+        <>
+          {creating ? (
+            <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />
           ) : null}
-          <Button type="submit" disabled={busy} className="min-h-11 sm:min-h-9">
-            <Play aria-hidden="true" /> {busy ? "Setting up…" : "Start"}
-          </Button>
-          {busy ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Building the starting system and the first task. This can take a few seconds.
-            </p>
-          ) : null}
-        </form>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <SimulatorLibrary
+              simulators={simulators}
+              runs={runs}
+              difficulty={difficulty}
+              busy={busy}
+              onDifficulty={setDifficulty}
+              onStart={startSession}
+              onToggle={toggle}
+              onDelete={removeSimulator}
+            />
+            <RunList runs={runs} activeId={null} onOpen={(run) => { setHint(null); setActive(run); }} />
+          </div>
+        </>
       )}
-
-      <RunList runs={runs} activeId={active?.id ?? null} onOpen={(run) => { setHint(null); setActive(run); }} />
     </div>
   );
 }

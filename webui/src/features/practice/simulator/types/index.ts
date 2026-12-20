@@ -1,20 +1,55 @@
 // src/features/practice/simulator/types/index.ts
 /**
- * Zod schemas and types for the Virtual Simulator. Model-facing schemas are flat and use plain
- * strings and numbers. Reasoning keys come before numeric keys, so the orderRule in runStructured
- * can check them.
+ * Zod schemas and types for the Virtual Simulator. A simulator is a saved profile for one
+ * environment in any field (a triage desk, a kitchen, a lab, a sales call, a Kubernetes cluster).
+ * A session is one run of a simulator. A learner can run many sessions of the same simulator.
+ * Model-facing schemas are flat and use plain strings.
  */
 import { z } from "zod";
-
-export const SIMULATOR_ENVIRONMENTS = ["kubernetes", "linux", "docker", "custom"] as const;
-export const SimulatorEnvironmentSchema = z.enum(SIMULATOR_ENVIRONMENTS);
-export type SimulatorEnvironment = z.infer<typeof SimulatorEnvironmentSchema>;
 
 export const SIMULATOR_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export const SimulatorDifficultySchema = z.enum(SIMULATOR_DIFFICULTIES);
 export type SimulatorDifficulty = z.infer<typeof SimulatorDifficultySchema>;
 
-/** A resource or item in the simulated environment, such as a pod, a file, or a container. */
+export const SIMULATOR_SOURCES = ["builtin", "custom"] as const;
+
+/** The text a simulator is built from. The model drafts these fields; the learner can review them. */
+export const SimulatorFieldsSchema = z.object({
+  name: z.string().min(1).max(80),
+  field: z.string().min(1).max(80),
+  summary: z.string().min(1).max(400),
+  /** Who the learner is in this environment and what they are practising. */
+  role: z.string().min(1).max(1500),
+  /** How the environment, people, or tools respond to the learner's inputs. */
+  environmentRules: z.string().min(1).max(3000),
+  /** What the environment keeps track of between inputs. */
+  stateGuide: z.string().min(1).max(1500),
+  /** The kinds of tasks and goals a session uses. */
+  taskStyle: z.string().min(1).max(1000),
+  exampleInputs: z.array(z.string().min(1).max(200)).max(5),
+});
+export type SimulatorFields = z.infer<typeof SimulatorFieldsSchema>;
+
+export const SimulatorSchema = SimulatorFieldsSchema.extend({
+  id: z.string().min(1).max(100),
+  source: z.enum(SIMULATOR_SOURCES),
+  owner: z.string().min(1).max(200).nullable().default(null),
+  masterSubjectId: z.string().nullable().default(null),
+  active: z.boolean().default(true),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).refine((value) => value.source === "builtin" || value.owner !== null, {
+  message: "A custom simulator must have an owner.",
+  path: ["owner"],
+});
+export type Simulator = z.infer<typeof SimulatorSchema>;
+
+/** Output of the design call: the drafted fields, after a short reasoning note. */
+export const DesignResponseSchema = SimulatorFieldsSchema.extend({
+  reasoning: z.string().min(1).max(1200),
+});
+
+/** The shared state of an environment at one point in time. The server keeps the last good copy. */
 export const SimObjectSchema = z.object({
   kind: z.string().min(1).max(60),
   name: z.string().min(1).max(120),
@@ -23,9 +58,8 @@ export const SimObjectSchema = z.object({
 });
 export type SimObject = z.infer<typeof SimObjectSchema>;
 
-/** The whole environment at one point in time. The server keeps the last good copy. */
 export const SimStateSchema = z.object({
-  /** Shell context: the current namespace, working directory, or active context. */
+  /** Where the learner is right now: a namespace, a room, a shift, a file, a case. */
   session: z.string().max(300).default(""),
   objects: z.array(SimObjectSchema).max(200),
 });
@@ -35,12 +69,10 @@ export const TaskSchema = z.object({
   title: z.string().min(1).max(120),
   /** What the learner sees. */
   goal: z.string().min(1).max(600),
-  /** Checked by the model against the state. Not shown to the learner. */
+  /** Checked by the model against the state and conversation. Not shown to the learner. */
   successCriteria: z.string().min(1).max(600),
 });
 export type SimTask = z.infer<typeof TaskSchema>;
-
-export const TASK_STATUSES = ["in_progress", "passed"] as const;
 
 /** Output of the first call: the starting state and the first task. */
 export const SetupResponseSchema = z.object({
@@ -50,55 +82,61 @@ export const SetupResponseSchema = z.object({
 });
 export type SetupResponse = z.infer<typeof SetupResponseSchema>;
 
-/** Output of each command: what the terminal prints, the new state, and the task result. */
+/** Output of each learner input: what the environment says back, and the new state. */
 export const TurnResponseSchema = z.object({
   reasoning: z.string().min(1).max(1200),
-  stdout: z.string().max(4000),
-  stderr: z.string().max(2000),
-  exitCode: z.number().int().min(0).max(255),
+  /** Whatever the environment shows or says, in its own format. Can be empty. */
+  output: z.string().max(4000),
   state: SimStateSchema,
-  taskStatus: z.enum(TASK_STATUSES),
-  feedback: z.string().max(800),
-  /** Set only when taskStatus is "passed" and more practice is wanted. */
-  nextTask: TaskSchema.nullable(),
 });
 export type TurnResponse = z.infer<typeof TurnResponseSchema>;
+
+/** Output of a goal check. Reasoning comes first, then the verdict. */
+export const GOAL_VERDICTS = ["met", "not_met"] as const;
+export const GoalCheckResponseSchema = z.object({
+  reasoning: z.string().min(1).max(1200),
+  verdict: z.enum(GOAL_VERDICTS),
+  feedback: z.string().min(1).max(800),
+});
+export type GoalCheckResponse = z.infer<typeof GoalCheckResponseSchema>;
 
 export const HintResponseSchema = z.object({
   hint: z.string().min(1).max(600),
 });
 
-/** Used when a task passed but the turn did not include the next one. */
+/** Used when the goal is met and the next task was not set in the check. */
 export const NextTaskResponseSchema = z.object({
   task: TaskSchema,
 });
 
+/** One learner input and the environment's reply. */
 export const TranscriptEntrySchema = z.object({
-  command: z.string().max(1000),
-  stdout: z.string().max(4000),
-  stderr: z.string().max(2000),
-  exitCode: z.number().int(),
+  input: z.string().max(4000),
+  output: z.string().max(4000),
   at: z.string(),
 });
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
 
+/** A session. The simulator is a snapshot taken when the session starts, so edits do not change it. */
 export const SimRunSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
   masterSubjectId: z.string().nullable().default(null),
-  environment: SimulatorEnvironmentSchema,
-  customTool: z.string().max(60).default(""),
+  simulator: SimulatorSchema,
   difficulty: SimulatorDifficultySchema,
   state: SimStateSchema,
   task: TaskSchema,
-  /** True after the current task passed and before the next one is set. Commands are paused. */
+  /** True after a goal check passed and before the next task is set. Input is paused. */
   taskDone: z.boolean().default(false),
-  /** Titles of every task given in this run, so the model does not repeat them. */
+  /** Titles of every task given in this session, so the model does not repeat them. */
   pastTasks: z.array(z.string().max(120)).max(100).default([]),
-  /** Tasks finished so far in this run. */
+  /** Tasks passed so far in this session. */
   tasksPassed: z.number().int().min(0),
   hintsUsed: z.number().int().min(0),
+  /** Goal checks run on the current task, reset when the task changes. */
+  goalChecks: z.number().int().min(0).default(0),
   transcript: z.array(TranscriptEntrySchema),
+  /** Feedback from the latest goal check. */
   feedback: z.string().max(800),
   createdAt: z.string(),
   updatedAt: z.string(),

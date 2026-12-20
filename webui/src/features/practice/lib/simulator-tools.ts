@@ -10,7 +10,7 @@ export const simulatorTools: LearningTool[] = [
     id: "simulator",
     title: "Virtual Simulator",
     shortTitle: "Simulator",
-    description: "Type commands on a simulated Kubernetes cluster, Linux, Docker, or any tool you name. Get the output and the next task.",
+    description: "Build a simulator for any environment or field, then practise in it: act, ask, plan, and check the goal.",
     href: "/practice/simulator",
     icon: Terminal,
     accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",

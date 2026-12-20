@@ -6,68 +6,113 @@
 "use server";
 
 import { z } from "zod";
+import { createSimulator, draftSimulator, listSimulators, removeSimulator, setSimulatorActive } from "../lib/builder";
 import {
-  listSimulatorRuns,
-  removeRun,
+  checkGoal,
+  listSessions,
+  removeSession,
   requestHint,
   requestNextTask,
-  runCommand,
-  startRun,
+  sendInput,
+  startSession,
 } from "../lib/engine";
 import {
   SimulatorDifficultySchema,
-  SimulatorEnvironmentSchema,
+  SimulatorFieldsSchema,
   type ActionResult,
+  type GoalCheckResponse,
+  type Simulator,
+  type SimulatorFields,
   type SimRun,
 } from "../types";
 
-const StartSchema = z
-  .object({
-    environment: SimulatorEnvironmentSchema,
-    customTool: z.string().trim().max(60).default(""),
-    difficulty: SimulatorDifficultySchema,
-  })
-  .refine((value) => value.environment !== "custom" || value.customTool.length > 0, {
-    message: "Name the tool you want to practise.",
-    path: ["customTool"],
-  });
-
-const CommandSchema = z.object({
-  runId: z.string().min(1).max(100),
-  command: z.string().trim().min(1, "Type a command first.").max(500, "Keep the command under 500 characters."),
+const DraftSchema = z.object({
+  description: z.string().trim().min(10, "Describe the environment in a few sentences.").max(2000, "Keep the description under 2000 characters."),
+  name: z.string().trim().max(80).default(""),
 });
+
+const StartSchema = z.object({
+  simulatorId: z.string().min(1).max(100),
+  difficulty: SimulatorDifficultySchema,
+});
+
+const InputSchema = z.object({
+  runId: z.string().min(1).max(100),
+  input: z.string().trim().min(1, "Type something first.").max(4000, "Keep the message under 4000 characters."),
+});
+
+const IdSchema = z.string().min(1).max(100);
 
 function issues(error: z.ZodError): string {
   return error.issues.map((issue) => issue.message).join(" ");
 }
 
-export async function startSimulatorRunAction(input: unknown): Promise<ActionResult<SimRun>> {
+function badId(): ActionResult<never> {
+  return { ok: false, error: "This was not found." };
+}
+
+export async function listSimulatorsAction(): Promise<ActionResult<Simulator[]>> {
+  return listSimulators();
+}
+
+export async function draftSimulatorAction(input: unknown): Promise<ActionResult<SimulatorFields>> {
+  const parsed = DraftSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: issues(parsed.error) };
+  return draftSimulator(parsed.data.description, parsed.data.name);
+}
+
+export async function createSimulatorAction(input: unknown): Promise<ActionResult<Simulator>> {
+  return createSimulator(input);
+}
+
+export async function setSimulatorActiveAction(id: unknown, active: unknown): Promise<ActionResult<Simulator>> {
+  const parsed = IdSchema.safeParse(id);
+  if (!parsed.success || typeof active !== "boolean") return badId();
+  return setSimulatorActive(parsed.data, active);
+}
+
+export async function deleteSimulatorAction(id: unknown): Promise<ActionResult<true>> {
+  const parsed = IdSchema.safeParse(id);
+  if (!parsed.success) return badId();
+  return removeSimulator(parsed.data);
+}
+
+export async function startSessionAction(input: unknown): Promise<ActionResult<SimRun>> {
   const parsed = StartSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: issues(parsed.error) };
-  return startRun(parsed.data);
+  return startSession(parsed.data);
 }
 
-export async function runSimulatorCommandAction(input: unknown): Promise<ActionResult<SimRun>> {
-  const parsed = CommandSchema.safeParse(input);
+export async function listSessionsAction(): Promise<ActionResult<SimRun[]>> {
+  return listSessions();
+}
+
+export async function sendSessionInputAction(input: unknown): Promise<ActionResult<SimRun>> {
+  const parsed = InputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: issues(parsed.error) };
-  return runCommand(parsed.data.runId, parsed.data.command);
+  return sendInput(parsed.data.runId, parsed.data.input);
 }
 
-export async function requestSimulatorHintAction(runId: string): Promise<ActionResult<{ run: SimRun; hint: string }>> {
-  if (!runId || runId.length > 100) return { ok: false, error: "This simulation was not found." };
-  return requestHint(runId);
+export async function checkSessionGoalAction(runId: unknown): Promise<ActionResult<{ run: SimRun; check: GoalCheckResponse }>> {
+  const parsed = IdSchema.safeParse(runId);
+  if (!parsed.success) return badId();
+  return checkGoal(parsed.data);
 }
 
-export async function requestSimulatorNextTaskAction(runId: string): Promise<ActionResult<SimRun>> {
-  if (!runId || runId.length > 100) return { ok: false, error: "This simulation was not found." };
-  return requestNextTask(runId);
+export async function sessionHintAction(runId: unknown): Promise<ActionResult<{ run: SimRun; hint: string }>> {
+  const parsed = IdSchema.safeParse(runId);
+  if (!parsed.success) return badId();
+  return requestHint(parsed.data);
 }
 
-export async function listSimulatorRunsAction(): Promise<ActionResult<SimRun[]>> {
-  return listSimulatorRuns();
+export async function sessionNextTaskAction(runId: unknown): Promise<ActionResult<SimRun>> {
+  const parsed = IdSchema.safeParse(runId);
+  if (!parsed.success) return badId();
+  return requestNextTask(parsed.data);
 }
 
-export async function deleteSimulatorRunAction(runId: string): Promise<ActionResult<true>> {
-  if (!runId || runId.length > 100) return { ok: false, error: "This simulation was not found." };
-  return removeRun(runId);
+export async function deleteSessionAction(runId: unknown): Promise<ActionResult<true>> {
+  const parsed = IdSchema.safeParse(runId);
+  if (!parsed.success) return badId();
+  return removeSession(parsed.data);
 }

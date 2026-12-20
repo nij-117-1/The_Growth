@@ -1,12 +1,15 @@
 // src/features/practice/simulator/lib/transcript.ts
-/** Pure helpers for the command transcript. The stored history is capped; the prompt sees only the recent tail. */
+/** Pure helpers for the conversation transcript. The stored history is capped; the prompt sees a tail. */
 import type { TranscriptEntry } from "../types";
 
 /** Most entries kept per run. The oldest are dropped first. */
 export const MAX_TRANSCRIPT = 200;
 
-/** Entries sent to the model with each command. */
+/** Entries sent to the model with each learner input. */
 export const PROMPT_TRANSCRIPT_TAIL = 8;
+
+/** Entries sent to the model with a goal check, which needs the whole attempt. */
+export const CHECK_TRANSCRIPT_TAIL = 40;
 
 export function appendTranscript(
   entries: readonly TranscriptEntry[],
@@ -17,14 +20,11 @@ export function appendTranscript(
   return next.length > max ? next.slice(next.length - max) : next;
 }
 
-/** A short text view of the last commands, for the model's context. */
+/** A text view of the last exchanges, for the model's context. */
 export function formatRecentTranscript(entries: readonly TranscriptEntry[], count: number = PROMPT_TRANSCRIPT_TAIL): string {
   const tail = entries.slice(-count);
   if (tail.length === 0) return "";
   return tail
-    .map((entry) => {
-      const out = [entry.stdout, entry.stderr ? `stderr: ${entry.stderr}` : ""].filter(Boolean).join("\n");
-      return `$ ${entry.command}\n${out}\n(exit ${entry.exitCode})`;
-    })
-    .join("\n\n");
+    .map((entry) => `Learner:\n${entry.input}\n\nSystem:\n${entry.output || "(no output)"}`)
+    .join("\n\n---\n\n");
 }
