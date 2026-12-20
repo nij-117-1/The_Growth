@@ -1,0 +1,51 @@
+# Runs the prebuilt Growth web app image from GitHub Container Registry.
+# Nothing is built locally. Build the image first with scripts/build_ghcr.sh.
+#
+#   docker compose -f docker-compose.ghcr.yml pull
+#   docker compose -f docker-compose.ghcr.yml up -d
+#   docker compose -f docker-compose.ghcr.yml logs -f web
+#   docker compose -f docker-compose.ghcr.yml down
+#
+# Pick a different image version with IMAGE_TAG, for example:
+#   IMAGE_TAG=v1 docker compose -f docker-compose.ghcr.yml up -d
+#
+# The package is private unless it has been made public, so log in first
+# with a token that has read:packages scope:
+#   echo "$GHCR_TOKEN" | docker login ghcr.io -u nij-117 --password-stdin
+#
+# Runtime secrets come from webui/.env.local (not committed). NEXT_PUBLIC_*
+# values are baked into the image at build time. Changing them requires a new
+# build, not just a restart.
+
+services:
+  web:
+    image: ghcr.io/nij-117-1/growth-webui:${IMAGE_TAG:-sha-cba56b3}
+    pull_policy: always
+    container_name: growth-webui
+    env_file:
+      - path: ./webui/.env.local
+        required: false
+    # webui/.env.local sets DATA_DIR to a host path that does not exist in the
+    # container. This value wins over env_file and points the app at the mount.
+    environment:
+      DATA_DIR: /app/data
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    # Local folder on the host, bind-mounted as the app's data directory.
+    # Defaults to ../data (/home/coder/test2/data), the same folder the local
+    # dev server uses. Override with DATA_HOST_DIR, for example:
+    #   DATA_HOST_DIR=/srv/growth/data docker compose -f docker-compose.ghcr.yml up -d
+    volumes:
+      - ${DATA_HOST_DIR:-../data}:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
