@@ -1,7 +1,8 @@
 // src/features/practice/battleground/components/results/BattlegroundBoard.tsx
 /**
  * The battle on screen. Desktop: the current challenge and the move box on the left; the mission,
- * the last adjudication and the round history on the right. Phone: one column in the same order.
+ * the opponent's notes, the last adjudication and the round history on the right. Phone: one column
+ * in the same order.
  */
 "use client";
 
@@ -10,32 +11,49 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
-import { Loader2, Swords, Crosshair, FileText, Flag, History } from "lucide-react";
+import { Brain, Crosshair, FileText, Flag, History, Info, Loader2, RotateCw, Swords } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
+import { averageScorePercent } from "../../lib/archive";
 import type { BattlegroundSession } from "../../types";
+import { TwoTapButton } from "../TwoTapButton";
 
 interface BattlegroundBoardProps {
   session: BattlegroundSession;
   isPending: boolean;
   error: string | null;
+  /** True while the first challenge is being prepared. */
+  openingBusy: boolean;
+  /** The last failure to prepare the first challenge, shown with a retry. */
+  openingError: string | null;
+  onRetryOpening: () => void;
   onDraftChange: (draft: string) => void;
   onCommit: (move: string) => void;
+  onEnd: () => void;
 }
 
-function HealthBar({ label, value, opponent }: { label: string; value: number; opponent: boolean }) {
+function HealthBar({ name, value, opponent }: { name: string; value: number; opponent: boolean }) {
+  const clamped = Math.max(0, Math.min(100, value));
   return (
     <div className="flex-1 space-y-1">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium">{label}</span>
+        <span className="font-medium">{name}</span>
         <span className="tabular-nums text-muted-foreground">{value} HP</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div
+        role="progressbar"
+        aria-label={name}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={clamped}
+        aria-valuetext={`${value} HP`}
+        className="h-2 overflow-hidden rounded-full bg-muted"
+      >
         <div
           className={`h-full rounded-full transition-all motion-reduce:transition-none ${
             opponent ? "bg-destructive" : "bg-primary"
           }`}
-          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+          style={{ width: `${clamped}%` }}
         />
       </div>
     </div>
@@ -46,11 +64,45 @@ function label(text: string): string {
   return text.replace(/_/g, " ");
 }
 
-export function BattlegroundBoard({ session, isPending, error, onDraftChange, onCommit }: BattlegroundBoardProps) {
+/** The whole battle as Markdown, for copying or saving. */
+function battleReport(session: BattlegroundSession): string {
+  const { context, rounds } = session;
+  const average = averageScorePercent(rounds);
+  const header = [
+    "# Battleground report",
+    `**Domain:** ${context.domain} (${context.difficulty})`,
+    `**Your style:** ${session.combatStyle}`,
+    `**Expertise:** ${session.expertise}`,
+    `**Mission:** ${session.missionObjective}`,
+    `**Average score:** ${average === null ? "—" : `${average}%`}`,
+    `**Result:** ${session.terminationReason || "In progress"}`,
+  ];
+  const roundBlocks = rounds.map(
+    (item) =>
+      `### Round ${item.round}: ${label(item.tactic)} (${Math.round(item.score * 100)}%)\n\n**Your move:** ${item.move}` +
+      (item.feedback ? `\n\n**Feedback:** ${item.feedback}` : ""),
+  );
+  return [...header, "## Rounds", ...roundBlocks].join("\n\n");
+}
+
+export function BattlegroundBoard({
+  session,
+  isPending,
+  error,
+  openingBusy,
+  openingError,
+  onRetryOpening,
+  onDraftChange,
+  onCommit,
+  onEnd,
+}: BattlegroundBoardProps) {
   const { context, currentChallenge: challenge, rounds, lastEvaluation } = session;
-  const averageScore =
-    rounds.length > 0 ? Math.round((rounds.reduce((sum, item) => sum + item.score, 0) / rounds.length) * 100) : null;
+  const averageScore = averageScorePercent(rounds);
+  const averageText = averageScore === null ? "—" : `${averageScore}%`;
   const canCommit = session.draft.trim().length > 0 && !isPending && session.isActive && challenge !== null;
+  const hasOpponentNotes = Boolean(
+    session.opponentLearningLog.trim() || session.opponentStrategy.trim() || session.opponentFirstImpression.trim(),
+  );
 
   const commit = () => {
     if (canCommit) onCommit(session.draft.trim());
@@ -90,16 +142,29 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
                 <Badge variant="outline">{session.expertise}</Badge>
               </div>
             </div>
-            <span className="text-sm font-medium tabular-nums">
-              Average score: {averageScore === null ? "—" : `${averageScore}%`}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium tabular-nums">Average score: {averageText}</span>
+              {session.isActive && (
+                <TwoTapButton
+                  label="End battle"
+                  armedLabel="Tap again to end"
+                  onConfirm={onEnd}
+                  disabled={isPending}
+                  icon={<Flag className="h-4 w-4" />}
+                />
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-            <HealthBar label="Your health" value={session.userHealth} opponent={false} />
-            <HealthBar label="Opponent health" value={session.opponentHealth} opponent />
+            <HealthBar name="Your health" value={session.userHealth} opponent={false} />
+            <HealthBar name="Opponent health" value={session.opponentHealth} opponent />
           </div>
 
+          <p className="text-xs text-muted-foreground">
+            The battle ends when either side&apos;s health reaches 0, or when a decisive result is reached. You can
+            also end it early.
+          </p>
           <p className="text-xs text-muted-foreground">
             AI-generated battle. Your moves are sent to your AI model.
           </p>
@@ -114,13 +179,36 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
           </p>
           <p className="mt-1 text-muted-foreground">{session.terminationReason}</p>
           <p className="mt-1 font-medium">
-            Final average score: {averageScore === null ? "—" : `${averageScore}%`}. Start a new battle to play again.
+            Final average score: {averageText}. Start a new battle to play again.
           </p>
         </div>
       )}
 
       <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
         <div className="min-w-0 space-y-4">
+          {session.isActive && !challenge && (
+            <Card>
+              <CardContent className="space-y-3 p-4 sm:p-5">
+                {openingBusy ? (
+                  <p role="status" className="flex items-center gap-2 text-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Preparing the first challenge. Your setup is saved.
+                  </p>
+                ) : (
+                  <>
+                    <p role={openingError ? "alert" : "status"} className="text-sm">
+                      {openingError ?? "The first challenge has not been prepared yet. Your setup is saved."}
+                    </p>
+                    <Button type="button" onClick={onRetryOpening} className="h-11 gap-1.5 sm:h-8">
+                      <RotateCw className="h-4 w-4" />
+                      Prepare the first challenge
+                    </Button>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {challenge && session.isActive && (
             <Card>
               <CardContent className="space-y-3 p-4 sm:p-5">
@@ -160,6 +248,13 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
                     rows={4}
                     className="min-h-24 resize-y bg-transparent"
                   />
+                  <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>
+                      A strong move answers the challenge, uses your real strengths, and adapts to the
+                      opponent&apos;s tactic.
+                    </span>
+                  </p>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs text-muted-foreground">Ctrl+Enter commits the move.</p>
                     <Button
@@ -205,6 +300,34 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
             )}
           </Disclosure>
 
+          {hasOpponentNotes && (
+            <Disclosure
+              title={
+                <span className="flex items-center gap-1.5">
+                  <Brain className="h-4 w-4 text-primary" />
+                  What the opponent knows
+                </span>
+              }
+            >
+              {session.opponentStrategy.trim() && (
+                <p>
+                  <span className="font-medium">Plan:</span> {session.opponentStrategy}
+                </p>
+              )}
+              {session.opponentFirstImpression.trim() && (
+                <p>
+                  <span className="font-medium">First impression:</span> {session.opponentFirstImpression}
+                </p>
+              )}
+              {session.opponentLearningLog.trim() && (
+                <p className="whitespace-pre-wrap text-muted-foreground">
+                  <span className="font-medium text-foreground">Notes on you:</span>{" "}
+                  {session.opponentLearningLog}
+                </p>
+              )}
+            </Disclosure>
+          )}
+
           {lastEvaluation && (
             <Card>
               <CardContent className="space-y-3 p-4 sm:p-5">
@@ -212,7 +335,14 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
                   <p className="text-sm font-semibold">Last move: round {rounds[rounds.length - 1]?.round}</p>
                   <span className="text-lg font-bold tabular-nums">{Math.round(lastEvaluation.score * 100)}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  role="progressbar"
+                  aria-label="Last move score"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(lastEvaluation.score * 100)}
+                  className="h-2 overflow-hidden rounded-full bg-muted"
+                >
                   <div
                     className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
                     style={{ width: `${Math.min(100, lastEvaluation.score * 100)}%` }}
@@ -243,7 +373,7 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
                     [
                       `# Battleground, round ${rounds[rounds.length - 1]?.round ?? ""}`,
                       `**Mission:** ${session.missionObjective}`,
-                      `**Score:** ${Math.round(lastEvaluation.score * 100)}% (average ${averageScore ?? 0}%)`,
+                      `**Score:** ${Math.round(lastEvaluation.score * 100)}% (average ${averageText})`,
                       `**HP:** you ${session.userHealth}, opponent ${session.opponentHealth}`,
                       `## Your move\n${session.lastMove}`,
                       `## Feedback\n${lastEvaluation.feedback}`,
@@ -281,6 +411,7 @@ export function BattlegroundBoard({ session, isPending, error, onDraftChange, on
                   </li>
                 ))}
               </ol>
+              <ResultActions filename="battleground-report" getText={() => battleReport(session)} />
             </Disclosure>
           )}
         </div>

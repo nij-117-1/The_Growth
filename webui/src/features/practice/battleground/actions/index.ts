@@ -4,16 +4,19 @@
  *  - setupBattleAction: settings, profile, opponent and scenario (one model call).
  *  - openingChallengeAction: the first challenge (one model call).
  *  - resolveRoundAction: judges the user's move and sets the next challenge (one model call).
- * The model runs here only (see lib/generate.ts). Input is validated with the zod schemas first.
+ *
+ * Each action returns { ok, data } or { ok: false, error } instead of throwing. Next.js replaces a
+ * thrown server error with a generic message in production, so a readable message has to be
+ * returned as data. The full error is logged on the server.
  */
 "use server";
 
-import type { z } from "zod";
 import { generateBattleRound, generateBattleSetup, generateOpeningChallenge } from "../lib/generate";
 import {
   BattleOpeningRequestSchema,
   BattleRoundRequestSchema,
   BattleStartFormSchema,
+  type ActionResult,
   type BattleOpeningRequest,
   type BattleOpeningResponse,
   type BattleRoundRequest,
@@ -22,25 +25,43 @@ import {
   type BattleStartFormValues,
 } from "../types";
 
-function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
-  const parsed = schema.safeParse(value);
-  if (!parsed.success) {
-    throw new Error(`${label}: ${parsed.error.issues.map((issue) => issue.message).join(", ")}`);
+function issuesText(issues: { message: string }[]): string {
+  return issues.map((issue) => issue.message).join(". ");
+}
+
+async function attempt<T>(failure: string, run: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (error) {
+    console.error("[battleground] model step failed:", error);
+    return { ok: false, error: failure };
   }
-  return parsed.data;
 }
 
-export async function setupBattleAction(input: BattleStartFormValues): Promise<BattleSetupResponse> {
-  const form = parse(BattleStartFormSchema, input, "Invalid battleground setup");
-  return generateBattleSetup(form);
+export async function setupBattleAction(
+  input: BattleStartFormValues,
+): Promise<ActionResult<BattleSetupResponse>> {
+  const form = BattleStartFormSchema.safeParse(input);
+  if (!form.success) return { ok: false, error: issuesText(form.error.issues) };
+  return attempt("The battle could not be set up. Your settings are kept, so try again.", () =>
+    generateBattleSetup(form.data),
+  );
 }
 
-export async function openingChallengeAction(input: BattleOpeningRequest): Promise<BattleOpeningResponse> {
-  const request = parse(BattleOpeningRequestSchema, input, "Invalid opening challenge request");
-  return generateOpeningChallenge(request);
+export async function openingChallengeAction(
+  input: BattleOpeningRequest,
+): Promise<ActionResult<BattleOpeningResponse>> {
+  const request = BattleOpeningRequestSchema.safeParse(input);
+  if (!request.success) return { ok: false, error: issuesText(request.error.issues) };
+  return attempt("The opponent could not prepare the first challenge. Try again.", () =>
+    generateOpeningChallenge(request.data),
+  );
 }
 
-export async function resolveRoundAction(input: BattleRoundRequest): Promise<BattleRoundResponse> {
-  const request = parse(BattleRoundRequestSchema, input, "Invalid round request");
-  return generateBattleRound(request);
+export async function resolveRoundAction(input: BattleRoundRequest): Promise<ActionResult<BattleRoundResponse>> {
+  const request = BattleRoundRequestSchema.safeParse(input);
+  if (!request.success) return { ok: false, error: issuesText(request.error.issues) };
+  return attempt("The opponent could not answer this move. Your move is kept, so try again.", () =>
+    generateBattleRound(request.data),
+  );
 }

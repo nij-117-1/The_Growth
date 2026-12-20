@@ -6,12 +6,13 @@
  */
 "use client";
 
-import { AlertTriangle, Check, Lightbulb, Loader2, Scissors, Sparkles, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, Lightbulb, Loader2, RefreshCw, Scissors, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import { transcriptMarkdown } from "../../lib/session";
-import type { CoachReview, Consequences, ForesightSession, Scores } from "../../types";
+import type { CoachReview, Consequences, ForesightSession, ReviewRating, Scores } from "../../types";
 import type { PendingAction } from "./ForesightBoard";
 
 const dimensionLabels: Record<keyof Scores, string> = {
@@ -132,16 +133,47 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
   );
 }
 
+/** Yes or no on whether the review helped. The answer stays in this session on this device. */
+function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRate: (rating: ReviewRating) => void }) {
+  const options: { value: ReviewRating; label: string; icon: LucideIcon }[] = [
+    { value: "helpful", label: "Helpful", icon: ThumbsUp },
+    { value: "not_helpful", label: "Not helpful", icon: ThumbsDown },
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <p className="mr-1 text-sm text-muted-foreground">Was this useful?</p>
+      {options.map(({ value, label, icon: Icon }) => (
+        <Button
+          key={value}
+          type="button"
+          variant={rating === value ? "secondary" : "outline"}
+          size="sm"
+          aria-pressed={rating === value}
+          onClick={() => onRate(value)}
+          className="h-11 gap-1.5 sm:h-8"
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 interface ForesightFeedbackPanelProps {
   session: ForesightSession;
   pending: PendingAction;
+  reportError: string | null;
+  onRate: (rating: ReviewRating) => void;
+  onRetryReport: () => void;
 }
 
-export function ForesightFeedbackPanel({ session, pending }: ForesightFeedbackPanelProps) {
-  const { review, consequences, report, history, complete } = session;
+export function ForesightFeedbackPanel({ session, pending, reportError, onRate, onRetryReport }: ForesightFeedbackPanelProps) {
+  const { review, consequences, report, history, complete, reviewRating } = session;
+  const reportMissing = complete && !report;
 
   return (
-    <div className="space-y-4">
+    <div id="foresight-feedback" className="scroll-mt-4 space-y-4">
       {complete && report && (
         <Card>
           <CardContent className="space-y-4 p-4 sm:p-5">
@@ -189,6 +221,41 @@ export function ForesightFeedbackPanel({ session, pending }: ForesightFeedbackPa
         </Card>
       )}
 
+      {reportMissing && (
+        <Card>
+          <CardContent className="space-y-3 p-4 sm:p-5">
+            <p className="text-xs font-medium text-muted-foreground">Scenario report</p>
+            {pending === "report" ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Writing your report…
+              </p>
+            ) : (
+              <>
+                <p className="text-sm">
+                  The scenario is finished and your feedback is kept below. The report did not finish.
+                </p>
+                {reportError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {reportError}
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onRetryReport}
+                  disabled={pending !== null}
+                  className="h-11 gap-2 sm:h-9"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Retry report
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -215,6 +282,10 @@ export function ForesightFeedbackPanel({ session, pending }: ForesightFeedbackPa
             )}
           </div>
 
+          <p className="text-xs text-muted-foreground">
+            AI-generated. Scores are a coaching aid, not a grade. Weigh the feedback against your own judgement.
+          </p>
+
           {pending === "review" && (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -224,12 +295,15 @@ export function ForesightFeedbackPanel({ session, pending }: ForesightFeedbackPa
           {pending === "commit" && (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {complete ? "Writing your report…" : "The coach is writing what happens and the next scene…"}
+              The coach is writing what happens next…
             </p>
           )}
 
           {review ? (
-            <ReviewBody review={review} consequences={consequences} />
+            <>
+              <ReviewBody review={review} consequences={consequences} />
+              <ReviewRatingRow rating={reviewRating} onRate={onRate} />
+            </>
           ) : (
             pending === null && (
               <p className="flex items-start gap-2 text-sm text-muted-foreground">

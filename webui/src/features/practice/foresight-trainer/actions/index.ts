@@ -5,7 +5,9 @@
  *   - reviewDraftAction: one model call that reviews a draft choice. The story does not move, so the
  *     user can revise and submit again as often as they like.
  *   - decideAction: one model call that commits the choice: review, consequences, and the next scene
- *     (or the end). On the final scene, a second call writes the report.
+ *     (or the end). It never writes the report.
+ *   - reportAction: one model call, made after the final commit. It is separate so a failed report
+ *     keeps the feedback the user already has, and can be retried.
  * The model runs here only (see lib/generate.ts).
  */
 "use server";
@@ -25,6 +27,7 @@ import {
   DecisionRequestSchema,
   ProgressReportSchema,
   RANDOM_CHOICE,
+  ReportRequestSchema,
   ReviewRequestSchema,
   ScenarioFormSchema,
   type ChoiceOption,
@@ -32,6 +35,8 @@ import {
   type DecisionRecord,
   type DecisionRequest,
   type DecisionResponse,
+  type ReportRequest,
+  type ReportResponse,
   type ReviewRequest,
   type ReviewResponse,
   type ScenarioFormValues,
@@ -229,18 +234,6 @@ export async function decideAction(input: DecisionRequest): Promise<DecisionResp
   const history = [...request.history, record];
 
   if (final) {
-    const report = await generate({
-      instructions: PROGRESS_INSTRUCTIONS,
-      sections: [
-        { label: "Skill being trained", value: request.theme },
-        { label: "Custom instructions from the user", value: request.custom_instructions },
-        { label: "Decisions across the scenario", value: JSON.stringify(history, null, 2) },
-      ],
-      schema: ProgressReportSchema,
-      toolName: "return_progress_report",
-      toolDescription: "Return the progress report across all scenes of this scenario.",
-      temperature: REPORT_TEMPERATURE,
-    });
     return {
       feedback,
       history,
@@ -248,7 +241,6 @@ export async function decideAction(input: DecisionRequest): Promise<DecisionResp
       scene: null,
       options: null,
       custom_option_prompt: null,
-      report,
       status: "success",
     };
   }
@@ -271,7 +263,25 @@ export async function decideAction(input: DecisionRequest): Promise<DecisionResp
     },
     options: nextOptions,
     custom_option_prompt: nextPrompt,
-    report: null,
     status: "success",
   };
+}
+
+/** The progress report across every committed decision of a finished scenario. */
+export async function reportAction(input: ReportRequest): Promise<ReportResponse> {
+  const request = parse(ReportRequestSchema, input, "Invalid report request");
+
+  const report = await generate({
+    instructions: PROGRESS_INSTRUCTIONS,
+    sections: [
+      { label: "Skill being trained", value: request.theme },
+      { label: "Custom instructions from the user", value: request.custom_instructions },
+      { label: "Decisions across the scenario", value: JSON.stringify(request.history, null, 2) },
+    ],
+    schema: ProgressReportSchema,
+    toolName: "return_progress_report",
+    toolDescription: "Return the progress report across all scenes of this scenario.",
+    temperature: REPORT_TEMPERATURE,
+  });
+  return { report, status: "success" };
 }

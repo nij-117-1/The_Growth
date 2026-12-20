@@ -144,6 +144,19 @@ export const ProgressReportSchema = z.object({
 });
 export type ProgressReport = z.infer<typeof ProgressReportSchema>;
 
+/** The report is a separate request after the final commit, so a failed report never loses the feedback. */
+export const ReportRequestSchema = z.object({
+  theme: z.string().min(1),
+  custom_instructions: z.string().max(CUSTOM_INSTRUCTIONS_MAX),
+  history: z.array(DecisionRecordSchema).min(1, "No decisions to report on yet"),
+});
+export type ReportRequest = z.infer<typeof ReportRequestSchema>;
+
+export interface ReportResponse {
+  report: ProgressReport;
+  status: string;
+}
+
 /** The scenario as the app keeps it: the id, the settings used, the user's instructions, and the blueprint. */
 export const ScenarioRecordSchema = z.object({
   id: z.string().min(1),
@@ -199,9 +212,11 @@ export interface DecisionResponse {
   scene: Scene | null;
   options: ChoiceOption[] | null;
   custom_option_prompt: string | null;
-  report: ProgressReport | null;
   status: string;
 }
+
+/** Whether the user found the latest coach review useful. Kept in the session only, never sent anywhere. */
+export type ReviewRating = "helpful" | "not_helpful";
 
 /** Client session for one running scenario. Camel case, because it never crosses the server boundary. */
 export interface ForesightSession {
@@ -216,6 +231,8 @@ export interface ForesightSession {
   /** What happened after the last commit. Cleared when the user asks the coach about a new draft. */
   consequences: Consequences | null;
   report: ProgressReport | null;
+  /** The user's rating of the latest review. Cleared when a new review arrives. */
+  reviewRating: ReviewRating | null;
   complete: boolean;
   /** The composer's state, kept so a failed request does not lose the choice or reasoning. */
   draft: { optionId: string | null; customChoice: string; reasoning: string };
@@ -231,4 +248,6 @@ export interface ForesightHistoryEntry {
   average: number;
   decisions: number;
   endedAt: string;
+  /** The full scenario as Markdown (story, scores, report). Missing on entries saved before it existed. */
+  transcript?: string;
 }

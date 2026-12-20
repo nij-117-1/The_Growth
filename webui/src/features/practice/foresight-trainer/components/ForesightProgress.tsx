@@ -1,12 +1,17 @@
 // src/features/practice/foresight-trainer/components/ForesightProgress.tsx
 /**
  * Finished scenarios on this device: how many, the average overall score, and the most recent few.
+ * Each one with a saved transcript opens in a dialog that shows the story, the scores, and the report.
  */
 "use client";
 
-import { BarChart3, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { BarChart3, Eye, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { averageOverall } from "../lib/progress";
 import type { ForesightHistoryEntry } from "../types";
 
@@ -16,10 +21,12 @@ interface ForesightProgressProps {
 }
 
 export function ForesightProgress({ history, onClear }: ForesightProgressProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
   if (history.length === 0) return null;
 
   const average = averageOverall(history);
   const recent = history.slice(0, 5);
+  const opened = history.find((entry) => entry.scenarioId === openId) ?? null;
 
   return (
     <Card>
@@ -55,14 +62,42 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
             {recent.map((entry) => (
               <li key={entry.scenarioId} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate capitalize">{entry.title}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
                   {entry.average.toFixed(1)}/10 · {entry.archetype}
+                  {entry.transcript && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`View ${entry.title}`}
+                      onClick={() => setOpenId(entry.scenarioId)}
+                      className="h-9 gap-1 px-2 sm:h-7"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </Button>
+                  )}
                 </span>
               </li>
             ))}
           </ul>
         </div>
       </CardContent>
+
+      <Dialog open={opened !== null} onOpenChange={(next) => !next && setOpenId(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="capitalize">{opened?.title}</DialogTitle>
+            <DialogDescription>
+              {opened ? `${opened.average.toFixed(1)}/10 overall · ${opened.archetype}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {opened?.transcript && <MarkdownContent content={opened.transcript} />}
+          {opened?.transcript && (
+            <ResultActions filename={`foresight-${opened.title}`} getText={() => opened.transcript ?? ""} />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

@@ -13,20 +13,23 @@ import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { cn } from "@/lib/utils";
-import { CUSTOM_OPTION_ID, isReadyToCommit } from "../../lib/session";
-import type { ChoiceOption, ForesightSession } from "../../types";
+import { CUSTOM_OPTION_ID, isReadyToCommit, missingForCommit } from "../../lib/session";
+import type { ChoiceOption, ForesightSession, ReviewRating } from "../../types";
 import { ForesightFeedbackPanel } from "./ForesightFeedbackPanel";
 
 /** Which request is in flight, if any. The composer is locked while one is. */
-export type PendingAction = "review" | "commit" | null;
+export type PendingAction = "review" | "commit" | "report" | null;
 
 interface ForesightBoardProps {
   session: ForesightSession;
   pending: PendingAction;
   error: string | null;
+  reportError: string | null;
   onDraftChange: (patch: Partial<ForesightSession["draft"]>) => void;
   onReview: () => void;
   onCommit: () => void;
+  onRate: (rating: ReviewRating) => void;
+  onRetryReport: () => void;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -87,11 +90,22 @@ function OptionCard({
   );
 }
 
-export function ForesightBoard({ session, pending, error, onDraftChange, onReview, onCommit }: ForesightBoardProps) {
+export function ForesightBoard({
+  session,
+  pending,
+  error,
+  reportError,
+  onDraftChange,
+  onReview,
+  onCommit,
+  onRate,
+  onRetryReport,
+}: ForesightBoardProps) {
   const { scenario, scene, options, draft, complete, review } = session;
   const busy = pending !== null;
   const customSelected = draft.optionId === CUSTOM_OPTION_ID;
   const ready = isReadyToCommit(draft) && !busy;
+  const missing = missingForCommit(draft);
   const remaining = scenario.max_scenes - session.sceneNumber;
   const reviewedThisScene = review && review.scene_number === session.sceneNumber ? review : null;
 
@@ -132,6 +146,7 @@ export function ForesightBoard({ session, pending, error, onDraftChange, onRevie
 
       <div className="min-w-0 space-y-4">
         {!complete && (
+          <div id="foresight-composer" className="scroll-mt-4">
           <Card>
             <CardContent className="space-y-4 p-4 sm:p-5">
               {scene.time_pressure && (
@@ -205,6 +220,7 @@ export function ForesightBoard({ session, pending, error, onDraftChange, onRevie
                     variant="outline"
                     onClick={onReview}
                     disabled={!ready}
+                    aria-describedby={missing ? "foresight-missing" : undefined}
                     className="h-11 w-full gap-2 sm:h-9"
                   >
                     {pending === "review" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -215,7 +231,13 @@ export function ForesightBoard({ session, pending, error, onDraftChange, onRevie
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Button type="button" onClick={onCommit} disabled={!ready} className="h-11 w-full gap-2 sm:h-9">
+                  <Button
+                    type="button"
+                    onClick={onCommit}
+                    disabled={!ready}
+                    aria-describedby={missing ? "foresight-missing" : undefined}
+                    className="h-11 w-full gap-2 sm:h-9"
+                  >
                     {pending === "commit" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
                     {pending === "commit" ? "Story is moving on…" : "Commit to this decision"}
                   </Button>
@@ -225,13 +247,23 @@ export function ForesightBoard({ session, pending, error, onDraftChange, onRevie
                 </div>
               </div>
 
+              {!busy && missing && (
+                <p id="foresight-missing" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                  {missing}
+                </p>
+              )}
+
               {!busy && (
                 <p className="text-xs text-muted-foreground">
                   {remaining} scene{remaining === 1 ? "" : "s"} to go after this one
                 </p>
               )}
               <p role="status" className="sr-only">
-                {pending === "review" ? "The coach is reviewing your draft." : pending === "commit" ? "Your decision is being committed." : ""}
+                {pending === "review"
+                  ? "The coach is reviewing your draft."
+                  : pending === "commit"
+                    ? "Your decision is being committed."
+                    : ""}
               </p>
 
               {error && (
@@ -241,9 +273,16 @@ export function ForesightBoard({ session, pending, error, onDraftChange, onRevie
               )}
             </CardContent>
           </Card>
+          </div>
         )}
 
-        <ForesightFeedbackPanel session={session} pending={pending} />
+        <ForesightFeedbackPanel
+          session={session}
+          pending={pending}
+          reportError={reportError}
+          onRate={onRate}
+          onRetryReport={onRetryReport}
+        />
       </div>
     </div>
   );

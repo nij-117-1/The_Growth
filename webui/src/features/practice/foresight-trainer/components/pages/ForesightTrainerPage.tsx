@@ -6,7 +6,8 @@
  */
 "use client";
 
-import { Compass } from "lucide-react";
+import { Compass, Shuffle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -16,9 +17,9 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { decideAction, reviewDraftAction, startForesightAction } from "../../actions";
+import { decideAction, reportAction, reviewDraftAction, startForesightAction } from "../../actions";
 import { recordScenario } from "../../lib/progress";
-import { CUSTOM_OPTION_ID, decisionMessage, isReadyToCommit, sceneMessage } from "../../lib/session";
+import { CUSTOM_OPTION_ID, decisionMessage, isReadyToCommit, sceneMessage, transcriptMarkdown } from "../../lib/session";
 import {
   difficultyHelp,
   difficultyOptions,
@@ -37,6 +38,8 @@ import {
   type DecisionResponse,
   type ForesightHistoryEntry,
   type ForesightSession,
+  type ReportResponse,
+  type ReviewRating,
   type ReviewResponse,
   type ScenarioFormValues,
   type StartResponse,
@@ -76,6 +79,17 @@ function hasWork(session: ForesightSession | null): boolean {
 /** Help under a select: the explanation for a fixed level. */
 function helpFor(map: Record<string, string>, value: string): string {
   return map[value] ?? "";
+}
+
+/**
+ * Brings a section into view once a request finishes. Smooth, unless the user asked for less motion.
+ * The short delay lets React paint the new content before the browser scrolls to it.
+ */
+function scrollToSection(id: string) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.setTimeout(() => {
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, 0);
 }
 
 /** The request the server needs for the current scene and draft. */
@@ -128,74 +142,100 @@ export function ForesightTrainerPage() {
       session.setValue((cur) => {
         if (!cur || cur.scenario.id !== scenarioId || cur.sceneNumber !== sceneNumber || cur.complete) return cur;
         // The review replaces the last one. The consequences belong to a commit, so they are cleared.
-        return { ...cur, review: response.review, consequences: null };
+        return { ...cur, review: response.review, consequences: null, reviewRating: null };
       });
+      scrollToSection("foresight-feedback");
     },
   });
 
-  // Commit: the choice is locked in, the chat gets the decision, and the story moves on.
-  const decide = useToolRequest<
-    { scenarioId: string; sceneNumber: number; scenarioTitle: string; request: DecisionRequest },
-    { scenarioId: string; sceneNumber: number; scenarioTitle: string; response: DecisionResponse }
+  // The progress report, after the final commit. It is its own request, so if it fails the feedback
+  // stays and the user can retry. The session is passed in, so this never reads stale state.
+  const report = useToolRequest<
+    { session: ForesightSession },
+    { session: ForesightSession; response: ReportResponse }
   >({
-    run: async ({ scenarioId, sceneNumber, scenarioTitle, request }) => ({
-      scenarioId,
-      sceneNumber,
-      scenarioTitle,
+    run: async ({ session: snapshot }) => ({
+      session: snapshot,
+      response: await reportAction({
+        theme: snapshot.scenario.theme,
+        custom_instructions: snapshot.scenario.custom_instructions,
+        history: snapshot.history,
+      }),
+    }),
+    onSuccess: ({ session: snapshot, response }) => {
+      const finished: ForesightSession = { ...snapshot, report: response.report };
+      session.setValue(finished);
+
+      const average = snapshot.history.reduce((sum, record) => sum + record.overall_score, 0) / snapshot.history.length;
+      progress.setValue((previous) =>
+        recordScenario(previous, {
+          scenarioId: snapshot.scenario.id,
+          title: `${snapshot.scenario.theme} · ${snapshot.scenario.role}`,
+          archetype: response.report.archetype,
+          skill_assessment: response.report.skill_assessment,
+          average: Math.round(average * 10) / 10,
+          decisions: snapshot.history.length,
+          endedAt: new Date().toISOString(),
+          transcript: transcriptMarkdown(finished),
+        }),
+      );
+      scrollToSection("foresight-feedback");
+    },
+  });
+
+  // Commit: the choice is locked in, the chat gets the decision, and the story moves on. The session is
+  // passed in as it was at commit time. Nothing else can change it while a request is in flight.
+  const decide = useToolRequest<
+    { session: ForesightSession; request: DecisionRequest },
+    { session: ForesightSession; response: DecisionResponse }
+  >({
+    run: async ({ session: snapshot, request }) => ({
+      session: snapshot,
       response: await decideAction(request),
     }),
-    onSuccess: ({ scenarioId, sceneNumber, scenarioTitle, response }) => {
+    onSuccess: ({ session: snapshot, response }) => {
       const { immediate_effects, delayed_effects, hidden_reveal, new_complication, ...coach } = response.feedback;
-      session.setValue((cur) => {
-        if (!cur || cur.scenario.id !== scenarioId || cur.sceneNumber !== sceneNumber || cur.complete) return cur;
-        const decisionLine = { role: "user" as const, content: decisionMessage(coach.choice, coach.reasoning) };
-        const consequences = { immediate_effects, delayed_effects, hidden_reveal, new_complication };
-        if (response.complete || !response.scene) {
-          return {
-            ...cur,
-            complete: true,
-            history: response.history,
-            review: coach,
-            consequences,
-            report: response.report,
-            draft: EMPTY_DRAFT,
-            log: [...cur.log, decisionLine],
-          };
-        }
-        const nextNumber = cur.sceneNumber + 1;
-        return {
-          ...cur,
-          sceneNumber: nextNumber,
-          scene: response.scene,
-          options: response.options ?? cur.options,
-          customOptionPrompt: response.custom_option_prompt ?? cur.customOptionPrompt,
+      const decisionLine = { role: "user" as const, content: decisionMessage(coach.choice, coach.reasoning) };
+      const consequences = { immediate_effects, delayed_effects, hidden_reveal, new_complication };
+
+      if (response.complete || !response.scene) {
+        const finished: ForesightSession = {
+          ...snapshot,
+          complete: true,
           history: response.history,
           review: coach,
+          reviewRating: null,
           consequences,
+          report: null,
           draft: EMPTY_DRAFT,
-          log: [
-            ...cur.log,
-            decisionLine,
-            { role: "assistant" as const, content: sceneMessage(nextNumber, response.scene) },
-          ],
+          log: [...snapshot.log, decisionLine],
         };
-      });
-
-      if (response.complete && response.report) {
-        const average =
-          response.history.reduce((sum, record) => sum + record.overall_score, 0) / response.history.length;
-        progress.setValue((previous) =>
-          recordScenario(previous, {
-            scenarioId,
-            title: scenarioTitle,
-            archetype: response.report?.archetype ?? "",
-            skill_assessment: response.report?.skill_assessment ?? "developing",
-            average: Math.round(average * 10) / 10,
-            decisions: response.history.length,
-            endedAt: new Date().toISOString(),
-          }),
-        );
+        session.setValue(finished);
+        // The feedback is saved first. The report follows, and a failure there leaves the feedback in place.
+        report.execute({ session: finished });
+        scrollToSection("foresight-feedback");
+        return;
       }
+
+      const nextNumber = snapshot.sceneNumber + 1;
+      session.setValue({
+        ...snapshot,
+        sceneNumber: nextNumber,
+        scene: response.scene,
+        options: response.options ?? snapshot.options,
+        customOptionPrompt: response.custom_option_prompt ?? snapshot.customOptionPrompt,
+        history: response.history,
+        review: coach,
+        reviewRating: null,
+        consequences,
+        draft: EMPTY_DRAFT,
+        log: [
+          ...snapshot.log,
+          decisionLine,
+          { role: "assistant" as const, content: sceneMessage(nextNumber, response.scene) },
+        ],
+      });
+      scrollToSection("foresight-composer");
     },
   });
 
@@ -204,6 +244,7 @@ export function ForesightTrainerPage() {
     onSuccess: (result) => {
       review.reset();
       decide.reset();
+      report.reset();
       session.setValue({
         scenario: result.scenario,
         sceneNumber: 1,
@@ -214,6 +255,7 @@ export function ForesightTrainerPage() {
         review: null,
         consequences: null,
         report: null,
+        reviewRating: null,
         complete: false,
         draft: EMPTY_DRAFT,
         log: [{ role: "assistant", content: sceneMessage(1, result.scene) }],
@@ -225,13 +267,21 @@ export function ForesightTrainerPage() {
   const difficultyValue = persisted.form.watch("difficulty");
   const stakesValue = persisted.form.watch("stakes");
 
-  const pending: PendingAction = decide.isPending ? "commit" : review.isPending ? "review" : null;
+  const pending: PendingAction = decide.isPending
+    ? "commit"
+    : review.isPending
+      ? "review"
+      : report.isPending
+        ? "report"
+        : null;
   const busy = start.isPending || pending !== null;
-  const activeError = pending === "commit" ? decide.error : pending === "review" ? review.error : null;
+  // A failed review or commit clears on the next attempt, so the message stays until then.
+  const activeError = decide.error ?? review.error;
 
   const discardScenario = () => {
     review.reset();
     decide.reset();
+    report.reset();
     start.reset();
     session.setValue(null);
     persisted.resetDraft();
@@ -247,12 +297,25 @@ export function ForesightTrainerPage() {
     start.execute(values);
   };
 
+  // "Surprise me" ignores the setting fields. The situation and custom instructions still apply.
+  const handleSurprise = (values: ScenarioFormValues) =>
+    handleStart({
+      ...values,
+      role: RANDOM_CHOICE,
+      theme: RANDOM_CHOICE,
+      setting: RANDOM_CHOICE,
+      difficulty: RANDOM_CHOICE,
+      stakes: RANDOM_CHOICE,
+      max_scenes: RANDOM_CHOICE,
+    });
+
   const handleDraftChange = (patch: Partial<ForesightSession["draft"]>) => {
     session.setValue((cur) => (cur ? { ...cur, draft: { ...cur.draft, ...patch } } : cur));
   };
 
   const handleReview = () => {
     if (!current || busy || current.complete || !isReadyToCommit(current.draft)) return;
+    decide.reset();
     review.execute({
       scenarioId: current.scenario.id,
       sceneNumber: current.sceneNumber,
@@ -262,12 +325,28 @@ export function ForesightTrainerPage() {
 
   const handleCommit = () => {
     if (!current || busy || current.complete || !isReadyToCommit(current.draft)) return;
-    decide.execute({
-      scenarioId: current.scenario.id,
-      sceneNumber: current.sceneNumber,
-      scenarioTitle: `${current.scenario.theme} · ${current.scenario.role}`,
-      request: requestFor(current),
-    });
+    const chosen =
+      current.draft.optionId === CUSTOM_OPTION_ID
+        ? "your own option"
+        : `"${current.options.find((option) => option.id === current.draft.optionId)?.title ?? "this option"}"`;
+    if (
+      !window.confirm(
+        `Commit to ${chosen}? You cannot change this choice after you commit, and the story moves on.`,
+      )
+    ) {
+      return;
+    }
+    review.reset();
+    decide.execute({ session: current, request: requestFor(current) });
+  };
+
+  const handleRetryReport = () => {
+    if (!current || busy || !current.complete || current.report) return;
+    report.execute({ session: current });
+  };
+
+  const handleRate = (rating: ReviewRating) => {
+    session.setValue((cur) => (cur ? { ...cur, reviewRating: rating } : cur));
   };
 
   const handleClearProgress = () => {
@@ -311,80 +390,106 @@ export function ForesightTrainerPage() {
             <p className="-mt-2 text-xs text-muted-foreground">
               Up to {CUSTOM_INSTRUCTIONS_MAX} characters. Applied to the opening scene, every later scene, and the coach.
             </p>
-            <CustomSelectField
-              label="Your role"
-              name="role"
-              htmlFor="foresight_role"
-              control={persisted.form.control}
-              options={roleOptions}
-              disabled={start.isPending}
-              customPlaceholder="e.g. Chief of staff, head of a school"
-              error={errors.role?.message}
-            />
-            <CustomSelectField
-              label="Skill to train"
-              name="theme"
-              htmlFor="foresight_theme"
-              control={persisted.form.control}
-              options={themeOptions}
-              disabled={start.isPending}
-              customPlaceholder="e.g. Negotiating with a regulator"
-              error={errors.theme?.message}
-            />
-            <CustomSelectField
-              label="Setting"
-              name="setting"
-              htmlFor="foresight_setting"
-              control={persisted.form.control}
-              options={settingOptions}
-              disabled={start.isPending}
-              customPlaceholder="e.g. Offshore wind farm"
-              error={errors.setting?.message}
-            />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <SelectField
-                  label="Difficulty"
-                  name="difficulty"
-                  htmlFor="foresight_difficulty"
+
+            <details className="group rounded-lg border border-border">
+              <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                Customise the setting
+                <span className="ml-1.5 font-normal text-muted-foreground">(Random unless you change them)</span>
+              </summary>
+              <div className="space-y-4 border-t border-border p-3">
+                <CustomSelectField
+                  label="Your role"
+                  name="role"
+                  htmlFor="foresight_role"
                   control={persisted.form.control}
-                  options={difficultyOptions}
+                  options={roleOptions}
                   disabled={start.isPending}
-                  error={errors.difficulty?.message}
+                  customPlaceholder="e.g. Chief of staff, head of a school"
+                  error={errors.role?.message}
                 />
-                <p className="text-xs text-muted-foreground">{helpFor(difficultyHelp, difficultyValue)}</p>
-              </div>
-              <div className="space-y-1.5">
-                <SelectField
-                  label="Stakes"
-                  name="stakes"
-                  htmlFor="foresight_stakes"
+                <CustomSelectField
+                  label="Skill to train"
+                  name="theme"
+                  htmlFor="foresight_theme"
                   control={persisted.form.control}
-                  options={stakesOptions}
+                  options={themeOptions}
                   disabled={start.isPending}
-                  error={errors.stakes?.message}
+                  customPlaceholder="e.g. Negotiating with a regulator"
+                  error={errors.theme?.message}
                 />
-                <p className="text-xs text-muted-foreground">{helpFor(stakesHelp, stakesValue)}</p>
+                <CustomSelectField
+                  label="Setting"
+                  name="setting"
+                  htmlFor="foresight_setting"
+                  control={persisted.form.control}
+                  options={settingOptions}
+                  disabled={start.isPending}
+                  customPlaceholder="e.g. Offshore wind farm"
+                  error={errors.setting?.message}
+                />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <SelectField
+                      label="Difficulty"
+                      name="difficulty"
+                      htmlFor="foresight_difficulty"
+                      control={persisted.form.control}
+                      options={difficultyOptions}
+                      disabled={start.isPending}
+                      error={errors.difficulty?.message}
+                    />
+                    <p className="text-xs text-muted-foreground">{helpFor(difficultyHelp, difficultyValue)}</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <SelectField
+                      label="Stakes"
+                      name="stakes"
+                      htmlFor="foresight_stakes"
+                      control={persisted.form.control}
+                      options={stakesOptions}
+                      disabled={start.isPending}
+                      error={errors.stakes?.message}
+                    />
+                    <p className="text-xs text-muted-foreground">{helpFor(stakesHelp, stakesValue)}</p>
+                  </div>
+                </div>
+                <SelectField
+                  label="Scenes"
+                  name="max_scenes"
+                  htmlFor="foresight_scenes"
+                  control={persisted.form.control}
+                  options={sceneCountOptions}
+                  disabled={start.isPending}
+                  error={errors.max_scenes?.message}
+                />
               </div>
-            </div>
-            <SelectField
-              label="Scenes"
-              name="max_scenes"
-              htmlFor="foresight_scenes"
-              control={persisted.form.control}
-              options={sceneCountOptions}
-              disabled={start.isPending}
-              error={errors.max_scenes?.message}
-            />
+            </details>
+
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">AI-generated scenario.</span> The story, the options, and
               the coach are written by an AI model. Each coach request and each commit sends your reasoning, your
               custom instructions, and the story so far to that model. Do not enter personal or confidential details.
             </p>
+
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={persisted.form.handleSubmit(handleSurprise)}
+                disabled={start.isPending}
+                className="h-11 w-full gap-2 sm:h-9"
+              >
+                <Shuffle className="h-4 w-4" />
+                Surprise me
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                Every setting is chosen at random. Your situation and custom instructions still apply.
+              </p>
+            </div>
             <FormActions
               isPending={start.isPending}
               error={start.error}
-              submitLabel={current ? "Start a new scenario" : "Start scenario"}
+              submitLabel={current ? "Start a new scenario" : "Start with these settings"}
               submitPendingLabel="Setting the scene…"
             />
           </form>
@@ -399,15 +504,18 @@ export function ForesightTrainerPage() {
             session={current}
             pending={pending}
             error={activeError}
+            reportError={report.error}
             onDraftChange={handleDraftChange}
             onReview={handleReview}
             onCommit={handleCommit}
+            onRate={handleRate}
+            onRetryReport={handleRetryReport}
           />
         ) : (
           <EmptyResult
             icon={Compass}
             title="No scenario yet"
-            description="Leave the settings on Random for a surprise, or choose your own. For example: you lead a product team, a rival offers to buy your roadmap, and you must choose before the board meets."
+            description="Press Surprise me for a random scenario, or customise the setting first. For example: you lead a product team, a rival offers to buy your roadmap, and you must choose before the board meets."
           />
         )
       }

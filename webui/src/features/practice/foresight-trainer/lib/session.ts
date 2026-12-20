@@ -16,6 +16,19 @@ export function isReadyToCommit(draft: ForesightSession["draft"]): boolean {
 }
 
 /**
+ * The one thing still missing before the coach or the commit can run, in plain words. Null when the
+ * draft is ready. The first gap found is named, so the user knows exactly what to do next.
+ */
+export function missingForCommit(draft: ForesightSession["draft"]): string | null {
+  if (draft.optionId === null) return "Pick an option, or write your own, to continue.";
+  if (draft.optionId === CUSTOM_OPTION_ID && draft.customChoice.trim() === "") {
+    return "Write your own option to continue.";
+  }
+  if (draft.reasoning.trim() === "") return "Add your reasoning to continue.";
+  return null;
+}
+
+/**
  * The chat text for a scene: the story only. The decision point, the time pressure, and the options
  * sit in the composer, not the chat.
  */

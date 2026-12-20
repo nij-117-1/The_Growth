@@ -144,6 +144,23 @@ export interface BattleRoundRecord {
   tactic: string;
   move: string;
   score: number;
+  /** Stored from v3 on, so the report can include the critique. Older records may lack it. */
+  feedback?: string;
+}
+
+/** Result of a server call: either the data, or a message the user can read. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+/** A finished battle kept on this device for the history list. */
+export interface BattleArchiveEntry {
+  id: string;
+  domain: string;
+  difficulty: BattleDifficulty;
+  combatStyle: string;
+  roundsPlayed: number;
+  averageScore: number | null;
+  outcome: string;
+  endedAt: string;
 }
 
 /** Client-side state for one battle. Saved in local storage between visits. */
