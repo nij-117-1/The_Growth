@@ -62,6 +62,8 @@ export const McqItemSchema = z.object({
   question_text: z.string(),
   options: McqOptionSchema,
   correct_answer: z.string(),
+  /** Why the correct option is right. Empty for sets saved before explanations existed. */
+  explanation: z.string().default(""),
 });
 export type McqItem = z.infer<typeof McqItemSchema>;
 
@@ -155,16 +157,52 @@ export type AnswerResponse = z.infer<typeof AnswerResponseSchema>;
 // MCQ solving
 // ---------------------------------------------------------------------------
 
-export const SolverFormSchema = z.object({
-  question: z.string().trim().min(1, "Question is required").max(2000),
-  context: z.string().trim().max(500).default(""),
-  options: z.object({
-    A: z.string().trim().min(1, "Option A is required").max(500),
-    B: z.string().trim().min(1, "Option B is required").max(500),
-    C: z.string().trim().min(1, "Option C is required").max(500),
-    D: z.string().trim().min(1, "Option D is required").max(500),
-  }),
-});
+/** Option labels a question can use. A question has 2 to 6 of them, starting at A. */
+export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
+export type OptionLetter = (typeof OPTION_LETTERS)[number];
+
+/** The labels in use for a question with `count` options. */
+export function optionLetters(count: number): OptionLetter[] {
+  return OPTION_LETTERS.slice(0, count);
+}
+
+const optionText = z.string().max(500);
+
+export const SolverFormSchema = z
+  .object({
+    question: z.string().trim().min(1, "Question is required").max(2000),
+    context: z.string().trim().max(500).default(""),
+    option_count: z.number().int().min(2).max(6).default(4),
+    options: z.object({
+      A: optionText,
+      B: optionText,
+      C: optionText.default(""),
+      D: optionText.default(""),
+      E: optionText.default(""),
+      F: optionText.default(""),
+    }),
+    /** The option the user picked, when they want to check their own answer. Empty if none. */
+    user_choice: z.string().default(""),
+  })
+  .superRefine((value, ctx) => {
+    const letters = optionLetters(value.option_count);
+    for (const letter of letters) {
+      if (!value.options[letter].trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["options", letter],
+          message: `Option ${letter} is required`,
+        });
+      }
+    }
+    if (value.user_choice && !letters.includes(value.user_choice as OptionLetter)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["user_choice"],
+        message: "Pick one of the options listed",
+      });
+    }
+  });
 export type SolverFormValues = z.infer<typeof SolverFormSchema>;
 
 export const McqSolverRequestSchema = z.object({
@@ -175,8 +213,10 @@ export const McqSolverRequestSchema = z.object({
 export type McqSolverRequest = z.infer<typeof McqSolverRequestSchema>;
 
 export const McqSolverResponseSchema = z.object({
-  correct_option: z.enum(["A", "B", "C", "D"]),
+  correct_option: z.string(),
   reasoning: z.string(),
+  /** Echo of the user's own pick, so the result can say whether they were right. */
+  user_choice: z.string().default(""),
   status: z.string().default("success"),
 });
 export type McqSolverResponse = z.infer<typeof McqSolverResponseSchema>;

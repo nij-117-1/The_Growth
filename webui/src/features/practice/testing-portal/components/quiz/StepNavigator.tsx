@@ -1,9 +1,10 @@
 // src/features/practice/testing-portal/components/quiz/StepNavigator.tsx
 /**
- * Thumb-friendly step control for the "one by one" quiz view: a progress bar,
- * a scrollable row of numbered question chips (answered / correct / wrong
- * state) and large Previous / Next buttons. Sticks to the bottom of the quiz
- * so it stays reachable while a long question scrolls.
+ * Thumb-friendly step control for the "one by one" view: a progress bar,
+ * a scrollable row of numbered question chips and large Previous / Next
+ * buttons. Chips show each question's state (not started, answered, graded,
+ * or correct and wrong for MCQs). Sticks to the bottom of the view so it stays
+ * reachable while a long question scrolls.
  */
 "use client";
 
@@ -11,7 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type StepStatus = "unanswered" | "correct" | "wrong";
+export type StepStatus = "unanswered" | "answered" | "graded" | "correct" | "wrong";
 
 interface StepNavigatorProps {
   index: number;
@@ -25,8 +26,18 @@ interface StepNavigatorProps {
 
 const STATUS_STYLE: Record<StepStatus, string> = {
   unanswered: "border-border text-muted-foreground",
+  answered: "border-indigo-500/50 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+  graded: "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   correct: "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   wrong: "border-red-500/60 bg-red-500/10 text-red-700 dark:text-red-400",
+};
+
+const STATUS_LABEL: Record<StepStatus, string> = {
+  unanswered: "",
+  answered: ", answered",
+  graded: ", graded",
+  correct: ", correct",
+  wrong: ", wrong",
 };
 
 export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJump }: StepNavigatorProps) {
@@ -61,7 +72,7 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
               <button
                 type="button"
                 onClick={() => onJump(position)}
-                aria-label={`Question ${position + 1}${status === "unanswered" ? "" : status === "correct" ? ", correct" : ", wrong"}`}
+                aria-label={`Question ${position + 1}${STATUS_LABEL[status]}`}
                 aria-current={position === index ? "step" : undefined}
                 className={cn(
                   "flex size-11 items-center justify-center rounded-lg border text-sm font-semibold tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9",

@@ -1,15 +1,16 @@
 // src/features/practice/testing-portal/components/quiz/McqQuestionCard.tsx
 /**
- * A single MCQ with instant right/wrong feedback on option click, plus a
- * "Recheck with AI" button that runs the question through the solve-mcq API
- * and renders the model's chosen option + reasoning.
+ * A single MCQ with instant right/wrong feedback on option click, the answer
+ * explanation once revealed, a per-question retry, and a "Recheck with AI"
+ * button. If the AI recheck picks a different option from the answer key, the
+ * card says so and shows both, rather than leaving the user to guess.
  */
 "use client";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { solveMcqAction } from "../../actions/solveMcq";
@@ -23,6 +24,8 @@ interface McqQuestionCardProps {
   question: McqItem;
   selected?: string;
   onSelect: (option: string) => void;
+  /** Clears this question's answer so it can be tried again. */
+  onClear: () => void;
   contextSetting?: string;
 }
 
@@ -31,6 +34,7 @@ export function McqQuestionCard({
   question,
   selected,
   onSelect,
+  onClear,
   contextSetting,
 }: McqQuestionCardProps) {
   const solver = useToolRequest<SolverFormValues, McqSolverResponse>({
@@ -39,17 +43,22 @@ export function McqQuestionCard({
 
   const revealed = selected !== undefined;
   const isCorrect = revealed && selected === question.correct_answer;
+  const disagrees = solver.data !== null && solver.data !== undefined && solver.data.correct_option !== question.correct_answer;
 
   const recheckWithAI = () => {
     solver.execute({
       question: question.question_text,
       context: contextSetting ?? "",
+      option_count: 4,
       options: {
         A: question.options.A,
         B: question.options.B,
         C: question.options.C,
         D: question.options.D,
+        E: "",
+        F: "",
       },
+      user_choice: "",
     });
   };
 
@@ -65,12 +74,12 @@ export function McqQuestionCard({
             {revealed &&
               (isCorrect ? (
                 <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-4 w-4" aria-hidden />
                   Correct — {question.correct_answer}
                 </p>
               ) : (
                 <p className="flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
-                  <XCircle className="h-4 w-4" />
+                  <XCircle className="h-4 w-4" aria-hidden />
                   Wrong — correct answer: {question.correct_answer}
                 </p>
               ))}
@@ -109,12 +118,26 @@ export function McqQuestionCard({
                   {key}
                 </span>
                 <span className="flex-1">{question.options[key]}</span>
-                {isCorrectOption && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />}
+                {isCorrectOption && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />}
+                {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden />}
               </button>
             );
           })}
         </div>
+
+        {revealed && question.explanation && (
+          <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Why</p>
+            <p className="text-sm leading-relaxed">{question.explanation}</p>
+          </div>
+        )}
+
+        {revealed && (
+          <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 sm:h-7" onClick={onClear}>
+            <RefreshCcw className="h-4 w-4" aria-hidden />
+            Try this question again
+          </Button>
+        )}
 
         <div className="space-y-2 border-t border-border pt-3">
           <Button
@@ -126,12 +149,21 @@ export function McqQuestionCard({
             onClick={recheckWithAI}
           >
             {solver.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             ) : (
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldCheck className="h-4 w-4" aria-hidden />
             )}
             {solver.isPending ? "Rechecking with AI…" : "Recheck with AI"}
           </Button>
+          {disagrees && (
+            <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+              <span>
+                The AI recheck picked <strong>{solver.data?.correct_option}</strong>, but the answer key says{" "}
+                <strong>{question.correct_answer}</strong>. Read both explanations before you decide which is right.
+              </span>
+            </p>
+          )}
           {solver.error && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               {solver.error}

@@ -14,6 +14,11 @@ Fill the fields in this order:
 
 Use "Field of interest" as the theme, "Puzzle type" as the format, "Target cognitive domain" as the skill to exercise, and "Difficulty level" as the depth of reasoning required. Use the "Variety seed" to make this puzzle different from earlier ones.`;
 
+export const HINT_INSTRUCTIONS = `You give a hint to a user who is stuck on a puzzle. The "Official solution" section is for your reference only: never state the answer, the final value, or the key step that gives it away.
+
+Write one hint:
+- hint: a short nudge that points at the right kind of reasoning, the part of the puzzle to look at, or the insight to consider. If "Hints already given" is present, go one step further than the last hint, but still do not reveal the answer. Write in plain language and keep it under 60 words.`;
+
 export const EVALUATOR_INSTRUCTIONS = `You evaluate a user's response to a puzzle. Decide whether the answer is logically correct, how close the user was, and give targeted hints without spoiling the solution.
 
 Fill the fields in this order. Write the feedback, hint, and prompt first, then the verdict and the score:

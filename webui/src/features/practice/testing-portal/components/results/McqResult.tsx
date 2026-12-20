@@ -11,10 +11,13 @@ import { Button } from "@/components/ui/button";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { McqResponse } from "../../types";
 import { McqQuiz } from "../quiz/McqQuiz";
+import { AiNotice } from "../AiNotice";
 
 interface McqResultProps {
   result: McqResponse;
   contextSetting?: string;
+  /** Base storage key for saved answers. */
+  storageKey: string;
   onGenerateMore: () => void;
   isGeneratingMore: boolean;
 }
@@ -22,6 +25,7 @@ interface McqResultProps {
 export function McqResult({
   result,
   contextSetting,
+  storageKey,
   onGenerateMore,
   isGeneratingMore,
 }: McqResultProps) {
@@ -58,12 +62,14 @@ export function McqResult({
               (q, i) =>
                 `${i + 1}. ${q.question_text}\n\n` +
                 (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
-                `\n\n   **Answer:** ${q.correct_answer}`
+                `\n\n   **Answer:** ${q.correct_answer}` +
+                (q.explanation ? `\n\n   **Why:** ${q.explanation}` : "")
             )
             .join("\n\n")
         }
       />
-      <McqQuiz questions={result.questions} contextSetting={contextSetting} />
+      <AiNotice />
+      <McqQuiz questions={result.questions} contextSetting={contextSetting} storageKey={storageKey} />
     </div>
   );
 }

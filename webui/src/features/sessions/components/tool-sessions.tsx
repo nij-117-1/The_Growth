@@ -25,6 +25,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SessionList } from "./session-list";
 import {
   createSessionAction,
   duplicateSessionAction,
@@ -55,6 +58,10 @@ export interface SessionsContextValue {
   active: SessionMeta;
   saveState: SaveState;
   saveError: string | null;
+  /** True when the session list is the page's main view (see `picker`). */
+  picker: boolean;
+  /** Picker mode only: go back to the session list. */
+  showSessionList: () => void;
   /** True when the server was unreachable and data is kept on this device only. */
   offline: boolean;
   busy: boolean;
@@ -88,6 +95,12 @@ interface ToolSessionsProps {
   toolId: string;
   /** Human label used in UI copy, e.g. "debate". */
   label?: string;
+  /**
+   * Page-level picker. The page opens on the session list as its main content,
+   * and the children (the tool form) show only after a session is chosen. The
+   * session selector is not shown in the navbar in this mode.
+   */
+  picker?: boolean;
   children: ReactNode;
 }
 
@@ -102,9 +115,10 @@ function toMeta(id: string): SessionMeta {
   return { id, name: "Session 1", createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
+  const [view, setView] = useState<"list" | "work">(picker ? "list" : "work");
   const [status, setStatus] = useState<"loading" | "ready" | "offline">("loading");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -209,7 +223,11 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
 
   const switchTo = useCallback(
     (id: string) => {
-      if (id === activeRef.current) return;
+      // Already the active session: just show it. The form is not reloaded.
+      if (id === activeRef.current) {
+        setView("work");
+        return;
+      }
       void run(async () => {
         const result = await openSessionAction(toolId, id);
         if (!result) {
@@ -219,6 +237,7 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
         setSessions(result.sessions);
         buildStorage(id, result.data, result.updatedAt);
         setEpoch((value) => value + 1);
+        setView("work");
       });
     },
     [toolId, run, load, buildStorage]
@@ -231,6 +250,7 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
         setSessions((current) => [meta, ...current]);
         buildStorage(meta.id, {}, meta.updatedAt);
         setEpoch((value) => value + 1);
+        setView("work");
       });
     },
     [toolId, run, buildStorage]
@@ -243,10 +263,13 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
         setSessions((current) => [copy.meta, ...current]);
         buildStorage(copy.meta.id, copy.data, copy.meta.updatedAt);
         setEpoch((value) => value + 1);
+        setView("work");
       });
     },
     [toolId, run, buildStorage]
   );
+
+  const showSessionList = useCallback(() => setView("list"), []);
 
   const rename = useCallback(
     (id: string, name: string) => {
@@ -285,6 +308,8 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
       active,
       saveState,
       saveError,
+      picker,
+      showSessionList,
       offline: status === "offline",
       busy,
       create,
@@ -293,7 +318,7 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
       remove,
       switchTo,
     }),
-    [toolId, label, sessions, active, saveState, saveError, status, busy, create, duplicate, rename, remove, switchTo]
+    [toolId, label, sessions, active, saveState, saveError, picker, showSessionList, status, busy, create, duplicate, rename, remove, switchTo]
   );
 
   if (status === "loading") {
@@ -305,13 +330,43 @@ export function ToolSessions({ toolId, label = "session", children }: ToolSessio
     );
   }
 
+  const showList = picker && view === "list";
+
   return (
     <SessionsContext.Provider value={value}>
       <StorageContext.Provider value={status === "offline" ? deviceStorage : storage}>
-        {/* Remount on session change so each session has isolated state. */}
-        <div key={`${active.id}:${epoch}`} className="contents">
-          {children}
-        </div>
+        {showList ? (
+          <SessionList
+            label={label}
+            sessions={sessions}
+            activeId={active.id}
+            busy={busy}
+            offline={status === "offline"}
+            onOpen={switchTo}
+            onCreate={() => create()}
+            onRename={rename}
+            onDuplicate={duplicate}
+            onRemove={remove}
+          />
+        ) : (
+          <>
+            {picker && (
+              <div className="mx-auto flex w-full max-w-7xl items-center gap-2 pb-4">
+                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-9" onClick={showSessionList}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden />
+                  All sessions
+                </Button>
+                <span className="min-w-0 truncate text-sm text-muted-foreground">
+                  Working in <strong className="font-medium text-foreground">{active.name}</strong>
+                </span>
+              </div>
+            )}
+            {/* Remount on session change so each session has isolated state. */}
+            <div key={`${active.id}:${epoch}`} className="contents">
+              {children}
+            </div>
+          </>
+        )}
       </StorageContext.Provider>
     </SessionsContext.Provider>
   );

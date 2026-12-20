@@ -74,17 +74,17 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     icon: GraduationCap,
     homeHref: "/learning/tools",
     comfortableNav: true,
-    // One flat list of every Learning tool and hub, with the Roadmap moved into its own category.
+    // Roadmap sits in its own "Planner" group at the top. Every other Learning
+    // section keeps its category, label, and collapsible setting from learning-sections.ts.
     groups: (() => {
-      const items = learningSections.flatMap((section) => [
-        ...(section.hubs ?? []),
-        ...fromTools(section.tools),
-      ]);
       const isRoadmap = (item: NavItem) => item.href === "/learning/roadmap";
-      return [
-        { label: "Planner", items: items.filter(isRoadmap) },
-        { items: items.filter((item) => !isRoadmap(item)) },
-      ];
+      const roadmapItems = learningSections
+        .flatMap((section) => fromTools(section.tools))
+        .filter(isRoadmap);
+      const categories = groupsFromSections(learningSections)
+        .map((group) => ({ ...group, items: group.items.filter((item) => !isRoadmap(item)) }))
+        .filter((group) => group.items.length > 0);
+      return [{ label: "Planner", items: roadmapItems }, ...categories];
     })(),
   },
 

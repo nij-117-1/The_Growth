@@ -62,7 +62,8 @@ export function SessionBar({ className }: { className?: string }) {
     return () => clearTimeout(timer);
   }, [confirmDeleteId]);
 
-  if (!sessions) return null;
+  // Picker pages show the session list on the main page instead of the navbar.
+  if (!sessions || sessions.picker) return null;
   const { active, label } = sessions;
 
   function startRename(id: string, name: string) {

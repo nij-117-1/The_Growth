@@ -1,20 +1,23 @@
 // src/features/practice/testing-portal/components/results/AnswerResult.tsx
 /**
- * Renders a generated Subject Matter Expert answer with its key concepts.
+ * Renders a generated Subject Matter Expert answer with its key concepts,
+ * copy and download actions, and an AI-generated notice.
  */
 "use client";
 
 import { Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { AnswerResponse } from "../../types";
+import { AiNotice } from "../AiNotice";
 
 export function AnswerResult({ result }: { result: AnswerResponse }) {
   return (
     <Card>
       <CardContent className="space-y-4 p-5">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
+          <Sparkles className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Expert Answer</h2>
         </div>
         <MarkdownContent content={result.answer_text} />
@@ -33,6 +36,15 @@ export function AnswerResult({ result }: { result: AnswerResponse }) {
             </div>
           </div>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AiNotice />
+          <ResultActions
+            filename="expert-answer"
+            getText={() =>
+              `${result.answer_text}\n\n**Key concepts:** ${result.key_concepts_covered.join(", ")}`
+            }
+          />
+        </div>
       </CardContent>
     </Card>
   );

@@ -12,7 +12,7 @@ import { ChevronDown, History } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { cn } from "@/lib/utils";
-import { splitPastQuestions } from "../../lib/pastQuestions";
+import { MAX_PAST_QUESTIONS, splitPastQuestions } from "../../lib/pastQuestions";
 
 interface PastQuestionsFieldProps<TFieldValues extends FieldValues> {
   name: Path<TFieldValues>;
@@ -36,7 +36,15 @@ export function PastQuestionsField<TFieldValues extends FieldValues>({
 }: PastQuestionsFieldProps<TFieldValues>) {
   const [open, setOpen] = useState(false);
   const value = useWatch({ control, name });
-  const count = splitPastQuestions(value ?? "").length;
+  const total = splitPastQuestions(value ?? "").length;
+  // Only the most recent lines are sent to the model, so the badge shows that number.
+  const count = Math.min(total, MAX_PAST_QUESTIONS);
+  const hint =
+    total > MAX_PAST_QUESTIONS
+      ? `Using the last ${MAX_PAST_QUESTIONS} of ${total} lines. Older lines stay here but are not sent.`
+      : total > 0
+        ? `All ${total} ${total === 1 ? "line is" : "lines are"} sent so the generator avoids repeats.`
+        : `One question per line. Only the last ${MAX_PAST_QUESTIONS} are sent to the generator.`;
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border border-border/60 bg-muted/30">
@@ -67,7 +75,7 @@ export function PastQuestionsField<TFieldValues extends FieldValues>({
             htmlFor={htmlFor}
             placeholder={placeholder}
             disabled={disabled}
-            hint="One question per line — the generator avoids repeating these."
+            hint={hint}
             error={error}
             {...registration}
           />

@@ -10,3 +10,11 @@ export function splitPastQuestions(value: string): string[] {
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 }
+
+/** Only this many of the most recent past questions are sent to the model. */
+export const MAX_PAST_QUESTIONS = 5;
+
+/** The last MAX_PAST_QUESTIONS lines (the most recent entries). Older lines are kept in the box but not sent. */
+export function recentPastQuestions(value: string): string[] {
+  return splitPastQuestions(value).slice(-MAX_PAST_QUESTIONS);
+}

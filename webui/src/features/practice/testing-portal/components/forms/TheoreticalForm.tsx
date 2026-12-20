@@ -27,11 +27,12 @@ import { splitPastQuestions } from "../../lib/pastQuestions";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { TheoreticalResult } from "../results/TheoreticalResult";
 import { PastQuestionsField } from "./PastQuestionsField";
+import { AiDataNote } from "../AiNotice";
 
 const STORAGE_KEY = "practice.testing-portal.theoretical.v1";
 
 const DEFAULTS: TheoreticalFormValues = {
-  topic: "Microservices",
+  topic: "",
   question_type: "architectural",
   num_questions: 2,
   difficulty_level: "advanced",
@@ -167,6 +168,7 @@ export function TheoreticalForm() {
             disabled={busy}
             error={errors.past_questions?.message}
           />
+          <AiDataNote />
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -181,6 +183,7 @@ export function TheoreticalForm() {
             result={result}
             contextSetting={persisted.form.getValues("context_setting")}
             difficultyLevel={persisted.form.getValues("difficulty_level")}
+            storageKey={STORAGE_KEY}
             onGenerateMore={handleGenerateMore}
             isGeneratingMore={appendTool.isPending}
           />

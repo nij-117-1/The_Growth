@@ -240,12 +240,36 @@ export const pages: Page[] = [
     tags: ["practice", "assessment", "questions", "grading", "education"]
   },
   {
-    id: "testing-portal",
-    title: "Testing Portal",
-    description: "Generate MCQs and theoretical questions, get expert answers, and analyze existing questions.",
-    href: "/practice/testing-portal",
+    id: "mcq",
+    title: "MCQ Generator",
+    description: "Generate multiple-choice questions on any topic with answers and explanations.",
+    href: "/practice/mcq",
     category: "Practice",
     tags: ["practice", "assessment", "questions", "mcq", "interview"]
+  },
+  {
+    id: "theoretical",
+    title: "Theoretical Questions",
+    description: "Generate theoretical and open-ended questions on any topic.",
+    href: "/practice/theoretical",
+    category: "Practice",
+    tags: ["practice", "assessment", "questions", "theory", "interview"]
+  },
+  {
+    id: "expert-answer",
+    title: "Expert Answer",
+    description: "Ask a high-level question and get a comprehensive subject-matter-expert answer.",
+    href: "/practice/expert-answer",
+    category: "Practice",
+    tags: ["practice", "assessment", "answers", "expert"]
+  },
+  {
+    id: "solve-mcq",
+    title: "Solve an MCQ",
+    description: "Paste an existing multiple-choice question and get the correct option with the reasoning.",
+    href: "/practice/solve-mcq",
+    category: "Practice",
+    tags: ["practice", "assessment", "mcq", "analysis"]
   },
   {
     id: "grader",

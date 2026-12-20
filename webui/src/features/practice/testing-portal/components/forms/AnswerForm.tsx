@@ -22,11 +22,12 @@ import {
 import { difficultyOptions, responseFormatOptions } from "../../lib/options";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { AnswerResult } from "../results/AnswerResult";
+import { AiDataNote } from "../AiNotice";
 
 const STORAGE_KEY = "practice.testing-portal.answer.v1";
 
 const DEFAULTS: AnswerFormValues = {
-  question: "Explain Consensus Mechanisms in Blockchain.",
+  question: "",
   context: "Job Interview for Senior Developer",
   difficulty: "Expert",
   response_format: "bullet_points",
@@ -107,6 +108,7 @@ export function AnswerForm() {
             {...persisted.form.register("custom_instructions")}
             error={errors.custom_instructions?.message}
           />
+          <AiDataNote />
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

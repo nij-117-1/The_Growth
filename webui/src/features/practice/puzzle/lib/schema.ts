@@ -20,6 +20,10 @@ export const puzzleEvaluationOutput = z.object({
   accuracy_score: z.number().min(0).max(1),
 });
 
+export const puzzleHintOutput = z.object({
+  hint: z.string().min(1),
+});
+
 export const puzzleEvaluationOrder: OrderRule = {
   reasoning: ["evaluation_feedback", "hint_redirection", "metacognitive_prompt"],
   numeric: ["is_correct", "accuracy_score"],

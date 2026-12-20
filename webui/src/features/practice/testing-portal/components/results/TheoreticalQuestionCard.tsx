@@ -2,8 +2,8 @@
 /**
  * A single theoretical question with an inline answer box (text and/or image,
  * graded by the Performance Grader) and an "Answer with AI" button that
- * produces an expert answer via the generate-answer API. Question and AI
- * output render as Markdown.
+ * produces an expert answer. The answer, grade and expert answer are saved
+ * through `onSave`. An uploaded image is kept only until the page changes.
  */
 "use client";
 
@@ -19,6 +19,7 @@ import { GraderFeedback } from "@/features/practice/grader/components/results/Gr
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
 import { generateAnswerAction } from "../../actions/generateAnswer";
 import { AnswerResult } from "./AnswerResult";
+import type { TheoreticalSaved } from "./TheoreticalResult";
 import type { GradingResponse } from "@/features/practice/grader/types";
 import type { AnswerResponse, AnswerFormValues, TheoreticalItem } from "../../types";
 
@@ -28,6 +29,9 @@ interface TheoreticalQuestionCardProps {
   contextSetting: string;
   difficultyLevel: string;
   expectedLevel: string;
+  /** What is already saved for this question, if anything. */
+  saved?: Partial<TheoreticalSaved>;
+  onSave: (patch: Partial<TheoreticalSaved>) => void;
 }
 
 export function TheoreticalQuestionCard({
@@ -36,10 +40,13 @@ export function TheoreticalQuestionCard({
   contextSetting,
   difficultyLevel,
   expectedLevel,
+  saved,
+  onSave,
 }: TheoreticalQuestionCardProps) {
-  const [answer, setAnswer] = useState("");
+  const answer = saved?.answer ?? "";
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+
   const gradeTool = useToolRequest<{ answer: string; file: File | null }, GradingResponse>({
     run: ({ answer: text, file: image }) =>
       evaluateTheoreticalAnswerAction({
@@ -50,9 +57,11 @@ export function TheoreticalQuestionCard({
         user_answer_text: text,
         image,
       }),
+    onSuccess: (grade) => onSave({ grade }),
   });
   const aiTool = useToolRequest<AnswerFormValues, AnswerResponse>({
     run: generateAnswerAction,
+    onSuccess: (expert) => onSave({ expert }),
   });
 
   const askAI = () =>
@@ -63,6 +72,10 @@ export function TheoreticalQuestionCard({
       response_format: "paragraph",
       custom_instructions: "",
     });
+
+  // Show only what is saved, so editing the answer (which clears the grade) also clears the feedback.
+  const expertAnswer = saved?.expert;
+  const grade = saved?.grade;
 
   return (
     <Card>
@@ -94,7 +107,7 @@ export function TheoreticalQuestionCard({
             placeholder="Write your answer here, then grade it against the objective."
             value={answer}
             disabled={gradeTool.isPending}
-            onChange={(event) => setAnswer(event.target.value)}
+            onChange={(event) => onSave({ answer: event.target.value, grade: undefined })}
           />
           <FileUploadField
             label="Answer image (optional)"
@@ -105,7 +118,7 @@ export function TheoreticalQuestionCard({
               if (next) setFileError(null);
             }}
             error={fileError ?? undefined}
-            hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot."
+            hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot. Not saved between visits."
             disabled={gradeTool.isPending}
           />
           <Button
@@ -124,7 +137,7 @@ export function TheoreticalQuestionCard({
           >
             {gradeTool.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 Grading…
               </>
             ) : (
@@ -136,7 +149,7 @@ export function TheoreticalQuestionCard({
               {gradeTool.error}
             </p>
           )}
-          {gradeTool.data && <GraderFeedback result={gradeTool.data} />}
+          {grade && <GraderFeedback result={grade} />}
         </div>
 
         <div className="space-y-2 border-t border-border pt-3">
@@ -149,9 +162,9 @@ export function TheoreticalQuestionCard({
             onClick={askAI}
           >
             {aiTool.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" aria-hidden />
             )}
             {aiTool.isPending ? "Generating expert answer…" : "Answer with AI"}
           </Button>
@@ -160,7 +173,7 @@ export function TheoreticalQuestionCard({
               {aiTool.error}
             </p>
           )}
-          {aiTool.data && <AnswerResult result={aiTool.data} />}
+          {expertAnswer && <AnswerResult result={expertAnswer} />}
         </div>
       </CardContent>
     </Card>

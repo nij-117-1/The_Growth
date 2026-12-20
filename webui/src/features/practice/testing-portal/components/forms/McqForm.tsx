@@ -21,11 +21,12 @@ import { splitPastQuestions } from "../../lib/pastQuestions";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { McqResult } from "../results/McqResult";
 import { PastQuestionsField } from "./PastQuestionsField";
+import { AiDataNote } from "../AiNotice";
 
 const STORAGE_KEY = "practice.testing-portal.mcq.v1";
 
 const DEFAULTS: McqFormValues = {
-  topic: "Python Concurrency",
+  topic: "",
   question_type: "practical",
   num_questions: 3,
   difficulty_level: "advanced",
@@ -151,6 +152,7 @@ export function McqForm() {
             disabled={busy}
             error={errors.past_questions?.message}
           />
+          <AiDataNote />
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -164,6 +166,7 @@ export function McqForm() {
           <McqResult
             result={result}
             contextSetting={persisted.form.getValues("context_setting")}
+            storageKey={STORAGE_KEY}
             onGenerateMore={handleGenerateMore}
             isGeneratingMore={appendTool.isPending}
           />

@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { TestingPortalPage } from "@/features/practice/testing-portal/components/pages/TestingPortalPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Testing Portal | Practice",
-  description: "Generate MCQs and theoretical questions, get expert answers, and analyze existing questions.",
-};
-
+/** The Testing Portal was split into separate pages. Old links land on MCQs. */
 export default function TestingPortalRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Testing Portal" />
-      <TestingPortalPage />
-    </>
-  );
+  redirect("/practice/mcq");
 }

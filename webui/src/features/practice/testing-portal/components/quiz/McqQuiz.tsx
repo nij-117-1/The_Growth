@@ -1,17 +1,19 @@
 // src/features/practice/testing-portal/components/quiz/McqQuiz.tsx
 /**
  * Interactive MCQ quiz with instant right/wrong feedback on every option
- * click. Supports both "list" (scroll) and "one by one" (step) view modes
- * with a live score. All question cards stay mounted so per-question state
- * (selections, AI rechecks) survives mode switching.
+ * click. Supports "list" (scroll, the default) and "one by one" (step) view
+ * modes with a live score. Each answer is saved against its question, so a
+ * refresh keeps progress. Every question can be retried on its own, and the
+ * whole set can be reset.
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RefreshCcw, Trophy } from "lucide-react";
 import type { McqItem } from "../../types";
+import { usePersistedRecord } from "../../hooks/usePersistedRecord";
 import { ViewModeToggle, type ViewMode } from "./ViewModeToggle";
 import { StepNavigator, type StepStatus } from "./StepNavigator";
 import { McqQuestionCard } from "./McqQuestionCard";
@@ -19,40 +21,62 @@ import { McqQuestionCard } from "./McqQuestionCard";
 interface McqQuizProps {
   questions: McqItem[];
   contextSetting?: string;
+  /** Base storage key. Answers are stored under `${storageKey}.answers`. */
+  storageKey: string;
 }
 
-export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
+interface SavedAnswer {
+  selected: string;
+}
+
+export function McqQuiz({ questions, contextSetting, storageKey }: McqQuizProps) {
   const [mode, setMode] = useState<ViewMode>("list");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [prevQuestions, setPrevQuestions] = useState(questions);
+  const saved = usePersistedRecord<SavedAnswer>(`${storageKey}.answers`);
+  const { retain, update, updateMany, ready, values } = saved;
 
-  if (prevQuestions !== questions) {
-    setPrevQuestions(questions);
-    setActiveIndex(0);
-    setAnswers({});
-  }
+  // Drop saved answers for questions that are no longer on screen.
+  useEffect(() => {
+    if (ready) retain(questions.map((question) => question.question_text));
+  }, [ready, questions, retain]);
+
+  const selectedFor = (question: McqItem): string | undefined => values[question.question_text]?.selected;
 
   const score = questions.reduce(
-    (total, question, index) => total + (answers[index] === question.correct_answer ? 1 : 0),
+    (total, question) => total + (selectedFor(question) === question.correct_answer ? 1 : 0),
     0
   );
-  const answeredCount = questions.filter((_, index) => answers[index] !== undefined).length;
-  const allAnswered = answeredCount === questions.length;
+  const answeredCount = questions.filter((question) => selectedFor(question) !== undefined).length;
+  const allAnswered = questions.length > 0 && answeredCount === questions.length;
+  const current = Math.min(activeIndex, Math.max(0, questions.length - 1));
 
-  const statuses: StepStatus[] = questions.map((question, index) =>
-    answers[index] === undefined ? "unanswered" : answers[index] === question.correct_answer ? "correct" : "wrong"
-  );
+  const statuses: StepStatus[] = questions.map((question) => {
+    const selected = selectedFor(question);
+    if (selected === undefined) return "unanswered";
+    return selected === question.correct_answer ? "correct" : "wrong";
+  });
 
-  const handleSelect = (index: number, option: string) =>
-    setAnswers((prev) => ({ ...prev, [index]: option }));
+  const handleSelect = (question: McqItem, option: string) =>
+    update(question.question_text, { selected: option });
 
-  const handleReset = () => setAnswers({});
+  const handleClear = (question: McqItem) =>
+    update(question.question_text, { selected: undefined });
+
+  const handleReset = () =>
+    updateMany(questions.map((question) => [question.question_text, { selected: undefined }] as [string, Partial<SavedAnswer>]));
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ViewModeToggle mode={mode} onChange={setMode} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewModeToggle mode={mode} onChange={setMode} />
+          {answeredCount > 0 && !allAnswered && (
+            <Button type="button" variant="ghost" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
+              <RefreshCcw className="h-4 w-4" aria-hidden />
+              Reset answers
+            </Button>
+          )}
+        </div>
         <span
           aria-live="polite"
           className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary"
@@ -63,22 +87,23 @@ export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
 
       {mode === "step" && (
         <StepNavigator
-          index={activeIndex}
+          index={current}
           total={questions.length}
           statuses={statuses}
           onJump={setActiveIndex}
-          onPrevious={() => setActiveIndex((index) => Math.max(0, index - 1))}
-          onNext={() => setActiveIndex((index) => Math.min(questions.length - 1, index + 1))}
+          onPrevious={() => setActiveIndex(Math.max(0, current - 1))}
+          onNext={() => setActiveIndex(Math.min(questions.length - 1, current + 1))}
         />
       )}
 
       {questions.map((question, index) => (
-        <div key={index} hidden={mode === "step" && index !== activeIndex}>
+        <div key={`${index}:${question.question_text}`} hidden={mode === "step" && index !== current}>
           <McqQuestionCard
             index={index}
             question={question}
-            selected={answers[index]}
-            onSelect={(option) => handleSelect(index, option)}
+            selected={selectedFor(question)}
+            onSelect={(option) => handleSelect(question, option)}
+            onClear={() => handleClear(question)}
             contextSetting={contextSetting}
           />
         </div>
@@ -88,11 +113,11 @@ export function McqQuiz({ questions, contextSetting }: McqQuizProps) {
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <p className="flex items-center gap-2 text-sm font-medium">
-              <Trophy className="h-5 w-5 text-amber-500" />
+              <Trophy className="h-5 w-5 text-amber-500" aria-hidden />
               You answered {score} of {questions.length} correctly.
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 sm:h-7 gap-2">
-              <RefreshCcw className="h-4 w-4" />
+            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
+              <RefreshCcw className="h-4 w-4" aria-hidden />
               Try again
             </Button>
           </CardContent>

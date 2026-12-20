@@ -11,7 +11,7 @@ import {
   type TheoreticalResponse,
 } from "../types";
 import { safeParse } from "@/lib/validate";
-import { splitPastQuestions } from "../lib/pastQuestions";
+import { recentPastQuestions } from "../lib/pastQuestions";
 import {
   THEORETICAL_INSTRUCTIONS,
   generateStructured,
@@ -21,11 +21,13 @@ import {
 
 export async function generateTheoreticalAction(input: TheoreticalFormValues): Promise<TheoreticalResponse> {
   const form = safeParse(TheoreticalFormSchema, input, "Invalid theoretical request");
-  const past = splitPastQuestions(form.past_questions);
+  const past = recentPastQuestions(form.past_questions);
 
   const data = await generateStructured({
     instructions: THEORETICAL_INSTRUCTIONS,
     sections: [
+      // Shown to the model only, never to the user.
+      { label: "Entry ID (reference only, do not repeat in output)", value: globalThis.crypto.randomUUID() },
       { label: "Topic", value: form.topic },
       { label: "Number of questions", value: String(form.num_questions) },
       { label: "Question type", value: form.question_type },

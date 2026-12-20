@@ -15,6 +15,7 @@ const TEMPERATURE = 0.4;
 export async function generateStructured<S extends z.ZodType>(options: {
   instructions: string;
   sections: { label: string; value: string | undefined | null }[];
+  images?: { mimeType: string; base64: string }[];
   schema: S;
   toolName: string;
   toolDescription: string;
@@ -28,7 +29,7 @@ export async function generateStructured<S extends z.ZodType>(options: {
 
 const option = z.string().min(1).max(500);
 
-/** Exactly `count` MCQs, each with options A-D and one correct letter. */
+/** Exactly `count` MCQs, each with options A-D, one correct letter and a short explanation. */
 export function mcqOutput(count: number) {
   return z.object({
     questions: z
@@ -37,6 +38,7 @@ export function mcqOutput(count: number) {
           question_text: z.string().min(5),
           options: z.object({ A: option, B: option, C: option, D: option }),
           correct_answer: z.enum(["A", "B", "C", "D"]),
+          explanation: z.string().min(10).max(600),
         }),
       )
       .length(count),
@@ -63,17 +65,23 @@ export const answerOutput = z.object({
   key_concepts_covered: z.array(z.string().min(2)).min(1).max(12),
 });
 
-/** Reasoning is written first. The chosen option comes last, so it cannot be picked before the reasoning. */
-export const solverOutput = z.object({
-  reasoning: z.string().min(40).max(2000),
-  correct_option: z.enum(["A", "B", "C", "D"]),
-});
+/**
+ * Reasoning is written first. The chosen option comes last, so it cannot be picked before the reasoning.
+ * `letters` are the labels the question uses (for example A-D, or A-F).
+ */
+export function solverOutput(letters: readonly string[]) {
+  return z.object({
+    reasoning: z.string().min(40).max(2000),
+    correct_option: z.enum(letters as [string, ...string[]]),
+  });
+}
 
 export const SOLVER_ORDER_RULE: OrderRule = { reasoning: ["reasoning"], numeric: ["correct_option"] };
 
 export const MCQ_INSTRUCTIONS = `You write multiple choice exam questions for the topic and context in the request.
 - Write exactly the number of questions requested in "Number of questions".
 - Each question has four options labelled A, B, C, and D. Exactly one is correct. Make the wrong options plausible.
+- For each question write an "explanation": two or three sentences on why the correct option is right and why the most tempting wrong option is not.
 - Set the difficulty to "Difficulty level" and the style to "Question type".
 - Write for the "Context setting" (for example, an interview or a course).
 - Do not repeat or closely paraphrase the questions in "Past questions to avoid".
@@ -95,7 +103,7 @@ export const ANSWER_INSTRUCTIONS = `You are a subject matter expert. Answer the 
 - Follow "Custom instructions" where they do not conflict with the rules above.`;
 
 export const SOLVER_INSTRUCTIONS = `You solve a multiple choice question.
-- Read the question, the context, and every option before you decide.
+- Read the question, the context, and every option before you decide. If an image is attached, it shows the question, its options, or a diagram the question refers to. Use it.
 - Write your reasoning first: why each option is right or wrong, citing the question's facts.
 - Then choose the single correct option (A, B, C, or D). Choose it only after the reasoning.`;
 

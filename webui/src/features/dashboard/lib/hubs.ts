@@ -115,7 +115,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   {
     title: "Take a practice test",
     description: "Generate questions to answer.",
-    href: "/practice/testing-portal",
+    href: "/practice/mcq",
     icon: ClipboardCheck,
     accent: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400",
   },

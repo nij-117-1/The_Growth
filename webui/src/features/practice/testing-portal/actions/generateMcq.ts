@@ -6,7 +6,7 @@
 
 import { McqFormSchema, McqResponseSchema, type McqFormValues, type McqResponse } from "../types";
 import { safeParse } from "@/lib/validate";
-import { splitPastQuestions } from "../lib/pastQuestions";
+import { recentPastQuestions } from "../lib/pastQuestions";
 import {
   MCQ_INSTRUCTIONS,
   generateStructured,
@@ -16,11 +16,13 @@ import {
 
 export async function generateMcqAction(input: McqFormValues): Promise<McqResponse> {
   const form = safeParse(McqFormSchema, input, "Invalid MCQ request");
-  const past = splitPastQuestions(form.past_questions);
+  const past = recentPastQuestions(form.past_questions);
 
   const data = await generateStructured({
     instructions: MCQ_INSTRUCTIONS,
     sections: [
+      // Shown to the model only, never to the user.
+      { label: "Entry ID (reference only, do not repeat in output)", value: globalThis.crypto.randomUUID() },
       { label: "Topic", value: form.topic },
       { label: "Number of questions", value: String(form.num_questions) },
       { label: "Question type", value: form.question_type },

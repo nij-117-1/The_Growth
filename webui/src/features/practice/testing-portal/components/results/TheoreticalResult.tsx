@@ -1,25 +1,37 @@
 // src/features/practice/testing-portal/components/results/TheoreticalResult.tsx
 /**
- * Lists generated theoretical questions with "list" and "one by one" (default)
- * view modes. Each card supports answering + AI grading and an "Answer with
- * AI" expert answer. The "Generate more" button refills past-questions and
- * generates a fresh batch.
+ * Lists generated theoretical questions with "list" (default) and "one by one"
+ * view modes. Each card holds the user's answer, its grade and any expert
+ * answer, saved against the question text. "Generate more" adds questions
+ * without touching the ones already answered.
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileQuestion, Loader2, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TheoreticalItem, TheoreticalResponse } from "../../types";
+import type { AnswerResponse, TheoreticalItem, TheoreticalResponse } from "../../types";
+import type { GradingResponse } from "@/features/practice/grader/types";
+import { usePersistedRecord } from "../../hooks/usePersistedRecord";
 import { TheoreticalQuestionCard } from "./TheoreticalQuestionCard";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { ViewModeToggle, type ViewMode } from "../quiz/ViewModeToggle";
-import { StepNavigator } from "../quiz/StepNavigator";
+import { StepNavigator, type StepStatus } from "../quiz/StepNavigator";
+import { AiNotice } from "../AiNotice";
+
+/** What is saved for each question. */
+export interface TheoreticalSaved {
+  answer: string;
+  grade: GradingResponse;
+  expert: AnswerResponse;
+}
 
 interface TheoreticalResultProps {
   result: TheoreticalResponse;
   contextSetting: string;
   difficultyLevel: string;
+  /** Base storage key. Items are stored under `${storageKey}.items`. */
+  storageKey: string;
   onGenerateMore: () => void;
   isGeneratingMore: boolean;
 }
@@ -28,25 +40,34 @@ export function TheoreticalResult({
   result,
   contextSetting,
   difficultyLevel,
+  storageKey,
   onGenerateMore,
   isGeneratingMore,
 }: TheoreticalResultProps) {
-  const [mode, setMode] = useState<ViewMode>("step");
+  const [mode, setMode] = useState<ViewMode>("list");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [generation, setGeneration] = useState(0);
-  const [prevResult, setPrevResult] = useState(result);
+  const saved = usePersistedRecord<TheoreticalSaved>(`${storageKey}.items`);
+  const { retain, update, ready, values } = saved;
 
-  if (prevResult !== result) {
-    setPrevResult(result);
-    setGeneration((value) => value + 1);
-    setActiveIndex(0);
-  }
+  // Drop saved items for questions that are no longer on screen.
+  useEffect(() => {
+    if (ready) retain(result.questions.map((question) => question.question_text));
+  }, [ready, result.questions, retain]);
+
+  const current = Math.min(activeIndex, Math.max(0, result.questions.length - 1));
+
+  const statuses: StepStatus[] = result.questions.map((question) => {
+    const item = values[question.question_text];
+    if (item?.grade) return "graded";
+    if (item?.answer?.trim()) return "answered";
+    return "unanswered";
+  });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <FileQuestion className="h-5 w-5 text-primary" />
+          <FileQuestion className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">
             {result.questions.length} question{result.questions.length === 1 ? "" : "s"}
           </h2>
@@ -62,9 +83,9 @@ export function TheoreticalResult({
             onClick={onGenerateMore}
           >
             {isGeneratingMore ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             ) : (
-              <PlusCircle className="h-4 w-4" />
+              <PlusCircle className="h-4 w-4" aria-hidden />
             )}
             {isGeneratingMore ? "Generating more…" : "Generate more"}
           </Button>
@@ -82,26 +103,29 @@ export function TheoreticalResult({
             .join("\n\n")
         }
       />
+      <AiNotice />
 
       {mode === "step" && (
         <StepNavigator
-          index={activeIndex}
+          index={current}
           total={result.questions.length}
-          statuses={result.questions.map(() => "unanswered" as const)}
+          statuses={statuses}
           onJump={setActiveIndex}
-          onPrevious={() => setActiveIndex((index) => Math.max(0, index - 1))}
-          onNext={() => setActiveIndex((index) => Math.min(result.questions.length - 1, index + 1))}
+          onPrevious={() => setActiveIndex(Math.max(0, current - 1))}
+          onNext={() => setActiveIndex(Math.min(result.questions.length - 1, current + 1))}
         />
       )}
 
       {result.questions.map((question: TheoreticalItem, index) => (
-        <div key={`${generation}-${index}`} hidden={mode === "step" && index !== activeIndex}>
+        <div key={`${index}:${question.question_text}`} hidden={mode === "step" && index !== current}>
           <TheoreticalQuestionCard
             index={index}
             question={question}
             contextSetting={contextSetting}
             difficultyLevel={difficultyLevel}
             expectedLevel={difficultyLevel}
+            saved={values[question.question_text]}
+            onSave={(patch) => update(question.question_text, patch)}
           />
         </div>
       ))}

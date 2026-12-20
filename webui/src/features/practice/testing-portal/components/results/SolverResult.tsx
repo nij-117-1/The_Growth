@@ -1,26 +1,57 @@
 // src/features/practice/testing-portal/components/results/SolverResult.tsx
 /**
- * Shows the solver's chosen option and the reasoning behind it.
+ * Shows the solver's chosen option, the reasoning behind it, and (when the
+ * user picked an option themselves) whether their pick was right.
  */
 "use client";
 
-import { SearchCheck } from "lucide-react";
+import { CheckCircle2, SearchCheck, XCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { McqSolverResponse } from "../../types";
+import { AiNotice } from "../AiNotice";
 
 export function SolverResult({ result }: { result: McqSolverResponse }) {
+  const picked = result.user_choice;
+  const pickedRight = picked === result.correct_option;
+
   return (
     <Card>
       <CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <SearchCheck className="h-5 w-5 text-primary" />
+          <SearchCheck className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Solution</h2>
           <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
             Correct option: {result.correct_option}
           </span>
         </div>
+
+        {picked && (
+          <p
+            className={
+              pickedRight
+                ? "flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400"
+                : "flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+            }
+          >
+            {pickedRight ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <XCircle className="h-4 w-4" aria-hidden />}
+            {pickedRight
+              ? `You picked ${picked}. That is correct.`
+              : `You picked ${picked}. The correct option is ${result.correct_option}.`}
+          </p>
+        )}
+
         <MarkdownContent content={result.reasoning} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AiNotice />
+          <ResultActions
+            filename="mcq-solution"
+            getText={() =>
+              `**Correct option:** ${result.correct_option}\n\n${result.reasoning}`
+            }
+          />
+        </div>
       </CardContent>
     </Card>
   );
