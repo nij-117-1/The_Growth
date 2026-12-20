@@ -13,7 +13,11 @@ import { ContinueSection } from "@/features/dashboard/components/ContinueSection
 import { MotivationQuote } from "@/features/dashboard/components/MotivationQuote";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
 import { HubGrid } from "@/features/dashboard/components/HubGrid";
+import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
+import { PendingTasksSection } from "@/features/dashboard/components/PendingTasksSection";
 import { HUBS, SETTINGS_LINKS, hubPages } from "@/features/dashboard/lib/hubs";
+import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +43,11 @@ export default async function DashboardPage() {
   const visibleHubs = HUBS.filter((hub) => !hub.adminOnly || isAdmin);
   const totalTools = visibleHubs.reduce((sum, hub) => sum + hubPages(hub, pages).length, 0);
   const masterSubject = (await getMasterSubjectScope(identity.username)).subject;
+  const today = dateKey(new Date());
+  const [promises, tasks] = await Promise.all([
+    loadDashboardPromises(identity.username),
+    loadDashboardTasks(identity.username, 5),
+  ]);
 
   return (
     <div className="w-full space-y-6 sm:space-y-8">
@@ -69,6 +78,12 @@ export default async function DashboardPage() {
       <MotivationQuote />
       <ContinueSection />
       <QuickActions />
+
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <PromisesSection open={promises.open} doneCount={promises.doneCount} today={today} />
+        <PendingTasksSection items={tasks.items} openCount={tasks.openCount} today={today} />
+      </div>
+
       <HubGrid hubs={visibleHubs} pages={pages} />
 
       <section aria-labelledby="settings-heading">

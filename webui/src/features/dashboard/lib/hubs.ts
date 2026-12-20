@@ -14,6 +14,7 @@ import {
   Wrench,
   BookOpenText,
   ClipboardCheck,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 
@@ -118,6 +119,13 @@ export const QUICK_ACTIONS: QuickAction[] = [
     href: "/practice/mcq",
     icon: ClipboardCheck,
     accent: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400",
+  },
+  {
+    title: "Promise Land",
+    description: "Write goals and promises, then draw one.",
+    href: "/promise-land",
+    icon: Target,
+    accent: "border-violet-500/20 bg-violet-500/10 text-violet-600 dark:text-violet-400",
   },
   {
     title: "Translate text",
