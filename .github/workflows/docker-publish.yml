@@ -1,0 +1,93 @@
+# Builds the Growth web app image from webui/Dockerfile and pushes it to
+# GitHub Container Registry (ghcr.io). Runs on GitHub's runners, so no local
+# Docker daemon or stored registry password is needed. Authentication uses the
+# built-in GITHUB_TOKEN with `packages: write`.
+#
+# Resulting image: ghcr.io/<owner>/growth-webui:<tag>
+#
+# Optional repository settings (Settings > Secrets and variables > Actions):
+#   Variables: NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_APP_MODE, NEXT_PUBLIC_CLIENT_ID,
+#              NEXT_PUBLIC_LOCAL_OIDC_URL, NEXT_PUBLIC_LOGOUT_URL,
+#              NEXT_PUBLIC_AUTH_USER_HEADER, NEXT_PUBLIC_AUTH_EMAIL_HEADER,
+#              NEXT_PUBLIC_AUTH_GROUPS_HEADER
+#   These are baked into the browser bundle at build time, so they are
+#   build-time configuration and must not be secrets.
+
+name: Docker publish
+
+on:
+  push:
+    branches: [main, v1]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "webui/**"
+      - ".github/workflows/docker-publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/growth-webui
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # needed to push to ghcr.io
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        # Pull requests from forks get no write token, so only log in when we push.
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata (tags and labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./webui
+          file: ./webui/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_APP_MODE=${{ vars.NEXT_PUBLIC_APP_MODE }}
+            NEXT_PUBLIC_CLIENT_ID=${{ vars.NEXT_PUBLIC_CLIENT_ID }}
+            NEXT_PUBLIC_LOCAL_OIDC_URL=${{ vars.NEXT_PUBLIC_LOCAL_OIDC_URL }}
+            NEXT_PUBLIC_LOGOUT_URL=${{ vars.NEXT_PUBLIC_LOGOUT_URL }}
+            NEXT_PUBLIC_AUTH_USER_HEADER=${{ vars.NEXT_PUBLIC_AUTH_USER_HEADER }}
+            NEXT_PUBLIC_AUTH_EMAIL_HEADER=${{ vars.NEXT_PUBLIC_AUTH_EMAIL_HEADER }}
+            NEXT_PUBLIC_AUTH_GROUPS_HEADER=${{ vars.NEXT_PUBLIC_AUTH_GROUPS_HEADER }}
