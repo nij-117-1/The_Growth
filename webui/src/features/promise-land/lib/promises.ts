@@ -73,6 +73,40 @@ export function sortPromises(items: PromiseItem[]): PromiseItem[] {
   });
 }
 
+export interface PromiseEdit {
+  text: string;
+  kind: PromiseKind;
+  dueDate: string | null;
+}
+
+/** Applies an edit to one item. Completion state and creation time are kept. */
+export function applyPromiseEdit(item: PromiseItem, edit: PromiseEdit, now: Date = new Date()): PromiseItem {
+  return {
+    ...item,
+    text: edit.text.trim().slice(0, MAX_TEXT_LENGTH),
+    kind: edit.kind,
+    dueDate: edit.dueDate,
+    updatedAt: now.toISOString(),
+  };
+}
+
+export interface DueSummary {
+  /** Open items whose due date is before today, earliest first. */
+  overdue: PromiseItem[];
+  /** Open items due today. */
+  dueToday: PromiseItem[];
+}
+
+/** Splits open, dated items into overdue and due today. Dates compare as YYYY-MM-DD strings. */
+export function summarizeDue(items: PromiseItem[], today: string): DueSummary {
+  const dated = items.filter((item) => !item.completed && item.dueDate !== null);
+  const overdue = dated
+    .filter((item) => (item.dueDate as string) < today)
+    .sort((a, b) => ((a.dueDate as string) < (b.dueDate as string) ? -1 : 1));
+  const dueToday = dated.filter((item) => item.dueDate === today);
+  return { overdue, dueToday };
+}
+
 export function toggleComplete(item: PromiseItem, now: Date = new Date()): PromiseItem {
   const stamp = now.toISOString();
   return item.completed

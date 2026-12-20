@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { updateUserData } from "@/features/user-data/lib/user-data-store";
-import { createPromise, normalizePromises, PROMISE_NAMESPACE, toggleComplete } from "./lib/promises";
+import { applyPromiseEdit, createPromise, normalizePromises, PROMISE_NAMESPACE, toggleComplete } from "./lib/promises";
 import type { PromiseDocument, PromiseItem } from "./types";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
@@ -35,6 +35,31 @@ export async function addPromise(input: z.input<typeof addSchema>): Promise<Acti
     const doc = await updateUserData<PromiseDocument>(identity.username, PROMISE_NAMESPACE, { items: [] }, (current) => ({
       items: [item, ...normalizePromises(current.items)],
     }));
+    return { ok: true, data: doc.items };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function updatePromise(
+  id: string,
+  input: z.input<typeof addSchema>,
+): Promise<ActionResult<PromiseItem[]>> {
+  try {
+    const safeId = idSchema.parse(id);
+    const parsed = addSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+    const identity = await validateIdentity();
+    const doc = await updateUserData<PromiseDocument>(identity.username, PROMISE_NAMESPACE, { items: [] }, (current) => {
+      const items = normalizePromises(current.items);
+      if (!items.some((item) => item.id === safeId)) {
+        // Throwing here stops updateUserData before it writes anything.
+        throw new Error("That item no longer exists. Refresh the page.");
+      }
+      return {
+        items: items.map((item) => (item.id === safeId ? applyPromiseEdit(item, parsed.data) : item)),
+      };
+    });
     return { ok: true, data: doc.items };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };

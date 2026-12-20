@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
   const [draft, setDraft] = useState<PromiseDraft>(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const [validation, setValidation] = useState<string | null>(null);
+  const textRef = useRef<HTMLInputElement>(null);
   const textId = useId();
   const kindId = useId();
   const dateId = useId();
@@ -43,7 +44,11 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
     setSaving(true);
     const saved = await onAdd(draft);
     setSaving(false);
-    if (saved) setDraft(EMPTY_DRAFT);
+    if (saved) {
+      setDraft(EMPTY_DRAFT);
+      // Keep the keyboard flow going: the user can type the next item straight away.
+      textRef.current?.focus();
+    }
   }
 
   return (
@@ -55,6 +60,7 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor={textId}>What is it?</Label>
           <Input
+            ref={textRef}
             id={textId}
             value={draft.text}
             maxLength={300}
