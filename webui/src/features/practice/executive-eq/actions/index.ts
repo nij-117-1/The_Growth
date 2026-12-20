@@ -1,7 +1,7 @@
 // src/features/practice/executive-eq/actions/index.ts
 /**
- * Server Actions for the Executive EQ Trainer: scenario, turn, and evaluate. Each one runs the
- * signed-in user's model on the server (see lib/generate.ts). Return shapes match the old API.
+ * Server Actions for the Executive EQ Simulator: scenario, turn, evaluate, and hint. Each one runs the
+ * signed-in user's model on the server (see lib/generate.ts). Return shapes match the types file.
  */
 "use server";
 
@@ -10,21 +10,24 @@ import { generate } from "../lib/generate";
 import {
   EVALUATE_INSTRUCTIONS,
   EVALUATE_ORDER_RULE,
+  HINT_INSTRUCTIONS,
   SCENARIO_INSTRUCTIONS,
   TURN_INSTRUCTIONS,
   evaluateOutputSchema,
+  hintOutputSchema,
   scenarioOutputSchema,
   turnOutputSchema,
 } from "../lib/signatures";
 import {
-  DifficultyLevelSchema,
   EvaluateRequestSchema,
-  LearningFocusSchema,
+  HintRequestSchema,
   RANDOM_CHOICE,
   ScenarioFormSchema,
   TurnRequestSchema,
   type EvaluateRequest,
   type EvaluateResponse,
+  type HintRequest,
+  type HintResponse,
   type ScenarioFormValues,
   type ScenarioResponse,
   type TurnRequest,
@@ -35,7 +38,7 @@ const TEMPERATURE = 0.7;
 // Scenarios vary more than turns: a higher temperature, plus the server UUID as the seed.
 const SCENARIO_TEMPERATURE = 0.9;
 
-/** Validates the input like the old API did. Throws the first zod message, or the fallback. */
+/** Validates the input. Throws the first zod message, or the fallback. */
 function assertValid<S extends z.ZodType>(schema: S, input: unknown, fallback: string): void {
   const result = schema.safeParse(input);
   if (!result.success) throw new Error(result.error.issues[0]?.message ?? fallback);
@@ -52,13 +55,21 @@ function settingValue(value: string | undefined, randomNote: string): string {
   return value ?? `Random: ${randomNote}`;
 }
 
+/** The model may return a list as an array or as one string. Either way the UI gets a clean list. */
+function asList(value: string[] | string): string[] {
+  const items = Array.isArray(value) ? value : value.split(/\n+/);
+  return items
+    .map((item) => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter((item) => item.length > 0);
+}
+
 export async function startScenarioAction(input: ScenarioFormValues): Promise<ScenarioResponse> {
   assertValid(ScenarioFormSchema, input, "Invalid scenario request");
   const userRole = chosen(input.user_role);
   const narrativeArc = chosen(input.narrative_arc);
+  const focus = chosen(input.learning_focus);
+  const difficulty = chosen(input.difficulty_level);
   const industry = chosen(input.industry_context);
-  const focus = LearningFocusSchema.safeParse(input.learning_focus);
-  const difficulty = DifficultyLevelSchema.safeParse(input.difficulty_level);
   // A new ID for every request. It is shown to the model and stored on the scenario.
   const scenarioId = globalThis.crypto.randomUUID();
 
@@ -68,11 +79,8 @@ export async function startScenarioAction(input: ScenarioFormValues): Promise<Sc
       { label: "Scenario ID (unique; use it as the seed for every choice)", value: scenarioId },
       { label: "Player role", value: settingValue(userRole, "choose a senior role that fits the scenario") },
       { label: "Strategic goal", value: settingValue(narrativeArc, "choose a goal with real tension") },
-      {
-        label: "Learning focus",
-        value: focus.success ? focus.data : "Random: choose the focus that fits the scenario",
-      },
-      { label: "Difficulty level", value: difficulty.success ? difficulty.data : "Random: choose any level" },
+      { label: "Learning focus", value: settingValue(focus, "choose the focus that fits the scenario") },
+      { label: "Difficulty level", value: settingValue(difficulty, "choose any level") },
       { label: "Industry context", value: settingValue(industry, "choose any corporate sector") },
     ],
     schema: scenarioOutputSchema,
@@ -88,8 +96,8 @@ export async function startScenarioAction(input: ScenarioFormValues): Promise<Sc
     id: scenarioId,
     user_role: userRole ?? data.user_role,
     narrative_arc: narrativeArc ?? data.narrative_arc,
-    learning_focus: focus.success ? focus.data : data.learning_focus,
-    difficulty_level: difficulty.success ? difficulty.data : data.difficulty_level,
+    learning_focus: focus ?? data.learning_focus,
+    difficulty_level: difficulty ?? data.difficulty_level,
     status: "success",
   };
 }
@@ -109,10 +117,14 @@ export async function turnAction(input: TurnRequest): Promise<TurnResponse> {
     ],
     schema: turnOutputSchema,
     toolName: "return_eq_turn",
-    toolDescription: "Return the NPC's move, the coaching message, and three reply strategies.",
+    toolDescription: "Return the NPC's reply and the scene as it now stands.",
     temperature: TEMPERATURE,
   });
-  return { ...data, status: "success" };
+  return {
+    meeting_scenario: data.meeting_scenario,
+    npc_dialogue: data.npc_dialogue,
+    status: "success",
+  };
 }
 
 export async function evaluateResponseAction(input: EvaluateRequest): Promise<EvaluateResponse> {
@@ -131,5 +143,28 @@ export async function evaluateResponseAction(input: EvaluateRequest): Promise<Ev
     temperature: TEMPERATURE,
     orderRule: EVALUATE_ORDER_RULE,
   });
-  return { ...data, status: "success" };
+  return {
+    ...data,
+    strengths: asList(data.strengths),
+    critical_flaws: asList(data.critical_flaws),
+    status: "success",
+  };
+}
+
+/** One suggested reply to the NPC's last line. The caller shows it and does not send it. */
+export async function hintAction(input: HintRequest): Promise<HintResponse> {
+  assertValid(HintRequestSchema, input, "Invalid hint request");
+  const data = await generate({
+    instructions: HINT_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario context", value: input.scenario_context },
+      { label: "NPC's last statement", value: input.npc_last_statement },
+      { label: "Learning focus", value: input.learning_focus },
+    ],
+    schema: hintOutputSchema,
+    toolName: "return_eq_hint",
+    toolDescription: "Return one suggested reply the user could say next.",
+    temperature: TEMPERATURE,
+  });
+  return { hint: data.hint.trim(), status: "success" };
 }

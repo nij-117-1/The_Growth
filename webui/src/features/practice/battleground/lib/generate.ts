@@ -1,59 +1,86 @@
 // src/features/practice/battleground/lib/generate.ts
 /**
- * Server-only battleground pipelines. Replaces the Python BattlegroundService (init, challenge,
- * evaluate). Each model step is one forced tool call through runStructured. Python's clamps and
- * defaults are applied here, after validation. Game state stays in the browser (the Python
- * backend was stateless too), so nothing is stored on the server.
+ * Server-only battleground pipelines. Each model call is one forced tool call through runStructured.
+ *  - Setup: one call for the settings, the user, the opponent and the scenario.
+ *  - Opening: one call for the first challenge.
+ *  - Round: one call that judges the user's move, picks the opponent's next tactic and writes the
+ *    next challenge.
+ * Game state stays in the browser, so nothing is stored on the server.
  */
 import "server-only";
 import type OpenAI from "openai";
 import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type OrderRule, type StructuredInput } from "@/features/ai/lib/structured";
-import type {
-  BattleChallengeRequest,
-  BattleChallengeResponse,
-  BattleEvaluateRequest,
-  BattleEvaluateResponse,
-  BattleStartFormValues,
-  BattleStartResponse,
+import {
+  RANDOM_CHOICE,
+  type BattleChallengeResponse,
+  type BattleContext,
+  type BattleOpeningRequest,
+  type BattleOpeningResponse,
+  type BattleRoundRequest,
+  type BattleRoundResponse,
+  type BattleSetupResponse,
+  type BattleStartFormValues,
 } from "../types";
 import * as P from "./prompts";
 import * as S from "./schemas";
 
 const TEMPERATURE = 0.4;
+/** Varied enough that the same settings give different battles, low enough to keep the schema. */
+const SETUP_TEMPERATURE = 0.7;
 
 type Llm = { client: OpenAI; modelName: string };
 
-/** Fields the model must write before the numbers and labels (see schemas.ts). */
-const SCENARIO_ORDER: OrderRule = {
-  reasoning: ["scenario_context", "battlefield_environment", "evaluation_criteria", "mission_objective", "rules_of_engagement"],
+/** Fields the model writes before the numbers (see schemas.ts). */
+const SETUP_ORDER: OrderRule = {
+  reasoning: [
+    "user_profile",
+    "opponent_profile",
+    "opponent_strategy",
+    "first_impression",
+    "scenario_context",
+    "terrain",
+    "mission_objective",
+    "rules_of_engagement",
+  ],
   numeric: ["initial_user_health", "initial_opponent_health"],
 };
-const TACTICS_ORDER: OrderRule = {
-  reasoning: ["reasoning", "target_weakness", "expected_user_response_type", "updated_learning_log"],
-  numeric: ["decision"],
-};
-const EVALUATOR_ORDER: OrderRule = {
-  reasoning: ["feedback", "narrative_consequence", "battlefield_shift", "termination_reason"],
-  numeric: ["score", "health_impact_user", "health_impact_opponent", "resource_impact", "is_terminated"],
+const ROUND_ORDER: OrderRule = {
+  reasoning: [
+    "feedback",
+    "narrative",
+    "battlefield_shift",
+    "termination_reason",
+    "tactic_reason",
+    "learning_log",
+    "briefing",
+    "challenge",
+    "question",
+    "constraints",
+    "intel",
+  ],
+  numeric: ["score", "health_impact_user", "health_impact_opponent", "is_terminated"],
 };
 
 /** Runs one model step and returns its data, or throws the readable error. */
 async function step<T extends z.ZodType>(
   llm: Llm,
   options: Omit<StructuredInput<T>, "client" | "modelName" | "temperature">,
+  temperature: number = TEMPERATURE,
 ): Promise<z.output<T>> {
-  const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature: TEMPERATURE, ...options });
+  const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature, ...options });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }
 
-function json(value: unknown): string {
-  return JSON.stringify(value ?? {}, null, 2);
+/** Shows a form setting to the model: the chosen value, or a note that the model should choose. */
+function settingValue(value: string, randomNote: string): string {
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed === RANDOM_CHOICE ? randomNote : trimmed;
 }
 
-/** Python int(float(x)) clamped to [low, high]. */
+/** Integer clamped to [low, high]. Applied after validation, so a slightly off number is corrected. */
 function clampInt(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, Math.trunc(value)));
 }
@@ -62,174 +89,167 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-/** Python list coercion: a list stays a list of strings, a scalar becomes one item, null becomes []. */
-function toStringList(value: unknown): string[] {
-  if (value === null || value === undefined) return [];
-  if (Array.isArray(value)) return value.map((item) => String(item));
-  return [String(value)];
+/** The scenario sections every later call sees, so the opponent stays consistent. */
+function contextSections(context: BattleContext) {
+  return [
+    { label: "Battleground domain", value: context.domain },
+    { label: "Difficulty", value: context.difficulty },
+    { label: "Scenario", value: context.scenario_context },
+    { label: "Terrain and conditions", value: context.terrain },
+    { label: "User profile", value: context.user_profile },
+    { label: "Opponent profile", value: context.opponent_profile },
+  ];
 }
 
-/** Initializes a battleground: user profile, then opponent, then scenario. */
-export async function generateBattleStart(input: BattleStartFormValues): Promise<BattleStartResponse> {
-  const llm = await getLlmForCurrentUser();
-
-  const user = await step(llm, {
-    instructions: P.USER_PROFILE_INSTRUCTIONS,
-    sections: [
-      { label: "User callsign", value: input.name },
-      { label: "User expertise", value: input.expertise },
-      { label: "Preferred combat style", value: input.preferred_style },
-      { label: "User background", value: input.background },
-      { label: "Battleground domain", value: input.topic },
-    ],
-    schema: S.userProfileOutput,
-    toolName: "return_user_profile",
-    toolDescription: "Return the structured combat profile for the user.",
-  });
-  const userProfile = user.user_profile;
-
-  const opponent = await step(llm, {
-    instructions: P.OPPONENT_INSTRUCTIONS,
-    sections: [
-      { label: "Battleground domain", value: input.topic },
-      { label: "Difficulty", value: input.difficulty },
-      { label: "User combat profile", value: json(userProfile) },
-      { label: "Battleground theme", value: input.theme || input.topic },
-    ],
-    schema: S.opponentOutput,
-    toolName: "return_opponent_profile",
-    toolDescription: "Return the adversary profile, its strategy, and its first impression of the user.",
-  });
-
-  const scenario = await step(llm, {
-    instructions: P.SCENARIO_INSTRUCTIONS,
-    sections: [
-      { label: "Battleground domain", value: input.topic },
-      { label: "Difficulty", value: input.difficulty },
-      { label: "User profile", value: json(userProfile) },
-      { label: "Opponent profile", value: json(opponent.opponent_profile) },
-      { label: "Opponent strategy", value: opponent.opponent_strategy },
-    ],
-    schema: S.scenarioOutput,
-    orderRule: SCENARIO_ORDER,
-    toolName: "return_battle_scenario",
-    toolDescription: "Return the scenario narrative, environment, criteria and rules first, then the health values.",
-  });
-
-  const resources: Record<string, number> = {};
-  for (const item of toStringList(userProfile.available_loadout)) resources[item] = 1;
-
+function toChallenge(out: {
+  tactic_type: BattleChallengeResponse["tactic_type"];
+  briefing: string;
+  challenge: string;
+  question: string;
+  constraints: string[];
+  intel: string;
+}): BattleChallengeResponse {
   return {
-    user_profile: userProfile,
-    opponent_profile: opponent.opponent_profile,
-    opponent_strategy: opponent.opponent_strategy,
-    opponent_first_impression: opponent.first_impression,
-    scenario_context: scenario.scenario_context,
-    battlefield_environment: scenario.battlefield_environment,
-    evaluation_criteria: scenario.evaluation_criteria,
-    mission_objective: scenario.mission_objective,
-    rules_of_engagement: scenario.rules_of_engagement,
-    initial_user_health: clampInt(scenario.initial_user_health, 50, 100),
-    initial_opponent_health: clampInt(scenario.initial_opponent_health, 60, 100),
-    user_resources: resources,
-    status: "success",
+    tactic_type: out.tactic_type,
+    briefing: out.briefing,
+    challenge: out.challenge,
+    question: out.question,
+    constraints: out.constraints,
+    intel: out.intel,
   };
 }
 
-/** Generates the next round: the opponent picks a tactic, then the director frames the challenge. */
-export async function generateBattleChallenge(input: BattleChallengeRequest): Promise<BattleChallengeResponse> {
+/** Step 1: settings, user, opponent and scenario. */
+export async function generateBattleSetup(input: BattleStartFormValues): Promise<BattleSetupResponse> {
+  const llm = await getLlmForCurrentUser();
+  const id = globalThis.crypto.randomUUID();
+
+  const out = await step(
+    llm,
+    {
+      instructions: P.SETUP_INSTRUCTIONS,
+      sections: [
+        { label: "Battle ID (unique; use it as the seed for every detail)", value: id },
+        {
+          label: "Battleground domain",
+          value: settingValue(input.topic, "Random: choose any domain that suits the battle"),
+        },
+        { label: "Difficulty", value: settingValue(input.difficulty, "Random: choose easy, medium or hard") },
+        { label: "User callsign", value: input.name || "Not given: choose one" },
+        {
+          label: "User expertise",
+          value: settingValue(input.expertise, "Random: choose a plausible expertise"),
+        },
+        {
+          label: "Preferred combat style",
+          value: settingValue(input.preferred_style, "Random: choose a style that creates tension"),
+        },
+        { label: "User background", value: input.background || "Not given: choose a plausible background" },
+        { label: "Custom instructions from the user", value: input.custom_notes || "None" },
+      ],
+      schema: S.setupOutput,
+      orderRule: SETUP_ORDER,
+      toolName: "create_battleground",
+      toolDescription:
+        "Return the settings used, a short user profile, the opponent, the scenario, and the starting health.",
+    },
+    SETUP_TEMPERATURE,
+  );
+
+  const context: BattleContext = {
+    domain: out.domain_used,
+    difficulty: out.difficulty_assigned,
+    scenario_context: out.scenario_context,
+    terrain: out.terrain,
+    user_profile: out.user_profile,
+    opponent_profile: out.opponent_profile,
+  };
+
+  return {
+    id,
+    domain_used: out.domain_used,
+    expertise_used: out.expertise_used,
+    style_used: out.style_used,
+    difficulty_assigned: out.difficulty_assigned,
+    context,
+    opponent_strategy: out.opponent_strategy,
+    opponent_first_impression: out.first_impression,
+    mission_objective: out.mission_objective,
+    rules_of_engagement: out.rules_of_engagement,
+    initial_user_health: clampInt(out.initial_user_health, 50, 100),
+    initial_opponent_health: clampInt(out.initial_opponent_health, 60, 100),
+  };
+}
+
+/** Step 2: the opponent's opening tactic and the first challenge. */
+export async function generateOpeningChallenge(input: BattleOpeningRequest): Promise<BattleOpeningResponse> {
   const llm = await getLlmForCurrentUser();
 
-  const tactics = await step(llm, {
-    instructions: P.TACTICS_INSTRUCTIONS,
+  const out = await step(llm, {
+    instructions: P.OPENING_INSTRUCTIONS,
     sections: [
-      { label: "Your profile", value: json(input.opponent_profile) },
-      { label: "Battlefield environment", value: json(input.battlefield_environment) },
-      { label: "User health", value: String(input.user_health) },
-      { label: "Your health", value: String(input.opponent_health) },
-      { label: "Previous user action", value: input.previous_user_action },
-      { label: "Previous score (0.0-1.0)", value: String(input.previous_score) },
-      { label: "Round number", value: String(input.round_number) },
-      { label: "Your learning log", value: input.opponent_learning_log },
-      { label: "User profile", value: json(input.user_profile) },
-    ],
-    schema: S.tacticsOutput,
-    orderRule: TACTICS_ORDER,
-    toolName: "choose_opponent_tactic",
-    toolDescription: "Return the reasoning first, then the chosen tactic.",
-  });
-
-  const challenge = await step(llm, {
-    instructions: P.CHALLENGE_INSTRUCTIONS,
-    sections: [
-      { label: "Scenario context", value: input.scenario_context },
-      { label: "Battlefield environment", value: json(input.battlefield_environment) },
-      { label: "User profile", value: json(input.user_profile) },
-      { label: "Opponent profile", value: json(input.opponent_profile) },
-      { label: "Opponent tactic", value: tactics.decision },
-      { label: "Why the opponent chose this tactic", value: tactics.reasoning },
-      { label: "Targeted weakness", value: tactics.target_weakness },
+      ...contextSections(input.context),
       {
-        label: "Current state summary",
-        value: `Round ${input.round_number}. User HP: ${input.user_health} | Opponent HP: ${input.opponent_health}`,
+        label: "Current state",
+        value: `Round 1, the opening move. User HP: ${input.user_health} | Opponent HP: ${input.opponent_health}`,
       },
-      { label: "Round number", value: String(input.round_number) },
     ],
-    schema: S.challengeOutput,
-    toolName: "return_battle_challenge",
-    toolDescription: "Return the briefing, the challenge, the question, the constraints and the intel for this round.",
+    schema: S.openingOutput,
+    toolName: "open_battle_challenge",
+    toolDescription: "Return the opponent's opening tactic and the first challenge for the user.",
   });
 
   return {
-    tactic_type: tactics.decision,
-    briefing: challenge.mission_briefing,
-    tactical_situation: challenge.tactical_situation,
-    challenge: challenge.specific_challenge,
-    question: challenge.main_question,
-    constraints: challenge.constraints,
-    reference_material: challenge.reference_material,
-    updated_learning_log: tactics.updated_learning_log,
-    environment_change: challenge.environment_change,
-    status: "success",
+    challenge: toChallenge(out),
+    opponent_learning_log: out.learning_log,
   };
 }
 
-/** Adjudicates the user's response: score, health changes, resources, and termination. */
-export async function generateBattleEvaluation(input: BattleEvaluateRequest): Promise<BattleEvaluateResponse> {
+/** Each later round: judge the user's move, then the opponent's next tactic and challenge. */
+export async function generateBattleRound(input: BattleRoundRequest): Promise<BattleRoundResponse> {
   const llm = await getLlmForCurrentUser();
+  const current = input.current_challenge;
 
-  const result = await step(llm, {
-    instructions: P.EVALUATOR_INSTRUCTIONS,
+  const out = await step(llm, {
+    instructions: P.ROUND_INSTRUCTIONS,
     sections: [
-      { label: "Scenario context", value: input.scenario_context },
-      { label: "Battlefield environment", value: json(input.battlefield_environment) },
-      { label: "Evaluation criteria", value: json(input.evaluation_criteria) },
-      { label: "Current challenge", value: input.current_challenge },
-      { label: "Main question", value: input.main_question },
-      { label: "Reference material", value: json(input.reference_material) },
-      { label: "User response", value: input.user_response },
+      ...contextSections(input.context),
+      { label: "Round number", value: String(input.round_number) },
+      {
+        label: "Current challenge the user answered",
+        value: [
+          `Opponent tactic: ${current.tactic_type}`,
+          `Briefing: ${current.briefing}`,
+          `Challenge: ${current.challenge}`,
+          `Question: ${current.question}`,
+          `Constraints: ${current.constraints.join("; ") || "none"}`,
+          `Intel: ${current.intel}`,
+        ].join("\n"),
+      },
+      { label: "User's move", value: input.user_response },
       { label: "User health", value: String(input.user_health) },
       { label: "Opponent health", value: String(input.opponent_health) },
-      { label: "User profile", value: json(input.user_profile) },
-      { label: "Opponent profile", value: json(input.opponent_profile) },
-      { label: "Opponent tactic", value: input.tactic_used },
+      { label: "Opponent's learning log", value: input.opponent_learning_log },
     ],
-    schema: S.evaluatorOutput,
-    orderRule: EVALUATOR_ORDER,
-    toolName: "adjudicate_response",
-    toolDescription: "Return the critique, narrative and termination reason first, then the scores and health changes.",
+    schema: S.roundOutput,
+    orderRule: ROUND_ORDER,
+    toolName: "resolve_round",
+    toolDescription:
+      "Return the critique, the narrative and the next challenge first, then the score and the health changes.",
   });
 
   return {
-    score: clamp01(result.score),
-    feedback: result.feedback,
-    narrative: result.narrative_consequence,
-    battlefield_shift: result.battlefield_shift,
-    hp_delta_user: clampInt(result.health_impact_user, -50, 10),
-    hp_delta_opponent: clampInt(result.health_impact_opponent, -30, 0),
-    resource_impact: result.resource_impact,
-    is_terminated: result.is_terminated,
-    termination_reason: result.termination_reason,
-    status: "success",
+    evaluation: {
+      score: clamp01(out.score),
+      feedback: out.feedback,
+      narrative: out.narrative,
+      battlefield_shift: out.battlefield_shift,
+      hp_delta_user: clampInt(out.health_impact_user, -50, 10),
+      hp_delta_opponent: clampInt(out.health_impact_opponent, -30, 0),
+      is_terminated: out.is_terminated,
+      termination_reason: out.termination_reason,
+    },
+    next_challenge: toChallenge(out),
+    opponent_learning_log: out.learning_log,
   };
 }

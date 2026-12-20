@@ -1,17 +1,25 @@
 // src/features/practice/negotiation/types/index.ts
 /**
- * Zod schemas + TypeScript types for the Negotiation Practice API
- * (Backend/practice/negotiation/api.md).
+ * Zod schemas + TypeScript types for Negotiation Practice.
+ *
+ * Settings (difficulty, stakes, domain, opponent style) accept a preset, "random" (the model
+ * chooses), or a custom value typed by the user ("Other / Custom").
  */
 import { z } from "zod";
 import type { PracticeChatMessage } from "@/features/practice/components/chat/types";
 
+/** Sentinel form value: the model chooses. */
+export const RANDOM_CHOICE = "random";
+
 export const negotiationDifficulties = ["beginner", "intermediate", "advanced"] as const;
+export const stakesLevels = ["low", "medium", "high"] as const;
 export const concessionWillingness = ["high", "medium", "low"] as const;
 
 export const NegotiationDifficultySchema = z.enum(negotiationDifficulties);
+export const StakesSchema = z.enum(stakesLevels);
 export const ConcessionWillingnessSchema = z.enum(concessionWillingness);
 export type NegotiationDifficulty = z.infer<typeof NegotiationDifficultySchema>;
+export type NegotiationStakes = z.infer<typeof StakesSchema>;
 export type ConcessionWillingness = z.infer<typeof ConcessionWillingnessSchema>;
 
 export const ChatMessageSchema = z.object({
@@ -20,6 +28,7 @@ export const ChatMessageSchema = z.object({
 });
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
+/** The brief the model writes for a negotiation. */
 export const NegotiationScenarioSchema = z.object({
   title: z.string(),
   context: z.string(),
@@ -34,18 +43,38 @@ export const NegotiationScenarioSchema = z.object({
 });
 export type NegotiationScenario = z.infer<typeof NegotiationScenarioSchema>;
 
+/** The brief as the app stores it: the id, the settings the model used, and the brief itself. */
+export const NegotiationScenarioRecordSchema = NegotiationScenarioSchema.extend({
+  id: z.string().min(1),
+  difficulty: NegotiationDifficultySchema,
+  stakes: StakesSchema,
+  domain: z.string(),
+  opponent_style: z.string(),
+});
+export type NegotiationScenarioRecord = z.infer<typeof NegotiationScenarioRecordSchema>;
+
+/** The form. Custom text is trimmed and limited so a long paste cannot bloat the prompt. */
 export const ScenarioFormSchema = z.object({
-  difficulty: NegotiationDifficultySchema.default("intermediate"),
-  domain: z.string().trim().min(1, "Pick a negotiation domain").max(200),
+  difficulty: z.enum([RANDOM_CHOICE, ...negotiationDifficulties]),
+  stakes: z.enum([RANDOM_CHOICE, ...stakesLevels]),
+  domain: z
+    .string()
+    .trim()
+    .min(1, "Pick or type a negotiation domain")
+    .max(100, "Keep the domain under 100 characters"),
+  opponent_style: z
+    .string()
+    .trim()
+    .min(1, "Pick or type an opponent style")
+    .max(100, "Keep the opponent style under 100 characters"),
+  user_context: z.string().trim().max(200, "Keep your context under 200 characters"),
 });
 export type ScenarioFormValues = z.infer<typeof ScenarioFormSchema>;
 
-export const ScenarioResponseSchema = z.object({
-  scenario: NegotiationScenarioSchema,
-  opening_message: z.string(),
-  status: z.string().default("success"),
-});
-export type ScenarioResponse = z.infer<typeof ScenarioResponseSchema>;
+export interface ScenarioResponse {
+  scenario: NegotiationScenarioRecord;
+  opening_message: string;
+}
 
 export const InternalPositionSchema = z.object({
   satisfaction: z.number().int().min(0).max(10),
@@ -55,31 +84,48 @@ export const InternalPositionSchema = z.object({
 });
 export type InternalPosition = z.infer<typeof InternalPositionSchema>;
 
-export const MessageAnalysisSchema = z.object({
-  tactics_used: z.array(z.string()),
-  effectiveness_rating: z.number().int().min(1).max(10),
-  feedback_snippet: z.string(),
-});
-export type MessageAnalysis = z.infer<typeof MessageAnalysisSchema>;
-
+/** A message sent to the NPC. The NPC replies; no coaching happens here. */
 export const TurnRequestSchema = z.object({
-  scenario: NegotiationScenarioSchema,
+  scenario: NegotiationScenarioRecordSchema,
   conversation_history: z.array(ChatMessageSchema),
   user_last_message: z.string().min(1),
-  analyze_message: z.boolean().default(true),
 });
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 
 export const TurnResponseSchema = z.object({
   opponent_reply: z.string(),
   internal_position: InternalPositionSchema,
-  analysis: MessageAnalysisSchema.nullable().optional(),
-  status: z.string().default("success"),
 });
 export type TurnResponse = z.infer<typeof TurnResponseSchema>;
 
+/** A draft the trainee has not sent. The coach reads it; the NPC never does. */
+export const ReviewRequestSchema = z.object({
+  scenario: NegotiationScenarioRecordSchema,
+  conversation_history: z.array(ChatMessageSchema),
+  draft: z.string().trim().min(1, "Write a draft to review"),
+});
+export type ReviewRequest = z.infer<typeof ReviewRequestSchema>;
+
+export const DraftReviewSchema = z.object({
+  tactics_used: z.array(z.string()),
+  what_worked: z.array(z.string()),
+  what_to_change: z.array(z.string()),
+  suggested_rewrite: z.string(),
+  coach_message: z.string(),
+  effectiveness_rating: z.number().int().min(1).max(10),
+});
+export type DraftReview = z.infer<typeof DraftReviewSchema>;
+
+/** A coach review kept in the session, with the draft it was written for. */
+export interface SavedDraftReview {
+  id: string;
+  draft: string;
+  createdAt: string;
+  review: DraftReview;
+}
+
 export const EvaluateSessionRequestSchema = z.object({
-  scenario: NegotiationScenarioSchema,
+  scenario: NegotiationScenarioRecordSchema,
   conversation_history: z.array(ChatMessageSchema),
   final_outcome: z.string().min(1),
 });
@@ -103,14 +149,31 @@ export const EvaluateSessionResponseSchema = z.object({
 });
 export type EvaluateSessionResponse = z.infer<typeof EvaluateSessionResponseSchema>;
 
-/** Persisted client-side session state for an ongoing negotiation. */
+/** Persisted client-side state for the negotiation on screen. */
 export interface NegotiationSession {
-  scenario: NegotiationScenario;
-  /** Backend-format transcript (role is "user" | "opponent"). */
+  scenario: NegotiationScenarioRecord;
+  /** Backend-format transcript (role is "user" | "opponent"). Sent to the NPC and the evaluator. */
   history: ChatMessage[];
-  /** UI transcript for ChatTranscript (roles "user" | "assistant"). */
+  /** UI transcript for the chat (roles "user" | "assistant"). */
   log: PracticeChatMessage[];
+  /** Coach reviews, newest first. Never added to the chat. */
+  reviews: SavedDraftReview[];
+  /** The text in the composer, kept so a reload or a failed request does not lose it. */
+  draft: string;
   finalOutcome: string;
   complete: boolean;
   report: EvaluateSessionResponse | null;
+}
+
+/** One finished negotiation, kept in the progress list. */
+export interface NegotiationHistoryEntry {
+  scenarioId: string;
+  title: string;
+  domain: string;
+  difficulty: NegotiationDifficulty;
+  /** Overall score, 0 to 100. */
+  score: number;
+  outcome: string;
+  reviewCount: number;
+  endedAt: string;
 }

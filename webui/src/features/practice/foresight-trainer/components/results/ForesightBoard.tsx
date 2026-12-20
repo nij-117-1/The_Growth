@@ -1,25 +1,32 @@
 // src/features/practice/foresight-trainer/components/results/ForesightBoard.tsx
 /**
- * The in-progress Foresight Trainer board: scene transcript, decision options,
- * custom choice, and reasoning before committing to a decision.
+ * The running scenario. The chat holds the story and the committed decisions only. The composer sits
+ * above the coach feedback: pick an option (or write one), give reasoning, then either ask the coach
+ * for feedback (the story does not move, so you can revise and submit again) or commit (the story
+ * moves on).
  */
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Flag, Loader2, Sparkles, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { VoiceTextarea, ListenButton } from "@/features/voice";
-import { Loader2, Timer, Flag, RotateCcw } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
-import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
-import type { ForesightSession } from "../../types";
+import { CUSTOM_OPTION_ID, isReadyToCommit } from "../../lib/session";
+import type { ChoiceOption, ForesightSession } from "../../types";
+import { ForesightFeedbackPanel } from "./ForesightFeedbackPanel";
+
+/** Which request is in flight, if any. The composer is locked while one is. */
+export type PendingAction = "review" | "commit" | null;
 
 interface ForesightBoardProps {
   session: ForesightSession;
-  isPending: boolean;
+  pending: PendingAction;
   error: string | null;
-  onDecide: (choice: string, reasoning: string) => void;
+  onDraftChange: (patch: Partial<ForesightSession["draft"]>) => void;
+  onReview: () => void;
+  onCommit: () => void;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -30,210 +37,214 @@ const riskTone: Record<string, string> = {
   high: "text-rose-600 dark:text-rose-400",
 };
 
-export function ForesightBoard({ session, isPending, error, onDecide }: ForesightBoardProps) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [customChoice, setCustomChoice] = useState("");
-  const [reasoning, setReasoning] = useState("");
+/** A short quote of a reasoning, for the "coach last reviewed" note. */
+function preview(text: string, max = 90): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
+}
 
-  const complete = session.scenarioComplete;
-  const customSelected = selected === "__custom__";
-  const choice = customSelected ? customChoice.trim() : (selected ?? "");
-  const canSubmit = choice.length > 0 && reasoning.trim().length > 0 && !isPending;
+function OptionCard({
+  option,
+  letter,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  option: ChoiceOption;
+  letter: string;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      disabled={disabled}
+      className={cn(
+        "min-h-11 w-full rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60",
+        selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+      )}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">
+            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+              {letter}
+            </span>
+            {option.title}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{option.description}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:flex-col sm:items-end sm:gap-1">
+          <span className="capitalize text-muted-foreground">{option.approach_type}</span>
+          <span className={cn("font-medium", riskTone[option.risk_level] ?? "")}>{option.risk_level} risk</span>
+          <span className="text-muted-foreground">{option.time_cost}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
 
-  const submit = () => {
-    if (!canSubmit) return;
-    onDecide(choice, reasoning.trim());
-    setReasoning("");
-  };
+export function ForesightBoard({ session, pending, error, onDraftChange, onReview, onCommit }: ForesightBoardProps) {
+  const { scenario, scene, options, draft, complete, review } = session;
+  const busy = pending !== null;
+  const customSelected = draft.optionId === CUSTOM_OPTION_ID;
+  const ready = isReadyToCommit(draft) && !busy;
+  const remaining = scenario.max_scenes - session.sceneNumber;
+  const reviewedThisScene = review && review.scene_number === session.sceneNumber ? review : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm">
+    <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
-            Scene {session.sceneNumber} / {session.maxScenes}
+            Scene {session.sceneNumber} of {scenario.max_scenes}
           </span>
-          <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">
-            {session.theme}
+          <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">{scenario.theme}</span>
+          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize">
+            {scenario.role}
+          </span>
+          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize">
+            {scenario.setting}
+          </span>
+          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize">
+            {scenario.difficulty} · {scenario.stakes} stakes
           </span>
         </div>
-        <span className="text-sm font-medium">
-          Decisions made: {session.decisionHistory.length}
-        </span>
+
+        <Card>
+          <CardContent className="p-0">
+            <ChatTranscript
+              messages={session.log}
+              isPending={pending === "commit" && !complete}
+              emptyDescription="The opening scene appears here."
+            />
+            {complete && (
+              <div className="border-t border-border p-4 text-sm text-muted-foreground">
+                The scenario is complete. The report is in the panel. Start a new scenario to play again.
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {complete && session.progressReport && (
-        <div role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
-          <p className="font-semibold">
-            Scenario complete — you finished as the {session.progressReport.archetype} (
-            {session.progressReport.skill_assessment})
-          </p>
-          <p className="mt-1 text-muted-foreground">{session.progressReport.recommended_focus}</p>
-          <ListenButton text={session.progressReport.recommended_focus} label="coaching focus" />
-        </div>
-      )}
-
-      <Card>
-        <CardContent className="p-0">
-          <ChatTranscript
-            messages={session.log}
-            isPending={isPending}
-            emptyDescription="Scene narratives, decisions, and coaching will appear here."
-          />
-
-          {!complete && (
-            <div className="space-y-4 border-t p-4">
-              {session.currentScene.time_pressure && (
+      <div className="min-w-0 space-y-4">
+        {!complete && (
+          <Card>
+            <CardContent className="space-y-4 p-4 sm:p-5">
+              {scene.time_pressure && (
                 <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
                   <Timer className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{session.currentScene.time_pressure}</span>
+                  <span>{scene.time_pressure}</span>
                 </div>
               )}
 
-              <div>
-                <p className="mb-2 text-sm font-medium">{session.currentScene.decision_point}</p>
-                <div className="space-y-2">
-                  {session.options.map((option, index) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setSelected(option.id)}
-                      disabled={isPending}
-                      className={cn(
-                        "min-h-11 w-full rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                        selected === option.id
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:bg-muted/50",
-                        isPending && "pointer-events-none opacity-60"
-                      )}
-                    >
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                        <div className="min-w-0">
-                          <p className="font-medium">
-                            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                              {OPTION_LETTERS[index]}
-                            </span>
-                            {option.title}
-                          </p>
-                          <p className="mt-1 text-sm text-muted-foreground">{option.description}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Tradeoff: {option.hidden_tradeoff}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:flex-col sm:items-end sm:gap-1">
-                          <span className="capitalize text-muted-foreground">
-                            {option.approach_type}
-                          </span>
-                          <span className={cn("font-medium", riskTone[option.risk_level] ?? "")}>
-                            {option.risk_level} risk
-                          </span>
-                          <span className="text-muted-foreground">{option.time_cost}</span>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+              <fieldset disabled={busy} className="space-y-2">
+                <legend className="mb-2 text-sm font-medium">{scene.decision_point}</legend>
+                {options.map((option, index) => (
+                  <OptionCard
+                    key={option.id}
+                    option={option}
+                    letter={OPTION_LETTERS[index] ?? String(index + 1)}
+                    selected={draft.optionId === option.id}
+                    disabled={busy}
+                    onSelect={() => onDraftChange({ optionId: option.id })}
+                  />
+                ))}
 
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => setSelected("__custom__")}
-                    disabled={isPending}
-                    className={cn(
-                      "min-h-11 w-full rounded-lg border border-dashed p-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                      customSelected
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:bg-muted/50"
-                    )}
-                  >
-                    Write your own option instead
-                  </button>
-                  {customSelected && (
-                    <VoiceTextarea
-                      value={customChoice}
-                      onChange={(event) => setCustomChoice(event.target.value)}
-                      aria-label="Your own option"
-                  placeholder={session.customOptionPrompt}
-                      disabled={isPending}
-                      wrapperClassName="mt-2"
-                      className="min-h-16 resize-none bg-transparent"
-                    />
+                <button
+                  type="button"
+                  aria-pressed={customSelected}
+                  onClick={() => onDraftChange({ optionId: CUSTOM_OPTION_ID })}
+                  className={cn(
+                    "min-h-11 w-full rounded-lg border border-dashed p-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    customSelected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
                   )}
-                </div>
-              </div>
+                >
+                  Write your own option instead
+                </button>
+                {customSelected && (
+                  <VoiceTextarea
+                    value={draft.customChoice}
+                    onChange={(event) => onDraftChange({ customChoice: event.target.value })}
+                    aria-label="Your own option"
+                    placeholder={session.customOptionPrompt}
+                    wrapperClassName="mt-2"
+                    className="min-h-16 resize-none bg-transparent"
+                  />
+                )}
+              </fieldset>
 
-              <div>
-                <p className="mb-1.5 text-sm font-medium">
-                  Your reasoning (the AI will evaluate this)
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium">Your reasoning</p>
+                <p className="text-xs text-muted-foreground">
+                  Two or three sentences: who is affected, what could backfire, and what follows from it.
                 </p>
                 <VoiceTextarea
-                  value={reasoning}
-                  onChange={(event) => setReasoning(event.target.value)}
+                  value={draft.reasoning}
+                  onChange={(event) => onDraftChange({ reasoning: event.target.value })}
                   aria-label="Your reasoning"
-                  placeholder="Walk through your trade-offs: who is affected, what could backfire, what are the second-order effects?"
-                  disabled={isPending}
+                  placeholder="Who is affected? What could go wrong? What happens after this?"
+                  disabled={busy}
                   className="min-h-24 resize-none bg-transparent"
                 />
-              </div>
-
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Button type="button" onClick={submit} disabled={!canSubmit} className="h-11 w-full gap-1.5 sm:h-8 sm:w-auto">
-                  {isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Flag className="h-4 w-4" />
-                  )}
-                  Commit to this decision
-                </Button>
-                {!isPending && session.decisionHistory.length > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    {session.maxScenes - session.sceneNumber} scene
-                    {session.maxScenes - session.sceneNumber === 1 ? "" : "s"} remaining
-                  </span>
+                {reviewedThisScene && (
+                  <p className="text-xs text-muted-foreground">
+                    Coach last reviewed: <span className="italic">“{preview(reviewedThisScene.reasoning)}”</span>. Its
+                    feedback is below.
+                  </p>
                 )}
               </div>
 
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onReview}
+                    disabled={!ready}
+                    className="h-11 w-full gap-2 sm:h-9"
+                  >
+                    {pending === "review" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {pending === "review" ? "Coach is reviewing…" : "Get coach feedback"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Feedback only. Revise and resubmit as often as you like. The story does not move.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Button type="button" onClick={onCommit} disabled={!ready} className="h-11 w-full gap-2 sm:h-9">
+                    {pending === "commit" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
+                    {pending === "commit" ? "Story is moving on…" : "Commit to this decision"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Locks in this choice. The story moves on, and what follows appears in the panel.
+                  </p>
+                </div>
+              </div>
+
+              {!busy && (
+                <p className="text-xs text-muted-foreground">
+                  {remaining} scene{remaining === 1 ? "" : "s"} to go after this one
                 </p>
               )}
-            </div>
-          )}
+              <p role="status" className="sr-only">
+                {pending === "review" ? "The coach is reviewing your draft." : pending === "commit" ? "Your decision is being committed." : ""}
+              </p>
 
-          {complete && (
-            <div className="flex flex-wrap items-center gap-2 border-t p-4">
-              <ResultActions
-                filename="foresight-scenario"
-                getText={() =>
-                  [
-                    `# Foresight scenario — ${session.theme}`,
-                    session.progressReport
-                      ? `**Archetype:** ${session.progressReport.archetype} (${session.progressReport.skill_assessment})\n\n**Recommended focus:** ${session.progressReport.recommended_focus}`
-                      : "",
-                    ...session.log.map((m) => `**${m.role === "user" ? "You" : "Coach"}:** ${m.content}`),
-                  ]
-                    .filter(Boolean)
-                    .join("\n\n")
-                }
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 gap-1.5 sm:h-8"
-                onClick={() => {
-                  setSelected(null);
-                  setCustomChoice("");
-                  setReasoning("");
-                }}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Review the transcript
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error} Your choice and reasoning are still here.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        <ForesightFeedbackPanel session={session} pending={pending} />
+      </div>
     </div>
   );
 }

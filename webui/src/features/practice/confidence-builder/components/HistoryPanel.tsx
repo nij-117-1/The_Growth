@@ -1,10 +1,30 @@
-// History tab: a summary of practice and one row per finished task, newest first. Ported from the RN HistoryPanel.
-import { HeartHandshake, TrendingUp } from "lucide-react";
+"use client";
+// History tab: a summary, the change by focus area, and one row per finished task, newest first.
+// A row's note can be edited, and the row can be deleted with a second tap. Ported from the RN HistoryPanel.
+import { useState } from "react";
+import { HeartHandshake, Pencil, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { focusOptions } from "../options";
+import { Label } from "@/components/ui/label";
+import { VoiceTextarea } from "@/features/voice";
+import { focusLabelOf } from "../options";
+import { trendsByFocus } from "../lib/log";
+import { REFLECTION_MAX } from "../lib/validate";
 import type { ConfidenceEntry, ConfidenceSummary } from "../types";
+import { TwoTapButton } from "./TwoTapButton";
 
-export function HistoryPanel({ entries, summary }: { entries: ConfidenceEntry[]; summary: ConfidenceSummary }) {
+interface HistoryPanelProps {
+  entries: ConfidenceEntry[];
+  summary: ConfidenceSummary;
+  onEdit: (id: string, reflection: string) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
+}
+
+function changeText(gain: number): string {
+  return `${gain > 0 ? "+" : ""}${gain.toFixed(1)} on average`;
+}
+
+export function HistoryPanel({ entries, summary, onEdit, onDelete }: HistoryPanelProps) {
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
@@ -15,10 +35,8 @@ export function HistoryPanel({ entries, summary }: { entries: ConfidenceEntry[];
     );
   }
 
-  const gain =
-    summary.averageGain === null
-      ? "Not enough yet"
-      : `${summary.averageGain > 0 ? "+" : ""}${summary.averageGain.toFixed(1)} on average`;
+  const gain = summary.averageGain === null ? "Not enough yet" : changeText(summary.averageGain);
+  const trends = trendsByFocus(entries);
 
   return (
     <div className="flex flex-col gap-3">
@@ -35,11 +53,26 @@ export function HistoryPanel({ entries, summary }: { entries: ConfidenceEntry[];
             <TrendingUp className="size-4 text-primary" />
             Confidence change: {gain}
           </div>
+          {trends.length > 0 ? (
+            <div className="flex flex-col gap-2 border-t pt-4">
+              <p className="text-sm font-medium">By area</p>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {trends.map((trend) => (
+                  <li key={trend.focus} className="flex flex-wrap justify-between gap-2">
+                    <span>{focusLabelOf(trend.focus)}</span>
+                    <span className="text-muted-foreground">
+                      {trend.count} task{trend.count === 1 ? "" : "s"} · {changeText(trend.averageGain)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
       {[...entries].reverse().map((entry) => (
-        <EntryRow key={entry.id} entry={entry} />
+        <EntryRow key={entry.id} entry={entry} onEdit={onEdit} onDelete={onDelete} />
       ))}
     </div>
   );
@@ -54,22 +87,116 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function EntryRow({ entry }: { entry: ConfidenceEntry }) {
-  const focus = focusOptions.find((option) => option.value === entry.focus)?.label ?? entry.focus;
+function EntryRow({
+  entry,
+  onEdit,
+  onDelete,
+}: {
+  entry: ConfidenceEntry;
+  onEdit: (id: string, reflection: string) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(entry.reflection);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const focus = focusLabelOf(entry.focus);
   const date = new Date(entry.completedAt).toLocaleDateString();
   const change = entry.after - entry.before;
-  const changeText = change > 0 ? `up ${change}` : change < 0 ? `down ${Math.abs(change)}` : "no change";
+  const changeWord = change > 0 ? `up ${change}` : change < 0 ? `down ${Math.abs(change)}` : "no change";
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const ok = await onEdit(entry.id, draft);
+    setBusy(false);
+    if (ok) setEditing(false);
+    else setError("Could not save this note. Try again.");
+  }
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    const ok = await onDelete(entry.id);
+    if (!ok) {
+      setBusy(false);
+      setError("Could not delete this entry. Try again.");
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
+    <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <p className="font-semibold">{entry.title}</p>
       <p className="text-xs text-muted-foreground">
         {focus} · {date}
       </p>
       <p className="text-sm">
-        Confidence {entry.before} to {entry.after} of 5, {changeText}
+        Confidence {entry.before} to {entry.after} of 5, {changeWord}
       </p>
-      {entry.reflection !== "" ? <p className="text-sm text-muted-foreground">{entry.reflection}</p> : null}
+
+      {editing ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`cb-note-${entry.id}`}>Note</Label>
+          <VoiceTextarea
+            id={`cb-note-${entry.id}`}
+            value={draft}
+            maxLength={REFLECTION_MAX}
+            disabled={busy}
+            onChange={(event) => setDraft(event.target.value.slice(0, REFLECTION_MAX))}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className="h-11 sm:h-9" disabled={busy} onClick={() => void save()}>
+              Save note
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 sm:h-9"
+              disabled={busy}
+              onClick={() => {
+                setDraft(entry.reflection);
+                setEditing(false);
+                setError(null);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {entry.reflection !== "" ? <p className="text-sm text-muted-foreground">{entry.reflection}</p> : null}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 gap-1.5 sm:h-8"
+              disabled={busy}
+              onClick={() => {
+                setDraft(entry.reflection);
+                setEditing(true);
+              }}
+            >
+              <Pencil className="size-4" />
+              {entry.reflection !== "" ? "Edit note" : "Add note"}
+            </Button>
+            <TwoTapButton
+              idleLabel="Delete"
+              confirmLabel="Tap again to delete"
+              disabled={busy}
+              className="h-11 sm:h-8"
+              onConfirm={() => void remove()}
+            />
+          </div>
+        </>
+      )}
+
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

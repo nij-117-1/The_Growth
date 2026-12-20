@@ -1,22 +1,25 @@
 // src/features/practice/battleground/actions/index.ts
 /**
- * Server Actions for the Battleground Simulator: start (init), next challenge, and evaluate.
+ * Server Actions for the Battleground Simulator:
+ *  - setupBattleAction: settings, profile, opponent and scenario (one model call).
+ *  - openingChallengeAction: the first challenge (one model call).
+ *  - resolveRoundAction: judges the user's move and sets the next challenge (one model call).
  * The model runs here only (see lib/generate.ts). Input is validated with the zod schemas first.
  */
 "use server";
 
 import type { z } from "zod";
-import { generateBattleChallenge, generateBattleEvaluation, generateBattleStart } from "../lib/generate";
+import { generateBattleRound, generateBattleSetup, generateOpeningChallenge } from "../lib/generate";
 import {
-  BattleChallengeRequestSchema,
-  BattleEvaluateRequestSchema,
+  BattleOpeningRequestSchema,
+  BattleRoundRequestSchema,
   BattleStartFormSchema,
-  type BattleChallengeRequest,
-  type BattleChallengeResponse,
-  type BattleEvaluateRequest,
-  type BattleEvaluateResponse,
+  type BattleOpeningRequest,
+  type BattleOpeningResponse,
+  type BattleRoundRequest,
+  type BattleRoundResponse,
+  type BattleSetupResponse,
   type BattleStartFormValues,
-  type BattleStartResponse,
 } from "../types";
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
@@ -27,17 +30,17 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
   return parsed.data;
 }
 
-export async function initBattleAction(input: BattleStartFormValues): Promise<BattleStartResponse> {
-  const form = parse(BattleStartFormSchema, input, "Invalid battleground init request");
-  return generateBattleStart(form);
+export async function setupBattleAction(input: BattleStartFormValues): Promise<BattleSetupResponse> {
+  const form = parse(BattleStartFormSchema, input, "Invalid battleground setup");
+  return generateBattleSetup(form);
 }
 
-export async function challengeBattleAction(input: BattleChallengeRequest): Promise<BattleChallengeResponse> {
-  const request = parse(BattleChallengeRequestSchema, input, "Invalid battleground challenge request");
-  return generateBattleChallenge(request);
+export async function openingChallengeAction(input: BattleOpeningRequest): Promise<BattleOpeningResponse> {
+  const request = parse(BattleOpeningRequestSchema, input, "Invalid opening challenge request");
+  return generateOpeningChallenge(request);
 }
 
-export async function evaluateBattleAction(input: BattleEvaluateRequest): Promise<BattleEvaluateResponse> {
-  const request = parse(BattleEvaluateRequestSchema, input, "Invalid battleground evaluate request");
-  return generateBattleEvaluation(request);
+export async function resolveRoundAction(input: BattleRoundRequest): Promise<BattleRoundResponse> {
+  const request = parse(BattleRoundRequestSchema, input, "Invalid round request");
+  return generateBattleRound(request);
 }

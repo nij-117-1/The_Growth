@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tags } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -18,6 +19,7 @@ import {
   type ClassifyJokeFormValues,
   type ClassifyJokeResponse,
 } from "../../types";
+import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
 
 const STORAGE_KEY = "practice.joke-coach.classify.v1";
@@ -101,6 +103,21 @@ export function ClassifyMode() {
                   ))}
                 </div>
               </div>
+              <AiLabel />
+              <ResultActions
+                getText={() =>
+                  [
+                    `Style: ${result.style}`,
+                    `Humor mechanism: ${result.humor_mechanism}`,
+                    `Practice level: ${result.practice_category}`,
+                    `Structure: ${result.structure}`,
+                    `Tags: ${result.tags.join(", ")}`,
+                    `Similar styles: ${result.similar_joke_styles.join(", ")}`,
+                  ].join("\n")
+                }
+                filename="joke-classification"
+                disabled={tool.isPending}
+              />
             </CardContent>
           </Card>
         ) : (

@@ -5,7 +5,7 @@ import { BattlegroundPage } from "@/features/practice/battleground/components/pa
 
 export const metadata: Metadata = {
   title: "Battleground Simulator | Practice",
-  description: "Enter an adaptive tactical scenario and face an adversary that learns your patterns.",
+  description: "Set up a tactical battle, then face an adversary that learns your patterns and adjudicates every move.",
 };
 
 export default function BattlegroundRoutePage() {

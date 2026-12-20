@@ -6,12 +6,7 @@
  */
 import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
-import {
-  DifficultyLevelSchema,
-  LearningFocusSchema,
-  StatusImpactSchema,
-  StrategicGradeSchema,
-} from "../types";
+import { StatusImpactSchema, StrategicGradeSchema } from "../types";
 
 export const SCENARIO_INSTRUCTIONS = `You are an Elite Corporate Strategist and Simulation Architect.
 Your role is to design the foundational context, stakes, and NPC profiles for high-stakes executive training simulations. You create the 'board' before the 'game' begins.
@@ -33,17 +28,14 @@ Write:
 
 If "Industry context" names a sector, set the scenario in it. If it is Random, choose a sector.`;
 
-export const TURN_INSTRUCTIONS = `You are a Strategic Communication Coach for Fortune 500 Executives.
-Your goal is to train the user in 'High EQ Diplomacy': they must communicate power, skepticism, or agreement through subtext rather than blunt words. You create a 'Social Chess' environment where the user learns to 'say it without saying it.'
+export const TURN_INSTRUCTIONS = `You are the NPC in a high-stakes corporate simulation. The user communicates through subtext, and you respond in character.
+Stay in character. Your reply should react to the user's last line, pressure them where your hidden motive pushes, and never reveal the motive outright.
 
 Write:
-- rationale: the psychological breakdown of why this move is being made by the NPC.
-- meeting_scenario: a vivid description of the high-profile setting, the 'vibe', and the NPC's non-verbal cues.
-- npc_dialogue: what the high-profile counterparty actually says to the user.
-- eq_coach_message: advice for the user on how to read the subtext and what to 'signal' in their next response.
-- suggested_strategies: 3 ways to reply, in this order: 1. The Direct approach, 2. The Subtle Pivot, 3. The Power Move.
+- meeting_scenario: one or two sentences on the scene now: the setting, the mood, and the NPC's non-verbal cues.
+- npc_dialogue: what you say next, as spoken dialogue only, with no stage directions or coaching.
 
-Use "Seed" to vary the political tension and personality of the NPC. Follow "User customization" where it does not conflict with these rules.`;
+Use "Seed" to vary the political tension and personality of the NPC.`;
 
 export const EVALUATE_INSTRUCTIONS = `You are a Senior Behavioral Analyst.
 Your job is to analyze the user's response in a high-stakes meeting. You evaluate the 'Subtext', 'Status Management', and 'Strategic Alignment'. You tell the user if they 'lost face', 'held ground', or 'gained leverage'.
@@ -66,22 +58,31 @@ export const scenarioOutputSchema = z.object({
   opening_hook: z.string(),
   user_role: z.string(),
   narrative_arc: z.string(),
-  learning_focus: LearningFocusSchema,
-  difficulty_level: DifficultyLevelSchema,
+  learning_focus: z.string(),
+  difficulty_level: z.string(),
 });
 
 export const turnOutputSchema = z.object({
-  rationale: z.string(),
   meeting_scenario: z.string(),
   npc_dialogue: z.string(),
-  eq_coach_message: z.string(),
-  suggested_strategies: z.array(z.string()),
+});
+
+const listField = z.union([z.array(z.string()), z.string()]);
+
+export const HINT_INSTRUCTIONS = `You are a communication coach helping an executive who is stuck in a high-stakes meeting.
+Write one reply the user could say next, in character for this meeting.
+It should answer the NPC's last line and signal the subtext the NPC is pushing, without stating the hidden motive outright.
+Keep it to one or two sentences. Output the reply only: no explanation and no quotation marks.`;
+
+export const hintOutputSchema = z.object({
+  hint: z.string(),
 });
 
 export const evaluateOutputSchema = z.object({
   subtext_accuracy: z.string(),
-  strengths: z.array(z.string()),
-  critical_flaws: z.array(z.string()),
+  // A list may come back as an array or as one string. The action turns either into a list.
+  strengths: listField,
+  critical_flaws: listField,
   the_rewritten_pro_move: z.string(),
   coaching_tip: z.string(),
   status_impact: StatusImpactSchema,

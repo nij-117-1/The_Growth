@@ -12,7 +12,7 @@ import type {
   ConfidenceTask,
   ConfidenceTaskResult,
 } from "../types";
-import { INSTRUCTIONS_MAX, isComfort, isFocus, isRating, REFLECTION_MAX, SITUATION_MAX } from "./validate";
+import { INSTRUCTIONS_MAX, isComfort, isDay, isFocus, isRating, REFLECTION_MAX, SITUATION_MAX } from "./validate";
 
 function isRecord(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === "object" && raw !== null && !Array.isArray(raw);
@@ -56,7 +56,7 @@ export function toConfidenceTaskResult(raw: unknown): ConfidenceTaskResult {
 export function toConfidenceForm(raw: unknown, defaults: ConfidenceFormValues): ConfidenceFormValues {
   const record = isRecord(raw) ? raw : {};
   return {
-    focus: isFocus(record.focus) ? record.focus : defaults.focus,
+    focus: isFocus(record.focus) ? record.focus.trim() : defaults.focus,
     situation: typeof record.situation === "string" ? record.situation.slice(0, SITUATION_MAX) : defaults.situation,
     comfort: isComfort(record.comfort) ? record.comfort : defaults.comfort,
     instructions:
@@ -89,6 +89,7 @@ function toActiveRound(raw: unknown): ActiveRound | null {
     task,
     focus: raw.focus,
     before: isRating(raw.before) ? raw.before : null,
+    plannedFor: isDay(raw.plannedFor) ? raw.plannedFor : null,
     startedAt,
     doneAt,
     after: isRating(raw.after) ? raw.after : null,

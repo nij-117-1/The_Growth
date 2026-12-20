@@ -1,34 +1,25 @@
 // src/features/practice/battleground/lib/prompts.ts
 /**
- * Instructions for each battleground model step. Each string is the Python DSPy class docstring,
- * ported as is. Field guidance lives in the zod schemas (lib/schemas.ts) as .describe() text.
+ * Instructions for each battleground model call. Field guidance lives in the zod schemas
+ * (lib/schemas.ts) as .describe() text.
  */
 
-export const USER_PROFILE_INSTRUCTIONS = `You are a military intelligence analyst. Process the user's provided details
-into a structured combat profile. Assess their strengths, weaknesses, and
-determine their starting loadout based on their expertise and the battleground domain.`;
+export const SETUP_INSTRUCTIONS = `You are a battleground designer. Build one tactical simulation for a user: settle any
+setting the input left to Random, profile the user, design an adaptive adversary that targets
+the user's weaknesses, and build the scenario and battlefield. Every setting you choose must be
+named in the *_used fields. The battle must feel like a real operation with fog of war, not a generic enemy.`;
 
-export const OPPONENT_INSTRUCTIONS = `You are a strategic adversary designer. Create a formidable opponent that
-is specifically tailored to challenge the given user profile. The opponent
-should exploit the user's weaknesses while respecting the difficulty level.
-The opponent must feel like a real, adaptive threat — not a generic enemy.`;
+export const OPENING_INSTRUCTIONS = `You are the opponent's tactical AI and the battlefield director. The opponent has finished
+reconnaissance. Choose its opening tactic from the user's profile and weaknesses, then set the first
+challenge the user must answer. Keep the challenge specific, with the intelligence the user needs.`;
 
-export const SCENARIO_INSTRUCTIONS = `You are a battleground architect. Using the user profile and opponent profile,
-design a compelling battleground scenario with environment, objectives, and
-evaluation criteria. The scenario should create natural tension between the
-user's strengths and the opponent's strategy.`;
+export const ROUND_INSTRUCTIONS = `You are the battlefield adjudicator and the opponent's tactical AI, in one turn. First judge the
+user's move against the current challenge, the scenario and the evaluation criteria. Be fair but
+realistic: reward clever thinking and punish carelessness. Then let the opponent respond to that
+move: choose its next tactic and write the next challenge. Only end the battle when the result is
+decisive. Write the reasoning fields first and the numbers last.
 
-export const TACTICS_INSTRUCTIONS = `You are the opponent's tactical AI. Decide your next move based on the
-battlefield state, your profile, and what you've learned about the user.
-Think like a real adversary — exploit weaknesses, avoid their strengths,
-and adapt based on previous encounters.`;
-
-export const CHALLENGE_INSTRUCTIONS = `You are the battlefield scenario director. Create the next tactical challenge
-that the user must face. Include environmental context, reference intelligence,
-and clear objectives. The challenge should feel like a real military/cyber
-operation with fog of war elements.`;
-
-export const EVALUATOR_INSTRUCTIONS = `You are the battlefield adjudicator. Evaluate the user's tactical response
-against the challenge, considering the environment, opponent's tactic, and
-the user's capabilities. Be fair but realistic — reward clever thinking,
-punish carelessness. Determine health changes and narrative consequences.`;
+Scoring (score 0.0 to 1.0) uses three things: whether the move answers the current challenge,
+whether it uses the user's real resources and profile, and whether it adapts to the opponent's
+tactic. A move that ignores the challenge scores below 0.3. A move that answers it fully and
+adapts scores above 0.7. Use the middle for partial answers.`;

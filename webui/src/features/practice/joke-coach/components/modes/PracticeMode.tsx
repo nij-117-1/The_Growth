@@ -1,86 +1,169 @@
 // src/features/practice/joke-coach/components/modes/PracticeMode.tsx
 /**
- * Practice mode: a structured coaching session for writing, delivery, timing,
- * crowd work, or stage presence.
+ * Practice mode: a drill loop. The coach sets a drill, the user writes an attempt, the coach
+ * scores it with feedback, and "Next drill" builds the next drill on the gaps. The user can
+ * resubmit a revised attempt on the same drill before moving on.
  */
 "use client";
 
+import type { FormEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dumbbell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Dumbbell } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import {
-  InputField,
-  SelectField,
-  TextareaField,
-} from "@/features/learning/explainer/components/fields";
+import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { practiceCoachAction } from "../../actions";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { evaluatePracticeAttemptAction, practiceCoachAction } from "../../actions";
 import {
   PracticeCoachFormSchema,
+  type PracticeAttempt,
   type PracticeCoachFormValues,
+  type PracticeCoachRequest,
   type PracticeCoachResponse,
+  type PracticeEvaluateRequest,
+  type PracticeSession,
 } from "../../types";
 import { practiceFocusOptions, skillLevelOptions } from "../../lib/options";
+import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
 
-const STORAGE_KEY = "practice.joke-coach.practice.v1";
+// v2: the stored result is now a practice session (drill, round, attempts), not a bare drill.
+const STORAGE_KEY = "practice.joke-coach.practice.v2";
 
 const DEFAULTS: PracticeCoachFormValues = {
-  current_skill_level: "beginner",
-  practice_focus: "writing",
+  current_skill_level: "random",
+  practice_focus: "random",
   session_goal: "Write a tight five minutes of original material.",
 };
 
+interface AttemptJob {
+  round: number;
+  request: PracticeEvaluateRequest;
+}
+
 export function PracticeMode() {
-  const persisted = usePersistedForm<PracticeCoachFormValues, PracticeCoachResponse>({
+  const persisted = usePersistedForm<PracticeCoachFormValues, PracticeSession>({
     schema: PracticeCoachFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
-  const tool = useToolRequest<PracticeCoachFormValues, PracticeCoachResponse>({
+  const session = persisted.result;
+  // The attempt being written lives in the session, so a refresh keeps it.
+  const attemptText = session?.draft ?? "";
+  const setAttemptText = (draft: string) => {
+    if (session) persisted.setResult({ ...session, draft });
+  };
+
+  const start = useToolRequest<PracticeCoachFormValues, PracticeCoachResponse>({
     run: practiceCoachAction,
-    onSuccess: persisted.setResult,
+    onSuccess: (exercise) => {
+      persisted.setResult({ exercise, round: 1, attempts: [] });
+    },
+  });
+
+  const nextDrill = useToolRequest<PracticeCoachRequest, PracticeCoachResponse>({
+    run: practiceCoachAction,
+    onSuccess: (exercise) => {
+      if (!session) return;
+      persisted.setResult({ exercise, round: session.round + 1, attempts: session.attempts });
+    },
+  });
+
+  const attemptTool = useToolRequest<AttemptJob, PracticeAttempt>({
+    run: async ({ round, request }) => ({
+      round,
+      drill_prompt: request.drill_prompt,
+      attempt: request.attempt,
+      feedback: await evaluatePracticeAttemptAction(request),
+    }),
+    onSuccess: (entry) => {
+      if (!session) return;
+      persisted.setResult({ ...session, draft: "", attempts: [...session.attempts, entry] });
+    },
   });
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const isBusy = start.isPending || attemptTool.isPending || nextDrill.isPending;
+  const roundAttempts = session ? session.attempts.filter((item) => item.round === session.round) : [];
+  const latest = roundAttempts.length > 0 ? roundAttempts[roundAttempts.length - 1] : null;
+
+  const handleSubmitAttempt = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const attempt = attemptText.trim();
+    if (!session || !attempt) return;
+    const values = persisted.form.getValues();
+    const exercise = session.exercise;
+    attemptTool.execute({
+      round: session.round,
+      request: {
+        exercise_type: exercise.exercise_type,
+        exercise_instructions: exercise.exercise_instructions,
+        drill_prompt: exercise.drill_prompt,
+        success_criteria: exercise.success_criteria,
+        practice_joke: exercise.practice_joke ?? null,
+        skill_level: values.current_skill_level,
+        practice_focus: values.practice_focus,
+        attempt,
+      },
+    });
+  };
+
+  const handleNextDrill = () => {
+    if (!session || !latest) return;
+    nextDrill.execute({
+      ...persisted.form.getValues(),
+      follow_up: {
+        drill_prompt: session.exercise.drill_prompt,
+        attempt: latest.attempt,
+        score: latest.feedback.score,
+        gaps: latest.feedback.gaps,
+        next_focus: latest.feedback.next_focus,
+      },
+    });
+  };
 
   return (
     <ModeLayout
       status={persisted.status}
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
-      disabled={tool.isPending}
+      disabled={isBusy}
+      resultFirst={Boolean(session)}
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
+            <CustomSelectField
               label="Skill Level"
               name="current_skill_level"
               htmlFor="practice_level"
               control={persisted.form.control}
               options={skillLevelOptions}
-              disabled={tool.isPending}
+              disabled={start.isPending}
               error={errors.current_skill_level?.message}
+              placeholder="Choose a level"
+              customPlaceholder="e.g. returning after a long break"
             />
-            <SelectField
+            <CustomSelectField
               label="Practice Focus"
               name="practice_focus"
               htmlFor="practice_focus"
               control={persisted.form.control}
               options={practiceFocusOptions}
-              disabled={tool.isPending}
+              disabled={start.isPending}
               error={errors.practice_focus?.message}
+              placeholder="Choose a focus"
+              customPlaceholder="e.g. callbacks, opening lines"
             />
           </div>
           <InputField
             label="Session Goal"
             htmlFor="practice_goal"
             placeholder="What do you want to achieve in this session?"
-            disabled={tool.isPending}
+            disabled={start.isPending}
             {...persisted.form.register("session_goal")}
             error={errors.session_goal?.message}
           />
@@ -88,65 +171,188 @@ export function PracticeMode() {
             label="Your Joke (optional)"
             htmlFor="practice_joke"
             placeholder="Paste a joke to practice with, or leave blank for a generated one."
-            disabled={tool.isPending}
+            disabled={start.isPending}
             {...persisted.form.register("user_joke")}
             error={errors.user_joke?.message}
           />
           <FormActions
-            isPending={tool.isPending}
-            error={tool.error}
-            submitLabel="Start practice session"
+            isPending={start.isPending}
+            error={start.error}
+            submitLabel={session ? "Start a new session" : "Start practice session"}
             submitPendingLabel="Building your drill…"
           />
         </form>
       }
       result={
-        result ? (
+        session ? (
           <Card>
             <CardContent className="space-y-4 p-5">
-              <div className="flex items-center gap-2">
-                <Badge className="capitalize">{result.exercise_type}</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary" className="tabular-nums">
+                  Drill {session.round}
+                </Badge>
+                <Badge className="capitalize">{session.exercise.exercise_type}</Badge>
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Instructions</p>
-                <p className="text-sm">{result.exercise_instructions}</p>
+                <p className="whitespace-pre-line text-sm">{session.exercise.exercise_instructions}</p>
               </div>
-              {result.practice_joke && (
+              {session.exercise.practice_joke && (
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs text-muted-foreground">Practice joke</p>
-                  <p className="mt-1 text-sm">{result.practice_joke}</p>
+                  <p className="mt-1 text-sm">{session.exercise.practice_joke}</p>
                 </div>
               )}
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <p className="text-xs font-medium text-primary">Drill prompt</p>
-                <p className="mt-0.5 text-sm">{result.drill_prompt}</p>
+                <p className="mt-0.5 text-sm">{session.exercise.drill_prompt}</p>
               </div>
-              <div>
-                <p className="mb-1 text-sm font-medium">Success criteria</p>
-                <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-                  {result.success_criteria.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
+
+              <details className="group rounded-md border p-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
+                  Success criteria and next steps
+                  <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">
+                    Check before you submit
+                  </span>
+                </summary>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <p className="mb-1 text-sm font-medium">Success criteria</p>
+                    <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
+                      {session.exercise.success_criteria.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-sm font-medium">Next steps</p>
+                    <ul className="list-inside list-decimal space-y-0.5 text-sm text-muted-foreground">
+                      {session.exercise.next_steps.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </details>
+
+              <form onSubmit={handleSubmitAttempt} className="space-y-3">
+                <TextareaField
+                  label="Your attempt"
+                  htmlFor="practice_attempt"
+                  placeholder="Write your attempt at this drill. Ctrl+Enter submits."
+                  value={attemptText}
+                  onChange={(event) => setAttemptText(event.target.value)}
+                  maxLength={5000}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  disabled={attemptTool.isPending}
+                />
+                <FormActions
+                  isPending={attemptTool.isPending}
+                  disabled={!attemptText.trim()}
+                  error={attemptTool.error}
+                  submitLabel={latest ? "Submit revised attempt" : "Submit attempt for feedback"}
+                  submitPendingLabel="Reading your attempt…"
+                />
+              </form>
+
+              <p role="status" className="sr-only">
+                {latest ? `Feedback ready: score ${latest.feedback.score} out of 10.` : ""}
+              </p>
+
+              {latest && <AttemptFeedback entry={latest} number={roundAttempts.length} />}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                <p className="text-xs text-muted-foreground">
+                  {latest
+                    ? "The next drill builds on this feedback and uses your current settings."
+                    : "Submit an attempt to unlock the next drill."}
+                </p>
+                <Button
+                  type="button"
+                  onClick={handleNextDrill}
+                  disabled={!latest || isBusy}
+                  className="h-11 gap-1.5 sm:h-9"
+                >
+                  {nextDrill.isPending ? "Building next drill…" : "Next drill"}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
               </div>
-              <div>
-                <p className="mb-1 text-sm font-medium">Next steps</p>
-                <ul className="list-inside list-decimal space-y-0.5 text-sm text-muted-foreground">
-                  {result.next_steps.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+              {nextDrill.error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {nextDrill.error}
+                </p>
+              )}
+
+              {session.attempts.length > 0 && (
+                <details className="group rounded-md border p-3">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
+                    All attempts ({session.attempts.length})
+                  </summary>
+                  <ol className="mt-3 space-y-3 text-sm">
+                    {session.attempts.map((item, index) => (
+                      <li key={index} className="space-y-1 border-l-2 pl-3">
+                        <p className="text-xs text-muted-foreground">
+                          Drill {item.round} · score {item.feedback.score}/10
+                        </p>
+                        <p className="whitespace-pre-line">{item.attempt}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </CardContent>
           </Card>
         ) : (
           <EmptyResult
             icon={Dumbbell}
             title="No session yet"
-            description="Describe your goal and the coach will design a drill."
+            description="Describe your goal and the coach will set a drill. Write an attempt, get feedback, then move to the next drill."
           />
         )
       }
     />
+  );
+}
+
+function AttemptFeedback({ entry, number }: { entry: PracticeAttempt; number: number }) {
+  const { feedback } = entry;
+  return (
+    <div className="space-y-3 rounded-lg border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium">Feedback on attempt {number}</p>
+        <Badge variant="outline" className="tabular-nums">
+          Score {feedback.score}/10
+        </Badge>
+      </div>
+      <p className="text-sm">{feedback.feedback}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-lg bg-muted/50 p-3">
+          <p className="text-xs font-medium text-muted-foreground">Working</p>
+          <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm">
+            {feedback.strengths.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-lg bg-muted/50 p-3">
+          <p className="text-xs font-medium text-muted-foreground">Gaps</p>
+          <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm">
+            {feedback.gaps.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+        <p className="text-xs font-medium text-primary">Focus next</p>
+        <p className="mt-0.5 text-sm">{feedback.next_focus}</p>
+      </div>
+      <AiLabel />
+    </div>
   );
 }

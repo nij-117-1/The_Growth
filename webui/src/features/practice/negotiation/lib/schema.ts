@@ -5,12 +5,21 @@
  */
 import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
-import { InternalPositionSchema, NegotiationScenarioSchema } from "../types";
+import {
+  InternalPositionSchema,
+  NegotiationDifficultySchema,
+  NegotiationScenarioSchema,
+  StakesSchema,
+} from "../types";
 
 const score010 = z.number().int().min(0).max(10);
 
 export const scenarioOutput = z.object({
   scenario: NegotiationScenarioSchema,
+  difficulty_assigned: NegotiationDifficultySchema,
+  stakes_assigned: StakesSchema,
+  domain_used: z.string().min(1),
+  opponent_style_used: z.string().min(1),
 });
 
 export const opponentOutput = z.object({
@@ -18,14 +27,17 @@ export const opponentOutput = z.object({
   internal_position: InternalPositionSchema,
 });
 
-export const analysisOutput = z.object({
+export const reviewOutput = z.object({
   tactics_used: z.array(z.string()).max(12),
-  feedback_snippet: z.string().min(1).max(500),
+  what_worked: z.array(z.string()).max(3),
+  what_to_change: z.array(z.string()).max(3),
+  suggested_rewrite: z.string().min(1),
+  coach_message: z.string().min(1).max(600),
   effectiveness_rating: z.number().int().min(1).max(10),
 });
 
-export const analysisOrder: OrderRule = {
-  reasoning: ["tactics_used", "feedback_snippet"],
+export const reviewOrder: OrderRule = {
+  reasoning: ["tactics_used", "what_worked", "what_to_change", "suggested_rewrite", "coach_message"],
   numeric: ["effectiveness_rating"],
 };
 

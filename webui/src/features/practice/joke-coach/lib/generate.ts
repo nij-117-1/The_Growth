@@ -21,7 +21,8 @@ export interface GenerateOptions<S extends z.ZodType> {
 
 export async function generate<S extends z.ZodType>(options: GenerateOptions<S>): Promise<z.output<S>> {
   const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({ client, modelName, ...options });
+  // Jokes are written from the request alone. The learner's master subject would steer them off-topic.
+  const result = await runStructured({ client, modelName, masterSubject: null, ...options });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }

@@ -9,7 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Users } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { simulateCrowdAction } from "../../actions";
@@ -18,15 +20,16 @@ import {
   type CrowdSimulationFormValues,
   type CrowdSimulationResponse,
 } from "../../types";
-import { venueTypeOptions } from "../../lib/options";
+import { audienceOptions, venueTypeOptions } from "../../lib/options";
+import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
 
 const STORAGE_KEY = "practice.joke-coach.crowd.v1";
 
 const DEFAULTS: CrowdSimulationFormValues = {
   joke: "Why do programmers prefer dark mode? Because light attracts bugs.",
-  venue_type: "open-mic",
-  audience_demographic: "mixed tech crowd, late 20s to 40s",
+  venue_type: "random",
+  audience_demographic: "random",
 };
 
 export function CrowdMode() {
@@ -61,7 +64,7 @@ export function CrowdMode() {
             {...persisted.form.register("joke")}
             error={errors.joke?.message}
           />
-          <SelectField
+          <CustomSelectField
             label="Venue Type"
             name="venue_type"
             htmlFor="crowd_venue"
@@ -69,14 +72,19 @@ export function CrowdMode() {
             options={venueTypeOptions}
             disabled={tool.isPending}
             error={errors.venue_type?.message}
+            placeholder="Choose a venue"
+            customPlaceholder="e.g. rooftop bar, podcast taping"
           />
-          <InputField
+          <CustomSelectField
             label="Audience Demographic"
+            name="audience_demographic"
             htmlFor="crowd_demographic"
-            placeholder="Describe the expected audience."
+            control={persisted.form.control}
+            options={audienceOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("audience_demographic")}
             error={errors.audience_demographic?.message}
+            placeholder="Choose an audience"
+            customPlaceholder="e.g. mixed tech crowd, late 20s to 40s"
           />
           <FormActions
             isPending={tool.isPending}
@@ -130,6 +138,24 @@ export function CrowdMode() {
               <Badge variant="outline" className="w-fit capitalize">
                 venue: {persisted.form.getValues("venue_type")}
               </Badge>
+              <AiLabel />
+              <ResultActions
+                getText={() =>
+                  [
+                    `Predicted response: ${result.predicted_response} (${probability}% laugh probability)`,
+                    `Best delivery style: ${result.best_delivery_style}`,
+                    "Potential risks:",
+                    ...result.potential_risks.map((item) => `- ${item}`),
+                    ...(result.alternative_punchline ? [`Backup punchline: ${result.alternative_punchline}`] : []),
+                    `Crowd work: ${result.crowd_work_opportunity}`,
+                  ].join("\n")
+                }
+                filename="crowd-simulation"
+                onRegenerate={() => {
+                  void persisted.form.handleSubmit(tool.execute)();
+                }}
+                disabled={tool.isPending}
+              />
             </CardContent>
           </Card>
         ) : (

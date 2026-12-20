@@ -90,9 +90,14 @@ export function ConfidenceBuilderPage() {
           </ul>
         </TabsContent>
 
-        <TabsContent value="history" className="mt-4">
+        <TabsContent value="history" className="mt-4 flex flex-col gap-4">
+          {log.error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {log.error}
+            </p>
+          ) : null}
           {log.loaded ? (
-            <HistoryPanel entries={log.entries} summary={log.summary} />
+            <HistoryPanel entries={log.entries} summary={log.summary} onEdit={log.editEntry} onDelete={log.deleteEntry} />
           ) : (
             <p className="text-sm text-muted-foreground">Loading your history…</p>
           )}

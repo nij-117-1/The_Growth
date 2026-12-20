@@ -5,12 +5,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  deleteConfidenceEntryAction,
   dropConfidenceRoundAction,
   loadConfidenceLogAction,
   markConfidenceRoundDoneAction,
+  planConfidenceRoundAction,
   rateConfidenceRoundAction,
   saveConfidenceRoundAction,
   startConfidenceRoundAction,
+  updateConfidenceEntryAction,
 } from "../actions";
 import { EMPTY_LOG, summarise } from "../lib/log";
 import type { ActionResult, ConfidenceFocus, ConfidenceLog, ConfidenceTask, Rating } from "../types";
@@ -56,6 +59,9 @@ export function useConfidenceLog() {
     markTaskDone: () => apply(markConfidenceRoundDoneAction()),
     saveRound: (reflection: string) => apply(saveConfidenceRoundAction(reflection)),
     dropTask: () => apply(dropConfidenceRoundAction()),
+    plan: (day: string | null) => apply(planConfidenceRoundAction(day)),
+    editEntry: (id: string, reflection: string) => apply(updateConfidenceEntryAction(id, reflection)),
+    deleteEntry: (id: string) => apply(deleteConfidenceEntryAction(id)),
   };
 }
 

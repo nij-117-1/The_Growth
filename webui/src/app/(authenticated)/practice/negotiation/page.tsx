@@ -5,7 +5,7 @@ import { NegotiationPage } from "@/features/practice/negotiation/components/page
 
 export const metadata: Metadata = {
   title: "Negotiation Practice | Practice",
-  description: "Trade offers with an AI opponent in real time and get coached on your tactics.",
+  description: "Trade offers with an AI opponent, and have a coach review your drafts before you send them.",
 };
 
 export default function NegotiationRoutePage() {

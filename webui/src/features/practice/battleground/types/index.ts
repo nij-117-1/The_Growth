@@ -1,126 +1,170 @@
 // src/features/practice/battleground/types/index.ts
 /**
- * Zod schemas + TypeScript types for the Battleground Simulator API
- * (Backend/practice/battleground/api.md).
+ * Zod schemas and TypeScript types for the Battleground Simulator. Model output is flat: plain
+ * strings and numbers, with no free-form maps, so the model has less to invent. "Random" lets the
+ * model choose a setting; a custom entry is free text.
  */
 import { z } from "zod";
-import type { PracticeChatMessage } from "@/features/practice/components/chat/types";
+
+/** Sentinel for "let the model choose". Same value as the other practice tools. */
+export const RANDOM_CHOICE = "random";
 
 export const battleDifficulties = ["easy", "medium", "hard"] as const;
-
 export const BattleDifficultySchema = z.enum(battleDifficulties);
 export type BattleDifficulty = z.infer<typeof BattleDifficultySchema>;
 
+/** The opponent's tactics. The model must pick one of these names exactly. */
+export const battleTactics = [
+  "full_assault",
+  "flanking_maneuver",
+  "ambush",
+  "fortify_defense",
+  "electronic_warfare",
+  "psychological_ops",
+  "resource_denial",
+  "deception",
+  "retreat_regroup",
+  "counter_intelligence",
+] as const;
+export const BattleTacticSchema = z.enum(battleTactics);
+export type BattleTactic = z.infer<typeof BattleTacticSchema>;
+
+/** The form. Custom text is trimmed and limited so a long paste cannot bloat the prompt. */
 export const BattleStartFormSchema = z.object({
-  name: z.string().trim().max(100).default("Commander"),
-  expertise: z.string().trim().max(300),
-  preferred_style: z.string().trim().max(300),
-  background: z.string().trim().max(1000),
-  custom_notes: z.string().trim().max(1000).optional(),
-  topic: z.string().trim().min(1, "Pick a battleground domain").max(300),
-  difficulty: BattleDifficultySchema.default("medium"),
-  theme: z.string().trim().max(300).optional(),
+  name: z.string().trim().max(100, "Keep the callsign under 100 characters"),
+  expertise: z
+    .string()
+    .trim()
+    .min(1, "Pick or type your expertise")
+    .max(100, "Keep your expertise under 100 characters"),
+  preferred_style: z
+    .string()
+    .trim()
+    .min(1, "Pick or type a combat style")
+    .max(100, "Keep the combat style under 100 characters"),
+  background: z.string().trim().max(600, "Keep your background under 600 characters"),
+  topic: z
+    .string()
+    .trim()
+    .min(1, "Pick or type a battleground domain")
+    .max(100, "Keep the domain under 100 characters"),
+  difficulty: z.enum([RANDOM_CHOICE, ...battleDifficulties]),
+  custom_notes: z.string().trim().max(1000, "Keep the instructions under 1000 characters"),
 });
 export type BattleStartFormValues = z.infer<typeof BattleStartFormSchema>;
 
-export const BattleStartResponseSchema = z.object({
-  user_profile: z.record(z.string(), z.unknown()),
-  opponent_profile: z.record(z.string(), z.unknown()),
+/** The scenario the model built. The client keeps it and sends it back with each round. */
+export const BattleContextSchema = z.object({
+  domain: z.string().min(1),
+  difficulty: BattleDifficultySchema,
+  scenario_context: z.string().min(1),
+  terrain: z.string(),
+  user_profile: z.string(),
+  opponent_profile: z.string(),
+});
+export type BattleContext = z.infer<typeof BattleContextSchema>;
+
+/** One tactical challenge the user answers. */
+export const BattleChallengeSchema = z.object({
+  tactic_type: BattleTacticSchema,
+  briefing: z.string(),
+  challenge: z.string(),
+  question: z.string(),
+  constraints: z.array(z.string()),
+  intel: z.string(),
+});
+export type BattleChallengeResponse = z.infer<typeof BattleChallengeSchema>;
+
+/** Step 1 output: the settings used, the user, the opponent and the scenario. */
+export const BattleSetupResponseSchema = z.object({
+  id: z.string().min(1),
+  domain_used: z.string(),
+  expertise_used: z.string(),
+  style_used: z.string(),
+  difficulty_assigned: BattleDifficultySchema,
+  context: BattleContextSchema,
   opponent_strategy: z.string(),
   opponent_first_impression: z.string(),
-  scenario_context: z.string(),
-  battlefield_environment: z.record(z.string(), z.string()),
-  evaluation_criteria: z.record(z.string(), z.string()),
   mission_objective: z.string(),
   rules_of_engagement: z.array(z.string()),
   initial_user_health: z.number().int().min(0).max(100),
   initial_opponent_health: z.number().int().min(0).max(100),
-  user_resources: z.record(z.string(), z.number()),
-  status: z.string().default("success"),
 });
-export type BattleStartResponse = z.infer<typeof BattleStartResponseSchema>;
+export type BattleSetupResponse = z.infer<typeof BattleSetupResponseSchema>;
 
-export const BattleChallengeRequestSchema = z.object({
-  opponent_profile: z.record(z.string(), z.unknown()),
-  battlefield_environment: z.record(z.string(), z.string()),
+/** Step 2 request: the first challenge. */
+export const BattleOpeningRequestSchema = z.object({
+  context: BattleContextSchema,
   user_health: z.number().int().min(0).max(100),
   opponent_health: z.number().int().min(0).max(100),
-  previous_user_action: z.string().default("None yet"),
-  previous_score: z.number().min(0).max(1).default(0.5),
-  round_number: z.number().int().min(1).default(1),
-  opponent_learning_log: z.string().default("Initial reconnaissance phase. Gathering intel on target."),
-  user_profile: z.record(z.string(), z.unknown()),
-  scenario_context: z.string().min(1),
 });
-export type BattleChallengeRequest = z.infer<typeof BattleChallengeRequestSchema>;
+export type BattleOpeningRequest = z.infer<typeof BattleOpeningRequestSchema>;
 
-export const BattleChallengeResponseSchema = z.object({
-  tactic_type: z.string(),
-  briefing: z.string(),
-  tactical_situation: z.string(),
-  challenge: z.string(),
-  question: z.string(),
-  constraints: z.array(z.string()),
-  reference_material: z.record(z.string(), z.string()),
-  updated_learning_log: z.string(),
-  environment_change: z.string(),
-  status: z.string().default("success"),
+/** Step 2 output: the first challenge and the opponent's notes after it. */
+export const BattleOpeningResponseSchema = z.object({
+  challenge: BattleChallengeSchema,
+  opponent_learning_log: z.string(),
 });
-export type BattleChallengeResponse = z.infer<typeof BattleChallengeResponseSchema>;
+export type BattleOpeningResponse = z.infer<typeof BattleOpeningResponseSchema>;
 
-export const BattleEvaluateRequestSchema = z.object({
-  scenario_context: z.string().min(1),
-  battlefield_environment: z.record(z.string(), z.string()),
-  evaluation_criteria: z.record(z.string(), z.string()),
-  current_challenge: z.string().min(1),
-  main_question: z.string().min(1),
-  reference_material: z.record(z.string(), z.string()),
-  user_response: z.string().min(1),
+/** Each later round: judge the user's move, then the opponent's next tactic and challenge. */
+export const BattleRoundRequestSchema = z.object({
+  context: BattleContextSchema,
+  round_number: z.number().int().min(1),
+  current_challenge: BattleChallengeSchema,
+  user_response: z.string().trim().min(1, "Write your move first").max(4000),
   user_health: z.number().int().min(0).max(100),
   opponent_health: z.number().int().min(0).max(100),
-  user_profile: z.record(z.string(), z.unknown()),
-  opponent_profile: z.record(z.string(), z.unknown()),
-  tactic_used: z.string().min(1),
+  opponent_learning_log: z.string(),
 });
-export type BattleEvaluateRequest = z.infer<typeof BattleEvaluateRequestSchema>;
+export type BattleRoundRequest = z.infer<typeof BattleRoundRequestSchema>;
 
-export const BattleEvaluateResponseSchema = z.object({
+export const BattleEvaluationSchema = z.object({
   score: z.number().min(0).max(1),
   feedback: z.string(),
   narrative: z.string(),
   battlefield_shift: z.string(),
   hp_delta_user: z.number(),
   hp_delta_opponent: z.number(),
-  resource_impact: z.record(z.string(), z.number()),
   is_terminated: z.boolean(),
   termination_reason: z.string(),
-  status: z.string().default("success"),
 });
-export type BattleEvaluateResponse = z.infer<typeof BattleEvaluateResponseSchema>;
+export type BattleEvaluation = z.infer<typeof BattleEvaluationSchema>;
 
-/** Persisted client-side session state for a battleground run. */
+export const BattleRoundResponseSchema = z.object({
+  evaluation: BattleEvaluationSchema,
+  next_challenge: BattleChallengeSchema,
+  opponent_learning_log: z.string(),
+});
+export type BattleRoundResponse = z.infer<typeof BattleRoundResponseSchema>;
+
+/** One finished round, kept for the history list. */
+export interface BattleRoundRecord {
+  round: number;
+  tactic: string;
+  move: string;
+  score: number;
+}
+
+/** Client-side state for one battle. Saved in local storage between visits. */
 export interface BattlegroundSession {
-  topic: string;
-  difficulty: BattleDifficulty;
-  userProfile: Record<string, unknown>;
-  userHealth: number;
-  userResources: Record<string, number>;
-  opponentProfile: Record<string, unknown>;
-  opponentStrategy: string;
-  opponentFirstImpression: string;
-  opponentHealth: number;
-  opponentLearningLog: string;
-  scenarioContext: string;
-  battlefieldEnvironment: Record<string, string>;
-  evaluationCriteria: Record<string, string>;
+  id: string;
+  context: BattleContext;
+  expertise: string;
+  combatStyle: string;
   missionObjective: string;
   rulesOfEngagement: string[];
+  opponentStrategy: string;
+  opponentFirstImpression: string;
+  userHealth: number;
+  opponentHealth: number;
+  opponentLearningLog: string;
   roundNumber: number;
   currentChallenge: BattleChallengeResponse | null;
-  roundScores: number[];
+  rounds: BattleRoundRecord[];
+  lastEvaluation: BattleEvaluation | null;
+  lastMove: string;
   isActive: boolean;
   terminationReason: string;
-  lastUserAction: string;
-  lastEvaluation: BattleEvaluateResponse | null;
-  log: PracticeChatMessage[];
+  draft: string;
 }

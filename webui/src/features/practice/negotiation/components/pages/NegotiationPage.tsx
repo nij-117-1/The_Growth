@@ -1,7 +1,8 @@
 // src/features/practice/negotiation/components/pages/NegotiationPage.tsx
 /**
- * Negotiation Practice page: generate a scenario, negotiate with the opponent
- * turn by turn, then get a full performance report.
+ * Negotiation Practice page: set up a negotiation (every setting defaults to Random), trade messages
+ * with the opponent, ask the coach to review drafts beside the chat, then get a session report.
+ * Finished negotiations are kept in a progress list on this device.
  */
 "use client";
 
@@ -11,28 +12,66 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { evaluateSessionAction, startScenarioAction, turnAction } from "../../actions";
 import {
+  evaluateSessionAction,
+  generateScenarioAction,
+  opponentTurnAction,
+  reviewDraftAction,
+} from "../../actions";
+import { recordSession } from "../../lib/progress";
+import {
+  RANDOM_CHOICE,
   ScenarioFormSchema,
+  type ChatMessage,
+  type DraftReview,
+  type EvaluateSessionResponse,
+  type NegotiationHistoryEntry,
+  type NegotiationScenarioRecord,
   type NegotiationSession,
   type ScenarioFormValues,
   type ScenarioResponse,
   type TurnResponse,
-  type EvaluateSessionResponse,
 } from "../../types";
-import { difficultyOptions } from "../../lib/options";
+import { difficultyOptions, domainOptions, opponentStyleOptions, stakesOptions } from "../../lib/options";
 import { NegotiationBoard } from "../results/NegotiationBoard";
+import { NegotiationProgress } from "../NegotiationProgress";
 
-const STORAGE_KEY = "practice.negotiation.form.v1";
-const SESSION_KEY = "practice.negotiation.session.v1";
+// v2: the form defaults are now Random, and the session holds coach reviews. Older saves are ignored.
+const STORAGE_KEY = "practice.negotiation.form.v2";
+const SESSION_KEY = "practice.negotiation.session.v2";
+// Progress across negotiations. Kept apart from the session, so it survives "New negotiation".
+const HISTORY_KEY = "practice.negotiation.history.v1";
 
 const DEFAULTS: ScenarioFormValues = {
-  difficulty: "intermediate",
-  domain: "salary",
+  difficulty: RANDOM_CHOICE,
+  stakes: RANDOM_CHOICE,
+  domain: RANDOM_CHOICE,
+  opponent_style: RANDOM_CHOICE,
+  user_context: "",
 };
+
+function openingSession(scenario: NegotiationScenarioRecord, opening: string): NegotiationSession {
+  const history: ChatMessage[] = [{ role: "opponent", message: opening }];
+  return {
+    scenario,
+    history,
+    log: [{ role: "assistant", content: opening }],
+    reviews: [],
+    draft: "",
+    finalOutcome: "",
+    complete: false,
+    report: null,
+  };
+}
+
+function hasWork(session: NegotiationSession | null): boolean {
+  if (!session) return false;
+  return session.history.some((item) => item.role === "user") || session.reviews.length > 0 || session.draft.trim() !== "";
+}
 
 export function NegotiationPage() {
   const persisted = usePersistedForm<ScenarioFormValues, ScenarioResponse>({
@@ -44,148 +83,283 @@ export function NegotiationPage() {
     key: SESSION_KEY,
     initialValue: null,
   });
+  const progress = usePersistedState<NegotiationHistoryEntry[]>({
+    key: HISTORY_KEY,
+    initialValue: [],
+  });
 
-  const start = useToolRequest<ScenarioFormValues, ScenarioResponse>({
-    run: startScenarioAction,
+  const generate = useToolRequest<ScenarioFormValues, ScenarioResponse>({
+    run: generateScenarioAction,
     onSuccess: (result) => {
-      session.setValue({
-        scenario: result.scenario,
-        history: [{ role: "opponent", message: result.opening_message }],
-        log: [{ role: "assistant", content: result.opening_message }],
-        finalOutcome: "",
-        complete: false,
-        report: null,
+      resetRequests();
+      session.setValue(openingSession(result.scenario, result.opening_message));
+    },
+  });
+
+  // Each reply is tagged with the scenario it was asked for, so a late reply for an old negotiation is dropped.
+  const turn = useToolRequest<
+    { session: NegotiationSession; message: string },
+    { scenarioId: string; message: string; response: TurnResponse }
+  >({
+    run: async ({ session: current, message }) => ({
+      scenarioId: current.scenario.id,
+      message,
+      response: await opponentTurnAction({
+        scenario: current.scenario,
+        conversation_history: current.history,
+        user_last_message: message,
+      }),
+    }),
+    onSuccess: ({ scenarioId, message, response }) => {
+      session.setValue((current) => {
+        if (!current || current.scenario.id !== scenarioId || current.complete) return current;
+        return {
+          ...current,
+          // The message is now in the chat, so clear the box. If the user typed more meanwhile, keep it.
+          draft: current.draft.trim() === message ? "" : current.draft,
+          history: [
+            ...current.history,
+            { role: "user", message },
+            { role: "opponent", message: response.opponent_reply },
+          ],
+          log: [
+            ...current.log,
+            { role: "user", content: message },
+            { role: "assistant", content: response.opponent_reply },
+          ],
+        };
       });
     },
   });
 
-  const turn = useToolRequest<
-    { session: NegotiationSession; message: string },
-    { response: TurnResponse; userMessage: string }
+  // The coach reads a draft that was not sent. Its result goes to the coach panel, never into the chat.
+  const coach = useToolRequest<
+    { session: NegotiationSession; draft: string },
+    { scenarioId: string; draft: string; review: DraftReview }
   >({
-    run: async ({ session: current, message }) => {
-      const response = await turnAction({
+    run: async ({ session: current, draft }) => ({
+      scenarioId: current.scenario.id,
+      draft,
+      review: await reviewDraftAction({
         scenario: current.scenario,
         conversation_history: current.history,
-        user_last_message: message,
-        analyze_message: true,
+        draft,
+      }),
+    }),
+    onSuccess: ({ scenarioId, draft, review }) => {
+      session.setValue((current) => {
+        if (!current || current.scenario.id !== scenarioId) return current;
+        const saved = { id: crypto.randomUUID(), draft, createdAt: new Date().toISOString(), review };
+        return { ...current, reviews: [saved, ...current.reviews] };
       });
-      return { response, userMessage: message };
-    },
-    onSuccess: ({ response, userMessage }) => {
-      const current = session.value;
-      if (!current) return;
-      const newHistory = [
-        ...current.history,
-        { role: "user" as const, message: userMessage },
-        { role: "opponent" as const, message: response.opponent_reply },
-      ];
-      const newLog: NegotiationSession["log"] = [
-        ...current.log,
-        { role: "user", content: userMessage },
-        { role: "assistant", content: response.opponent_reply },
-      ];
-      if (response.analysis) {
-        newLog.push({
-          role: "assistant",
-          content: `**Coach tip**\n\n${response.analysis.feedback_snippet}\n\nTactics detected: ${response.analysis.tactics_used.join(", ")}`,
-        });
-      }
-      session.setValue({ ...current, history: newHistory, log: newLog });
     },
   });
 
   const evaluate = useToolRequest<
     { session: NegotiationSession; outcome: string },
-    { response: EvaluateSessionResponse; outcome: string }
+    {
+      scenarioId: string;
+      scenario: NegotiationScenarioRecord;
+      outcome: string;
+      reviewCount: number;
+      response: EvaluateSessionResponse;
+    }
   >({
-    run: async ({ session: current, outcome }) => {
-      const response = await evaluateSessionAction({
+    run: async ({ session: current, outcome }) => ({
+      scenarioId: current.scenario.id,
+      scenario: current.scenario,
+      outcome,
+      reviewCount: current.reviews.length,
+      response: await evaluateSessionAction({
         scenario: current.scenario,
         conversation_history: current.history,
         final_outcome: outcome,
-      });
-      return { response, outcome };
-    },
-    onSuccess: ({ response, outcome }) => {
-      const current = session.value;
-      if (!current) return;
-      session.setValue({ ...current, complete: true, finalOutcome: outcome, report: response });
+      }),
+    }),
+    onSuccess: ({ scenarioId, scenario, outcome, reviewCount, response }) => {
+      session.setValue((current) =>
+        current && current.scenario.id === scenarioId
+          ? { ...current, complete: true, finalOutcome: outcome, report: response }
+          : current,
+      );
+      progress.setValue((previous) =>
+        recordSession(previous, {
+          scenarioId,
+          title: scenario.title,
+          domain: scenario.domain,
+          difficulty: scenario.difficulty,
+          score: response.overall_score,
+          outcome,
+          reviewCount,
+          endedAt: new Date().toISOString(),
+        }),
+      );
     },
   });
 
   const errors = persisted.form.formState.errors;
-  const isPending = start.isPending || turn.isPending || evaluate.isPending;
+  const hasFieldErrors = Object.keys(errors).length > 0;
+  const current = session.value;
+  const busy = generate.isPending || turn.isPending || coach.isPending || evaluate.isPending;
 
-  const handleNewScenario = () => {
+  function resetRequests() {
+    turn.reset();
+    coach.reset();
+    evaluate.reset();
+  }
+
+  /** Asks before anything that would discard messages, reviews or text the user wrote. */
+  const confirmDiscard = (): boolean => {
+    if (!hasWork(current)) return true;
+    return window.confirm(
+      "Discard this negotiation, its messages and its coach reviews? This cannot be undone. Your progress list is kept.",
+    );
+  };
+
+  const discardSession = () => {
+    resetRequests();
     session.setValue(null);
     persisted.resetDraft();
   };
 
-  const handleSend = (message: string) => {
-    const current = session.value;
-    if (current) turn.execute({ session: current, message });
+  const handleGenerate = (values: ScenarioFormValues) => {
+    if (!confirmDiscard()) return;
+    generate.execute(values);
+  };
+
+  const handleDraftChange = (draft: string) => {
+    session.setValue((previous) => (previous ? { ...previous, draft } : previous));
+  };
+
+  const handleSubmitToNpc = (message: string) => {
+    if (current && !current.complete) turn.execute({ session: current, message });
+  };
+
+  const handleReview = (draft: string) => {
+    if (current && !current.complete) coach.execute({ session: current, draft });
   };
 
   const handleEvaluate = (outcome: string) => {
-    const current = session.value;
-    if (current) evaluate.execute({ session: current, outcome });
+    if (current && !current.complete) evaluate.execute({ session: current, outcome });
+  };
+
+  const handleClearProgress = () => {
+    if (!window.confirm("Clear your progress? Scores and outcomes will be removed. Your current negotiation is not affected.")) {
+      return;
+    }
+    progress.setValue([]);
   };
 
   return (
     <ExplainerPageShell
       title="Negotiation Practice"
-      description="Get dropped into a negotiation scenario, trade offers with an AI opponent in real time, and get coached on your tactics."
-      hasResult={Boolean(session.value)}
+      description="Trade offers with an AI opponent. Submit a message to the opponent, or ask the coach to review a draft first. The coach never shows up in the opponent's view."
+      hasResult={Boolean(current)}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={handleNewScenario}
-          onClear={handleNewScenario}
-          disabled={isPending}
+          onReset={discardSession}
+          onClear={discardSession}
+          confirmReset
+          disabled={busy}
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
-          <SelectField
-            label="Difficulty"
-            name="difficulty"
-            htmlFor="negotiation_difficulty"
-            control={persisted.form.control}
-            options={difficultyOptions}
-            disabled={start.isPending}
-            error={errors.difficulty?.message}
-          />
-          <InputField
-            label="Domain"
-            htmlFor="negotiation_domain"
-            placeholder="e.g. salary, real estate, business deal, diplomatic"
-            disabled={start.isPending}
-            {...persisted.form.register("domain")}
-            error={errors.domain?.message}
-          />
-          <FormActions
-            isPending={start.isPending}
-            error={start.error}
-            submitLabel={session.value ? "Start a new negotiation" : "Start negotiation"}
-            submitPendingLabel="Setting the scene…"
-          />
-        </form>
+        <>
+          <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
+            <details className="group rounded-lg border border-border" open={hasFieldErrors || undefined}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium">
+                Customize the negotiation
+                <span className="text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
+              </summary>
+              <div className="space-y-4 border-t border-border p-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <SelectField
+                    label="Difficulty"
+                    name="difficulty"
+                    htmlFor="negotiation_difficulty"
+                    control={persisted.form.control}
+                    options={difficultyOptions}
+                    disabled={generate.isPending}
+                    error={errors.difficulty?.message}
+                  />
+                  <SelectField
+                    label="Stakes"
+                    name="stakes"
+                    htmlFor="negotiation_stakes"
+                    control={persisted.form.control}
+                    options={stakesOptions}
+                    disabled={generate.isPending}
+                    error={errors.stakes?.message}
+                  />
+                </div>
+                <CustomSelectField
+                  label="Domain"
+                  name="domain"
+                  htmlFor="negotiation_domain"
+                  control={persisted.form.control}
+                  options={domainOptions}
+                  disabled={generate.isPending}
+                  customPlaceholder="e.g. Office lease renewal, Acquisition terms"
+                  error={errors.domain?.message}
+                />
+                <CustomSelectField
+                  label="Opponent style"
+                  name="opponent_style"
+                  htmlFor="negotiation_opponent_style"
+                  control={persisted.form.control}
+                  options={opponentStyleOptions}
+                  disabled={generate.isPending}
+                  customPlaceholder="e.g. Passive-aggressive, Deadline-driven"
+                  error={errors.opponent_style?.message}
+                />
+                <InputField
+                  label="Your Context (optional)"
+                  htmlFor="negotiation_context"
+                  placeholder="e.g. Product manager at a startup"
+                  disabled={generate.isPending}
+                  hint="Your role or background helps the scenario feel real."
+                  {...persisted.form.register("user_context")}
+                  error={errors.user_context?.message}
+                />
+              </div>
+            </details>
+            <p className="text-xs text-muted-foreground">
+              Anything you leave on Random is chosen for you. Start to get a new negotiation with the defaults.
+            </p>
+            <FormActions
+              isPending={generate.isPending}
+              error={generate.error}
+              submitLabel={current ? "Start a new negotiation" : "Start negotiation"}
+              submitPendingLabel="Setting the scene…"
+            />
+          </form>
+          <div className="mt-4">
+            <NegotiationProgress history={progress.value} onClear={handleClearProgress} />
+          </div>
+        </>
       }
       result={
-        session.value ? (
+        current ? (
           <NegotiationBoard
-            session={session.value}
-            isPending={isPending}
-            error={turn.error ?? evaluate.error}
-            onSend={handleSend}
+            key={current.scenario.id}
+            session={current}
+            turnPending={turn.isPending}
+            reviewPending={coach.isPending}
+            evaluatePending={evaluate.isPending}
+            turnError={turn.error}
+            reviewError={coach.error}
+            evaluateError={evaluate.error}
+            onDraftChange={handleDraftChange}
+            onSubmitToNpc={handleSubmitToNpc}
+            onReview={handleReview}
             onEvaluate={handleEvaluate}
           />
         ) : (
           <EmptyResult
             icon={Handshake}
             title="No negotiation yet"
-            description="Pick a domain and difficulty, then face the opponent."
+            description="Start with the random defaults, or customize the setup first if you want a specific negotiation. Every negotiation is new."
           />
         )
       }

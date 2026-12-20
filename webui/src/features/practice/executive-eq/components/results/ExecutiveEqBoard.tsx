@@ -1,146 +1,278 @@
 // src/features/practice/executive-eq/components/results/ExecutiveEqBoard.tsx
 /**
- * The in-progress Executive EQ simulation: NPC briefing, transcript, composer,
- * and a running grade history.
+ * The in-progress Executive EQ simulation. The chat holds only the conversation. Coach feedback and
+ * the debrief sit beside it. The composer sends a reply to the coach or to the NPC, and can show a
+ * suggested reply that the user may copy into the draft (it is never sent by itself).
  */
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Bot, Check, Copy, Lightbulb, Loader2, Send, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Bot, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
-import { ChatComposer } from "@/features/practice/components/chat/ChatComposer";
-import type { ExecutiveEqSession } from "../../types";
+import { transcriptMarkdown } from "../../lib/debrief";
+import type { ExecutiveEqSession, ProgressEntry } from "../../types";
+import { CoachFeedbackPanel } from "./CoachFeedbackPanel";
+import { DebriefPanel } from "./DebriefPanel";
 
 interface ExecutiveEqBoardProps {
   session: ExecutiveEqSession;
-  isPending: boolean;
-  error: string | null;
-  onRespond: (response: string) => void;
+  isCoachPending: boolean;
+  isNpcPending: boolean;
+  coachError: string | null;
+  npcError: string | null;
+  /** A suggested reply for the NPC's current line, or null. */
+  hintText: string | null;
+  isHintPending: boolean;
+  hintError: string | null;
+  progress: ProgressEntry[];
+  onDraftChange: (draft: string) => void;
+  onSubmitToCoach: (response: string) => void;
+  onSubmitToNpc: (response: string) => void;
+  onRequestHint: () => void;
+  onUseHint: (hint: string) => void;
+  onClearProgress: () => void;
 }
 
-const gradeTone: Record<string, string> = {
-  A: "text-emerald-600 dark:text-emerald-400",
-  B: "text-amber-600 dark:text-amber-400",
-  C: "text-orange-600 dark:text-orange-400",
-  D: "text-rose-600 dark:text-rose-400",
-  F: "text-rose-700 dark:text-rose-500",
-};
+/** A short quote of a reply, for the "last sent to coach" note. */
+function preview(text: string, max = 90): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
+}
 
-export function ExecutiveEqBoard({ session, isPending, error, onRespond }: ExecutiveEqBoardProps) {
-  const [message, setMessage] = useState("");
-
-  const { scenario } = session;
+export function ExecutiveEqBoard({
+  session,
+  isCoachPending,
+  isNpcPending,
+  coachError,
+  npcError,
+  hintText,
+  isHintPending,
+  hintError,
+  progress,
+  onDraftChange,
+  onSubmitToCoach,
+  onSubmitToNpc,
+  onRequestHint,
+  onUseHint,
+  onClearProgress,
+}: ExecutiveEqBoardProps) {
+  const { scenario, draft } = session;
   const npc = scenario.npc_profile;
+  const isPending = isCoachPending || isNpcPending;
+  const text = draft.trim();
+  const canSend = text.length > 0 && !isPending;
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
-  const send = () => {
-    if (message.trim().length === 0 || isPending) return;
-    onRespond(message.trim());
-    setMessage("");
+  // Below the wide-screen breakpoint the coach panel sits under the chat, so bring it into view
+  // after each new review. Wide screens already show it beside the chat.
+  const coachRef = useRef<HTMLDivElement>(null);
+  const seenGrades = useRef(session.grades.length);
+  useEffect(() => {
+    const before = seenGrades.current;
+    seenGrades.current = session.grades.length;
+    if (session.grades.length <= before || !coachRef.current) return;
+    if (window.matchMedia("(min-width: 1280px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    coachRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [session.grades.length]);
+
+  // Ctrl+Enter (Cmd+Enter on Mac) sends to the NPC. Plain Enter adds a line, so nothing is sent by accident.
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (canSend) onSubmitToNpc(text);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(transcriptMarkdown(session));
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm">
+    <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <Badge>{scenario.scenario_title}</Badge>
           <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
             {npc.name} · {npc.title}
           </span>
+          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium">
+            {scenario.difficulty_level}
+          </span>
+          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize">
+            {scenario.learning_focus.replace(/_/g, " ")}
+          </span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Focus:</span>
-          {session.grades.map((grade, index) => (
-            <span
-              key={index}
-              title={`Turn ${index + 1} grade ${grade.strategic_grade}`}
-              aria-label={`Turn ${index + 1} grade ${grade.strategic_grade}`}
-              className={`flex h-6 w-6 items-center justify-center rounded-full border border-border text-xs font-bold tabular-nums ${gradeTone[grade.strategic_grade] ?? ""}`}
-            >
-              {grade.strategic_grade}
-            </span>
-          ))}
-        </div>
-      </div>
 
-      <Card>
-        <CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">The scene</p>
-            <p>{scenario.setting_description}</p>
-            <p className="pt-1 text-xs font-medium text-destructive">{scenario.initial_stakes}</p>
-          </div>
-          <div className="space-y-1">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Bot className="h-3.5 w-3.5" />
-              {npc.name} · {npc.title}
-            </p>
-            <p>
-              <span className="text-xs font-medium text-foreground">Personality:</span>{" "}
-              <span className="text-muted-foreground">{npc.personality}</span>
-            </p>
-            <p>
-              <span className="text-xs font-medium text-foreground">Hidden motive:</span>{" "}
-              <span className="text-muted-foreground">{npc.hidden_motive}</span>
-            </p>
-            <p>
-              <span className="text-xs font-medium text-foreground">Tell:</span>{" "}
-              <span className="text-muted-foreground">{npc.tell}</span>
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {session.lastBriefing && (
         <Card>
-          <CardContent className="space-y-3 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <Eye className="h-4 w-4 text-primary" />
-              Read the room
-            </p>
-            <p className="text-sm text-muted-foreground">{session.lastBriefing.meeting_scenario}</p>
-            <p className="text-sm">
-              <span className="font-medium text-muted-foreground">Rationale:</span>{" "}
-              {session.lastBriefing.rationale}
-            </p>
-            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
-              <p className="text-xs font-medium text-primary">EQ coaching</p>
-              <p className="mt-0.5">{session.lastBriefing.eq_coach_message}</p>
+          <CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground">The scene</p>
+              <p>{scenario.setting_description}</p>
+              <p className="pt-1 text-xs font-medium text-destructive">{scenario.initial_stakes}</p>
+              <p className="pt-1 text-xs">
+                <span className="font-medium">The scene now:</span>{" "}
+                <span className="text-muted-foreground">{session.scenarioContext}</span>
+              </p>
             </div>
-            <div>
-              <p className="mb-1.5 text-sm font-medium">Suggested strategies</p>
-              <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                {session.lastBriefing.suggested_strategies.map((strategy) => (
-                  <li key={strategy}>{strategy}</li>
-                ))}
-              </ul>
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <Bot className="h-3.5 w-3.5" />
+                {npc.name} · {npc.title}
+                <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">AI-played</span>
+              </p>
+              <p>
+                <span className="text-xs font-medium text-foreground">Personality:</span>{" "}
+                <span className="text-muted-foreground">{npc.personality}</span>
+              </p>
+              <p>
+                <span className="text-xs font-medium text-foreground">Hidden motive:</span>{" "}
+                <span className="text-muted-foreground">{npc.hidden_motive}</span>
+              </p>
+              <p>
+                <span className="text-xs font-medium text-foreground">Tell:</span>{" "}
+                <span className="text-muted-foreground">{npc.tell}</span>
+              </p>
             </div>
           </CardContent>
         </Card>
-      )}
 
-      <Card>
-        <CardContent className="p-0">
-          <ChatTranscript
-            messages={session.log}
-            isPending={isPending}
-            emptyDescription="The NPC's opening hook is below — respond with subtext."
+        <Card>
+          <CardContent className="p-0">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+              <p className="text-xs font-medium text-muted-foreground">Conversation</p>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9 gap-2 px-2 text-xs"
+                onClick={handleCopy}
+              >
+                {copyState === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copyState === "copied" ? "Copied" : "Copy transcript"}
+              </Button>
+              <p role="status" className="sr-only">
+                {copyState === "copied" ? "Transcript copied." : copyState === "failed" ? "Could not copy. Select the text instead." : ""}
+              </p>
+            </div>
+            <ChatTranscript
+              messages={session.log}
+              isPending={isNpcPending}
+              emptyDescription="The NPC's opening hook is shown here. Reply with subtext."
+            />
+            <div className="space-y-3 border-t border-border p-3">
+              <VoiceTextarea
+                value={draft}
+                onChange={(event) => onDraftChange(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Say it without saying it…"
+                aria-label="Your reply"
+                disabled={isPending}
+                className="min-h-24 resize-none bg-transparent"
+              />
+              {session.coach && (
+                <p className="text-xs text-muted-foreground">
+                  Coach last reviewed: <span className="italic">“{preview(session.coach.response)}”</span>. The feedback
+                  is in the panel.
+                </p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full gap-2 sm:h-9"
+                    disabled={!canSend}
+                    onClick={() => onSubmitToCoach(text)}
+                  >
+                    {isCoachPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {isCoachPending ? "Coach is reviewing…" : "Submit to coach"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Get feedback on this reply, then revise it and resubmit. The NPC does not respond.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Button
+                    type="button"
+                    className="h-11 w-full gap-2 sm:h-9"
+                    disabled={!canSend}
+                    onClick={() => onSubmitToNpc(text)}
+                  >
+                    {isNpcPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    {isNpcPending ? "Waiting for the NPC…" : "Submit to NPC"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Send the reply into the scene. The NPC answers in the chat. Ctrl+Enter sends here.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-2 px-2 sm:h-9"
+                  disabled={isPending || isHintPending}
+                  onClick={onRequestHint}
+                >
+                  {isHintPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+                  {isHintPending ? "Thinking of a reply…" : "Suggest a reply"}
+                </Button>
+                {hintError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {hintError}
+                  </p>
+                )}
+                {hintText && (
+                  <div className="space-y-2 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                    <p className="text-xs font-medium text-primary">Suggested reply · AI-generated · not sent</p>
+                    <p className="whitespace-pre-wrap text-sm">{hintText}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 gap-2 sm:h-9"
+                      onClick={() => onUseHint(hintText)}
+                    >
+                      Use as my draft
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {npcError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {npcError}
+                </p>
+              )}
+              {/* Announced once per NPC reply. */}
+              <p role="status" className="sr-only">
+                {isNpcPending ? "The NPC is responding." : ""}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <div ref={coachRef} className="scroll-mt-4">
+          <CoachFeedbackPanel
+            review={session.coach}
+            grades={session.grades}
+            isPending={isCoachPending}
+            error={coachError}
           />
-          <ChatComposer
-            value={message}
-            onChange={setMessage}
-            onSubmit={send}
-            isPending={isPending}
-            placeholder="Say it without saying it…"
-          />
-          {error && (
-            <p role="alert" className="px-3 pb-3 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+        <DebriefPanel grades={session.grades} progress={progress} onClearProgress={onClearProgress} />
+      </div>
     </div>
   );
 }

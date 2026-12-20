@@ -1,0 +1,50 @@
+// src/features/practice/confidence-builder/components/TwoTapButton.tsx
+/**
+ * A button that asks for a second tap before it acts. The first tap changes the label to confirmLabel;
+ * a second tap within four seconds runs onConfirm. Used for deleting and for anything that replaces data.
+ */
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+
+const ARM_MS = 4000;
+
+interface TwoTapButtonProps {
+  idleLabel: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  icon?: ReactNode;
+  className?: string;
+}
+
+export function TwoTapButton({ idleLabel, confirmLabel, onConfirm, disabled = false, icon, className }: TwoTapButtonProps) {
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed) return;
+    const timer = window.setTimeout(() => setArmed(false), ARM_MS);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
+
+  return (
+    <Button
+      type="button"
+      variant={armed ? "destructive" : "outline"}
+      disabled={disabled}
+      className={className}
+      onClick={() => {
+        if (!armed) {
+          setArmed(true);
+          return;
+        }
+        setArmed(false);
+        onConfirm();
+      }}
+    >
+      {icon}
+      {armed ? confirmLabel : idleLabel}
+    </Button>
+  );
+}

@@ -1,23 +1,31 @@
 // src/features/practice/negotiation/actions/index.ts
 /**
- * Server Actions for negotiation practice: a scenario, one turn (opponent reply plus tactic analysis),
- * and the session evaluation. The model runs on the server with the signed-in user's AI settings.
+ * Server Actions for Negotiation Practice. Each one is a single model call:
+ *  - generateScenarioAction: a new brief, with a fresh id so every negotiation is different.
+ *  - opponentTurnAction: the NPC's reply to a message the trainee submitted to the NPC. No coaching.
+ *  - reviewDraftAction: the coach reads a draft the trainee has not sent. Runs only on request.
+ *  - evaluateSessionAction: the end-of-session report.
+ * The model runs on the server with the signed-in user's AI settings. Input is validated first.
  */
 "use server";
 
-import { z } from "zod";
+import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
-import { ANALYZER_INSTRUCTIONS, EVALUATOR_INSTRUCTIONS, SCENARIO_INSTRUCTIONS } from "../lib/prompts";
-import { analysisOrder, analysisOutput, evaluationOrder, evaluationOutput, scenarioOutput } from "../lib/schema";
+import { EVALUATOR_INSTRUCTIONS, REVIEW_INSTRUCTIONS, SCENARIO_INSTRUCTIONS } from "../lib/prompts";
+import { evaluationOrder, evaluationOutput, reviewOrder, reviewOutput, scenarioOutput } from "../lib/schema";
 import { formatTranscript, opponentReply } from "../lib/opponent";
 import {
   EvaluateSessionRequestSchema,
+  NegotiationScenarioRecordSchema,
+  RANDOM_CHOICE,
+  ReviewRequestSchema,
   ScenarioFormSchema,
   TurnRequestSchema,
+  type DraftReview,
   type EvaluateSessionRequest,
   type EvaluateSessionResponse,
-  type MessageAnalysis,
+  type ReviewRequest,
   type ScenarioFormValues,
   type ScenarioResponse,
   type TurnRequest,
@@ -25,87 +33,108 @@ import {
 } from "../types";
 
 const TEMPERATURE = 0.4;
+/** Higher than the rest, so the same settings give different scenarios. */
+const SCENARIO_TEMPERATURE = 0.9;
+
+function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(`${label}: ${parsed.error.issues.map((issue) => issue.message).join(", ")}`);
+  }
+  return parsed.data;
+}
 
 /** One structured call for the signed-in user. Throws a readable error when the model fails. */
 async function runModel<S extends z.ZodType>(
   options: Omit<StructuredInput<S>, "client" | "modelName" | "temperature">,
+  temperature: number = TEMPERATURE,
 ): Promise<z.output<S>> {
   const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({ ...options, client, modelName, temperature: TEMPERATURE });
+  const result = await runStructured({ ...options, client, modelName, temperature });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }
 
-async function analyseMessage(message: string, scenarioContext: string): Promise<MessageAnalysis> {
-  const output = await runModel({
-    instructions: ANALYZER_INSTRUCTIONS,
-    sections: [
-      { label: "Trainee message", value: message },
-      { label: "Scenario context", value: scenarioContext },
-    ],
-    schema: analysisOutput,
-    toolName: "analyse_negotiation_message",
-    toolDescription: "Return the negotiation tactics detected in the message, one feedback sentence, and a rating.",
-    orderRule: analysisOrder,
-  });
-  return {
-    tactics_used: output.tactics_used,
-    effectiveness_rating: output.effectiveness_rating,
-    feedback_snippet: output.feedback_snippet,
-  };
+/** Shows a setting to the model: the chosen value, or a note that the model should choose. */
+function settingValue(value: string, randomNote: string): string {
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed === RANDOM_CHOICE ? randomNote : trimmed;
 }
 
-export async function startScenarioAction(input: ScenarioFormValues): Promise<ScenarioResponse> {
-  const parsed = ScenarioFormSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid scenario request");
+export async function generateScenarioAction(input: ScenarioFormValues): Promise<ScenarioResponse> {
+  const form = parse(ScenarioFormSchema, input, "Invalid scenario request");
+  const scenarioId = globalThis.crypto.randomUUID();
 
-  const output = await runModel({
-    instructions: SCENARIO_INSTRUCTIONS,
-    sections: [
-      { label: "Difficulty", value: parsed.data.difficulty },
-      { label: "Domain", value: parsed.data.domain },
-    ],
-    schema: scenarioOutput,
-    toolName: "write_negotiation_scenario",
-    toolDescription: "Return the negotiation scenario, including the opponent's opening stance.",
-  });
-  return {
-    scenario: output.scenario,
-    opening_message: output.scenario.starting_stance_opponent,
-    status: "success",
-  };
+  const output = await runModel(
+    {
+      instructions: SCENARIO_INSTRUCTIONS,
+      sections: [
+        { label: "Scenario ID (unique; use it as the seed for every detail)", value: scenarioId },
+        { label: "Difficulty", value: settingValue(form.difficulty, "Random: choose beginner, intermediate or advanced") },
+        { label: "Stakes", value: settingValue(form.stakes, "Random: choose low, medium or high") },
+        { label: "Domain", value: settingValue(form.domain, "Random: choose any negotiation domain") },
+        { label: "Opponent style", value: settingValue(form.opponent_style, "Random: choose a style that creates tension") },
+        { label: "Your role or background", value: form.user_context || "Not given: choose any" },
+      ],
+      schema: scenarioOutput,
+      toolName: "write_negotiation_scenario",
+      toolDescription: "Return the negotiation scenario, the settings used, and the opponent's opening stance.",
+    },
+    SCENARIO_TEMPERATURE,
+  );
+
+  const record = parse(
+    NegotiationScenarioRecordSchema,
+    {
+      ...output.scenario,
+      id: scenarioId,
+      difficulty: output.difficulty_assigned,
+      stakes: output.stakes_assigned,
+      domain: output.domain_used,
+      opponent_style: output.opponent_style_used,
+    },
+    "Invalid scenario",
+  );
+  return { scenario: record, opening_message: record.starting_stance_opponent };
 }
 
-export async function turnAction(input: TurnRequest): Promise<TurnResponse> {
-  const parsed = TurnRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid negotiation turn request");
-  const data = parsed.data;
+export async function opponentTurnAction(input: TurnRequest): Promise<TurnResponse> {
+  const data = parse(TurnRequestSchema, input, "Invalid negotiation turn request");
 
   const { client, modelName } = await getLlmForCurrentUser();
-  const scenarioJson = JSON.stringify(data.scenario, null, 2);
-  const [opponent, analysis] = await Promise.all([
-    opponentReply({
-      client,
-      modelName,
-      scenario: data.scenario,
-      history: data.conversation_history,
-      userMessage: data.user_last_message,
-    }),
-    data.analyze_message ? analyseMessage(data.user_last_message, scenarioJson) : Promise.resolve(null),
-  ]);
+  const opponent = await opponentReply({
+    client,
+    modelName,
+    scenario: data.scenario,
+    history: data.conversation_history,
+    userMessage: data.user_last_message,
+  });
+  return { opponent_reply: opponent.reply, internal_position: opponent.position };
+}
 
-  return {
-    opponent_reply: opponent.reply,
-    internal_position: opponent.position,
-    analysis,
-    status: "success",
-  };
+export async function reviewDraftAction(input: ReviewRequest): Promise<DraftReview> {
+  const data = parse(ReviewRequestSchema, input, "Invalid draft review request");
+
+  const output = await runModel({
+    instructions: REVIEW_INSTRUCTIONS,
+    sections: [
+      { label: "Scenario (JSON)", value: JSON.stringify(data.scenario, null, 2) },
+      {
+        label: "Conversation so far",
+        value: formatTranscript(data.conversation_history) || "No messages yet. The opponent has not replied.",
+      },
+      { label: "Draft to review (not sent to the opponent)", value: data.draft },
+    ],
+    schema: reviewOutput,
+    toolName: "review_negotiation_draft",
+    toolDescription: "Return the tactics in the draft, what worked, what to change, a rewrite, and a rating.",
+    orderRule: reviewOrder,
+  });
+  return output;
 }
 
 export async function evaluateSessionAction(input: EvaluateSessionRequest): Promise<EvaluateSessionResponse> {
-  const parsed = EvaluateSessionRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid session evaluation request");
-  const data = parsed.data;
+  const data = parse(EvaluateSessionRequestSchema, input, "Invalid session evaluation request");
 
   const output = await runModel({
     instructions: EVALUATOR_INSTRUCTIONS,

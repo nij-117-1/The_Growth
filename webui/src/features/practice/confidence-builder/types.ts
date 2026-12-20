@@ -1,7 +1,8 @@
 // src/features/practice/confidence-builder/types.ts
 // Ported from android/src/features/confidence-builder/types.ts.
 
-export type ConfidenceFocus = "speak-up" | "ask" | "share" | "decide" | "everyday";
+/** A preset area (speak-up, ask, share, decide, everyday) or the custom text the user typed. */
+export type ConfidenceFocus = string;
 export type ComfortLevel = "low" | "medium" | "high";
 /** Confidence on a 1 (not confident) to 5 (very confident) scale. */
 export type Rating = 1 | 2 | 3 | 4 | 5;
@@ -30,6 +31,8 @@ export interface ActiveRound {
   task: ConfidenceTask;
   focus: ConfidenceFocus;
   before: Rating | null;
+  /** Day the user plans to try the task, as YYYY-MM-DD in their local time. Null when not set. */
+  plannedFor: string | null;
   startedAt: string;
   doneAt: string | null;
   after: Rating | null;
@@ -59,6 +62,13 @@ export interface ConfidenceSet {
   result: ConfidenceTaskResult;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Average confidence change for one focus area, from the finished tasks in it. */
+export interface FocusTrend {
+  focus: ConfidenceFocus;
+  count: number;
+  averageGain: number;
 }
 
 export interface ConfidenceSummary {

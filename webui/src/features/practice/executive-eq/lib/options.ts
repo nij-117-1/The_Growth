@@ -58,3 +58,20 @@ export const industryOptions: FieldOption[] = [
   { value: "Software", label: "Software" },
   { value: "Logistics", label: "Logistics" },
 ];
+
+/** One-line explanations shown under each preset, so the user knows what they are choosing. */
+export const learningFocusHelp: Record<string, string> = {
+  random: "The model picks the focus that fits the scenario.",
+  diplomatic_refusal: "Say no to a request without losing the relationship.",
+  assertive_silence: "Hold your position by saying less, not more.",
+  implied_authority: "Show you have the power without stating it.",
+  strategic_ambiguity: "Keep your options open without committing or misleading.",
+};
+
+export const difficultyHelp: Record<string, string> = {
+  random: "The model picks a difficulty.",
+  "Rising Star": "An open counterpart who gives clear signals.",
+  "Seasoned Exec": "Guarded, with motives that show only under pressure.",
+  "Ruthless Board": "Pushes hard and punishes weak replies.",
+  "Crisis Mode": "Time is short, the stakes are high, and the NPC is volatile.",
+};

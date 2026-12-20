@@ -1,35 +1,50 @@
 // src/features/practice/joke-coach/components/modes/RewriteMode.tsx
 /**
- * Rewrite mode: improve a joke toward a specific goal.
+ * Rewrite mode: improve a joke toward a specific goal. Can take a joke handed over from another
+ * mode, and can send the rewritten joke back to Evaluate.
  */
 "use client";
 
+import { useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { PenTool } from "lucide-react";
+import { ArrowRight, PenTool } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { rewriteJokeAction } from "../../actions";
 import {
   RewriteJokeFormSchema,
+  type JokeHandoff,
+  type JokeMode,
   type RewriteJokeFormValues,
   type RewriteJokeResponse,
 } from "../../types";
-import { improvementGoalOptions } from "../../lib/options";
+import { audienceOptions, improvementGoalOptions } from "../../lib/options";
+import { AiLabel } from "../AiNotice";
+import { SaveJokeButton } from "../SaveJokeButton";
 import { ModeLayout } from "../ModeLayout";
 
 const STORAGE_KEY = "practice.joke-coach.rewrite.v1";
 
 const DEFAULTS: RewriteJokeFormValues = {
   original_joke: "Why do programmers prefer dark mode? Because light attracts bugs.",
-  improvement_goal: "shorter",
-  target_audience: "tech workers",
+  improvement_goal: "random",
+  target_audience: "random",
 };
 
-export function RewriteMode() {
+interface RewriteModeProps {
+  /** A joke sent from another mode. Fills the Original Joke field when it arrives. */
+  incoming?: JokeHandoff | null;
+  onSendTo: (to: JokeMode, joke: string) => void;
+}
+
+export function RewriteMode({ incoming, onSendTo }: RewriteModeProps) {
   const persisted = usePersistedForm<RewriteJokeFormValues, RewriteJokeResponse>({
     schema: RewriteJokeFormSchema,
     storageKey: STORAGE_KEY,
@@ -40,8 +55,17 @@ export function RewriteMode() {
     onSuccess: persisted.setResult,
   });
 
+  // Runs after the draft is restored (the hook's effects come first), so the handed-over joke wins.
+  const { setValue } = persisted.form;
+  useEffect(() => {
+    if (incoming) setValue("original_joke", incoming.joke, { shouldDirty: true });
+  }, [incoming, setValue]);
+
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const regenerate = () => {
+    void persisted.form.handleSubmit(tool.execute)();
+  };
 
   return (
     <ModeLayout
@@ -59,7 +83,7 @@ export function RewriteMode() {
             {...persisted.form.register("original_joke")}
             error={errors.original_joke?.message}
           />
-          <SelectField
+          <CustomSelectField
             label="Improvement Goal"
             name="improvement_goal"
             htmlFor="rewrite_goal"
@@ -67,14 +91,19 @@ export function RewriteMode() {
             options={improvementGoalOptions}
             disabled={tool.isPending}
             error={errors.improvement_goal?.message}
+            placeholder="Choose a goal"
+            customPlaceholder="e.g. punchier tag, fits a kids' show"
           />
-          <InputField
+          <CustomSelectField
             label="Target Audience"
+            name="target_audience"
             htmlFor="rewrite_audience"
-            placeholder="Who should find this funny?"
+            control={persisted.form.control}
+            options={audienceOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("target_audience")}
             error={errors.target_audience?.message}
+            placeholder="Choose an audience"
+            customPlaceholder="Who should find this funny?"
           />
           <FormActions
             isPending={tool.isPending}
@@ -112,6 +141,33 @@ export function RewriteMode() {
               </div>
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
                 {result.performance_notes}
+              </div>
+              <AiLabel />
+              <ResultActions
+                getText={() => result.rewritten_joke}
+                filename="rewritten-joke"
+                onRegenerate={regenerate}
+                disabled={tool.isPending}
+              />
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                <SaveJokeButton
+                  key={result.rewritten_joke}
+                  input={{
+                    source: "rewrite",
+                    setup: result.setup,
+                    punchline: result.punchline,
+                    joke: result.rewritten_joke,
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-1.5 sm:h-8"
+                  onClick={() => onSendTo("evaluate", result.rewritten_joke)}
+                >
+                  Score this version
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
               </div>
             </CardContent>
           </Card>

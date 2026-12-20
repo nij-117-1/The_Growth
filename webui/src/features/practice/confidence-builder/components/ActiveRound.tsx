@@ -1,17 +1,19 @@
 "use client";
 // The round in progress. Three stages: rate your confidence, do the task, then rate again and save.
-// Dropping the task is always available. Ported from the RN ActiveRound component.
+// The user can set a day to try it, and drop the task with a second tap. Ported from the RN ActiveRound component.
 
-import { useState } from "react";
-import { CircleCheck, Flag, Trash2 } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { CircleCheck, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
 import type { ConfidenceLogState } from "../hooks/useConfidenceLog";
 import { ratingOptions } from "../options";
 import { REFLECTION_MAX } from "../lib/validate";
 import type { ActiveRound as Round, Rating } from "../types";
+import { TwoTapButton } from "./TwoTapButton";
 
 export type RoundStage = "before" | "doing" | "reflect";
 
@@ -20,9 +22,22 @@ export function roundStage(round: Round): RoundStage {
   return round.doneAt === null ? "doing" : "reflect";
 }
 
+/** Today's date in the user's local time, as YYYY-MM-DD. */
+export function todayLocal(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function formatDay(day: string): string {
+  return new Date(`${day}T00:00:00`).toLocaleDateString();
+}
+
 export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; round: Round }) {
   const stage = roundStage(round);
   const [reflection, setReflection] = useState(round.reflection);
+  const [planned, setPlanned] = useState(round.plannedFor ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +48,9 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
     setBusy(false);
     if (!ok) setError(state.error ?? "Could not save. Try again.");
   }
+
+  const today = todayLocal();
+  const overdue = stage === "doing" && round.plannedFor !== null && round.plannedFor < today;
 
   return (
     <Card>
@@ -63,6 +81,12 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
             <p className="text-sm text-muted-foreground">
               You started at confidence {round.before}. Tap I did it when you finish.
             </p>
+            {overdue ? (
+              <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                You planned this for {formatDay(round.plannedFor ?? today)}. Still want to try it? Tap I did it when you
+                finish, or drop it if it no longer fits.
+              </p>
+            ) : null}
           </>
         ) : null}
 
@@ -89,6 +113,24 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           </>
         ) : null}
 
+        {stage !== "reflect" ? (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="cb-planned">When will you try it? (optional)</Label>
+            <Input
+              id="cb-planned"
+              type="date"
+              min={today}
+              className="h-11 w-full sm:h-9 sm:w-auto"
+              value={planned}
+              disabled={busy}
+              onChange={(event) => {
+                setPlanned(event.target.value);
+                void run(() => state.plan(event.target.value === "" ? null : event.target.value));
+              }}
+            />
+          </div>
+        ) : null}
+
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -97,7 +139,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
 
         <div className="flex flex-wrap gap-2">
           {stage === "doing" ? (
-            <Button type="button" disabled={busy} onClick={() => void run(() => state.markTaskDone())}>
+            <Button type="button" className="h-11 sm:h-9" disabled={busy} onClick={() => void run(() => state.markTaskDone())}>
               <CircleCheck />
               I did it
             </Button>
@@ -105,6 +147,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           {stage === "reflect" ? (
             <Button
               type="button"
+              className="h-11 sm:h-9"
               disabled={busy || round.after === null}
               onClick={() => void run(() => state.saveRound(reflection))}
             >
@@ -112,11 +155,17 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
               Save to history
             </Button>
           ) : null}
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(() => state.dropTask())} aria-label="Drop this task" title="Drop this task" className="max-sm:size-11 max-sm:px-0">
-            <Trash2 />
-            <span className="max-sm:sr-only">Drop this task</span>
-          </Button>
+          <TwoTapButton
+            idleLabel="Drop this task"
+            confirmLabel="Tap again to drop"
+            disabled={busy}
+            className="h-11 sm:h-9"
+            onConfirm={() => void run(() => state.dropTask())}
+          />
         </div>
+        {stage !== "before" ? (
+          <p className="text-xs text-muted-foreground">Dropping removes this round, including your before rating.</p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -133,10 +182,24 @@ function RatingField({
   disabled?: boolean;
   onChange: (rating: Rating) => void;
 }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  // Roving focus: only the selected value (or the first, when none is set) is in the tab order.
+  const tabStop = value ?? ratingOptions[0].value;
+
+  function moveWithArrows(event: KeyboardEvent<HTMLDivElement>) {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (step === 0 || disabled) return;
+    event.preventDefault();
+    const current = ratingOptions.findIndex((option) => option.value === tabStop);
+    const next = Math.min(ratingOptions.length - 1, Math.max(0, current + step));
+    onChange(ratingOptions[next].value);
+    groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <Label>{label}</Label>
-      <div className="flex gap-2" role="radiogroup" aria-label={label}>
+      <div ref={groupRef} className="flex gap-2" role="radiogroup" aria-label={label} onKeyDown={moveWithArrows}>
         {ratingOptions.map((option) => {
           const selected = option.value === value;
           return (
@@ -146,8 +209,9 @@ function RatingField({
               role="radio"
               aria-checked={selected}
               aria-label={`Confidence ${option.value} of 5`}
+              tabIndex={option.value === tabStop ? 0 : -1}
               variant={selected ? "default" : "outline"}
-              className="h-10 flex-1 rounded-full"
+              className="h-11 flex-1 rounded-full sm:h-10"
               disabled={disabled}
               onClick={() => onChange(option.value)}
             >
@@ -156,7 +220,7 @@ function RatingField({
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">1 is not confident, 5 is very confident.</p>
+      <p className="text-xs text-muted-foreground">1 is not confident, 5 is very confident. Use the arrow keys to move.</p>
     </div>
   );
 }

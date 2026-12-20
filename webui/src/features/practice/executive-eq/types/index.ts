@@ -16,8 +16,10 @@ export const difficultyLevels = ["Rising Star", "Seasoned Exec", "Ruthless Board
 export const statusImpacts = ["Increased", "Maintained", "Diminished", "Completely Lost"] as const;
 export const strategicGrades = ["A", "B", "C", "D", "F"] as const;
 
-export const LearningFocusSchema = z.enum(learningFocuses);
-export const DifficultyLevelSchema = z.enum(difficultyLevels);
+// Focus and difficulty are free text: a preset from the form, or whatever the user typed under
+// "Other / Custom". Presets are listed in lib/options.ts.
+export const LearningFocusSchema = z.string().trim().min(1);
+export const DifficultyLevelSchema = z.string().trim().min(1);
 export const StatusImpactSchema = z.enum(statusImpacts);
 export const StrategicGradeSchema = z.enum(strategicGrades);
 export type LearningFocus = z.infer<typeof LearningFocusSchema>;
@@ -34,8 +36,8 @@ const CustomTextSchema = z.string().trim().max(150, "Keep custom values under 15
 export const ScenarioFormSchema = z.object({
   user_role: CustomTextSchema.default(RANDOM_CHOICE),
   narrative_arc: CustomTextSchema.default(RANDOM_CHOICE),
-  learning_focus: z.string().default(RANDOM_CHOICE),
-  difficulty_level: z.string().default(RANDOM_CHOICE),
+  learning_focus: CustomTextSchema.default(RANDOM_CHOICE),
+  difficulty_level: CustomTextSchema.default(RANDOM_CHOICE),
   industry_context: CustomTextSchema.default(RANDOM_CHOICE),
 });
 export type ScenarioFormValues = z.infer<typeof ScenarioFormSchema>;
@@ -73,12 +75,10 @@ export const TurnRequestSchema = z.object({
 });
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 
+/** The NPC's move: what they say, and the scene as it now stands. Coaching is separate (the coach). */
 export const TurnResponseSchema = z.object({
-  rationale: z.string(),
-  meeting_scenario: z.string(),
   npc_dialogue: z.string(),
-  eq_coach_message: z.string(),
-  suggested_strategies: z.array(z.string()),
+  meeting_scenario: z.string(),
   status: z.string().default("success"),
 });
 export type TurnResponse = z.infer<typeof TurnResponseSchema>;
@@ -103,6 +103,27 @@ export const EvaluateResponseSchema = z.object({
 });
 export type EvaluateResponse = z.infer<typeof EvaluateResponseSchema>;
 
+export const HintRequestSchema = z.object({
+  scenario_context: z.string().min(1),
+  npc_last_statement: z.string().min(1),
+  learning_focus: z.string().min(1),
+});
+export type HintRequest = z.infer<typeof HintRequestSchema>;
+
+/** One suggested reply. It is shown to the user and never sent on their behalf. */
+export interface HintResponse {
+  hint: string;
+  status: string;
+}
+
+/** One coach grade, kept across simulations in the same saved session. */
+export interface ProgressEntry {
+  /** ISO time the review was received. */
+  at: string;
+  grade: StrategicGrade;
+  status: StatusImpact;
+}
+
 /** The coach's latest review of one reply. It is shown beside the chat, never inside it. */
 export interface CoachReview {
   /** The reply that was judged. Quoted above the feedback. */
@@ -124,9 +145,7 @@ export interface ExecutiveEqSession {
   coach: CoachReview | null;
   /** The reply being written. Kept so it survives a reload and a failed send. */
   draft: string;
-  /** The NPC's latest move, shown as a briefing. */
-  lastBriefing: TurnResponse | null;
-  /** Context passed to the coach (the NPC's latest meeting_scenario). */
+  /** Context passed to the coach and shown as "the scene now" (the NPC's latest meeting_scenario). */
   scenarioContext: string;
   /** The NPC's last statement, passed to the coach. */
   npcLastStatement: string;

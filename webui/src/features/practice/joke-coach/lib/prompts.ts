@@ -58,6 +58,16 @@ Write:
 - success_criteria: how to know if the practice was successful.
 - next_steps: recommended next practice steps.`;
 
+export const PRACTICE_EVALUATE_INSTRUCTIONS = `You are a Comedy Practice Coach giving feedback on a student's attempt at one drill. Judge the attempt against the drill and its success criteria, not against a perfect joke. Quote the attempt's own words when you praise or criticise it.
+
+Write the reasoning fields first:
+- strengths: what the attempt does well.
+- gaps: the most important things it misses, most important first.
+- feedback: a short, specific, encouraging paragraph on how to make this attempt better.
+- next_focus: the one skill to work on in the next drill.
+Then write:
+- score: how well the attempt meets the drill, from 0 to 10. Write this last.`;
+
 export const CROWD_INSTRUCTIONS = `You are a Crowd Response Simulator. Predict how different audiences might react to a given joke. This helps comedians understand potential reception before performing.
 
 Write the analysis first:

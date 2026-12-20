@@ -1,16 +1,19 @@
 // src/features/practice/joke-coach/components/modes/GenerateMode.tsx
 /**
- * Generate mode: craft an original joke from a topic, style, and audience.
+ * Generate mode: craft an original joke from a topic, style, and audience. Choices default to
+ * Random so the model picks what fits.
  */
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { Laugh } from "lucide-react";
+import { ArrowRight, Laugh } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { generateJokeAction } from "../../actions";
@@ -18,19 +21,26 @@ import {
   GenerateJokeFormSchema,
   type GenerateJokeFormValues,
   type GenerateJokeResponse,
+  type JokeMode,
 } from "../../types";
-import { jokeStyleOptions } from "../../lib/options";
+import { audienceOptions, jokeStyleOptions, jokeTopicOptions } from "../../lib/options";
+import { AiLabel } from "../AiNotice";
+import { SaveJokeButton } from "../SaveJokeButton";
 import { ModeLayout } from "../ModeLayout";
 
 const STORAGE_KEY = "practice.joke-coach.generate.v1";
 
 const DEFAULTS: GenerateJokeFormValues = {
-  topic: "programming",
-  joke_style: "dad-joke",
-  audience: "tech workers",
+  topic: "random",
+  joke_style: "random",
+  audience: "random",
 };
 
-export function GenerateMode() {
+interface GenerateModeProps {
+  onSendTo: (to: JokeMode, joke: string) => void;
+}
+
+export function GenerateMode({ onSendTo }: GenerateModeProps) {
   const persisted = usePersistedForm<GenerateJokeFormValues, GenerateJokeResponse>({
     schema: GenerateJokeFormSchema,
     storageKey: STORAGE_KEY,
@@ -43,6 +53,9 @@ export function GenerateMode() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const regenerate = () => {
+    void persisted.form.handleSubmit(tool.execute)();
+  };
 
   return (
     <ModeLayout
@@ -52,15 +65,18 @@ export function GenerateMode() {
       disabled={tool.isPending}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <InputField
+          <CustomSelectField
             label="Topic"
+            name="topic"
             htmlFor="joke_topic"
-            placeholder="e.g. programming, cats, coffee"
+            control={persisted.form.control}
+            options={jokeTopicOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("topic")}
             error={errors.topic?.message}
+            placeholder="Choose a topic"
+            customPlaceholder="e.g. parking tickets, retro video games"
           />
-          <SelectField
+          <CustomSelectField
             label="Joke Style"
             name="joke_style"
             htmlFor="joke_style"
@@ -68,14 +84,19 @@ export function GenerateMode() {
             options={jokeStyleOptions}
             disabled={tool.isPending}
             error={errors.joke_style?.message}
+            placeholder="Choose a style"
+            customPlaceholder="e.g. knock-knock, roast, limerick"
           />
-          <InputField
+          <CustomSelectField
             label="Audience"
+            name="audience"
             htmlFor="joke_audience"
-            placeholder="e.g. tech workers, family, general"
+            control={persisted.form.control}
+            options={audienceOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("audience")}
             error={errors.audience?.message}
+            placeholder="Choose an audience"
+            customPlaceholder="e.g. hospital staff, book club"
           />
           <FormActions
             isPending={tool.isPending}
@@ -106,6 +127,33 @@ export function GenerateMode() {
                   {result.humor_type}
                 </Badge>
                 <Badge variant="outline">Delivery difficulty: {result.difficulty_rating}/5</Badge>
+              </div>
+              <AiLabel />
+              <ResultActions
+                getText={() => result.joke}
+                filename={`joke-${result.humor_type}`}
+                onRegenerate={regenerate}
+                disabled={tool.isPending}
+              />
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                <SaveJokeButton
+                  key={result.joke}
+                  input={{
+                    source: "generate",
+                    setup: result.setup,
+                    punchline: result.punchline,
+                    joke: result.joke,
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-1.5 sm:h-8"
+                  onClick={() => onSendTo("evaluate", result.joke)}
+                >
+                  Check this joke
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
               </div>
             </CardContent>
           </Card>

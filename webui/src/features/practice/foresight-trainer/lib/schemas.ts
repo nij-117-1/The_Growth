@@ -1,83 +1,90 @@
 // src/features/practice/foresight-trainer/lib/schemas.ts
 /**
- * Output schemas for each Foresight Trainer step. The field order is the order the model writes
- * them. Steps that grade or score put the reasoning first and declare an orderRule.
+ * Output schemas for the model's structured calls. Key order is the order the model writes them.
+ * In every call that scores, the reasoning keys come before the scores, which orderRule checks.
  */
 import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 import {
   ChoiceOptionSchema,
-  ConsequencesSchema,
-  InsightReportSchema,
+  DifficultySchema,
   ScenarioBlueprintSchema,
-  SkillAssessmentSchema,
+  ScoresSchema,
+  StakesSchema,
 } from "../types";
 
-const dimensionScore = z.number().int().min(0).max(10);
-
-export const blueprintOutputSchema = ScenarioBlueprintSchema;
-
-export const sceneOutputSchema = z.object({
-  scene_narrative: z.string(),
-  decision_point: z.string(),
-  time_pressure: z.string(),
-});
-
-export const nextSceneOutputSchema = sceneOutputSchema.extend({
-  difficulty_adjustment: z.string(),
-});
-
-export const optionsOutputSchema = z.object({
+export const startOutputSchema = z.object({
+  resolved: z.object({
+    role: z.string(),
+    theme: z.string(),
+    setting: z.string(),
+    difficulty: DifficultySchema,
+    stakes: StakesSchema,
+  }),
+  blueprint: ScenarioBlueprintSchema,
+  scene: z.object({
+    scene_narrative: z.string(),
+    decision_point: z.string(),
+    time_pressure: z.string(),
+  }),
   options: z.array(ChoiceOptionSchema),
   custom_option_prompt: z.string(),
 });
 
-export const evaluationOutputSchema = z.object({
+/** The coach's reasoning about a choice. Written before any score. */
+const coachFields = {
   strengths: z.array(z.string()),
   blind_spots: z.array(z.string()),
   thinking_pattern: z.string(),
   one_lesson: z.string(),
-  scores: z.object({
-    foresight: dimensionScore,
-    empathy: dimensionScore,
-    creativity: dimensionScore,
-    risk_awareness: dimensionScore,
-    reasoning_quality: dimensionScore,
-  }),
-  overall_score: z.number().min(0).max(10),
-});
-
-export const EVALUATION_ORDER_RULE: OrderRule = {
-  reasoning: ["strengths", "blind_spots", "thinking_pattern", "one_lesson"],
-  numeric: ["scores", "overall_score"],
+  bias_alert: z.string(),
+  growth_edge: z.string(),
+  coaching_question: z.string(),
 };
 
-export const consequencesOutputSchema = ConsequencesSchema;
-
-export const insightOutputSchema = InsightReportSchema;
-
-export const progressOutputSchema = z.object({
-  overall_growth: z.string(),
-  score_trajectory: z.record(z.string(), z.unknown()),
-  dominant_pattern: z.string(),
-  underused_strengths: z.array(z.string()),
-  critical_blind_spot: z.string(),
-  best_moment: z.string(),
-  recommended_focus: z.string(),
-  archetype: z.string(),
-  skill_assessment: SkillAssessmentSchema,
+/** Review only: the story does not move, so there are no consequences and no next scene. */
+export const reviewOutputSchema = z.object({
+  ...coachFields,
+  scores: ScoresSchema,
 });
 
-export const PROGRESS_ORDER_RULE: OrderRule = {
+const consequenceFields = {
+  immediate_effects: z.array(z.string()),
+  delayed_effects: z.array(z.string()),
+  hidden_reveal: z.string(),
+  new_complication: z.string(),
+  world_state_update: z.string(),
+};
+
+const nextSceneSchema = z.object({
+  scene_narrative: z.string(),
+  decision_point: z.string(),
+  time_pressure: z.string(),
+  difficulty_adjustment: z.string(),
+});
+
+/** Commit: the review, what follows, the next scene (null on the final scene), then the scores. */
+export const decisionOutputSchema = z.object({
+  ...coachFields,
+  ...consequenceFields,
+  next_scene: nextSceneSchema.nullable(),
+  next_options: z.array(ChoiceOptionSchema).nullable(),
+  custom_option_prompt: z.string().nullable(),
+  scores: ScoresSchema,
+});
+
+export const REVIEW_ORDER_RULE: OrderRule = {
+  reasoning: Object.keys(coachFields),
+  numeric: ["scores"],
+};
+
+export const DECISION_ORDER_RULE: OrderRule = {
   reasoning: [
-    "overall_growth",
-    "score_trajectory",
-    "dominant_pattern",
-    "underused_strengths",
-    "critical_blind_spot",
-    "best_moment",
-    "recommended_focus",
-    "archetype",
+    ...Object.keys(coachFields),
+    ...Object.keys(consequenceFields),
+    "next_scene",
+    "next_options",
+    "custom_option_prompt",
   ],
-  numeric: ["skill_assessment"],
+  numeric: ["scores"],
 };

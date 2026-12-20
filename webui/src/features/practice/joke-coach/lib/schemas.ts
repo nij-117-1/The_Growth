@@ -83,6 +83,19 @@ export const practiceOutputSchema = z.object({
   next_steps: z.array(z.string()),
 });
 
+export const practiceFeedbackOutputSchema = z.object({
+  strengths: z.array(z.string()),
+  gaps: z.array(z.string()),
+  feedback: z.string(),
+  next_focus: z.string(),
+  score: z.number().int().min(0).max(10),
+});
+
+export const PRACTICE_FEEDBACK_ORDER_RULE: OrderRule = {
+  reasoning: ["strengths", "gaps", "feedback", "next_focus"],
+  numeric: ["score"],
+};
+
 export const crowdOutputSchema = z.object({
   best_delivery_style: z.string(),
   potential_risks: z.array(z.string()),

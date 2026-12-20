@@ -4,15 +4,49 @@
  * as it changes. A round moves through: rate before, do the task, rate after and save.
  * Pure functions, copied from the React Native app.
  */
-import type { ConfidenceFocus, ConfidenceLog, ConfidenceSummary, ConfidenceTask, Rating } from "../types";
+import type {
+  ConfidenceEntry,
+  ConfidenceFocus,
+  ConfidenceLog,
+  ConfidenceSummary,
+  ConfidenceTask,
+  FocusTrend,
+  Rating,
+} from "../types";
 
 export const EMPTY_LOG: ConfidenceLog = { entries: [], active: null };
 
 export function startRound(log: ConfidenceLog, task: ConfidenceTask, focus: ConfidenceFocus, startedAt: string): ConfidenceLog {
   return {
     ...log,
-    active: { task, focus, before: null, startedAt, doneAt: null, after: null, reflection: "" },
+    active: { task, focus, before: null, plannedFor: null, startedAt, doneAt: null, after: null, reflection: "" },
   };
+}
+
+/** Sets or clears the day the user plans to try the task. */
+export function planRound(log: ConfidenceLog, plannedFor: string | null): ConfidenceLog {
+  return log.active ? { ...log, active: { ...log.active, plannedFor } } : log;
+}
+
+/** Changes the note on a finished entry. The ratings and date stay as they were. */
+export function editEntryReflection(log: ConfidenceLog, id: string, reflection: string): ConfidenceLog {
+  return { ...log, entries: log.entries.map((entry) => (entry.id === id ? { ...entry, reflection } : entry)) };
+}
+
+export function removeEntry(log: ConfidenceLog, id: string): ConfidenceLog {
+  return { ...log, entries: log.entries.filter((entry) => entry.id !== id) };
+}
+
+/** Average confidence change per focus area, biggest area first. */
+export function trendsByFocus(entries: ConfidenceEntry[]): FocusTrend[] {
+  const groups = new Map<ConfidenceFocus, ConfidenceEntry[]>();
+  for (const entry of entries) groups.set(entry.focus, [...(groups.get(entry.focus) ?? []), entry]);
+  return [...groups]
+    .map(([focus, items]) => {
+      const total = items.reduce((sum, item) => sum + (item.after - item.before), 0);
+      return { focus, count: items.length, averageGain: Math.round((total / items.length) * 10) / 10 };
+    })
+    .sort((a, b) => b.count - a.count);
 }
 
 export function rateBefore(log: ConfidenceLog, rating: Rating): ConfidenceLog {

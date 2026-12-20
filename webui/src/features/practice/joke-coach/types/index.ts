@@ -4,6 +4,7 @@
  * (Backend/practice/joke_coach/api.md).
  */
 import { z } from "zod";
+import { RANDOM_CHOICE } from "../lib/choice";
 
 export const jokeStyles = ["pun", "one-liner", "story", "observational", "dad-joke"] as const;
 export const appropriatenessLevels = ["all-ages", "teen", "mature", "nsfw"] as const;
@@ -77,10 +78,16 @@ export type PracticeFocus = z.infer<typeof PracticeFocusSchema>;
 export type VenueType = z.infer<typeof VenueTypeSchema>;
 export type CrowdReaction = z.infer<typeof CrowdReactionSchema>;
 
+/**
+ * Choice fields hold a preset, "random" (the model chooses), or the custom text typed under
+ * "Other / Custom". Empty custom text is treated as random on the server.
+ */
+export const CustomChoiceSchema = z.string().trim().max(100, "Keep custom values under 100 characters");
+
 export const GenerateJokeFormSchema = z.object({
-  topic: z.string().trim().min(1, "Give the joke a topic").max(300),
-  joke_style: JokeStyleSchema.default("dad-joke"),
-  audience: z.string().trim().min(1, "Who is this for?").max(300).default("general"),
+  topic: CustomChoiceSchema.default(RANDOM_CHOICE),
+  joke_style: CustomChoiceSchema.default(RANDOM_CHOICE),
+  audience: CustomChoiceSchema.default(RANDOM_CHOICE),
 });
 export type GenerateJokeFormValues = z.infer<typeof GenerateJokeFormSchema>;
 
@@ -96,7 +103,7 @@ export type GenerateJokeResponse = z.infer<typeof GenerateJokeResponseSchema>;
 
 export const EvaluateJokeFormSchema = z.object({
   joke: z.string().trim().min(1, "Paste a joke to evaluate").max(5000),
-  intended_audience: z.string().trim().min(1).max(300).default("general"),
+  intended_audience: CustomChoiceSchema.default(RANDOM_CHOICE),
   context: z.string().trim().max(500).optional(),
 });
 export type EvaluateJokeFormValues = z.infer<typeof EvaluateJokeFormSchema>;
@@ -117,8 +124,8 @@ export type EvaluateJokeResponse = z.infer<typeof EvaluateJokeResponseSchema>;
 
 export const RewriteJokeFormSchema = z.object({
   original_joke: z.string().trim().min(1, "Paste the joke to improve").max(5000),
-  improvement_goal: ImprovementGoalSchema,
-  target_audience: z.string().trim().min(1, "Who should find it funny?").max(300),
+  improvement_goal: CustomChoiceSchema.default(RANDOM_CHOICE),
+  target_audience: CustomChoiceSchema.default(RANDOM_CHOICE),
 });
 export type RewriteJokeFormValues = z.infer<typeof RewriteJokeFormSchema>;
 
@@ -149,8 +156,8 @@ export const ClassifyJokeResponseSchema = z.object({
 export type ClassifyJokeResponse = z.infer<typeof ClassifyJokeResponseSchema>;
 
 export const PracticeCoachFormSchema = z.object({
-  current_skill_level: SkillLevelSchema.default("beginner"),
-  practice_focus: PracticeFocusSchema.default("all"),
+  current_skill_level: CustomChoiceSchema.default(RANDOM_CHOICE),
+  practice_focus: CustomChoiceSchema.default(RANDOM_CHOICE),
   session_goal: z.string().trim().min(1, "What do you want to achieve?").max(500),
   user_joke: z.string().trim().max(5000).optional(),
 });
@@ -167,10 +174,92 @@ export const PracticeCoachResponseSchema = z.object({
 });
 export type PracticeCoachResponse = z.infer<typeof PracticeCoachResponseSchema>;
 
+/** What the coach learned from the last attempt. Sent with the next drill so it builds on the gaps. */
+// Limits are generous: these values come back from the model, which has no length cap of its own.
+export const PracticeFollowUpSchema = z.object({
+  drill_prompt: z.string().max(8000),
+  attempt: z.string().max(5000),
+  score: z.number().int().min(0).max(10),
+  gaps: z.array(z.string().max(2000)).max(20),
+  next_focus: z.string().max(2000),
+});
+export type PracticeFollowUp = z.infer<typeof PracticeFollowUpSchema>;
+
+/** A new drill: the form settings plus, after the first drill, the feedback on the last attempt. */
+export const PracticeCoachRequestSchema = PracticeCoachFormSchema.extend({
+  follow_up: PracticeFollowUpSchema.optional(),
+});
+export type PracticeCoachRequest = z.infer<typeof PracticeCoachRequestSchema>;
+
+export const PracticeEvaluateRequestSchema = z.object({
+  exercise_type: z.string().max(200),
+  exercise_instructions: z.string().max(8000),
+  drill_prompt: z.string().max(8000),
+  success_criteria: z.array(z.string().max(2000)).max(20),
+  practice_joke: z.string().max(5000).nullable().optional(),
+  skill_level: CustomChoiceSchema,
+  practice_focus: CustomChoiceSchema,
+  attempt: z.string().trim().min(1, "Write your attempt before submitting").max(5000),
+});
+export type PracticeEvaluateRequest = z.infer<typeof PracticeEvaluateRequestSchema>;
+
+/** Feedback on one attempt. Reasoning fields come first and the score last. */
+export interface PracticeFeedback {
+  strengths: string[];
+  gaps: string[];
+  feedback: string;
+  next_focus: string;
+  score: number;
+}
+
+/** One submitted attempt, kept with the drill it answered. */
+export interface PracticeAttempt {
+  round: number;
+  drill_prompt: string;
+  attempt: string;
+  feedback: PracticeFeedback;
+}
+
+/** The practice loop: the current drill, its round number, and every attempt so far. */
+export interface PracticeSession {
+  exercise: PracticeCoachResponse;
+  round: number;
+  attempts: PracticeAttempt[];
+  /** The attempt being written, kept so a refresh does not lose it. */
+  draft?: string;
+}
+
+/** The tabs of the Joke Coach page. */
+export type JokeMode = "generate" | "evaluate" | "rewrite" | "classify" | "practice" | "crowd" | "saved";
+
+/** A joke handed to another mode. `id` changes on every handoff so the same joke can be sent twice. */
+export interface JokeHandoff {
+  to: JokeMode;
+  joke: string;
+  id: number;
+}
+
+export const SaveJokeInputSchema = z.object({
+  source: z.enum(["generate", "rewrite"]),
+  setup: z.string().trim().max(2000),
+  punchline: z.string().trim().max(2000),
+  joke: z.string().trim().min(1, "Nothing to save").max(5000),
+});
+export type SaveJokeInput = z.infer<typeof SaveJokeInputSchema>;
+
+/** A joke the user kept. Scoped to its owner and master subject on the server. */
+export const SavedJokeSchema = SaveJokeInputSchema.extend({
+  id: z.string(),
+  owner: z.string(),
+  masterSubjectId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type SavedJoke = z.infer<typeof SavedJokeSchema>;
+
 export const CrowdSimulationFormSchema = z.object({
   joke: z.string().trim().min(1, "Paste the joke to simulate").max(5000),
-  venue_type: VenueTypeSchema.default("open-mic"),
-  audience_demographic: z.string().trim().min(1, "Describe the expected audience").max(500),
+  venue_type: CustomChoiceSchema.default(RANDOM_CHOICE),
+  audience_demographic: CustomChoiceSchema.default(RANDOM_CHOICE),
 });
 export type CrowdSimulationFormValues = z.infer<typeof CrowdSimulationFormSchema>;
 

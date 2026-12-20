@@ -280,14 +280,6 @@ export const pages: Page[] = [
     tags: ["practice", "assessment", "grading", "feedback", "education"]
   },
   {
-    id: "bias-inoculator",
-    title: "Cognitive Bias Inoculator",
-    description: "Train against cognitive biases with stealthy System 1 vs System 2 scenarios.",
-    href: "/practice/bias-inoculator",
-    category: "Practice",
-    tags: ["practice", "bias", "reasoning", "psychology", "education"]
-  },
-  {
     id: "conceptual-bridge",
     title: "Conceptual Bridge Builder",
     description: "Connect two seemingly unrelated concepts through deep structural analogies.",
@@ -329,8 +321,8 @@ export const pages: Page[] = [
   },
   {
     id: "executive-eq",
-    title: "Executive EQ Trainer",
-    description: "Handle high-stakes executive meetings with NPCs, reading subtext and managing status.",
+    title: "Executive EQ Simulator",
+    description: "Reply with subtext to a senior counterpart in a high-stakes meeting, then get coach feedback on your EQ.",
     href: "/practice/executive-eq",
     category: "Practice",
     tags: ["practice", "eq", "leadership", "communication", "education"]
@@ -354,7 +346,7 @@ export const pages: Page[] = [
   {
     id: "battleground",
     title: "Battleground Simulator",
-    description: "Fight a strategic battle of wits against an AI opponent across rounds with HP and resources.",
+    description: "Fight a tactical battle against an AI opponent that adapts to every move, round by round.",
     href: "/practice/battleground",
     category: "Practice",
     tags: ["practice", "strategy", "simulation", "game", "education"]

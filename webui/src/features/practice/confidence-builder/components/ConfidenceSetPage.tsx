@@ -1,11 +1,12 @@
 "use client";
 // One saved task set: its tasks, Start on each task, Create more tasks (reuses the set's form), and delete.
+// Shows the task in progress, and suggests a higher comfort level once the ratings in this area are rising.
 // Ported from the RN practice/confidence-builder/[id] screen and the TaskPicker and useConfidenceSet hooks.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lightbulb, ListChecks, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Lightbulb, ListChecks, Play, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,8 +17,17 @@ import {
 } from "../actions";
 import { useConfidenceLog } from "../hooks/useConfidenceLog";
 import { focusLabelOf } from "../options";
-import type { ConfidenceSet, ConfidenceTask } from "../types";
+import { trendsByFocus } from "../lib/log";
+import type { ComfortLevel, ConfidenceSet, ConfidenceTask } from "../types";
 import { NumberedSteps } from "./ActiveRound";
+import { TwoTapButton } from "./TwoTapButton";
+
+/** The comfort level to try next, or null when the user is already at the top. */
+const NEXT_COMFORT: Record<ComfortLevel, ComfortLevel | null> = { low: "medium", medium: "high", high: null };
+
+/** Ratings count as rising after this many finished tasks in the area, with at least this average gain. */
+const STEP_UP_MIN_TASKS = 3;
+const STEP_UP_MIN_GAIN = 1;
 
 export function ConfidenceSetPage({ id }: { id: string }) {
   const router = useRouter();
@@ -75,7 +85,6 @@ export function ConfidenceSetPage({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (!window.confirm("Delete this task set? It cannot be recovered.")) return;
     const result = await deleteConfidenceSetAction(id);
     if (!result.ok) {
       toast.error(result.error);
@@ -86,6 +95,11 @@ export function ConfidenceSetPage({ id }: { id: string }) {
 
   const coming = set.form.situation.trim();
   const hasCoachNote = set.result.coachNote.trim() !== "";
+  const hasTasks = set.result.tasks.length > 0;
+
+  // Progress in this area decides whether to suggest the next comfort level.
+  const trend = log.loaded ? trendsByFocus(log.entries).find((item) => item.focus === set.form.focus) : undefined;
+  const nextComfort = NEXT_COMFORT[set.form.comfort];
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -94,18 +108,52 @@ export function ConfidenceSetPage({ id }: { id: string }) {
           <h1 className="text-xl font-semibold">{focusLabelOf(set.form.focus)}</h1>
           {coming !== "" ? <p className="text-sm text-muted-foreground">Coming up: {coming}</p> : null}
         </div>
-        <Button type="button" variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete task set" className="text-destructive">
-          <Trash2 />
-        </Button>
+        <TwoTapButton
+          idleLabel="Delete"
+          confirmLabel="Tap again to delete"
+          icon={<Trash2 />}
+          className="text-destructive"
+          onConfirm={() => void remove()}
+        />
       </div>
 
-      {busy ? (
-        <p className="text-sm text-muted-foreground">
-          {log.loaded ? "Finish or drop your current task before you start another one." : "Loading your progress…"}
+      {log.active ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+          <span>
+            You have a task in progress: <strong className="font-medium">{log.active.task.title}</strong>. Finish or drop it
+            before you start another.
+          </span>
+          <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-11 sm:h-8"}>
+            Go to it
+          </Link>
+        </div>
+      ) : null}
+
+      {!log.loaded ? <p className="text-sm text-muted-foreground">Loading your progress…</p> : null}
+
+      {trend && nextComfort && trend.count >= STEP_UP_MIN_TASKS && trend.averageGain >= STEP_UP_MIN_GAIN ? (
+        <div role="status" className="flex flex-col gap-2 rounded-lg border border-emerald-500/40 bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30">
+          <p>
+            Your ratings in this area are rising: {trend.count} tasks finished, {trend.averageGain > 0 ? "+" : ""}
+            {trend.averageGain.toFixed(1)} on average. Ready to aim a little higher?
+          </p>
+          <Link
+            href={`/practice/confidence-builder/new?focus=${encodeURIComponent(set.form.focus)}&comfort=${nextComfort}`}
+            className={buttonVariants({ variant: "outline", size: "sm" }) + " h-11 w-fit sm:h-8"}
+          >
+            <ArrowUpRight />
+            Try {nextComfort} comfort
+          </Link>
+        </div>
+      ) : null}
+
+      {hasTasks ? (
+        <p className="text-xs text-muted-foreground">
+          AI-generated tasks. Check them before you act on them. The text you entered was sent to an AI model.
         </p>
       ) : null}
 
-      {set.result.tasks.length === 0 ? (
+      {!hasTasks ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
           <p className="font-medium">No tasks returned</p>
           <p className="text-sm text-muted-foreground">Create more tasks to try again.</p>
@@ -142,15 +190,21 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void regenerate()} disabled={regenerating}>
-          <ListChecks />
-          {regenerating ? "Creating tasks…" : "Create more tasks"}
-        </Button>
+        <TwoTapButton
+          idleLabel={regenerating ? "Creating tasks…" : "Create more tasks"}
+          confirmLabel="Tap again to replace these tasks"
+          icon={<ListChecks />}
+          disabled={regenerating}
+          onConfirm={() => void regenerate()}
+        />
         <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" }) + " max-sm:size-11 max-sm:px-0"} aria-label="All task sets" title="All task sets">
           <ArrowLeft />
           <span className="max-sm:sr-only">All task sets</span>
         </Link>
       </div>
+      {set.result.tasks.length > 0 ? (
+        <p className="text-xs text-muted-foreground">Create more tasks replaces the current tasks in this set.</p>
+      ) : null}
     </div>
   );
 }
@@ -179,7 +233,7 @@ function TaskCard({ task, disabled, onStart }: { task: ConfidenceTask; disabled:
           </details>
         ) : null}
         <div>
-          <Button type="button" variant="outline" disabled={disabled} onClick={onStart} aria-label={`Start "${task.title}"`}>
+          <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={disabled} onClick={onStart} aria-label={`Start "${task.title}"`}>
             <Play />
             Start
           </Button>

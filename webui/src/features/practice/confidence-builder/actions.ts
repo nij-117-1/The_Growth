@@ -3,12 +3,32 @@
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
-import { CONFIDENCE_DEFAULTS } from "./options";
-import { dropRound, finishRound, markDone, rateAfter, rateBefore, setReflection, startRound } from "./lib/log";
+import { CONFIDENCE_DEFAULTS, focusLabelOf, pickRandomFocus, RANDOM_FOCUS } from "./options";
+import {
+  dropRound,
+  editEntryReflection,
+  finishRound,
+  markDone,
+  planRound,
+  rateAfter,
+  rateBefore,
+  removeEntry,
+  setReflection,
+  startRound,
+} from "./lib/log";
 import { toConfidenceForm, toConfidenceTask, toConfidenceTaskResult } from "./lib/normalise";
 import { CONFIDENCE_INSTRUCTIONS, confidenceTaskSchema } from "./lib/schema";
 import { changeLog, changeSets, loadLog, loadSets } from "./lib/store";
-import { INSTRUCTIONS_MAX, isFocus, isRating, REFLECTION_MAX, requireText, SITUATION_MAX } from "./lib/validate";
+import {
+  FOCUS_MAX,
+  INSTRUCTIONS_MAX,
+  isDay,
+  isFocus,
+  isRating,
+  REFLECTION_MAX,
+  requireText,
+  SITUATION_MAX,
+} from "./lib/validate";
 import type {
   ActionResult,
   ConfidenceFocus,
@@ -40,7 +60,7 @@ async function generateTasks(form: ConfidenceFormValues): Promise<ConfidenceTask
   const situation = form.situation.trim();
   const instructions = form.instructions.trim();
   const input = {
-    focusArea: form.focus,
+    focusArea: requireText(focusLabelOf(form.focus), "Focus area", FOCUS_MAX),
     situation: situation === "" ? "None" : requireText(situation, "Situation", SITUATION_MAX),
     comfortLevel: form.comfort,
     customInstructions: instructions === "" ? "None" : requireText(instructions, "Instructions", INSTRUCTIONS_MAX),
@@ -89,7 +109,12 @@ export async function getConfidenceSetAction(id: string): Promise<ActionResult<C
 /** Generates a new set of tasks. The set is saved only when the tasks come back. */
 export async function createConfidenceSetAction(values: ConfidenceFormValues): Promise<ActionResult<ConfidenceSet>> {
   try {
-    const form = toConfidenceForm(values, CONFIDENCE_DEFAULTS);
+    // Random is resolved here, once, so the saved set and its history show a real focus area.
+    const requested = toConfidenceForm(values, CONFIDENCE_DEFAULTS);
+    const form: ConfidenceFormValues = {
+      ...requested,
+      focus: requested.focus === RANDOM_FOCUS ? pickRandomFocus() : requested.focus,
+    };
     const identity = await getCurrentIdentity();
     const result = await generateTasks(form);
     const now = new Date().toISOString();
@@ -188,6 +213,43 @@ export async function saveConfidenceRoundAction(reflection?: string): Promise<Ac
       const withText = text === null ? prev : setReflection(prev, text);
       return finishRound(withText, id, completedAt);
     });
+    return { ok: true, data: next };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Sets the day the user plans to try the round in progress. Pass null to clear it. */
+export async function planConfidenceRoundAction(plannedFor: string | null): Promise<ActionResult<ConfidenceLog>> {
+  try {
+    if (plannedFor !== null && !isDay(plannedFor)) return { ok: false, error: "Choose a valid date." };
+    const identity = await getCurrentIdentity();
+    const next = await changeLog(identity.username, (prev) => planRound(prev, plannedFor));
+    return { ok: true, data: next };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Changes the note on a finished history entry. */
+export async function updateConfidenceEntryAction(id: string, reflection: string): Promise<ActionResult<ConfidenceLog>> {
+  try {
+    if (typeof id !== "string" || id === "") return { ok: false, error: "This entry could not be found." };
+    const text = reflectionOf(reflection).trim();
+    const identity = await getCurrentIdentity();
+    const next = await changeLog(identity.username, (prev) => editEntryReflection(prev, id, text));
+    return { ok: true, data: next };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Removes a finished entry from the history. */
+export async function deleteConfidenceEntryAction(id: string): Promise<ActionResult<ConfidenceLog>> {
+  try {
+    if (typeof id !== "string" || id === "") return { ok: false, error: "This entry could not be found." };
+    const identity = await getCurrentIdentity();
+    const next = await changeLog(identity.username, (prev) => removeEntry(prev, id));
     return { ok: true, data: next };
   } catch (error) {
     return failure(error);

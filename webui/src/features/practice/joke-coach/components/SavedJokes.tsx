@@ -1,0 +1,141 @@
+// src/features/practice/joke-coach/components/SavedJokes.tsx
+/**
+ * The Saved tab: jokes the user kept from Generate and Rewrite. Copy each one, or delete it with
+ * a two-tap confirm (the house pattern for destructive actions).
+ */
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bookmark, Check, Copy, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { deleteSavedJokeAction, listSavedJokesAction } from "../actions/saved";
+import type { SavedJoke } from "../types";
+
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export function SavedJokes() {
+  const [jokes, setJokes] = useState<SavedJoke[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listSavedJokesAction()
+      .then((items) => {
+        if (active) setJokes(items);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(errorText(err, "Could not load saved jokes."));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function copy(joke: SavedJoke) {
+    try {
+      await navigator.clipboard.writeText(joke.joke);
+      setCopiedId(joke.id);
+      setTimeout(() => setCopiedId((current) => (current === joke.id ? null : current)), 2000);
+    } catch {
+      // Clipboard blocked: the text is still on screen to select.
+    }
+  }
+
+  async function remove(id: string) {
+    if (confirmId !== id) {
+      setConfirmId(id);
+      return;
+    }
+    setBusyId(id);
+    setError(null);
+    try {
+      await deleteSavedJokeAction(id);
+      setJokes((current) => current?.filter((item) => item.id !== id) ?? current);
+      setConfirmId(null);
+    } catch (err) {
+      setError(errorText(err, "Could not delete this joke."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Jokes you save from Generate and Rewrite appear here. They are kept for your account and the
+        active master subject.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {jokes === null && !error && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading saved jokes…
+        </p>
+      )}
+      {jokes !== null && jokes.length === 0 && (
+        <EmptyResult
+          icon={Bookmark}
+          title="No saved jokes yet"
+          description="Save a joke from Generate or Rewrite and it will be kept here."
+        />
+      )}
+      {jokes?.map((joke) => (
+        <Card key={joke.id}>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="capitalize">
+                {joke.source === "generate" ? "Generated" : "Rewritten"}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                {new Date(joke.createdAt).toLocaleDateString()}
+              </span>
+            </div>
+            <p className="whitespace-pre-line text-sm">{joke.joke}</p>
+            <p className="text-xs text-muted-foreground">AI-generated. Check it before you use it.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 gap-1.5 sm:h-8"
+                onClick={() => copy(joke)}
+              >
+                {copiedId === joke.id ? (
+                  <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden />
+                )}
+                {copiedId === joke.id ? "Copied" : "Copy"}
+              </Button>
+              <Button
+                type="button"
+                variant={confirmId === joke.id ? "destructive" : "ghost"}
+                className="h-11 gap-1.5 sm:h-8"
+                onClick={() => remove(joke.id)}
+                disabled={busyId === joke.id}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                {busyId === joke.id ? "Deleting…" : confirmId === joke.id ? "Confirm delete" : "Delete"}
+              </Button>
+              {confirmId === joke.id && busyId !== joke.id && (
+                <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => setConfirmId(null)}>
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

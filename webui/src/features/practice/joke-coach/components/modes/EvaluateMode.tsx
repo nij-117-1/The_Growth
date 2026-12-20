@@ -1,14 +1,18 @@
 // src/features/practice/joke-coach/components/modes/EvaluateMode.tsx
 /**
- * Evaluate mode: structured feedback and scores for a joke.
+ * Evaluate mode: structured feedback and scores for a joke. Can take a joke handed over from
+ * another mode, and can send the joke on to Rewrite.
  */
 "use client";
 
+import { useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ClipboardCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -17,14 +21,19 @@ import {
   EvaluateJokeFormSchema,
   type EvaluateJokeFormValues,
   type EvaluateJokeResponse,
+  type JokeHandoff,
+  type JokeMode,
 } from "../../types";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { audienceOptions } from "../../lib/options";
+import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
 
 const STORAGE_KEY = "practice.joke-coach.evaluate.v1";
 
 const DEFAULTS: EvaluateJokeFormValues = {
   joke: "Why do programmers prefer dark mode? Because light attracts bugs.",
-  intended_audience: "tech workers",
+  intended_audience: "random",
   context: "open mic night",
 };
 
@@ -45,7 +54,13 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   );
 }
 
-export function EvaluateMode() {
+interface EvaluateModeProps {
+  /** A joke sent from another mode. Fills The Joke field when it arrives. */
+  incoming?: JokeHandoff | null;
+  onSendTo: (to: JokeMode, joke: string) => void;
+}
+
+export function EvaluateMode({ incoming, onSendTo }: EvaluateModeProps) {
   const persisted = usePersistedForm<EvaluateJokeFormValues, EvaluateJokeResponse>({
     schema: EvaluateJokeFormSchema,
     storageKey: STORAGE_KEY,
@@ -56,8 +71,17 @@ export function EvaluateMode() {
     onSuccess: persisted.setResult,
   });
 
+  // Runs after the draft is restored (the hook's effects come first), so the handed-over joke wins.
+  const { setValue } = persisted.form;
+  useEffect(() => {
+    if (incoming) setValue("joke", incoming.joke, { shouldDirty: true });
+  }, [incoming, setValue]);
+
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const regenerate = () => {
+    void persisted.form.handleSubmit(tool.execute)();
+  };
 
   return (
     <ModeLayout
@@ -75,13 +99,16 @@ export function EvaluateMode() {
             {...persisted.form.register("joke")}
             error={errors.joke?.message}
           />
-          <InputField
+          <CustomSelectField
             label="Intended Audience"
+            name="intended_audience"
             htmlFor="joke_audience"
-            placeholder="e.g. general, tech workers"
+            control={persisted.form.control}
+            options={audienceOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("intended_audience")}
             error={errors.intended_audience?.message}
+            placeholder="Choose an audience"
+            customPlaceholder="e.g. hospital staff, book club"
           />
           <InputField
             label="Context (optional)"
@@ -141,6 +168,39 @@ export function EvaluateMode() {
                 </ul>
               </div>
               <div className="rounded-lg bg-muted/50 p-3 text-sm">{result.feedback}</div>
+              <AiLabel />
+              <ResultActions
+                getText={() =>
+                  [
+                    `Overall score: ${result.overall_score.toFixed(1)}/10`,
+                    `Humor: ${result.humor_score.toFixed(1)}`,
+                    `Originality: ${result.originality_score.toFixed(1)}`,
+                    `Delivery: ${result.delivery_score.toFixed(1)}`,
+                    "",
+                    "Strengths:",
+                    ...result.strengths.map((item) => `- ${item}`),
+                    "",
+                    "Weaknesses:",
+                    ...result.weaknesses.map((item) => `- ${item}`),
+                    "",
+                    result.feedback,
+                  ].join("\n")
+                }
+                filename="joke-evaluation"
+                onRegenerate={regenerate}
+                disabled={tool.isPending}
+              />
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-1.5 sm:h-8"
+                  onClick={() => onSendTo("rewrite", persisted.form.getValues("joke"))}
+                >
+                  Rewrite this joke
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (

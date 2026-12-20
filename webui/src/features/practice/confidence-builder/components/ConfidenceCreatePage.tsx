@@ -11,10 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { createConfidenceSetAction } from "../actions";
-import { comfortOptions, CONFIDENCE_DEFAULTS, focusOptions } from "../options";
+import { comfortOptions, CONFIDENCE_DEFAULTS, focusChoices, focusLabelOf, RANDOM_FOCUS } from "../options";
 import { toConfidenceForm } from "../lib/normalise";
-import { INSTRUCTIONS_MAX, SITUATION_MAX } from "../lib/validate";
-import type { ComfortLevel, ConfidenceFocus, ConfidenceFormValues } from "../types";
+import { FOCUS_MAX, INSTRUCTIONS_MAX, isComfort, isFocus, SITUATION_MAX } from "../lib/validate";
+import type { ComfortLevel, ConfidenceFormValues } from "../types";
+import { ChoiceSelect } from "./ChoiceSelect";
 
 export const CONFIDENCE_DRAFT_KEY = "practice.confidence-builder.draft.v1";
 
@@ -26,14 +27,24 @@ export function ConfidenceCreatePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let base: ConfidenceFormValues;
     try {
       const raw = window.localStorage.getItem(CONFIDENCE_DRAFT_KEY);
-      // Hydration pattern: reading a client store into state after mount.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setForm(toConfidenceForm(raw ? JSON.parse(raw) : null, CONFIDENCE_DEFAULTS));
+      base = toConfidenceForm(raw ? JSON.parse(raw) : null, CONFIDENCE_DEFAULTS);
     } catch {
-      setForm(CONFIDENCE_DEFAULTS);
+      base = CONFIDENCE_DEFAULTS;
     }
+    // The "increase comfort" link on a task set passes the area and level, and those win over the draft.
+    const params = new URLSearchParams(window.location.search);
+    const focusParam = params.get("focus");
+    const comfortParam = params.get("comfort");
+    // Hydration pattern: reading a client store into state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm({
+      ...base,
+      ...(isFocus(focusParam) ? { focus: focusParam.trim() } : {}),
+      ...(isComfort(comfortParam) ? { comfort: comfortParam } : {}),
+    });
     setDraftLoaded(true);
   }, []);
 
@@ -48,9 +59,14 @@ export function ConfidenceCreatePage() {
 
   function update<K extends keyof ConfidenceFormValues>(key: K, value: ConfidenceFormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setError(null);
   }
 
   async function generate() {
+    if (form.focus.trim() === "") {
+      setError("Choose a focus area, or type your own.");
+      return;
+    }
     setPending(true);
     setError(null);
     const result = await createConfidenceSetAction(form);
@@ -67,68 +83,75 @@ export function ConfidenceCreatePage() {
     router.push(`/practice/confidence-builder/${result.data.id}`);
   }
 
+  const comfortLabel = comfortOptions.find((option) => option.value === form.comfort)?.label ?? form.comfort;
+  const areaText = form.focus === RANDOM_FOCUS ? "one area we pick for you" : focusLabelOf(form.focus).trim() || "your area";
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Confidence Builder</h1>
       <Card>
         <CardHeader>
           <CardTitle>New task set</CardTitle>
-          <CardDescription>Tell us where you want to feel more confident. We will suggest small tasks to try.</CardDescription>
+          <CardDescription>Choose where you want to grow, and we will suggest small tasks to try.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Label>Where do you want to feel more confident?</Label>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Focus area">
-              {focusOptions.map((option) => (
-                <ChoiceButton
-                  key={option.value}
-                  label={option.label}
-                  selected={form.focus === option.value}
-                  disabled={pending}
-                  onSelect={() => update("focus", option.value as ConfidenceFocus)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label>How comfortable do you feel with this now?</Label>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Comfort level">
-              {comfortOptions.map((option) => (
-                <ChoiceButton
-                  key={option.value}
-                  label={option.label}
-                  selected={form.comfort === option.value}
-                  disabled={pending}
-                  onSelect={() => update("comfort", option.value as ComfortLevel)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="cb-situation">Coming up (optional)</Label>
-            <VoiceInput
-              id="cb-situation"
-              placeholder="e.g. Team meeting on Thursday"
-              value={form.situation}
-              onChange={(event) => update("situation", event.target.value)}
+        <CardContent className="flex flex-col gap-6">
+          <section className="grid gap-5 sm:grid-cols-2" aria-label="Your focus">
+            <ChoiceSelect
+              id="cb-focus"
+              label="Where do you want to feel more confident?"
+              value={form.focus}
+              onChange={(value) => update("focus", value)}
+              options={focusChoices}
+              allowCustom
+              customPlaceholder="e.g. presenting to the board"
+              maxLength={FOCUS_MAX}
               disabled={pending}
-              maxLength={SITUATION_MAX}
             />
+            <ChoiceSelect
+              id="cb-comfort"
+              label="How comfortable do you feel with this now?"
+              value={form.comfort}
+              onChange={(value) => update("comfort", value as ComfortLevel)}
+              options={comfortOptions}
+              disabled={pending}
+            />
+          </section>
+
+          <div className="rounded-lg border bg-muted/40 p-3 text-sm" role="status" aria-live="polite">
+            We will suggest 3 to 5 small tasks for {areaText}, starting at a {comfortLabel.toLowerCase()} comfort level.
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="cb-instructions">Instructions (optional)</Label>
-            <VoiceTextarea
-              id="cb-instructions"
-              placeholder="e.g. Keep tasks at home or online"
-              value={form.instructions}
-              onChange={(event) => update("instructions", event.target.value)}
-              disabled={pending}
-              maxLength={INSTRUCTIONS_MAX}
-            />
-          </div>
+          <section className="flex flex-col gap-5" aria-label="Details (optional)">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cb-situation">Coming up (optional)</Label>
+              <VoiceInput
+                id="cb-situation"
+                placeholder="e.g. Team meeting on Thursday"
+                value={form.situation}
+                onChange={(event) => update("situation", event.target.value)}
+                disabled={pending}
+                maxLength={SITUATION_MAX}
+              />
+              <p className="self-end text-xs text-muted-foreground">
+                {form.situation.length}/{SITUATION_MAX}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cb-instructions">Instructions (optional)</Label>
+              <VoiceTextarea
+                id="cb-instructions"
+                placeholder="e.g. Keep tasks at home or online"
+                value={form.instructions}
+                onChange={(event) => update("instructions", event.target.value)}
+                disabled={pending}
+                maxLength={INSTRUCTIONS_MAX}
+              />
+              <p className="self-end text-xs text-muted-foreground">
+                {form.instructions.length}/{INSTRUCTIONS_MAX}
+              </p>
+            </div>
+          </section>
 
           {error ? (
             <p role="alert" className="text-sm text-destructive">
@@ -136,44 +159,36 @@ export function ConfidenceCreatePage() {
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => void generate()} disabled={pending}>
-              <Sparkles />
-              {pending ? "Creating tasks…" : "Create tasks"}
-            </Button>
-            <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" }) + " max-sm:size-11 max-sm:px-0"} aria-label="Back" title="Back">
-              <ArrowLeft />
-              <span className="max-sm:sr-only">Back</span>
-            </Link>
+          <div className="flex flex-col gap-3 border-t pt-4">
+            {pending ? (
+              <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                Writing your tasks. This can take a little while, so stay on this page.
+              </p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              The text you enter is sent to an AI model to make these tasks. Check them before you act on them.
+            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+              <Link
+                href="/practice/confidence-builder"
+                className={buttonVariants({ variant: "outline" }) + " h-11 sm:h-9"}
+              >
+                <ArrowLeft />
+                Back
+              </Link>
+              <Button
+                type="button"
+                className="h-11 sm:h-9 sm:ml-auto"
+                onClick={() => void generate()}
+                disabled={pending}
+              >
+                <Sparkles />
+                {pending ? "Creating tasks…" : "Create tasks"}
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function ChoiceButton({
-  label,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  label: string;
-  selected: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      size="sm"
-      variant={selected ? "default" : "outline"}
-      disabled={disabled}
-      onClick={onSelect}
-    >
-      {label}
-    </Button>
   );
 }
