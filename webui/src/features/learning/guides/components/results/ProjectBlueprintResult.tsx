@@ -10,8 +10,17 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ProjectArchitectResponse } from "../../types";
+import { AiResultNotice } from "./AiResultNotice";
 
-export function ProjectBlueprintResult({ result, onRegenerate }: { result: ProjectArchitectResponse; onRegenerate?: () => void }) {
+export function ProjectBlueprintResult({
+  result,
+  onRegenerate,
+  busy = false,
+}: {
+  result: ProjectArchitectResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}) {
   const sections: string[] = [];
 
   const meta: string[] = [];
@@ -45,7 +54,8 @@ export function ProjectBlueprintResult({ result, onRegenerate }: { result: Proje
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <ResultActions getText={() => markdown} filename="project-blueprint" onRegenerate={onRegenerate} />
+        <ResultActions getText={() => markdown} filename="project-blueprint" onRegenerate={onRegenerate} disabled={busy} />
+        <AiResultNotice />
         <MarkdownContent content={markdown} />
       </CardContent>
     </Card>

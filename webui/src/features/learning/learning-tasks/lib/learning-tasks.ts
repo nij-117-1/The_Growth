@@ -122,6 +122,69 @@ export function removeTask(list: LearningTask[], id: string): LearningTask[] {
   return list.filter((task) => task.id !== id);
 }
 
+export const TASK_TITLE_MAX = 200;
+
+/** Returns a message when the title cannot be saved for this task, or null when it can. */
+export function validateTaskTitle(title: string, list: LearningTask[], id: string): string | null {
+  const trimmed = title.trim();
+  if (!trimmed) return "Task name can't be empty.";
+  if (trimmed.length > TASK_TITLE_MAX) return `Task name must be ${TASK_TITLE_MAX} characters or fewer.`;
+  const key = keyOf(trimmed);
+  if (list.some((task) => task.id !== id && keyOf(task.title) === key)) {
+    return "Another task on your list already has this name.";
+  }
+  return null;
+}
+
+export function renameTask(list: LearningTask[], id: string, title: string): LearningTask[] {
+  const next = title.trim();
+  return list.map((task) => (task.id === id ? { ...task, title: next } : task));
+}
+
+/**
+ * Moves one task up (-1) or down (+1) past its neighbour. Hidden ids (a delete still waiting for
+ * undo) are skipped, so the move looks like one step on screen. Returns the same list at an edge.
+ */
+export function moveTask(list: LearningTask[], id: string, direction: -1 | 1, hiddenIds: ReadonlySet<string> = new Set()): LearningTask[] {
+  const visible = list.flatMap((task, index) => (hiddenIds.has(task.id) ? [] : [{ index }]));
+  const position = visible.findIndex((slot) => list[slot.index].id === id);
+  if (position < 0) return list;
+  const neighbour = visible[position + direction];
+  if (!neighbour) return list;
+  const from = visible[position].index;
+  const next = [...list];
+  [next[from], next[neighbour.index]] = [next[neighbour.index], next[from]];
+  return next;
+}
+
+/** How the list is shown. "saved" keeps the stored order, which is also the order reordering edits. */
+export type TaskSortMode = "saved" | "open-first" | "newest";
+
+/** Returns a sorted copy for display. The stored order is not changed. */
+export function sortTasks(list: LearningTask[], mode: TaskSortMode): LearningTask[] {
+  if (mode === "saved") return list;
+  if (mode === "open-first") return [...list].sort((a, b) => Number(a.done) - Number(b.done));
+  return [...list].sort((a, b) => {
+    const left = addedTime(a);
+    const right = addedTime(b);
+    if (left === right) return 0;
+    return left < right ? 1 : -1;
+  });
+}
+
+/** Tasks with no usable added date sort last when newest first. */
+function addedTime(task: LearningTask): number {
+  const time = Date.parse(task.addedAt);
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/** A readable added date such as "20 Dec 2026", or null when the stored value is missing or invalid. */
+export function formatAddedDate(addedAt: string): string | null {
+  const time = Date.parse(addedAt);
+  if (Number.isNaN(time)) return null;
+  return new Date(time).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function describeAppend(added: number, skipped: number): string {
   if (added === 0) return "Those tasks are already in your list.";
   const addedText = `Added ${added} task${added === 1 ? "" : "s"} to your list.`;

@@ -5,7 +5,7 @@ import { ClarityTrainerPage } from "@/features/practice/clarity-trainer/componen
 
 export const metadata: Metadata = {
   title: "Say It Straight | Practice",
-  description: "Practice writing ultra-precise, ambiguity-free instructions and get them scored.",
+  description: "Practice crisp, direct communication on a realistic scenario and get coach feedback on clarity, tone and length.",
 };
 
 export default function ClarityTrainerRoutePage() {

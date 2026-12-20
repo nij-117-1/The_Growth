@@ -23,6 +23,9 @@ interface ChoiceSelectProps {
   customPlaceholder?: string;
   maxLength?: number;
   disabled?: boolean;
+  /** Marks the field as invalid, and links the error text (by id) to it for screen readers. */
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 export function ChoiceSelect({
@@ -35,6 +38,8 @@ export function ChoiceSelect({
   customPlaceholder = "Type your own",
   maxLength,
   disabled = false,
+  invalid = false,
+  describedBy,
 }: ChoiceSelectProps) {
   const [pickedCustom, setPickedCustom] = useState(false);
   const isPreset = options.some((option) => option.value === value);
@@ -58,7 +63,7 @@ export function ChoiceSelect({
           }
         }}
       >
-        <SelectTrigger id={id} className="h-11 w-full sm:h-9">
+        <SelectTrigger id={id} className="h-11 w-full sm:h-9" aria-invalid={invalid || undefined} aria-describedby={describedBy}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -75,6 +80,8 @@ export function ChoiceSelect({
           id={`${id}-custom`}
           aria-label={`${label}, your own answer`}
           className="h-11 bg-transparent sm:h-9"
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           placeholder={customPlaceholder}
           value={value}
           maxLength={maxLength}

@@ -35,6 +35,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
   const [isDeleting, startDelete] = useTransition();
   const [query, setQuery] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { activeId, loaded } = useMasterSubjects();
 
   // Reload the list when the master subject changes.
@@ -43,10 +44,13 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
     let cancelled = false;
     listRoadmapsAction()
       .then((list) => {
-        if (!cancelled) setRoadmaps(list);
+        if (!cancelled) {
+          setRoadmaps(list);
+          setLoadError(null);
+        }
       })
       .catch(() => {
-        if (!cancelled) setDeleteError("Failed to load roadmaps.");
+        if (!cancelled) setLoadError("Failed to load roadmaps. Refresh the page to try again.");
       });
     return () => {
       cancelled = true;
@@ -86,9 +90,9 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         <CreateRoadmapForm />
       </header>
 
-      {deleteError && (
+      {(loadError ?? deleteError) && (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {deleteError}
+          {loadError ?? deleteError}
         </p>
       )}
 
@@ -112,7 +116,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         <EmptyResult
           icon={MapPinned}
           title="No roadmaps yet"
-          description="Create your first learning roadmap and start planning a subject."
+          description='Create your first learning roadmap, for example "UI/UX Design" from Beginner to Professional.'
         />
       ) : visible.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No roadmaps match “{query}”.</p>
@@ -135,7 +139,11 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
               {isDeleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

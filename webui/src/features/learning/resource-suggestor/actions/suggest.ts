@@ -9,26 +9,29 @@ import { safeParse } from "@/lib/validate";
 import {
   ResourceSuggestorFormSchema,
   ResourceSuggestorRequestSchema,
-  type ResourceSuggestorFormValues,
+  type ResourceSuggestorRunInput,
   type ResourceSuggestorRequest,
   type ResourceSuggestorResponse,
 } from "../types";
+import { REFINEMENTS } from "../lib/refinements";
 import { generateResourceSuggestions } from "../lib/generate";
 
 export async function resourceSuggestAction(
-  input: ResourceSuggestorFormValues
+  input: ResourceSuggestorRunInput
 ): Promise<ResourceSuggestorResponse> {
-  safeParse(ResourceSuggestorFormSchema, input, "Invalid resource suggest request");
+  const { refinement, ...form } = input;
+  safeParse(ResourceSuggestorFormSchema, form, "Invalid resource suggest request");
 
   const payload: ResourceSuggestorRequest = {
-    background_subject: input.background_subject,
-    target_topic: input.target_topic,
+    background_subject: form.background_subject,
+    target_topic: form.target_topic,
     additional_preferences:
       [
-        input.preferred_format && input.preferred_format !== "any"
-          ? `Preferred format: ${input.preferred_format}.`
+        form.preferred_format && form.preferred_format !== "any"
+          ? `Preferred format: ${form.preferred_format}.`
           : "",
-        input.additional_preferences,
+        form.additional_preferences,
+        refinement ? REFINEMENTS[refinement].constraint : "",
       ]
         .filter(Boolean)
         .join(" ") || undefined,

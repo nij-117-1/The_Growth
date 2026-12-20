@@ -14,15 +14,33 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+// Group names shown on the gate so a first-time user knows what the pair unlocks. Profiles is the
+// step itself, so it is left out.
+const unlockedGroups = linguisticSections
+  .filter((section) => section.id !== "profiles" && section.label)
+  .map((section) => section.label as string);
+
 export default async function LinguisticPage() {
   const languages = await getLanguageProfilesForCurrentUser();
 
-  // Before a pair is chosen, show only the pair picker. The tools stay hidden until then.
+  // Before a pair is chosen, this page shows only the pair picker. The sidebar still lists the tools.
   if (!languages.chosen) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="mx-auto w-full max-w-2xl space-y-6">
         <SetPageTitle title="Linguistic" />
         <LanguageProfilesManager initialState={languages} mode="choose" />
+        <section aria-labelledby="unlocks-heading" className="space-y-3 rounded-lg border bg-muted p-4">
+          <h2 id="unlocks-heading" className="text-sm font-semibold">
+            Unlocked once you choose a pair
+          </h2>
+          <ul aria-label="Tool groups" className="flex flex-wrap gap-2">
+            {unlockedGroups.map((group) => (
+              <li key={group} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium">
+                {group}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     );
   }

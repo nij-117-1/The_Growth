@@ -35,50 +35,44 @@ interface SessionCardProps {
 export function SessionCard({ session, onOpen, onDelete, disabled }: SessionCardProps) {
   const relative = relativeTime(session.updatedAt);
 
+  // The open target and the delete button are siblings: nesting a button inside
+  // another interactive element is invalid for keyboard and screen reader users.
   return (
-    <Card
-      className="group cursor-pointer transition-colors hover:border-primary/50 hover:bg-muted/30"
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(session.id)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen(session.id);
-        }
-      }}
-      aria-label={`Open session: ${session.master_topic}`}
-    >
+    <Card className="group transition-colors hover:border-primary/50 hover:bg-muted/30 focus-within:border-primary/50">
       <CardContent className="flex items-start gap-3 p-4">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <MessagesSquare className="h-4 w-4" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-sm font-semibold">{session.master_topic}</h3>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Delete session ${session.master_topic}`}
-              className="size-11 shrink-0 transition-opacity focus-visible:opacity-100 sm:size-7 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100"
-              disabled={disabled}
-              onClick={(event) => {
-                event.stopPropagation();
-                onDelete(session);
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-          <p className="line-clamp-2 text-sm text-muted-foreground">
-            {session.lastMessage || "No messages yet."}
-          </p>
-          <p className="text-xs text-muted-foreground/70">
-            {session.messageCount} {session.messageCount === 1 ? "message" : "messages"}
-            {" · "}
-            {relative}
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => onOpen(session.id)}
+          aria-label={`Open session: ${session.title || session.master_topic}`}
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <MessagesSquare className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="block truncate text-sm font-semibold">
+              {session.title || session.master_topic}
+            </span>
+            <span className="line-clamp-2 block text-sm text-muted-foreground">
+              {session.lastMessage || "No messages yet."}
+            </span>
+            <span className="block text-xs text-muted-foreground/70">
+              {session.messageCount} {session.messageCount === 1 ? "message" : "messages"}
+              {" · "}
+              {relative}
+            </span>
+          </span>
+        </button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Delete session ${session.title || session.master_topic}`}
+          className="size-11 shrink-0 text-muted-foreground hover:text-destructive sm:size-7"
+          disabled={disabled}
+          onClick={() => onDelete(session)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
       </CardContent>
     </Card>
   );

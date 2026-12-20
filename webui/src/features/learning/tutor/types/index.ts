@@ -45,6 +45,10 @@ export const TutorResponseSchema = z.object({
   adapted_explanation: z.string(),
   concept_analogy: z.string(),
   tutor_feedback: z.string(),
+  // Optional request snapshot so "Regenerate" can re-ask the same question.
+  // Older saved versions do not have these fields and still load.
+  source_query: z.string().optional(),
+  source_last_topic: z.string().optional(),
 });
 export type TutorResponse = z.infer<typeof TutorResponseSchema>;
 

@@ -10,11 +10,13 @@ import type { z } from "zod";
 import { SocraticRequestSchema, SocraticResponse } from "../../types";
 import { socraticAction } from "../../actions/socratic";
 import { usePersistedForm } from "../../hooks/usePersistedForm";
+import { useResultHistory } from "../../hooks/useResultHistory";
 import { useToolRequest } from "../../hooks/useToolRequest";
 import { ExplainerPageShell } from "../ExplainerPageShell";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
 import { EmptyResult } from "../EmptyResult";
+import { ResultHistory } from "../ResultHistory";
 import { CustomSelectField, InputField, SliderField, TextareaField } from "../fields";
 import { SocraticResult } from "../results/SocraticResult";
 import { expertiseLevelOptions, questionCategoryOptions } from "../../lib/options";
@@ -23,6 +25,7 @@ import { RANDOM_CHOICE } from "@/lib/random-choice";
 type SocraticFormValues = z.infer<typeof SocraticRequestSchema>;
 
 const STORAGE_KEY = "learning.explainer.socratic.v1";
+const HISTORY_KEY = "learning.explainer.socratic.history.v1";
 
 const DEFAULTS: SocraticFormValues = {
   topic: "",
@@ -39,10 +42,25 @@ export function SocraticToolPage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const resultHistory = useResultHistory<SocraticFormValues, SocraticResponse>({
+    storageKey: HISTORY_KEY,
+    formSchema: SocraticRequestSchema,
+  });
   const tool = useToolRequest<SocraticFormValues, SocraticResponse>({
     run: socraticAction,
-    onSuccess: persisted.setResult,
+    onSuccess: (response, input) => {
+      persisted.setResult(response);
+      resultHistory.add(input.topic, input, response);
+    },
   });
+
+  function openFromHistory(id: string) {
+    const entry = resultHistory.entries.find((item) => item.id === id);
+    if (!entry) return;
+    persisted.form.reset(entry.form);
+    tool.reset();
+    persisted.setResult(entry.result);
+  }
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
@@ -57,11 +75,20 @@ export function SocraticToolPage() {
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       busy={tool.isPending}
       busyLabel="Asking questions…"
       hasResult={Boolean(result)}
+      history={
+        <ResultHistory
+          entries={resultHistory.entries}
+          onOpen={openFromHistory}
+          onClear={resultHistory.clear}
+          disabled={tool.isPending}
+        />
+      }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField
@@ -125,12 +152,17 @@ export function SocraticToolPage() {
             error={tool.error}
             submitLabel="Start Session"
             submitPendingLabel="Asking questions…"
+            note="AI-generated. Your topic, material and instructions are sent to the AI model."
           />
         </form>
       }
       result={
         result ? (
-          <SocraticResult result={result} />
+          <SocraticResult
+            result={result}
+            busy={tool.isPending}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             title="No session yet"

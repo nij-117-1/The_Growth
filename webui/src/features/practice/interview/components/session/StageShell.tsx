@@ -7,7 +7,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -17,19 +17,16 @@ interface StageShellProps {
   hint?: string;
   children?: ReactNode;
   actions?: ReactNode;
-  isPending?: boolean;
-  pendingLabel?: string;
   error?: string | null;
 }
 
+/** The "working" status is shown once, by the page's result column (with Stop), not inside each card. */
 export function StageShell({
   step,
   label,
   hint,
   children,
   actions,
-  isPending,
-  pendingLabel,
   error,
 }: StageShellProps) {
   return (
@@ -44,12 +41,6 @@ export function StageShell({
         {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       </CardHeader>
       <CardContent className="space-y-4">
-        {isPending ? (
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {pendingLabel ?? "Working…"}
-          </div>
-        ) : null}
         {children}
         {error ? (
           <div

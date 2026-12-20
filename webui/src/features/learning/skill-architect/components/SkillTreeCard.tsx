@@ -18,10 +18,10 @@ interface SkillTreeCardProps {
 
 export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
   return (
-    <Card className="transition-all hover:-translate-y-0.5 hover:ring-primary/40">
+    <Card className="transition-all motion-safe:hover:-translate-y-0.5 hover:ring-primary/40">
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/15 to-teal-500/15 text-emerald-500">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Layers className="h-5 w-5" />
           </div>
           <Button
@@ -36,7 +36,7 @@ export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
         </div>
 
         <div className="space-y-1">
-          <h3 className="font-semibold leading-snug">{tree.topic}</h3>
+          <h3 className="break-words font-semibold leading-snug">{tree.topic}</h3>
           <p className="text-xs text-muted-foreground">
             {tree.level_count} level{tree.level_count === 1 ? "" : "s"} ·{" "}
             {tree.root_skill_count} root skill{tree.root_skill_count === 1 ? "" : "s"}

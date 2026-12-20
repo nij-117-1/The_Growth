@@ -33,6 +33,14 @@ export function formatDate(dateString: string): string {
   });
 }
 
+/** Renders a refresh interval in minutes as "45 min", "6 h", or "2 h 30 min". */
+export function formatInterval(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
 /** Truncates a string to `max` characters, appending an ellipsis. */
 export function truncate(text: string, max = 180): string {
   const cleaned = text.replace(/\s+/g, " ").trim();

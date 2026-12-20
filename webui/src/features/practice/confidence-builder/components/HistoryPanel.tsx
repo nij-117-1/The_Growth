@@ -183,7 +183,7 @@ function EntryRow({
             </Button>
             <TwoTapButton
               idleLabel="Delete"
-              confirmLabel="Tap again to delete"
+              confirmLabel={`Tap again to delete "${entry.title}"`}
               disabled={busy}
               className="h-11 sm:h-8"
               onConfirm={() => void remove()}

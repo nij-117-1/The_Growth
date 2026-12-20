@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LANGUAGE_OPTIONS } from "../lib/options";
+import { PROFILE_TEXT_MAX } from "../lib/profiles";
 
 const CUSTOM = "__custom__";
 
@@ -23,9 +24,11 @@ interface LanguageFieldProps {
 }
 
 export function LanguageField({ id, label, value, onChange, customPlaceholder, disabled = false }: LanguageFieldProps) {
-  const [customSelected, setCustomSelected] = useState(false);
   const isPreset = LANGUAGE_OPTIONS.some((option) => option.value === value);
-  const customMode = !isPreset && (customSelected || value !== "");
+  // Custom mode stays on while the user is typing, even when the text matches a preset name or is
+  // cleared. Otherwise the text box unmounts and loses focus mid-edit.
+  const [customSelected, setCustomSelected] = useState(() => !isPreset && value !== "");
+  const customMode = customSelected || (!isPreset && value !== "");
   const selectValue = customMode ? CUSTOM : value;
 
   function handleSelect(choice: string) {
@@ -55,15 +58,18 @@ export function LanguageField({ id, label, value, onChange, customPlaceholder, d
         </SelectContent>
       </Select>
       {customMode && (
-        <Input className="h-11 md:h-8"
-          id={`${id}-custom`}
-          aria-label={`${label}, custom value`}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={customPlaceholder}
-          maxLength={100}
-          disabled={disabled}
-        />
+        <>
+          <Label htmlFor={`${id}-custom`}>{label}, custom</Label>
+          <Input
+            className="h-11 md:h-8"
+            id={`${id}-custom`}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={customPlaceholder}
+            maxLength={PROFILE_TEXT_MAX}
+            disabled={disabled}
+          />
+        </>
       )}
     </div>
   );

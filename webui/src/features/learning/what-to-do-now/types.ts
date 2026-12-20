@@ -20,6 +20,10 @@ export interface WhatToDoNowResult {
   doNow: NextAction[];
   avoid: string[];
   nextCheckpoint: string;
+  /** ISO time the plan was generated. Optional: plans saved before this field have none. */
+  generatedAt?: string;
+  /** The form values the plan was generated from, used to show when the inputs have changed since. */
+  basis?: WhatToDoNowFormValues;
 }
 
 export interface WhatToDoNowDraft {

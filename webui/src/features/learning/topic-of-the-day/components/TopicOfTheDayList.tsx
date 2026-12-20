@@ -13,12 +13,13 @@ import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { addBroadTopicAction, deleteBroadTopicAction, renameBroadTopicAction } from "../actions";
 import { TOPIC_OF_THE_DAY_LIMITS } from "../options";
-import { topicsFor } from "../lib/library";
+import { countDone, topicsFor } from "../lib/library";
 import type { BroadTopic, TopicLibrary } from "../types";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
+import { TodayPanel } from "./TodayPanel";
 
-export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLibrary }) {
+export function TopicOfTheDayList({ initialLibrary, today }: { initialLibrary: TopicLibrary; today: string }) {
   const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
   const [pending, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
@@ -76,6 +77,8 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
 
   return (
     <div className="space-y-6">
+      <TodayPanel library={library} today={today} onChanged={setLibrary} />
+
       <div className="flex justify-end">
         <Button className="h-11 sm:h-8" onClick={openNew}>
           <Plus className="size-4" />
@@ -87,11 +90,19 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
         <EmptyState
           title="No broader topics yet"
           hint="Add a broad area you study, such as Biology."
+          action={
+            <Button className="h-11 sm:h-8" onClick={openNew}>
+              <Plus className="size-4" />
+              Add broader topic
+            </Button>
+          }
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {library.broadTopics.map((broad) => {
-            const count = topicsFor(library, broad.id).length;
+            const topics = topicsFor(library, broad.id);
+            const count = topics.length;
+            const done = countDone(topics);
             return (
               <Card key={broad.id} className="flex-row items-center gap-2 p-2 pl-4">
                 <Link
@@ -101,7 +112,10 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                 >
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 font-semibold">{broad.name}</p>
-                    <p className="text-xs text-muted-foreground">{count === 1 ? "1 topic" : `${count} topics`}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {count === 1 ? "1 topic" : `${count} topics`}
+                      {count > 0 ? ` · ${done} done` : ""}
+                    </p>
                   </div>
                   <ChevronRight className="size-5 text-muted-foreground" />
                 </Link>
@@ -111,7 +125,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-11 sm:size-8"
+                  className="ml-2 size-11 sm:size-8"
                   aria-label={`Delete broader topic ${broad.name}`}
                   onClick={() => setPendingDelete(broad)}
                 >
@@ -140,6 +154,8 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                 value={name}
                 placeholder="e.g. Biology, Machine learning, Personal finance"
                 maxLength={TOPIC_OF_THE_DAY_LIMITS.broadTopic}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "broad-name-error" : undefined}
                 disabled={pending}
                 onChange={(event) => {
                   setName(event.target.value);
@@ -147,7 +163,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
                 }}
               />
               {error ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p id="broad-name-error" role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               ) : null}
@@ -171,7 +187,7 @@ export function TopicOfTheDayList({ initialLibrary }: { initialLibrary: TopicLib
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} disabled={pending} className="bg-destructive text-white hover:bg-destructive/90">
+            <AlertDialogAction onClick={confirmDelete} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

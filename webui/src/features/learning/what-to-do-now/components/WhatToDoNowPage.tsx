@@ -5,7 +5,7 @@
  */
 "use client";
 
-import type { FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Compass, Loader2, RotateCcw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,42 @@ import { useWhatToDoNow } from "../hooks/useWhatToDoNow";
 import { WhatToDoNowForm } from "./WhatToDoNowForm";
 import { WhatToDoNowResults } from "./WhatToDoNowResults";
 
+const CONFIRM_RESET_MS = 4000;
+
 export function WhatToDoNowPage() {
   const state = useWhatToDoNow();
-  const { result, error } = state;
+  const { form, result, error } = state;
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  // Set on the first submit attempt, so required-field messages appear only after the user tries to continue.
+  const [attempted, setAttempted] = useState(false);
+
+  // The first Reset tap only arms the button. It disarms after a few seconds.
+  useEffect(() => {
+    if (!confirmingReset) return;
+    const timer = window.setTimeout(() => setConfirmingReset(false), CONFIRM_RESET_MS);
+    return () => window.clearTimeout(timer);
+  }, [confirmingReset]);
+
+  const hasContent = Boolean(result) || Object.values(form).some((value) => value.trim() !== "");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Required fields are checked here so the message sits beside the field. The shell then moves focus to it.
+    if (form.goals.trim() === "" || form.situation.trim() === "") {
+      setAttempted(true);
+      return;
+    }
     void state.submit();
+  }
+
+  function onResetClick() {
+    if (!confirmingReset) {
+      setConfirmingReset(true);
+      return;
+    }
+    setConfirmingReset(false);
+    setAttempted(false);
+    state.reset();
   }
 
   const errorAlert = error ? (
@@ -29,21 +58,71 @@ export function WhatToDoNowPage() {
     </Alert>
   ) : null;
 
+  const loadAlert = state.loadError ? (
+    <Alert variant="destructive">
+      <AlertDescription className="space-y-2">
+        <span className="block">Could not load your saved plan. {state.loadError} Next actions stay off until it loads.</span>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={state.retryLoad}>
+          Try again
+        </Button>
+      </AlertDescription>
+    </Alert>
+  ) : null;
+
+  const noticeAlert = state.notice ? (
+    <Alert role="status">
+      <AlertDescription>{state.notice}</AlertDescription>
+    </Alert>
+  ) : null;
+
+  // Shown while the saved draft loads, so the blank form and disabled button are explained.
+  const loadingStatus =
+    !state.ready && !state.loadError ? (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading your saved plan…
+      </p>
+    ) : null;
+
+  const saveAlert = state.saveError ? (
+    <Alert variant="destructive">
+      <AlertDescription>Your changes are not being saved. {state.saveError}</AlertDescription>
+    </Alert>
+  ) : null;
+
   const formPage = (
     <form onSubmit={submit} className="space-y-4">
-      {result ? null : errorAlert}
-      <WhatToDoNowForm state={state} />
-      <Button type="submit" className="h-11 w-full sm:h-9" disabled={state.pending || !state.ready}>
-        {state.pending ? <Loader2 className="animate-spin" /> : <Compass />}
-        {state.pending ? "Getting next actions…" : "Get next actions"}
-      </Button>
+      {errorAlert}
+      {noticeAlert}
+      {loadAlert}
+      {loadingStatus}
+      {saveAlert}
+      <WhatToDoNowForm state={state} showErrors={attempted} />
+      <div className="flex gap-2">
+        <Button type="submit" className="h-11 flex-1 sm:h-9" disabled={state.pending || !state.ready}>
+          {state.pending ? <Loader2 className="motion-safe:animate-spin" /> : <Compass />}
+          {state.pending ? "Getting next actions…" : "Get next actions"}
+        </Button>
+        {state.pending ? (
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={state.cancel}>
+            Cancel
+          </Button>
+        ) : null}
+      </div>
     </form>
   );
 
+  // On phones the form page is hidden while a run is active, so Cancel is repeated here. Desktop keeps it beside Get next actions.
   const resultPage = (
     <div className="space-y-4">
-      {result ? errorAlert : null}
-      <WhatToDoNowResults result={result} onToggle={state.toggleDone} />
+      {result ? <div className="lg:hidden">{errorAlert}</div> : null}
+      {noticeAlert}
+      {saveAlert}
+      {state.pending ? (
+        <Button type="button" variant="outline" className="h-11 w-full lg:hidden" onClick={state.cancel}>
+          Cancel
+        </Button>
+      ) : null}
+      <WhatToDoNowResults result={result} stale={state.resultStale} onToggle={state.toggleDone} />
     </div>
   );
 
@@ -52,10 +131,20 @@ export function WhatToDoNowPage() {
       title="What To Do Now"
       description="Tell it your goals and where you are right now. Get a short list of next actions."
       headerAction={
-        <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={state.reset} aria-label="Reset form and result">
-          <RotateCcw />
-          Reset
-        </Button>
+        hasContent ? (
+          <Button
+            type="button"
+            variant={confirmingReset ? "destructive" : "ghost"}
+            size="sm"
+            className="h-11 sm:h-7"
+            onClick={onResetClick}
+            disabled={state.pending}
+            aria-label={confirmingReset ? "Confirm reset: clear the form and last result" : "Reset form and result"}
+          >
+            <RotateCcw />
+            {confirmingReset ? "Confirm reset" : "Reset"}
+          </Button>
+        ) : null
       }
       busy={state.pending}
       busyLabel="Getting next actions…"

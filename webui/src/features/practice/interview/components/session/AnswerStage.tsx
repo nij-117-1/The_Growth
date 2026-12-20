@@ -36,8 +36,6 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
       step="Step 2"
       label="Your answer"
       hint="Take your time — the reviewer scores completeness, depth, clarity and technical accuracy."
-      isPending={isPending}
-      pendingLabel="Reviewing your answer…"
       error={error}
       actions={
         <Button type="button" onClick={handleSubmit} disabled={!canSubmit} className="h-11 gap-1.5">

@@ -5,11 +5,14 @@
  */
 "use client";
 
+import { useMemo, useState } from "react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { MemoryResponse, RetentionStep } from "../../types";
 import { toRetentionSteps } from "../../lib/plan";
+import { CalendarExport } from "./CalendarExport";
 import { RetentionPlanList } from "./RetentionPlanList";
 
 export function explanationTitle(result: MemoryResponse): string {
@@ -41,14 +44,33 @@ export function buildMemoryMarkdown(result: MemoryResponse): string {
   return sections.join("\n\n---\n\n");
 }
 
-export function MemoryProcessResult({ result, onRegenerate }: { result: MemoryResponse; onRegenerate?: () => void }) {
+interface MemoryProcessResultProps {
+  result: MemoryResponse;
+  /** Name of the set, used in calendar event titles. */
+  setName?: string;
+  onRegenerate?: () => void;
+  /** True while a new result is being generated. Disables the result actions so a second run cannot start. */
+  busy?: boolean;
+  /** Called with a step index when its done checkbox changes. Omit to hide the checkboxes. */
+  onToggleStep?: (index: number) => void;
+}
+
+export function MemoryProcessResult({ result, setName, onRegenerate, busy = false, onToggleStep }: MemoryProcessResultProps) {
   const markdown = buildMemoryMarkdown(result);
   const steps = toRetentionSteps(result.retention_plan);
+  const completed = useMemo(() => new Set(result.completed_steps ?? []), [result.completed_steps]);
+  // Changing the key remounts the hook cards, so their native <details> pick up the new defaultOpen.
+  const [hooksExpanded, setHooksExpanded] = useState(false);
+  const [hooksKey, setHooksKey] = useState(0);
+  const setHooksOpen = (open: boolean) => {
+    setHooksExpanded(open);
+    setHooksKey((key) => key + 1);
+  };
 
   // No outer Card: each block is its own card, so there is no box around boxes.
   return (
     <div className="min-w-0 space-y-4">
-      <ResultActions getText={() => markdown} filename="memory-hooks" onRegenerate={onRegenerate} />
+      <ResultActions getText={() => markdown} filename="memory-hooks" onRegenerate={onRegenerate} disabled={busy} />
 
       {result.explanation.trim() && (
         <Card>
@@ -59,21 +81,33 @@ export function MemoryProcessResult({ result, onRegenerate }: { result: MemoryRe
         </Card>
       )}
 
-      <div>
-        <p className="mb-2 text-sm font-semibold">Memory hooks</p>
-        <MarkdownContent content={buildHooksMarkdown(result)} layout="cards" />
-      </div>
+      {result.memory_hooks.length > 0 && (
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => setHooksOpen(!hooksExpanded)} aria-expanded={hooksExpanded}>
+            {hooksExpanded ? "Collapse all" : "Expand all"}
+          </Button>
+        </div>
+      )}
+
+      {/* The "## Memory Hooks" section heading becomes the card title, so no separate label is needed. */}
+      <MarkdownContent key={hooksKey} content={buildHooksMarkdown(result)} layout="cards" defaultOpen={hooksExpanded} />
 
       {steps.length > 0 && (
         <Card>
           <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
-            <h3 className="text-base font-semibold tracking-tight">Retention plan</h3>
-            <RetentionPlanList steps={steps} />
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-base font-semibold tracking-tight">Retention plan</h3>
+              <p className="text-sm font-medium text-muted-foreground sm:text-xs" aria-live="polite">
+                {Math.min(completed.size, steps.length)} of {steps.length} done
+              </p>
+            </div>
+            <RetentionPlanList steps={steps} completed={completed} onToggle={onToggleStep} />
+            <CalendarExport steps={steps} setName={setName?.trim() || "saved set"} />
           </CardContent>
         </Card>
       )}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground sm:text-xs">
         AI-generated. Check the hooks against your source before you rely on them.
       </p>
     </div>

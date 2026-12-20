@@ -7,7 +7,17 @@ import { runStructured } from "@/features/ai/lib/structured";
 import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
 import type { ActionResult, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
 import { dailyDate } from "./lib/daily";
-import { addBroadTopic, addTopic, deleteBroadTopic, deleteTopics, findBroadTopic, newId, renameBroadTopic } from "./lib/library";
+import {
+  addBroadTopic,
+  addTopic,
+  deleteBroadTopic,
+  deleteTopics,
+  findBroadTopic,
+  newId,
+  renameBroadTopic,
+  setTopicDone,
+  setTopicFocus,
+} from "./lib/library";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
 import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
 import { changeTopicLibraryFor, loadTopicLibraryFor, requireActiveSubjectId } from "./lib/store";
@@ -69,6 +79,7 @@ export async function generateTopicOfTheDayAction(
       id: newId("topic"),
       broadId: broad.id,
       focus: focus ?? "",
+      level,
       createdAt: Date.now(),
       masterSubjectId: subjectId,
     };
@@ -78,6 +89,35 @@ export async function generateTopicOfTheDayAction(
       return addTopic(current, topic);
     });
     return { ok: true, data: topic };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Marks a topic's daily task done or not done. The timestamp is set on the server. */
+export async function setTopicDoneAction(topicId: string, done: boolean): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const data = await changeTopicLibraryFor(identity.username, (current) => {
+      if (!current.topics.some((topic) => topic.id === topicId)) throw new Error("Topic not found.");
+      return setTopicDone(current, topicId, done ? Date.now() : undefined);
+    });
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Changes only the focus text of a saved topic. The content stays as the model wrote it. */
+export async function updateTopicFocusAction(topicId: string, focus: string): Promise<ActionResult<TopicLibrary>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const trimmed = optionalText(focus, "Focus", TOPIC_OF_THE_DAY_LIMITS.focus) ?? "";
+    const data = await changeTopicLibraryFor(identity.username, (current) => {
+      if (!current.topics.some((topic) => topic.id === topicId)) throw new Error("Topic not found.");
+      return setTopicFocus(current, topicId, trimmed);
+    });
+    return { ok: true, data };
   } catch (error) {
     return failure(error);
   }

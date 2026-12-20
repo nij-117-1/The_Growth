@@ -24,12 +24,13 @@ interface StepNavigatorProps {
   onJump: (index: number) => void;
 }
 
+// Surfaces use theme tokens. Text on them keeps 700-level palette colours in light mode (the tokens sit near 4:1 on white).
 const STATUS_STYLE: Record<StepStatus, string> = {
   unanswered: "border-border text-muted-foreground",
-  answered: "border-indigo-500/50 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-  graded: "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  correct: "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  wrong: "border-red-500/60 bg-red-500/10 text-red-700 dark:text-red-400",
+  answered: "border-primary/50 bg-primary/10 text-indigo-700 dark:text-indigo-300",
+  graded: "border-success/60 bg-success/10 text-emerald-700 dark:text-success",
+  correct: "border-success/60 bg-success/10 text-emerald-700 dark:text-success",
+  wrong: "border-destructive/60 bg-destructive/10 text-red-700 dark:text-red-400",
 };
 
 const STATUS_LABEL: Record<StepStatus, string> = {
@@ -48,7 +49,7 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
   return (
     <nav
       aria-label="Question navigation"
-      className="lg:sticky lg:bottom-0 z-10 order-last space-y-2 rounded-lg border border-border bg-card/95 p-2 shadow-sm backdrop-blur"
+      className="sticky bottom-0 z-10 order-last space-y-2 rounded-lg border border-border bg-card/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-sm backdrop-blur"
     >
       <div className="flex items-center gap-3 px-1">
         <p className="shrink-0 text-xs font-medium text-muted-foreground" aria-live="polite">
@@ -56,6 +57,7 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
         </p>
         <div
           role="progressbar"
+          aria-label="Question progress"
           aria-valuemin={1}
           aria-valuemax={total}
           aria-valuenow={index + 1}
@@ -90,10 +92,10 @@ export function StepNavigator({ index, total, statuses, onPrevious, onNext, onJu
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={onPrevious} disabled={isFirst} aria-label="Previous question">
           <ChevronLeft className="h-4 w-4" />
-          <span className="max-sm:sr-only">Previous</span>
+          <span>Previous</span>
         </Button>
         <Button type="button" className="h-11" onClick={onNext} disabled={isLast} aria-label="Next question">
-          <span className="max-sm:sr-only">Next</span>
+          <span>Next</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

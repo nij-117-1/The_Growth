@@ -10,7 +10,7 @@
 
 import type { z } from "zod";
 import { Presentation } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -64,16 +64,32 @@ export function TutorPage() {
     hydrated,
     push: pushVersion,
     goTo: goToVersion,
+    removeAt: removeVersion,
     reset: resetVersions,
   } = versions;
 
+  // The question behind the run in flight. Read by handleSuccess so each saved
+  // version records its own question, and so a regenerate leaves the form alone.
+  const requestRef = useRef<{ query: string; lastTopic: string; regen: boolean }>({
+    query: "",
+    lastTopic: "",
+    regen: false,
+  });
+
   const handleSuccess = useCallback(
     (result: TutorResponse) => {
-      pushVersion(result);
-      persisted.setResult(result);
-      const values = persisted.form.getValues();
-      persisted.form.setValue("last_topic_taught", values.user_query.trim());
-      persisted.form.setValue("user_query", "");
+      const request = requestRef.current;
+      const stored: TutorResponse = {
+        ...result,
+        source_query: request.query,
+        source_last_topic: request.lastTopic,
+      };
+      pushVersion(stored);
+      persisted.setResult(stored);
+      if (!request.regen) {
+        persisted.form.setValue("last_topic_taught", request.query);
+        persisted.form.setValue("user_query", "");
+      }
     },
     [pushVersion, persisted]
   );
@@ -82,6 +98,37 @@ export function TutorPage() {
     run: tutorExplainAction,
     onSuccess: handleSuccess,
   });
+
+  const handleSubmitValues = (values: TutorFormValues) => {
+    requestRef.current = {
+      query: values.user_query.trim(),
+      lastTopic: values.last_topic_taught.trim(),
+      regen: false,
+    };
+    tool.execute(values);
+  };
+
+  // Re-asks the active version's question with the current persona and settings.
+  // Adds a new version; the form's question field is not touched.
+  const sourceQuery = activeVersion?.source_query ?? "";
+  const canRegenerate = sourceQuery.trim().length > 0;
+  const handleRegenerate = () => {
+    if (!canRegenerate || !activeVersion) return;
+    const lastTopic = activeVersion.source_last_topic ?? "";
+    requestRef.current = { query: sourceQuery.trim(), lastTopic, regen: true };
+    tool.execute({
+      ...persisted.form.getValues(),
+      user_query: sourceQuery.trim(),
+      last_topic_taught: lastTopic,
+    });
+  };
+
+  // Deleting the last remaining version also clears the single saved result,
+  // so the migration effect below cannot bring it back.
+  const handleDeleteVersion = (index: number) => {
+    if (versionList.length <= 1) persisted.setResult(null);
+    removeVersion(index);
+  };
 
   // Migrate a previously persisted single result into the version history.
   useEffect(() => {
@@ -120,7 +167,10 @@ export function TutorPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form
+          onSubmit={(event) => void persisted.form.handleSubmit(handleSubmitValues)(event)}
+          className="space-y-4"
+        >
           <SystemPromptSelector
             prompts={templates.prompts}
             isLoading={templates.isLoading}
@@ -184,6 +234,9 @@ export function TutorPage() {
               error={errors.last_topic_taught?.message}
             />
           </OptionalFields>
+          <p className="text-xs text-muted-foreground">
+            Generating sends your question, persona, and settings to the AI model.
+          </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -199,9 +252,15 @@ export function TutorPage() {
               versions={versionList}
               activeIndex={activeIndex}
               onNavigate={goToVersion}
+              onDeleteVersion={handleDeleteVersion}
               onReset={handleResetResponses}
+              disabled={tool.isPending}
             />
-            <TutorResult result={displayed} />
+            <TutorResult
+              result={displayed}
+              onRegenerate={canRegenerate ? handleRegenerate : undefined}
+              busy={tool.isPending}
+            />
           </div>
         ) : (
           <EmptyResult

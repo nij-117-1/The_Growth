@@ -7,7 +7,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Trophy, ThumbsUp, ThumbsDown, Scale } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { cn } from "@/lib/utils";
 import type { JudgeResponse } from "../../types";
 
 export function DebateVerdict({ verdict }: { verdict: JudgeResponse }) {
@@ -31,21 +30,21 @@ export function DebateVerdict({ verdict }: { verdict: JudgeResponse }) {
 
         <div className="space-y-2">
           <div className="flex items-start gap-2 text-sm">
-            <ThumbsUp className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <ThumbsUp className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
             <div>
               <p className="text-xs font-medium text-muted-foreground">Strongest argument</p>
-              <p className={cn("capitalize", verdict.strongest_argument.side)}>
-                <span className="font-medium">{verdict.strongest_argument.side}:</span>{" "}
+              <p>
+                <span className="font-medium capitalize">{verdict.strongest_argument.side}:</span>{" "}
                 {verdict.strongest_argument.claim}
               </p>
             </div>
           </div>
           <div className="flex items-start gap-2 text-sm">
-            <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
             <div>
               <p className="text-xs font-medium text-muted-foreground">Weakest argument</p>
-              <p className={cn("capitalize", verdict.weakest_argument.side)}>
-                <span className="font-medium">{verdict.weakest_argument.side}:</span>{" "}
+              <p>
+                <span className="font-medium capitalize">{verdict.weakest_argument.side}:</span>{" "}
                 {verdict.weakest_argument.claim}
               </p>
             </div>

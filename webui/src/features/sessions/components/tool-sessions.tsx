@@ -310,7 +310,10 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
     [toolId, run, buildStorage]
   );
 
-  const showSessionList = useCallback(() => setView("list"), []);
+  const showSessionList = useCallback(() => {
+    if (blockedWhileWorking(toolId, setNotice)) return;
+    setView("list");
+  }, [toolId]);
 
   const rename = useCallback(
     (id: string, name: string) => {

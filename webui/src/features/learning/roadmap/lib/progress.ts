@@ -22,6 +22,23 @@ export function nextOpenTitle(roadmap: Roadmap): string | null {
   return visit(roadmap.main_topics);
 }
 
+/**
+ * Path of ids to the first point not yet done, in the same reading order as nextOpenTitle.
+ * Used to scroll to and highlight the point. Null when nothing is left.
+ */
+export function nextOpenPath(roadmap: Roadmap): string[] | null {
+  const visit = (nodes: RoadmapSubtopic[], prefix: string[]): string[] | null => {
+    for (const node of nodes) {
+      const path = [...prefix, node.id];
+      if (!node.done) return path;
+      const inner = visit(node.subtopics, path);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return visit(roadmap.main_topics, []);
+}
+
 export interface RoadmapProgress {
   done: number;
   total: number;

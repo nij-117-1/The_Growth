@@ -1,4 +1,4 @@
-// src/features/learning/explainer/components/results/KeyPointsResult.tsx
+// src/features/learning/key-points/components/KeyPointsResult.tsx
 /**
  * Renders the roadmap in two levels: the summary and the main point of each
  * concept, visible at once. Each concept expands on demand into a detailed
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { RoadmapState } from "@/features/learning/explainer/types";
 
 interface KeyPointsResultProps {
@@ -20,9 +21,26 @@ interface KeyPointsResultProps {
   expanding: number[];
   error: string | null;
   onExpand: (index: number) => void;
+  /** True while any run is in progress. Disables the result actions. */
+  busy: boolean;
+  onRegenerate: () => void;
 }
 
-export function KeyPointsResult({ state, expanding, error, onExpand }: KeyPointsResultProps) {
+/** Plain-text copy of the roadmap, including any details the learner has opened. */
+function roadmapToMarkdown(state: RoadmapState): string {
+  const points = state.knowledge_roadmap
+    .map((point, i) => {
+      const lines = [`### ${i + 1}. ${point.concept}`, "", point.main_point];
+      if (point.detail) {
+        lines.push("", point.detail.detailed_explanation, "", `**Practical example:** ${point.detail.practical_example}`);
+      }
+      return lines.join("\n");
+    })
+    .join("\n\n");
+  return `## Summary\n\n${state.summary}\n\n## Main points\n\n${points}\n`;
+}
+
+export function KeyPointsResult({ state, expanding, error, onExpand, busy, onRegenerate }: KeyPointsResultProps) {
   // Concepts the learner has opened. Opened ones keep their detail once it exists.
   const [open, setOpen] = useState<number[]>(() =>
     state.knowledge_roadmap.flatMap((point, i) => (point.detail ? [i] : [])),
@@ -39,6 +57,12 @@ export function KeyPointsResult({ state, expanding, error, onExpand }: KeyPoints
 
   return (
     <div className="space-y-4">
+      <ResultActions
+        filename={`key-points-${state.topic}`}
+        getText={() => roadmapToMarkdown(state)}
+        onRegenerate={onRegenerate}
+        disabled={busy}
+      />
       <ResultCallout icon={BookOpen} title="Summary" tone="info">
         <MarkdownContent content={state.summary} />
       </ResultCallout>
@@ -49,11 +73,13 @@ export function KeyPointsResult({ state, expanding, error, onExpand }: KeyPoints
             <ListTree className="h-4 w-4 text-primary" />
             Main points
           </CardTitle>
-          <p className="text-xs text-muted-foreground">Expand any point to read its details.</p>
+          <p className="text-xs text-muted-foreground">
+            AI-generated. Your topic and settings are sent to the model. Expanding a point sends that point to the model for its details.
+          </p>
         </CardHeader>
         <CardContent className="space-y-3">
           {state.knowledge_roadmap.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No roadmap concepts returned.</p>
+            <p className="text-sm text-muted-foreground">No main points came back. Use Regenerate to try again.</p>
           ) : (
             state.knowledge_roadmap.map((point, index) => {
               const isOpen = open.includes(index);
@@ -74,17 +100,19 @@ export function KeyPointsResult({ state, expanding, error, onExpand }: KeyPoints
                       size="sm"
                       onClick={() => toggle(index)}
                       aria-expanded={isOpen}
+                      aria-controls={isOpen ? `key-point-panel-${index}` : undefined}
+                      aria-label={`${isOpen ? "Hide" : "Explain"} ${point.concept}`}
                       className="min-h-11 shrink-0 gap-1 sm:min-h-8"
                     >
-                      {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      {isOpen ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
                       {isOpen ? "Hide" : "Explain"}
                     </Button>
                   </div>
 
                   {isOpen && (
-                    <div className="space-y-3 border-t px-3 pb-3 pt-3 pl-12">
+                    <div id={`key-point-panel-${index}`} className="space-y-3 border-t px-3 pb-3 pt-3 sm:pl-12">
                       {isLoading && (
-                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           Explaining {point.concept}…
                         </p>
@@ -92,7 +120,12 @@ export function KeyPointsResult({ state, expanding, error, onExpand }: KeyPoints
                       {!isLoading && !detail && (
                         <div className="flex items-center gap-3 text-sm">
                           <span className="text-muted-foreground">No details yet.</span>
-                          <Button size="sm" variant="secondary" onClick={() => onExpand(index)}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => onExpand(index)}
+                            className="min-h-11 sm:min-h-8"
+                          >
                             Try again
                           </Button>
                         </div>

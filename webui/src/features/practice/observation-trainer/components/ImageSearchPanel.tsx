@@ -107,7 +107,7 @@ export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
             maxLength={120}
             disabled={disabled || busy}
             aria-describedby="obs_image_search_hint"
-            className="min-h-11 flex-1 sm:min-h-9"
+            className="min-h-11 flex-1 scroll-mb-[var(--form-bar-clearance,6rem)] sm:min-h-9"
           />
           <Button
             type="button"
@@ -135,6 +135,12 @@ export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
       {searching ? (
         <p role="status" className="text-sm text-muted-foreground">
           Searching…
+        </p>
+      ) : null}
+
+      {loadingId !== null ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading the chosen image…
         </p>
       ) : null}
 

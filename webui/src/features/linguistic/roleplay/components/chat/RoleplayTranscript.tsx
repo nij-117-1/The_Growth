@@ -27,6 +27,7 @@ export function RoleplayTranscript({ messages, isPending }: RoleplayTranscriptPr
               <p className="whitespace-pre-wrap break-words text-base md:text-sm">{message.content}</p>
             ) : (
               <div className="min-w-0 space-y-3">
+                <p className="text-xs font-medium text-muted-foreground">Character (AI-generated)</p>
                 <MarkdownContent content={message.content} enableMath className="max-w-none text-foreground" />
                 {message.feedback && <CoachFeedback feedback={message.feedback} />}
               </div>

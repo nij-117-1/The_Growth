@@ -13,13 +13,18 @@ export interface TreeNode {
 
 export type NodePath = string[];
 
-/** Operations the views call. Each one persists the whole roadmap. */
+/** Operations the views call. Each one shows the change at once and sends only that node's change (see actions/node-ops.ts). */
 export interface NodeOps {
   toggle: (path: NodePath) => void;
   rename: (path: NodePath, title: string) => void;
   remove: (path: NodePath) => void;
   /** Adds a child under the node at parentPath. */
   add: (parentPath: NodePath, title: string) => void;
+}
+
+/** DOM id of a row in the list view. Used to scroll to and highlight a point. */
+export function nodeDomId(id: string): string {
+  return `roadmap-node-${id}`;
 }
 
 export function newSubtopic(title: string): RoadmapSubtopic {
@@ -46,6 +51,48 @@ export function removeAtPath<T extends TreeNode>(nodes: T[], path: NodePath): T[
   return mapAtPath(nodes, parentPath, (parent) => ({
     ...parent,
     subtopics: parent.subtopics.filter((child) => child.id !== childId),
+  }));
+}
+
+/** A removed node and where it sat, so it can be put back in the same place. */
+export interface DetachedNode<T extends TreeNode> {
+  node: T;
+  parentPath: NodePath;
+  index: number;
+}
+
+/** Removes the node at path and reports its parent and position. Null when the path does not exist. */
+export function detachAtPath<T extends TreeNode>(
+  nodes: T[],
+  path: NodePath,
+): { nodes: T[]; detached: DetachedNode<T> } | null {
+  const node = findAtPath(nodes, path);
+  if (!node) return null;
+  const parentPath = path.slice(0, -1);
+  const siblings = parentPath.length === 0 ? nodes : (findAtPath(nodes, parentPath)?.subtopics ?? []);
+  const index = siblings.findIndex((sibling) => sibling.id === node.id);
+  return {
+    nodes: removeAtPath(nodes, path),
+    detached: { node, parentPath, index: index === -1 ? siblings.length : index },
+  };
+}
+
+/**
+ * Puts a detached node back under parentPath at index (clamped). Null when the parent no longer
+ * exists, so the caller can skip the restore instead of guessing.
+ */
+export function insertAtPath<T extends TreeNode>(nodes: T[], detached: DetachedNode<T>): T[] | null {
+  const insert = (list: T[]): T[] => {
+    const copy = [...list];
+    copy.splice(Math.min(Math.max(detached.index, 0), copy.length), 0, detached.node);
+    return copy;
+  };
+  if (detached.parentPath.length === 0) return insert(nodes);
+  const parent = findAtPath(nodes, detached.parentPath);
+  if (!parent) return null;
+  return mapAtPath(nodes, detached.parentPath, (target) => ({
+    ...target,
+    subtopics: insert(target.subtopics as T[]) as T["subtopics"],
   }));
 }
 

@@ -2,7 +2,8 @@
 /**
  * Server Action for the Sentence of the Day (replaces POST /linguistic/sentence_of_the_day/).
  * Fetches the daily featured sentence with linguistic and cultural nuances.
- * The seed is the local date plus the target language, so the sentence is stable for a day.
+ * The sentence is generated once per day and option set and stored per user (lib/history.ts),
+ * so a refresh or a second submit on the same day returns the same sentence.
  */
 "use server";
 
@@ -21,6 +22,7 @@ import {
   sentenceInstructions,
   sentenceOutputSchema,
 } from "../lib/prompt";
+import { findStoredSentence, storeSentence } from "../lib/history";
 
 const TEMPERATURE = 0.7;
 
@@ -47,6 +49,17 @@ export async function sentenceOfTheDayAction(
     native_language: pair.nativeLanguage,
   };
   const today = localDate(new Date());
+  const keyParts = {
+    date: today,
+    targetLanguage: values.target_language,
+    nativeLanguage: values.native_language,
+    contextSetting: values.context_setting,
+    complexityLevel: values.complexity_level,
+  };
+
+  // Same day, same pair and choices: return the stored sentence, so the daily pick is stable.
+  const stored = await findStoredSentence(keyParts);
+  if (stored) return stored;
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -74,5 +87,11 @@ export async function sentenceOfTheDayAction(
   });
   if (!result.ok) throw new Error(result.error);
 
-  return { date: today, ...result.data };
+  const response: SentenceResponse = {
+    date: today,
+    target_language: values.target_language,
+    ...result.data,
+  };
+  await storeSentence(keyParts, response);
+  return response;
 }

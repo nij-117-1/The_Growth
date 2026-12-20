@@ -40,13 +40,10 @@ export const learningFocuses = [
   "project-based",
 ] as const;
 
-export const topicLevels = ["Beginner", "Intermediate", "Advanced"] as const;
-
 export const CurrentLevelSchema = z.enum(currentLevels);
 export const DailyPlanLevelSchema = z.enum(dailyPlanLevels);
 export const TargetMasterySchema = z.enum(targetMasteryLevels);
 export const LearningFocusSchema = z.enum(learningFocuses);
-export const TopicLevelSchema = z.enum(topicLevels);
 
 // ---------------------------------------------------------------------------
 // Guide Tasks (POST /learning/guides/task)
@@ -152,41 +149,6 @@ export const ProjectArchitectResponseSchema = z.object({
   random_seed: z.string().optional(),
 });
 export type ProjectArchitectResponse = z.infer<typeof ProjectArchitectResponseSchema>;
-
-// ---------------------------------------------------------------------------
-// Suggest Topics (POST /learning/guides/suggest-topics)
-// ---------------------------------------------------------------------------
-
-export const SuggestTopicsFormSchema = z.object({
-  broader_topic: z.string().trim().min(1, "Broader topic is required").max(200),
-  specific_interest: z.string().trim().min(1, "Specific interest is required").max(200),
-  learned_before: z.string().trim().min(1, "Background knowledge is required").max(2000),
-  previous_suggestions: z.string().trim().max(2000).default(""),
-  custom_user_input: z.string().trim().max(1000).default(""),
-  topic_level: TopicLevelSchema,
-});
-export type SuggestTopicsFormValues = z.infer<typeof SuggestTopicsFormSchema>;
-
-export const WhatToLearnRequestSchema = z.object({
-  broader_topic: z.string().trim().min(1),
-  specific_interest: z.string().trim().min(1),
-  learned_before: z.string().trim().min(1),
-  previous_suggestions: z.array(z.string()).optional(),
-  custom_user_input: z.string().trim().optional(),
-  topic_level: TopicLevelSchema,
-});
-export type WhatToLearnRequest = z.infer<typeof WhatToLearnRequestSchema>;
-
-export const TopicRecommendationSchema = z.object({
-  topic_name: z.string(),
-  reason: z.string(),
-});
-export type TopicRecommendation = z.infer<typeof TopicRecommendationSchema>;
-
-export const WhatToLearnResponseSchema = z.object({
-  recommendations: z.array(TopicRecommendationSchema).default([]),
-});
-export type WhatToLearnResponse = z.infer<typeof WhatToLearnResponseSchema>;
 
 // ---------------------------------------------------------------------------
 // Suggest Projects (POST /learning/guides/suggest-projects)

@@ -2,22 +2,16 @@
 
 /**
  * One Projects page. My projects and Generate share one saved list, so saving an idea on the
- * Generate tab shows up under My projects straight away.
+ * Generate tab shows up under My projects straight away. Blueprint is a separate guided tool
+ * (its own form and result) shown as a third tab; it does not use the saved list.
  */
 import { ToolTabsHub } from "@/features/learning/components/ToolTabsHub";
+import { ProjectBlueprintPage } from "@/features/learning/guides/components/pages/ProjectBlueprintPage";
 import type { SavedProject } from "../../types";
 import { useSavedProjects } from "../../hooks/useSavedProjects";
 import { ProjectGeneratorPanel } from "../ProjectGeneratorPanel";
 import { SavedProjectsBrowser } from "../SavedProjectsBrowser";
-
-function ErrorNote({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
+import { ErrorNote } from "../ErrorNote";
 
 export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[] }) {
   const { saved, savedKeys, busy, error, run } = useSavedProjects(initialSaved);
@@ -58,6 +52,17 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
               </p>
               <ErrorNote error={error} />
               <ProjectGeneratorPanel savedKeys={savedKeys} run={run} saving={busy} />
+            </div>
+          ),
+        },
+        {
+          value: "blueprint",
+          label: "Blueprint",
+          // The tab label already names the tool, so the page's own h1 is hidden here. It stays
+          // readable to screen readers (sr-only). The shared page has no embed prop.
+          content: (
+            <div className="[&_h1]:sr-only">
+              <ProjectBlueprintPage />
             </div>
           ),
         },

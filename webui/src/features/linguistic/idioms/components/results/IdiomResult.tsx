@@ -19,7 +19,8 @@ interface IdiomResultProps {
 export function IdiomResult({ result, nativeLanguage }: IdiomResultProps) {
   const sections: string[] = [];
 
-  const header: string[] = [`# ${result.idiom_in_target_language}`];
+  // "##" (not "#") so the idiom is a card title and does not compete with the page's <h1>.
+  const header: string[] = [`## ${result.idiom_in_target_language}`];
   if (result.phonetic_pronunciation.trim()) {
     header.push(`*${result.phonetic_pronunciation.trim()}*`);
   }
@@ -54,7 +55,7 @@ export function IdiomResult({ result, nativeLanguage }: IdiomResultProps) {
   return (
     <Card>
       <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
+        <MarkdownContent content={sections.join("\n\n---\n\n")} layout="cards" />
         <p className="mt-5 border-t pt-3 text-xs text-muted-foreground">
           AI-generated. Regional use and pronunciation can vary, so check with a native speaker before relying on it.
         </p>

@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { getMapAction } from "@/features/learning/knowledge-map/actions/maps";
 import { KnowledgeMapEditor } from "@/features/learning/knowledge-map/components/KnowledgeMapEditor";
 
@@ -24,7 +23,6 @@ export default async function KnowledgeMapDetail({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <SetPageTitle title={map.subject} />
       <KnowledgeMapEditor initialMap={map} />
     </div>
   );

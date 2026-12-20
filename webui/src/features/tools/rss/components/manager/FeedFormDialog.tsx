@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchFeedUrlAction } from "../../actions/fetch";
+import { formatInterval } from "../../lib/format";
 import { RssFeedInputSchema, type RssFeedConfig, type RssFeedInput } from "../../types";
 
 const REFRESH_OPTIONS = [
@@ -62,7 +63,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
     register,
     handleSubmit,
     control,
-    setValue,
+    getValues,
     reset,
     formState: { errors },
   } = useForm<RssFeedInput>({
@@ -106,7 +107,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
   };
 
   const runTestFetch = async () => {
-    const url = (document.getElementById("rss-feed-url") as HTMLInputElement | null)?.value;
+    const url = getValues("url").trim();
     if (!url) {
       toast.error("Enter a feed URL to test.");
       return;
@@ -130,9 +131,9 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Add feed provider" : "Edit feed provider"}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Add feed" : "Edit feed"}</DialogTitle>
           <DialogDescription>
             Configure an RSS or Atom source. Test it before saving to confirm it parses correctly.
           </DialogDescription>
@@ -150,10 +151,11 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               id="rss-feed-name"
               placeholder="e.g. Hacker News"
               aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "rss-feed-name-error" : undefined}
               disabled={busy}
               {...register("name")}
             />
-            {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+            {errors.name && <p id="rss-feed-name-error" className="text-sm text-destructive">{errors.name.message}</p>}
           </div>
 
           <div className="grid gap-2">
@@ -163,17 +165,18 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               type="url"
               placeholder="https://news.ycombinator.com/rss"
               aria-invalid={!!errors.url}
+              aria-describedby={errors.url ? "rss-feed-url-error" : undefined}
               disabled={busy}
               {...register("url")}
             />
-            {errors.url && <p className="text-sm text-destructive">{errors.url.message}</p>}
+            {errors.url && <p id="rss-feed-url-error" className="text-sm text-destructive">{errors.url.message}</p>}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
                 {testing ? <Loader2 className="animate-spin" /> : <PlugZap />}
                 Test feed
               </Button>
               {preview && (
-                <p className="text-sm text-muted-foreground">
+                <p role="status" className="text-sm text-muted-foreground">
                   {preview.title} · {preview.itemCount} items
                 </p>
               )}
@@ -186,30 +189,47 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               id="rss-feed-category"
               placeholder="e.g. Tech"
               aria-invalid={!!errors.category}
+              aria-describedby={errors.category ? "rss-feed-category-error" : undefined}
               disabled={busy}
               {...register("category")}
             />
-            {errors.category && <p className="text-sm text-destructive">{errors.category.message}</p>}
+            {errors.category && <p id="rss-feed-category-error" className="text-sm text-destructive">{errors.category.message}</p>}
           </div>
 
           <div className="grid gap-2">
-            <Label>Refresh interval</Label>
-            <Select
-              defaultValue="60"
-              disabled={busy}
-              onValueChange={(value) => setValue("refreshIntervalMinutes", Number(value))}
-            >
-              <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" id="rss-feed-interval">
-                <SelectValue placeholder="Select an interval" />
-              </SelectTrigger>
-              <SelectContent>
-                {REFRESH_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={String(option.value)}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="rss-feed-interval">Refresh interval</Label>
+            <Controller
+              control={control}
+              name="refreshIntervalMinutes"
+              render={({ field }) => {
+                // A feed saved with an interval that is not in the preset list still shows its value.
+                const options: { value: number; label: string }[] = REFRESH_OPTIONS.some(
+                  (option) => option.value === field.value
+                )
+                  ? [...REFRESH_OPTIONS]
+                  : [...REFRESH_OPTIONS, { value: field.value, label: formatInterval(field.value) }].sort(
+                      (a, b) => a.value - b.value
+                    );
+                return (
+                  <Select
+                    value={String(field.value)}
+                    disabled={busy}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                  >
+                    <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" id="rss-feed-interval">
+                      <SelectValue placeholder="Select an interval" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {options.map((option) => (
+                        <SelectItem key={option.value} value={String(option.value)}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                );
+              }}
+            />
           </div>
 
           <div className="flex items-center justify-between rounded-lg border p-3">
@@ -226,16 +246,17 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={busy}
+                  className="after:-inset-y-[13px] sm:after:-inset-y-2"
                 />
               )}
             />
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => onOpenChange(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || testing}>
+            <Button type="submit" className="h-11 sm:h-8" disabled={busy || testing}>
               {busy && <Loader2 className="animate-spin" />}
               {mode === "create" ? "Add feed" : "Save changes"}
             </Button>

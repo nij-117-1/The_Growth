@@ -45,7 +45,7 @@ export function ScoreBar({ value, label, caption, variant }: ScoreBarProps) {
         className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
-          className={cn("h-full rounded-full transition-all duration-500", barColor(variant, clamped))}
+          className={cn("h-full rounded-full transition-all duration-500 motion-reduce:transition-none", barColor(variant, clamped))}
           style={{ width: `${percent}%` }}
         />
       </div>

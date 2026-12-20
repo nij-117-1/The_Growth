@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Check, Lightbulb, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ListenButton, VoiceInput, VoiceTextarea } from "@/features/voice";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -37,8 +38,10 @@ export function GenerateTopicsView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, startFind] = useTransition();
   const [adding, startKeep] = useTransition();
+  const [confirmation, setConfirmation] = useState<"discard" | "reset" | null>(null);
   const reviewing = batch !== null;
   const kept = keptCount(batch ?? []);
+  const hasEntries = [form.broaderTopic, form.specificInterest, form.learnedBefore, form.customUserInput].some((value) => value.trim() !== "");
 
   function update<K extends keyof TopicFormValues>(key: K, value: TopicFormValues[K]) {
     setDraft((prev) => ({ ...prev, form: { ...prev.form, [key]: value } }));
@@ -102,6 +105,22 @@ export function GenerateTopicsView() {
     setError(null);
   }
 
+  /** Ticked picks are only in this browser until kept, and typed entries are lost on reset, so both ask first. */
+  function requestDiscard(target: "discard" | "reset") {
+    if (kept > 0 || (target === "reset" && hasEntries)) {
+      setConfirmation(target);
+      return;
+    }
+    if (target === "discard") discardBatch();
+    else reset();
+  }
+
+  function confirmDestructive() {
+    if (confirmation === "discard") discardBatch();
+    if (confirmation === "reset") reset();
+    setConfirmation(null);
+  }
+
   function submitSetup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     generate();
@@ -121,6 +140,8 @@ export function GenerateTopicsView() {
             placeholder="e.g. Cybersecurity"
             value={form.broaderTopic}
             maxLength={TOPIC_LIMITS.broaderTopic}
+            enterKeyHint="next"
+            required
             disabled={busy}
             onChange={(event) => update("broaderTopic", event.target.value)}
           />
@@ -133,6 +154,8 @@ export function GenerateTopicsView() {
             placeholder="e.g. Web application security"
             value={form.specificInterest}
             maxLength={TOPIC_LIMITS.specificInterest}
+            enterKeyHint="next"
+            required
             disabled={busy}
             onChange={(event) => update("specificInterest", event.target.value)}
           />
@@ -148,19 +171,20 @@ export function GenerateTopicsView() {
             placeholder="e.g. Flask routing and SQL basics"
             value={form.learnedBefore}
             maxLength={TOPIC_LIMITS.learnedBefore}
+            required
             disabled={busy}
             rows={3}
             onChange={(event) => update("learnedBefore", event.target.value)}
           />
         </div>
         <div className="space-y-2">
-          <Label>Topic level</Label>
+          <Label htmlFor="ts-level">Topic level</Label>
           <Select
             value={form.topicLevel}
             onValueChange={(value) => update("topicLevel", value as TopicLevel)}
             disabled={busy}
           >
-            <SelectTrigger className="h-11 w-full sm:h-8">
+            <SelectTrigger id="ts-level" className="h-11 w-full sm:h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -197,10 +221,15 @@ export function GenerateTopicsView() {
           ))
         : null}
 
-      <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy}>
-        <Sparkles className="size-4" />
-        {busy ? "Finding topics…" : "Suggest topics"}
-      </Button>
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">
+          AI suggests topics from the goal, background, and custom input you enter here. Your saved list is not sent.
+        </p>
+        <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy}>
+          <Sparkles className="size-4" />
+          {busy ? "Finding topics…" : "Suggest topics"}
+        </Button>
+      </div>
     </form>
   );
 
@@ -214,19 +243,20 @@ export function GenerateTopicsView() {
           </p>
         ))}
         <div className="flex flex-col gap-3">
-          <Button className="h-11 w-full sm:h-9" onClick={generate} disabled={busy || adding}>
-            <Sparkles className="size-4" />
-            {busy ? "Finding topics…" : "Find more"}
-          </Button>
-          <Button variant="outline" className="h-11 w-full sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
+          <Button className="h-11 w-full sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
             <Check className="size-4" />
             {adding ? "Keeping…" : `Keep ${kept} ${kept === 1 ? "topic" : "topics"}`}
+          </Button>
+          <Button variant="outline" className="h-11 w-full sm:h-9" onClick={generate} disabled={busy || adding}>
+            <Sparkles className="size-4" />
+            {busy ? "Finding topics…" : "Find more"}
           </Button>
         </div>
       </div>
     ) : null;
 
   return (
+    <>
     <ExplainerPageShell
       title="Suggest topics"
       description="Describe what you want to learn. Keep the suggested topics you want, and they join your list."
@@ -237,11 +267,11 @@ export function GenerateTopicsView() {
             Back to my list
           </Link>
           {reviewing ? (
-            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Discard suggested topics" disabled={adding} onClick={discardBatch}>
+            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Discard suggested topics" disabled={adding} onClick={() => requestDiscard("discard")}>
               <X className="size-4" />
             </Button>
           ) : null}
-          <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={reset}>
+          <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={() => requestDiscard("reset")}>
             <RotateCcw className="size-4" />
           </Button>
         </>
@@ -252,6 +282,28 @@ export function GenerateTopicsView() {
       form={formPage}
       result={resultPage}
     />
+    <AlertDialog open={confirmation !== null} onOpenChange={(open) => !open && setConfirmation(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{confirmation === "reset" ? "Reset the form and suggestions?" : "Discard these suggestions?"}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {[
+              confirmation === "reset" && hasEntries ? "Your entries will be cleared." : null,
+              kept > 0 ? `${kept} ticked ${kept === 1 ? "topic" : "topics"} ${kept === 1 ? "has" : "have"} not been kept yet and will be lost.` : null,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={confirmDestructive} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            {confirmation === "reset" ? "Reset" : "Discard"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
@@ -270,7 +322,7 @@ function ReviewBody({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <Lightbulb className="size-4 text-muted-foreground" />
           Suggested topics
@@ -286,12 +338,17 @@ function ReviewBody({
         </div>
       </div>
 
-      {kept > 0 ? (
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Check className="size-3.5 text-primary" />
-          {kept} kept
-        </p>
-      ) : null}
+      <p className="text-xs text-muted-foreground">
+        AI-generated from your entries. Check each topic before you keep it. Topics you do not tick are dropped on Find more.
+      </p>
+      <p role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
+        {kept > 0 ? (
+          <>
+            <Check className="size-3.5 text-primary" />
+            {kept} kept
+          </>
+        ) : null}
+      </p>
 
       <div className="space-y-2">
         {batch.map((topic, index) => (
@@ -303,7 +360,7 @@ function ReviewBody({
             aria-label={`Keep topic ${topic.topicName}`}
             onClick={() => onToggle(index)}
             className={cn(
-              "flex min-h-14 w-full items-center gap-3 rounded-lg border bg-card px-4 py-2 text-left hover:bg-muted/60",
+              "flex min-h-14 w-full items-center gap-3 rounded-lg border bg-card px-4 py-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
               topic.kept && "border-primary",
             )}
           >

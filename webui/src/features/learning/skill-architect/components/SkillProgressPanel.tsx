@@ -1,8 +1,13 @@
 // src/features/learning/skill-architect/components/SkillProgressPanel.tsx
 /**
  * Progress tracking for a saved tree: an overall progress bar, a checkbox per
- * root skill grouped by level, and a form that sends a progress note to the
- * model for an updated tree and next steps.
+ * root skill grouped by level, inline rename / remove / add for the root skills,
+ * and a form that sends a progress note to the model for an updated tree and
+ * next steps. This panel is the only place the root skills are listed.
+ *
+ * While a save is running the checkboxes and edit buttons are disabled on purpose
+ * (one write at a time, so a late reply cannot overwrite a newer one). A text status
+ * says so.
  */
 "use client";
 
@@ -10,18 +15,21 @@ import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
 import { VoiceTextarea } from "@/features/voice";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
-import { ListChecks, Sparkles } from "lucide-react";
+import { ListChecks, Pencil, Sparkles, Trash2 } from "lucide-react";
 import {
   PROGRESS_NOTE_MAX,
   PROGRESS_NOTE_MIN,
+  SKILL_NAME_MAX,
   type SkillArchitectTree,
 } from "../types";
-import { levelProgress, treeProgress } from "../lib/progress";
+import { levelProgress, reconcileCompleted, treeProgress } from "../lib/progress";
 import { setCompletedSkillsAction, updateSkillProgressAction } from "../actions/progress";
+import { addSkillAction, removeSkillAction, renameSkillAction } from "../actions/edit";
 
 interface SkillProgressPanelProps {
   tree: SkillArchitectTree;
@@ -33,6 +41,8 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   const [error, setError] = useState<string | null>(null);
   const [isSaving, startSave] = useTransition();
   const [isUpdating, startUpdate] = useTransition();
+  const [editing, setEditing] = useState<{ skillId: string; value: string } | null>(null);
+  const [adding, setAdding] = useState<Record<number, string>>({});
 
   const levels = tree.response.skill_tree_levels;
   const completed = tree.completed_skills;
@@ -40,18 +50,64 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   const percent = overall.total === 0 ? 0 : Math.round((overall.done / overall.total) * 100);
   const busy = isSaving || isUpdating;
 
-  const toggle = (skill: string, checked: boolean) => {
-    const next = checked
-      ? [...completed, skill]
-      : completed.filter((item) => item !== skill);
+  /**
+   * Runs one save. `optimistic` is shown straight away and rolled back if the server
+   * rejects the change. `onDone` runs only after success.
+   */
+  const save = (
+    optimistic: SkillArchitectTree | null,
+    run: () => Promise<SkillArchitectTree>,
+    onDone?: () => void,
+  ) => {
+    const previous = tree;
     setError(null);
+    if (optimistic) onChange(optimistic);
     startSave(async () => {
       try {
-        onChange(await setCompletedSkillsAction(tree.id, next));
+        onChange(await run());
+        onDone?.();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not save progress.");
+        if (optimistic) onChange(previous);
+        setError(err instanceof Error ? err.message : "Could not save your changes.");
       }
     });
+  };
+
+  const toggle = (skillId: string, checked: boolean) => {
+    const next = checked
+      ? [...completed, skillId]
+      : completed.filter((item) => item !== skillId);
+    save(
+      { ...tree, completed_skills: reconcileCompleted(next, levels) },
+      () => setCompletedSkillsAction(tree.id, next),
+    );
+  };
+
+  const commitRename = (skillId: string) => {
+    if (!editing) return;
+    const value = editing.value;
+    save(null, () => renameSkillAction(tree.id, skillId, value), () => setEditing(null));
+  };
+
+  const removeSkill = (skillId: string, name: string, done: boolean) => {
+    let allowCompleted = false;
+    if (done) {
+      if (!window.confirm(`"${name}" is marked done. Removing it also removes its done mark. Remove it?`)) return;
+      allowCompleted = true;
+    } else if (!window.confirm(`Remove "${name}" from this tree?`)) {
+      return;
+    }
+    save(null, () => removeSkillAction(tree.id, skillId, allowCompleted));
+  };
+
+  const addSkill = (levelIndex: number) => {
+    const value = (adding[levelIndex] ?? "").trim();
+    if (!value) return;
+    save(
+      null,
+      () => addSkillAction(tree.id, levelIndex, value),
+      () => setAdding((current) => ({ ...current, [levelIndex]: "" })),
+    );
   };
 
   const submitUpdate = () => {
@@ -90,8 +146,16 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           <Progress value={percent} aria-label="Overall progress" />
         </div>
 
+        {isSaving && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Saving your changes. Checkboxes and edit buttons are paused until this finishes.
+          </p>
+        )}
+
         {levels.map((level, levelIndex) => {
           const progress = levelProgress(level, completed);
+          const ids = level.root_skill_ids ?? [];
+          const draft = adding[levelIndex] ?? "";
           return (
             <section key={`${level.level_name}-${levelIndex}`} className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -101,24 +165,120 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                 </span>
               </div>
               <ul className="space-y-2">
-                {level.root_skills.map((skill) => {
-                  const id = `skill-${levelIndex}-${skill}`;
+                {level.root_skills.map((skill, position) => {
+                  const skillId = ids[position];
+                  if (!skillId) return null;
+                  const done = completed.includes(skillId);
+                  const checkId = `skill-${skillId}`;
+
+                  if (editing?.skillId === skillId) {
+                    return (
+                      <li key={skillId} className="flex flex-wrap items-center gap-2">
+                        <Input
+                          aria-label={`New name for ${skill}`}
+                          value={editing.value}
+                          maxLength={SKILL_NAME_MAX}
+                          disabled={busy}
+                          className="h-11 max-w-xs text-base sm:h-9 sm:text-sm"
+                          onChange={(event) => setEditing({ skillId, value: event.target.value })}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              commitRename(skillId);
+                            } else if (event.key === "Escape") {
+                              setEditing(null);
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-11 sm:h-8"
+                          disabled={busy || editing.value.trim() === ""}
+                          onClick={() => commitRename(skillId)}
+                        >
+                          Save name
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-11 sm:h-8"
+                          disabled={busy}
+                          onClick={() => setEditing(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </li>
+                    );
+                  }
+
                   return (
-                    <li key={skill} className="flex items-start gap-3">
+                    <li key={skillId} className="flex items-start gap-3">
                       <Checkbox
-                        id={id}
+                        id={checkId}
                         className="mt-0.5"
-                        checked={completed.includes(skill)}
+                        checked={done}
                         disabled={busy}
-                        onCheckedChange={(checked) => toggle(skill, checked === true)}
+                        onCheckedChange={(checked) => toggle(skillId, checked === true)}
                       />
-                      <label htmlFor={id} className="text-sm leading-snug">
+                      <label htmlFor={checkId} className="min-w-0 flex-1 py-2.5 text-sm leading-snug sm:py-0">
                         {skill}
                       </label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 shrink-0 sm:size-7"
+                        aria-label={`Rename ${skill}`}
+                        disabled={busy}
+                        onClick={() => setEditing({ skillId, value: skill })}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 shrink-0 sm:size-7"
+                        aria-label={`Remove ${skill}`}
+                        disabled={busy}
+                        onClick={() => removeSkill(skillId, skill, done)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </li>
                   );
                 })}
               </ul>
+              <form
+                className="flex flex-wrap items-center gap-2 pt-1"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addSkill(levelIndex);
+                }}
+              >
+                <Input
+                  aria-label={`Add a root skill to ${level.level_name}`}
+                  placeholder="Add a root skill"
+                  value={draft}
+                  maxLength={SKILL_NAME_MAX}
+                  disabled={busy}
+                  className="h-11 max-w-xs text-base sm:h-9 sm:text-sm"
+                  onChange={(event) =>
+                    setAdding((current) => ({ ...current, [levelIndex]: event.target.value }))
+                  }
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="outline"
+                  className="h-11 sm:h-8"
+                  disabled={busy || draft.trim() === ""}
+                >
+                  Add skill
+                </Button>
+              </form>
             </section>
           );
         })}
@@ -127,8 +287,12 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           <label htmlFor="progress-note" className="text-sm font-medium">
             What have you done since last time?
           </label>
+          <p id="progress-note-privacy" className="text-xs text-muted-foreground">
+            Your note is sent to an AI model to work out next steps.
+          </p>
           <VoiceTextarea
             id="progress-note"
+            aria-describedby="progress-note-privacy"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={PROGRESS_NOTE_MAX}
@@ -140,12 +304,28 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
             <span className="text-xs text-muted-foreground">
               {note.length}/{PROGRESS_NOTE_MAX}
             </span>
-            <Button type="button" onClick={submitUpdate} disabled={busy || note.trim().length === 0} className="gap-2">
+            <Button
+              type="button"
+              onClick={submitUpdate}
+              disabled={busy || note.trim().length < PROGRESS_NOTE_MIN}
+              className="h-11 gap-2 sm:h-9"
+            >
               <Sparkles className="h-4 w-4" />
               {isUpdating ? "Working out next steps…" : "Get next steps"}
             </Button>
           </div>
+          {note.trim().length > 0 && note.trim().length < PROGRESS_NOTE_MIN && (
+            <p className="text-xs text-muted-foreground">
+              Describe your progress in at least {PROGRESS_NOTE_MIN} characters.
+            </p>
+          )}
         </div>
+
+        {isUpdating && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Working out your next steps. This can take a moment.
+          </p>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -154,7 +334,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
         )}
 
         {tree.last_update && (
-          <div className="space-y-3">
+          <div className="space-y-3" aria-live="polite">
             <ResultCallout icon={ListChecks} title="Latest progress read" tone="info">
               <MarkdownContent content={tree.last_update.summary} />
             </ResultCallout>

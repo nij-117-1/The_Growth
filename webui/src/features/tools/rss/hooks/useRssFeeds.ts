@@ -24,13 +24,17 @@ export function errorMessage(error: unknown): string {
 export function useRssFeeds() {
   const [feeds, setFeeds] = useState<RssFeedConfig[] | null>(null);
   const [loading, setLoading] = useState(true);
+  // Set when the list cannot be read, so pages show an error instead of "no feeds".
+  const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async (options?: { showLoading: boolean }) => {
     if (options?.showLoading !== false) setLoading(true);
     try {
       setFeeds(await listFeedsAction());
+      setError(null);
     } catch (error) {
+      setError(errorMessage(error));
       toast.error("Failed to load feeds", { description: errorMessage(error) });
     } finally {
       setLoading(false);
@@ -41,10 +45,16 @@ export function useRssFeeds() {
     let cancelled = false;
     listFeedsAction()
       .then((data) => {
-        if (!cancelled) setFeeds(data);
+        if (!cancelled) {
+          setFeeds(data);
+          setError(null);
+        }
       })
       .catch((error) => {
-        if (!cancelled) toast.error("Failed to load feeds", { description: errorMessage(error) });
+        if (!cancelled) {
+          setError(errorMessage(error));
+          toast.error("Failed to load feeds", { description: errorMessage(error) });
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -97,5 +107,5 @@ export function useRssFeeds() {
     }
   }, []);
 
-  return { feeds, loading, busyId, load, createFeed, updateFeed, deleteFeed };
+  return { feeds, loading, error, busyId, load, createFeed, updateFeed, deleteFeed };
 }

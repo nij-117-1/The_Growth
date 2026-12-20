@@ -56,7 +56,7 @@ export const speechTools: LearningTool[] = [
     id: "text-to-speech",
     title: "Text to Speech",
     shortTitle: "Text to Speech",
-    description: "Type or paste text and hear it read aloud.",
+    description: "Type or paste text and hear it read aloud with your browser's voices. Each reading is saved to your speech history.",
     href: "/tools/text-to-speech",
     icon: Volume2,
     accent: "from-emerald-500/15 to-green-500/15 text-emerald-500",

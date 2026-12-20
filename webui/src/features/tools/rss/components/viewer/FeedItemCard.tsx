@@ -38,7 +38,7 @@ export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
           </span>
         )}
       </span>
-      <span className="line-clamp-2 text-sm font-semibold leading-snug">{item.title}</span>
+      <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.title}</span>
       {item.description && (
         <span className="line-clamp-2 text-sm text-muted-foreground">{truncate(item.description, 160)}</span>
       )}

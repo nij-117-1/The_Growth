@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
     "@nvidia/openshell-sdk",
   ],
 
+  // Old Next Topic Suggestor URL. The query string is passed through to the new path.
+  async redirects() {
+    return [
+      {
+        source: "/learning/next-topic-suggestor",
+        destination: "/learning/topic-suggestions",
+        permanent: true,
+      },
+    ];
+  },
+
   experimental: {
     serverActions: {
       bodySizeLimit: "30mb",

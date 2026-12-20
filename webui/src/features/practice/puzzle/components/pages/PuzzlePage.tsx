@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { Puzzle } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -35,7 +35,7 @@ import {
   type PuzzleRevealResponse,
   type PuzzleRound,
 } from "../../types";
-import { upsertRound } from "../../lib/history";
+import { isSolved, upsertRound } from "../../lib/history";
 import { cognitiveDomainOptions, difficultyLevelOptions, puzzleTypeOptions } from "../../lib/options";
 import { PuzzleResult } from "../results/PuzzleResult";
 import { PuzzleHistory } from "../results/PuzzleHistory";
@@ -44,6 +44,8 @@ const STORAGE_KEY = "practice.puzzle.form.v1";
 // v3: the solution is sealed on the server, so older rounds (which held it in plain text) are ignored.
 const ROUND_KEY = "practice.puzzle.round.v3";
 const HISTORY_KEY = "practice.puzzle.history.v1";
+/** How long the "tap again to replace" prompt waits for the second tap. */
+const CONFIRM_WINDOW_MS = 4000;
 
 const DEFAULTS: PuzzleFormValues = {
   field_of_interest: "",
@@ -100,17 +102,23 @@ export function PuzzlePage() {
       });
     },
   });
-  const pendingAnswerRef = useRef("");
-  const evaluate = useToolRequest<PuzzleEvaluationRequest, PuzzleEvaluationResponse>({
-    run: evaluatePuzzleAction,
+  // Each request carries the round id and answer it was made for, so a late reply
+  // (for an earlier puzzle, or after "Stop waiting") is dropped instead of applied to the current one.
+  const evaluate = useToolRequest<
+    PuzzleEvaluationRequest & { roundId: string; answer: string },
+    RoundScoped<{ answer: string; evaluation: PuzzleEvaluationResponse }>
+  >({
+    run: async ({ roundId, answer, ...request }) => ({
+      roundId,
+      answer,
+      evaluation: await evaluatePuzzleAction(request),
+    }),
     onSuccess: (result) => {
-      const answer = pendingAnswerRef.current;
-      pendingAnswerRef.current = "";
       round.setValue((current) => {
-        if (!current) return current;
+        if (!current || current.id !== result.roundId) return current;
         return {
           ...current,
-          attempts: [...current.attempts, { answer, evaluation: result }],
+          attempts: [...current.attempts, { answer: result.answer, evaluation: result.evaluation }],
           userAnswer: "",
         };
       });
@@ -140,12 +148,53 @@ export function PuzzlePage() {
   const errors = persisted.form.formState.errors;
   const current = round.value;
 
+  const busy = generate.isPending || evaluate.isPending || hint.isPending || reveal.isPending;
+  const busyLabel = generate.isPending
+    ? "Crafting the puzzle…"
+    : evaluate.isPending
+      ? "Checking your answer…"
+      : hint.isPending
+        ? "Finding a hint…"
+        : "Opening the solution…";
+
+  /** Stops waiting for every request in flight. The server may still finish, but nothing is applied. */
+  const stopWaiting = () => {
+    generate.cancel();
+    evaluate.cancel();
+    hint.cancel();
+    reveal.cancel();
+  };
+
+  // A new puzzle replaces the open one. Unsolved work is archived to history, but it cannot be reopened,
+  // so the first tap asks for a second one.
+  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const replacesOpenPuzzle =
+    current !== null &&
+    !isSolved(current) &&
+    (current.attempts.length > 0 || current.hints.length > 0 || current.userAnswer.trim() !== "");
+
+  useEffect(() => {
+    if (!confirmingReplace) return;
+    const timer = setTimeout(() => setConfirmingReplace(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingReplace]);
+
+  const submitGenerate = (values: PuzzleFormValues) => {
+    if (replacesOpenPuzzle && !confirmingReplace) {
+      setConfirmingReplace(true);
+      return;
+    }
+    setConfirmingReplace(false);
+    generate.execute(values);
+  };
+
   const handleEvaluate = (answer: string) => {
     if (!current || !answer.trim()) return;
     const trimmed = answer.trim();
-    pendingAnswerRef.current = trimmed;
     round.setValue({ ...current, userAnswer: trimmed });
     evaluate.execute({
+      roundId: current.id,
+      answer: trimmed,
       puzzle_context: current.puzzle.puzzle_text,
       puzzle_type: puzzleTypeOf(current),
       sealed_solution: current.puzzle.sealed_solution,
@@ -197,16 +246,20 @@ export function PuzzlePage() {
       title="Puzzle Generator"
       description="Generate a personalized cognitive puzzle — riddle, logic grid, sequence, wordplay, cipher, or your own type — then keep guessing until you crack it, using hints when you need them."
       hasResult={Boolean(current)}
+      busy={busy}
+      busyLabel={busyLabel}
+      onStop={stopWaiting}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={handleNewPuzzle}
           onClear={handleNewPuzzle}
-          disabled={generate.isPending || evaluate.isPending || hint.isPending || reveal.isPending}
+          confirmReset
+          disabled={busy}
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(generate.execute)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(submitGenerate)} className="space-y-4">
           <InputField
             label="Field of Interest (optional)"
             htmlFor="puzzle_topic"
@@ -250,8 +303,13 @@ export function PuzzlePage() {
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
-            submitLabel="Generate puzzle"
+            submitLabel={confirmingReplace ? "Tap again to replace this puzzle" : "Generate puzzle"}
             submitPendingLabel="Crafting the puzzle…"
+            note={
+              confirmingReplace
+                ? "Your open puzzle moves to Your puzzles, but you cannot continue it from there."
+                : "Your topic and settings are sent to your AI model to write the puzzle."
+            }
           />
         </form>
       }
@@ -282,7 +340,7 @@ export function PuzzlePage() {
             <EmptyResult
               icon={Puzzle}
               title="No puzzle yet"
-              description="Pick a topic, puzzle type, and difficulty, then generate your first puzzle."
+              description="Try “Ancient Egypt” as a logic grid, “Quantum Physics” as a cipher at expert level, or leave everything on Random. Then generate your first puzzle."
             />
           )}
           <PuzzleHistory rounds={historyRounds} currentId={current?.id ?? null} />

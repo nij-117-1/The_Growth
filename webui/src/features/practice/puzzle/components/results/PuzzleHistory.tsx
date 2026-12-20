@@ -61,16 +61,16 @@ export function PuzzleHistory({ rounds, currentId }: PuzzleHistoryProps) {
                 key={round.id}
                 className={cn(
                   "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
-                  solved ? "border-emerald-500/30 bg-emerald-500/10" : "border-border bg-muted/40",
+                  solved ? "border-success/30 bg-success/10" : "border-border bg-muted/40",
                 )}
               >
                 {solved ? (
-                  <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
+                  <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
                 ) : (
                   <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium capitalize">
+                  <p className="break-words font-medium capitalize">
                     {round.settings.puzzle_type}
                     <span className="font-normal text-muted-foreground">
                       {" · "}
@@ -96,6 +96,11 @@ export function PuzzleHistory({ rounds, currentId }: PuzzleHistoryProps) {
             );
           })}
         </ol>
+        {rounds.length > SHOWN && (
+          <p className="text-xs text-muted-foreground">
+            Showing the latest {SHOWN} of {rounds.length} puzzles.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

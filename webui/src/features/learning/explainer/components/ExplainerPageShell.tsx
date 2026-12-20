@@ -28,6 +28,8 @@ interface ExplainerPageShellProps {
   headerAction?: ReactNode;
   /** The tool's form. On phones this is the form page. */
   form: ReactNode;
+  /** Optional saved-results list, shown under the form (on phones, on the form page). */
+  history?: ReactNode;
   /** The tool's result panel. On phones this is the result page. */
   result: ReactNode;
   /** True while the tool is running. On phones this moves the user to the result page. */
@@ -36,6 +38,15 @@ interface ExplainerPageShellProps {
   busyLabel?: string;
   /** True when there is a result to show. Enables "View last result" on phones. */
   hasResult?: boolean;
+  /** Label for the phone button that returns to the form. Defaults to "New query". */
+  backLabel?: string;
+  /** Label for the phone button that opens the result page. Defaults to "View last result". */
+  resultLabel?: string;
+  /**
+   * Stops waiting for the run in flight (pass the hook's `cancel`). Shows a "Stop waiting" button
+   * while busy. The server action keeps running, but its result is discarded on the client.
+   */
+  onStop?: () => void;
 }
 
 type Phase = "form" | "result";
@@ -44,25 +55,34 @@ const NARROW_QUERY = "(max-width: 1023.98px)";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const BOTTOM_GAP_PX = 16;
 const MIN_FORM_HEIGHT_PX = 240;
+const STOP_NOTICE = "Stopped waiting. The server may still finish, and nothing new is shown.";
+const FORM_ALERT_SELECTOR = '[data-form-actions] [role="alert"]';
 
 export function ExplainerPageShell({
   title,
   description,
   headerAction,
   form,
+  history,
   result,
   busy = false,
   busyLabel,
   hasResult = false,
+  backLabel = "New query",
+  resultLabel = "View last result",
+  onStop,
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
   const gridRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const stopNoticeRef = useRef<HTMLParagraphElement>(null);
   const wasBusy = useRef(false);
+  const focusedRun = useRef(false);
   const [formMaxHeight, setFormMaxHeight] = useState<number | undefined>(undefined);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("form");
+  const [stopNotice, setStopNotice] = useState(false);
   const onResultPage = phase === "result";
 
   // Desktop: cap the sticky form to the space visible below it.
@@ -93,21 +113,88 @@ export function ExplainerPageShell({
     };
   }, []);
 
-  // Phones: a run starts on the result page. When it ends, show the result if there is one,
-  // otherwise return to the form so the error is visible beside the Generate button.
+  // Desktop: the submit bar is sticky, so a focused field can sit under it. Publish the bar's
+  // height (plus a gap) as --form-bar-clearance; the fields use it as their scroll margin.
+  useEffect(() => {
+    const formEl = formRef.current;
+    if (!formEl || typeof ResizeObserver === "undefined") return;
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const observer = new ResizeObserver(() => apply());
+    const observedBars = new Set<Element>();
+
+    function apply() {
+      const bar = formEl?.querySelector<HTMLElement>("[data-form-actions]");
+      if (bar && !observedBars.has(bar)) {
+        observedBars.add(bar);
+        observer.observe(bar);
+      }
+      if (!desktop.matches || !bar) {
+        formEl?.style.removeProperty("--form-bar-clearance");
+        return;
+      }
+      const height = Math.ceil(bar.getBoundingClientRect().height) + BOTTOM_GAP_PX;
+      formEl?.style.setProperty("--form-bar-clearance", `${height}px`);
+    }
+
+    observer.observe(formEl);
+    apply();
+    desktop.addEventListener("change", apply);
+    return () => {
+      observer.disconnect();
+      desktop.removeEventListener("change", apply);
+      formEl.style.removeProperty("--form-bar-clearance");
+    };
+  }, []);
+
+  // Phones: a run starts on the result page. When it ends: if it failed, show the form so the
+  // error sits beside the Generate button (scrolled into view). If it succeeded and there is a
+  // result, show the result. Otherwise show the form. A stopped run keeps the previous result.
   useEffect(() => {
     const started = busy && !wasBusy.current;
     const finished = !busy && wasBusy.current;
     wasBusy.current = busy;
+    if (started) setStopNotice(false);
     if (!window.matchMedia(NARROW_QUERY).matches) return;
 
     if (started) {
       setPhase("result");
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resultRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     } else if (finished) {
-      setPhase(hasResult ? "result" : "form");
+      const failed = !!formRef.current?.querySelector(FORM_ALERT_SELECTOR);
+      setPhase(hasResult && !failed ? "result" : "form");
+      if (failed) {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.setTimeout(() => {
+          formRef.current
+            ?.querySelector<HTMLElement>(FORM_ALERT_SELECTOR)
+            ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        }, 60);
+      }
     }
   }, [busy, hasResult]);
+
+  // After "Stop waiting", move focus to the notice: the Stop button unmounts when the run ends.
+  useEffect(() => {
+    if (stopNotice && !busy) stopNoticeRef.current?.focus();
+  }, [stopNotice, busy]);
+
+  function stopWaiting() {
+    setStopNotice(true);
+    onStop?.();
+  }
+
+  // Phones: the Generate button leaves the screen when a run starts, so move focus to the result
+  // page. Otherwise keyboard and screen-reader focus is lost to the body.
+  useEffect(() => {
+    if (!busy) {
+      focusedRun.current = false;
+      return;
+    }
+    if (phase !== "result" || focusedRun.current || !window.matchMedia(NARROW_QUERY).matches) return;
+    focusedRun.current = true;
+    resultRef.current?.focus({ preventScroll: true });
+  }, [busy, phase]);
 
   // Validation errors live inside the form: go back to it so they are seen.
   function revealInvalidFields() {
@@ -134,7 +221,7 @@ export function ExplainerPageShell({
           </p>
           <button
             type="button"
-            className="min-h-8 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
+            className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
             aria-expanded={aboutOpen}
             onClick={() => setAboutOpen((open) => !open)}
           >
@@ -146,6 +233,11 @@ export function ExplainerPageShell({
           {headerAction}
         </div>
       </header>
+
+      {/* Always mounted (not inside a phone-hidden column) so the announcement is heard. */}
+      <p role="status" className="sr-only">
+        {!busy && hasResult ? "Result ready" : ""}
+      </p>
 
       {sessions?.offline && (
         <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm">
@@ -171,27 +263,50 @@ export function ExplainerPageShell({
               className="h-11 w-full gap-2 lg:hidden"
               onClick={() => setPhase("result")}
             >
-              View last result
+              {resultLabel}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Button>
           )}
           {form}
+          {history}
         </div>
 
         <div
           ref={resultRef}
           data-phase={phase}
-          className={cn("min-w-0 scroll-mt-(--sticky-top) space-y-4", !onResultPage && "max-lg:hidden")}
+          tabIndex={-1}
+          className={cn("min-w-0 scroll-mt-(--sticky-top) space-y-4 outline-none", !onResultPage && "max-lg:hidden")}
         >
-          {busy && busyLabel && (
+          {busy && (busyLabel || onStop) && (
             <div
               role="status"
               aria-live="polite"
-              className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium"
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium"
             >
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-              {busyLabel}
+              <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin text-primary" />
+              <span className="min-w-0 flex-1">{busyLabel ?? "Working…"}</span>
+              {onStop && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 sm:min-h-8"
+                  onClick={stopWaiting}
+                >
+                  Stop waiting
+                </Button>
+              )}
             </div>
+          )}
+          {stopNotice && !busy && (
+            <p
+              ref={stopNoticeRef}
+              role="status"
+              tabIndex={-1}
+              className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground outline-none"
+            >
+              {STOP_NOTICE}
+            </p>
           )}
           {result}
           <Button
@@ -202,7 +317,7 @@ export function ExplainerPageShell({
             disabled={busy}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            New query
+            {backLabel}
           </Button>
         </div>
       </div>

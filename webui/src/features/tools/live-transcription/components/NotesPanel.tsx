@@ -2,13 +2,15 @@
 
 // src/features/tools/live-transcription/components/NotesPanel.tsx
 /** Generates structured notes from the session's transcript on request, and shows the saved notes. */
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Loader2, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { generateNotesAction } from "../actions/sessions";
 import type { SessionNotes, TranscriptSession } from "../types";
+import { useIsClient } from "../lib/use-is-client";
 
 interface Props {
   session: TranscriptSession;
@@ -32,13 +34,18 @@ function Section({ title, items }: { title: string; items: string[] }) {
 
 export function NotesPanel({ session, disabled, onGenerated }: Props) {
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useIsClient();
   const hasSpeech = session.segments.length > 0;
   const notes = session.notes;
 
   function generate() {
+    if (notes && !window.confirm(`Replace the saved notes for "${session.title}" with new ones?`)) return;
+    setError(null);
     startTransition(async () => {
       const result = await generateNotesAction(session.id);
       if (!result.ok) {
+        setError(result.error);
         toast.error(result.error);
         return;
       }
@@ -49,9 +56,19 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-        <CardTitle className="text-base">Notes</CardTitle>
-        <Button onClick={generate} disabled={disabled || pending || !hasSpeech} variant={notes ? "outline" : "default"}>
+      <CardHeader className="flex flex-col items-stretch gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <h2>Notes</h2>
+          <Badge variant="secondary" className="gap-1 font-normal">
+            <Sparkles className="size-3" aria-hidden /> AI-generated
+          </Badge>
+        </CardTitle>
+        <Button
+          onClick={generate}
+          disabled={disabled || pending || !hasSpeech}
+          variant={notes ? "outline" : "default"}
+          className="h-11 sm:h-8"
+        >
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
           {notes ? "Regenerate notes" : "Generate notes"}
         </Button>
@@ -59,14 +76,33 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
       <CardContent className="space-y-5">
         {!notes && (
           <p className="text-sm text-muted-foreground">
-            {hasSpeech
-              ? "Generate notes when you are done. They cover the summary, key points, action items and open questions."
-              : "Notes are generated from the transcript. Record some speech first."}
+            {disabled
+              ? "Stop recording to generate notes."
+              : hasSpeech
+                ? "Generate notes when you are done. They cover the summary, key points, action items and open questions."
+                : "Notes are generated from the transcript. Record some speech first."}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            Notes could not be generated: {error} Your transcript and any saved notes are unchanged. You can try again.
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Generating notes sends this session&apos;s transcript text to your AI model. Check the notes against the
+          transcript before you rely on them.
+        </p>
+        {pending && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Writing notes from the transcript. This can take a minute.
           </p>
         )}
         {notes && (
           <>
-            <p className="text-xs text-muted-foreground">Generated {new Date(notes.generatedAt).toLocaleString("en-GB")}</p>
+            <p className="text-xs text-muted-foreground">
+            Generated{" "}
+            <time dateTime={notes.generatedAt}>{mounted ? new Date(notes.generatedAt).toLocaleString("en-GB") : ""}</time>
+          </p>
             <p className="text-sm leading-relaxed">{notes.summary}</p>
             <Section title="Key points" items={notes.keyPoints} />
             <Section title="Action items" items={notes.actionItems} />

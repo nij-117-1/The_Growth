@@ -10,12 +10,14 @@ import type { SimRun } from "../types";
 interface WorkspacePanelProps {
   run: SimRun;
   busy: boolean;
-  onSend: (input: string) => void;
+  /** Resolves true when the message was sent. A failed send keeps the draft so nothing is retyped. */
+  onSend: (input: string) => Promise<boolean>;
 }
 
 export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const paused = busy || run.taskDone;
   const examples = run.simulator.exampleInputs;
 
@@ -24,28 +26,34 @@ export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
     if (node) node.scrollTop = node.scrollHeight;
   }, [run.transcript.length, busy]);
 
-  function send() {
+  async function send() {
     const value = draft.trim();
     if (!value || paused) return;
-    onSend(value);
-    setDraft("");
+    const sent = await onSend(value);
+    if (sent) {
+      setDraft("");
+      inputRef.current?.focus();
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    // Enter sends only with a fine pointer (desktop keyboard). On phones Enter adds a line, so plans can be typed; Send submits.
+    const hasKeyboard = window.matchMedia("(pointer: fine)").matches;
+    if (hasKeyboard && event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      send();
+      void send();
     }
   }
 
   return (
-    <section aria-label="Session workspace" className="flex min-h-[420px] flex-col rounded-xl border border-border bg-card">
+    <section aria-label="Session workspace" className="flex flex-col rounded-xl border border-border bg-card lg:min-h-[420px]">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{run.simulator.name}</span>
         <span>{run.simulator.field} · simulated, not real</span>
       </header>
 
-      <div ref={scrollRef} role="log" aria-live="polite" className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
+      {/* Capped height: a long transcript scrolls inside the panel, so the input stays on screen. */}
+      <div ref={scrollRef} role="log" aria-live="polite" className="max-h-[min(55dvh,560px)] flex-1 space-y-4 overflow-y-auto p-4 text-sm">
         {run.transcript.length === 0 ? (
           <div className="space-y-2 text-muted-foreground">
             <p>{run.simulator.summary} Work the task in your own way: take actions, ask questions, write your plan, or paste what you have.</p>
@@ -84,18 +92,21 @@ export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
         </label>
         <textarea
           id="simulator-input"
+          ref={inputRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
-          disabled={paused}
+          // readOnly (not disabled) while the reply is pending, so the field keeps keyboard focus.
+          readOnly={busy}
+          disabled={run.taskDone}
           rows={3}
           maxLength={4000}
           placeholder={
             run.taskDone
               ? "Goal met. Get the next task to keep going."
-              : "Write an action, a question, or a message. Enter sends, Shift+Enter adds a line."
+              : "Write an action, a question, or a message. Press Send (Enter also sends on a computer)."
           }
-          className="w-full resize-y rounded-md border border-input bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="w-full resize-y rounded-md border border-input bg-background p-2 text-base outline-none sm:text-sm focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         />
         <div className="flex justify-end">
           <button

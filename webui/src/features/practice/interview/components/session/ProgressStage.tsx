@@ -12,6 +12,12 @@ import { StageShell, StageBadge } from "./StageShell";
 import { TREND_MIN_ANSWERS } from "../../lib/progress";
 import type { InterviewSessionState, PerformanceTrend } from "../../types";
 
+const TREND_LABEL: Record<PerformanceTrend, string> = {
+  improving: "Improving",
+  stable: "Stable",
+  declining: "Declining",
+};
+
 const TREND_COPY: Record<PerformanceTrend, string> = {
   improving: "Your answers are trending upward — keep the momentum.",
   stable: "Performance is steady across questions so far.",
@@ -76,8 +82,6 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
       step="Step 4"
       label="Performance profile updated"
       hint={answered >= TREND_MIN_ANSWERS ? TREND_COPY[trend] : `The trend appears after ${TREND_MIN_ANSWERS} answers.`}
-      isPending={isPending}
-      pendingLabel="Updating your profile…"
       error={error}
       actions={
         <>
@@ -109,7 +113,7 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
           {answered >= TREND_MIN_ANSWERS ? (
-            <StageBadge className="border-primary/30 bg-primary/10 text-primary">{trend}</StageBadge>
+            <StageBadge className="border-primary/30 bg-primary/10 text-primary">{TREND_LABEL[trend]}</StageBadge>
           ) : (
             <StageBadge>not enough data</StageBadge>
           )}
@@ -130,7 +134,7 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
           <div className="flex flex-wrap gap-1.5">
             {stringsOf(profile.strong_areas).length ? (
               stringsOf(profile.strong_areas).map((area) => (
-                <StageBadge key={area} className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
+                <StageBadge key={area} className="border-success/30 bg-success/10 text-success">
                   {area}
                 </StageBadge>
               ))

@@ -118,11 +118,11 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 gap-1.5 px-2 text-xs"
+          className="min-h-11 gap-1.5 px-2 text-xs sm:h-7 sm:min-h-0"
           onClick={() => setOpen((value) => !value)}
           disabled={disabled}
           aria-expanded={open}
-          aria-controls={PANEL_ID}
+          aria-controls={open ? PANEL_ID : undefined}
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           {open ? "Hide suggestions" : "Suggest topics"}
@@ -149,7 +149,7 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
                 maxLength={200}
                 disabled={busy}
               />
-              <Button type="button" size="sm" onClick={handleGetIdeas} disabled={busy} className="shrink-0 gap-1.5">
+              <Button type="button" size="sm" onClick={handleGetIdeas} disabled={busy} className="h-11 shrink-0 gap-1.5 sm:h-8">
                 {batchId ? <RefreshCw className="h-3.5 w-3.5" aria-hidden /> : <Sparkles className="h-3.5 w-3.5" aria-hidden />}
                 {suggest.isPending ? "Thinking…" : batchId ? "Re-suggest" : "Get ideas"}
               </Button>
@@ -173,7 +173,7 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
                     onClick={() => handlePick(item)}
                     disabled={busy}
                     aria-pressed={selectedId === item.id}
-                    className={`w-full rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:opacity-50 ${
+                    className={`min-h-11 w-full rounded-md border px-3 py-2 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:min-h-0 ${
                       selectedId === item.id ? "border-primary bg-muted" : ""
                     }`}
                   >
@@ -209,7 +209,7 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
                   size="sm"
                   onClick={handleImprove}
                   disabled={busy || draftText.length < 3}
-                  className="gap-1.5"
+                  className="h-11 gap-1.5 sm:h-8"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {improve.isPending ? "Improving…" : "Improve with AI"}
@@ -220,7 +220,7 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
                   variant="outline"
                   onClick={() => handleFinalize(false)}
                   disabled={busy || draftText.length < 5}
-                  className="gap-1.5"
+                  className="h-11 gap-1.5 sm:h-8"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden />
                   Finalize topic
@@ -230,7 +230,7 @@ export function DebateTopicField({ control, error, disabled, onFinalize }: Debat
                   size="sm"
                   onClick={() => handleFinalize(true)}
                   disabled={busy || disabled || draftText.length < 5}
-                  className="gap-1.5"
+                  className="h-11 gap-1.5 sm:h-8"
                 >
                   <Swords className="h-3.5 w-3.5" aria-hidden />
                   Finalize and build persona

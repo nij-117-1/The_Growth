@@ -16,7 +16,7 @@ import {
   RoadmapSubtopic,
 } from "../types";
 import { generateChildPoints } from "../lib/generate";
-import { getRoadmap, saveRoadmap } from "../lib/db";
+import { changeRoadmap, getRoadmap } from "../lib/db";
 import { findAtPath, flattenNodes, mapAtPath, newSubtopic, titlesAlongPath } from "../lib/tree";
 
 export async function expandNodeAction(
@@ -64,23 +64,39 @@ export async function expandNodeAction(
     focus: input.focus,
   });
 
-  // Drop titles the node already has (case-insensitive) so repeated requests do not duplicate.
-  const seen = new Set(node.subtopics.map((child) => child.title.trim().toLowerCase()));
-  const fresh = titles
-    .map((title) => title.trim())
-    .filter((title) => title && !seen.has(title.toLowerCase()));
-  if (fresh.length === 0) throw new Error("The model returned no new points. Try again or change the focus.");
+  // The model call ran without the lock, so re-read the stored roadmap under the lock and merge
+  // only the new points into it. Edits saved while the model ran (checkboxes, renames) are kept.
+  const result = await changeRoadmap(roadmap.id, identity.username, scope, (current) => {
+    const currentNode = findAtPath(current.main_topics, input.path);
+    if (!currentNode) throw new Error("That point no longer exists. Refresh the page and try again.");
 
-  const added = fresh.map((title) => newSubtopic(title));
-  roadmap.main_topics = mapAtPath(roadmap.main_topics, input.path, (target) => ({
-    ...target,
-    subtopics: [...target.subtopics, ...added],
-  }));
-  roadmap.updatedAt = new Date().toISOString();
+    const currentTotal = flattenNodes(current.main_topics).length;
+    if (currentTotal + input.count > MAX_ROADMAP_NODES) {
+      throw new Error(
+        `A roadmap can hold ${MAX_ROADMAP_NODES} points. This one has ${currentTotal}, so only ${Math.max(
+          0,
+          MAX_ROADMAP_NODES - currentTotal
+        )} more fit. Remove some points or request fewer.`
+      );
+    }
 
-  const saved = await saveRoadmap(roadmap.id, identity.username, roadmap, scope);
-  if (!saved) throw new Error("Failed to save the roadmap.");
+    // Drop titles the node already has (case-insensitive) so repeated requests do not duplicate.
+    const seen = new Set(currentNode.subtopics.map((child) => child.title.trim().toLowerCase()));
+    const fresh = titles
+      .map((title) => title.trim())
+      .filter((title) => title && !seen.has(title.toLowerCase()));
+    if (fresh.length === 0) throw new Error("The model returned no new points. Try again or change the focus.");
 
-  const updated = findAtPath(saved.main_topics, input.path);
-  return updated ? updated.subtopics : [];
+    const added = fresh.map((title) => newSubtopic(title));
+    const nextTopics = mapAtPath(current.main_topics, input.path, (target) => ({
+      ...target,
+      subtopics: [...target.subtopics, ...added],
+    }));
+    const next = { ...current, main_topics: nextTopics, updatedAt: new Date().toISOString() };
+    const updated = findAtPath(nextTopics, input.path);
+    return { next, result: updated ? updated.subtopics : [] };
+  });
+  if (!result) throw new Error("Failed to save the roadmap.");
+
+  return result.result;
 }

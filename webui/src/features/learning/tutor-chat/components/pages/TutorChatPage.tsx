@@ -20,23 +20,19 @@ export function TutorChatPage({ initialSessions }: TutorChatPageProps) {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session");
 
+  // push (not replace) so the browser Back button returns to the session list.
   const openSession = (id: string) => {
-    router.replace(`/learning/tutor-chat?session=${id}`);
+    router.push(`/learning/tutor-chat?session=${encodeURIComponent(id)}`);
   };
 
   const goToList = () => {
-    router.replace("/learning/tutor-chat");
+    router.push("/learning/tutor-chat");
   };
 
   if (sessionId) {
     return (
       <div className="mx-auto w-full max-w-7xl space-y-6">
-        <ChatWorkspace
-          key={sessionId}
-          sessionId={sessionId}
-          onBackToList={goToList}
-          onNewSession={goToList}
-        />
+        <ChatWorkspace key={sessionId} sessionId={sessionId} onBackToList={goToList} />
       </div>
     );
   }

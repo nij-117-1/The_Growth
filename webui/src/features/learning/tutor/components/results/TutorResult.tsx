@@ -10,7 +10,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { TutorResponse } from "../../types";
 
-export function TutorResult({ result }: { result: TutorResponse }) {
+interface TutorResultProps {
+  result: TutorResponse;
+  /** Re-asks the same question as a new version. Omit when no question was stored. */
+  onRegenerate?: () => void;
+  busy?: boolean;
+}
+
+export function TutorResult({ result, onRegenerate, busy = false }: TutorResultProps) {
   const sections: string[] = [];
   if (result.adapted_explanation.trim()) {
     sections.push(`## Adapted Explanation\n\n${result.adapted_explanation.trim()}`);
@@ -29,7 +36,15 @@ export function TutorResult({ result }: { result: TutorResponse }) {
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <ResultActions getText={() => markdown} filename="tutor-explanation" />
+        <ResultActions
+          getText={() => markdown}
+          filename="tutor-explanation"
+          onRegenerate={onRegenerate}
+          disabled={busy}
+        />
+        <p className="text-xs text-muted-foreground">
+          AI-generated. Your question, persona, and settings were sent to the AI model. Check important facts against your course material.
+        </p>
         <MarkdownContent content={markdown} />
       </CardContent>
     </Card>

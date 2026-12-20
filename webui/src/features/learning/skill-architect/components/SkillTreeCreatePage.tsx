@@ -6,11 +6,12 @@
  */
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -26,6 +27,12 @@ import { skillArchitectGenerateAction } from "../actions/generate";
 import { saveTreeAction } from "../actions/trees";
 
 type SkillArchitectFormValues = z.infer<typeof SkillArchitectFormSchema>;
+
+/** A generated tree that could not be saved yet, kept so the user can retry without paying for a new generation. */
+interface PendingSave {
+  topic: string;
+  response: SkillArchitectResponse;
+}
 
 const STORAGE_KEY = "learning.skill-architect.generate.v1";
 
@@ -45,15 +52,40 @@ export function SkillTreeCreatePage() {
     defaults: DEFAULTS,
   });
 
-  const handleSuccess = useCallback(
-    async (result: SkillArchitectResponse) => {
-      const topic = persisted.form.getValues("domain_or_skill");
-      const tree = await saveTreeAction({ topic, response: result });
-      persisted.clearDraft();
-      router.push(`/learning/skill-architect/${tree.id}`);
-      router.refresh();
+  const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, startSave] = useTransition();
+
+  // The generated tree is only discarded after a successful save. A failed save keeps it and shows an error.
+  const persistTree = useCallback(
+    (input: PendingSave) => {
+      setSaveError(null);
+      startSave(async () => {
+        try {
+          const tree = await saveTreeAction(input);
+          setPendingSave(null);
+          persisted.clearDraft();
+          router.push(`/learning/skill-architect/${tree.id}`);
+          router.refresh();
+        } catch (err) {
+          setPendingSave(input);
+          setSaveError(
+            err instanceof Error
+              ? `Your skill tree was generated but could not be saved: ${err.message}`
+              : "Your skill tree was generated but could not be saved. Try saving again."
+          );
+        }
+      });
     },
     [persisted, router]
+  );
+
+  const handleSuccess = useCallback(
+    (result: SkillArchitectResponse) => {
+      const topic = persisted.form.getValues("domain_or_skill");
+      persistTree({ topic, response: result });
+    },
+    [persisted, persistTree]
   );
 
   const tool = useToolRequest<SkillArchitectFormValues, SkillArchitectResponse>({
@@ -61,7 +93,17 @@ export function SkillTreeCreatePage() {
     onSuccess: handleSuccess,
   });
 
+  const handleGenerate = useCallback(
+    (values: SkillArchitectFormValues) => {
+      setPendingSave(null);
+      setSaveError(null);
+      tool.execute(values);
+    },
+    [tool]
+  );
+
   const errors = persisted.form.formState.errors;
+  const busy = tool.isPending || isSaving;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
@@ -76,7 +118,7 @@ export function SkillTreeCreatePage() {
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create a new skill tree</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
           Enter any topic — a fresh root-skill progression tree will be generated
-          for it.
+          for it. Your answers below are sent to an AI model to build the tree.
         </p>
       </div>
 
@@ -84,18 +126,19 @@ export function SkillTreeCreatePage() {
         status={persisted.status}
         onReset={persisted.resetDraft}
         onClear={persisted.clearDraft}
-        disabled={tool.isPending}
+        disabled={busy}
+        confirmReset
       />
 
       <Card>
         <CardContent className="p-4 sm:p-5">
-          <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+          <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
             <InputField
               label="Topic / Domain to deconstruct"
               htmlFor="domain_or_skill"
               placeholder="e.g. Docker, React, Machine Learning, Public Speaking…"
               hint="Enter any topic — a new skill tree will be generated for it."
-              disabled={tool.isPending}
+              disabled={busy}
               {...persisted.form.register("domain_or_skill")}
               error={errors.domain_or_skill?.message}
             />
@@ -104,7 +147,7 @@ export function SkillTreeCreatePage() {
               htmlFor="current_proficiency"
               placeholder="Describe your current level…"
               hint="Where you are today, e.g. absolute beginner, self-taught, intermediate."
-              disabled={tool.isPending}
+              disabled={busy}
               {...persisted.form.register("current_proficiency")}
               error={errors.current_proficiency?.message}
             />
@@ -112,7 +155,7 @@ export function SkillTreeCreatePage() {
               label="Target Mastery Level"
               htmlFor="target_mastery_level"
               placeholder="e.g. Competent Professional, Industry Expert, Master"
-              disabled={tool.isPending}
+              disabled={busy}
               {...persisted.form.register("target_mastery_level")}
               error={errors.target_mastery_level?.message}
             />
@@ -122,17 +165,28 @@ export function SkillTreeCreatePage() {
                 htmlFor="learning_constraints"
                 placeholder="Optional — time, resources, or preferred learning style…"
                 hint="Optional."
-                disabled={tool.isPending}
+                disabled={busy}
                 {...persisted.form.register("learning_constraints")}
                 error={errors.learning_constraints?.message}
               />
             </OptionalFields>
             <FormActions
               isPending={tool.isPending}
-              error={tool.error}
+              disabled={isSaving}
+              error={tool.error ?? saveError}
               submitLabel="Generate Skill Tree"
               submitPendingLabel="Deconstructing skills…"
             />
+            {pendingSave && !busy && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full sm:h-9"
+                onClick={() => persistTree(pendingSave)}
+              >
+                Try saving again
+              </Button>
+            )}
           </form>
         </CardContent>
       </Card>

@@ -51,7 +51,6 @@ export function PastQuestionsField<TFieldValues extends FieldValues>({
       <CollapsibleTrigger
         type="button"
         disabled={disabled}
-        aria-invalid={!!error}
         className={cn(
           "group flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors",
           "hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -81,6 +80,12 @@ export function PastQuestionsField<TFieldValues extends FieldValues>({
           />
         </div>
       </CollapsibleContent>
+      {/* The textarea is unmounted while folded, so a validation error would be invisible. Show it here. */}
+      {error && !open && (
+        <p role="alert" className="px-3 pb-3 text-sm text-destructive sm:text-xs">
+          {error}
+        </p>
+      )}
     </Collapsible>
   );
 }

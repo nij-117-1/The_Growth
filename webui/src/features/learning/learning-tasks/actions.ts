@@ -12,11 +12,11 @@ import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { appendTasks, describeAppend, listHistory } from "./lib/learning-tasks";
 import { normalizeGuideTasks } from "./lib/normalize";
 import { taskGuideInstructions, taskGuideOrder, taskGuideSchema } from "./lib/schema";
-import { readGenerateDraft, readTaskList, writeGenerateDraft, writeTaskList } from "./lib/store";
+import { readGenerateDraft, readTaskList, updateTaskList, writeGenerateDraft, writeTaskList } from "./lib/store";
 import { variationSeed } from "./lib/text";
 import { clampCount, optionalLines, optionalText, requireOption, requireText } from "./lib/validate";
 import { CURRENT_LEVELS } from "./lib/options";
-import type { ActionResult, GenerateDraft, GuideTask, GuideTaskResult, LearningTask, TaskFormValues } from "./types";
+import type { ActionResult, AppendResult, GenerateDraft, GuideTask, GuideTaskResult, LearningTask, TaskFormValues } from "./types";
 
 const TEMPERATURE = 0.7;
 const MAX_TASKS = 10;
@@ -134,12 +134,18 @@ export async function addGeneratedTasks(
     const candidates = normalizeGuideTasks({ taskList: picks.slice(0, MAX_TASKS) }).tasks;
     if (candidates.length === 0) return { ok: false, error: "Select at least one task to add." };
 
-    const current = await readTaskList(identity.username, scope);
-    const result = appendTasks(current, candidates, {
-      now: new Date().toISOString(),
-      newId: () => crypto.randomUUID(),
+    // The append runs inside the locked update, so it works on the list as it is at write time.
+    const holder: { result: AppendResult | null } = { result: null };
+    await updateTaskList(identity.username, scope, (current) => {
+      const appended = appendTasks(current, candidates, {
+        now: new Date().toISOString(),
+        newId: () => crypto.randomUUID(),
+      });
+      holder.result = appended;
+      return appended.tasks;
     });
-    await writeTaskList(identity.username, result.tasks, scope);
+    const result = holder.result;
+    if (!result) throw new Error("Request failed.");
     return {
       ok: true,
       data: {

@@ -27,7 +27,10 @@ export function ChartsResult({ result, previewCode, onRender }: ChartsResultProp
     <div className="space-y-4">
       {result.answer_message.trim() && (
         <Card>
-          <CardContent className="p-5">
+          <CardContent className="space-y-2 p-5">
+            <p className="text-xs text-muted-foreground">
+              AI-generated explanation. Check the chart against your data before you rely on it.
+            </p>
             <MarkdownContent content={result.answer_message} />
           </CardContent>
         </Card>

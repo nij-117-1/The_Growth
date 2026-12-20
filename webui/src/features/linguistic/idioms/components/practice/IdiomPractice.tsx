@@ -62,10 +62,14 @@ export function IdiomPractice({ idiom }: IdiomPracticeProps) {
             htmlFor="idiom_practice_sentence"
             placeholder="Write one sentence that uses the idiom…"
             value={sentence}
-            onChange={(event) => setSentence(event.target.value)}
+            onChange={(event) => {
+              setSentence(event.target.value);
+              // Feedback is about the previous sentence, so drop it once the learner edits.
+              if (!tool.isPending) tool.reset();
+            }}
             disabled={tool.isPending}
             error={inputError ?? undefined}
-            hint="Write in the language you are learning. Ctrl or ⌘ + Enter to check."
+            hint="Write in the language you are learning. Ctrl or ⌘ + Enter to check. Your sentence is sent to an AI model."
           />
           {tool.error && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -73,10 +77,13 @@ export function IdiomPractice({ idiom }: IdiomPracticeProps) {
               <span>{tool.error}</span>
             </div>
           )}
-          <Button type="submit" className="h-11 gap-2 md:h-8" disabled={tool.isPending}>
+          <span role="status" className="sr-only">
+            {tool.isPending ? "Checking your sentence" : ""}
+          </span>
+          <Button type="submit" className="h-11 gap-2 lg:h-8" disabled={tool.isPending}>
             {tool.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 Checking…
               </>
             ) : (

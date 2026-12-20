@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { Brain, Sparkles } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -37,6 +37,7 @@ import { RiddleHistory } from "../results/RiddleHistory";
 const STORAGE_KEY = "practice.riddle.form.v1";
 const ROUND_KEY = "practice.riddle.round.v2";
 const HISTORY_KEY = "practice.riddle.history.v1";
+const CONFIRM_WINDOW_MS = 4000;
 
 const DEFAULTS: RiddleFormValues = {
   field_of_interest: "",
@@ -71,23 +72,31 @@ export function RiddlePage() {
   const generate = useToolRequest<RiddleFormValues, RiddleResponse>({
     run: generateRiddleAction,
     onSuccess: (result) => {
+      evaluate.cancel();
+      hint.cancel();
       evaluate.reset();
       hint.reset();
       archiveCurrent(round.value);
       round.setValue({ riddle: result, attempts: [], userAnswer: "", hints: [] });
     },
   });
-  const pendingAnswerRef = useRef("");
-  const evaluate = useToolRequest<RiddleEvaluationRequest, RiddleEvaluationResponse>({
-    run: evaluateRiddleAction,
+  // Each evaluation carries the riddle text and answer it was made for, so a reply that arrives
+  // after a new riddle was generated is dropped instead of scored against the wrong round.
+  const evaluate = useToolRequest<
+    RiddleEvaluationRequest & { riddleText: string; answer: string },
+    { riddleText: string; answer: string; evaluation: RiddleEvaluationResponse }
+  >({
+    run: async ({ riddleText, answer, ...request }) => ({
+      riddleText,
+      answer,
+      evaluation: await evaluateRiddleAction(request),
+    }),
     onSuccess: (result) => {
-      const answer = pendingAnswerRef.current;
-      pendingAnswerRef.current = "";
       round.setValue((current) => {
-        if (!current) return current;
+        if (!current || current.riddle.riddle_text !== result.riddleText) return current;
         return {
           ...current,
-          attempts: [...current.attempts, { answer, evaluation: result }],
+          attempts: [...current.attempts, { answer: result.answer, evaluation: result.evaluation }],
           userAnswer: "",
         };
       });
@@ -105,7 +114,42 @@ export function RiddlePage() {
     },
   });
 
-  const submitGenerate = persisted.form.handleSubmit(generate.execute);
+  const busy = generate.isPending || evaluate.isPending || hint.isPending;
+  const busyLabel = generate.isPending
+    ? "Crafting the riddle…"
+    : evaluate.isPending
+      ? "Checking your answer…"
+      : "Finding a hint…";
+
+  /** Stops waiting for every request in flight. The server may still finish, but nothing is applied. */
+  const stopWaiting = () => {
+    generate.cancel();
+    evaluate.cancel();
+    hint.cancel();
+  };
+
+  // A new riddle replaces the open one. Unsolved work is archived to history, but it cannot be
+  // reopened, so the first submit asks for a second one.
+  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const replacesOpenRiddle =
+    round.value !== null &&
+    !isRoundSolved(round.value) &&
+    (round.value.attempts.length > 0 || (round.value.hints ?? []).length > 0 || round.value.userAnswer.trim() !== "");
+
+  useEffect(() => {
+    if (!confirmingReplace) return;
+    const timer = setTimeout(() => setConfirmingReplace(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingReplace]);
+
+  const submitGenerate = persisted.form.handleSubmit((values) => {
+    if (replacesOpenRiddle && !confirmingReplace) {
+      setConfirmingReplace(true);
+      return;
+    }
+    setConfirmingReplace(false);
+    generate.execute(values);
+  });
   const errors = persisted.form.formState.errors;
 
   const handleEvaluate = (answer: string) => {
@@ -113,9 +157,10 @@ export function RiddlePage() {
     if (!current || !answer.trim()) return;
     const { riddle } = current;
     const trimmed = answer.trim();
-    pendingAnswerRef.current = trimmed;
     round.setValue({ ...current, userAnswer: trimmed });
     evaluate.execute({
+      riddleText: riddle.riddle_text,
+      answer: trimmed,
       riddle_text: riddle.riddle_text,
       solution: riddle.solution,
       user_answer: trimmed,
@@ -148,6 +193,8 @@ export function RiddlePage() {
   };
 
   const handleNewRiddle = () => {
+    evaluate.cancel();
+    hint.cancel();
     evaluate.reset();
     hint.reset();
     archiveCurrent(round.value);
@@ -165,6 +212,9 @@ export function RiddlePage() {
       title="Riddle Generator"
       description="Generate a riddle — classic, wordplay, logic, lateral, cryptic clue, or your own type — then keep guessing until you crack it, using hints when you need them."
       hasResult={Boolean(round.value)}
+      busy={busy}
+      busyLabel={busyLabel}
+      onStop={stopWaiting}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -204,6 +254,7 @@ export function RiddlePage() {
               options={cognitiveDomainOptions}
               disabled={generate.isPending}
               customPlaceholder="e.g. Memory, Pattern recognition"
+              hint="The thinking skill the riddle trains."
               error={errors.target_domain?.message}
             />
             <SelectField
@@ -224,8 +275,13 @@ export function RiddlePage() {
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
-            submitLabel="Generate riddle"
+            submitLabel={confirmingReplace ? "Tap again to replace this riddle" : "Generate riddle"}
             submitPendingLabel="Crafting the riddle…"
+            note={
+              confirmingReplace
+                ? "This replaces the riddle on screen. It stays in Past riddles."
+                : undefined
+            }
           />
         </form>
       }
@@ -254,7 +310,7 @@ export function RiddlePage() {
             <EmptyResult
               icon={Brain}
               title="No riddle yet"
-              description="Pick a riddle type, cognitive domain, and difficulty, or leave them on Random, then generate your first riddle."
+              description='Try "lighthouses" with a lateral riddle at novice level, "ancient bridges" as a cryptic clue, or leave everything on Random.'
             />
           )}
           {history.value.length > 0 && (

@@ -133,13 +133,17 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this session?</AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{pendingDelete?.master_topic}&rdquo; and its entire chat history will
-              be permanently removed.
+              &ldquo;{pendingDelete?.title || pendingDelete?.master_topic}&rdquo; and its entire
+              chat history will be permanently removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               {isDeleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

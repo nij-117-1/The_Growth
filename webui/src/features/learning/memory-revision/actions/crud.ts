@@ -7,15 +7,24 @@
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { applyAnswer } from "@/features/learning/memory-questions/lib/review";
+import { applyReview } from "@/features/learning/memory-questions/lib/review";
 import { safeParse } from "@/lib/validate";
-import { SaveMemorySetInputSchema, type MemorySet, type SaveMemorySetInput } from "../types";
+import {
+  SaveMemorySetInputSchema,
+  SetProgressInputSchema,
+  UpdateMemorySetInputSchema,
+  type MemorySet,
+  type SaveMemorySetInput,
+  type UpdateMemorySetInput,
+} from "../types";
 import {
   deleteSet as dbDelete,
   getSet as dbGet,
   insertSet as dbInsert,
   listSets as dbList,
   saveSet as dbSave,
+  updateSetContent as dbUpdateContent,
+  updateSetProgress as dbUpdateProgress,
 } from "../lib/db";
 
 const TITLE_LENGTH = 60;
@@ -50,6 +59,8 @@ export async function saveMemorySetAction(input: SaveMemorySetInput): Promise<Me
     timesReviewed: 0,
     timesRemembered: 0,
     lastReviewedAt: null,
+    // Only written when the caller sent progress, so new sets without it look the same as before.
+    ...(payload.completed_steps ? { completed_steps: payload.completed_steps } : {}),
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
   };
@@ -69,7 +80,11 @@ export async function getMemorySetAction(id: string): Promise<{ set: MemorySet |
   return { set: await dbGet(id, identity.username, scope), asOf: Date.now() };
 }
 
-/** Records a revision: "remembered" lengthens the gap, "needs practice" brings it back soon. */
+/**
+ * Records a revision: "remembered" lengthens the gap, "needs practice" brings it back soon.
+ * A review before the set is due is early: it is counted and marked, but a "remembered"
+ * does not move the schedule (same rule as the question bank's early practice).
+ */
 export async function reviewMemorySetAction(id: string, remembered: boolean): Promise<MemorySet> {
   const identity = await validateIdentity();
   const scope = await getMasterSubjectScope(identity.username);
@@ -77,10 +92,12 @@ export async function reviewMemorySetAction(id: string, remembered: boolean): Pr
   if (!current) throw new Error("That saved set no longer exists.");
 
   const now = new Date();
-  const review = applyAnswer(
+  const early = Date.parse(current.dueAt) > now.getTime();
+  const review = applyReview(
     { box: current.box, dueAt: current.dueAt, timesAsked: current.timesReviewed, timesCorrect: current.timesRemembered, lastAskedAt: current.lastReviewedAt },
     remembered,
     now,
+    early,
   );
   const next: MemorySet = {
     ...current,
@@ -89,10 +106,40 @@ export async function reviewMemorySetAction(id: string, remembered: boolean): Pr
     timesReviewed: review.timesAsked,
     timesRemembered: review.timesCorrect,
     lastReviewedAt: review.lastAskedAt,
+    lastReviewEarly: early,
     updatedAt: now.toISOString(),
   };
   const saved = await dbSave(next, identity.username, scope);
   if (!saved) throw new Error("Could not save your review. Please try again.");
+  return saved;
+}
+
+/** Renames a set and edits its memory hooks. The topic, schedule and review history are not changed. */
+export async function updateMemorySetAction(id: string, input: UpdateMemorySetInput): Promise<MemorySet> {
+  const identity = await validateIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  const payload = safeParse(UpdateMemorySetInputSchema, input, "Invalid changes");
+  const saved = await dbUpdateContent(
+    id,
+    identity.username,
+    scope,
+    { title: payload.title, memory_hooks: payload.memory_hooks },
+    new Date().toISOString(),
+  );
+  if (!saved) throw new Error("That saved set no longer exists.");
+  return saved;
+}
+
+/**
+ * Saves which retention steps are done for one set. Only this field changes, so it cannot
+ * undo a review or an edit. The list is the full set of done step indexes.
+ */
+export async function setMemorySetProgressAction(id: string, completedSteps: number[]): Promise<MemorySet> {
+  const identity = await validateIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  const payload = safeParse(SetProgressInputSchema, { completed_steps: completedSteps }, "Invalid progress");
+  const saved = await dbUpdateProgress(id, identity.username, scope, payload.completed_steps);
+  if (!saved) throw new Error("That saved set no longer exists.");
   return saved;
 }
 

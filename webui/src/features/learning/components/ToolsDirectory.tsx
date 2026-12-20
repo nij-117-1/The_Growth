@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { ToolsCardGrid } from "@/features/learning/components/ToolsCardGrid";
+import { ToolsJumpBar } from "@/features/learning/components/ToolsJumpBar";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 
 function toolCountLabel(count: number) {
@@ -47,17 +48,7 @@ export function ToolsDirectory({ sections }: { sections: ToolSection[] }) {
   return (
     <div className="space-y-8">
       {labelled.length > 1 && (
-        <nav aria-label="Jump to a group" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {labelled.map((section) => (
-            <a
-              key={section.id}
-              href={`#${section.id}`}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
-            >
-              {section.label}
-            </a>
-          ))}
-        </nav>
+        <ToolsJumpBar items={labelled.map((section) => ({ id: section.id, label: section.label ?? section.id }))} />
       )}
 
       {sections.map((section) => (

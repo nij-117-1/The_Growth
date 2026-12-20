@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Redirect() {
-  redirect("/learning/projects?tool=ideas");
+  redirect("/learning/projects?tool=generate");
 }

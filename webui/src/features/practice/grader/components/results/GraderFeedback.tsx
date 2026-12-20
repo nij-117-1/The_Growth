@@ -15,12 +15,20 @@ import { AlertTriangle, Check, CheckCircle2, Target, XCircle } from "lucide-reac
 import type { GradingResponse } from "../../types";
 
 function scoreTone(score: number): { color: string; text: string } {
-  if (score >= 7) return { color: "bg-emerald-500", text: "text-emerald-600 dark:text-emerald-400" };
+  // --success and --destructive are the app's theme tokens (light and dark). There is no warning token yet, so amber stays literal.
+  if (score >= 7) return { color: "bg-success", text: "text-success" };
   if (score >= 4) return { color: "bg-amber-500", text: "text-amber-600 dark:text-amber-400" };
-  return { color: "bg-red-500", text: "text-red-600 dark:text-red-400" };
+  return { color: "bg-destructive", text: "text-destructive" };
 }
 
-export function GraderFeedback({ result }: { result: GradingResponse }) {
+interface GraderFeedbackProps {
+  result: GradingResponse;
+  /** Optional. When passed, the result toolbar shows Regenerate. Callers that omit it are unchanged. */
+  onRegenerate?: () => void;
+  regenerateDisabled?: boolean;
+}
+
+export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: GraderFeedbackProps) {
   const tone = scoreTone(result.score);
 
   return (
@@ -42,12 +50,12 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
             </div>
           </div>
           {result.is_target_met ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-sm font-medium text-success">
               <CheckCircle2 className="h-4 w-4" />
               Objective met
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-sm font-medium text-red-600 dark:text-red-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/10 px-3 py-1 text-sm font-medium text-destructive">
               <XCircle className="h-4 w-4" />
               Objective not met
             </span>
@@ -64,9 +72,9 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           {result.strengths.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+            <div className="space-y-2 rounded-lg border border-success/20 bg-success/5 p-3">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                <Check className="h-4 w-4 text-emerald-500" />
+                <Check className="h-4 w-4 text-success" />
                 Strengths
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -78,9 +86,9 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
           )}
 
           {result.weaknesses.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
+            <div className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                <AlertTriangle className="h-4 w-4 text-red-500" />
+                <AlertTriangle className="h-4 w-4 text-destructive" />
                 Weaknesses
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -99,6 +107,8 @@ export function GraderFeedback({ result }: { result: GradingResponse }) {
           </div>
         )}
         <ResultActions
+          onRegenerate={onRegenerate}
+          regenerateDisabled={regenerateDisabled}
           filename="grade"
           getText={() =>
             [

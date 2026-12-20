@@ -10,14 +10,19 @@ import { safeParse } from "@/lib/validate";
 import { findAtPath, flattenNodes, mapAtPath, titlesAlongPath } from "@/features/learning/roadmap/lib/tree";
 import { getMap, saveMap } from "../lib/db";
 import { generateBranches } from "../lib/generate";
-import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, type KnowledgeNode } from "../types";
+import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, type ExpandKnowledgeNodeResult, type KnowledgeNode } from "../types";
 
+/**
+ * Adds branches under the node at `path`. `baseVersion` is the map version the learner was looking
+ * at. If the map has changed since, the branches are not kept and the latest map is returned.
+ */
 export async function expandKnowledgeNodeAction(
   mapId: string,
   path: string[],
   text: string,
-): Promise<KnowledgeNode> {
-  const input = safeParse(ExpandKnowledgeNodeInputSchema, { mapId, path, text }, "Invalid request");
+  baseVersion: number,
+): Promise<ExpandKnowledgeNodeResult> {
+  const input = safeParse(ExpandKnowledgeNodeInputSchema, { mapId, path, text, baseVersion }, "Invalid request");
   const identity = await validateIdentity();
   const map = await getMap(identity.username, input.mapId);
   if (!map) throw new Error("This map no longer exists.");
@@ -66,10 +71,15 @@ export async function expandKnowledgeNodeAction(
     subtopics: [...target.subtopics, ...added],
   }));
 
-  const saved = await saveMap(identity.username, { ...map, root: nextTopics[0], updatedAt: new Date().toISOString() });
-  if (!saved) throw new Error("Failed to save the map.");
+  const outcome = await saveMap(
+    identity.username,
+    { ...map, root: nextTopics[0], updatedAt: new Date().toISOString() },
+    input.baseVersion,
+  );
+  if (outcome.status === "missing") throw new Error("Failed to save the map.");
+  if (outcome.status === "conflict") return { ok: false, reason: "conflict", latest: outcome.latest };
 
-  const updated = findAtPath([saved.root], input.path);
+  const updated = findAtPath([outcome.map.root], input.path);
   if (!updated) throw new Error("Failed to read the updated point.");
-  return updated as KnowledgeNode;
+  return { ok: true, node: updated, map: outcome.map };
 }

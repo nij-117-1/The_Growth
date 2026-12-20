@@ -15,6 +15,11 @@ export const WotdFormSchema = z.object({
   proficiency: orRandom(ProficiencySchema).default(RANDOM_CHOICE),
   theme: z.string().trim().min(1, "Theme is required").max(200).default("General"),
   custom_instructions: z.string().trim().max(1000).default(""),
+  /** The learner's local date (YYYY-MM-DD), sent by the browser so "today" is their day, not the server's. */
+  today: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD")
+    .optional(),
 });
 export type WotdFormValues = z.infer<typeof WotdFormSchema>;
 
@@ -37,5 +42,9 @@ export const WotdResponseSchema = z.object({
   historical_evolution: z.string().default(""),
   modern_usage_sentence: z.string().default(""),
   synonym_web: z.array(z.string()).default([]),
+  // Provenance, so a restored result shows which day and language it belongs to.
+  // Optional so results saved before this change still load.
+  date: z.string().optional(),
+  target_language: z.string().optional(),
 });
 export type WotdResponse = z.infer<typeof WotdResponseSchema>;

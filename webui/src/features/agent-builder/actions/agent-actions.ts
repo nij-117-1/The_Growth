@@ -95,7 +95,7 @@ function parseSkills(raw: string): SkillConfig[] | string {
 }
 
 /** Fields that come from the agent's model profile, not from the form itself. */
-type ModelFields = Pick<AgentInput, "baseUrl" | "model" | "apiKey">;
+type ModelFields = Pick<AgentInput, "baseUrl" | "model" | "apiKey" | "profileId" | "profileUpdatedAt">;
 
 function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | string {
   const name = String(formData.get("name") ?? "").trim();
@@ -116,7 +116,15 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   const skills = parseSkills(String(formData.get("skills") ?? "[]"));
   if (typeof skills === "string") return skills;
 
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, skills };
+  // One prompt per line. Blank lines are dropped; at most four are kept, each short enough to read on a phone.
+  const starters = String(formData.get("starters") ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  if (starters.some((starter) => starter.length > 200)) return "Example prompts must be 200 characters or fewer.";
+
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, skills, starters };
 }
 
 /**
@@ -131,14 +139,26 @@ async function resolveModelFields(
 ): Promise<ModelFields | string> {
   if (!profileId || (current && profileId === KEEP_CURRENT_MODEL)) {
     if (!current) return "Choose a model profile.";
-    return { baseUrl: current.baseUrl, model: current.model, apiKey: "" };
+    return {
+      baseUrl: current.baseUrl,
+      model: current.model,
+      apiKey: "",
+      profileId: current.profileId,
+      profileUpdatedAt: current.profileUpdatedAt,
+    };
   }
   const profile = await resolveProfileById(username, profileId);
   if (!profile) return "That model profile no longer exists. Pick another one.";
   if (!profile.modelName.trim()) return "The chosen model profile has no model name. Edit it in AI Settings.";
   const apiKey = revealApiKey(profile).trim();
   if (!apiKey) return "The chosen model profile has no API key. Add one in AI Settings.";
-  return { baseUrl: profile.baseUrl.trim() || DEFAULT_BASE_URL, model: profile.modelName.trim(), apiKey };
+  return {
+    baseUrl: profile.baseUrl.trim() || DEFAULT_BASE_URL,
+    model: profile.modelName.trim(),
+    apiKey,
+    profileId: profile.id,
+    profileUpdatedAt: profile.updatedAt ?? undefined,
+  };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {
@@ -182,7 +202,7 @@ export async function saveAgentAction(formData: FormData): Promise<ActionResult>
   }
 
   revalidatePath("/agent-builder/setup");
-  revalidatePath("/agent-builder/chat");
+  revalidatePath("/chat");
   return { ok: true };
 }
 
@@ -193,6 +213,6 @@ export async function deleteAgentAction(id: string): Promise<ActionResult> {
   if (!removed) return { ok: false, error: "This agent no longer exists. Refresh the page." };
 
   revalidatePath("/agent-builder/setup");
-  revalidatePath("/agent-builder/chat");
+  revalidatePath("/chat");
   return { ok: true };
 }

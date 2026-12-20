@@ -253,7 +253,34 @@ export function DebatePage() {
   const errors = persisted.form.formState.errors;
   const isPending = start.isPending || turn.isPending || judge.isPending || regen.isPending;
 
+  // Shown in the result panel while a run is in flight, with a way to stop waiting.
+  const busyLabel = start.isPending
+    ? "Building the Pro and Con personas…"
+    : regen.isPending
+      ? "Regenerating the persona…"
+      : turn.isPending
+        ? "Writing the statement…"
+        : judge.isPending
+          ? "The judge is weighing both sides…"
+          : undefined;
+
+  const stopWaiting = () => {
+    start.cancel();
+    turn.cancel();
+    regen.cancel();
+    judge.cancel();
+  };
+
   const handleSubmitPersona = persisted.form.handleSubmit((values) => {
+    // A new persona replaces the debate on screen, so confirm first. The topic names what is lost.
+    if (
+      session.value &&
+      !window.confirm(
+        `Replace the debate on "${session.value.topic}" with a new persona? Its statements on screen will be lost.`
+      )
+    ) {
+      return;
+    }
     // "Random" picks become real values here. Each field shows its pick so it can be edited.
     const resolved = {
       topic: resolvePreset(values.topic, DEBATE_TOPIC_PRESETS),
@@ -331,10 +358,18 @@ export function DebatePage() {
       title="Debate Engine"
       description="Generate opposing Pro and Con personas, play both sides turn by turn — typing statements yourself or generating them with AI — and get a judge's verdict. Edit either persona anytime."
       hasResult={Boolean(session.value)}
+      busy={isPending}
+      busyLabel={busyLabel}
+      onStop={stopWaiting}
+      backLabel="Back to setup"
+      resultLabel="View debate"
       headerAction={
+        // Reset only touches the form, so the debate on screen is kept. Clear also ends the
+        // debate, so it keeps its two-tap confirm; reset gets one too, since it replaces typed input.
         <DraftStatus
           status={persisted.status}
-          onReset={handleNewDebate}
+          onReset={persisted.resetDraft}
+          confirmReset
           onClear={handleNewDebate}
           disabled={isPending}
         />
@@ -413,6 +448,7 @@ export function DebatePage() {
             error={start.error}
             submitLabel={session.value ? "Build a new persona" : "Build persona"}
             submitPendingLabel="Crafting the persona…"
+            note="Sends the topic, archetype, style, and influences to the AI model to write both personas."
           />
         </form>
       }
@@ -437,7 +473,7 @@ export function DebatePage() {
             <EmptyResult
               icon={Swords}
               title="No persona yet"
-              description="Define an archetype, style, and topic, then face your opponent."
+              description={'Define an archetype, style, and topic, then face your opponent. Try "Cynical Academic" on "Universal Basic Income", or pick a topic with Suggest topics.'}
             />
           </div>
         )

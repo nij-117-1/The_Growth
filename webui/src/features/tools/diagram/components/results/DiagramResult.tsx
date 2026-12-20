@@ -24,7 +24,7 @@ interface DiagramResultProps {
   /** Mermaid only: re-renders the current Existing Code value into the preview. */
   onRender: () => void;
   /** Draw.io only: apply an edited diagram back into the app state. */
-  onDrawioSave: (xml: string) => void;
+  onDrawioSave: (xml: string, kind: "save" | "autosave") => void;
   /** Draw.io only: remount the editor with the last saved diagram XML. */
   onDrawioReload: () => void;
   /** Draw.io only: bumped to force the embed iframe to reload its diagram. */
@@ -46,7 +46,10 @@ export function DiagramResult({
     <div className="space-y-4">
       {result.message.trim() && (
         <Card>
-          <CardContent className="p-5">
+          <CardContent className="space-y-2 p-5">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              AI-generated explanation
+            </p>
             <MarkdownContent content={result.message} />
           </CardContent>
         </Card>

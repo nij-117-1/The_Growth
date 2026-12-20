@@ -5,6 +5,9 @@
  */
 import { z } from "zod";
 
+/** Plain-language message for a text field that is over its limit. */
+const tooLong = (max: number) => `Use ${max} characters or fewer.`;
+
 const answerResponseFormats = [
   "bullet_points",
   "paragraph",
@@ -19,23 +22,23 @@ export const AnswerResponseFormatSchema = z.enum(answerResponseFormats);
 // ---------------------------------------------------------------------------
 
 export const McqFormSchema = z.object({
-  topic: z.string().trim().min(1, "Topic is required").max(200),
+  topic: z.string().trim().min(1, "Topic is required").max(200, tooLong(200)),
   question_type: z
     .string()
     .trim()
     .min(1, "Question type is required")
-    .max(100)
+    .max(100, tooLong(100))
     .default("academic"),
   num_questions: z.number().int().min(1).max(10).default(3),
   difficulty_level: z
     .string()
     .trim()
     .min(1, "Difficulty level is required")
-    .max(100)
+    .max(100, tooLong(100))
     .default("intermediate"),
-  context_setting: z.string().trim().min(1, "Context setting is required").max(200),
-  custom_instructions: z.string().trim().max(1000).default(""),
-  past_questions: z.string().trim().max(5000).default(""),
+  context_setting: z.string().trim().min(1, "Context setting is required").max(200, tooLong(200)),
+  custom_instructions: z.string().trim().max(1000, tooLong(1000)).default(""),
+  past_questions: z.string().trim().max(5000, tooLong(5000)).default(""),
 });
 export type McqFormValues = z.infer<typeof McqFormSchema>;
 
@@ -78,24 +81,24 @@ export type McqResponse = z.infer<typeof McqResponseSchema>;
 // ---------------------------------------------------------------------------
 
 export const TheoreticalFormSchema = z.object({
-  topic: z.string().trim().min(1, "Topic is required").max(200),
+  topic: z.string().trim().min(1, "Topic is required").max(200, tooLong(200)),
   question_type: z
     .string()
     .trim()
     .min(1, "Question type is required")
-    .max(100)
+    .max(100, tooLong(100))
     .default("architectural"),
   num_questions: z.number().int().min(1).max(5).default(2),
   difficulty_level: z
     .string()
     .trim()
     .min(1, "Difficulty level is required")
-    .max(100)
+    .max(100, tooLong(100))
     .default("advanced"),
-  context_setting: z.string().trim().min(1, "Context setting is required").max(200),
-  source_context: z.string().trim().max(5000).default(""),
-  custom_instructions: z.string().trim().max(1000).default(""),
-  past_questions: z.string().trim().max(5000).default(""),
+  context_setting: z.string().trim().min(1, "Context setting is required").max(200, tooLong(200)),
+  source_context: z.string().trim().max(5000, tooLong(5000)).default(""),
+  custom_instructions: z.string().trim().max(1000, tooLong(1000)).default(""),
+  past_questions: z.string().trim().max(5000, tooLong(5000)).default(""),
 });
 export type TheoreticalFormValues = z.infer<typeof TheoreticalFormSchema>;
 
@@ -129,11 +132,11 @@ export type TheoreticalResponse = z.infer<typeof TheoreticalResponseSchema>;
 // ---------------------------------------------------------------------------
 
 export const AnswerFormSchema = z.object({
-  question: z.string().trim().min(1, "Question is required").max(2000),
-  context: z.string().trim().min(1, "Context is required").max(200),
-  difficulty: z.string().trim().min(1, "Difficulty is required").max(100),
+  question: z.string().trim().min(1, "Question is required").max(2000, tooLong(2000)),
+  context: z.string().trim().min(1, "Context is required").max(200, tooLong(200)),
+  difficulty: z.string().trim().min(1, "Difficulty is required").max(100, tooLong(100)),
   response_format: AnswerResponseFormatSchema.default("bullet_points"),
-  custom_instructions: z.string().trim().max(1000).default(""),
+  custom_instructions: z.string().trim().max(1000, tooLong(1000)).default(""),
 });
 export type AnswerFormValues = z.infer<typeof AnswerFormSchema>;
 
@@ -166,12 +169,12 @@ export function optionLetters(count: number): OptionLetter[] {
   return OPTION_LETTERS.slice(0, count);
 }
 
-const optionText = z.string().max(500);
+const optionText = z.string().max(500, tooLong(500));
 
 export const SolverFormSchema = z
   .object({
-    question: z.string().trim().min(1, "Question is required").max(2000),
-    context: z.string().trim().max(500).default(""),
+    question: z.string().trim().min(1, "Question is required").max(2000, tooLong(2000)),
+    context: z.string().trim().max(500, tooLong(500)).default(""),
     option_count: z.number().int().min(2).max(6).default(4),
     options: z.object({
       A: optionText,

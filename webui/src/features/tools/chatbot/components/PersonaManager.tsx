@@ -58,7 +58,7 @@ export function PersonaManager({ chat }: { chat: ChatbotController }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Each persona has its own system prompt, model settings, and saved chats.</p>
-        <Button onClick={() => setEditing("new")}>
+        <Button className="h-11 md:h-9" onClick={() => setEditing("new")}>
           <Plus className="size-4" /> New persona
         </Button>
       </div>

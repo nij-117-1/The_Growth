@@ -21,6 +21,7 @@ import {
   listTreeFiles,
   saveTree,
 } from "../lib/db";
+import { normalizeTree } from "../lib/skill-ids";
 
 function now(): string {
   return new Date().toISOString();
@@ -67,7 +68,8 @@ export async function saveTreeAction(input: unknown): Promise<SkillArchitectTree
     completed_skills: [],
   };
 
-  const validated = safeParse(SkillArchitectTreeSchema, tree, "Invalid skill tree document");
+  // normalizeTree gives every root skill a stable id before the first save.
+  const validated = normalizeTree(safeParse(SkillArchitectTreeSchema, tree, "Invalid skill tree document"));
   await saveTree(validated);
 
   revalidatePath("/learning/knowledge-map");

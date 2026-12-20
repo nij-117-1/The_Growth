@@ -130,6 +130,10 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
   }, [storageKey, schema, form, storage]);
 
   // 2. Persist form values on every change (debounced), once hydrated.
+  // Known lint warning (react-hooks/incompatible-library) on form.watch below: React Hook Form's
+  // watch() cannot be memoized, so the React Compiler skips this hook. The subscription is
+  // correct as written (it is re-created only when form or persistNow change), so the warning is
+  // accepted. It does not mean a bug. Not suppressed with eslint-disable on purpose.
   useEffect(() => {
     const subscription = form.watch((values) => {
       if (!hydrated.current) return;

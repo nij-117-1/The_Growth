@@ -90,6 +90,19 @@ function Failed({ label }: { label: string }) {
   );
 }
 
+/** One line on what the call will do, from its first few plain arguments. The full input stays under "Input". */
+function summarizeInput(input: unknown): string {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return "";
+  return Object.entries(input as Record<string, unknown>)
+    .filter(([, value]) => ["string", "number", "boolean"].includes(typeof value))
+    .slice(0, 2)
+    .map(([key, value]) => {
+      const text = String(value);
+      return `${key}: ${text.length > 60 ? `${text.slice(0, 59)}…` : text}`;
+    })
+    .join(" · ");
+}
+
 export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCardProps) {
   const name = getToolName(part);
   const approvalId = part.approval?.id;
@@ -127,6 +140,13 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
       )}
 
       {errorText && <p className="mt-1.5 text-destructive">{errorText}</p>}
+
+      {needsUserDecision && approvalId && (
+        <p className="mt-2 break-words text-muted-foreground">
+          The agent wants to run <span className="font-mono font-medium text-foreground">{name}</span>
+          {summarizeInput(part.input) && <> with {summarizeInput(part.input)}</>}. Approve to let it run.
+        </p>
+      )}
 
       {needsUserDecision && approvalId && (
         <div className="mt-2.5 flex gap-2">

@@ -28,6 +28,7 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { audienceOptions } from "../../lib/options";
 import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
+import { humanize } from "../../lib/labels";
 
 const STORAGE_KEY = "practice.joke-coach.evaluate.v1";
 
@@ -42,9 +43,17 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
     <div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">{label}</span>
-        <span className="font-semibold tabular-nums">{value.toFixed(1)}</span>
+        <span className="font-semibold tabular-nums">{value.toFixed(1)}/10</span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+      <div
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={10}
+        aria-valuenow={value}
+        aria-valuetext={`${value.toFixed(1)} out of 10`}
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+      >
         <div
           className="h-full rounded-full bg-primary"
           style={{ width: `${Math.min(100, (value / 10) * 100)}%` }}
@@ -89,6 +98,9 @@ export function EvaluateMode({ incoming, onSendTo }: EvaluateModeProps) {
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
       disabled={tool.isPending}
+      onCancel={tool.cancel}
+      announce={tool.data ? "Evaluation ready." : ""}
+      resultVersion={tool.data}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <TextareaField
@@ -148,7 +160,7 @@ export function EvaluateMode({ incoming, onSendTo }: EvaluateModeProps) {
               <div>
                 <p className="mb-1 text-sm text-muted-foreground">
                   Appropriateness:{" "}
-                  <span className="font-medium capitalize text-foreground">{result.appropriateness}</span>
+                  <span className="font-medium text-foreground">{humanize(result.appropriateness)}</span>
                 </p>
               </div>
               <div>

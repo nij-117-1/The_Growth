@@ -27,6 +27,7 @@ import { audienceOptions, jokeStyleOptions, jokeTopicOptions } from "../../lib/o
 import { AiLabel } from "../AiNotice";
 import { SaveJokeButton } from "../SaveJokeButton";
 import { ModeLayout } from "../ModeLayout";
+import { humanize } from "../../lib/labels";
 
 const STORAGE_KEY = "practice.joke-coach.generate.v1";
 
@@ -63,6 +64,9 @@ export function GenerateMode({ onSendTo }: GenerateModeProps) {
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
       disabled={tool.isPending}
+      onCancel={tool.cancel}
+      announce={tool.data ? "Joke ready." : ""}
+      resultVersion={tool.data}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <CustomSelectField
@@ -123,9 +127,7 @@ export function GenerateMode({ onSendTo }: GenerateModeProps) {
                 <MarkdownContent content={result.joke} className="mt-1 text-sm" />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="capitalize">
-                  {result.humor_type}
-                </Badge>
+                <Badge variant="secondary">{humanize(result.humor_type)}</Badge>
                 <Badge variant="outline">Delivery difficulty: {result.difficulty_rating}/5</Badge>
               </div>
               <AiLabel />
@@ -161,7 +163,7 @@ export function GenerateMode({ onSendTo }: GenerateModeProps) {
           <EmptyResult
             icon={Laugh}
             title="No joke yet"
-            description="Pick a topic and the coach will write you an original joke."
+            description="Pick a topic such as cats or coffee, and the coach will write an original joke for it."
           />
         )
       }

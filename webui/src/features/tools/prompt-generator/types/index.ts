@@ -6,12 +6,24 @@
 import { z } from "zod";
 
 export const PromptGeneratorFormSchema = z.object({
-  scenario: z.string().trim().min(1, "Scenario is required").max(200),
-  context: z.string().trim().max(2000).default(""),
-  user_instructions: z.string().trim().max(2000).default(""),
-  reference_samples: z.string().trim().max(3000).default(""),
-  past_prompt: z.string().trim().max(5000).default(""),
-  seed: z.string().trim().max(200).default(""),
+  scenario: z
+    .string()
+    .trim()
+    .min(1, "Scenario is required")
+    .max(200, "Keep the scenario under 200 characters."),
+  context: z.string().trim().max(2000, "Keep context under 2,000 characters.").default(""),
+  user_instructions: z
+    .string()
+    .trim()
+    .max(2000, "Keep user instructions under 2,000 characters.")
+    .default(""),
+  reference_samples: z
+    .string()
+    .trim()
+    .max(3000, "Keep reference samples under 3,000 characters.")
+    .default(""),
+  past_prompt: z.string().trim().max(5000, "Keep the past prompt under 5,000 characters.").default(""),
+  seed: z.string().trim().max(200, "Keep the seed under 200 characters.").default(""),
 });
 export type PromptGeneratorFormValues = z.infer<typeof PromptGeneratorFormSchema>;
 

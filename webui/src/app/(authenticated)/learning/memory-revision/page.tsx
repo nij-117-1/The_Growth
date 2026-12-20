@@ -18,6 +18,8 @@ export const metadata: Metadata = {
 export default async function MemoryRevisionPage() {
   const { sets, asOf } = await loadMemorySetsAction();
   const dueCount = sets.filter((set) => Date.parse(set.dueAt) <= asOf).length;
+  // Due sets first (most overdue first), then the rest by next revision date.
+  const ordered = [...sets].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -46,11 +48,14 @@ export default async function MemoryRevisionPage() {
             <p className="max-w-sm text-sm text-muted-foreground">
               Create mnemonics, then choose “Save for revision” to keep them here.
             </p>
+            <Button asChild variant="outline" className="mt-2 h-11 sm:h-9">
+              <Link href="/learning/memory-helper">Go to Memory Helper</Link>
+            </Button>
           </CardContent>
         </Card>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {sets.map((set) => {
+          {ordered.map((set) => {
             const due = Date.parse(set.dueAt) <= asOf;
             return (
               <li key={set.id}>
@@ -58,7 +63,7 @@ export default async function MemoryRevisionPage() {
                   <Card className="h-full transition-colors hover:border-primary/40">
                     <CardContent className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="font-semibold leading-snug">{set.title}</h2>
+                        <h2 className="min-w-0 break-words font-semibold leading-snug">{set.title}</h2>
                         {due ? <Badge>Due</Badge> : <Badge variant="secondary">Scheduled</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground">

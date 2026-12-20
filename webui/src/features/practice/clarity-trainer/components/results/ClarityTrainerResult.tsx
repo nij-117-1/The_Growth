@@ -49,9 +49,9 @@ function ToneBar({ label, value, colorClass }: { label: string; value: number; c
 }
 
 function scoreTone(score: number): string {
-  if (score >= 7) return "bg-emerald-500";
+  if (score >= 7) return "bg-success";
   if (score >= 4) return "bg-amber-500";
-  return "bg-red-500";
+  return "bg-destructive";
 }
 
 function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
@@ -69,15 +69,15 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        The score rates how well this answers the scenario&apos;s goal, how clear it is, and whether it says no more
-        than it needs to.
+        AI feedback. The score rates how well this answers the scenario&apos;s goal, how clear it is, and whether it
+        says no more than it needs to. It is an estimate, not a grade.
       </p>
       <p className="text-sm text-muted-foreground">{feedback.coach_message}</p>
-      <ListenButton text={feedback.coach_message} label="coach feedback" />
+      <ListenButton text={feedback.coach_message} label="coach feedback" className="h-11 sm:h-8" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <Check className="h-4 w-4 text-emerald-500" /> What worked
+            <Check className="h-4 w-4 text-success" /> What worked
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {feedback.what_worked.map((item) => (
@@ -87,7 +87,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
         </div>
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <Scissors className="h-4 w-4 text-red-500" /> What to cut
+            <Scissors className="h-4 w-4 text-destructive" /> What to cut
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {feedback.what_to_cut.map((item) => (
@@ -109,7 +109,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
       <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Make it punchier</p>
         <p className="text-sm">{feedback.rewrite_suggestion}</p>
-        <ListenButton text={feedback.rewrite_suggestion} label="suggestion" />
+        <ListenButton text={feedback.rewrite_suggestion} label="suggestion" className="h-11 sm:h-8" />
         <p className="pt-1 text-xs italic text-muted-foreground">Remember: {feedback.one_principle}</p>
       </div>
     </div>
@@ -118,9 +118,9 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
 
 function GoldStandardBlock({ gold }: { gold: GoldStandard }) {
   return (
-    <div className="space-y-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4">
+    <div className="space-y-3 rounded-lg border border-success/20 bg-success/5 p-4">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <Trophy className="h-4 w-4 text-emerald-500" />
+        <Trophy className="h-4 w-4 text-success" />
         The gold standard
         <span className="ml-auto text-xs font-normal text-muted-foreground">
           {gold.word_count} words · ~{gold.seconds}s
@@ -270,7 +270,7 @@ export function ClarityTrainerResult({
               </div>
             </div>
             <div className="space-y-2 text-sm">
-              <p className="text-muted-foreground">{scenario.situation}</p>
+              <p className="max-w-prose text-muted-foreground">{scenario.situation}</p>
               <p>
                 <span className="font-medium">Characters:</span> {scenario.characters.join(", ")}
               </p>
@@ -304,9 +304,15 @@ export function ClarityTrainerResult({
         <Card>
           <CardContent className="space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">{attempts.length > 0 ? "Revise and resubmit" : "Your response"}</p>
+              {/* A real label, so the visible text is the accessible name of the box. */}
+              <label htmlFor="clarity-response" className="text-sm font-semibold">
+                {attempts.length > 0 ? "Revise and resubmit" : "Your response"}
+              </label>
               {target > 0 && (
-                <p className={cn("text-xs tabular-nums", overTarget ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+                <p
+                  id="clarity-word-count"
+                  className={cn("text-xs tabular-nums", overTarget ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
+                >
                   {words} / about {target} words
                 </p>
               )}
@@ -317,6 +323,7 @@ export function ClarityTrainerResult({
               </p>
             )}
             <VoiceTextarea
+              id="clarity-response"
               value={draft}
               onChange={(event) => onDraftChange(event.target.value)}
               onKeyDown={handleDraftKeyDown}
@@ -325,12 +332,13 @@ export function ClarityTrainerResult({
                   ? "Change your response, then resubmit to get a new evaluation…"
                   : "Write your response…"
               }
-              aria-label="Your response"
+              aria-describedby={target > 0 ? "clarity-word-count" : undefined}
               disabled={isPending}
               className="min-h-32 resize-none bg-transparent"
             />
             {target > 0 && <SpeakingTimer key={attempts.length} targetSeconds={scenario.ideal_length_seconds} />}
-            <p className="text-xs text-muted-foreground">
+            {/* Keyboard hint only: phones and tablets have no Ctrl or Cmd key. */}
+            <p className="hidden text-xs text-muted-foreground lg:block">
               Press Ctrl+Enter (Cmd+Enter on Mac) to {attempts.length > 0 ? "re-evaluate" : "evaluate"}.
             </p>
             {error && (
@@ -368,13 +376,7 @@ export function ClarityTrainerResult({
       </div>
 
       <div className="min-w-0 space-y-4">
-        {isPending && (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Checking clarity, tone and length…
-          </p>
-        )}
-        {/* Announced once per evaluation. The full feedback card is not a live region. */}
+        {/* The running status and Stop button come from the page shell. This is the announcement once per evaluation. The full feedback card is not a live region. */}
         <p role="status" className="sr-only">
           {latest ? `Evaluation ready. Score ${latest.evaluation.feedback.score} of 10.` : ""}
         </p>
@@ -407,8 +409,8 @@ export function ClarityTrainerResult({
                     className={cn(
                       "rounded-full border px-2.5 py-0.5 capitalize",
                       latest.evaluation.analysis.clarity === "excellent" || latest.evaluation.analysis.clarity === "good"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                        ? "border-success/30 bg-success/10 text-success"
+                        : "border-destructive/30 bg-destructive/10 text-destructive"
                     )}
                   >
                     Clarity: {latest.evaluation.analysis.clarity}
@@ -436,8 +438,8 @@ export function ClarityTrainerResult({
 
                 <Disclosure title="Analysis">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <ToneBar label="Goal achievement" value={latest.evaluation.analysis.goal_achievement} colorClass="bg-emerald-500" />
-                    <ToneBar label="Tone fit" value={latest.evaluation.analysis.tone_fit} colorClass="bg-sky-500" />
+                    <ToneBar label="Goal achievement" value={latest.evaluation.analysis.goal_achievement} colorClass="bg-success" />
+                    <ToneBar label="Tone fit" value={latest.evaluation.analysis.tone_fit} colorClass="bg-primary" />
                   </div>
                   {latest.evaluation.analysis.filler_words.length > 0 && (
                     <p>
@@ -462,6 +464,9 @@ export function ClarityTrainerResult({
 
                 {latest.rewrite ? (
                   <Disclosure title="Your response, tightened" defaultOpen>
+                    <p className="text-xs text-muted-foreground">
+                      AI-written from your response. Check that it still says what you mean.
+                    </p>
                     <MarkdownContent content={latest.rewrite.rewritten} />
                     <p className="text-xs text-muted-foreground">
                       {latest.rewrite.original_words} → {latest.rewrite.new_words} words (
@@ -544,7 +549,8 @@ export function ClarityTrainerResult({
 
         <div className="flex flex-wrap items-center gap-2">
           {latest && <ResultActions filename="clarity-round" getText={toText} />}
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-8" onClick={onNewScenario}>
+          {/* Separated from the copy and download actions: it discards the scenario (confirmed first). */}
+          <Button type="button" variant="outline" className="h-11 gap-2 sm:ml-auto sm:h-8" onClick={onNewScenario}>
             <Sparkles className="h-4 w-4" />
             New scenario
           </Button>

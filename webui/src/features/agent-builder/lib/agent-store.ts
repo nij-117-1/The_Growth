@@ -55,6 +55,12 @@ export interface AgentConfig {
   /** Keeps a working memory per user that the agent reads and updates across chats. Off by default. */
   memoryEnabled: boolean;
   skills: SkillConfig[];
+  /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
+  starters: string[];
+  /** The model profile the agent was saved from. Its fields were copied, so this is only a reference. */
+  profileId?: string;
+  /** The profile's updatedAt when the agent was saved. A later profile edit makes the copy stale. */
+  profileUpdatedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,7 +74,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "skills"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -121,6 +127,7 @@ async function readAll(): Promise<AgentConfig[]> {
       subAgentIds: agent.subAgentIds ?? [],
       memoryEnabled: agent.memoryEnabled ?? false,
       skills: agent.skills ?? [],
+      starters: agent.starters ?? [],
     }));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];

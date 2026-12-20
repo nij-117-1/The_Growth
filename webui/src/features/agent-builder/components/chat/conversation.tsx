@@ -10,8 +10,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { toast } from "sonner";
-import { loadChatMessages, type ChatHistory } from "../../actions/chat-actions";
+import { loadChatMessages, setMessageFeedback, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
+import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
 import { ChatInput } from "./chat-input";
 import { ChatMessages } from "./chat-messages";
 
@@ -21,6 +22,12 @@ interface ConversationProps {
   agentId: string;
   threadId: string;
   agentName: string;
+  /** What the agent is for. Shown under the greeting on an empty conversation. */
+  agentDescription?: string;
+  /** Model that answers, named in the composer note so the user knows where messages go. */
+  agentModel?: string;
+  /** Example prompts for an empty conversation. */
+  starters?: string[];
   /** False for remote (A2A) agents, which can't be branched. */
   supportsBranching: boolean;
   onMessageSent: () => void;
@@ -47,6 +54,9 @@ export function Conversation({
   agentId,
   threadId,
   agentName,
+  agentDescription,
+  agentModel,
+  starters,
   supportsBranching,
   onMessageSent,
   onBranch,
@@ -57,6 +67,8 @@ export function Conversation({
 }: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [adminPending, setAdminPending] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<Record<string, FeedbackRating>>({});
+  const [feedbackReasons, setFeedbackReasons] = useState<Record<string, FeedbackReason>>({});
 
   const transport = useMemo(
     () =>
@@ -86,8 +98,70 @@ export function Conversation({
     (history: ChatHistory) => {
       setMessages(history.messages);
       setAdminPending(history.adminPendingToolCallIds);
+      setFeedback(history.feedback);
+      setFeedbackReasons(history.feedbackReasons);
     },
     [setMessages],
+  );
+
+  // Tell the user when an admin's decision arrives, since the paused reply then carries on by itself.
+  const wasWaitingForAdmin = useRef(false);
+  useEffect(() => {
+    const waiting = adminPending.length > 0;
+    if (wasWaitingForAdmin.current && !waiting) {
+      toast.message("An admin decided on a paused tool call.", {
+        description: "The reply shows the result in the conversation.",
+      });
+    }
+    wasWaitingForAdmin.current = waiting;
+  }, [adminPending.length]);
+
+  // Saves why a reply was rated down. The server keeps the reason only with a thumbs down.
+  const rateReason = useCallback(
+    (messageId: string, reason: FeedbackReason) => {
+      const previous = feedbackReasons[messageId];
+      setFeedbackReasons((current) => ({ ...current, [messageId]: reason }));
+      setMessageFeedback(agentId, threadId, messageId, "down", reason).catch(() => {
+        toast.error("Could not save the reason. Try again.");
+        setFeedbackReasons((current) => {
+          const next = { ...current };
+          if (previous) next[messageId] = previous;
+          else delete next[messageId];
+          return next;
+        });
+      });
+    },
+    [agentId, threadId, feedbackReasons],
+  );
+
+  const rateReply = useCallback(
+    (messageId: string, rating: FeedbackRating | null) => {
+      const previous = feedback[messageId] ?? null;
+      setFeedback((current) => {
+        const next = { ...current };
+        if (rating) next[messageId] = rating;
+        else delete next[messageId];
+        return next;
+      });
+      // A reason belongs to a thumbs down, so any other rating drops it here as well as on the server.
+      if (rating !== "down") {
+        setFeedbackReasons((current) => {
+          const next = { ...current };
+          delete next[messageId];
+          return next;
+        });
+      }
+      setMessageFeedback(agentId, threadId, messageId, rating).catch(() => {
+        toast.error("Could not save your rating. Try again.");
+        setFeedback((current) => {
+          const next = { ...current };
+          if (previous) next[messageId] = previous;
+          else delete next[messageId];
+          return next;
+        });
+      });
+    },
+    [agentId, threadId, feedback],
   );
 
   const reload = useCallback(
@@ -171,6 +245,12 @@ export function Conversation({
         status={status}
         loadingHistory={loadingHistory}
         agentName={agentName}
+        agentDescription={agentDescription}
+        starters={starters}
+        feedback={feedback}
+        feedbackReasons={feedbackReasons}
+        onRate={rateReply}
+        onRateReason={rateReason}
         adminPending={adminPending}
         onApproval={handleApproval}
         canBranch={canBranch}
@@ -184,7 +264,7 @@ export function Conversation({
           {errorText(error)}
         </div>
       )}
-      <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory} onStop={stop} />
+      <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory} onStop={stop} modelLabel={agentModel} />
     </>
   );
 }

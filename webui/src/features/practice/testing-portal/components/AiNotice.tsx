@@ -4,6 +4,7 @@
  * - AiNotice labels output as AI-generated, next to the output.
  * - AiDataNote tells the user what leaves the page, above the submit button.
  */
+import type { ReactNode } from "react";
 import { Info, Sparkles } from "lucide-react";
 
 export function AiNotice() {
@@ -15,13 +16,18 @@ export function AiNotice() {
   );
 }
 
-export function AiDataNote() {
+/** Pass `children` to say what a specific AI action sends; the default covers the forms. */
+export function AiDataNote({ children }: { children?: ReactNode }) {
   return (
     <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>
-        What you enter here is sent to an AI model to create this result. Leave out personal or confidential
-        information.
+        {children ?? (
+          <>
+            What you enter here is sent to an AI model to create this result. Leave out personal or confidential
+            information.
+          </>
+        )}
       </span>
     </p>
   );

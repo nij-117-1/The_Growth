@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { GitBranch } from "lucide-react";
+import { GitBranch, Plus } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -21,6 +21,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -107,12 +108,15 @@ export function DiagramPage() {
     if (customCode.trim()) setPreviewMermaid(customCode);
   };
 
-  const handleDrawioSave = (savedXml: string) => {
+  const handleDrawioSave = (savedXml: string, kind: "save" | "autosave") => {
     if (!savedXml.trim()) return;
-    if (savedXml === previewDrawio) return;
-    persisted.form.setValue("existing_drawio", savedXml, { shouldDirty: true });
-    setPreviewDrawio(savedXml);
-    addVersion(savedXml, "drawio");
+    if (savedXml !== previewDrawio) {
+      persisted.form.setValue("existing_drawio", savedXml, { shouldDirty: true });
+      setPreviewDrawio(savedXml);
+    }
+    // Autosave fires on every edit. Only an explicit save becomes a history version,
+    // so the 20-version list is not filled with near-identical copies.
+    if (kind === "save") addVersion(savedXml, "drawio");
   };
 
   const handleDrawioReload = () => {
@@ -130,14 +134,31 @@ export function DiagramPage() {
     } else {
       persisted.form.setValue("existing_drawio", version.code, { shouldDirty: true });
       setPreviewDrawio(version.code);
+      // The Draw.io iframe only loads XML on init, so remount it to show the restored diagram.
+      setEditorVersion((value) => value + 1);
     }
   };
+
+  const handleStartNew = () => {
+    persisted.form.setValue("existing_mermaid", "", { shouldDirty: true });
+    persisted.form.setValue("existing_drawio", "", { shouldDirty: true });
+    setPreviewMermaid("");
+    setPreviewDrawio("");
+    tool.reset();
+    persisted.setResult(null);
+  };
+
+  // A result belongs to one format. Hide it on the other tab so the Draw.io editor
+  // never opens empty next to a Mermaid result.
+  const shownResult = result && result.format === format ? result : null;
 
   return (
     <ExplainerPageShell
       title="Diagram Generator"
       description="Generate or refine Mermaid / Draw.io diagram code from a natural-language instruction."
-      hasResult={Boolean(result)}
+      hasResult={Boolean(shownResult)}
+      busy={tool.isPending}
+      busyLabel={`Generating ${formatLabel(format)} code with the AI model…`}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -156,7 +177,7 @@ export function DiagramPage() {
                 persisted.form.setValue("format", value as DiagramFormat, { shouldDirty: true })
               }
             >
-              <TabsList className="h-11 w-full sm:h-8">
+              <TabsList aria-label="Diagram format" className="h-11 w-full sm:h-8">
                 <TabsTrigger value="mermaid" className="h-full flex-1" disabled={tool.isPending}>
                   Mermaid
                 </TabsTrigger>
@@ -213,7 +234,7 @@ export function DiagramPage() {
                 Restore a previous {formatLabel(format)} version
               </Label>
               <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
+                <SelectTrigger className="w-full h-11 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8">
                   <SelectValue placeholder="Pick a past version…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -233,6 +254,22 @@ export function DiagramPage() {
             </div>
           )}
           </OptionalFields>
+          <p className="text-xs text-muted-foreground">
+            AI-generated. Your instruction, context and existing code are sent to the AI model when you
+            generate. Check the diagram before you rely on it.
+          </p>
+          {result && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full gap-2 sm:h-9"
+              onClick={handleStartNew}
+              disabled={tool.isPending}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              Start a new diagram
+            </Button>
+          )}
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -242,9 +279,9 @@ export function DiagramPage() {
         </form>
       }
       result={
-        result ? (
+        shownResult ? (
           <DiagramResult
-            result={result}
+            result={shownResult}
             previewCode={previewCode}
             isMermaid={isMermaid}
             onRender={handleRender}
@@ -256,7 +293,7 @@ export function DiagramPage() {
           <EmptyResult
             icon={GitBranch}
             title="No diagram yet"
-            description="Describe a diagram and pick a format to generate its code."
+            description={`Describe a diagram and pick a format. For example: "Flowchart of the login flow".`}
           />
         )
       }

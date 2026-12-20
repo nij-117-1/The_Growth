@@ -72,6 +72,22 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
     [versions.length]
   );
 
+  /** Removes one version. The active index moves to the nearest remaining version. */
+  const removeAt = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= versions.length) return;
+      const next = versions.filter((_, i) => i !== index);
+      setVersions(next);
+      setActiveIndex((current) => {
+        if (next.length === 0) return -1;
+        if (index < current) return current - 1;
+        if (index === current) return Math.min(index, next.length - 1);
+        return current;
+      });
+    },
+    [versions]
+  );
+
   const reset = useCallback(() => {
     setVersions([]);
     setActiveIndex(-1);
@@ -91,6 +107,7 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
     hydrated,
     push,
     goTo,
+    removeAt,
     reset,
   };
 }

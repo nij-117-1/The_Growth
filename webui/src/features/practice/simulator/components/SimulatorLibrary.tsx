@@ -83,6 +83,7 @@ export function SimulatorLibrary({
             </>
           ) : null}
         </div>
+        {!simulator.active ? <p className="text-xs text-muted-foreground">Turn it on to start sessions from it.</p> : null}
       </li>
     );
   }
@@ -97,7 +98,7 @@ export function SimulatorLibrary({
             value={difficulty}
             onChange={(event) => onDifficulty(event.target.value as SimulatorDifficulty)}
             disabled={busy}
-            className="min-h-11 rounded-md border border-input bg-background px-3 capitalize sm:min-h-9"
+            className="min-h-11 rounded-md border border-input bg-background px-3 text-base capitalize sm:min-h-9 sm:text-sm"
           >
             {SIMULATOR_DIFFICULTIES.map((value) => (
               <option key={value} value={value}>
@@ -116,7 +117,9 @@ export function SimulatorLibrary({
 
       {inactive.length ? (
         <details className="rounded-lg border border-border p-4">
-          <summary className="cursor-pointer text-sm font-medium">Turned off ({inactive.length})</summary>
+          <summary className="cursor-pointer rounded-md py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
+            Turned off ({inactive.length})
+          </summary>
           <ul className="mt-4 grid gap-4 md:grid-cols-2">{inactive.map(card)}</ul>
         </details>
       ) : null}

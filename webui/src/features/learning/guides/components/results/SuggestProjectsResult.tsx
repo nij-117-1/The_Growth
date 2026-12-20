@@ -9,8 +9,17 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ProjectSuggestorResponse } from "../../types";
+import { AiResultNotice } from "./AiResultNotice";
 
-export function SuggestProjectsResult({ result, onRegenerate }: { result: ProjectSuggestorResponse; onRegenerate?: () => void }) {
+export function SuggestProjectsResult({
+  result,
+  onRegenerate,
+  busy = false,
+}: {
+  result: ProjectSuggestorResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}) {
   const projectsMarkdown = result.projects
     .map((project, index) => {
       const features = project.key_features.length
@@ -31,7 +40,8 @@ export function SuggestProjectsResult({ result, onRegenerate }: { result: Projec
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <ResultActions getText={() => markdown} filename="project-suggestions" onRegenerate={onRegenerate} />
+        <ResultActions getText={() => markdown} filename="project-suggestions" onRegenerate={onRegenerate} disabled={busy} />
+        <AiResultNotice />
         <MarkdownContent content={markdown} />
       </CardContent>
     </Card>

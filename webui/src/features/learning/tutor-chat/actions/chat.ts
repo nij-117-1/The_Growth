@@ -55,10 +55,24 @@ const tutorChatSchema = z.object({
   ),
 });
 
-/** Flattens the history into one line, as the Python signature did. */
+/**
+ * Only the most recent messages are sent to the model. The full transcript
+ * stays in the UI and in the stored session.
+ */
+const HISTORY_WINDOW = 20;
+
+/**
+ * Flattens the most recent history into one line, as the Python signature did,
+ * and says so when older turns were left out.
+ */
 function formatHistory(history: ChatMessage[]): string {
   if (history.length === 0) return "No previous interaction.";
-  return history.map((message) => `${message.role}: ${message.content}`).join(" | ");
+  const recent = history.slice(-HISTORY_WINDOW);
+  const omitted = history.length - recent.length;
+  const flattened = recent.map((message) => `${message.role}: ${message.content}`).join(" | ");
+  return omitted > 0
+    ? `[Earlier turns are not included: ${omitted} older message(s) omitted.] ${flattened}`
+    : flattened;
 }
 
 export async function tutorChatAction(

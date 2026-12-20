@@ -12,11 +12,34 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "../ResultCallout";
+import { ResultActions } from "../ResultActions";
 import type { SocraticResponse, SocraticQuestion } from "../../types";
 
-export function SocraticResult({ result }: { result: SocraticResponse }) {
+interface SocraticResultProps {
+  result: SocraticResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}
+
+function socraticToMarkdown(result: SocraticResponse): string {
+  const lines = ["## Pedagogical goal", "", result.pedagogical_goal, "", "## Questions", ""];
+  result.questions_for_discovery.forEach((q, index) => {
+    lines.push(`${index + 1}. ${q.question_text}`);
+    if (q.cognitive_challenge.trim()) lines.push(`   - Challenge: ${q.cognitive_challenge}`);
+    if (q.guiding_hint.trim()) lines.push(`   - Hint: ${q.guiding_hint}`);
+  });
+  return `${lines.join("\n")}\n`;
+}
+
+export function SocraticResult({ result, onRegenerate, busy = false }: SocraticResultProps) {
   return (
     <div className="space-y-4">
+      <ResultActions
+        filename="socratic-session"
+        getText={() => socraticToMarkdown(result)}
+        onRegenerate={onRegenerate}
+        disabled={busy}
+      />
       {result.pedagogical_goal.trim() !== "" && (
         <ResultCallout icon={Target} title="Pedagogical Goal" tone="info">
           <MarkdownContent content={result.pedagogical_goal} />
@@ -57,6 +80,7 @@ function QuestionCard({ number, question }: { number: number; question: Socratic
               type="button"
               variant="outline"
               size="sm"
+              className="h-11 sm:h-8"
               onClick={() => setShowHint((open) => !open)}
               aria-expanded={showHint}
               aria-label={`${showHint ? "Hide" : "Show"} hint for question ${number}`}

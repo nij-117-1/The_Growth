@@ -21,6 +21,9 @@ import type { RssFeedConfig, RssFeedInput } from "../../types";
 function FeedSkeletons() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <p role="status" className="sr-only">
+        Loading feeds…
+      </p>
       {Array.from({ length: 3 }).map((_, index) => (
         <Card key={index}>
           <CardContent className="space-y-3 p-4">
@@ -42,7 +45,7 @@ function FeedSkeletons() {
 }
 
 export function RssManagerPage() {
-  const { feeds, loading, busyId, createFeed, updateFeed, deleteFeed } = useRssFeeds();
+  const { feeds, loading, error, busyId, createFeed, updateFeed, deleteFeed } = useRssFeeds();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [editingFeed, setEditingFeed] = useState<RssFeedConfig | undefined>(undefined);
@@ -79,12 +82,12 @@ export function RssManagerPage() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">RSS Feed Manager</h1>
+          <h1 className="text-2xl font-bold tracking-tight">RSS Manager</h1>
           <p className="text-sm text-muted-foreground">
-            Configure the RSS and Atom providers that power the viewer.
+            Add the RSS and Atom feeds that the viewer reads.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="h-11 sm:h-8">
           <Plus />
           Add feed
         </Button>
@@ -92,6 +95,12 @@ export function RssManagerPage() {
 
       {loading ? (
         <FeedSkeletons />
+      ) : error && !feeds ? (
+        <Card role="alert" className="border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 text-sm text-destructive">
+            Could not load your feeds: {error}. Refresh the page to try again.
+          </CardContent>
+        </Card>
       ) : !feeds || feeds.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
@@ -101,11 +110,11 @@ export function RssManagerPage() {
             <div>
               <h2 className="text-base font-semibold">No feeds configured yet</h2>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                Add your first provider — a blog, news site, or any RSS/Atom feed — to start
-                curating content.
+                Add your first feed, such as a blog, news site, or any RSS or Atom feed, to start
+                reading.
               </p>
             </div>
-            <Button onClick={openCreate} variant="outline">
+            <Button onClick={openCreate} variant="outline" className="h-11 sm:h-8">
               <Plus />
               Add your first feed
             </Button>

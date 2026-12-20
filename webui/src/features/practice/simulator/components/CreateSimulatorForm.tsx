@@ -4,10 +4,13 @@
  * Create a simulator. The learner describes an environment in any field. The model drafts the
  * profile, the learner reviews it, and saving adds it to their active simulators.
  */
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { createSimulatorAction, draftSimulatorAction } from "../actions";
-import type { Simulator, SimulatorFields } from "../types";
+import type { ActionResult, Simulator, SimulatorFields } from "../types";
+
+const REQUEST_FAILED = "The request did not finish. Check your connection and try again.";
 
 interface CreateSimulatorFormProps {
   onSaved: (simulator: Simulator) => void;
@@ -24,12 +27,23 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
   const [draft, setDraft] = useState<SimulatorFields | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Work the user would lose on Close: a typed description or a drafted profile. */
+  const hasWork = description.trim().length > 0 || draft !== null;
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const reviewNameRef = useRef<HTMLInputElement>(null);
+
+  // The form and the review swap places, so move focus to the new step instead of losing it to the page.
+  useEffect(() => {
+    (draft ? reviewNameRef : descriptionRef).current?.focus();
+  }, [draft]);
 
   async function draftIt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await draftSimulatorAction({ description, name });
+    const result = await draftSimulatorAction({ description, name }).catch(
+      (): ActionResult<SimulatorFields> => ({ ok: false, error: REQUEST_FAILED }),
+    );
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -43,7 +57,9 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
     if (!draft) return;
     setBusy(true);
     setError(null);
-    const result = await createSimulatorAction({ ...draft, name: name.trim() || draft.name });
+    const result = await createSimulatorAction({ ...draft, name: name.trim() || draft.name }).catch(
+      (): ActionResult<Simulator> => ({ ok: false, error: REQUEST_FAILED }),
+    );
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -61,13 +77,23 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
             Describe any environment you want to practise in: a job, a place, a system, or a situation. Anything goes, not only computing.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy} className="min-h-11 sm:min-h-9">
-          Close
-        </Button>
+        {hasWork ? (
+          <TwoTapButton
+            label="Close"
+            armedLabel="Tap again to discard this simulator draft"
+            onConfirm={onClose}
+            disabled={busy}
+            className="min-h-11 sm:min-h-9"
+          />
+        ) : (
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy} className="min-h-11 sm:min-h-9">
+            Close
+          </Button>
+        )}
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -77,15 +103,20 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Describe the environment</span>
             <textarea
+              ref={descriptionRef}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               disabled={busy}
               rows={5}
               maxLength={2000}
               placeholder={EXAMPLE_DESCRIPTION}
-              className="rounded-md border border-input bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-describedby="simulator-description-hint"
+              className="rounded-md border border-input bg-background p-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
-            <span className="text-xs text-muted-foreground">Say who you are, what happens there, and who or what you deal with.</span>
+            <span id="simulator-description-hint" className="text-xs text-muted-foreground">
+              {description.trim().length < 10 ? "Add at least 10 characters. " : null}
+              Say who you are, what happens there, and who or what you deal with.
+            </span>
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Name (optional)</span>
@@ -98,6 +129,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               className="min-h-11 rounded-md border border-input bg-background px-3 sm:min-h-9"
             />
           </label>
+          <p className="text-xs text-muted-foreground">Your description and name are sent to an AI model to draft the simulator.</p>
           <Button type="submit" disabled={busy || description.trim().length < 10} className="min-h-11 sm:min-h-9">
             {busy ? "Drafting the simulator…" : "Draft simulator"}
           </Button>
@@ -115,6 +147,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Name</span>
             <input
+              ref={reviewNameRef}
               value={name}
               onChange={(event) => setName(event.target.value)}
               disabled={busy}

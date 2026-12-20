@@ -22,6 +22,11 @@ export async function runProgressUpdate(
   progressNote: string,
 ): Promise<ProgressUpdateResult> {
   const { client, modelName } = await getLlmForCurrentUser();
+  // Stored progress is keyed by id. The model works in skill names, so send the names of the finished skills.
+  const levels = tree.response.skill_tree_levels;
+  const finishedNames = levels.flatMap((level) =>
+    level.root_skills.filter((_, position) => tree.completed_skills.includes(level.root_skill_ids?.[position] ?? "")),
+  );
   const result = await runStructured({
     client,
     modelName,
@@ -31,8 +36,9 @@ export async function runProgressUpdate(
       {
         label: "Current tree",
         value: JSON.stringify({
-          skill_tree_levels: tree.response.skill_tree_levels,
-          completed_skills: tree.completed_skills,
+          // root_skill_ids is left out (undefined is dropped by JSON.stringify); the model works from names.
+          skill_tree_levels: levels.map((level) => ({ ...level, root_skill_ids: undefined })),
+          completed_skills: finishedNames,
         }),
       },
       { label: "Learner progress note", value: progressNote },

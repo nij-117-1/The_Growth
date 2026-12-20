@@ -18,14 +18,14 @@ interface IdiomActionsProps {
 export function IdiomActions({ isSaved, disabled, onSpeak, onSave, onTryAnother }: IdiomActionsProps) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" className="h-11 gap-2 md:h-8" onClick={onSpeak}>
+      <Button type="button" variant="outline" className="h-11 gap-2 lg:h-8" onClick={onSpeak}>
         <Volume2 className="h-4 w-4" aria-hidden="true" />
         Hear it
       </Button>
       <Button
         type="button"
         variant="outline"
-        className="h-11 gap-2 md:h-8"
+        className="h-11 gap-2 lg:h-8"
         onClick={onSave}
         disabled={isSaved}
         aria-label={isSaved ? "Idiom already saved" : "Save this idiom"}
@@ -40,7 +40,7 @@ export function IdiomActions({ isSaved, disabled, onSpeak, onSave, onTryAnother 
       <Button
         type="button"
         variant="outline"
-        className="h-11 gap-2 md:h-8"
+        className="h-11 gap-2 lg:h-8"
         onClick={onTryAnother}
         disabled={disabled}
       >

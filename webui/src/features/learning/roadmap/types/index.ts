@@ -118,3 +118,19 @@ export const ExpandNodeInputSchema = z.object({
   focus: z.string().max(300).default(""),
 });
 export type ExpandNodeInput = z.infer<typeof ExpandNodeInputSchema>;
+
+/** Path to one point or subpoint: the main point id first, then subpoint ids down to the node. */
+export const NodePathInputSchema = z.array(z.string().min(1)).min(1).max(50);
+
+/** Parent of a new point: [] for a main point, otherwise the path to the point it goes under. */
+export const NodeParentPathInputSchema = z.array(z.string().min(1)).max(50);
+
+/** New title for a point or subpoint. Same rule as the stored title. */
+export const NodeTitleInputSchema = z.string().min(1, "Title is required");
+
+/** A new point or subpoint. The id is made by the client so the optimistic copy and the saved copy match. */
+export const NewNodeInputSchema = z.object({
+  id: z.string().min(1).max(100),
+  title: NodeTitleInputSchema,
+});
+export type NewNodeInput = z.infer<typeof NewNodeInputSchema>;

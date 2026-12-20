@@ -35,6 +35,16 @@ export function parseDateTime(value: string): Date {
   return date;
 }
 
+/** True when the value is a date and time in the stored "YYYY-MM-DD HH:MM" form. */
+export function isDateTimeValue(value: string): boolean {
+  try {
+    parseDateTime(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function describeDateTime(value: string): string {
   const date = parseDateTime(value);
   return `${formatDateTime(date)} (${WEEKDAYS[date.getDay()]})`;

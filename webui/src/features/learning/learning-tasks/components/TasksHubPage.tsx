@@ -11,7 +11,18 @@ export function TasksHubPage() {
       basePath="/learning/tasks"
       tabs={[
         { value: "mine", label: "My Tasks", content: <LearningTaskListPage /> },
-        { value: "guide", label: "Task Guide", content: <GuideTaskPage /> },
+        {
+          value: "guide",
+          label: "Task Guide",
+          content: (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Task Guide gives feedback and task ideas but adds nothing to My Tasks. To keep tasks, use Generate tasks.
+              </p>
+              <GuideTaskPage />
+            </div>
+          ),
+        },
       ]}
     />
   );

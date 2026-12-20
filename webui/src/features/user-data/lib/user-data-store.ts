@@ -11,6 +11,7 @@ import { dataLocationFromEnv } from "@/lib/data-dir";
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { updateJsonFile, withFileLock, writeJsonAtomic } from "./json-file";
 
 const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,64}$/;
 
@@ -29,9 +30,10 @@ function fileFor(username: string, namespace: string): string {
   return path.join(baseDir(), username, `${namespace}.json`);
 }
 
-// Serialise writes per file within this process to avoid lost updates.
-const queues = new Map<string, Promise<unknown>>();
-
+/**
+ * Reads one namespace file. A missing file gives `fallback`. A damaged file throws, so
+ * a later write cannot replace it.
+ */
 export async function readUserData<T>(username: string, namespace: string, fallback: T): Promise<T> {
   try {
     const raw = await fs.readFile(fileFor(username, namespace), "utf8");
@@ -42,21 +44,19 @@ export async function readUserData<T>(username: string, namespace: string, fallb
   }
 }
 
+/**
+ * Writes one namespace file atomically (temp file + fsync + rename), under the file lock so
+ * writes from other processes are not interleaved.
+ */
 export async function writeUserData<T>(username: string, namespace: string, value: T): Promise<void> {
   const target = fileFor(username, namespace);
-  const previous = queues.get(target) ?? Promise.resolve();
-  const next = previous.then(async () => {
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    const tmp = `${target}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(value, null, 2), "utf8");
-    await fs.rename(tmp, target);
-  });
-  queues.set(target, next.catch(() => undefined));
-  return next;
+  await withFileLock(target, () => writeJsonAtomic(target, value));
 }
 
 /**
- * Read-modify-write helper. The updater receives the current value and returns the new one.
+ * Read-modify-write helper. The whole cycle runs under the file lock, so a concurrent
+ * update from this or another process cannot be lost. The updater receives the current
+ * value and returns the new one. If it throws, nothing is written.
  */
 export async function updateUserData<T>(
   username: string,
@@ -64,8 +64,5 @@ export async function updateUserData<T>(
   fallback: T,
   updater: (current: T) => T | Promise<T>,
 ): Promise<T> {
-  const current = await readUserData(username, namespace, fallback);
-  const next = await updater(current);
-  await writeUserData(username, namespace, next);
-  return next;
+  return updateJsonFile<T>(fileFor(username, namespace), fallback, updater);
 }

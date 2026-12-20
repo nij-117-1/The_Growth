@@ -36,7 +36,14 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
             <BarChart3 className="h-4 w-4 text-primary" />
             Your progress
           </p>
-          <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 sm:h-7" onClick={onClear}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Clear finished scenarios"
+            className="h-11 gap-1.5 sm:h-7"
+            onClick={onClear}
+          >
             <Trash2 className="h-3.5 w-3.5" />
             Clear
           </Button>
@@ -60,9 +67,11 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
           <p className="text-xs font-medium text-muted-foreground">Recent</p>
           <ul className="space-y-1.5 text-sm">
             {recent.map((entry) => (
-              <li key={entry.scenarioId} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate capitalize">{entry.title}</span>
-                <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
+              <li key={entry.scenarioId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="min-w-0 flex-1 truncate capitalize" title={entry.title}>
+                  {entry.title}
+                </span>
+                <span className="flex flex-wrap items-center justify-end gap-x-2 tabular-nums text-muted-foreground">
                   {entry.average.toFixed(1)}/10 · {entry.archetype}
                   {entry.transcript && (
                     <Button
@@ -71,7 +80,7 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
                       size="sm"
                       aria-label={`View ${entry.title}`}
                       onClick={() => setOpenId(entry.scenarioId)}
-                      className="h-9 gap-1 px-2 sm:h-7"
+                      className="h-11 gap-1 px-2 sm:h-7"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       View

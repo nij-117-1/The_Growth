@@ -45,6 +45,7 @@ import {
 } from "../types";
 import { ProjectRecommenderResult } from "./results/ProjectRecommenderResult";
 import type { Run } from "./SavedProjectCard";
+import { ErrorNote } from "./ErrorNote";
 
 // v2: the stored result is now a GenerateSession. Older v1 records are never read.
 const STORAGE_KEY = "learning.projects.generate.v2";
@@ -201,14 +202,11 @@ export function ProjectGeneratorPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-4 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start">
-        {error && (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
-        <form onSubmit={persisted.form.handleSubmit(submitFresh)} className="space-y-4">
+      <div className="min-w-0 space-y-4 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:p-1">
+        <form
+          onSubmit={(event) => void persisted.form.handleSubmit(submitFresh)(event)}
+          className="space-y-4"
+        >
           <InputField
             label="Topic / Technology"
             htmlFor="topic"
@@ -259,6 +257,7 @@ export function ProjectGeneratorPanel({
             Sent to the AI model: your topic and options, your custom instructions, the titles of the ideas on
             screen, and your &quot;Not for me&quot; reasons. Saved projects are not sent.
           </p>
+          <ErrorNote error={error} />
           <FormActions
             isPending={generating}
             submitLabel={batches.length > 0 ? "Start a new list" : "Generate projects"}
@@ -267,7 +266,7 @@ export function ProjectGeneratorPanel({
           {batches.length > 0 && (
             <a
               href="#generated-projects"
-              className="inline-block text-sm font-medium text-primary underline-offset-4 hover:underline lg:hidden"
+              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
             >
               See the ideas below
             </a>
@@ -275,7 +274,7 @@ export function ProjectGeneratorPanel({
         </form>
       </div>
 
-      <section aria-label="Generated projects" className="min-w-0 space-y-4">
+      <section aria-label="Generator results" className="min-w-0 space-y-4">
         {notice && (
           <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
             {notice}

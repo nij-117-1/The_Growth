@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapMainPoint } from "../types";
-import type { NodeOps } from "../lib/tree";
+import { nodeDomId, type NodeOps } from "../lib/tree";
 import { SubtopicItem } from "./SubtopicItem";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
@@ -58,6 +58,8 @@ interface MainPointItemProps {
   generating: boolean;
   disabled?: boolean;
   ops: NodeOps;
+  /** Id of the point to highlight after "Continue", at any depth. */
+  highlightId: string | null;
   onToggleExpand: () => void;
   onGenerateSubtopics: () => void;
 }
@@ -69,6 +71,7 @@ export function MainPointItem({
   generating,
   disabled,
   ops,
+  highlightId,
   onToggleExpand,
   onGenerateSubtopics,
 }: MainPointItemProps) {
@@ -86,7 +89,14 @@ export function MainPointItem({
   };
 
   return (
-    <Card className={cn("overflow-hidden transition-colors", point.done && "bg-muted/30")}>
+    <Card
+      id={nodeDomId(point.id)}
+      className={cn(
+        "scroll-mt-40 overflow-hidden transition-colors",
+        point.done && "bg-muted/30",
+        highlightId === point.id && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+      )}
+    >
       <CardContent className="p-0">
         <div className="flex items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2.5">
           <Button
@@ -95,6 +105,7 @@ export function MainPointItem({
             size="icon-sm"
             className="size-11 sm:size-7"
             aria-label={expanded ? "Collapse main point" : "Expand main point"}
+            aria-expanded={expanded}
             disabled={disabled}
             onClick={onToggleExpand}
           >
@@ -126,6 +137,7 @@ export function MainPointItem({
             <button
               type="button"
               className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-expanded={expanded}
               onClick={onToggleExpand}
             >
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
@@ -190,6 +202,7 @@ export function MainPointItem({
                     subtopic={subtopic}
                     path={[point.id, subtopic.id]}
                     ops={ops}
+                    highlightId={highlightId}
                     disabled={disabled}
                   />
                 ))}
@@ -217,6 +230,11 @@ export function MainPointItem({
                   </>
                 )}
               </Button>
+              {generating && (
+                <span role="status" className="sr-only">
+                  Generating subpoints
+                </span>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -240,6 +258,10 @@ export function MainPointItem({
                 <span className="sr-only">Delete</span>
               </Button>
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              Generating sends this roadmap&apos;s subject, levels, and point titles to an AI model.
+            </p>
 
             <AddPointForm
               placeholder="Add a subpoint manually…"
@@ -271,6 +293,7 @@ export function MainPointItem({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep them</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
                 setConfirmingRegenerate(false);
                 onGenerateSubtopics();

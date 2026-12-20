@@ -41,6 +41,10 @@ interface MarkdownContentProps {
    * section (or "---" block), with each "###" item in its own card, so long results scan easily.
    */
   layout?: "prose" | "cards";
+  /** Cards layout only: render each collapsible "###" item open on first paint. Default false (collapsed). */
+  defaultOpen?: boolean;
+  /** Text direction for the prose layout, for example "auto" for Urdu or Persian verse. */
+  dir?: "auto" | "ltr" | "rtl";
 }
 
 const variantStyles = {
@@ -55,7 +59,8 @@ function MarkdownCards({
   variant,
   enableMath,
   listen,
-}: Required<Pick<MarkdownContentProps, "content" | "variant" | "enableMath" | "listen">> & { className?: string }) {
+  defaultOpen,
+}: Required<Pick<MarkdownContentProps, "content" | "variant" | "enableMath" | "listen" | "defaultOpen">> & { className?: string }) {
   const sections = splitMarkdownCards(content);
   const cards = (
     <div className={cn("min-w-0 space-y-4", className)}>
@@ -71,7 +76,7 @@ function MarkdownCards({
                 {section.items.map((item, itemIndex) => (
                   <li key={`${itemIndex}-${item.title}`} className="min-w-0">
                     {/* Collapsed by default so a long result fits on screen. Native details: keyboard and screen-reader friendly. */}
-                    <details className="group min-w-0 rounded-lg border border-border bg-card">
+                    <details open={defaultOpen} className="group min-w-0 rounded-lg border border-border bg-card">
                       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                         <h4 className="min-w-0 break-words text-left">{item.title}</h4>
                         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
@@ -113,6 +118,8 @@ export function MarkdownContent({
   enableMath = true,
   listen = true,
   layout = "prose",
+  defaultOpen = false,
+  dir,
 }: MarkdownContentProps) {
   if (layout === "cards") {
     return (
@@ -122,6 +129,7 @@ export function MarkdownContent({
         variant={variant}
         enableMath={enableMath}
         listen={listen}
+        defaultOpen={defaultOpen}
       />
     );
   }
@@ -276,7 +284,7 @@ export function MarkdownContent({
   };
 
   const article = (
-    <article className={cn(
+    <article dir={dir} className={cn(
       "prose prose-sm md:prose-base lg:prose-lg max-w-none",
       "prose-headings:scroll-m-20 prose-headings:tracking-tight",
       "prose-a:text-primary prose-a:no-underline hover:prose-a:underline",

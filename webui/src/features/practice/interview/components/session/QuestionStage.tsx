@@ -33,7 +33,7 @@ function CalibrationBlock({ title, children }: { title: string; children: React.
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-sm font-medium hover:bg-muted/60"
+        className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-muted/60 sm:min-h-0"
       >
         {title}
         <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180")} />
@@ -59,8 +59,6 @@ export function QuestionStage({
     <StageShell
       step="Step 1"
       label="Interview question"
-      isPending={isPending}
-      pendingLabel="Planning the next question…"
       error={error}
       actions={
         <>
@@ -94,7 +92,7 @@ export function QuestionStage({
         <StageBadge>{question.question_type.replace(/_/g, " ")}</StageBadge>
         <StageBadge>{question.difficulty}</StageBadge>
         {question.expected_keywords.slice(0, 5).map((keyword) => (
-          <StageBadge key={keyword} className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
+          <StageBadge key={keyword} className="border-success/30 bg-success/10 text-success">
             {keyword}
           </StageBadge>
         ))}

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { VoiceTextarea } from "@/features/voice";
 import { Flag, GraduationCap, Gavel, Loader2, Send } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import type { NegotiationSession } from "../../types";
 import { NegotiationReport } from "./NegotiationReport";
 import { CoachPanel } from "./CoachPanel";
@@ -31,6 +32,8 @@ interface NegotiationBoardProps {
   onSubmitToNpc: (message: string) => void;
   onReview: (draft: string) => void;
   onEvaluate: (outcome: string) => void;
+  /** Stops waiting for the opponent, coach or evaluation in flight. The text stays in the box. */
+  onStopWaiting: () => void;
 }
 
 export function NegotiationBoard({
@@ -45,6 +48,7 @@ export function NegotiationBoard({
   onSubmitToNpc,
   onReview,
   onEvaluate,
+  onStopWaiting,
 }: NegotiationBoardProps) {
   const [ending, setEnding] = useState(false);
   const [outcome, setOutcome] = useState("");
@@ -64,9 +68,20 @@ export function NegotiationBoard({
     onEvaluate(outcome.trim());
   };
 
+  // Loading a rewrite replaces the draft. Confirm first when the user has typed something else.
+  const useRewrite = (text: string) => {
+    const typed = draft.trim();
+    if (typed && typed !== text.trim() && !window.confirm("Replace your draft with the coach's rewrite? Your current draft will be lost.")) {
+      return;
+    }
+    onDraftChange(text);
+  };
+
   // Enter submits to the NPC. Ctrl+Enter (Cmd+Enter on Mac) asks the coach instead. Shift+Enter is a newline.
+  // Touch keyboards have no Ctrl or Cmd, and Enter should make a new line there, so the keys only apply with a fine pointer.
   const handleDraftKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter" || event.shiftKey) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
     event.preventDefault();
     if (event.ctrlKey || event.metaKey) reviewWithCoach();
     else submitToNpc();
@@ -109,17 +124,18 @@ export function NegotiationBoard({
             <Badge variant="secondary">{scenario.domain}</Badge>
             <Badge variant="secondary">Opponent: {scenario.opponent_style}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">{scenario.context}</p>
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div className="space-y-1 rounded-lg bg-muted/50 p-3">
-              <p className="text-xs font-semibold text-muted-foreground">You: {scenario.your_role}</p>
-              <p>
-                <span className="font-medium">Goal:</span> {scenario.your_goal}
-              </p>
-              <p className="text-muted-foreground">
-                <span className="font-medium text-foreground">Constraints:</span> {scenario.your_constraints}
-              </p>
-            </div>
+          {/* Your brief stays open; the scenario and opponent details are one tap away, so the chat is reachable sooner. */}
+          <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
+            <p className="text-xs font-semibold text-muted-foreground">You: {scenario.your_role}</p>
+            <p>
+              <span className="font-medium">Goal:</span> {scenario.your_goal}
+            </p>
+            <p className="text-muted-foreground">
+              <span className="font-medium text-foreground">Constraints:</span> {scenario.your_constraints}
+            </p>
+          </div>
+          <Disclosure title="Opponent, context and issues on the table">
+            <p className="text-muted-foreground">{scenario.context}</p>
             <div className="space-y-1 rounded-lg bg-muted/50 p-3">
               <p className="text-xs font-semibold text-muted-foreground">Opponent: {scenario.opponent_role}</p>
               <p>
@@ -129,10 +145,10 @@ export function NegotiationBoard({
                 <span className="font-medium text-foreground">Constraints:</span> {scenario.opponent_constraints}
               </p>
             </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Issues on the table:</span> {scenario.key_issues.join(" · ")}
-          </p>
+            <p className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Issues on the table:</span> {scenario.key_issues.join(" · ")}
+            </p>
+          </Disclosure>
           <p className="text-xs text-muted-foreground">
             AI-generated negotiation. Your messages and drafts are sent to your AI model.
           </p>
@@ -157,23 +173,21 @@ export function NegotiationBoard({
               </div>
             ) : ending ? (
               <div className="space-y-2 border-t p-3">
-                <p className="text-sm font-medium">How did the negotiation end?</p>
+                <label htmlFor="negotiation_outcome" className="text-sm font-medium">
+                  How did the negotiation end?
+                </label>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <VoiceTextarea
+                    id="negotiation_outcome"
                     value={outcome}
                     onChange={(event) => setOutcome(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey && outcome.trim() && !isBusy) {
-                        event.preventDefault();
-                        submitOutcome();
-                      }
-                    }}
                     placeholder="e.g. agreement at $165k base plus two remote days"
-                    disabled={isBusy}
+                    readOnly={isBusy}
+                    voice={!isBusy}
                     wrapperClassName="flex-1"
-                    aria-label="How the negotiation ended"
                     className="min-h-11 w-full resize-none bg-transparent"
                   />
+                  {/* Read-only (not disabled) while waiting, so keyboard focus stays in the field. */}
                   <Button
                     type="button"
                     className="h-11 gap-1.5 sm:h-8"
@@ -184,15 +198,26 @@ export function NegotiationBoard({
                     {evaluatePending ? "Evaluating…" : "Evaluate session"}
                   </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 sm:h-8"
-                  disabled={isBusy}
-                  onClick={() => setEnding(false)}
-                >
-                  Keep negotiating
-                </Button>
+                {evaluatePending ? (
+                  <>
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Scoring the session against the transcript. This can take a moment.
+                    </p>
+                    <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onStopWaiting}>
+                      Stop waiting
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 sm:h-8"
+                    disabled={isBusy}
+                    onClick={() => setEnding(false)}
+                  >
+                    Keep negotiating
+                  </Button>
+                )}
                 {evaluateError && (
                   <p role="alert" className="text-sm text-destructive">
                     {evaluateError}
@@ -208,11 +233,12 @@ export function NegotiationBoard({
                   placeholder="Write your message or draft…"
                   aria-label="Your message or draft"
                   rows={3}
-                  disabled={turnPending}
+                  readOnly={turnPending}
+                  voice={!turnPending}
                   className="min-h-20 resize-none bg-transparent"
                 />
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="hidden text-xs text-muted-foreground [@media(pointer:fine)]:block">
                     Enter submits to the opponent. Ctrl+Enter reviews with the coach first.
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -228,10 +254,20 @@ export function NegotiationBoard({
                     </Button>
                     <Button type="button" className="h-11 gap-1.5 sm:h-8" disabled={!canSend} onClick={submitToNpc}>
                       {turnPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                      {turnPending ? "Waiting…" : "Submit to NPC"}
+                      {turnPending ? "Waiting…" : "Submit to opponent"}
                     </Button>
                   </div>
                 </div>
+                {turnPending && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {scenario.opponent_role} is replying. Your message is in the chat once the reply arrives.
+                  </p>
+                )}
+                {(turnPending || reviewPending) && (
+                  <Button type="button" variant="ghost" className="h-11 w-full sm:h-8 sm:w-auto" onClick={onStopWaiting}>
+                    Stop waiting
+                  </Button>
+                )}
                 {turnError && (
                   <p role="alert" className="text-sm text-destructive">
                     {turnError}
@@ -242,12 +278,12 @@ export function NegotiationBoard({
           </CardContent>
         </Card>
 
-        <div ref={coachRef} className="min-w-0">
+        <div ref={coachRef} className="min-w-0 scroll-mt-[calc(var(--navbar-height,4rem)+1rem)]">
           <CoachPanel
             reviews={reviews}
             isPending={reviewPending}
             error={reviewError}
-            onUseRewrite={onDraftChange}
+            onUseRewrite={session.complete || ending ? undefined : useRewrite}
           />
         </div>
       </div>

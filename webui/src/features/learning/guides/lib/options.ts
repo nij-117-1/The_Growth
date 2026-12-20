@@ -46,9 +46,3 @@ export const learningFocusOptions: FieldOption[] = withRandom([
   { value: "theoretical", label: "Theoretical" },
   { value: "project-based", label: "Project-Based" },
 ]);
-
-export const topicLevelOptions: FieldOption[] = [
-  { value: "Beginner", label: "Beginner" },
-  { value: "Intermediate", label: "Intermediate" },
-  { value: "Advanced", label: "Advanced" },
-];

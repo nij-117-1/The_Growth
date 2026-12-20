@@ -133,6 +133,9 @@ function ProjectCard({
             <Copy className="h-4 w-4" aria-hidden />
             {copied ? "Copied" : "Copy brief"}
           </Button>
+          <span role="status" className="sr-only">
+            {copied ? `Brief for ${project.title} copied` : ""}
+          </span>
           {onReject && !choosingReason && (
             <Button
               type="button"

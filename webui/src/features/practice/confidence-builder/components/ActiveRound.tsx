@@ -4,6 +4,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { CircleCheck, Flag } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,14 +40,18 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
   const [reflection, setReflection] = useState(round.reflection);
   const [planned, setPlanned] = useState(round.plannedFor ?? "");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
+  // The hook keeps the server's error message, so it is shown here, next to the buttons that failed.
   async function run(action: () => Promise<boolean>) {
     setBusy(true);
-    setError(null);
-    const ok = await action();
+    await action();
     setBusy(false);
-    if (!ok) setError(state.error ?? "Could not save. Try again.");
+  }
+
+  async function saveToHistory() {
+    const ok = await state.saveRound(reflection);
+    if (ok) toast.success("Saved to your history");
+    return ok;
   }
 
   const today = todayLocal();
@@ -82,7 +87,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
               You started at confidence {round.before}. Tap I did it when you finish.
             </p>
             {overdue ? (
-              <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
                 You planned this for {formatDay(round.plannedFor ?? today)}. Still want to try it? Tap I did it when you
                 finish, or drop it if it no longer fits.
               </p>
@@ -131,9 +136,9 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           </div>
         ) : null}
 
-        {error ? (
+        {state.error ? (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {state.error}
           </p>
         ) : null}
 
@@ -149,7 +154,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
               type="button"
               className="h-11 sm:h-9"
               disabled={busy || round.after === null}
-              onClick={() => void run(() => state.saveRound(reflection))}
+              onClick={() => void run(saveToHistory)}
             >
               <CircleCheck />
               Save to history
@@ -157,9 +162,9 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           ) : null}
           <TwoTapButton
             idleLabel="Drop this task"
-            confirmLabel="Tap again to drop"
+            confirmLabel={`Tap again to drop "${round.task.title}"`}
             disabled={busy}
-            className="h-11 sm:h-9"
+            className="h-11 w-full sm:ml-auto sm:h-9 sm:w-auto"
             onConfirm={() => void run(() => state.dropTask())}
           />
         </div>
@@ -199,7 +204,7 @@ function RatingField({
   return (
     <div className="flex flex-col gap-2">
       <Label>{label}</Label>
-      <div ref={groupRef} className="flex gap-2" role="radiogroup" aria-label={label} onKeyDown={moveWithArrows}>
+      <div ref={groupRef} className="flex gap-1 sm:gap-2" role="radiogroup" aria-label={label} onKeyDown={moveWithArrows}>
         {ratingOptions.map((option) => {
           const selected = option.value === value;
           return (

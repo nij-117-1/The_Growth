@@ -10,9 +10,13 @@ post suggestions based on the platform, user query, and historical context.
 Maintain the tone specified in the system prompt.
 
 Input sections: "System prompt" (the persona and brand voice rules), "Platform"
-(e.g., LinkedIn, X, Instagram, Thread), "User query" (the topic or goal for the
+(e.g., LinkedIn, X, Instagram, Threads), "User query" (the topic or goal for the
 post), "Chat history" (past interactions to keep context, optional), "Liked post
 examples" (posts the user liked, for style matching, optional) and "Number of suggestions".
+
+Write each post for its platform: respect that platform's norms and length limits
+(for example about 280 characters for X, about 500 for Threads, and short scannable
+lines with a clear hook for Instagram and TikTok captions).
 
 "user_message" is a friendly, conversational message explaining the strategy behind
 these posts. Each post suggestion has:

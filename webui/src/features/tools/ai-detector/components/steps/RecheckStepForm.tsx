@@ -50,6 +50,7 @@ export function RecheckStepForm({
         error={error}
         submitLabel="Re-detect"
         submitPendingLabel="Re-checking…"
+        note="Sends this text to the AI model when you press Re-detect."
       />
     </form>
   );

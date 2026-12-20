@@ -2,8 +2,8 @@
 /**
  * Markdown Viewer: edit Markdown and preview the rendered output. Side by
  * side from `lg`; on phones the editor and preview are tabs so each gets the
- * full width. Clear / Sample ask for confirmation because they replace the
- * document.
+ * full width. Clear, Sample and Open file ask for confirmation because they
+ * replace the document.
  */
 "use client";
 
@@ -29,7 +29,7 @@ const STORAGE_KEY = "tools.markdown-viewer.content.v1";
 
 const SAMPLE = `# Markdown Viewer
 
-Type or paste **Markdown** on the left and see the rendered result on the right.
+Type or paste **Markdown** in the editor and see the rendered result in the preview.
 
 ## Features
 
@@ -79,7 +79,10 @@ export function MarkdownViewerPage() {
   const [hydrated, setHydrated] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
-  const [confirm, setConfirm] = useState<"clear" | "sample" | null>(null);
+  const [confirm, setConfirm] = useState<"clear" | "sample" | "open" | null>(null);
+  const [pendingFile, setPendingFile] = useState<{ text: string; name: string } | null>(null);
+  const [fileName, setFileName] = useState("document.md");
+  const saveFailed = useRef(false);
 
   useEffect(() => {
     // Hydration pattern: reading a client store into state after mount.
@@ -98,12 +101,21 @@ export function MarkdownViewerPage() {
     if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, content);
+      saveFailed.current = false;
     } catch {
-      // ignore storage errors
+      // The header says the document is saved in this browser, so say when it is not. Once per failure.
+      if (!saveFailed.current) {
+        toast.error("Could not save in this browser. Copy or download your text to keep it.");
+      }
+      saveFailed.current = true;
     }
   }, [content, hydrated]);
 
   const handleCopy = async () => {
+    if (!content.trim()) {
+      toast("Nothing to copy yet. Write something first.");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(content);
       toast.success("Markdown copied to clipboard");
@@ -113,17 +125,21 @@ export function MarkdownViewerPage() {
   };
 
   const handleDownload = () => {
+    if (!content.trim()) {
+      toast("Nothing to download yet. Write something first.");
+      return;
+    }
     try {
       const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "document.md";
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Downloaded document.md");
+      toast.success(`Downloaded ${fileName}`);
     } catch {
       toast.error("Could not download file");
     }
@@ -133,13 +149,27 @@ export function MarkdownViewerPage() {
     fileInputRef.current?.click();
   };
 
+  // Replacing the document also sets the download name (default unless a file was opened).
+  const replaceDocument = (text: string, name = "document.md") => {
+    setContent(text);
+    setFileName(name);
+  };
+
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
-      setContent(text);
-      toast.success(`Loaded ${file.name}`);
+      const base = file.name.replace(/\.(md|markdown|txt)$/i, "") || "document";
+      const name = `${base}.md`;
+      // Opening a file replaces the text, so ask first when there is something to lose.
+      if (content.trim() && content !== SAMPLE) {
+        setPendingFile({ text, name });
+        setConfirm("open");
+      } else {
+        replaceDocument(text, name);
+        toast.success(`Loaded ${file.name}`);
+      }
     } catch {
       toast.error("Could not read file");
     } finally {
@@ -148,20 +178,24 @@ export function MarkdownViewerPage() {
   };
 
   const handleConfirmed = () => {
-    if (confirm === "sample") {
-      setContent(SAMPLE);
+    if (confirm === "open" && pendingFile) {
+      replaceDocument(pendingFile.text, pendingFile.name);
+      toast.success(`Loaded ${pendingFile.name}`);
+    } else if (confirm === "sample") {
+      replaceDocument(SAMPLE);
       toast.success("Replaced with the sample document");
     } else if (confirm === "clear") {
-      setContent("");
+      replaceDocument("");
     }
+    setPendingFile(null);
     setConfirm(null);
   };
 
   // Only ask when there is something to lose.
   const askBeforeReplacing = (kind: "clear" | "sample") => {
     if (content.trim() && content !== SAMPLE) setConfirm(kind);
-    else if (kind === "sample") setContent(SAMPLE);
-    else setContent("");
+    else if (kind === "sample") replaceDocument(SAMPLE);
+    else replaceDocument("");
   };
 
   const toolbarButton = "h-11 sm:h-8";
@@ -176,7 +210,7 @@ export function MarkdownViewerPage() {
             Write Markdown and see it rendered. Your document is saved in this browser.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Document actions">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Document actions">
           <Button variant="outline" className={toolbarButton} onClick={handleUploadClick}>
             <Upload className="size-4" />
             Open file
@@ -193,7 +227,11 @@ export function MarkdownViewerPage() {
             <RotateCcw className="size-4" />
             Sample
           </Button>
-          <Button variant="ghost" className={toolbarButton} onClick={() => askBeforeReplacing("clear")}>
+          <Button
+            variant="ghost"
+            className={cn(toolbarButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}
+            onClick={() => askBeforeReplacing("clear")}
+          >
             Clear
           </Button>
           <input
@@ -267,24 +305,42 @@ export function MarkdownViewerPage() {
               <MarkdownContent content={demoteTopHeading(content)} />
             ) : (
               <p className="text-sm text-muted-foreground">
-                Nothing to preview yet. Switch to the editor and type, or open a file.
+                Nothing to preview yet. Type Markdown in the editor, or open a file.
               </p>
             )}
           </div>
         </section>
       </div>
 
-      <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
+      <AlertDialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirm(null);
+            setPendingFile(null);
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "clear" ? "Clear the document?" : "Replace with the sample?"}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {confirm === "clear"
+                ? "Clear the document?"
+                : confirm === "open"
+                  ? "Replace your text with this file?"
+                  : "Replace with the sample?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Your current text will be removed. Download or copy it first if you want to keep it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep my text</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmed}>
+            <AlertDialogCancel className="h-11 sm:h-8">Keep my text</AlertDialogCancel>
+            <AlertDialogAction
+              variant={confirm === "clear" ? "destructive" : "default"}
+              className="h-11 sm:h-8"
+              onClick={handleConfirmed}
+            >
               {confirm === "clear" ? "Clear" : "Replace"}
             </AlertDialogAction>
           </AlertDialogFooter>

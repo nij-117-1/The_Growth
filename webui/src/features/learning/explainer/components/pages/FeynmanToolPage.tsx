@@ -9,17 +9,20 @@ import type { z } from "zod";
 import { FeynmanRequestSchema, FeynmanResponse } from "../../types";
 import { feynmanAction } from "../../actions/feynman";
 import { usePersistedForm } from "../../hooks/usePersistedForm";
+import { useResultHistory } from "../../hooks/useResultHistory";
 import { useToolRequest } from "../../hooks/useToolRequest";
 import { ExplainerPageShell } from "../ExplainerPageShell";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
 import { EmptyResult } from "../EmptyResult";
+import { ResultHistory } from "../ResultHistory";
 import { InputField, SliderField } from "../fields";
 import { FeynmanResult } from "../results/FeynmanResult";
 
 type FeynmanFormValues = z.infer<typeof FeynmanRequestSchema>;
 
 const STORAGE_KEY = "learning.explainer.feynman.v1";
+const HISTORY_KEY = "learning.explainer.feynman.history.v1";
 
 const DEFAULTS: FeynmanFormValues = {
   complex_topic: "Quantum Entanglement",
@@ -32,10 +35,25 @@ export function FeynmanToolPage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const resultHistory = useResultHistory<FeynmanFormValues, FeynmanResponse>({
+    storageKey: HISTORY_KEY,
+    formSchema: FeynmanRequestSchema,
+  });
   const tool = useToolRequest<FeynmanFormValues, FeynmanResponse>({
     run: feynmanAction,
-    onSuccess: persisted.setResult,
+    onSuccess: (response, input) => {
+      persisted.setResult(response);
+      resultHistory.add(input.complex_topic, input, response);
+    },
   });
+
+  function openFromHistory(id: string) {
+    const entry = resultHistory.entries.find((item) => item.id === id);
+    if (!entry) return;
+    persisted.form.reset(entry.form);
+    tool.reset();
+    persisted.setResult(entry.result);
+  }
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
@@ -50,11 +68,20 @@ export function FeynmanToolPage() {
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       busy={tool.isPending}
       busyLabel="Simplifying…"
       hasResult={Boolean(result)}
+      history={
+        <ResultHistory
+          entries={resultHistory.entries}
+          onOpen={openFromHistory}
+          onClear={resultHistory.clear}
+          disabled={tool.isPending}
+        />
+      }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <InputField
@@ -81,12 +108,17 @@ export function FeynmanToolPage() {
             error={tool.error}
             submitLabel="Simplify Concept"
             submitPendingLabel="Simplifying…"
+            note="AI-generated. Your topic and target age are sent to the AI model."
           />
         </form>
       }
       result={
         result ? (
-          <FeynmanResult result={result} />
+          <FeynmanResult
+            result={result}
+            busy={tool.isPending}
+            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+          />
         ) : (
           <EmptyResult
             title="No simplification yet"

@@ -80,8 +80,8 @@ export function useLiveRecorder({ onSegment, onError }: Options) {
   );
 
   const start = useCallback(
-    async (sessionId: string, startIndex: number) => {
-      if (activeRef.current) return;
+    async (sessionId: string, startIndex: number): Promise<boolean> => {
+      if (activeRef.current) return false;
       setStatus("starting");
       let stream: MediaStream | null = null;
       let context: AudioContext | null = null;
@@ -129,6 +129,7 @@ export function useLiveRecorder({ onSegment, onError }: Options) {
           active.pending = merged.slice(offset);
         };
         setStatus("listening");
+        return true;
       } catch (error) {
         stream?.getTracks().forEach((t) => t.stop());
         void context?.close();
@@ -140,6 +141,7 @@ export function useLiveRecorder({ onSegment, onError }: Options) {
             ? "Microphone access was blocked. Allow it in the browser and try again."
             : "Could not start the microphone. Check that a microphone is connected.",
         );
+        return false;
       }
     },
     [enqueue],

@@ -16,13 +16,15 @@ interface ChatInputProps {
   busy: boolean;
   loadingHistory: boolean;
   onStop: () => void;
+  /** Model that answers. Named in the note so the user knows where messages go. */
+  modelLabel?: string;
 }
 
 function hasFinePointer() {
   return typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 }
 
-export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputProps) {
+export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel }: ChatInputProps) {
   const [input, setInput] = useState("");
   const disabled = loadingHistory;
 
@@ -71,8 +73,11 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop }: ChatInputPro
           </Button>
         )}
       </div>
-      <p className="mx-auto mt-1.5 hidden max-w-3xl text-center text-xs text-muted-foreground [@media(pointer:fine)]:block">
-        Enter to send · Shift + Enter for a new line
+      {/* Shown on every screen: where messages go, and what editing or regenerating does. */}
+      <p className="mx-auto mt-1.5 max-w-3xl px-2 text-center text-xs text-muted-foreground">
+        {modelLabel && <>Sent to {modelLabel}. </>}
+        Editing or regenerating a reply creates a branch; the original stays.
+        <span className="hidden [@media(pointer:fine)]:inline"> Enter to send · Shift + Enter for a new line.</span>
       </p>
     </div>
   );

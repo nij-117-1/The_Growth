@@ -16,6 +16,7 @@ import type { ParetoList } from "../types";
 export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }) {
   const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
   const [lists, setLists] = useState<ParetoList[]>(initialLists);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const noSubject = subjectsLoaded && activeId === null;
 
   useEffect(() => {
@@ -23,8 +24,13 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
     let active = true;
     void loadParetoListsAction().then((result) => {
       if (!active) return;
-      if (result.ok) setLists(result.data);
-      else toast.error(result.error);
+      if (result.ok) {
+        setLists(result.data);
+        setLoadError(null);
+      } else {
+        setLoadError(result.error);
+        toast.error(result.error);
+      }
     });
     return () => {
       active = false;
@@ -34,7 +40,10 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
   if (noSubject) {
     return (
       <Card className="items-center gap-2 p-8 text-center">
-        <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+        <p className="text-sm text-muted-foreground">Choose a master subject to see its topic lists.</p>
+        <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 md:h-8")}>
+          Go to Learning
+        </Link>
       </Card>
     );
   }
@@ -42,11 +51,17 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 sm:h-8")}>
+        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 md:h-8")}>
           <Plus className="size-4" />
           New topic list
         </Link>
       </div>
+
+      {loadError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {loadError}
+        </p>
+      ) : null}
 
       {lists.length === 0 ? (
         <Card className="items-center gap-2 p-8 text-center">
@@ -55,7 +70,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
           <p className="text-sm text-muted-foreground">
             Find the few topics that cover most of the work in a field.
           </p>
-          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-8")}>
+          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 md:h-8")}>
             <Plus className="size-4" />
             Create your first list
           </Link>
@@ -70,7 +85,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
                 key={list.id}
                 href={`/learning/pareto-topics/${list.id}`}
                 aria-label={`Open ${list.form.field}`}
-                className="block"
+                className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Card className="flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/60">
                   <div className="min-w-0 flex-1 space-y-1">

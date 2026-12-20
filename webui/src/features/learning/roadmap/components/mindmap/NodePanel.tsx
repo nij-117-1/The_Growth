@@ -38,11 +38,13 @@ interface NodePanelProps {
   ops: NodeOps;
   generating: boolean;
   disabled: boolean;
+  /** Last generation error. Shown here, next to the controls, because the page message sits behind this sheet. */
+  error?: string | null;
   onGenerate: (path: string[], count: number, focus: string) => void;
   onClose: () => void;
 }
 
-export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, onGenerate, onClose }: NodePanelProps) {
+export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, error, onGenerate, onClose }: NodePanelProps) {
   const [editing, setEditing] = useState(false);
   const [count, setCount] = useState(DEFAULT_CHILDREN);
   const [focus, setFocus] = useState("");
@@ -105,6 +107,9 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
                   <p className="text-xs text-muted-foreground">
                     Adds one level under this point. To go deeper, select a new point and generate again.
                   </p>
+                  <p className="text-xs text-muted-foreground">
+                    Generating sends the roadmap subject, levels, persona, and existing point titles to an AI model.
+                  </p>
                 </div>
                 <div className="grid grid-cols-[auto_1fr] items-center gap-3">
                   <Label htmlFor="node-count" className="text-sm">
@@ -113,10 +118,13 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
                   <Input
                     id="node-count"
                     type="number"
+                    inputMode="numeric"
                     min={MIN_CHILDREN}
                     max={MAX_CHILDREN}
                     value={count}
                     onChange={(event) => setCount(Number(event.target.value))}
+                    aria-invalid={!countValid}
+                    aria-describedby={countValid ? undefined : "node-count-hint"}
                     className="h-11 w-24 sm:h-8"
                     disabled={generating}
                   />
@@ -150,8 +158,20 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, o
                     </>
                   )}
                 </Button>
+                {generating && (
+                  <span role="status" className="sr-only">
+                    Generating subpoints
+                  </span>
+                )}
                 {!countValid && (
-                  <p className="text-xs text-destructive">Choose between {MIN_CHILDREN} and {MAX_CHILDREN}.</p>
+                  <p id="node-count-hint" className="text-xs text-destructive">
+                    Choose between {MIN_CHILDREN} and {MAX_CHILDREN}.
+                  </p>
+                )}
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
                 )}
               </section>
 

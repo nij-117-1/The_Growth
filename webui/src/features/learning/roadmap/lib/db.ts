@@ -6,7 +6,7 @@
  */
 import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
-import path from "path";
+import { withFileLock, writeJsonAtomic } from "@/features/user-data/lib/json-file";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { Roadmap } from "../types";
 
@@ -40,12 +40,14 @@ async function readAll(): Promise<Roadmap[]> {
   throw new Error("Roadmap storage has an unexpected shape. Your roadmaps were not changed.");
 }
 
-/** Writes to a temp file, then renames it over the store, so a crash never leaves a half-written file. */
+/** Atomic write (temp file, fsync, rename), so a crash never leaves a half-written file. Callers must hold the lock (see `mutate`). */
 async function writeAll(roadmaps: Roadmap[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  const tempPath = `${DB_PATH}.${process.pid}.${crypto.randomUUID()}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify({ roadmaps }, null, 2), "utf8");
-  await fs.rename(tempPath, DB_PATH);
+  await writeJsonAtomic(DB_PATH, { roadmaps });
+}
+
+/** Runs a read-modify-write under the cross-process file lock, so concurrent saves are not lost. */
+function mutate<T>(task: () => Promise<T>): Promise<T> {
+  return withFileLock(DB_PATH, task);
 }
 
 /** Owner plus active master subject. Records outside the active subject are treated as not found. */
@@ -65,36 +67,66 @@ export async function getRoadmap(id: string, owner: string, scope: MasterSubject
   );
 }
 
-export async function insertRoadmap(roadmap: Roadmap): Promise<void> {
-  const all = await readAll();
-  all.push(roadmap);
-  await writeAll(all);
+export function insertRoadmap(roadmap: Roadmap): Promise<void> {
+  return mutate(async () => {
+    const all = await readAll();
+    all.push(roadmap);
+    await writeAll(all);
+  });
 }
 
-export async function saveRoadmap(
+export function saveRoadmap(
   id: string,
   owner: string,
   next: Roadmap,
   scope: MasterSubjectScope,
 ): Promise<Roadmap | null> {
-  const all = await readAll();
-  const index = all.findIndex(
-    (roadmap) => roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope),
-  );
-  if (index === -1) return null;
-  // The subject tag is fixed at creation. Keep the stored tag, whatever the client sends.
-  all[index] = { ...next, masterSubjectId: all[index].masterSubjectId };
-  await writeAll(all);
-  return all[index];
+  return mutate(async () => {
+    const all = await readAll();
+    const index = all.findIndex(
+      (roadmap) => roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope),
+    );
+    if (index === -1) return null;
+    // The subject tag is fixed at creation. Keep the stored tag, whatever the client sends.
+    all[index] = { ...next, masterSubjectId: all[index].masterSubjectId };
+    await writeAll(all);
+    return all[index];
+  });
 }
 
-export async function deleteRoadmap(id: string, owner: string, scope: MasterSubjectScope): Promise<boolean> {
-  const all = await readAll();
-  const filtered = all.filter(
-    (roadmap) =>
-      !(roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope)),
-  );
-  if (filtered.length === all.length) return false;
-  await writeAll(filtered);
-  return true;
+/**
+ * Re-reads one roadmap under the lock, applies `change` to the CURRENT stored copy, and writes it back.
+ * Use this for long-running work (AI generation) so that edits saved while the work ran are kept.
+ * `change` may throw to abort without writing. Returns null when the roadmap is not in scope.
+ */
+export function changeRoadmap<T>(
+  id: string,
+  owner: string,
+  scope: MasterSubjectScope,
+  change: (current: Roadmap) => { next: Roadmap; result: T },
+): Promise<{ result: T } | null> {
+  return mutate(async () => {
+    const all = await readAll();
+    const index = all.findIndex(
+      (roadmap) => roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope),
+    );
+    if (index === -1) return null;
+    const { next, result } = change(all[index]);
+    all[index] = { ...next, masterSubjectId: all[index].masterSubjectId };
+    await writeAll(all);
+    return { result };
+  });
+}
+
+export function deleteRoadmap(id: string, owner: string, scope: MasterSubjectScope): Promise<boolean> {
+  return mutate(async () => {
+    const all = await readAll();
+    const filtered = all.filter(
+      (roadmap) =>
+        !(roadmap.id === id && roadmap.owner === owner && inMasterSubjectScope(roadmap, scope)),
+    );
+    if (filtered.length === all.length) return false;
+    await writeAll(filtered);
+    return true;
+  });
 }

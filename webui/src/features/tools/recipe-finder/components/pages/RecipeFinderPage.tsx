@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ChefHat } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -55,6 +55,11 @@ const SERVING_OPTIONS = ["1 serving", "2 servings", "3 servings", "4 servings", 
 const CUISINE_OPTIONS = ["Italian", "Mexican", "Indian", "Chinese", "Japanese", "Thai", "Mediterranean", "Middle Eastern"];
 const CUISINE_OTHER = "__other__";
 
+// Touch-sized (44px) below lg, the same breakpoint the explainer shell uses for its phone layout.
+// Tablets (md to lg) need the md data-size overrides, because the Select base sets its height there.
+const SELECT_CLASS = "h-11 w-full md:data-[size=default]:h-11 lg:h-8 lg:data-[size=default]:h-8";
+const INPUT_CLASS = "h-11 md:h-11 lg:h-8";
+
 /**
  * Cuisine dropdown: Random (default), presets, and Other / Custom, which reveals a text box.
  * An empty stored value from an older draft shows as Random.
@@ -91,7 +96,7 @@ function CuisineField({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id="recipe_cuisine" className="h-11 w-full md:h-8">
+        <SelectTrigger id="recipe_cuisine" className={SELECT_CLASS}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -107,7 +112,7 @@ function CuisineField({
       {isOther && (
         <Input
           aria-label="Custom cuisine"
-          className="h-11 bg-transparent md:h-8"
+          className={`${INPUT_CLASS} bg-transparent`}
           placeholder="e.g. comfort food"
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -140,7 +145,7 @@ function ChoiceField({
         {label}
       </Label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} className={SELECT_CLASS}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -166,12 +171,25 @@ export function RecipeFinderPage() {
   });
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  // A photo that cannot be read shows under the photo, not under the food list.
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  // The last payload that was sent, so "Regenerate" can run it again without re-entering inputs.
+  const lastPayload = useRef<RecipeFinderPayload | null>(null);
 
   const tool = useToolRequest<RecipeFinderPayload, RecipeFinderResult>({
     run: ({ file: uploadFile, items_text, meal, max_time, skill, servings, diet, cuisine }) =>
       findRecipesAction(uploadFile, items_text, { meal, max_time, skill, servings, diet, cuisine }),
     onSuccess: resultState.setValue,
   });
+
+  const startRun = (payload: RecipeFinderPayload) => {
+    lastPayload.current = payload;
+    tool.execute(payload);
+  };
+
+  const regenerate = () => {
+    if (lastPayload.current) tool.execute(lastPayload.current);
+  };
 
   const update = (patch: Partial<RecipeDraft>) => draft.setValue({ ...draft.value, ...patch });
 
@@ -182,16 +200,21 @@ export function RecipeFinderPage() {
       return;
     }
     setFormError(null);
+    setPhotoError(null);
     let prepared: File | null = null;
     if (file) {
       try {
         prepared = await prepareImageForUpload(file);
       } catch (error) {
-        setFormError(error instanceof Error ? error.message : "Could not read this photo.");
+        setPhotoError(error instanceof Error ? error.message : "Could not read this photo.");
+        // On phones the Generate button sits far below the photo field: bring the message into view.
+        window.setTimeout(() => {
+          document.getElementById("recipe_file-message")?.scrollIntoView({ block: "center" });
+        }, 60);
         return;
       }
     }
-    tool.execute({
+    startRun({
       file: prepared,
       items_text: draft.value.items_text,
       meal: draft.value.meal,
@@ -219,6 +242,7 @@ export function RecipeFinderPage() {
     resultState.clear();
     setFile(null);
     setFormError(null);
+    setPhotoError(null);
   };
 
   const result = tool.data ?? resultState.value;
@@ -228,10 +252,17 @@ export function RecipeFinderPage() {
       title="What Can I Cook?"
       description="Show a photo of your fridge or pantry, or list what you have, and get recipes you can make with it."
       headerAction={
-        <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} />
+        <DraftStatus
+          status={draft.status}
+          onReset={reset}
+          onClear={reset}
+          disabled={tool.isPending}
+          confirmReset
+        />
       }
       busy={tool.isPending}
-      busyLabel="Finding recipes…"
+      busyLabel="Reading your food and finding recipes…"
+      onStop={tool.cancel}
       hasResult={Boolean(resultState.value)}
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -241,9 +272,11 @@ export function RecipeFinderPage() {
             value={file}
             onChange={(next) => {
               setFile(next);
+              setPhotoError(null);
               if (next) setFormError(null);
             }}
             hint="A fridge, pantry, or counter photo. PNG, JPG, or WEBP."
+            error={photoError ?? undefined}
             disabled={tool.isPending}
           />
           <TextareaField
@@ -295,6 +328,7 @@ export function RecipeFinderPage() {
               label="Diet or restrictions (optional)"
               htmlFor="recipe_diet"
               placeholder="e.g. vegetarian, gluten-free, no nuts"
+              className={INPUT_CLASS}
               value={draft.value.diet}
               onChange={(event) => update({ diet: event.target.value })}
               disabled={tool.isPending}
@@ -310,17 +344,18 @@ export function RecipeFinderPage() {
             error={tool.error}
             submitLabel="Find Recipes"
             submitPendingLabel="Finding recipes…"
+            note="AI-generated. Your typed food list, photo, and preferences are sent to an AI model. This app does not store the photo."
           />
         </form>
       }
       result={
         result ? (
-          <RecipeResults result={result} />
+          <RecipeResults result={result} onRegenerate={regenerate} busy={tool.isPending} />
         ) : (
           <EmptyResult
             icon={ChefHat}
             title="No recipes yet"
-            description="Add a photo or list your food to see what you can cook."
+            description="Add a photo or list your food to see what you can cook. For example: eggs, spinach, rice, feta."
           />
         )
       }

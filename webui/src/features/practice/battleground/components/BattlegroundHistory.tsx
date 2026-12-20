@@ -30,6 +30,7 @@ export function BattlegroundHistory({ entries, onClear }: BattlegroundHistoryPro
     >
       <p className="text-xs text-muted-foreground">
         Finished on this device. Average score across them: {overall === null ? "—" : `${overall}%`}.
+        {entries.length > 10 ? " Showing the latest 10." : ""}
       </p>
       <ol className="space-y-2">
         {entries.slice(0, 10).map((entry) => (
@@ -44,14 +45,14 @@ export function BattlegroundHistory({ entries, onClear }: BattlegroundHistoryPro
               {entry.difficulty} · {entry.roundsPlayed} {entry.roundsPlayed === 1 ? "round" : "rounds"} ·{" "}
               {new Date(entry.endedAt).toLocaleDateString()}
             </p>
-            <p className="mt-1 line-clamp-2 text-xs">{entry.outcome}</p>
+            <p className="mt-1 break-words text-xs">{entry.outcome}</p>
           </li>
         ))}
       </ol>
       <div className="flex justify-end">
         <TwoTapButton
           label="Clear history"
-          armedLabel="Tap again to clear history"
+          armedLabel={`Tap again to clear all ${entries.length} past battles`}
           variant="ghost"
           onConfirm={onClear}
         />

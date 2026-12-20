@@ -19,7 +19,6 @@ import { ResultCallout } from "@/features/learning/explainer/components/ResultCa
 import {
   BookOpen,
   Compass,
-  GitBranch,
   Lightbulb,
   ListChecks,
   Unlock,
@@ -38,25 +37,8 @@ function LevelCard({ level, index }: { level: SkillTreeLevel; index: number }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Accordion type="multiple" defaultValue={["root-skills"]} className="w-full">
-          {level.root_skills.length > 0 && (
-            <AccordionItem value="root-skills">
-              <AccordionTrigger className="text-base">
-                <span className="flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-primary" />
-                  Root skills
-                </span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ul className="list-disc space-y-1 pl-6 text-sm text-muted-foreground">
-                  {level.root_skills.map((skill) => (
-                    <li key={skill}>{skill}</li>
-                  ))}
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
-          )}
-
+        {/* Root skills are listed and edited in SkillProgressPanel only, so they are not repeated here. */}
+        <Accordion type="multiple" defaultValue={["how-it-works"]} className="w-full">
           {level.how_it_works.trim() && (
             <AccordionItem value="how-it-works">
               <AccordionTrigger className="text-base">

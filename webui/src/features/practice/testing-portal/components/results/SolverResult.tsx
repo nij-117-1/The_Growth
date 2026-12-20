@@ -12,9 +12,19 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import type { McqSolverResponse } from "../../types";
 import { AiNotice } from "../AiNotice";
 
-export function SolverResult({ result }: { result: McqSolverResponse }) {
+interface SolverResultProps {
+  result: McqSolverResponse;
+  /** Option text by letter, so the result can show what the correct option says. */
+  options?: Partial<Record<string, string>>;
+  /** Runs the solver again with the inputs now in the form. */
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}
+
+export function SolverResult({ result, options, onRegenerate, regenerating = false }: SolverResultProps) {
   const picked = result.user_choice;
   const pickedRight = picked === result.correct_option;
+  const correctText = options?.[result.correct_option]?.trim();
 
   return (
     <Card>
@@ -22,17 +32,18 @@ export function SolverResult({ result }: { result: McqSolverResponse }) {
         <div className="flex flex-wrap items-center gap-3">
           <SearchCheck className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Solution</h2>
-          <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center rounded-full border border-success/30 bg-success/10 px-3 py-1 text-sm font-semibold text-emerald-700 dark:text-success">
             Correct option: {result.correct_option}
           </span>
+          {correctText && <p className="min-w-0 text-sm font-medium">{correctText}</p>}
         </div>
 
         {picked && (
           <p
             className={
               pickedRight
-                ? "flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400"
-                : "flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+                ? "flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-success"
+                : "flex items-center gap-1.5 text-sm font-medium text-red-700 dark:text-red-400"
             }
           >
             {pickedRight ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <XCircle className="h-4 w-4" aria-hidden />}
@@ -50,6 +61,8 @@ export function SolverResult({ result }: { result: McqSolverResponse }) {
             getText={() =>
               `**Correct option:** ${result.correct_option}\n\n${result.reasoning}`
             }
+            onRegenerate={onRegenerate}
+            regenerateDisabled={regenerating}
           />
         </div>
       </CardContent>

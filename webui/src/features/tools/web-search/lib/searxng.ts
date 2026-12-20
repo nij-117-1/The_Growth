@@ -92,11 +92,10 @@ export async function searchSearxNg(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    throw new Error(
-      `Unable to reach SearXNG (${searxngBaseUrl()}): ${
-        error instanceof Error && error.name === "TimeoutError" ? "request timed out" : error instanceof Error ? error.message : "network error"
-      }. Is the container running?`
-    );
+    // Do not include the server URL: this message is shown to the user.
+    const reason =
+      error instanceof Error && error.name === "TimeoutError" ? "request timed out" : "network error";
+    throw new Error(`Unable to reach the SearXNG search server (${reason}). Check that it is running.`);
   }
 
   if (!response.ok) {

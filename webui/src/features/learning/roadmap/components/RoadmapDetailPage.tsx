@@ -1,7 +1,8 @@
 // src/features/learning/roadmap/components/RoadmapDetailPage.tsx
 /**
- * Roadmap detail view. Holds the roadmap in local state and applies optimistic updates for every
- * edit, persisting each change through saveRoadmapAction. Two views share that state: the list
+ * Roadmap detail view. Holds the roadmap in local state and applies each edit at once. Add, toggle,
+ * rename and delete each change only the node they name on the server (see actions/node-ops.ts),
+ * and the server's returned roadmap replaces the shown one. Two views share that state: the list
  * (default) and the mind map. Both use the same node operations (see lib/tree.ts).
  */
 "use client";
@@ -23,13 +24,28 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import Link from "next/link";
-import { ArrowLeft, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
-import type { Roadmap } from "../types";
+import { ArrowLeft, ArrowRight, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
+import type { Roadmap, RoadmapMainPoint, RoadmapSubtopic } from "../types";
 import { deleteRoadmapAction, saveRoadmapAction } from "../actions/crud";
 import { expandTopicAction } from "../actions/expand";
 import { expandNodeAction } from "../actions/expand-node";
-import { computeProgress, nextOpenTitle } from "../lib/progress";
-import { mapAtPath, newSubtopic, removeAtPath, type NodeOps } from "../lib/tree";
+import {
+  addNodeAction,
+  removeNodeAction,
+  renameNodeAction,
+  toggleNodeAction,
+} from "../actions/node-ops";
+import { computeProgress, nextOpenPath, nextOpenTitle } from "../lib/progress";
+import {
+  detachAtPath,
+  insertAtPath,
+  mapAtPath,
+  newSubtopic,
+  nodeDomId,
+  removeAtPath,
+  type DetachedNode,
+  type NodeOps,
+} from "../lib/tree";
 import { ProgressBar } from "./ProgressBar";
 import { AddPointForm } from "./AddPointForm";
 import { MainPointItem } from "./MainPointItem";
@@ -41,8 +57,25 @@ interface RoadmapDetailPageProps {
 }
 
 type ViewMode = "list" | "map";
+/**
+ * "op" is one node change. "save" is a whole-roadmap save (retry only). "gen" is an AI generation,
+ * which the server writes itself and which the client merges into the shown roadmap.
+ */
+type WriteKind = "op" | "save" | "gen";
 const VIEW_STORAGE_KEY = "roadmap-view";
 const VIEW_EVENT = "roadmap-view-change";
+/** How long a deleted point can be undone before the delete is saved. */
+const UNDO_WINDOW_MS = 8000;
+/** How long the Continue target stays highlighted. */
+const FOCUS_HIGHLIGHT_MS = 2500;
+const MISSING_NODE = "That point no longer exists. Refresh the page and try again.";
+
+interface PendingRemoval {
+  timer: ReturnType<typeof setTimeout>;
+  detached: DetachedNode<RoadmapSubtopic | RoadmapMainPoint>;
+  /** Path of the removed point. Used to send the removal, and to take it out again when a server copy comes back. */
+  path: string[];
+}
 
 /** The view choice is per browser. Reads go through localStorage, so the server render uses the list. */
 function readView(): ViewMode {
@@ -60,16 +93,34 @@ function subscribeView(onChange: () => void): () => void {
 
 export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   const router = useRouter();
+  const roadmapId = initialRoadmap.id;
   const [roadmap, setRoadmap] = useState<Roadmap>(initialRoadmap);
+  // The newest roadmap as shown. Read by handlers right after an edit, before React re-renders.
+  const displayRef = useRef<Roadmap>(initialRoadmap);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isSaving, startSave] = useTransition();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Every server write waits in one queue, so the writes run in the order the user made them.
+  const chainRef = useRef<Promise<void>>(Promise.resolve());
+  /** Jobs in the queue, generations included. Zero means nothing is waiting, so the server copy can be shown. */
+  const queuedRef = useRef(0);
+  /** Queued saves and changes only. Drives the "Saving…" state and disables the controls. */
+  const writesRef = useRef(0);
+  const [writes, setWrites] = useState(0);
+  const isSaving = writes > 0;
+  /** Set while a change is shown but not saved. The server copy is ignored until a retry saves it. */
+  const saveFailedRef = useRef(false);
   const [isDeleting, startDelete] = useTransition();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const { activeId, loaded } = useMasterSubjects();
   const seenSubjectRef = useRef<string | null | undefined>(undefined);
+  // A removal shown on screen but not yet saved. It is sent when the undo window ends, or sooner
+  // if the user makes another edit or starts generating. Undo puts the point back and never sends it.
+  const pendingRef = useRef<PendingRemoval | null>(null);
+  const [undoNotice, setUndoNotice] = useState<{ label: string } | null>(null);
+  const [focus, setFocus] = useState<{ id: string } | null>(null);
 
   const view = useSyncExternalStore(subscribeView, readView, () => "list" as ViewMode);
 
@@ -91,53 +142,196 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     }
   }, [loaded, activeId, router]);
 
+  // Leaving the page before the undo window ends still sends the removal.
+  useEffect(() => {
+    const pending = pendingRef;
+    return () => {
+      const current = pending.current;
+      if (!current) return;
+      clearTimeout(current.timer);
+      pending.current = null;
+      void removeNodeAction(roadmapId, current.path).catch(() => undefined);
+    };
+  }, [roadmapId]);
+
+  // After "Continue": bring the target into view, move keyboard focus to its checkbox, and fade the highlight.
+  useEffect(() => {
+    if (!focus) return;
+    const target = document.getElementById(nodeDomId(focus.id));
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    target?.querySelector<HTMLElement>('[role="checkbox"]')?.focus({ preventScroll: true });
+    const timer = setTimeout(() => setFocus(null), FOCUS_HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [focus]);
+
   const progress = useMemo(() => computeProgress(roadmap), [roadmap]);
   const nextTitle = useMemo(() => nextOpenTitle(roadmap), [roadmap]);
 
-  const persist = (updater: (current: Roadmap) => Roadmap) => {
-    const previous = roadmap;
-    const next = updater(previous);
-    next.updatedAt = new Date().toISOString();
+  /** Shows a roadmap and keeps the ref in step, so the next handler sees it at once. */
+  const setDisplay = (next: Roadmap) => {
+    displayRef.current = next;
     setRoadmap(next);
-    setError(null);
-    startSave(async () => {
+  };
+
+  /**
+   * Shows the server's copy. A removal still waiting for its undo window is taken out again, because
+   * the server has not removed that point yet.
+   */
+  const applyServer = (server: Roadmap) => {
+    const pending = pendingRef.current;
+    setDisplay(
+      pending ? { ...server, main_topics: removeAtPath(server.main_topics, pending.path) } : server,
+    );
+  };
+
+  /**
+   * Adds one job to the queue. A job's server copy replaces the shown roadmap only when it is the last
+   * job and no change is unsaved. Otherwise the shown roadmap keeps the newer local changes until
+   * the queue drains.
+   */
+  const enqueue = (kind: WriteKind, run: () => Promise<Roadmap | null>) => {
+    queuedRef.current += 1;
+    if (kind !== "gen") {
+      writesRef.current += 1;
+      setWrites(writesRef.current);
+    }
+    chainRef.current = chainRef.current.then(async () => {
+      let saved: Roadmap | null = null;
+      let failed = false;
       try {
-        await saveRoadmapAction(next);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save changes.");
-        setRoadmap(previous);
+        saved = await run();
+      } catch {
+        failed = true;
+      }
+      if (failed) {
+        saveFailedRef.current = true;
+        setSaveFailed(true);
+      } else if (kind === "save") {
+        saveFailedRef.current = false;
+        setSaveFailed(false);
+      }
+      if (saved && queuedRef.current === 1 && !saveFailedRef.current) applyServer(saved);
+      queuedRef.current -= 1;
+      if (kind !== "gen") {
+        writesRef.current -= 1;
+        setWrites(writesRef.current);
       }
     });
+  };
+
+  /** Sends a removal that is still waiting for its undo window. The point is already off screen. */
+  const commitPendingRemoval = () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    setUndoNotice(null);
+    enqueue("op", () => removeNodeAction(roadmapId, pending.path));
+  };
+
+  /** Forgets a waiting removal without sending it. Used when the point is restored or the roadmap is deleted. */
+  const dropPendingRemoval = () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    setUndoNotice(null);
+  };
+
+  /**
+   * Shows one change at once, then sends its node action. Any removal still waiting is sent first,
+   * so the server sees removals in the order they were made.
+   */
+  const commitOp = (change: (current: Roadmap) => Roadmap, send: () => Promise<Roadmap>) => {
+    commitPendingRemoval();
+    setDisplay({ ...change(displayRef.current), updatedAt: new Date().toISOString() });
+    enqueue("op", send);
+  };
+
+  /** Retries the failed changes by saving the whole shown roadmap. Safe here: the button is off while saving. */
+  const retrySave = () => {
+    commitPendingRemoval();
+    const snapshot = displayRef.current;
+    enqueue("save", () => saveRoadmapAction(snapshot));
+  };
+
+  /**
+   * Removes the point on screen now, and sends the removal after UNDO_WINDOW_MS unless it is undone
+   * first. Confirm dialogs still come before this (see MainPointItem and SubtopicItem).
+   */
+  const scheduleRemoval = (path: string[]) => {
+    commitPendingRemoval();
+    const current = displayRef.current;
+    const found = detachAtPath(current.main_topics, path);
+    if (!found) {
+      setError(MISSING_NODE);
+      return;
+    }
+    setDisplay({ ...current, main_topics: found.nodes, updatedAt: new Date().toISOString() });
+    const timer = setTimeout(() => {
+      pendingRef.current = null;
+      setUndoNotice(null);
+      enqueue("op", () => removeNodeAction(roadmapId, path));
+    }, UNDO_WINDOW_MS);
+    pendingRef.current = { timer, detached: found.detached, path };
+    setUndoNotice({ label: found.detached.node.title });
+  };
+
+  /** Puts the removed point back where it was. Nothing is sent, because the server copy never lost it. */
+  const undoRemoval = () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    const current = displayRef.current;
+    const topics = insertAtPath(current.main_topics, pending.detached);
+    if (!topics) {
+      // Its parent is gone, so it cannot go back. Keep the removal and send it.
+      setError("That point could not be restored, so the removal was kept.");
+      commitPendingRemoval();
+      return;
+    }
+    dropPendingRemoval();
+    setDisplay({ ...current, main_topics: topics });
+  };
+
+  /** Adds a point under parentPath, or a main point when parentPath is empty. */
+  const addNode = (parentPath: string[], title: string) => {
+    const node = newSubtopic(title);
+    commitOp(
+      (current) => ({
+        ...current,
+        main_topics:
+          parentPath.length === 0
+            ? [...current.main_topics, node]
+            : mapAtPath(current.main_topics, parentPath, (parent) => ({
+                ...parent,
+                subtopics: [...parent.subtopics, node],
+              })),
+      }),
+      () => addNodeAction(roadmapId, parentPath, { id: node.id, title: node.title }),
+    );
   };
 
   // One set of operations for every depth. The list view and the mind map both use these.
   const ops: NodeOps = {
     toggle: (path) =>
-      persist((current) => ({
-        ...current,
-        main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, done: !node.done })),
-      })),
+      commitOp(
+        (current) => ({
+          ...current,
+          main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, done: !node.done })),
+        }),
+        () => toggleNodeAction(roadmapId, path),
+      ),
     rename: (path, title) =>
-      persist((current) => ({
-        ...current,
-        main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, title })),
-      })),
-    remove: (path) =>
-      persist((current) => ({
-        ...current,
-        main_topics: removeAtPath(current.main_topics, path),
-      })),
-    add: (parentPath, title) =>
-      persist((current) => ({
-        ...current,
-        main_topics:
-          parentPath.length === 0
-            ? [...current.main_topics, newSubtopic(title)]
-            : mapAtPath(current.main_topics, parentPath, (node) => ({
-                ...node,
-                subtopics: [...node.subtopics, newSubtopic(title)],
-              })),
-      })),
+      commitOp(
+        (current) => ({
+          ...current,
+          main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, title })),
+        }),
+        () => renameNodeAction(roadmapId, path, title),
+      ),
+    remove: (path) => scheduleRemoval(path),
+    add: (parentPath, title) => addNode(parentPath, title),
   };
 
   const toggleExpand = (id: string) => {
@@ -150,54 +344,72 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   };
 
   /** List view: the main point's existing "Generate subpoints" (replaces its children). */
-  const generateSubtopics = async (pointId: string) => {
+  const generateSubtopics = (pointId: string) => {
     setError(null);
+    commitPendingRemoval();
     setGeneratingId(pointId);
-    try {
-      const updatedPoint = await expandTopicAction(roadmap.id, pointId);
-      setRoadmap((current) => ({
-        ...current,
-        main_topics: current.main_topics.map((point) => (point.id === pointId ? updatedPoint : point)),
-      }));
-      setExpandedIds((current) => new Set(current).add(pointId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
-    } finally {
-      setGeneratingId(null);
-    }
+    enqueue("gen", async () => {
+      try {
+        const updatedPoint = await expandTopicAction(roadmapId, pointId);
+        // Take only the generated parts. The point's title and done state stay as the user has them now.
+        const current = displayRef.current;
+        setDisplay({
+          ...current,
+          main_topics: current.main_topics.map((point) =>
+            point.id === pointId
+              ? { ...point, milestone: updatedPoint.milestone, subtopics: updatedPoint.subtopics }
+              : point,
+          ),
+        });
+        setExpandedIds((expanded) => new Set(expanded).add(pointId));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
+      } finally {
+        setGeneratingId(null);
+      }
+      return null;
+    });
   };
 
   /** Mind map: adds one level under the node at path, without touching anything else. */
-  const expandNode = async (path: string[], count: number, focus: string) => {
+  const expandNode = (path: string[], count: number, focusText: string) => {
     setError(null);
+    commitPendingRemoval();
     const key = path.join("/");
     setGeneratingKey(key);
-    try {
-      const subtopics = await expandNodeAction(roadmap.id, path, count, focus);
-      setRoadmap((current) => ({
-        ...current,
-        main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, subtopics })),
-      }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
-    } finally {
-      setGeneratingKey(null);
-    }
+    enqueue("gen", async () => {
+      try {
+        const subtopics = await expandNodeAction(roadmapId, path, count, focusText);
+        const current = displayRef.current;
+        setDisplay({
+          ...current,
+          main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, subtopics })),
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
+      } finally {
+        setGeneratingKey(null);
+      }
+      return null;
+    });
   };
 
-  const addMainPoint = (title: string) =>
-    persist((current) => ({
-      ...current,
-      main_topics: [
-        ...current.main_topics,
-        { id: crypto.randomUUID(), title, done: false, subtopics: [] },
-      ],
-    }));
+  const addMainPoint = (title: string) => addNode([], title);
+
+  /** Jumps to the first point not yet done. In the mind map view, switches to the list first. */
+  const continueNext = () => {
+    const path = nextOpenPath(roadmap);
+    if (!path) return;
+    if (view === "map") chooseView("list");
+    setExpandedIds((current) => new Set(current).add(path[0]));
+    setFocus({ id: path[path.length - 1] });
+  };
 
   const handleDeleteRoadmap = () => {
+    dropPendingRemoval();
     startDelete(async () => {
       try {
-        await deleteRoadmapAction(roadmap.id);
+        await deleteRoadmapAction(roadmapId);
         router.push("/learning/roadmap");
         router.refresh();
       } catch (err) {
@@ -252,7 +464,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
 
           {roadmap.persona && (
             <details className="group">
-              <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:min-h-0">
                 <ScrollText className="h-4 w-4" />
                 How the AI was asked to write this roadmap
               </summary>
@@ -262,8 +474,27 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             </details>
           )}
 
-          <div className="flex items-center gap-3">
-            {isSaving && <span className="text-xs text-muted-foreground">Saving…</span>}
+          <div className="flex flex-wrap items-center gap-3">
+            {isSaving && (
+              <span role="status" className="text-xs text-muted-foreground">
+                Saving…
+              </span>
+            )}
+            {saveFailed && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+                <span>Your last change was not saved. It is still shown here.</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 sm:h-7"
+                  disabled={isSaving}
+                  onClick={retrySave}
+                >
+                  Retry save
+                </Button>
+              </div>
+            )}
             {error && (
               <span role="alert" className="text-sm text-destructive">
                 {error}
@@ -292,7 +523,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             type="button"
             variant={view === "list" ? "secondary" : "ghost"}
             size="sm"
-            className="h-9 gap-2"
+            className="h-11 gap-2 sm:h-9"
             aria-pressed={view === "list"}
             onClick={() => chooseView("list")}
           >
@@ -302,14 +533,37 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             type="button"
             variant={view === "map" ? "secondary" : "ghost"}
             size="sm"
-            className="h-9 gap-2"
+            className="h-11 gap-2 sm:h-9"
             aria-pressed={view === "map"}
             onClick={() => chooseView("map")}
           >
             <Network className="h-4 w-4" /> Mind map
           </Button>
         </div>
+        <Button
+          type="button"
+          size="sm"
+          className="h-11 gap-2 sm:h-9"
+          disabled={!nextTitle}
+          onClick={continueNext}
+          aria-label={nextTitle ? `Continue at ${nextTitle}` : "Continue (all points done)"}
+        >
+          Continue
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Button>
       </div>
+
+      {undoNotice && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+        >
+          <span className="min-w-0 break-words">Removed &ldquo;{undoNotice.label}&rdquo;.</span>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={undoRemoval}>
+            Undo
+          </Button>
+        </div>
+      )}
 
       {view === "list" ? (
         <>
@@ -337,6 +591,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                     generating={generatingId === point.id}
                     disabled={isSaving}
                     ops={ops}
+                    highlightId={focus?.id ?? null}
                     onToggleExpand={() => toggleExpand(point.id)}
                     onGenerateSubtopics={() => generateSubtopics(point.id)}
                   />
@@ -366,6 +621,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           ops={ops}
           generatingKey={generatingKey}
           disabled={isSaving}
+          error={error}
           onGenerate={expandNode}
         />
       )}
@@ -381,7 +637,11 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleDeleteRoadmap}>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={handleDeleteRoadmap}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
               {isDeleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

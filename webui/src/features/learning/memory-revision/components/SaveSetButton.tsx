@@ -1,8 +1,8 @@
 // src/features/learning/memory-revision/components/SaveSetButton.tsx
 /**
  * Saves the current Memory Helper result for later revision. Once saved, the
- * button links to the revision page. Regenerating produces a new result, so the
- * saved state resets for it.
+ * button links to the revision page. The saved id is owned by the parent, which
+ * clears it when the result is regenerated. `completedSteps` is saved with the set.
  */
 "use client";
 
@@ -17,22 +17,24 @@ interface SaveSetButtonProps {
   topic: string;
   technique: string;
   result: MemoryResponse;
+  /** Done review steps to store with the new set. */
+  completedSteps?: number[];
+  /** Id of the set saved for this result, or null when not saved yet. */
+  savedId: string | null;
+  onSaved: (id: string) => void;
 }
 
-export function SaveSetButton({ topic, technique, result }: SaveSetButtonProps) {
-  const [savedFor, setSavedFor] = useState<MemoryResponse | null>(null);
-  const [savedId, setSavedId] = useState<string | null>(null);
+export function SaveSetButton({ topic, technique, result, completedSteps, savedId, onSaved }: SaveSetButtonProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const saved = savedFor === result && savedId !== null;
+  const saved = savedId !== null;
 
   function save() {
     setError(null);
     startTransition(async () => {
       try {
-        const set = await saveMemorySetAction({ topic, technique, result });
-        setSavedFor(result);
-        setSavedId(set.id);
+        const set = await saveMemorySetAction({ topic, technique, result, completed_steps: completedSteps });
+        onSaved(set.id);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save this set. Please try again.");
       }

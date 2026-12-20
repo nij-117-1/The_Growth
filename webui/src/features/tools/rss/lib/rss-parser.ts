@@ -45,6 +45,16 @@ function asArray<T>(value: T | T[] | undefined | null): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
+/** Keeps only http(s) links so a feed cannot inject javascript: or data: hrefs. */
+function safeLink(value: string): string {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:" ? value : "";
+  } catch {
+    return "";
+  }
+}
+
 function stripHtml(html: string): string {
   return html
     .replace(/<[^>]*>/g, " ")
@@ -89,7 +99,7 @@ function parseRssItem(node: RssItemNode, feedName: string, feedId: string): RssF
   return {
     guid: guid || `${feedId}-${description.slice(0, 64)}`,
     title: textOf(node.title) || "Untitled",
-    link: textOf(node.link),
+    link: safeLink(textOf(node.link)),
     description: stripHtml(description),
     content,
     pubDate: normalizeDate(node.pubDate ?? node["dc:date"]),
@@ -116,7 +126,7 @@ function parseRss(root: Record<string, unknown>, feedId: string, feedName: strin
   return {
     source: {
       title: textOf(channel?.title),
-      link: textOf(channel?.link),
+      link: safeLink(textOf(channel?.link)),
       description: textOf(channel?.description),
     },
     items,
@@ -149,7 +159,7 @@ function parseAtom(root: Record<string, unknown>, feedId: string, feedName: stri
     return {
       guid: textOf(entry.id) || textOf(entry.link as unknown) || `${feedId}-${title.slice(0, 64)}`,
       title: title || "Untitled",
-      link: asArray<{ "@_href"?: string }>(entry.link as { "@_href"?: string })[0]?.["@_href"] ?? "",
+      link: safeLink(asArray<{ "@_href"?: string }>(entry.link as { "@_href"?: string })[0]?.["@_href"] ?? ""),
       description: stripHtml(description),
       content: textOf(entry.content) || description,
       pubDate: normalizeDate(entry.updated ?? entry.published),
@@ -166,7 +176,7 @@ function parseAtom(root: Record<string, unknown>, feedId: string, feedName: stri
   return {
     source: {
       title: textOf(feed?.title),
-      link: linkNode?.["@_href"] ?? "",
+      link: safeLink(linkNode?.["@_href"] ?? ""),
       description: textOf(feed?.subtitle),
     },
     items: entries,

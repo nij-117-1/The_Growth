@@ -1,10 +1,13 @@
 // src/features/learning/resource-suggestor/components/pages/ResourceSuggestorPage.tsx
 /**
  * Resource Suggestor tool page. Prefilled, localStorage-persisted form wired
- * to the resource-suggest Server Action with full loading/error UX.
+ * to the resource-suggest Server Action with full loading/error UX. Keeps the
+ * last 10 runs in a local history, and lets the user refine a result with one
+ * constraint (more videos, more free, shorter path).
  */
 "use client";
 
+import { useCallback } from "react";
 import type { z } from "zod";
 import { BookMarked } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -16,40 +19,112 @@ import { FormActions } from "@/features/learning/explainer/components/FormAction
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { formatOptions } from "../../lib/options";
-import { ResourceSuggestorFormSchema, type ResourceSuggestorResponse } from "../../types";
+import {
+  ResourceSuggestorFormSchema,
+  type RefinementId,
+  type ResourceSuggestorFormValues,
+  type ResourceSuggestorResponse,
+  type ResourceSuggestorRunInput,
+} from "../../types";
 import { resourceSuggestAction } from "../../actions/suggest";
-import { ResourceSuggestorResult } from "../results/ResourceSuggestorResult";
+import { useSuggestHistory, type SuggestHistoryEntry } from "../../hooks/useSuggestHistory";
+import { ResourceSuggestorResult, type ResourceProgressPatch } from "../results/ResourceSuggestorResult";
+import { SuggestHistoryPanel } from "../history/SuggestHistoryPanel";
 
-type ResourceSuggestorFormValues = z.infer<typeof ResourceSuggestorFormSchema>;
+type ResourceSuggestorFormInput = z.infer<typeof ResourceSuggestorFormSchema>;
+
+/** One finished run: the inputs used, the refine constraint (if any), and the output. */
+interface SuggestRunOutput {
+  form: ResourceSuggestorFormValues;
+  refinement?: RefinementId;
+  result: ResourceSuggestorResponse;
+}
 
 const STORAGE_KEY = "learning.resource-suggestor.suggest.v1";
 
-const DEFAULTS: ResourceSuggestorFormValues = {
+const DEFAULTS: ResourceSuggestorFormInput = {
   background_subject: "Python programming and basic statistics",
   target_topic: "Machine Learning and Deep Learning",
   preferred_format: "any",
   additional_preferences: "",
 };
 
+/** Module-level so the tool hook keeps a stable `run` function. */
+async function runSuggest(input: ResourceSuggestorRunInput): Promise<SuggestRunOutput> {
+  const { refinement, ...form } = input;
+  const result = await resourceSuggestAction(input);
+  return { form, refinement, result };
+}
+
+/** Short random id for a run. Avoids crypto.randomUUID, which is missing on http LAN origins. */
+function newRunId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function ResourceSuggestorPage() {
-  const persisted = usePersistedForm<ResourceSuggestorFormValues, ResourceSuggestorResponse>({
+  const persisted = usePersistedForm<ResourceSuggestorFormInput, ResourceSuggestorResponse>({
     schema: ResourceSuggestorFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
-  const tool = useToolRequest<ResourceSuggestorFormValues, ResourceSuggestorResponse>({
-    run: resourceSuggestAction,
-    onSuccess: persisted.setResult,
+  const { setResult } = persisted;
+  const history = useSuggestHistory();
+  const { add: addHistory, updateResult: updateHistoryResult } = history;
+
+  const onSuccess = useCallback(
+    (output: SuggestRunOutput) => {
+      const id = newRunId();
+      const stamped: ResourceSuggestorResponse = { ...output.result, run_id: id };
+      setResult(stamped);
+      addHistory({
+        id,
+        savedAt: new Date().toISOString(),
+        form: output.form,
+        refinement: output.refinement,
+        result: stamped,
+      } satisfies SuggestHistoryEntry);
+    },
+    [setResult, addHistory],
+  );
+
+  const tool = useToolRequest<ResourceSuggestorRunInput, SuggestRunOutput>({
+    run: runSuggest,
+    onSuccess,
   });
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  // Single source of truth: saved/done edits must show at once, so read the persisted result.
+  const result = persisted.result;
+
+  const submit = persisted.form.handleSubmit((values) => tool.execute(values));
+
+  function refine(refinement: RefinementId) {
+    void persisted.form.handleSubmit((values) => tool.execute({ ...values, refinement }))();
+  }
+
+  function updateProgress(index: number, patch: ResourceProgressPatch) {
+    if (!result) return;
+    const next: ResourceSuggestorResponse = {
+      ...result,
+      recommended_resources: result.recommended_resources.map((r, i) => (i === index ? { ...r, ...patch } : r)),
+    };
+    setResult(next);
+    if (result.run_id) updateHistoryResult(result.run_id, next);
+  }
+
+  function openHistoryEntry(entry: SuggestHistoryEntry) {
+    tool.reset();
+    persisted.form.reset(entry.form);
+    setResult(entry.result);
+  }
 
   return (
     <ExplainerPageShell
       title="Resource Suggestor"
       description="Get personalized learning resources, a path summary, and next steps based on your background and goals."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Finding resources… this can take a while. You can keep this page open."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -59,7 +134,7 @@ export function ResourceSuggestorPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           <InputField
             label="Background Subject"
             htmlFor="background_subject"
@@ -104,20 +179,33 @@ export function ResourceSuggestorPage() {
             error={tool.error}
             submitLabel="Suggest Resources"
             submitPendingLabel="Finding resources…"
+            note="Sends your background, target topic, format and preferences to the AI model for your account. Failed runs keep your inputs."
           />
         </form>
+      }
+      history={
+        <SuggestHistoryPanel
+          entries={history.entries}
+          activeId={result?.run_id ?? null}
+          onOpen={openHistoryEntry}
+          onClear={history.clear}
+          disabled={tool.isPending}
+        />
       }
       result={
         result ? (
           <ResourceSuggestorResult
             result={result}
-            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+            onRegenerate={() => void submit()}
+            onProgress={updateProgress}
+            onRefine={refine}
+            busy={tool.isPending}
           />
         ) : (
           <EmptyResult
             icon={BookMarked}
             title="No resources yet"
-            description="Fill in the form and generate to see personalized learning resources here."
+            description="Fill in the form and generate to see resources here. Try: “Python for data science” to “Deep learning”, or “Statistics basics” to “Causal inference”."
           />
         )
       }

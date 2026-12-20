@@ -10,6 +10,7 @@
 import { Flag, Loader2, Sparkles, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { cn } from "@/lib/utils";
@@ -35,9 +36,9 @@ interface ForesightBoardProps {
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 const riskTone: Record<string, string> = {
-  low: "text-emerald-600 dark:text-emerald-400",
-  medium: "text-amber-600 dark:text-amber-400",
-  high: "text-rose-600 dark:text-rose-400",
+  low: "text-success",
+  medium: "text-amber-700 dark:text-amber-400",
+  high: "text-destructive",
 };
 
 /** A short quote of a reasoning, for the "coach last reviewed" note. */
@@ -137,7 +138,7 @@ export function ForesightBoard({
             />
             {complete && (
               <div className="border-t border-border p-4 text-sm text-muted-foreground">
-                The scenario is complete. The report is in the panel. Start a new scenario to play again.
+                The scenario is complete. The report is in the panel. To play again, go back to setup and start a new scenario.
               </div>
             )}
           </CardContent>
@@ -146,7 +147,7 @@ export function ForesightBoard({
 
       <div className="min-w-0 space-y-4">
         {!complete && (
-          <div id="foresight-composer" className="scroll-mt-4">
+          <div id="foresight-composer" className="scroll-mt-[calc(var(--navbar-height,4rem)+1rem)]">
           <Card>
             <CardContent className="space-y-4 p-4 sm:p-5">
               {scene.time_pressure && (
@@ -181,26 +182,33 @@ export function ForesightBoard({
                   Write your own option instead
                 </button>
                 {customSelected && (
-                  <VoiceTextarea
+                  <div className="mt-2 space-y-1.5">
+                    <Label htmlFor="foresight_custom_choice" className="text-sm font-medium">
+                      Your own option
+                    </Label>
+                    <VoiceTextarea
+                    id="foresight_custom_choice"
                     value={draft.customChoice}
                     onChange={(event) => onDraftChange({ customChoice: event.target.value })}
-                    aria-label="Your own option"
                     placeholder={session.customOptionPrompt}
-                    wrapperClassName="mt-2"
                     className="min-h-16 resize-none bg-transparent"
                   />
+                  </div>
                 )}
               </fieldset>
 
               <div className="space-y-1.5">
-                <p className="text-sm font-medium">Your reasoning</p>
-                <p className="text-xs text-muted-foreground">
+                <Label htmlFor="foresight_reasoning" className="text-sm font-medium">
+                  Your reasoning
+                </Label>
+                <p id="foresight-reasoning-hint" className="text-xs text-muted-foreground">
                   Two or three sentences: who is affected, what could backfire, and what follows from it.
                 </p>
                 <VoiceTextarea
+                  id="foresight_reasoning"
+                  aria-describedby="foresight-reasoning-hint"
                   value={draft.reasoning}
                   onChange={(event) => onDraftChange({ reasoning: event.target.value })}
-                  aria-label="Your reasoning"
                   placeholder="Who is affected? What could go wrong? What happens after this?"
                   disabled={busy}
                   className="min-h-24 resize-none bg-transparent"
@@ -212,6 +220,13 @@ export function ForesightBoard({
                   </p>
                 )}
               </div>
+
+              {/* Next to the fields it is about, so the user sees what to fix before pressing a button. */}
+              {!busy && missing && (
+                <p id="foresight-missing" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                  {missing}
+                </p>
+              )}
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -247,25 +262,13 @@ export function ForesightBoard({
                 </div>
               </div>
 
-              {!busy && missing && (
-                <p id="foresight-missing" className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                  {missing}
-                </p>
-              )}
-
               {!busy && (
                 <p className="text-xs text-muted-foreground">
-                  {remaining} scene{remaining === 1 ? "" : "s"} to go after this one
+                  {remaining > 0
+                    ? `${remaining} scene${remaining === 1 ? "" : "s"} to go after this one`
+                    : "This is the final scene. Committing ends the scenario."}
                 </p>
               )}
-              <p role="status" className="sr-only">
-                {pending === "review"
-                  ? "The coach is reviewing your draft."
-                  : pending === "commit"
-                    ? "Your decision is being committed."
-                    : ""}
-              </p>
-
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error} Your choice and reasoning are still here.

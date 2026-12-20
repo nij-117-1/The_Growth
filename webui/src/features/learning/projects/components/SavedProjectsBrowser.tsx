@@ -10,7 +10,8 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -26,13 +27,57 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { cn } from "@/lib/utils";
 import { SavedProjectCard, type Run } from "./SavedProjectCard";
 import { restoreSavedProjectAction } from "../actions/saved";
-import { PROJECT_STATUS_LABELS, type SavedProject } from "../types";
+import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus, type SavedProject } from "../types";
 
 type View = "card" | "list";
 type SortKey = "newest" | "oldest" | "title" | "hours";
+type StatusFilter = ProjectStatus | "all";
 
-const UNDO_WINDOW_MS = 6000;
+/** Each undo notice lasts this long, then goes away on its own. */
+const UNDO_WINDOW_MS = 8000;
+/** The last few deletes can be undone. An older delete drops off when a new one is added. */
+const UNDO_LIMIT = 5;
 export const LIST_PAGE_SIZE = 10;
+
+interface UndoEntry {
+  id: number;
+  project: SavedProject;
+}
+
+/** One "Deleted X. Undo" notice. It owns its own timer, so each delete expires separately. */
+function UndoNotice({
+  entry,
+  busy,
+  run,
+  onDone,
+  onExpire,
+}: {
+  entry: UndoEntry;
+  busy: boolean;
+  run: Run;
+  onDone: (id: number) => void;
+  onExpire: (id: number) => void;
+}) {
+  useEffect(() => {
+    const timer = setTimeout(() => onExpire(entry.id), UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [entry.id, onExpire]);
+
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+      <span className="min-w-0 break-words">Deleted &quot;{entry.project.title}&quot;.</span>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 sm:h-8"
+        disabled={busy}
+        onClick={() => run(() => restoreSavedProjectAction(entry.project), () => onDone(entry.id))}
+      >
+        Undo
+      </Button>
+    </div>
+  );
+}
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "newest", label: "Newest first" },
@@ -94,35 +139,48 @@ export function SavedProjectsBrowser({
   const [view, setView] = useState<View>("card");
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("newest");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [cardIndex, setCardIndex] = useState(0);
   const [listPage, setListPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [undo, setUndo] = useState<SavedProject | null>(null);
+  // Newest first. Each delete keeps its own undo, so undoing one never picks the wrong project.
+  const [undos, setUndos] = useState<UndoEntry[]>([]);
+  const undoSeq = useRef(0);
 
-  // The undo offer lasts a few seconds, then goes away on its own.
-  useEffect(() => {
-    if (!undo) return;
-    const timer = setTimeout(() => setUndo(null), UNDO_WINDOW_MS);
-    return () => clearTimeout(timer);
-  }, [undo]);
+  const pushUndo = useCallback((project: SavedProject) => {
+    undoSeq.current += 1;
+    const entry: UndoEntry = { id: undoSeq.current, project };
+    setUndos((prev) => [entry, ...prev].slice(0, UNDO_LIMIT));
+  }, []);
+
+  const dropUndo = useCallback((id: number) => {
+    setUndos((prev) => prev.filter((entry) => entry.id !== id));
+  }, []);
 
   const visible = useMemo(
-    () => sortProjects(projects.filter((project) => matchesQuery(project, query)), sortKey),
-    [projects, query, sortKey],
+    () =>
+      sortProjects(
+        projects.filter(
+          (project) =>
+            (statusFilter === "all" || project.status === statusFilter) && matchesQuery(project, query),
+        ),
+        sortKey,
+      ),
+    [projects, query, sortKey, statusFilter],
   );
 
-  const undoBar = undo && (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
-      <span className="min-w-0 break-words">Deleted &quot;{undo.title}&quot;.</span>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 sm:h-8"
-        disabled={busy}
-        onClick={() => run(() => restoreSavedProjectAction(undo), () => setUndo(null))}
-      >
-        Undo
-      </Button>
+  const undoBar = undos.length > 0 && (
+    <div className="space-y-2">
+      {undos.map((entry) => (
+        <UndoNotice
+          key={entry.id}
+          entry={entry}
+          busy={busy}
+          run={run}
+          onDone={dropUndo}
+          onExpire={dropUndo}
+        />
+      ))}
     </div>
   );
 
@@ -135,6 +193,11 @@ export function SavedProjectsBrowser({
           title="No saved projects yet"
           description='Generate a project and press "Save project". For example, "Build a CLI expense tracker in Python" will appear here, where you can edit it and add notes.'
         />
+        <div className="flex justify-center">
+          <Button asChild className="h-11 sm:h-9">
+            <Link href="/learning/projects?tool=generate">Generate a project</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -212,6 +275,24 @@ export function SavedProjectsBrowser({
             />
           </div>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Status
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as StatusFilter);
+                resetPaging();
+              }}
+              className="h-11 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
+            >
+              <option value="all">All</option>
+              {PROJECT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {PROJECT_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             Sort by
             <select
               value={sortKey}
@@ -219,7 +300,7 @@ export function SavedProjectsBrowser({
                 setSortKey(e.target.value as SortKey);
                 resetPaging();
               }}
-              className="h-11 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+              className="h-11 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -233,7 +314,9 @@ export function SavedProjectsBrowser({
 
       {visible.length === 0 ? (
         <p role="status" className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No projects match &quot;{query.trim()}&quot;. Try another word.
+          {searching
+            ? `No projects match "${query.trim()}"${statusFilter === "all" ? "" : " with this status"}. Try another word.`
+            : "No projects have this status. Choose All to see every project."}
         </p>
       ) : view === "card" ? (
         <div className="space-y-3">
@@ -290,7 +373,7 @@ export function SavedProjectsBrowser({
               index={current}
               run={run}
               busy={busy}
-              onDeleted={setUndo}
+              onDeleted={pushUndo}
             />
           </div>
         </div>
@@ -371,7 +454,7 @@ export function SavedProjectsBrowser({
                   index={visible.indexOf(opened)}
                   run={run}
                   busy={busy}
-                  onDeleted={setUndo}
+                  onDeleted={pushUndo}
                 />
               </div>
             </>

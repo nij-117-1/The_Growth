@@ -91,6 +91,16 @@ export function useChallengeGiver() {
     );
   }, []);
 
+  /** Sets progress fields (done, minutesSpent) on one challenge. Saved with the draft. */
+  const updateChallenge = useCallback((index: number, patch: Partial<Pick<Challenge, "done" | "minutesSpent">>) => {
+    setResult((prev) =>
+      prev && {
+        ...prev,
+        challenges: prev.challenges.map((challenge, i) => (i === index ? { ...challenge, ...patch } : challenge)),
+      },
+    );
+  }, []);
+
   const reset = useCallback(() => {
     setForm(DEFAULTS);
     setResult(null);
@@ -108,6 +118,7 @@ export function useChallengeGiver() {
     update,
     give,
     toggleKept,
+    updateChallenge,
     reset,
   };
 }

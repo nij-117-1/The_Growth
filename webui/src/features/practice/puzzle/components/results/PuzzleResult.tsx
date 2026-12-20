@@ -143,7 +143,7 @@ export function PuzzleResult({
                       className={cn(
                         "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
                         correct
-                          ? "border-emerald-500/30 bg-emerald-500/10"
+                          ? "border-success/30 bg-success/10"
                           : "border-border bg-muted/40"
                       )}
                     >
@@ -151,9 +151,9 @@ export function PuzzleResult({
                         {attemptNumber}
                       </span>
                       {correct ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                       ) : (
-                        <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+                        <XCircle className="h-4 w-4 shrink-0 text-destructive" />
                       )}
                       <span className="min-w-0 flex-1 break-words">{attempt.answer}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
@@ -166,15 +166,24 @@ export function PuzzleResult({
             </div>
           )}
 
+          {/* Always mounted, so the verdict is announced as a short line, not the whole feedback text. */}
+          <p role="status" className="sr-only">
+            {latest
+              ? latest.evaluation.is_correct
+                ? `Attempt ${attempts.length}: Correct!`
+                : `Attempt ${attempts.length}: Not quite. Accuracy ${accuracyPct}%`
+              : ""}
+          </p>
+
           {latest && (
-            <div className="space-y-4 border-t border-border pt-4" role="status" aria-live="polite">
+            <div className="space-y-4 border-t border-border pt-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium",
                     latest.evaluation.is_correct
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                      ? "border-success/30 bg-success/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-destructive/30 bg-destructive/10 text-destructive"
                   )}
                 >
                   {latest.evaluation.is_correct ? (
@@ -214,7 +223,7 @@ export function PuzzleResult({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 gap-2 sm:h-7"
+                className="h-11 gap-2 lg:h-7"
                 aria-expanded={solutionOpen}
                 disabled={isRevealPending}
                 onClick={handleRevealClick}
@@ -235,7 +244,7 @@ export function PuzzleResult({
                 </p>
               )}
               {solutionOpen && revealedSolution !== undefined && (
-                <div className="space-y-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <div className="space-y-1.5 rounded-lg border border-success/20 bg-success/5 p-3">
                   <p className="text-sm font-semibold">Solution &amp; breakdown</p>
                   <MarkdownContent content={revealedSolution} className="text-sm" />
                 </div>
@@ -245,7 +254,7 @@ export function PuzzleResult({
 
           {solved ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                 <Trophy className="h-4 w-4 shrink-0" />
                 Solved in {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"} — nice work!
               </div>
@@ -289,7 +298,12 @@ export function PuzzleResult({
                   </ol>
                 </div>
               )}
+              <label htmlFor="puzzle_answer" className="text-sm font-medium">
+                Your answer
+              </label>
               <VoiceTextarea
+                id="puzzle_answer"
+                aria-label="Your answer"
                 value={userAnswer}
                 onChange={(event) => onAnswerChange(event.target.value)}
                 onKeyDown={handleAnswerKeyDown}
@@ -298,11 +312,10 @@ export function PuzzleResult({
                     ? "Try a different answer…"
                     : "Your answer… (for a logic grid, write one “item — value” per line)"
                 }
-                aria-label="Your answer"
                 disabled={isPending}
                 className="min-h-24 resize-none bg-transparent"
               />
-              <p className="text-xs text-muted-foreground">Press Ctrl+Enter (Cmd+Enter on Mac) to submit.</p>
+              <p className="hidden text-xs text-muted-foreground lg:block">Press Ctrl+Enter (Cmd+Enter on Mac) to submit.</p>
               {error && (
                 <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
                   <AlertTriangle className="h-4 w-4" />
@@ -323,7 +336,6 @@ export function PuzzleResult({
                   disabled={isHintPending || busy}
                   onClick={onRequestHint}
                   className="h-11 gap-2 sm:w-auto"
-                  aria-label={hints.length > 0 ? "Get another hint" : "Get a hint"}
                 >
                   {isHintPending ? (
                     <>

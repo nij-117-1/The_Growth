@@ -15,6 +15,8 @@ interface FormActionsProps {
   error?: string | null;
   submitLabel: string;
   submitPendingLabel: string;
+  /** Optional line under the button, e.g. what the AI feature sends to the model. */
+  note?: string;
 }
 
 export function FormActions({
@@ -23,13 +25,14 @@ export function FormActions({
   error,
   submitLabel,
   submitPendingLabel,
+  note,
 }: FormActionsProps) {
   return (
     <div data-form-actions className="space-y-2 pt-2 lg:sticky lg:bottom-0 lg:z-10 lg:-mx-1 lg:border-t lg:border-border/60 lg:bg-background/95 lg:px-1 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pt-3 lg:backdrop-blur lg:supports-[backdrop-filter]:bg-background/80">
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive animate-in slide-in-from-top-2"
+          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive animate-in slide-in-from-top-2 motion-reduce:animate-none"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -39,7 +42,7 @@ export function FormActions({
       <Button type="submit" size="lg" disabled={disabled || isPending} className="h-12 w-full gap-2 text-base lg:h-9 lg:text-sm">
         {isPending ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
             {submitPendingLabel}
           </>
         ) : (
@@ -49,8 +52,9 @@ export function FormActions({
           </>
         )}
       </Button>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <p className="hidden text-center text-xs text-muted-foreground lg:block">
-        Press <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd>/
+        In a multi-line field, press <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd>/
         <kbd className="rounded border bg-muted px-1 font-sans">⌘</kbd> +{" "}
         <kbd className="rounded border bg-muted px-1 font-sans">Enter</kbd> to run
       </p>

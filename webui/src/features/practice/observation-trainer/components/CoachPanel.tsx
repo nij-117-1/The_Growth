@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Loader2, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
 import { coachReplyAction } from "../actions/coach";
 import type { CoachGroundTruth, CoachMessage } from "../types";
 import { ImageLightbox } from "./ImageLightbox";
+
+/** How long the "clear chat" confirm stays armed before it resets, matching the draft controls. */
+const CONFIRM_WINDOW_MS = 4000;
 
 const OPENING_MESSAGE: CoachMessage = {
   role: "coach",
@@ -50,9 +53,23 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const logRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const learnerMessages = messages.filter((message) => message.role === "user");
   const busy = sending || scoring;
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = setTimeout(() => setConfirmClear(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmClear]);
+
+  // Keep the newest message in view inside the log, so a reply is not hidden below the fold.
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages]);
 
   const send = async () => {
     const text = draft.trim();
@@ -79,6 +96,9 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
       setError(messageOf(err, "The coach could not reply. Your message is kept, so you can send it again."));
     } finally {
       setSending(false);
+      // The Send button was disabled under the focus, which drops it to the page. On desktop, put the cursor back in the field.
+      const focusLost = !document.activeElement || document.activeElement === document.body;
+      if (focusLost && window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus();
     }
   };
 
@@ -106,7 +126,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
         </div>
       </div>
 
-      <ol role="log" aria-live="polite" aria-label="Conversation" className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+      <ol ref={logRef} role="log" aria-live="polite" aria-label="Conversation" className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
         {messages.map((message, index) => (
           <li key={index} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
             <div
@@ -143,12 +163,14 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
         </Label>
         <Textarea
           id="coach_message"
+          ref={inputRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           rows={3}
           maxLength={5000}
-          disabled={busy}
+          // Stays editable while the coach replies (send() ignores input while busy), so focus is not lost mid-send.
+          disabled={scoring}
           placeholder="Describe what you see. Send it, then keep refining after the coach's hints."
           className="min-h-24"
         />
@@ -166,6 +188,11 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
         </div>
       </div>
 
+      {learnerMessages.length === 0 ? (
+        <p className="text-sm text-muted-foreground sm:text-xs">
+          Send at least one observation to the coach. Then you can score the chat.
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
@@ -193,7 +220,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
           className="min-h-11 gap-2 text-muted-foreground sm:min-h-9"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
-          {confirmClear ? "Tap again to clear this chat" : "Clear chat"}
+          {confirmClear ? "Tap again to clear this chat and its messages" : "Clear chat"}
         </Button>
       </div>
     </section>

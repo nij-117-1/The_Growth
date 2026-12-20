@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useMemo } from "react";
 import type { z } from "zod";
 import { Repeat } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -55,17 +56,31 @@ export function TranslationChallengePage() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  // Keys the result view to its challenge so a new one starts with an empty attempt.
+  const resultKey = useMemo(() => (result ? JSON.stringify(result) : ""), [result]);
+
+  // Reset and clear must also drop the last run's result, which lives in tool state too.
+  const handleReset = () => {
+    tool.reset();
+    persisted.resetDraft();
+  };
+  const handleClear = () => {
+    tool.reset();
+    persisted.clearDraft();
+  };
 
   return (
     <ExplainerPageShell
       title="Translation Challenge"
       description="Generate a translation challenge — active or passive, chosen from your seed — and compare your attempt with the reference answer."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Crafting your challenge…"
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={handleReset}
+          onClear={handleClear}
           disabled={tool.isPending}
         />
       }
@@ -130,16 +145,19 @@ export function TranslationChallengePage() {
             submitLabel="Generate Challenge"
             submitPendingLabel="Crafting your challenge…"
           />
+          <p className="text-xs text-muted-foreground">
+            Your language pair, level, scenario, and persona are sent to the AI model to write the challenge.
+          </p>
         </form>
       }
       result={
         result ? (
-          <TranslationChallengeResult result={result} />
+          <TranslationChallengeResult key={resultKey} result={result} />
         ) : (
           <EmptyResult
             icon={Repeat}
             title="No challenge yet"
-            description="Pick a language, level, and scenario to generate a translation challenge."
+            description="Pick a language, level, and scenario, for example Japanese at B1 discussing skyscraper blueprints, then generate."
           />
         )
       }

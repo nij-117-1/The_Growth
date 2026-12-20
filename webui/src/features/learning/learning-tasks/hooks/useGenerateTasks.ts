@@ -6,12 +6,15 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { addGeneratedTasks, generateLearningTasks, loadLearningTaskDraft, saveLearningTaskDraft } from "../actions";
 import { pickTasks, TASK_FORM_DEFAULTS } from "../lib/learning-tasks";
-import type { GuideTaskResult, TaskFormValues } from "../types";
+import type { GenerateDraft, GuideTaskResult, TaskFormValues } from "../types";
 
 const SAVE_DELAY_MS = 500;
+
+/** Result of the last draft save. "failed" stays until a later save succeeds. */
+export type DraftSaveStatus = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "failed"; reason: string };
 
 export function useGenerateTasks(onAdded: (message: string) => void) {
   const [form, setForm] = useState<TaskFormValues>(TASK_FORM_DEFAULTS);
@@ -22,6 +25,18 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [draftSave, setDraftSave] = useState<DraftSaveStatus>({ kind: "idle" });
+
+  /** Saves the draft and reports the outcome. A failure is shown, never dropped silently. */
+  const saveDraft = useCallback(async (draft: GenerateDraft) => {
+    setDraftSave({ kind: "saving" });
+    try {
+      const result = await saveLearningTaskDraft(draft);
+      setDraftSave(result.ok ? { kind: "saved" } : { kind: "failed", reason: result.error });
+    } catch {
+      setDraftSave({ kind: "failed", reason: "Network error." });
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -42,10 +57,10 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
   useEffect(() => {
     if (!ready) return;
     const timer = window.setTimeout(() => {
-      void saveLearningTaskDraft({ form, batch });
+      void saveDraft({ form, batch });
     }, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [ready, form, batch]);
+  }, [ready, form, batch, saveDraft]);
 
   function update<K extends keyof TaskFormValues>(key: K, value: TaskFormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -114,6 +129,8 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
     selectedCount: selected.filter(Boolean).length,
     notice,
     error,
+    draftSave,
+    retryDraftSave: () => void saveDraft({ form, batch }),
     busy,
     adding,
     update,

@@ -3,26 +3,28 @@
  * File-backed storage for saved projects, scoped by owner and master subject.
  * One JSON file under DATA_DIR, read and written whole.
  *
- * Safety: every write goes through one queue, so two saves in the same server
- * process cannot overwrite each other, and each write goes to a temp file that
- * is renamed into place, so a crash cannot leave a half-written file. This does
- * not protect against two server processes writing at once. Move to a database
- * before running more than one instance (see the database skills).
+ * Safety: every write goes through one queue, then takes the cross-process file
+ * lock (user-data/lib/json-file), so saves from two server processes or workers
+ * cannot overwrite each other. Each write goes to a temp file that is fsynced and
+ * renamed into place, so a crash cannot leave a half-written file. A file that
+ * cannot be parsed throws instead of being read as empty. Move to a database
+ * before the data grows (see the database skills).
  */
 import "server-only";
 import { promises as fs } from "fs";
-import path from "path";
 import { dataPath } from "@/lib/data-dir";
+import { withFileLock, writeJsonAtomic } from "@/features/user-data/lib/json-file";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { SavedProjectSchema, type SavedProject } from "../types";
 
 const DB_PATH = dataPath("learning-projects.json");
 
-/** Tail of the write queue. Each write waits for the one before it. */
+/** Tail of the write queue. Each write waits for the one before it, then takes the file lock. */
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 function serialize<T>(task: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(task, task);
+  const locked = () => withFileLock(DB_PATH, task);
+  const run = writeQueue.then(locked, locked);
   writeQueue = run.catch(() => undefined);
   return run;
 }
@@ -36,23 +38,33 @@ function normalize(project: SavedProject): SavedProject {
   };
 }
 
+/**
+ * A missing file means no projects. A file that cannot be read or parsed throws, so a later
+ * write can never replace it with an empty list.
+ */
 async function readAll(): Promise<SavedProject[]> {
+  let data: string;
   try {
-    const data = await fs.readFile(DB_PATH, "utf8");
-    if (!data.trim()) return [];
-    const parsed = JSON.parse(data);
-    if (parsed && Array.isArray(parsed.projects)) return (parsed.projects as SavedProject[]).map(normalize);
-    return [];
-  } catch {
-    return [];
+    data = await fs.readFile(DB_PATH, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
   }
+  if (!data.trim()) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch {
+    throw new Error("Your saved projects could not be read. Nothing was changed.");
+  }
+  if (parsed && Array.isArray((parsed as { projects?: unknown }).projects)) {
+    return ((parsed as { projects: SavedProject[] }).projects).map(normalize);
+  }
+  throw new Error("Your saved projects have an unexpected format. Nothing was changed.");
 }
 
 async function writeAll(projects: SavedProject[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  const tmp = `${DB_PATH}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify({ projects }, null, 2), "utf8");
-  await fs.rename(tmp, DB_PATH);
+  await writeJsonAtomic(DB_PATH, { projects });
 }
 
 function inScope(project: SavedProject, owner: string, scope: MasterSubjectScope): boolean {

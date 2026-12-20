@@ -30,6 +30,7 @@ export type SentenceRequest = z.infer<typeof SentenceRequestSchema>;
 
 export const SentenceResponseSchema = z.object({
   date: z.string().default(""),
+  target_language: z.string().default(""),
   target_sentence: z.string(),
   literal_translation: z.string().default(""),
   natural_translation: z.string().default(""),
@@ -38,3 +39,10 @@ export const SentenceResponseSchema = z.object({
   substitution_options: z.array(z.string()).default([]),
 });
 export type SentenceResponse = z.infer<typeof SentenceResponseSchema>;
+
+/** One stored sentence. `key` identifies the day and the options it was generated for. */
+export const SentenceHistoryEntrySchema = z.object({
+  key: z.string(),
+  result: SentenceResponseSchema,
+});
+export type SentenceHistoryEntry = z.infer<typeof SentenceHistoryEntrySchema>;

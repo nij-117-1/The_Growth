@@ -4,6 +4,7 @@
  * back to empty values, so the screen never reads .length or .map on an unchecked field.
  */
 import { isRecord, listOf, numberOf, textOf } from "./text";
+import { toMinutesSpent } from "./kept";
 import type { Challenge, ChallengeDraft, ChallengeFormValues, ChallengeResult } from "../types";
 import { clampCount, INSTRUCTIONS_MAX, isChallengeLevel, isChallengeTime, isChallengeType, TOPIC_MAX } from "./validate";
 
@@ -20,6 +21,8 @@ export function toChallenge(raw: unknown): Challenge {
     successCriteria: textList(item.successCriteria),
     hints: textList(item.hints),
     estimatedMinutes: numberOf(item.estimatedMinutes),
+    done: item.done === true,
+    minutesSpent: toMinutesSpent(item.minutesSpent),
   };
 }
 

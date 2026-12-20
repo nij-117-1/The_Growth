@@ -42,9 +42,19 @@ export const SkillTreeLevelSchema = z.object({
 });
 export type SkillTreeLevel = z.infer<typeof SkillTreeLevelSchema>;
 
+/**
+ * A level as stored on a saved tree. `root_skill_ids` runs parallel to `root_skills`
+ * and holds a stable id per skill, so progress survives renames. It is optional so
+ * older trees still load; skill-ids.ts fills it in on read. The model never sees it.
+ */
+export const StoredSkillTreeLevelSchema = SkillTreeLevelSchema.extend({
+  root_skill_ids: z.array(z.string()).optional(),
+});
+export type StoredSkillTreeLevel = z.infer<typeof StoredSkillTreeLevelSchema>;
+
 export const SkillArchitectResponseSchema = z.object({
   core_philosophy: z.string(),
-  skill_tree_levels: z.array(SkillTreeLevelSchema).default([]),
+  skill_tree_levels: z.array(StoredSkillTreeLevelSchema).default([]),
   critical_bottleneck: z.string(),
   strategic_navigation: z.string(),
   status: z.string().optional(),
@@ -92,6 +102,22 @@ export type ProgressUpdateResult = z.infer<typeof ProgressUpdateResultSchema>;
 
 export const PROGRESS_NOTE_MIN = 3;
 export const PROGRESS_NOTE_MAX = 1000;
+
+/** Name for a root skill added or renamed by the learner. */
+export const SKILL_NAME_MAX = 200;
+export const SkillNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Skill name is required")
+  .max(SKILL_NAME_MAX, `Skill name must be ${SKILL_NAME_MAX} characters or fewer`);
+
+/** Inputs for regenerating a tree for the same topic. The topic itself is kept from the saved tree. */
+export const RegenerateTreeInputSchema = z.object({
+  current_proficiency: z.string().trim().min(3, "Current proficiency is required").max(500),
+  target_mastery_level: z.string().trim().min(3, "Target mastery level is required").max(200),
+  learning_constraints: z.string().trim().max(1000).default(""),
+});
+export type RegenerateTreeInput = z.infer<typeof RegenerateTreeInputSchema>;
 
 /** Lightweight row for the saved-trees library list. */
 export const SkillArchitectTreeSummarySchema = z.object({

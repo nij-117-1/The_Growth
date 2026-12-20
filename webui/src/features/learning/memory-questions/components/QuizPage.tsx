@@ -1,73 +1,280 @@
 // src/features/learning/memory-questions/components/QuizPage.tsx
 /**
- * Memory quiz: one random question at a time, chosen from the ones due for
- * review. The learner recalls the answer, reveals it, then marks it known or
- * missed. Known questions wait longer before they return. Missed ones come back soon.
+ * Memory quiz. The due queue shows only questions that are ready now. When nothing is due
+ * the learner sees "You're caught up" with the next review time, and can practise early:
+ * that mode uses only questions that are not due yet, and it never mixes into the due queue.
+ *
+ * The learner recalls the answer, reveals it, then marks it knew or missed. Counts for
+ * this tab's session (knew, missed, skipped) are kept in sessionStorage and shown when the
+ * queue runs out.
+ *
+ * Grading safety: the card is removed as soon as an answer is given, so an answered question
+ * can never be graded again. Recording and picking the next question is one server step.
+ * A failed step is shown with a Retry action that repeats only that step. A retried answer
+ * carries the same attemptId, so it is never recorded twice.
  */
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Brain, Check, Eye, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { recordQuizAnswerAction, pickQuizQuestionAction } from "../actions/crud";
-import type { MemoryQuestion } from "../types";
+import { answerAndPickNextAction, pickQuizQuestionAction } from "../actions/crud";
+import { bumpQuizSession, EMPTY_SESSION, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
+import type { MemoryQuestion, QuizMode, QuizPick, QuizPickParams } from "../types";
+import { CaughtUpPanel, EarlyDonePanel, SessionSummary } from "./QuizStates";
 
-interface Session {
-  answered: number;
-  correct: number;
+/** The step that failed, so Retry repeats only that step with the same inputs. */
+type RetryStep =
+  | { kind: "answer"; question: MemoryQuestion; correct: boolean; attemptId: string; next: QuizPickParams }
+  | { kind: "pick"; next: QuizPickParams; countSkip: boolean };
+
+/** Elements where typing happens. Shortcuts must not fire inside them. */
+const TEXT_ENTRY_SELECTOR =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox'], [role='searchbox']";
+
+const DUE_START: QuizPickParams = { mode: "due", excludeId: null, skipIds: [] };
+
+function messageOf(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
+function newAttemptId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // crypto.randomUUID is only available in secure contexts (HTTPS or localhost).
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 export function QuizPage() {
-  const [current, setCurrent] = useState<MemoryQuestion | null>(null);
+  const [pick, setPick] = useState<QuizPick | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [session, setSession] = useState<Session>({ answered: 0, correct: 0 });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [mode, setMode] = useState<QuizMode>("due");
+  // Questions shown in this early-practice run. They do not come back until the run restarts.
+  const [earlySeen, setEarlySeen] = useState<string[]>([]);
+  const [session, setSession] = useState<QuizSessionCounts>(EMPTY_SESSION);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState<RetryStep | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Synchronous guard: blocks a second grade or skip before React re-renders.
+  const inFlight = useRef(false);
+  // Focus moves to the question after grading or skipping, and to the answer after reveal.
+  // Without this, the button that had focus is removed and focus falls back to <body>.
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const answerLabelRef = useRef<HTMLParagraphElement>(null);
+  const focusQuestionNext = useRef(false);
 
-  // Load the first question once on mount.
+  const current = pick?.kind === "question" ? pick.question : null;
+  const currentId = current?.id ?? null;
+
   useEffect(() => {
+    if (currentId && focusQuestionNext.current) {
+      focusQuestionNext.current = false;
+      questionRef.current?.focus();
+    }
+  }, [currentId]);
+
+  useEffect(() => {
+    if (revealed) answerLabelRef.current?.focus();
+  }, [revealed]);
+
+  // Runs one server step and shows its result. Runs inside a transition.
+  const execute = useCallback(async (step: RetryStep) => {
+    try {
+      if (step.kind === "answer") {
+        const next = await answerAndPickNextAction({
+          attemptId: step.attemptId,
+          id: step.question.id,
+          correct: step.correct,
+          next: step.next,
+        });
+        setSession(bumpQuizSession(step.correct ? "knew" : "missed"));
+        setPick(next);
+      } else {
+        const next = await pickQuizQuestionAction(step.next);
+        if (step.countSkip) setSession(bumpQuizSession("skipped"));
+        setPick(next);
+      }
+      setRevealed(false);
+    } catch (err) {
+      setError(
+        messageOf(
+          err,
+          step.kind === "answer" ? "Could not save your answer. Please try again." : "Could not load the next question.",
+        ),
+      );
+      setRetry(step);
+    }
+  }, []);
+
+  const run = useCallback(
+    (step: RetryStep) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setError(null);
+      setRetry(null);
+      startTransition(async () => {
+        try {
+          await execute(step);
+        } finally {
+          inFlight.current = false;
+        }
+      });
+    },
+    [execute],
+  );
+
+  // Loads the first due question once on mount.
+  const runLoad = useCallback(() => {
     startTransition(async () => {
       try {
-        setCurrent(await pickQuizQuestionAction(null));
+        const next = await pickQuizQuestionAction(DUE_START);
+        setSession(readQuizSession());
+        setPick(next);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load a question.");
+        setLoadError(messageOf(err, "Could not load a question."));
       } finally {
         setLoaded(true);
       }
     });
   }, []);
 
-  function answer(correct: boolean) {
-    if (!current) return;
-    const asked = current;
-    setError(null);
-    startTransition(async () => {
-      try {
-        await recordQuizAnswerAction(asked.id, correct);
-        setSession((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
-        setRevealed(false);
-        setCurrent(await pickQuizQuestionAction(asked.id));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not save your answer. Please try again.");
-      }
-    });
+  useEffect(() => {
+    runLoad();
+  }, [runLoad]);
+
+  function loadFirst() {
+    if (isPending) return;
+    setLoadError(null);
+    setLoaded(false);
+    setMode("due");
+    runLoad();
   }
 
-  function skip() {
-    if (!current) return;
-    const asked = current;
+  function startEarly() {
+    if (isPending || inFlight.current) return;
+    setMode("early");
+    setEarlySeen([]);
+    setPick(null);
     setRevealed(false);
-    startTransition(async () => {
-      try {
-        setCurrent(await pickQuizQuestionAction(asked.id));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load the next question.");
+    run({ kind: "pick", countSkip: false, next: { mode: "early", excludeId: null, skipIds: [] } });
+  }
+
+  function backToDue() {
+    if (isPending || inFlight.current) return;
+    setMode("due");
+    setEarlySeen([]);
+    setPick(null);
+    setRevealed(false);
+    run({ kind: "pick", countSkip: false, next: DUE_START });
+  }
+
+  const answer = useCallback(
+    (correct: boolean) => {
+      if (!current || inFlight.current) return;
+      const asked = current;
+      // Early runs remember each question shown, so none repeats. The due queue uses only excludeId.
+      const seen = mode === "early" ? [...earlySeen, asked.id] : [];
+      setEarlySeen(seen);
+      setPick(null);
+      setRevealed(false);
+      focusQuestionNext.current = true;
+      run({
+        kind: "answer",
+        question: asked,
+        correct,
+        attemptId: newAttemptId(),
+        next: { mode, excludeId: asked.id, skipIds: seen },
+      });
+    },
+    [current, mode, earlySeen, run],
+  );
+
+  function skip() {
+    if (!current || inFlight.current) return;
+    const asked = current;
+    const seen = mode === "early" ? [...earlySeen, asked.id] : [];
+    setEarlySeen(seen);
+    setPick(null);
+    setRevealed(false);
+    focusQuestionNext.current = true;
+    run({ kind: "pick", countSkip: true, next: { mode, excludeId: asked.id, skipIds: seen } });
+  }
+
+  function retryLast() {
+    if (!retry) return;
+    run(retry);
+  }
+
+  function startNewSession() {
+    setSession(resetQuizSession());
+  }
+
+  // Keyboard review loop: Space or S shows the answer, then K (knew it) or M (missed it).
+  // Ignored while typing or when a button or link has focus, so native activation still works.
+  useEffect(() => {
+    if (!current || isPending) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && (target.closest(TEXT_ENTRY_SELECTOR) || ["BUTTON", "A"].includes(target.tagName))) return;
+      const key = event.key.toLowerCase();
+      if (!revealed && (key === " " || key === "s")) {
+        event.preventDefault();
+        setRevealed(true);
+      } else if (revealed && key === "k") {
+        event.preventDefault();
+        answer(true);
+      } else if (revealed && key === "m") {
+        event.preventDefault();
+        answer(false);
       }
-    });
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current, revealed, isPending, answer]);
+
+  const answered = session.knew + session.missed;
+  const score = answered ? Math.round((session.knew / answered) * 100) : 0;
+  const practising = mode === "early";
+
+  /** Shown when there is no question: caught up, early practice finished, or an empty bank. */
+  function renderNoQuestion() {
+    const summary = <SessionSummary counts={session} disabled={isPending} onReset={startNewSession} />;
+    if (pick?.kind === "caught-up") {
+      return (
+        <div className="space-y-4">
+          <CaughtUpPanel nextDueAt={pick.nextDueAt} disabled={isPending} onPractise={startEarly} />
+          {summary}
+        </div>
+      );
+    }
+    if (pick?.kind === "early-done") {
+      return (
+        <div className="space-y-4">
+          <EarlyDonePanel disabled={isPending} onBack={backToDue} />
+          {summary}
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4">
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+            <p className="text-sm font-medium">No questions to quiz yet</p>
+            <p className="max-w-sm text-sm text-muted-foreground">Generate some questions in the Question Bank, then come back here.</p>
+            <Button asChild className="h-11 sm:h-9">
+              <Link href="/learning/memory-questions">Go to Question Bank</Link>
+            </Button>
+          </CardContent>
+        </Card>
+        {summary}
+      </div>
+    );
   }
 
   return (
@@ -84,14 +291,11 @@ export function QuizPage() {
 
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          This session: {session.answered} answered, {session.correct} recalled
-          {session.answered > 0 && ` (${Math.round((session.correct / session.answered) * 100)}%)`}
+          This session: {session.knew} knew, {session.missed} missed, {session.skipped} skipped
+          {answered > 0 && ` (${score}% recalled)`}
         </p>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div
-            className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
-            style={{ width: `${session.answered ? Math.round((session.correct / session.answered) * 100) : 0}%` }}
-          />
+          <div className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none" style={{ width: `${score}%` }} />
         </div>
       </div>
 
@@ -102,69 +306,101 @@ export function QuizPage() {
         </div>
       )}
 
-      {!loaded || (isPending && !current) ? (
+      {/* Persistent live region: announces each new question, even though the card itself is replaced. */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {current ? `Question: ${current.question}` : ""}
+      </div>
+
+      {loadError ? (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <AlertTriangle className="h-8 w-8 text-destructive/70" aria-hidden />
+            <p className="text-sm font-medium">Could not load your questions</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{loadError}</p>
+            <Button type="button" className="h-11 sm:h-9" disabled={isPending} onClick={loadFirst}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !loaded || (isPending && !current) ? (
         <Card>
-          <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
+          <CardContent role="status" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Choosing a question…
           </CardContent>
         </Card>
-      ) : !current ? (
+      ) : !current && retry ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
-            <p className="text-sm font-medium">No questions to quiz yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Generate some questions in the Question Bank, then come back here.</p>
-            <Button asChild className="h-11 sm:h-9">
-              <Link href="/learning/memory-questions">Go to Question Bank</Link>
+            <p className="text-sm text-muted-foreground">
+              {retry.kind === "answer" ? "Your answer was not saved yet." : "Your progress is saved."}
+            </p>
+            <Button type="button" className="h-11 sm:h-9" disabled={isPending} onClick={retryLast}>
+              {retry.kind === "answer" ? "Save answer again" : "Load next question"}
             </Button>
           </CardContent>
         </Card>
+      ) : !current ? (
+        renderNoQuestion()
       ) : (
-        <Card aria-busy={isPending}>
-          <CardContent className="space-y-5 p-5 sm:p-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{current.label}</Badge>
-              {current.questionType && <Badge variant="outline">{current.questionType}</Badge>}
+        <div className="space-y-3">
+          {practising && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-muted-foreground">
+                Practising early: these are not due yet. A correct answer does not move their next review.
+              </p>
+              <Button type="button" variant="outline" className="h-11 shrink-0 sm:h-9" disabled={isPending} onClick={backToDue}>
+                Back to due questions
+              </Button>
             </div>
-            <h2 className="break-words text-lg font-semibold leading-snug sm:text-xl">{current.question}</h2>
+          )}
+          <Card aria-busy={isPending}>
+            <CardContent className="space-y-5 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">{current.label}</Badge>
+                {current.questionType && <Badge variant="outline">{current.questionType}</Badge>}
+                {practising && <Badge variant="outline">Early</Badge>}
+              </div>
+              <h2 ref={questionRef} tabIndex={-1} className="break-words text-lg font-semibold leading-snug outline-none sm:text-xl">
+                {current.question}
+              </h2>
 
-            {revealed ? (
-              <div className="space-y-4">
-                <div className="rounded-lg border bg-muted/40 p-4">
-                  <p className="text-xs font-medium text-muted-foreground">Answer</p>
-                  <p className="mt-1">{current.answer}</p>
+              {revealed ? (
+                <div className="space-y-4">
+                  <div className="rounded-lg border bg-muted/40 p-4">
+                    <p ref={answerLabelRef} tabIndex={-1} className="text-xs font-medium text-muted-foreground outline-none">
+                      Answer
+                    </p>
+                    <p className="mt-1 break-words">{current.answer}</p>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button type="button" variant="outline" className="h-12 gap-2" disabled={isPending} onClick={() => answer(false)}>
+                      <X className="h-4 w-4" aria-hidden />
+                      I missed it
+                    </Button>
+                    <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => answer(true)}>
+                      <Check className="h-4 w-4" aria-hidden />
+                      I knew it
+                    </Button>
+                  </div>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-12 gap-2"
-                    disabled={isPending}
-                    onClick={() => answer(false)}
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                    I missed it
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => setRevealed(true)}>
+                    <Eye className="h-4 w-4" aria-hidden />
+                    Show answer
                   </Button>
-                  <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => answer(true)}>
-                    <Check className="h-4 w-4" aria-hidden />
-                    I knew it
+                  <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={skip}>
+                    Skip for now
                   </Button>
                 </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => setRevealed(true)}>
-                  <Eye className="h-4 w-4" aria-hidden />
-                  Show answer
-                </Button>
-                <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={skip}>
-                  Skip for now
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+              <p className="hidden text-xs text-muted-foreground sm:block">
+                {revealed ? "Keys: K = knew it, M = missed it" : "Keys: Space or S = show answer"}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -11,22 +11,45 @@ import { parseFeedXml } from "./rss-parser";
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2MB cap on feed documents
 const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_REDIRECTS = 3;
+
+/** True for an IPv4 address in loopback, private, link-local, or unspecified ranges. */
+function isBlockedIPv4(address: string): boolean {
+  const [a, b] = address.split(".").map(Number);
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  return a === 192 && b === 168;
+}
+
+/**
+ * Returns the IPv4 address inside an IPv4-mapped IPv6 literal such as
+ * ::ffff:127.0.0.1. WHATWG URL rewrites the dotted form to hex (::ffff:7f00:1),
+ * so both forms are handled.
+ */
+function mappedIPv4(ipv6: string): string | null {
+  const match = /^::ffff:(.+)$/.exec(ipv6);
+  if (!match) return null;
+  const tail = match[1];
+  if (isIP(tail) === 4) return tail;
+  const groups = tail.split(":");
+  if (groups.length !== 2 || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return null;
+  const value = parseInt(groups[0], 16) * 65536 + parseInt(groups[1], 16);
+  return [Math.floor(value / 2 ** 24), Math.floor(value / 65536) % 256, Math.floor(value / 256) % 256, value % 256].join(".");
+}
 
 /** True for hostnames/IPs that should never be fetched (SSRF guard). */
 function isBlockedHost(host: string): boolean {
   const normalized = host.replace(/^\[|\]$/g, "").toLowerCase();
   if (normalized === "localhost" || normalized.endsWith(".local")) return true;
 
-  if (isIP(normalized)) {
-    const parts = normalized.split(".").map(Number);
-    if (parts.length === 4) {
-      const [a, b] = parts;
-      if (a === 10 || a === 127) return true;
-      if (a === 169 && b === 254) return true;
-      if (a === 172 && b >= 16 && b <= 31) return true;
-      if (a === 192 && b === 168) return true;
-    }
-    return normalized === "::1" || normalized.startsWith("fc") || normalized.startsWith("fd");
+  const family = isIP(normalized);
+  if (family === 4) return isBlockedIPv4(normalized);
+  if (family === 6) {
+    const mapped = mappedIPv4(normalized);
+    if (mapped) return isBlockedIPv4(mapped);
+    // Unspecified, loopback, unique-local (fc00::/7), and link-local (fe80::/10).
+    return normalized === "::" || normalized === "::1" || /^f[cd]/.test(normalized) || /^fe[89ab]/.test(normalized);
   }
   return false;
 }
@@ -47,6 +70,30 @@ async function assertSafeTarget(url: URL): Promise<void> {
 }
 
 /**
+ * Fetches a URL, following redirects by hand so every hop passes the SSRF
+ * check. Automatic redirects would let a public host bounce us to 127.0.0.1.
+ */
+async function fetchWithSafeRedirects(start: URL): Promise<Response> {
+  let current = start;
+  for (let hop = 0; ; hop += 1) {
+    let response: Response;
+    try {
+      response = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (error) {
+      throw new Error(
+        `Unable to fetch feed: ${error instanceof Error ? error.message : "network error"}`
+      );
+    }
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status > 399 || !location) return response;
+    await response.body?.cancel();
+    if (hop >= MAX_REDIRECTS) throw new Error("Feed redirected too many times.");
+    current = new URL(location, current);
+    await assertSafeTarget(current);
+  }
+}
+
+/**
  * Fetches and parses a feed. Uses the provided cache when available; skips it
  * when `bypassCache` is true (manual refresh).
  */
@@ -60,14 +107,7 @@ export async function fetchFeed(config: RssFeedConfig, bypassCache = false): Pro
     if (cached) return cached;
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  } catch (error) {
-    throw new Error(
-      `Unable to fetch feed: ${error instanceof Error ? error.message : "network error"}`
-    );
-  }
+  const response = await fetchWithSafeRedirects(url);
 
   if (!response.ok) {
     throw new Error(`Feed request failed (${response.status}) for ${config.name}.`);

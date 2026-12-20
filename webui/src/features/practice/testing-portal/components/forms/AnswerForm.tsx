@@ -46,19 +46,24 @@ export function AnswerForm() {
   });
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  // The persisted result holds the latest successful run, so a reset or clear also clears the answer.
+  const result = persisted.result;
 
   return (
     <ExplainerPageShell
       title="Expert Answer"
       description="Ask a high-level question and get a comprehensive subject-matter-expert response."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Thinking as an expert. This can take a few seconds. Your question is kept."
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
@@ -67,6 +72,7 @@ export function AnswerForm() {
             label="Question"
             htmlFor="answer_question"
             placeholder="e.g. Explain Consensus Mechanisms in Blockchain."
+            hint="Up to 2,000 characters."
             disabled={tool.isPending}
             {...persisted.form.register("question")}
             error={errors.question?.message}
@@ -104,6 +110,7 @@ export function AnswerForm() {
             label="Custom Instructions (optional)"
             htmlFor="answer_instructions"
             placeholder="e.g. Compare PoW, PoS, and PBFT."
+            hint="Up to 1,000 characters. Words like tone, length or sources work well."
             disabled={tool.isPending}
             {...persisted.form.register("custom_instructions")}
             error={errors.custom_instructions?.message}
@@ -119,12 +126,16 @@ export function AnswerForm() {
       }
       result={
         result ? (
-          <AnswerResult result={result} />
+          <AnswerResult
+            result={result}
+            onRegenerate={() => persisted.form.handleSubmit(tool.execute)()}
+            regenerating={tool.isPending}
+          />
         ) : (
           <EmptyResult
             icon={Sparkles}
             title="No answer yet"
-            description="Ask a question and the expert model will produce a comprehensive answer."
+            description='Ask a question, for example "Explain consensus mechanisms in blockchain", and the expert model will write a full answer here.'
           />
         )
       }

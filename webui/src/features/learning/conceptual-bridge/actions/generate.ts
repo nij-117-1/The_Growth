@@ -27,6 +27,8 @@ Targets: creativity, analogical thinking, and knowledge transfer.
 Fields you receive:
 - Concept A: the first concept.
 - Concept B: the second, seemingly unrelated concept.
+- Abstraction depth: the level to pitch the analogy at. surface means everyday resemblances,
+  structural means shared mechanisms, and systemic means whole-system dynamics.
 - Seed: a number that varies the creative connections. Use it to pick a different angle each time.
 
 Fields you write, in this order:
@@ -57,13 +59,14 @@ function clampScore(value: number): number {
 export async function generateBridgeAction(
   input: BridgeFormValues
 ): Promise<BridgeResponse> {
-  parseOrThrow(BridgeFormSchema, input, "Invalid bridge request");
+  // Use the parsed values (trimmed concepts, default depth), so the stored inputs match what the
+  // client compares against.
+  const form = parseOrThrow(BridgeFormSchema, input, "Invalid bridge request");
 
-  // The Python service ignored abstraction_depth, so only the two concepts are sent.
   const payload: BridgeRequest = {
-    concept_a: input.concept_a,
-    concept_b: input.concept_b,
-    abstraction_depth: input.abstraction_depth,
+    concept_a: form.concept_a,
+    concept_b: form.concept_b,
+    abstraction_depth: form.abstraction_depth,
   };
   parseOrThrow(BridgeRequestSchema, payload, "Invalid bridge payload");
 
@@ -77,6 +80,7 @@ export async function generateBridgeAction(
     sections: [
       { label: "Concept A", value: payload.concept_a },
       { label: "Concept B", value: payload.concept_b },
+      { label: "Abstraction depth", value: payload.abstraction_depth },
       { label: "Seed", value: seed },
     ],
     schema: bridgeSchema,
@@ -94,5 +98,8 @@ export async function generateBridgeAction(
     insight_question: result.data.insight_question,
     cognitive_flexibility_score: clampScore(result.data.cognitive_flexibility_score),
     status: "success",
+    concept_a: payload.concept_a,
+    concept_b: payload.concept_b,
+    abstraction_depth: payload.abstraction_depth,
   };
 }

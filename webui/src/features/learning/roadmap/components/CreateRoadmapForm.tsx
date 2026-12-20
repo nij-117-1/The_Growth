@@ -279,7 +279,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           <Button
             type="button"
             size="lg"
-            className="w-full gap-2"
+            className="h-11 w-full gap-2 sm:h-9"
             disabled={disabled || topics.length === 0}
             onClick={() => persisted.form.handleSubmit(handleCreate)()}
           >

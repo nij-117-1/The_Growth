@@ -8,6 +8,7 @@
 
 import { useState, useTransition } from "react";
 import { SkillProgressPanel } from "./SkillProgressPanel";
+import { RegenerateTreeDialog } from "./RegenerateTreeDialog";
 import { treeProgress } from "../lib/progress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import type { SkillArchitectTree } from "../types";
@@ -74,7 +75,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{tree.topic}</h1>
+              <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{tree.topic}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">
                   {levels.length} level{levels.length === 1 ? "" : "s"}
@@ -88,15 +89,9 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
                 <Badge variant="outline">Updated {tree.updated_at.slice(0, 10)}</Badge>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-11 gap-2 sm:h-7"
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete skill tree
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <RegenerateTreeDialog tree={tree} onRegenerated={setTree} />
+            </div>
           </div>
 
           {error && (
@@ -111,6 +106,26 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
 
       <SkillArchitectResult result={tree.response} />
 
+      <Card className="border-destructive/30">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="space-y-0.5">
+            <p className="text-sm font-medium">Delete this skill tree</p>
+            <p className="text-xs text-muted-foreground">
+              Removes the tree, its levels, and your progress on it. This cannot be undone.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 gap-2 text-destructive sm:h-7"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete skill tree
+          </Button>
+        </CardContent>
+      </Card>
+
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -122,7 +137,11 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleDelete}>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              disabled={isDeleting}
+              onClick={handleDelete}
+            >
               {isDeleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

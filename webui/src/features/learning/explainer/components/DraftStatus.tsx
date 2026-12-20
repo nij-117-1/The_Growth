@@ -119,7 +119,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
               type="button"
               variant="ghost"
               size="icon"
-              className={cn("relative size-10", info.kind === "error" && "text-destructive")}
+              className={cn("relative size-11 sm:size-10", info.kind === "error" && "text-destructive")}
               aria-label={`Draft options. ${info.text}`}
             >
               <MoreVertical className="h-5 w-5" />
@@ -159,7 +159,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 handleClearClick();
               }}
             >
-              <Trash2 /> {confirmingClear ? "Tap again to clear" : "Clear saved draft"}
+              <Trash2 /> {confirmingClear ? "Tap again to clear draft" : "Clear saved draft"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -173,7 +173,6 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
               role={liveRole}
               title={info.title}
               className="inline-flex size-8 items-center justify-center rounded-md"
-              tabIndex={0}
             >
               <SaveIcon kind={info.kind} />
               <span className="sr-only">{info.text}</span>
@@ -187,10 +186,9 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             type="button"
             variant="destructive"
             size="sm"
-            className="h-8"
+            className="h-8 max-lg:h-11"
             disabled={disabled}
             onClick={handleResetClick}
-            aria-label="Confirm resetting the form to defaults"
           >
             <RotateCcw />
             Confirm reset
@@ -202,6 +200,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="max-lg:size-11"
                 disabled={disabled}
                 onClick={handleResetClick}
                 aria-label="Reset form to defaults"
@@ -218,13 +217,12 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             type="button"
             variant="destructive"
             size="sm"
-            className="h-8"
+            className="h-8 max-lg:h-11"
             disabled={disabled}
             onClick={handleClearClick}
-            aria-label="Confirm clearing the saved draft"
           >
             <Trash2 />
-            Confirm clear
+            Confirm clear draft
           </Button>
         ) : (
           <Tooltip>
@@ -233,6 +231,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="max-lg:size-11"
                 disabled={disabled}
                 onClick={handleClearClick}
                 aria-label="Clear saved draft"

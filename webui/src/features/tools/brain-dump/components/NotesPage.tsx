@@ -19,19 +19,24 @@ export function NotesPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     listNotesAction().then((result) => {
       if (!active) return;
-      if (result.ok) setNotes(result.data);
-      else setError(result.error);
+      if (result.ok) {
+        setError(null);
+        setNotes(result.data);
+      } else {
+        setError(result.error);
+      }
       setLoaded(true);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   const tags = useMemo(() => allTags(notes), [notes]);
   const activeTag = tag && tags.includes(tag) ? tag : null;
@@ -75,8 +80,14 @@ export function NotesPage() {
       </div>
 
       {tags.length > 0 ? (
-        <div className="flex flex-wrap gap-2" aria-label="Filter by tag">
-          <Button type="button" className="h-11 sm:h-8" variant={activeTag === null ? "default" : "outline"} onClick={() => setTag(null)}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+          <Button
+            type="button"
+            className="h-11 sm:h-8"
+            variant={activeTag === null ? "default" : "outline"}
+            aria-pressed={activeTag === null}
+            onClick={() => setTag(null)}
+          >
             All notes
           </Button>
           {tags.map((value) => (
@@ -85,6 +96,7 @@ export function NotesPage() {
               type="button"
               className="h-11 sm:h-8"
               variant={activeTag === value ? "default" : "outline"}
+              aria-pressed={activeTag === value}
               onClick={() => setTag(value)}
             >
               #{value}
@@ -94,25 +106,56 @@ export function NotesPage() {
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <p>Could not load your notes. {error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 text-foreground sm:h-8"
+            onClick={() => {
+              setError(null);
+              setLoaded(false);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       ) : null}
 
       {!loaded ? <p className="text-sm text-muted-foreground">Loading notes…</p> : null}
 
-      {loaded && notes.length === 0 ? (
+      {loaded && !error && notes.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
           <NotebookPen className="size-8 text-muted-foreground" />
           <p className="font-medium">No notes yet</p>
-          <p className="text-sm text-muted-foreground">Tap New note to get something out of your head.</p>
+          <p className="text-sm text-muted-foreground">
+            Start with something like &quot;Call the bank about the card #admin&quot;.
+          </p>
+          <Link href="/tools/brain-dump/new" className={buttonVariants({ className: "h-11 sm:h-9" })}>
+            <Plus />
+            New note
+          </Link>
         </div>
       ) : null}
 
-      {loaded && notes.length > 0 && visible.length === 0 ? (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {searching ? "No notes match this search." : "No notes to show."}
-        </p>
+      {loaded && !error && notes.length > 0 && visible.length === 0 ? (
+        <div aria-live="polite" className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <p>{searching ? "No notes match this search." : "No notes to show."}</p>
+          {searching ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 text-foreground sm:h-8"
+              onClick={() => {
+                setQuery("");
+                setTag(null);
+              }}
+            >
+              Clear search and filters
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       <ul className="grid gap-3">
@@ -132,7 +175,11 @@ function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void })
 
   return (
     <li className="flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
-      <Link href={`/tools/brain-dump/${note.id}`} className="flex min-w-0 flex-1 flex-col gap-1" aria-label={`Open note ${title}`}>
+      <Link
+        href={`/tools/brain-dump/${note.id}`}
+        className="flex min-w-0 flex-1 flex-col gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        aria-label={`Open note ${title}`}
+      >
         <span className="truncate font-semibold">{title}</span>
         {note.body ? <span className="line-clamp-2 text-sm text-muted-foreground">{note.body}</span> : null}
         {meta ? <span className="truncate text-xs text-muted-foreground">{meta}</span> : null}
@@ -142,7 +189,7 @@ function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void })
         variant="ghost"
         size="icon"
         onClick={onTogglePin}
-        aria-label={`${note.pinned ? "Unpin" : "Pin"} note ${title}`}
+        aria-label={`Pin note ${title}`}
         aria-pressed={note.pinned}
         className={note.pinned ? "size-11 text-primary sm:size-8" : "size-11 text-muted-foreground sm:size-8"}
       >

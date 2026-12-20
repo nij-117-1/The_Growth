@@ -2,7 +2,7 @@
 
 // src/features/tools/chatbot/components/ChatView.tsx
 /** Chat screen: persona and chat list on the side, the conversation and composer in the middle. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Mic, MicOff, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +19,16 @@ import { MessageBubble } from "./MessageBubble";
 export function ChatView({ chat }: { chat: ChatbotController }) {
   const { personas, activePersona, personaThreads, activeThreadId, messages, draft, setDraft, sending, error } = chat;
   const [composerFocus, setComposerFocus] = useState(false);
+  // Touch screens: Enter must add a new line, because the on-screen keyboard has no Shift+Enter.
+  const finePointer = useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia("(pointer: fine)");
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => window.matchMedia("(pointer: fine)").matches,
+    () => false,
+  );
   // Phones: persona + chat list live behind a toggle so the conversation gets the screen.
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -28,11 +38,35 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
     const timer = setTimeout(() => setConfirmDeleteId(null), 4000);
     return () => clearTimeout(timer);
   }, [confirmDeleteId]);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const wasSending = useRef(false);
+  // Keep the newest message in view. Skipped on first render so opening the tab does not jump.
+  useEffect(() => {
+    if (messages.length === 0 && !sending) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [messages.length, sending]);
+  // The textarea and Send button are disabled while a reply is pending, which drops focus.
+  // Give it back to the composer when the send finishes, unless the user moved focus elsewhere.
+  useEffect(() => {
+    if (wasSending.current && !sending) {
+      const active = document.activeElement;
+      if (!active || active === document.body) composerRef.current?.focus();
+    }
+    wasSending.current = sending;
+  }, [sending]);
   const voice = useSpeechInput((text) => setDraft((prev) => appendTranscript(prev, text)));
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
   if (personas.length === 0) {
-    return <p className="text-sm text-muted-foreground">No persona is available yet. Create one in the Personas tab.</p>;
+    return (
+      <p role={chat.loadFailed ? "alert" : undefined} className="text-sm text-muted-foreground">
+        {chat.loadFailed
+          ? "Your chatbot data could not be loaded. Reload the page to try again."
+          : "No persona is available yet. Create one in the Personas tab."}
+      </p>
+    );
   }
 
   return (
@@ -48,12 +82,19 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
         <span className="truncate">
           {activePersona?.avatar} {activePersona?.name ?? "Persona"} · {personaThreads.length} chats
         </span>
-        <ChevronDown className={cn("size-4 shrink-0 transition-transform", panelOpen && "rotate-180")} />
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", panelOpen && "rotate-180")} />
       </Button>
       <Card id="chatbot-side" className={cn("h-fit", !panelOpen && "hidden lg:flex")}>
         <CardHeader className="space-y-3">
           <CardTitle className="text-base">Persona</CardTitle>
-          <Select value={activePersona?.id ?? ""} onValueChange={chat.selectPersona} disabled={sending}>
+          <Select
+            value={activePersona?.id ?? ""}
+            onValueChange={(id) => {
+              chat.selectPersona(id);
+              setPanelOpen(false);
+            }}
+            disabled={sending}
+          >
             <SelectTrigger className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label="Choose persona">
               <SelectValue placeholder="Choose a persona" />
             </SelectTrigger>
@@ -65,7 +106,16 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" className="h-11 w-full md:h-8" onClick={chat.startNewChat} disabled={sending} aria-label="New chat">
+          <Button
+            variant="outline"
+            className="h-11 w-full md:h-8"
+            onClick={() => {
+              chat.startNewChat();
+              setPanelOpen(false);
+            }}
+            disabled={sending}
+            aria-label="New chat"
+          >
             <Plus className="size-4" /> New chat
           </Button>
         </CardHeader>
@@ -78,7 +128,15 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
                 key={thread.id}
                 className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1.5 ${thread.id === activeThreadId ? "bg-muted" : "hover:bg-muted/60"}`}
               >
-                <button type="button" className="min-h-11 min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => chat.openThread(thread.id)} disabled={sending}>
+                <button
+                  type="button"
+                  className="min-h-11 min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => {
+                    void chat.openThread(thread.id);
+                    setPanelOpen(false);
+                  }}
+                  disabled={sending}
+                >
                   <span className="block truncate text-sm">{thread.title}</span>
                   <span className="block text-xs text-muted-foreground">{formatUpdated(thread.updatedAt)}</span>
                 </button>
@@ -127,6 +185,9 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
             {messages.length === 0 && (
               <div className="space-y-3 py-6 text-center">
                 <p className="text-sm text-muted-foreground">Try a prompt to start.</p>
+                <p className="text-xs text-muted-foreground">
+                  Your messages go to the AI model set in Settings &gt; AI, with the last {chat.settings.historyLimit} messages of this chat.
+                </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {(activePersona?.starters ?? []).map((starter) => (
                     <Button key={starter} variant="outline" className="h-auto min-h-11 whitespace-normal py-2 text-left sm:min-h-8" onClick={() => setDraft(starter)}>
@@ -141,14 +202,16 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
             ))}
             {sending && (
               <p role="status" className="text-sm text-muted-foreground">
-                Working…
+                {activePersona?.name ?? "The persona"} is writing a reply…
               </p>
             )}
+            <div ref={endRef} aria-hidden className="h-px scroll-mb-40 lg:scroll-mb-0" />
           </div>
 
           <div className="sticky bottom-0 -mx-4 space-y-2 border-t bg-card/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             <div className={`flex items-end gap-2 rounded-md border p-2 ${composerFocus ? "ring-2 ring-ring/50" : ""}`}>
               <Textarea
+                ref={composerRef}
                 aria-label="Message"
                 placeholder="Type a message"
                 rows={2}
@@ -159,7 +222,7 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
                 onBlur={() => setComposerFocus(false)}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && finePointer) {
                     event.preventDefault();
                     void chat.send();
                   }
@@ -181,12 +244,14 @@ export function ChatView({ chat }: { chat: ChatbotController }) {
                 <Send className="size-4" />
               </Button>
             </div>
-            {voice.error && <p className="text-xs text-destructive">{voice.error}</p>}
+            {voice.error && <p role="alert" className="text-xs text-destructive">{voice.error}</p>}
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="hidden sm:inline">Enter to send. Shift+Enter for a new line.</span>
+              <span className="min-w-0">
+                {finePointer && "Enter sends. Shift+Enter adds a line. "}Messages go to the AI model set in Settings &gt; AI.
+              </span>
               {activeThreadId && (
-                <Button variant="ghost" className="h-11 sm:h-8" onClick={chat.regenerate} disabled={sending || !lastAssistant}>
-                  <RotateCcw className="size-3.5" /> Regenerate
+                <Button variant="ghost" className="h-11 shrink-0 sm:h-8" onClick={chat.regenerate} disabled={sending || !lastAssistant}>
+                  <RotateCcw className="size-3.5" /> {lastAssistant?.status === "error" ? "Try again" : "Regenerate"}
                 </Button>
               )}
             </div>

@@ -15,7 +15,7 @@ Input guidance:
 - Date: the current date (YYYY-MM-DD).
 - Target language: the language of the Word of the Day.
 - Native language: the user's primary language for explanations and translations.
-- User proficiency: basic, academic, poetic, or slang. Sets the register of the explanation.
+- Word type: basic, academic, poetic, or slang. Sets the register of the explanation.
 - Thematic focus: a theme such as 'Nature' or 'Technology'.
 - Seed: entropy for a unique daily selection.
 - User custom instructions: extra rules such as 'Untranslatable words only'.`;

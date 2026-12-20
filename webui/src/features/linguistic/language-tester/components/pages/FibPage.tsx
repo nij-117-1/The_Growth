@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useMemo } from "react";
 import type { z } from "zod";
 import { TextCursorInput } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -54,17 +55,31 @@ export function FibPage() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  // Keys the quiz to its result so a new set of sentences starts with empty answers.
+  const resultKey = useMemo(() => (result ? JSON.stringify(result) : ""), [result]);
+
+  // Reset and clear must also drop the last run's result, which lives in tool state too.
+  const handleReset = () => {
+    tool.reset();
+    persisted.resetDraft();
+  };
+  const handleClear = () => {
+    tool.reset();
+    persisted.clearDraft();
+  };
 
   return (
     <ExplainerPageShell
       title="Fill in the Blank"
       description="Generate sentence-completion questions tuned to your CEFR level and scenario, then get answers evaluated for typos, correctness, and grammar."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Writing sentences…"
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={handleReset}
+          onClear={handleClear}
           disabled={tool.isPending}
         />
       }
@@ -132,16 +147,19 @@ export function FibPage() {
             submitLabel="Generate Sentences"
             submitPendingLabel="Writing sentences…"
           />
+          <p className="text-xs text-muted-foreground">
+            Your language, level, scenario, and persona are sent to the AI model to write the sentences. Each check sends one sentence and your answer to be graded.
+          </p>
         </form>
       }
       result={
         result ? (
-          <FibQuiz result={result} />
+          <FibQuiz key={resultKey} result={result} />
         ) : (
           <EmptyResult
             icon={TextCursorInput}
             title="No sentences yet"
-            description="Pick a language and scenario to generate fill-in-the-blank practice."
+            description="Pick a language, level, and scenario, for example German at A2 at the pharmacy, then generate sentences."
           />
         )
       }

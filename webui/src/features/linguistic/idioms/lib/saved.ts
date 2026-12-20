@@ -65,5 +65,16 @@ export function useSavedIdioms() {
     [setValue]
   );
 
-  return { items, isSaved, save, remove };
+  /** Puts back an item removed by mistake (used by the Undo action). */
+  const restore = useCallback(
+    (item: SavedIdiom) =>
+      setValue((prev) => {
+        const current = Array.isArray(prev) ? prev : EMPTY;
+        if (current.some((existing) => existing.id === item.id)) return current;
+        return [item, ...current];
+      }),
+    [setValue]
+  );
+
+  return { items, isSaved, save, remove, restore };
 }

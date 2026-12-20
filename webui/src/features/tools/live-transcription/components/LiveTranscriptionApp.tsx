@@ -32,6 +32,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
   const [sessions, setSessions] = useState<TranscriptSession[]>(initialSessions);
   const [selectedId, setSelectedId] = useState<string | null>(initialSessions[0]?.id ?? null);
   const [recordingId, setRecordingId] = useState<string | null>(null);
+  const [recorderError, setRecorderError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
 
   const selected = useMemo(() => sessions.find((s) => s.id === selectedId) ?? null, [sessions, selectedId]);
@@ -46,7 +47,10 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
         }),
       );
     },
-    onError: (message) => toast.error(message),
+    onError: (message) => {
+      setRecorderError(message);
+      toast.error(message);
+    },
   });
 
   const recording = recorder.status !== "idle";
@@ -82,13 +86,15 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
     const session = selected ?? (await newSession());
     if (!session) return;
     setRecordingId(session.id);
-    await recorder.start(session.id, nextIndexOf(session));
+    setRecorderError(null);
+    const started = await recorder.start(session.id, nextIndexOf(session));
+    if (!started) setRecordingId(null);
   }
 
   async function stopRecording() {
     await recorder.stop();
     setRecordingId(null);
-    toast.success("Recording saved.");
+    toast.success("Recording stopped. Segments are saved as they are transcribed.");
   }
 
   function selectSession(id: string) {
@@ -98,7 +104,8 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   function removeSession(id: string) {
     if (recording && id === recordingId) return;
-    if (!window.confirm("Delete this session and its transcript? This cannot be undone.")) return;
+    const name = sessions.find((s) => s.id === id)?.title ?? "this session";
+    if (!window.confirm(`Delete "${name}" and its transcript and notes? This cannot be undone.`)) return;
     startTransition(async () => {
       const result = await deleteSessionAction(id);
       if (!result.ok) {
@@ -130,27 +137,13 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="space-y-3">
-        <Button className="w-full" onClick={() => void newSession()} disabled={recording || busy}>
-          <Plus className="size-4" aria-hidden /> New session
-        </Button>
-        <SessionList
-          sessions={sessions}
-          selectedId={selectedId}
-          recordingId={recordingId}
-          locked={recording}
-          onSelect={selectSession}
-          onDelete={removeSession}
-        />
-      </aside>
-
       <main className="min-w-0 space-y-6">
         {!transcriptionReady && (
-          <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+          <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <div className="space-y-1">
               <p>{setupHint ?? "Transcription is not set up yet."}</p>
-              <Link href="/settings/ai" className="font-medium underline underline-offset-4">
+              <Link href="/settings/ai" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-0">
                 Open AI Settings
               </Link>
             </div>
@@ -168,7 +161,9 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
             />
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-                <CardTitle className="text-base">Live transcript</CardTitle>
+                <CardTitle className="text-base">
+                  <h2>Live transcript</h2>
+                </CardTitle>
                 <RecordButton
                   status={recorder.status}
                   disabled={!transcriptionReady || (recording && recordingId !== selected.id)}
@@ -176,7 +171,16 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                   onStop={() => void stopRecording()}
                 />
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  While recording, short audio clips are sent to your transcription service. Tell everyone who is
+                  speaking before you record them.
+                </p>
+                {recorderError && (
+                  <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                    {recorderError}
+                  </p>
+                )}
                 <TranscriptPanel
                   segments={selected.segments}
                   live={recorder.status === "listening" && recordingId === selected.id}
@@ -199,13 +203,27 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                 <p className="font-medium">No session yet</p>
                 <p className="text-sm text-muted-foreground">Start a session, then press record. Speech is transcribed as you talk.</p>
               </div>
-              <Button onClick={() => void newSession()} disabled={busy}>
+              <Button className="h-11 sm:h-8" onClick={() => void newSession()} disabled={busy}>
                 <Plus className="size-4" aria-hidden /> New session
               </Button>
             </CardContent>
           </Card>
         )}
       </main>
+
+      <aside className="space-y-3 lg:order-first">
+        <Button variant="outline" className="h-11 w-full sm:h-8" onClick={() => void newSession()} disabled={recording || busy}>
+          <Plus className="size-4" aria-hidden /> New session
+        </Button>
+        <SessionList
+          sessions={sessions}
+          selectedId={selectedId}
+          recordingId={recordingId}
+          locked={recording}
+          onSelect={selectSession}
+          onDelete={removeSession}
+        />
+      </aside>
     </div>
   );
 }
@@ -223,21 +241,21 @@ function RecordButton({
 }) {
   if (status === "listening") {
     return (
-      <Button variant="destructive" onClick={onStop}>
+      <Button variant="destructive" className="h-11 sm:h-8" onClick={onStop}>
         <Square className="size-4" aria-hidden /> Stop
       </Button>
     );
   }
   if (status === "starting" || status === "stopping") {
     return (
-      <Button disabled>
+      <Button disabled className="h-11 sm:h-8">
         <Loader2 className="size-4 animate-spin" aria-hidden />
         {status === "starting" ? "Starting microphone" : "Saving last words"}
       </Button>
     );
   }
   return (
-    <Button onClick={onStart} disabled={disabled}>
+    <Button onClick={onStart} disabled={disabled} className="h-11 sm:h-8">
       <Mic className="size-4" aria-hidden /> Record
     </Button>
   );
@@ -271,7 +289,7 @@ function SessionHeader({
         disabled={disabled}
         maxLength={120}
         className={cn(
-          "min-w-0 flex-1 bg-transparent text-2xl font-bold tracking-tight outline-none",
+          "min-h-11 min-w-0 flex-1 bg-transparent text-2xl font-bold tracking-tight outline-none sm:min-h-0",
           "focus-visible:ring-2 focus-visible:ring-ring rounded-md px-1",
         )}
       />

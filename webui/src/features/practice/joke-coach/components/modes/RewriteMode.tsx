@@ -73,6 +73,9 @@ export function RewriteMode({ incoming, onSendTo }: RewriteModeProps) {
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
       disabled={tool.isPending}
+      onCancel={tool.cancel}
+      announce={tool.data ? "Rewrite ready." : ""}
+      resultVersion={tool.data}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <TextareaField

@@ -3,19 +3,22 @@
 // Ported from the React Native form and result screens, merged into one page.
 
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MessageSquareText, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
+  clearMessageRefinementAction,
   loadMessageRefinementAction,
   refineMessageAction,
   saveMessageRefinementAction,
 } from "../actions";
 import { toneOptions } from "../options";
+
+const TONE_ARROW_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 import {
   MESSAGE_REFINER_DEFAULTS,
   MESSAGE_REFINER_FORM_KEY,
@@ -109,23 +112,54 @@ export function MessageRefinerPage() {
     if (result.ok) {
       setSaved(result.data);
       toast.success("Message refined.");
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      // On desktop the result sits beside the form, so only phones scroll down to it.
+      requestAnimationFrame(() => {
+        if (window.matchMedia("(min-width: 1024px)").matches) return;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        resultRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      });
     } else {
       setError(result.error);
     }
+  }
+
+  /** Clears the saved result. A pending hand edit is dropped first so it cannot write the old text back. */
+  async function clearResult() {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    pendingSave.current = null;
+    const result = await clearMessageRefinementAction();
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    setSaved(null);
+    toast.success("Saved result cleared.");
+  }
+
+  /** Arrow keys move through the tone group and select the tone (radio group). Only the selected tone is a Tab stop. */
+  function onToneKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const step = TONE_ARROW_STEP[event.key];
+    if (!step || pending) return;
+    event.preventDefault();
+    const current = toneOptions.findIndex((option) => option.value === form.tone);
+    const nextIndex = (current + step + toneOptions.length) % toneOptions.length;
+    update("tone", toneOptions[nextIndex].value);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]")[nextIndex]?.focus();
   }
 
   const resultRef = useRef<HTMLDivElement>(null);
   const disabled = pending;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6 lg:max-w-6xl">
       <header className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Message Refiner</h1>
         <p className="text-sm text-muted-foreground">
           Paste a draft, pick a tone, and say who it is for and what it should achieve.
         </p>
       </header>
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
       <Card>
         <CardHeader className="sr-only">
           <CardTitle>Your message</CardTitle>
@@ -152,7 +186,7 @@ export function MessageRefinerPage() {
 
           <div className="flex flex-col gap-2">
             <Label>Tone</Label>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tone">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tone" onKeyDown={onToneKeyDown}>
               {toneOptions.map((option) => {
                 const selected = option.value === form.tone;
                 return (
@@ -161,6 +195,7 @@ export function MessageRefinerPage() {
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
                     className="h-11 sm:h-8"
                     variant={selected ? "default" : "outline"}
                     disabled={disabled}
@@ -209,22 +244,47 @@ export function MessageRefinerPage() {
             </p>
           ) : null}
 
-          <div>
+          <div className="flex flex-col gap-2">
             <Button type="button" onClick={onRefine} disabled={disabled} className="h-11 w-full sm:h-8 sm:w-auto">
               <Sparkles />
               {pending ? "Refining…" : "Refine message"}
             </Button>
+            <p className="text-xs text-muted-foreground">
+              AI-generated output. Refining sends your message, tone, audience, and goal to an AI model. The draft stays in this browser, and the result is saved to your account until you clear it.
+            </p>
+            {pending ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Sending your draft to the AI model. This usually takes a few seconds.
+              </p>
+            ) : null}
           </div>
         </CardContent>
       </Card>
 
-      {!resultLoaded ? <p className="text-sm text-muted-foreground">Loading your last refined message…</p> : null}
+      <div className="flex flex-col gap-4 sm:gap-6">
+        {!resultLoaded ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading your last refined message…
+          </p>
+        ) : null}
 
-      {resultLoaded && saved ? (
-        <div ref={resultRef} className="scroll-mt-24">
-          <MessageRefinerResultView saved={saved} onChange={changeSaved} />
-        </div>
-      ) : null}
+        {resultLoaded && saved ? (
+          <div ref={resultRef} className="scroll-mt-24">
+            <MessageRefinerResultView saved={saved} onChange={changeSaved} onClear={clearResult} />
+          </div>
+        ) : null}
+
+        {resultLoaded && !saved ? (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <MessageSquareText className="size-5" aria-hidden="true" />
+            <p>Your refined message will appear here, with a subject line for emails and a list of what changed.</p>
+            <p>
+              Try a draft like &quot;Can we move our call to later?&quot; with the Professional tone.
+            </p>
+          </div>
+        ) : null}
+      </div>
+      </div>
     </div>
   );
 }

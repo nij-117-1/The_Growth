@@ -37,7 +37,7 @@ export function ViewModeToggle({ mode, onChange }: ViewModeToggleProps) {
             aria-pressed={isActive}
             onClick={() => onChange(value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md min-h-10 px-3 py-1.5 text-sm font-medium sm:min-h-0 sm:text-xs transition-colors",
+              "inline-flex items-center gap-1.5 rounded-md min-h-11 px-3 py-1.5 text-sm font-medium sm:min-h-0 sm:text-xs transition-colors",
               isActive
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

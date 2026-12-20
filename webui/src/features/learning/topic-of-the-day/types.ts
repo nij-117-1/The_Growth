@@ -27,6 +27,10 @@ export interface SavedTopic extends TopicOfTheDay {
   focus: string;
   createdAt: number;
   masterSubjectId?: string;
+  /** Level used to make the topic. Added later, so older topics may not have it. */
+  level?: string;
+  /** Epoch ms when today's task was marked done. Absent means not done. */
+  doneAt?: number;
 }
 
 export interface BroadTopic {

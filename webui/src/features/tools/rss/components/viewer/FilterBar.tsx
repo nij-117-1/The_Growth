@@ -71,16 +71,16 @@ export function FilterBar({ feeds, filters, availableCategories, onFilterChange 
 
       <div id="rss-filters" className={cn("grid gap-3 sm:contents", !open && "hidden")}>
       <div className="grid gap-1.5">
-        <Label htmlFor="rss-channel">Channel</Label>
+        <Label htmlFor="rss-channel">Feed</Label>
         <Select
           value={filters.feedId}
           onValueChange={(value) => onFilterChange("feedId", value)}
         >
           <SelectTrigger id="rss-channel" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
-            <SelectValue placeholder="All channels" />
+            <SelectValue placeholder="All feeds" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All channels</SelectItem>
+            <SelectItem value="all">All feeds</SelectItem>
             {feeds.map((feed) => (
               <SelectItem key={feed.id} value={feed.id}>
                 {feed.name}

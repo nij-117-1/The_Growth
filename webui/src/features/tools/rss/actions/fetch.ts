@@ -69,6 +69,15 @@ export async function fetchAllFeedsAction(): Promise<RssFetchResult> {
   });
 }
 
+/** Forces a live refetch of every enabled feed, then returns the merged stream. */
+export async function refreshAllFeedsAction(): Promise<RssFetchResult> {
+  const feeds = await readFeeds();
+  for (const feed of feeds) {
+    if (feed.enabled) invalidateFeed(feed.url);
+  }
+  return fetchAllFeedsAction();
+}
+
 /** Fetches a raw URL (Manager preview) without persisting anything. */
 export async function fetchFeedUrlAction(url: string): Promise<RssFetchResult> {
   const parsed = z.string().url("Enter a valid feed URL.").parse(url);

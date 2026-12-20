@@ -4,21 +4,24 @@
 import { ArrowRight, CircleCheck, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
+import { cn } from "@/lib/utils";
 import type { SimRun } from "../types";
 
 interface TaskPanelProps {
   run: SimRun;
   busy: boolean;
   hint: string | null;
+  /** Layout placement only, for example putting the goal first on phones. */
+  className?: string;
   onCheck: () => void;
   onHint: () => void;
   onNextTask: () => void;
   onDelete: () => void;
 }
 
-export function TaskPanel({ run, busy, hint, onCheck, onHint, onNextTask, onDelete }: TaskPanelProps) {
+export function TaskPanel({ run, busy, hint, className, onCheck, onHint, onNextTask, onDelete }: TaskPanelProps) {
   return (
-    <aside aria-label="Current task" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+    <aside aria-label="Current task" className={cn("flex flex-col gap-4 rounded-xl border border-border bg-card p-4", className)}>
       <div className="space-y-1">
         <p className="text-xs text-muted-foreground">
           Task {run.pastTasks.length} · {run.tasksPassed} passed · {run.hintsUsed} hints · {run.goalChecks} checks
@@ -28,7 +31,7 @@ export function TaskPanel({ run, busy, hint, onCheck, onHint, onNextTask, onDele
       </div>
 
       {run.taskDone ? (
-        <p role="status" className="flex items-center gap-2 rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+        <p role="status" className="flex items-center gap-2 rounded-md bg-success/10 p-3 text-sm text-success">
           <CircleCheck className="size-4 shrink-0" aria-hidden="true" /> Goal met.
         </p>
       ) : null}
@@ -70,7 +73,7 @@ export function TaskPanel({ run, busy, hint, onCheck, onHint, onNextTask, onDele
       <div className="mt-auto border-t border-border pt-3">
         <TwoTapButton
           label="Delete this session"
-          armedLabel="Tap again to delete this session"
+          armedLabel={`Tap again to delete the ${run.simulator.name} session`}
           onConfirm={onDelete}
           disabled={busy}
         />

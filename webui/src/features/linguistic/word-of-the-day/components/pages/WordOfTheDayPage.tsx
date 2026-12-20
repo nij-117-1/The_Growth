@@ -15,7 +15,6 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
-  InputField,
   SelectField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
@@ -23,6 +22,7 @@ import { WotdFormSchema, type WotdResponse } from "../../types";
 import { wotdGenerateAction } from "../../actions/generate";
 import { WordOfTheDayResult } from "../results/WordOfTheDayResult";
 import { proficiencyOptions, themeOptions } from "../../lib/options";
+import { localDateString } from "../../lib/format";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
@@ -58,6 +58,9 @@ export function WordOfTheDayPage() {
       title="Word of the Day"
       description="Discover a rich word from a target language with pronunciation, morphology, history, and a usage sentence."
       hasResult={Boolean(result)}
+      backLabel="Change settings"
+      busy={tool.isPending}
+      busyLabel="Choosing today's word. This can take a few seconds."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -67,7 +70,13 @@ export function WordOfTheDayPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form
+          onSubmit={persisted.form.handleSubmit((values) =>
+            // Send the learner's own date so "today" matches their calendar, not the server's.
+            tool.execute({ ...values, today: localDateString(new Date()) })
+          )}
+          className="space-y-4"
+        >
           <ToolLanguagePair />
           <SelectField
             label="Word Type"
@@ -90,16 +99,21 @@ export function WordOfTheDayPage() {
             customPlaceholder="e.g. Ocean"
           />
           <OptionalFields label="More options (instructions)">
-          <TextareaField
-            label="Custom Instructions"
-            htmlFor="custom_instructions"
-            placeholder="Optional — e.g. untranslatable words only…"
-            hint="Optional."
-            disabled={tool.isPending}
-            {...persisted.form.register("custom_instructions")}
-            error={errors.custom_instructions?.message}
-          />
+            <TextareaField
+              label="Custom Instructions"
+              htmlFor="custom_instructions"
+              placeholder="Optional — e.g. untranslatable words only…"
+              hint="Optional. Sent to the AI model with your other choices."
+              disabled={tool.isPending}
+              {...persisted.form.register("custom_instructions")}
+              error={errors.custom_instructions?.message}
+            />
           </OptionalFields>
+          <p className="text-xs text-muted-foreground">
+            The AI model receives your saved language pair, word type, theme, today&apos;s date
+            and any instructions above. The word is AI-generated and is kept for the day, so the
+            same choices return the same word until tomorrow.
+          </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -115,7 +129,7 @@ export function WordOfTheDayPage() {
           <EmptyResult
             icon={CalendarDays}
             title="No word yet"
-            description="Pick a language and generate to get today's word with its full story."
+            description="Get one word a day in your target language, with how to say it, how it is built, its history, and a sentence to use it in. For example, Japanese 木漏れ日 (komorebi), the sunlight that filters through leaves."
           />
         )
       }

@@ -34,8 +34,24 @@ export const KnowledgeMapSchema = z.object({
   root: KnowledgeNodeSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
+  /**
+   * Saved-version counter, bumped on every successful save. A save must name the version it was
+   * based on; if the stored map has moved on, the server rejects it. Maps saved before this field
+   * existed read as version 0.
+   */
+  version: z.number().int().min(0).default(0),
 });
 export type KnowledgeMap = z.infer<typeof KnowledgeMapSchema>;
+
+/** Result of saving a whole map. A conflict carries the latest saved map, and nothing is written. */
+export type SaveMapResult =
+  | { ok: true; map: KnowledgeMap }
+  | { ok: false; reason: "conflict"; latest: KnowledgeMap };
+
+/** Result of asking for branches. A conflict carries the latest saved map; no branches are kept. */
+export type ExpandKnowledgeNodeResult =
+  | { ok: true; node: KnowledgeNode; map: KnowledgeMap }
+  | { ok: false; reason: "conflict"; latest: KnowledgeMap };
 
 export const KnowledgeMapSummarySchema = KnowledgeMapSchema.pick({ id: true, subject: true, updatedAt: true, createdAt: true });
 export type KnowledgeMapSummary = z.infer<typeof KnowledgeMapSummarySchema>;
@@ -44,6 +60,8 @@ export const ExpandKnowledgeNodeInputSchema = z.object({
   mapId: z.string().min(1),
   path: z.array(z.string().min(1)).min(1).max(50),
   text: z.string().trim().min(1, "Write what you know about this point first.").max(4000),
+  /** The map version the learner is looking at. The branches are kept only if the map is still at it. */
+  baseVersion: z.number().int().min(0),
 });
 export type ExpandKnowledgeNodeInput = z.infer<typeof ExpandKnowledgeNodeInputSchema>;
 

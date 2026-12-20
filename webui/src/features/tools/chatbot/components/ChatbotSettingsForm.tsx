@@ -74,7 +74,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex min-h-11 items-center justify-between gap-4">
           <Label htmlFor="chatbot-autospeak">Speak replies automatically</Label>
           <Switch
             id="chatbot-autospeak"
@@ -83,8 +83,8 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
           />
         </div>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button onClick={save} disabled={saving}>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button className="h-11 md:h-9" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save settings"}
         </Button>
       </CardContent>

@@ -64,6 +64,8 @@ export function GuideTaskPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Crafting your tasks…"
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
@@ -133,6 +135,7 @@ export function GuideTaskPage() {
         result ? (
           <GuideTaskResult
             result={result}
+            busy={tool.isPending}
             onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
           />
         ) : (

@@ -15,7 +15,15 @@ export default async function ChatPage() {
   const [agents, remoteAgents] = await Promise.all([listAgents(), listA2AAgents()]);
 
   const options: ChatAgentOption[] = [
-    ...agents.map(({ id, name, model, memoryEnabled }) => ({ id, name, model, memoryEnabled, kind: "agent" as const })),
+    ...agents.map(({ id, name, model, memoryEnabled, description, starters }) => ({
+      id,
+      name,
+      model,
+      memoryEnabled,
+      description,
+      starters,
+      kind: "agent" as const,
+    })),
     ...remoteAgents.map(({ id, name }) => ({ id, name, model: "A2A", memoryEnabled: false, kind: "a2a" as const })),
   ];
 

@@ -9,6 +9,8 @@ export const TOPIC_LIMITS = {
   specificInterest: 200,
   learnedBefore: 2000,
   customUserInput: 1000,
+  /** The reason text on a saved topic (edited from the list). */
+  reason: 500,
 } as const;
 
 export const HISTORY_LIMIT = 2000;

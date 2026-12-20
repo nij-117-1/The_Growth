@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useCallback } from "react";
 import type { z } from "zod";
 import { useWatch } from "react-hook-form";
 import { Flame } from "lucide-react";
@@ -21,14 +22,18 @@ import {
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
-import { MotivationQuoteFormSchema, type MotivationResponse } from "../../types";
+import { MotivationQuoteFormSchema, MotivationResponseSchema, type MotivationResponse } from "../../types";
 import { motivationQuoteAction } from "../../actions/quote";
 import { MotivationQuoteResult } from "../results/MotivationQuoteResult";
 import { quoteTypeOptions, seedTopicOptions } from "../../lib/options";
+import { summariseQuote, type HistoryEntry } from "../../lib/history";
+import { useResultHistory } from "../../hooks/useResultHistory";
+import { MotivationHistory } from "../MotivationHistory";
 
 type MotivationQuoteFormValues = z.infer<typeof MotivationQuoteFormSchema>;
 
 const STORAGE_KEY = "learning.motivation.quote.v1";
+const HISTORY_KEY = "learning.motivation.quote.history.v1";
 
 const SOURCE_OPTIONS = [
   { value: "llm", label: "AI (personalized to you)" },
@@ -50,10 +55,26 @@ export function MotivationQuotePage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const { setResult } = persisted;
+  const history = useResultHistory(HISTORY_KEY, MotivationResponseSchema);
+  const { record } = history;
+  const handleSuccess = useCallback(
+    (next: MotivationResponse) => {
+      setResult(next);
+      record(next);
+    },
+    [setResult, record]
+  );
   const tool = useToolRequest<MotivationQuoteFormValues, MotivationResponse>({
     run: motivationQuoteAction,
-    onSuccess: persisted.setResult,
+    onSuccess: handleSuccess,
   });
+
+  // Showing a saved result: clear the last live run so the saved one is what the page shows.
+  function showFromHistory(entry: HistoryEntry<MotivationResponse>) {
+    tool.reset();
+    setResult(entry.result);
+  }
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
@@ -63,15 +84,18 @@ export function MotivationQuotePage() {
   return (
     <ExplainerPageShell
       title="Motivational Quote"
-      description="Get a quote from the AI, matched to your emotional state, or a random quote from the Quote API."
+      description="Get a quote from the AI, matched to your emotional state, or a random quote from the Quote API. In AI mode, your feeling and choices are sent to an AI model."
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
+      busy={tool.isPending}
+      busyLabel="Crafting your quote…"
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
@@ -150,18 +174,29 @@ export function MotivationQuotePage() {
         </form>
       }
       result={
-        result ? (
-          <MotivationQuoteResult
-            result={result}
-            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+        <div className="space-y-4">
+          {result ? (
+            <MotivationQuoteResult
+              result={result}
+              onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+            />
+          ) : (
+            <EmptyResult
+              icon={Flame}
+              title="No quote yet"
+              description={`Tell us how you feel and generate. Try: “I feel overwhelmed by a big deadline.” or “I keep putting off hard tasks.”`}
+            />
+          )}
+          <MotivationHistory
+            title="Quote history"
+            entries={history.entries}
+            summarise={summariseQuote}
+            onPick={showFromHistory}
+            onToggleFavourite={history.toggleFavourite}
+            onClear={history.clear}
+            disabled={tool.isPending}
           />
-        ) : (
-          <EmptyResult
-            icon={Flame}
-            title="No quote yet"
-            description="Tell us your mood and generate to receive a personalized motivational quote."
-          />
-        )
+        </div>
       }
     />
   );

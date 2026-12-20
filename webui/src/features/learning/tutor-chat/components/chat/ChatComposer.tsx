@@ -44,7 +44,8 @@ export function ChatComposer({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         rows={1}
-        disabled={isPending}
+        enterKeyHint="send"
+        readOnly={isPending}
         aria-label="Message to tutor"
         className="max-h-40 min-h-11 resize-none bg-transparent"
       />

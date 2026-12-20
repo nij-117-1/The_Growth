@@ -10,13 +10,15 @@
 
 import { useState } from "react";
 import { isToolUIPart, type UIMessage } from "ai";
-import { Bot, Check, ChevronLeft, ChevronRight, Copy, Pencil, RotateCcw } from "lucide-react";
+import { Bot, Check, ChevronLeft, ChevronRight, Copy, Pencil, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
+import { FEEDBACK_REASONS, type FeedbackReason } from "../../lib/feedback-reasons";
+import type { FeedbackRating } from "../../lib/message-feedback";
 import { ToolCallCard } from "./tool-call-card";
 
 export interface MessageVersions {
@@ -37,6 +39,14 @@ interface MessageBubbleProps {
   onRegenerate?: () => void;
   versions?: MessageVersions | null;
   onOpenVersion: (threadId: string) => void;
+  /** The user's thumbs up or down on this reply. */
+  rating?: FeedbackRating;
+  /** Replies only: sets the rating, or null to clear it. Omitted for user messages. */
+  onRate?: (rating: FeedbackRating | null) => void;
+  /** Why a thumbs-down reply was rated down. */
+  reason?: FeedbackReason;
+  /** Replies only: saves the reason for a thumbs down. */
+  onRateReason?: (reason: FeedbackReason) => void;
 }
 
 function messageText(message: UIMessage) {
@@ -45,6 +55,68 @@ function messageText(message: UIMessage) {
 
 const ACTION_BUTTON =
   "size-11 text-muted-foreground hover:text-foreground md:size-8";
+
+/** Always visible, unlike the hover actions: rating a reply is a deliberate step the user should find. */
+function ReplyFeedback({
+  rating,
+  reason,
+  onRate,
+  onRateReason,
+}: {
+  rating?: FeedbackRating;
+  reason?: FeedbackReason;
+  onRate: (rating: FeedbackRating | null) => void;
+  onRateReason?: (reason: FeedbackReason) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-0.5 text-muted-foreground" role="group" aria-label="Rate this reply">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 md:size-8"
+          aria-pressed={rating === "up"}
+          aria-label="Helpful"
+          title="Helpful"
+          onClick={() => onRate(rating === "up" ? null : "up")}
+        >
+          <ThumbsUp className={rating === "up" ? "text-emerald-600 dark:text-emerald-400" : undefined} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 md:size-8"
+          aria-pressed={rating === "down"}
+          aria-label="Not helpful"
+          title="Not helpful"
+          onClick={() => onRate(rating === "down" ? null : "down")}
+        >
+          <ThumbsDown className={rating === "down" ? "text-destructive" : undefined} />
+        </Button>
+      </div>
+      {rating === "down" && onRateReason && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs text-muted-foreground">What went wrong? (optional)</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {FEEDBACK_REASONS.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={reason === option.value}
+                className={cn("h-11 md:h-7 text-xs", reason === option.value && "border-primary bg-primary/10")}
+                onClick={() => onRateReason(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
+}
 
 export function MessageBubble({
   message,
@@ -56,6 +128,10 @@ export function MessageBubble({
   onRegenerate,
   versions,
   onOpenVersion,
+  rating,
+  onRate,
+  reason,
+  onRateReason,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
@@ -82,8 +158,9 @@ export function MessageBubble({
     onEdit(next);
   }
 
+  // Always visible at reduced opacity, so the actions can be found without hovering. Hover and focus bring them to full strength.
   const actions = (
-    <div className="flex items-center gap-0.5 opacity-100 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-within:opacity-100 motion-reduce:transition-none">
+    <div className="flex items-center gap-0.5 opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none">
       {!isUser && text && (
         <Button variant="ghost" size="icon" className={ACTION_BUTTON} onClick={handleCopy} aria-label="Copy message" title="Copy">
           {copied ? <Check className="text-emerald-500" /> : <Copy />}
@@ -178,8 +255,12 @@ export function MessageBubble({
       <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Bot className="size-3.5" aria-hidden="true" />
       </div>
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-xs font-medium text-muted-foreground">{agentName}</p>
+      {/* Prose is capped near 65 characters a line on wide screens, as the desktop template asks. */}
+      <div className="min-w-0 max-w-[65ch] flex-1 space-y-3">
+        <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+          {agentName}
+          <span className="rounded-full border px-1.5 py-px text-[10px] font-normal">AI-generated</span>
+        </p>
         {message.parts.map((part, index) => {
           if (isToolUIPart(part)) {
             return (
@@ -195,6 +276,9 @@ export function MessageBubble({
           return <MarkdownContent key={index} content={part.text} className={cn("text-base leading-relaxed md:text-[15px]")} />;
         })}
         {actions}
+        {text && onRate && (
+          <ReplyFeedback rating={rating} reason={reason} onRate={onRate} onRateReason={onRateReason} />
+        )}
       </div>
     </div>
   );

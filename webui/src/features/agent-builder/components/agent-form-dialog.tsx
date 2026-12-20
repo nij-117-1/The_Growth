@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
 import { saveAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
+import { INSTRUCTION_TEMPLATES } from "../lib/instruction-templates";
 import { KEEP_CURRENT_MODEL } from "../lib/model-choice";
 import { McpServersField } from "./mcp-servers-field";
 import { SkillsField } from "./skills-field";
@@ -55,6 +56,8 @@ function initialChoice(agent: PublicAgent | undefined, models: AgentModelChoices
 export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: AgentFormDialogProps) {
   const [pending, startTransition] = useTransition();
   const [profileId, setProfileId] = useState(() => initialChoice(agent, models));
+  // Controlled so a starter template can fill the box. The form still submits it by name.
+  const [instructions, setInstructions] = useState(agent?.instructions ?? "");
   const candidates = agents.filter((candidate) => candidate.id !== agent?.id);
   const hasChoices = models.profiles.length > 0 || models.sharedConfigured;
 
@@ -131,6 +134,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
               )}
               <p className="text-xs text-muted-foreground">
                 The agent copies the profile&apos;s model, base URL, and key when you save. Editing the profile later does not change this agent; save the agent again to pick up the change.
+                Messages, instructions, and tool results are sent to that profile&apos;s model provider.
               </p>
             </div>
           </div>
@@ -145,16 +149,51 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="agent-starters">Example prompts (optional)</Label>
+            <VoiceTextarea
+              id="agent-starters"
+              name="starters"
+              defaultValue={agent?.starters?.join("\n") ?? ""}
+              placeholder={"Where is my order?\nHelp me write a refund reply"}
+              className="min-h-20"
+              rows={3}
+            />
+            <p className="text-xs text-muted-foreground">
+              One per line, up to four. They appear on an empty chat so people know what to ask.
+            </p>
+          </div>
+
           </section>
 
           <section className="space-y-4" aria-labelledby="agent-sec-behaviour">
             <h3 id="agent-sec-behaviour" className="text-sm font-semibold">Behaviour</h3>
           <div className="space-y-2">
             <Label htmlFor="agent-instructions">Instructions</Label>
+            {!instructions.trim() && (
+              <div className="space-y-2 rounded-md border border-dashed p-3">
+                <p className="text-xs text-muted-foreground">Start from a template, then edit it to fit your agent.</p>
+                <div className="flex flex-wrap gap-2">
+                  {INSTRUCTION_TEMPLATES.map((template) => (
+                    <Button
+                      key={template.label}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-11 md:h-8"
+                      onClick={() => setInstructions(template.text)}
+                    >
+                      {template.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <VoiceTextarea
               id="agent-instructions"
               name="instructions"
-              defaultValue={agent?.instructions ?? ""}
+              value={instructions}
+              onChange={(event) => setInstructions(event.target.value)}
               placeholder="You are a helpful assistant that..."
               className="min-h-40"
               required

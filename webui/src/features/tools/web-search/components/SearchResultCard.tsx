@@ -1,23 +1,19 @@
 // src/features/tools/web-search/components/SearchResultCard.tsx
 /**
- * Card for one web search result, Google-style: favicon + host breadcrumb,
- * the page title as an external link, and the text snippet. Links open in a
- * new tab.
+ * Card for one web search result: host breadcrumb, the page title as an
+ * external link, and the text snippet. Links open in a new tab. The card
+ * uses a neutral icon instead of a favicon, so the browser does not request
+ * icons from a third-party service for each result host.
  */
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Globe } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { WebSearchResult } from "../types";
 
 interface SearchResultCardProps {
   result: WebSearchResult;
   rank: number;
-}
-
-/** Google Public Favicon service; free, no key needed. */
-function faviconUrl(host: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`;
 }
 
 export function SearchResultCard({ result, rank }: SearchResultCardProps) {
@@ -30,17 +26,11 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={faviconUrl(result.host)}
-              alt=""
-              loading="lazy"
-              className="size-4 shrink-0 rounded-sm border bg-muted"
-            />
-            <span className="truncate text-xs text-muted-foreground">{result.host}</span>
+            <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 truncate text-xs text-muted-foreground">{result.host}</span>
           </div>
 
-          <h3 className="mt-1 text-base font-semibold leading-snug">
+          <h3 className="mt-1 break-words text-base font-semibold leading-snug">
             <a
               href={result.url}
               target="_blank"
@@ -48,6 +38,7 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
               className="text-primary underline-offset-4 transition-colors hover:underline"
             >
               {result.title}
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </h3>
 
@@ -61,9 +52,10 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
               href={result.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="truncate underline-offset-2 hover:underline"
+              className="min-w-0 truncate underline-offset-2 hover:underline"
             >
               {result.url}
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </p>
         </div>

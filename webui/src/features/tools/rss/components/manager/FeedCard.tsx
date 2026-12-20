@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { refreshFeedAction } from "../../actions/fetch";
 import type { RssFeedConfig } from "../../types";
-import { formatRelativeTime } from "../../lib/format";
+import { formatInterval, formatRelativeTime } from "../../lib/format";
 
 interface FeedCardProps {
   feed: RssFeedConfig;
@@ -73,9 +73,10 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
             >
               <Globe className="h-3 w-3 shrink-0" />
               <span className="truncate">{feed.url}</span>
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <p className="mt-1 text-xs text-muted-foreground">
-              Every {feed.refreshIntervalMinutes}m · updated {formatRelativeTime(feed.updatedAt)}
+              Refreshes every {formatInterval(feed.refreshIntervalMinutes)} · updated {formatRelativeTime(feed.updatedAt)}
             </p>
           </div>
 
@@ -83,6 +84,7 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
             checked={feed.enabled}
             onCheckedChange={(enabled) => onToggleEnabled(feed.id, enabled)}
             disabled={busy}
+            className="after:-inset-y-[13px] sm:after:-inset-y-2"
             aria-label={`Toggle ${feed.name}`}
           />
         </div>
@@ -120,9 +122,10 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
+              className="h-11 sm:h-8"
               onClick={() => {
                 onDelete(feed.id);
                 setConfirmDelete(false);

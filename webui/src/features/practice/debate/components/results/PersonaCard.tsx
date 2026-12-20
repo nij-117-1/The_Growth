@@ -57,9 +57,7 @@ export function PersonaCard({
   const [systemPrompt, setSystemPrompt] = useState(persona.system_prompt);
 
   const isPro = side === "pro";
-  const accent = isPro
-    ? "border-emerald-500/30"
-    : "border-rose-500/30";
+  const accent = isPro ? "border-success/30" : "border-destructive/30";
 
   const openDialog = () => {
     setName(persona.persona_name);
@@ -98,8 +96,8 @@ export function PersonaCard({
               <Badge
                 className={cn(
                   isPro
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                    ? "border-success/30 bg-success/10 text-success"
+                    : "border-destructive/30 bg-destructive/10 text-destructive"
                 )}
               >
                 {isPro ? "Pro" : "Con"}
@@ -148,30 +146,38 @@ export function PersonaCard({
             <p className="text-xs font-semibold text-muted-foreground">Stance</p>
             <p className="text-sm capitalize">{persona.overall_stance}</p>
           </div>
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">Strategic priorities</p>
-            <ul className="list-inside list-disc text-sm text-muted-foreground">
-              {persona.strategic_priorities.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">Core values</p>
-            <ul className="list-inside list-disc text-sm text-muted-foreground">
-              {persona.core_values.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">Linguistic quirks</p>
-            <ul className="list-inside list-disc text-sm text-muted-foreground">
-              {persona.linguistic_quirks.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
+          <details className="group rounded-md border">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8">
+              Priorities, values and quirks
+              <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
+            </summary>
+            <div className="space-y-3 px-3 pb-3">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Strategic priorities</p>
+                <ul className="list-inside list-disc text-sm text-muted-foreground">
+                  {persona.strategic_priorities.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Core values</p>
+                <ul className="list-inside list-disc text-sm text-muted-foreground">
+                  {persona.core_values.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Linguistic quirks</p>
+                <ul className="list-inside list-disc text-sm text-muted-foreground">
+                  {persona.linguistic_quirks.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </details>
         </CardContent>
       </Card>
 
@@ -196,9 +202,9 @@ export function PersonaCard({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Overall stance</Label>
+              <Label htmlFor={`persona_stance_${side}`}>Overall stance</Label>
               <Select value={stance} onValueChange={(value) => setStance(value as RhetoricalStance)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id={`persona_stance_${side}`} className="h-11 w-full sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -252,12 +258,17 @@ export function PersonaCard({
           </div>
 
           <DialogFooter>
+            {/* Regenerating replaces the persona, so close the dialog. Otherwise Save would write the
+                old text back over the new persona. */}
             <Button
               type="button"
               variant="outline"
-              className="gap-1.5"
+              className="h-11 gap-1.5 sm:h-8"
               disabled={regenPending}
-              onClick={onRegenerate}
+              onClick={() => {
+                setOpen(false);
+                onRegenerate();
+              }}
             >
               {regenPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -266,7 +277,7 @@ export function PersonaCard({
               )}
               Regenerate with AI
             </Button>
-            <Button type="button" onClick={save}>
+            <Button type="button" className="h-11 sm:h-8" onClick={save}>
               Save persona
             </Button>
           </DialogFooter>

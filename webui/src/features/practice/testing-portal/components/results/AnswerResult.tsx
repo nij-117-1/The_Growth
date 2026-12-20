@@ -12,7 +12,14 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import type { AnswerResponse } from "../../types";
 import { AiNotice } from "../AiNotice";
 
-export function AnswerResult({ result }: { result: AnswerResponse }) {
+interface AnswerResultProps {
+  result: AnswerResponse;
+  /** Runs the answer again with the inputs now in the form. */
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}
+
+export function AnswerResult({ result, onRegenerate, regenerating = false }: AnswerResultProps) {
   return (
     <Card>
       <CardContent className="space-y-4 p-5">
@@ -41,8 +48,12 @@ export function AnswerResult({ result }: { result: AnswerResponse }) {
           <ResultActions
             filename="expert-answer"
             getText={() =>
-              `${result.answer_text}\n\n**Key concepts:** ${result.key_concepts_covered.join(", ")}`
+              result.key_concepts_covered.length > 0
+                ? `${result.answer_text}\n\n**Key concepts:** ${result.key_concepts_covered.join(", ")}`
+                : result.answer_text
             }
+            onRegenerate={onRegenerate}
+            regenerateDisabled={regenerating}
           />
         </div>
       </CardContent>

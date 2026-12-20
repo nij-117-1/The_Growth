@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { MapPinned, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/features/voice";
 import { createMapAction, deleteMapAction } from "../actions/maps";
 import type { KnowledgeMapSummary } from "../types";
@@ -29,17 +30,21 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
   const [subject, setSubject] = useState("");
   const [creating, startCreate] = useTransition();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function create(event: React.FormEvent) {
     event.preventDefault();
     const name = subject.trim();
     if (!name) return;
+    setError(null);
     startCreate(async () => {
       try {
         const map = await createMapAction(name);
         router.push(`/learning/knowledge-map/${map.id}`);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Could not create the map.");
+        const message = err instanceof Error ? err.message : "Could not create the map.";
+        setError(message);
+        toast.error(message);
       }
     });
   }
@@ -47,12 +52,15 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
   async function remove(map: KnowledgeMapSummary) {
     if (!window.confirm(`Delete "${map.subject}" and every node in it? This cannot be undone.`)) return;
     setDeletingId(map.id);
+    setError(null);
     try {
       await deleteMapAction(map.id);
       setMaps((current) => current.filter((item) => item.id !== map.id));
       toast.success("Map deleted.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete the map.");
+      const message = err instanceof Error ? err.message : "Could not delete the map.";
+      setError(message);
+      toast.error(message);
     } finally {
       setDeletingId(null);
     }
@@ -62,29 +70,42 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
     <div className="space-y-6">
       <Card>
         <CardContent className="p-4 sm:p-5">
-          <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row">
-            <VoiceInput
-              value={subject}
-              wrapperClassName="min-w-0 sm:flex-1"
-              onChange={(event) => setSubject(event.target.value)}
-              placeholder="Subject of the new map, e.g. Photosynthesis"
-              maxLength={120}
-              aria-label="Subject of the new map"
-              className="h-11 sm:h-9"
-              disabled={creating}
-            />
-            <Button type="submit" className="h-11 gap-2 sm:h-9" disabled={creating || !subject.trim()}>
-              <Plus className="h-4 w-4" /> {creating ? "Creating…" : "New map"}
-            </Button>
+          <form onSubmit={create} className="space-y-2">
+            <Label htmlFor="new-map-subject" className="text-sm font-semibold">
+              New map subject
+            </Label>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <VoiceInput
+                id="new-map-subject"
+                value={subject}
+                wrapperClassName="min-w-0 sm:flex-1"
+                onChange={(event) => setSubject(event.target.value)}
+                placeholder="For example: Photosynthesis"
+                maxLength={120}
+                aria-describedby="new-map-hint"
+                className="h-11 sm:h-9"
+                disabled={creating}
+              />
+              <Button type="submit" className="h-11 gap-2 sm:h-9" disabled={creating || !subject.trim()}>
+                <Plus className="h-4 w-4" /> {creating ? "Creating…" : "New map"}
+              </Button>
+            </div>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <p id="new-map-hint" className="mt-2 text-xs text-muted-foreground">
             A map starts from one point. You add what you know, and it branches from there.
           </p>
         </CardContent>
       </Card>
 
       {maps.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">No knowledge maps yet. Create one above.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          No knowledge maps yet. Create one above, for example &ldquo;Photosynthesis&rdquo; or &ldquo;Cell division&rdquo;.
+        </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {maps.map((map) => (
@@ -104,6 +125,7 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="size-11 sm:size-9"
                     aria-label={`Delete ${map.subject}`}
                     disabled={deletingId === map.id}
                     onClick={() => void remove(map)}

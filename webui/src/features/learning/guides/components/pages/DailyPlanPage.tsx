@@ -69,6 +69,8 @@ export function DailyPlanPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Planning your day…"
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
@@ -145,6 +147,7 @@ export function DailyPlanPage() {
         result ? (
           <DailyPlanResult
             result={result}
+            busy={tool.isPending}
             onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
           />
         ) : (

@@ -19,6 +19,10 @@ export interface Challenge {
   successCriteria: string[];
   hints: string[];
   estimatedMinutes: number | null;
+  /** Progress, set by the learner. Saved drafts from before this field load as not done. */
+  done: boolean;
+  /** Minutes the learner spent on it. Null when not recorded. */
+  minutesSpent: number | null;
 }
 
 export interface ChallengeResult {

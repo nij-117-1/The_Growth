@@ -30,7 +30,7 @@ export default async function MemoryRevisionDetailPage({ params }: RevisionPageP
           <BookMarked className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-semibold">Set not found</p>
           <p className="text-sm text-muted-foreground">It may have been deleted.</p>
-          <Link href="/learning/memory-revision" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/learning/memory-revision" className={buttonVariants({ variant: "outline", className: "h-11 sm:h-9" })}>
             All saved sets
           </Link>
         </div>

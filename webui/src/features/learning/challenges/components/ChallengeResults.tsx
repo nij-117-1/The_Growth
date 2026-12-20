@@ -5,14 +5,14 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Bug, Check, ChevronDown, ChevronUp, Circle, CircleCheck, Clock, Copy, Flame, Flag, Gauge, Hammer, Lightbulb, ListChecks, MessagesSquare, Puzzle, Sprout, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { keptCount } from "../lib/kept";
+import { copyText } from "../lib/export";
 import { challengeLevelOptions, challengeTypeOptions } from "../options";
 import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from "../types";
 
@@ -45,12 +45,14 @@ export function ChallengeResults({
 
   return (
     <div className="space-y-4">
-      {kept > 0 ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Check className="size-3.5 text-primary" />
-          {kept} kept
-        </p>
-      ) : null}
+      <p role="status" className="flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground">
+        {kept > 0 ? (
+          <>
+            <Check className="size-3.5 text-primary" />
+            {kept} kept
+          </>
+        ) : null}
+      </p>
 
       {result.challenges.length === 0 ? (
         <Card>
@@ -73,7 +75,7 @@ export function ChallengeResults({
       )}
 
       {hasCoachNote ? (
-        <Card className="border-sky-300 bg-sky-50 dark:bg-sky-950/30">
+        <Card className="border-primary/30 bg-primary/5">
           <CardContent className="space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Lightbulb className="size-4" />
@@ -211,6 +213,9 @@ function Disclosure({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  // The panel stays in the DOM (hidden when closed) so aria-controls always points at a real element.
+  const id = useId();
+  const panelId = `${id}-panel`;
   return (
     <div className="rounded-md border">
       <Button
@@ -218,6 +223,7 @@ function Disclosure({
         variant="ghost"
         className="h-auto min-h-11 w-full justify-between px-3 py-2"
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={onToggle}
       >
         <span className="flex items-center gap-2 text-left">
@@ -229,14 +235,11 @@ function Disclosure({
         </span>
         {open ? <ChevronUp /> : <ChevronDown />}
       </Button>
-      {open ? <div className="border-t p-3">{children}</div> : null}
+      <div id={panelId} hidden={!open} className="border-t p-3">
+        {children}
+      </div>
     </div>
   );
 }
 
-function copyText(text: string, message: string) {
-  navigator.clipboard
-    .writeText(text)
-    .then(() => toast.success(message))
-    .catch(() => toast.error("Could not copy. Select the text and copy it instead."));
-}
+

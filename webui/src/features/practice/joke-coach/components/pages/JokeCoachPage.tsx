@@ -90,7 +90,7 @@ export function JokeCoachPage() {
           <RewriteMode incoming={incomingFor("rewrite")} onSendTo={sendTo} />
         </TabsContent>
         <TabsContent value="classify" className="pt-4">
-          <ClassifyMode />
+          <ClassifyMode onSendTo={sendTo} />
         </TabsContent>
         <TabsContent value="practice" className="pt-4">
           <PracticeMode />

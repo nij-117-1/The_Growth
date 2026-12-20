@@ -17,14 +17,31 @@ import {
   deleteOwnedThread,
   findOwnedThread,
   listOwnedThreads,
+  renameOwnedThread,
   type ChatThread,
 } from "../lib/chat-threads";
 import { getRuntimeAgent, getThreadMemory } from "../lib/mastra-runtime";
+import {
+  isFeedbackReason,
+  listFeedback,
+  listFeedbackReasons,
+  saveFeedback,
+  type FeedbackReason,
+  type FeedbackRating,
+} from "../lib/message-feedback";
+
+/** Most conversations a single search reads. Older ones beyond this are not searched. */
+const SEARCH_THREAD_LIMIT = 100;
+const TITLE_MAX = 80;
 
 export interface ChatHistory {
   messages: UIMessage[];
   /** Tool call IDs paused for an admin. They show as waiting until a decision. */
   adminPendingToolCallIds: string[];
+  /** The user's thumbs up or down on replies, by message id. */
+  feedback: Record<string, FeedbackRating>;
+  /** Why a thumbs-down reply was rated down, by message id. */
+  feedbackReasons: Record<string, FeedbackReason>;
 }
 
 async function currentUser() {
@@ -54,6 +71,55 @@ export async function branchChatThread(agentId: string, threadId: string, userOr
 export async function deleteChatThread(agentId: string, threadId: string): Promise<void> {
   const removed = await deleteOwnedThread(agentId, threadId, await currentUser());
   if (!removed) throw new Error("This conversation no longer exists.");
+}
+
+export async function renameChatThread(agentId: string, threadId: string, title: string): Promise<ChatThread> {
+  const clean = title.trim().replace(/\s+/g, " ");
+  if (!clean) throw new Error("Enter a title for the conversation.");
+  if (Array.from(clean).length > TITLE_MAX) throw new Error(`Titles can be up to ${TITLE_MAX} characters.`);
+  return renameOwnedThread(agentId, threadId, await currentUser(), clean);
+}
+
+/**
+ * Ids of the user's conversations for this agent whose saved messages contain the
+ * text (case-insensitive). Reads at most SEARCH_THREAD_LIMIT conversations, newest first.
+ */
+export async function searchChatThreads(agentId: string, query: string): Promise<string[]> {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < 2) return [];
+
+  const username = await currentUser();
+  const resourceId = memoryResourceId(agentId, username);
+  const memory = getThreadMemory();
+  const threads = (await listOwnedThreads(agentId, username)).slice(0, SEARCH_THREAD_LIMIT);
+
+  const matches: string[] = [];
+  for (const thread of threads) {
+    const { messages } = await memory.recall({ threadId: thread.id, resourceId, perPage: false });
+    const text = toAISdkMessages(messages, { version: "v7" })
+      .flatMap((message) => message.parts)
+      .flatMap((part) => (part.type === "text" ? [part.text] : []))
+      .join("\n")
+      .toLowerCase();
+    if (text.includes(needle)) matches.push(thread.id);
+  }
+  return matches;
+}
+
+/** Records a thumbs up or down on one reply (null clears it). Only the conversation's owner can rate it. */
+export async function setMessageFeedback(
+  agentId: string,
+  threadId: string,
+  messageId: string,
+  rating: FeedbackRating | null,
+  reason: FeedbackReason | null = null,
+): Promise<void> {
+  if (!messageId || messageId.length > 200) throw new Error("This reply can't be rated.");
+  if (rating !== null && rating !== "up" && rating !== "down") throw new Error("Choose thumbs up or down.");
+  if (reason !== null && !isFeedbackReason(reason)) throw new Error("Choose a reason from the list.");
+  const username = await currentUser();
+  if (!(await findOwnedThread(agentId, threadId, username))) throw new Error("This conversation no longer exists.");
+  await saveFeedback(memoryResourceId(agentId, username), threadId, messageId, rating, reason);
 }
 
 interface PausedToolCall {
@@ -129,7 +195,7 @@ function applyPausedToolCalls(messages: UIMessage[], paused: PausedToolCall[]) {
 
 export async function loadChatMessages(agentId: string, threadId: string): Promise<ChatHistory> {
   const resourceId = await currentUser();
-  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [] };
+  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {} };
 
   const config = await getAgent(agentId);
   const remote = config ? undefined : await getA2AAgent(agentId);
@@ -138,8 +204,10 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   const memoryResource = memoryResourceId(agentId, resourceId);
   const { messages } = await getThreadMemory().recall({ threadId, resourceId: memoryResource, perPage: false });
   const history = toAISdkMessages(messages, { version: "v7" });
-  if (!config) return { messages: history, adminPendingToolCallIds: [] };
+  const feedback = await listFeedback(memoryResource, threadId);
+  const feedbackReasons = await listFeedbackReasons(memoryResource, threadId);
+  if (!config) return { messages: history, adminPendingToolCallIds: [], feedback, feedbackReasons };
 
   const paused = await listPausedToolCalls(config, threadId, memoryResource);
-  return applyPausedToolCalls(history, paused);
+  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons };
 }

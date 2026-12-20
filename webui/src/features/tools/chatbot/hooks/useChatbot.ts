@@ -105,8 +105,8 @@ export function useChatbot() {
 
   const removeThread = useCallback(
     async (id: string) => {
+      // The caller confirms first (two taps in ChatView), so no second prompt here.
       if (sending) return;
-      if (typeof window !== "undefined" && !window.confirm("Delete this chat? Its messages will be removed.")) return;
       const result = await deleteChat(id);
       if (!result.ok) {
         setError(result.error);
@@ -171,6 +171,7 @@ export function useChatbot() {
 
   return {
     loaded: state !== null || loadError !== null,
+    loadFailed: loadError !== null,
     error: error ?? loadError,
     personas,
     settings,

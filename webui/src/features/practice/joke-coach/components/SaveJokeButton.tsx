@@ -41,7 +41,7 @@ export function SaveJokeButton({ input }: { input: SaveJokeInput }) {
         disabled={state === "saving" || state === "saved"}
       >
         {state === "saved" ? (
-          <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+          <Check className="h-4 w-4 text-success" aria-hidden />
         ) : (
           <Bookmark className="h-4 w-4" aria-hidden />
         )}

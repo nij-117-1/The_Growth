@@ -9,6 +9,12 @@ import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
 import {
+  JsonFileCorruptError,
+  updateJsonFile,
+  withFileLock,
+  writeJsonAtomic,
+} from "@/features/user-data/lib/json-file";
+import {
   TutorChatSessionSchema,
   type ChatMessage,
   type TutorChatSession,
@@ -57,21 +63,53 @@ function migrateLegacySession(raw: unknown): TutorChatSession | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Turns stored JSON into the current session shape. Null when it cannot be read. */
+function parseStoredSession(raw: unknown): TutorChatSession | null {
+  const parsed = TutorChatSessionSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  return migrateLegacySession(raw);
+}
+
 async function readSessionFile(id: string): Promise<TutorChatSession | null> {
   try {
     const data = await fs.readFile(sessionFile(id), "utf8");
-    const raw = JSON.parse(data) as unknown;
-    const parsed = TutorChatSessionSchema.safeParse(raw);
-    if (parsed.success) return parsed.data;
-    return migrateLegacySession(raw);
+    return parseStoredSession(JSON.parse(data) as unknown);
   } catch {
     return null;
   }
 }
 
+/** Atomic write under the per-file lock (temp file, fsync, rename). */
 async function writeSessionFile(session: TutorChatSession): Promise<void> {
-  await fs.mkdir(TUTOR_DATA_DIR, { recursive: true });
-  await fs.writeFile(sessionFile(session.id), JSON.stringify(session, null, 2), "utf8");
+  const file = sessionFile(session.id);
+  await withFileLock(file, () => writeJsonAtomic(file, session));
+}
+
+export const SESSION_MISSING_MESSAGE =
+  "Session not found. It may have been deleted in another tab. Nothing was saved.";
+
+/**
+ * Read-modify-write of one session under its file lock. `change` receives the session
+ * as it is stored at that moment, so writes made by other tabs since the caller last
+ * read it are kept. Throws, and writes nothing, when the session is missing or belongs
+ * to another owner. A deleted session is never recreated.
+ */
+export async function updateSession(
+  id: string,
+  owner: string,
+  change: (current: TutorChatSession) => TutorChatSession
+): Promise<TutorChatSession> {
+  const file = sessionFile(id);
+  const written = await updateJsonFile<unknown>(file, null, (raw) => {
+    if (raw === null) throw new Error(SESSION_MISSING_MESSAGE);
+    const current = parseStoredSession(raw);
+    if (!current) throw new JsonFileCorruptError(file);
+    if (current.owner !== owner) throw new Error(SESSION_MISSING_MESSAGE);
+    const parsed = TutorChatSessionSchema.safeParse(change(current));
+    if (!parsed.success) throw new Error("Invalid session document");
+    return parsed.data;
+  });
+  return written as TutorChatSession;
 }
 
 export async function listSessionFiles(owner: string): Promise<TutorChatSession[]> {
@@ -102,13 +140,15 @@ export async function saveSession(session: TutorChatSession): Promise<TutorChatS
   return session;
 }
 
-export async function deleteSessionFile(id: string, owner: string): Promise<boolean> {
-  const session = await readSessionFile(id);
-  if (!session || session.owner !== owner) return false;
-  try {
-    await fs.unlink(sessionFile(id));
-    return true;
-  } catch {
-    return false;
-  }
+export function deleteSessionFile(id: string, owner: string): Promise<boolean> {
+  return withFileLock(sessionFile(id), async () => {
+    const session = await readSessionFile(id);
+    if (!session || session.owner !== owner) return false;
+    try {
+      await fs.unlink(sessionFile(id));
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }

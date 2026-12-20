@@ -16,8 +16,8 @@ import { ScoreBar } from "./ScoreBar";
 
 function verdictClass(verdict: AIDetectionResponse["verdict"]): string {
   if (verdict === "Likely AI") return "border-destructive/40 bg-destructive/10 text-destructive";
-  if (verdict === "Likely Human") return "border-emerald-500/40 bg-emerald-500/10 text-emerald-600";
-  return "border-amber-500/40 bg-amber-500/10 text-amber-600";
+  if (verdict === "Likely Human") return "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+  return "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400";
 }
 
 function PatternList({
@@ -62,13 +62,21 @@ export function DetectionResultCard({ result, children }: DetectionResultCardPro
     <Card>
       <CardContent className="space-y-5 p-5">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Detection result</h3>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold">Detection result</h3>
+            <p className="text-xs text-muted-foreground">AI-generated estimate from the model</p>
+          </div>
           <Badge variant="outline" className={verdictClass(result.verdict)}>
             {result.verdict}
           </Badge>
         </div>
 
-        <ScoreBar value={result.ai_score} label="AI likelihood" variant="risk" />
+        <ScoreBar
+          value={result.ai_score}
+          label="AI likelihood"
+          variant="risk"
+          caption="An estimate, not proof. Detectors make mistakes, so use this as a guide."
+        />
 
         <p className="text-sm leading-relaxed text-foreground/85">{result.reason}</p>
 

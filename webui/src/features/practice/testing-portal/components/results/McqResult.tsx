@@ -20,6 +20,10 @@ interface McqResultProps {
   storageKey: string;
   onGenerateMore: () => void;
   isGeneratingMore: boolean;
+  /** Why the last "Generate more" failed. The current set is kept. */
+  generateMoreError?: string | null;
+  /** Clears the set and returns to the form. */
+  onNewSet: () => void;
 }
 
 export function McqResult({
@@ -28,6 +32,8 @@ export function McqResult({
   storageKey,
   onGenerateMore,
   isGeneratingMore,
+  generateMoreError,
+  onNewSet,
 }: McqResultProps) {
   return (
     <div className="space-y-4">
@@ -54,6 +60,11 @@ export function McqResult({
           {isGeneratingMore ? "Generating more…" : "Generate more"}
         </Button>
       </div>
+      {generateMoreError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          Couldn&apos;t add more questions. {generateMoreError} Your current set is unchanged.
+        </p>
+      )}
       <ResultActions
         filename="mcq-set"
         getText={() =>
@@ -69,7 +80,12 @@ export function McqResult({
         }
       />
       <AiNotice />
-      <McqQuiz questions={result.questions} contextSetting={contextSetting} storageKey={storageKey} />
+      <McqQuiz
+        questions={result.questions}
+        contextSetting={contextSetting}
+        storageKey={storageKey}
+        onNewSet={onNewSet}
+      />
     </div>
   );
 }

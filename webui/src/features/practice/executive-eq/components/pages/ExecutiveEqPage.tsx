@@ -184,6 +184,14 @@ export function ExecutiveEqPage() {
     current && hint.data && hint.data.forStatement === current.npcLastStatement ? hint.data.hint : null;
 
   const discardSimulation = () => {
+    if (
+      hasWork(current) &&
+      !window.confirm(
+        "Discard this simulation? Its conversation, your draft, and its coach feedback will be lost. Your progress history is kept.",
+      )
+    ) {
+      return;
+    }
     coach.reset();
     npcTurn.reset();
     hint.reset();
@@ -245,13 +253,15 @@ export function ExecutiveEqPage() {
 
   const handleUseHint = (suggestion: string) => {
     if (!current) return;
-    if (current.draft.trim() && !window.confirm("Replace your draft with the suggested reply?")) return;
+    if (current.draft.trim() && !window.confirm("Replace your current draft with the suggested reply? Your draft will be lost.")) {
+      return;
+    }
     handleDraftChange(suggestion);
     hint.reset();
   };
 
   const handleClearProgress = () => {
-    if (!window.confirm("Clear your saved coach grades for this session? This cannot be undone.")) return;
+    if (!window.confirm("Clear the coach grade history across all simulations? This cannot be undone.")) return;
     progress.setValue([]);
   };
 
@@ -260,6 +270,8 @@ export function ExecutiveEqPage() {
       title="Executive EQ Simulator"
       description="Reply to a senior counterpart in a high-stakes meeting, where the real message is in the subtext. Ask the coach for feedback on a reply, or send it to the NPC and see how the scene moves."
       hasResult={Boolean(current)}
+      busy={start.isPending}
+      busyLabel="Setting the scene…"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -364,12 +376,14 @@ export function ExecutiveEqPage() {
             onRequestHint={handleRequestHint}
             onUseHint={handleUseHint}
             onClearProgress={handleClearProgress}
+            onStopCoach={coach.cancel}
+            onStopNpc={npcTurn.cancel}
           />
         ) : (
           <EmptyResult
             icon={Briefcase}
             title="No simulation yet"
-            description="Set your role and goal, or leave them on Random, to enter the boardroom. For example: a CFO says the launch is 'being looked at', and you decide what you can and cannot commit to."
+            description="Set your role and goal, or leave them on Random, to enter the boardroom. Try: “A CFO says the launch is being looked at. Reply without committing.” Or: “A board member asks for a deadline you cannot meet. Push back without losing the room.”"
           />
         )
       }

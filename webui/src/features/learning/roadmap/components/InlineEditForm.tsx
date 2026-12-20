@@ -42,6 +42,7 @@ export function InlineEditForm({
         onKeyDown={(event) => {
           if (event.key === "Escape") onCancel();
         }}
+        aria-label="New name"
         autoFocus
         disabled={disabled}
         className="h-11 bg-transparent sm:h-8"

@@ -16,7 +16,7 @@ export function EducationalBreakdown({ items }: EducationalBreakdownProps) {
   if (items.length === 0) return null;
 
   return (
-    <details className="group mt-3 rounded-lg border border-border/70 bg-background/60">
+    <details open className="group mt-3 rounded-lg border border-border/70 bg-background/60">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground select-none">
         <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
         Concept breakdown

@@ -66,7 +66,7 @@ export function StepIndicator({
             <span
               className={cn(
                 "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
-                state === "done" && "bg-emerald-500/15 text-emerald-600",
+                state === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
                 state === "current" && "bg-primary text-primary-foreground",
                 state === "locked" && "bg-muted text-muted-foreground/60"
               )}
@@ -74,7 +74,7 @@ export function StepIndicator({
               {state === "done" ? (
                 <Check className="h-3.5 w-3.5" />
               ) : state === "current" && isBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
               ) : state === "locked" ? (
                 <LockKeyhole className="h-3 w-3" />
               ) : (

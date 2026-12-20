@@ -18,9 +18,12 @@ import {
   createChatThread,
   deleteChatThread,
   listChatThreads,
+  loadChatMessages,
+  renameChatThread,
 } from "../../actions/chat-actions";
 import type { AgentConfig } from "../../lib/agent-store";
 import { versionSetAt } from "../../lib/chat-branches";
+import { downloadText, exportFileName, threadToMarkdown } from "../../lib/chat-export";
 import type { ChatThread } from "../../lib/chat-threads";
 import { ChatHeader } from "./chat-header";
 import { ChatSidebar } from "./chat-sidebar";
@@ -28,7 +31,23 @@ import { Conversation } from "./conversation";
 import { MemoryDialog } from "./memory-dialog";
 
 /** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory, tool approvals, or branching. */
-export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memoryEnabled"> & { kind: "agent" | "a2a" };
+export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memoryEnabled"> & {
+  kind: "agent" | "a2a";
+  /** What the agent is for, shown under its greeting. */
+  description?: string;
+  /** Example prompts for an empty chat, written by the agent's owner. */
+  starters?: string[];
+};
+
+/** Where the history sidebar is shown on desktop. "auto" shows it from 1280 px, as the default. */
+type SidebarPref = "auto" | "open" | "closed";
+
+const SIDEBAR_VISIBLE: Record<SidebarPref, string> = {
+  auto: "xl:flex",
+  open: "md:flex",
+  closed: "",
+};
+
 type AgentOption = ChatAgentOption;
 
 const NO_THREADS: ChatThread[] = [];
@@ -55,6 +74,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
   const [threadState, setThreadState] = useState<{ agentId: string; items: ChatThread[] } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [sidebarPref, setSidebarPref] = useState<SidebarPref>("auto");
   const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
   const threadsReady = threadState?.agentId === agentId;
   const threads = threadsReady ? threadState.items : NO_THREADS;
@@ -153,13 +173,52 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
     }
   }
 
+  async function renameThread(id: string, title: string) {
+    try {
+      const updated = await renameChatThread(agentId, id, title);
+      setThreadState((current) =>
+        current?.agentId === agentId
+          ? { agentId, items: current.items.map((thread) => (thread.id === id ? { ...thread, title: updated.title } : thread)) }
+          : current,
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not rename the conversation");
+    }
+  }
+
+  async function exportThread() {
+    if (!agentId || !threadId || !activeAgent) return;
+    try {
+      const history = await loadChatMessages(agentId, threadId);
+      const content = threadToMarkdown({
+        title: activeThread?.title ?? "",
+        agentName: activeAgent.name,
+        messages: history.messages,
+        exportedAt: new Date().toISOString(),
+      });
+      downloadText(exportFileName(activeThread?.title ?? ""), content);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not export the conversation");
+    }
+  }
+
+  // Hides or shows the history list. "auto" means shown from 1280 px, so the toggle flips whatever is on screen.
+  function toggleSidebar() {
+    const shown =
+      sidebarPref === "open" ||
+      (sidebarPref === "auto" && window.matchMedia("(min-width: 1280px)").matches);
+    setSidebarPref(shown ? "closed" : "open");
+  }
+
   const sidebar = (
     <ChatSidebar
+      agentId={agentId}
       threads={threads}
       selectedThread={threadId}
       hasAgent={Boolean(activeAgent)}
       onSelectThread={selectThread}
       onDeleteThread={removeThread}
+      onRenameThread={renameThread}
       onNewThread={newThread}
     />
   );
@@ -167,7 +226,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
   return (
     <>
       <div className="flex h-full min-h-[480px] overflow-hidden bg-background">
-        <aside className="hidden w-72 shrink-0 border-r md:flex lg:w-80">{sidebar}</aside>
+        <aside className={`hidden w-72 shrink-0 border-r lg:w-80 ${SIDEBAR_VISIBLE[sidebarPref]}`}>{sidebar}</aside>
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ChatHeader
@@ -180,6 +239,8 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
             onOpenHistory={() => setHistoryOpen(true)}
             onNewThread={newThread}
             onOpenMemory={activeAgent?.kind === "agent" ? () => setMemoryOpen(true) : undefined}
+            onExport={activeAgent && activeThread ? exportThread : undefined}
+            onToggleSidebar={toggleSidebar}
           />
           {activeAgent?.kind === "agent" && (
             <MemoryDialog
@@ -198,6 +259,9 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
               agentId={agentId}
               threadId={threadId}
               agentName={activeAgent.name}
+              agentDescription={activeAgent.description}
+              agentModel={activeAgent.kind === "a2a" ? "a remote agent" : activeAgent.model}
+              starters={activeAgent.starters}
               supportsBranching={supportsBranching}
               onMessageSent={() => refreshThreads(agentId).catch(() => undefined)}
               onBranch={branch}

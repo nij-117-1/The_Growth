@@ -11,15 +11,26 @@ import type { ChatThread } from "../../lib/chat-threads";
 import { ThreadList } from "./thread-list";
 
 interface ChatSidebarProps {
+  agentId: string;
   threads: ChatThread[];
   selectedThread: string;
   hasAgent: boolean;
   onSelectThread: (threadId: string) => void;
   onDeleteThread: (threadId: string) => void;
+  onRenameThread: (threadId: string, title: string) => void;
   onNewThread: () => void;
 }
 
-export function ChatSidebar({ threads, selectedThread, hasAgent, onSelectThread, onDeleteThread, onNewThread }: ChatSidebarProps) {
+export function ChatSidebar({
+  agentId,
+  threads,
+  selectedThread,
+  hasAgent,
+  onSelectThread,
+  onDeleteThread,
+  onRenameThread,
+  onNewThread,
+}: ChatSidebarProps) {
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-muted/30">
       {/* Right padding on phones leaves room for the drawer's close button. */}
@@ -29,7 +40,14 @@ export function ChatSidebar({ threads, selectedThread, hasAgent, onSelectThread,
           New chat
         </Button>
       </div>
-      <ThreadList threads={threads} selectedThread={selectedThread} onSelect={onSelectThread} onDelete={onDeleteThread} />
+      <ThreadList
+        agentId={agentId}
+        threads={threads}
+        selectedThread={selectedThread}
+        onSelect={onSelectThread}
+        onDelete={onDeleteThread}
+        onRename={onRenameThread}
+      />
     </div>
   );
 }

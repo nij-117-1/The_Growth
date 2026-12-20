@@ -33,6 +33,11 @@ export interface FieldOption {
   label: string;
 }
 
+/** id of the error or hint line under a field. Controls point at it with aria-describedby. */
+function messageId(htmlFor: string): string {
+  return `${htmlFor}-message`;
+}
+
 interface FieldWrapProps {
   label: string;
   htmlFor: string;
@@ -49,9 +54,9 @@ function FieldWrap({ label, htmlFor, error, hint, children }: FieldWrapProps) {
       </Label>
       {children}
       {error ? (
-        <p className="text-sm text-destructive sm:text-xs">{error}</p>
+        <p id={messageId(htmlFor)} role="alert" className="text-sm text-destructive sm:text-xs">{error}</p>
       ) : hint ? (
-        <p className="text-sm text-muted-foreground sm:text-xs">{hint}</p>
+        <p id={messageId(htmlFor)} className="text-sm text-muted-foreground sm:text-xs">{hint}</p>
       ) : null}
     </div>
   );
@@ -80,8 +85,9 @@ export function InputField({
       <VoiceInput
         id={htmlFor}
         aria-invalid={!!error}
+        aria-describedby={error || hint ? messageId(htmlFor) : undefined}
         voice={voice}
-        className={cn("bg-transparent", className)}
+        className={cn("bg-transparent scroll-mb-[var(--form-bar-clearance,6rem)]", className)}
         {...props}
       />
     </FieldWrap>
@@ -114,7 +120,8 @@ export function TextareaField({
       <VoiceTextarea
         id={htmlFor}
         aria-invalid={!!error}
-        className={cn("min-h-20 max-h-64 resize-y bg-transparent", className)}
+        aria-describedby={error || hint ? messageId(htmlFor) : undefined}
+        className={cn("min-h-20 max-h-64 resize-y bg-transparent scroll-mb-[var(--form-bar-clearance,6rem)]", className)}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented) return;
@@ -164,7 +171,12 @@ export function SelectField<TFieldValues extends FieldValues>({
             onValueChange={field.onChange}
             disabled={disabled}
           >
-            <SelectTrigger id={htmlFor} className="w-full" aria-invalid={!!error}>
+            <SelectTrigger
+              id={htmlFor}
+              className="w-full scroll-mb-[var(--form-bar-clearance,6rem)]"
+              aria-invalid={!!error}
+              aria-describedby={error || hint ? messageId(htmlFor) : undefined}
+            >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>
@@ -250,7 +262,12 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
                 }}
                 disabled={disabled}
               >
-                <SelectTrigger id={htmlFor} className="w-full" aria-invalid={!!error}>
+                <SelectTrigger
+                  id={htmlFor}
+                  className="w-full scroll-mb-[var(--form-bar-clearance,6rem)]"
+                  aria-invalid={!!error}
+                  aria-describedby={error || hint ? messageId(htmlFor) : undefined}
+                >
                   <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
@@ -264,7 +281,8 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
               </Select>
               {isCustom && (
                 <Input
-                  className="bg-transparent"
+                  className="bg-transparent scroll-mb-[var(--form-bar-clearance,6rem)]"
+                  aria-label={`${label}: custom value`}
                   placeholder={customPlaceholder}
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
@@ -322,6 +340,12 @@ export function SliderField<TFieldValues extends FieldValues>({
                 onValueChange={(values) => field.onChange(values[0])}
                 disabled={disabled}
                 className="flex-1"
+                // The label points at the root span, not the thumb, so name the thumb directly.
+                thumbProps={{
+                  "aria-label": label,
+                  "aria-invalid": !!error,
+                  "aria-describedby": error ? messageId(htmlFor) : undefined,
+                }}
               />
               <span className="w-16 shrink-0 rounded-md bg-muted px-2 py-1 text-center text-xs font-medium tabular-nums">
                 {formatValue(field.value)}

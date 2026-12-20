@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Loader2, Newspaper, RefreshCw, Rss } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,9 @@ import { useFeedViewer } from "../../hooks/useFeedViewer";
 function ItemSkeletons() {
   return (
     <div className="space-y-3">
+      <p role="status" className="sr-only">
+        Loading articles…
+      </p>
       {Array.from({ length: 5 }).map((_, index) => (
         <Card key={index}>
           <CardContent className="flex gap-4 p-4">
@@ -41,10 +44,11 @@ function ItemSkeletons() {
 }
 
 export function RssViewerPage() {
-  const { feeds, loading: feedsLoading } = useRssFeeds();
+  const { feeds, loading: feedsLoading, error: feedsError } = useRssFeeds();
   const {
     filters,
     setFilter,
+    items,
     filteredItems,
     loading,
     refreshing,
@@ -53,7 +57,11 @@ export function RssViewerPage() {
     refreshAll,
   } = useFeedViewer(feeds);
 
+  // Disabled feeds are hidden from the viewer, so they are left out of the
+  // channel picker and the "has feeds" checks too.
+  const enabledFeeds = useMemo(() => (feeds ?? []).filter((feed) => feed.enabled), [feeds]);
   const hasFeeds = (feeds?.length ?? 0) > 0;
+  const hasEnabled = enabledFeeds.length > 0;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const keyOf = (item: { feedId: string; guid: string }) => `${item.feedId}-${item.guid}`;
   const picked = filteredItems.find((item) => keyOf(item) === selectedKey) ?? null;
@@ -68,10 +76,10 @@ export function RssViewerPage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">RSS Viewer</h1>
           <p className="text-sm text-muted-foreground">
-            Browse the latest posts from your configured channels.
+            Read the latest posts from your feeds.
           </p>
         </div>
-        <Button variant="outline" className="h-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasFeeds || feedsLoading}>
+        <Button variant="outline" className="h-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasEnabled || feedsLoading}>
           {refreshing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
           Refresh
         </Button>
@@ -79,19 +87,27 @@ export function RssViewerPage() {
 
       {feedsLoading ? (
         <ItemSkeletons />
-      ) : !hasFeeds ? (
+      ) : feedsError && !hasFeeds ? (
+        <Card role="alert" className="border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 text-sm text-destructive">
+            Could not load your feeds: {feedsError}. Refresh the page to try again.
+          </CardContent>
+        </Card>
+      ) : !hasEnabled ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Rss className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-base font-semibold">No feeds yet</h2>
+              <h2 className="text-base font-semibold">{hasFeeds ? "All your feeds are disabled" : "No feeds yet"}</h2>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                Head to the Manager to add a provider, then come back here to browse its articles.
+                {hasFeeds
+                  ? "Turn a feed back on in the Manager to see its articles here."
+                  : "Add a feed in the Manager, then come back here to read its articles."}
               </p>
             </div>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="h-11 sm:h-8">
               <Link href="/tools/rss/manager">Open Manager</Link>
             </Button>
           </CardContent>
@@ -99,32 +115,36 @@ export function RssViewerPage() {
       ) : (
         <>
           <FilterBar
-            feeds={feeds ?? []}
+            feeds={enabledFeeds}
             filters={filters}
             availableCategories={availableCategories}
             onFilterChange={setFilter}
           />
 
           {error && (
-            <Card className="border-destructive/40 bg-destructive/5">
+            <Card role="alert" className="border-destructive/40 bg-destructive/5">
               <CardContent className="p-4 text-sm text-destructive">{error}</CardContent>
             </Card>
           )}
 
           {loading ? (
             <ItemSkeletons />
-          ) : filteredItems.length === 0 ? (
+          ) : filteredItems.length === 0 && !error ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
                 <div className="flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                   <Newspaper className="h-6 w-6" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold">No articles match</h2>
+                  <h2 className="text-base font-semibold">
+                    {items.length === 0 ? "No articles yet" : "No articles match"}
+                  </h2>
                   <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                    {feeds && feeds.length > 0 && filters.search
-                      ? "Try a different search term or widen the time range."
-                      : "Your channels have no posts for the current filters."}
+                    {items.length === 0
+                      ? "The selected feeds returned no posts. Try Refresh later, or check the feed URL in the Manager."
+                      : filters.search
+                        ? "Try a different search term or widen the time range."
+                        : "No posts fit the selected category or time range."}
                   </p>
                 </div>
               </CardContent>
@@ -149,7 +169,7 @@ export function RssViewerPage() {
                   ))}
                 </div>
               </div>
-              <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${picked ? "" : "hidden lg:block"}`}>
+              <div className={`min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto ${picked ? "" : "hidden lg:block"}`}>
                 <ArticleReader item={reading} onBack={() => setSelectedKey(null)} />
               </div>
             </div>

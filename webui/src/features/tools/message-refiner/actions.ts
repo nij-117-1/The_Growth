@@ -114,6 +114,17 @@ export async function loadMessageRefinementAction(): Promise<ActionResult<SavedM
   }
 }
 
+/** Clears the saved refined message for the signed-in user. The form draft in the browser is kept. */
+export async function clearMessageRefinementAction(): Promise<ActionResult<null>> {
+  try {
+    const identity = await getCurrentIdentity();
+    await writeUserData<null>(identity.username, RESULT_NAMESPACE, null);
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Saves the refined message after a hand edit or an AI edit. */
 export async function saveMessageRefinementAction(saved: SavedMessageRefinement): Promise<ActionResult<SavedMessageRefinement>> {
   try {

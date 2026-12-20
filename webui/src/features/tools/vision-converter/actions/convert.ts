@@ -22,7 +22,9 @@ export async function convertImageAction(input: VisionConvertInput): Promise<Act
     }
     const { client, modelName } = await getLlmForCurrentUser();
     const markdownOutput = await convertImage(client, modelName, input);
-    await saveVision({ instruction: input.instruction, markdownOutput });
+    // Only the Markdown is kept on the server. The instruction draft stays in the browser (usePersistedState),
+    // and the field is written empty so the stored shape stays the same for older readers.
+    await saveVision({ instruction: "", markdownOutput });
     return { ok: true, data: { markdownOutput } };
   } catch (error) {
     if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };

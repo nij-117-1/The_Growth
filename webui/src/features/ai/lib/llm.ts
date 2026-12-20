@@ -39,6 +39,8 @@ export interface ResolvedProfile {
   modelName: string;
   baseUrl: string;
   apiKeyEncrypted: string;
+  /** When the profile was last edited. Agents compare it to detect a stale copy. */
+  updatedAt: string | null;
 }
 
 export interface ResolvedAi {
@@ -89,6 +91,7 @@ export async function resolveProfile(username: string, pagePath: string | null):
         modelName: shared.modelName,
         baseUrl: shared.baseUrl,
         apiKeyEncrypted: shared.apiKeyEncrypted,
+        updatedAt: shared.updatedAt ?? null,
       }
     : null;
   const toResolved = (p: (typeof state.profiles)[number]): ResolvedProfile => ({
@@ -97,6 +100,7 @@ export async function resolveProfile(username: string, pagePath: string | null):
     source: "user",
     modelName: p.modelName,
     baseUrl: p.baseUrl,
+    updatedAt: p.updatedAt ?? null,
     apiKeyEncrypted: p.apiKeyEncrypted,
   });
 
@@ -123,6 +127,7 @@ export async function resolveProfileById(username: string, profileId: string): P
       modelName: shared.modelName,
       baseUrl: shared.baseUrl,
       apiKeyEncrypted: shared.apiKeyEncrypted,
+      updatedAt: shared.updatedAt ?? null,
     };
   }
   const state = await getUserState(username);
@@ -135,6 +140,7 @@ export async function resolveProfileById(username: string, profileId: string): P
     modelName: picked.modelName,
     baseUrl: picked.baseUrl,
     apiKeyEncrypted: picked.apiKeyEncrypted,
+    updatedAt: picked.updatedAt ?? null,
   };
 }
 

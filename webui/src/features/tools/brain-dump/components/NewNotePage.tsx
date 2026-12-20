@@ -12,10 +12,19 @@ import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
 import { createNoteAction } from "../actions";
 
-export const NEW_NOTE_DRAFT_KEY = "tools.brain-dump.draft.v1";
+const NEW_NOTE_DRAFT_KEY = "tools.brain-dump.draft.v1";
+/** Matches BODY_MAX in actions.ts. Longer text is cut on the server, so the box stops it here and says so. */
+const BODY_MAX_LENGTH = 20000;
+const BODY_WARN_AT = 18000;
 
-export function NewNotePage() {
+/** One draft per signed-in user, so a shared browser never shows another person's draft. */
+function draftKeyFor(owner: string): string {
+  return `${NEW_NOTE_DRAFT_KEY}:${owner}`;
+}
+
+export function NewNotePage({ owner }: { owner: string }) {
   const router = useRouter();
+  const draftKey = draftKeyFor(owner);
   const [text, setText] = useState("");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [pending, setPending] = useState(false);
@@ -25,23 +34,23 @@ export function NewNotePage() {
     // Hydration pattern: reading a client store into state after mount.
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      const saved = window.localStorage.getItem(NEW_NOTE_DRAFT_KEY);
+      const saved = window.localStorage.getItem(draftKey);
       setText(saved ?? "");
     } catch {
       setText("");
     }
     setDraftLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [draftKey]);
 
   useEffect(() => {
     if (!draftLoaded) return;
     try {
-      window.localStorage.setItem(NEW_NOTE_DRAFT_KEY, text);
+      window.localStorage.setItem(draftKey, text);
     } catch {
       // Storage may be full or disabled. The draft is only a convenience.
     }
-  }, [draftLoaded, text]);
+  }, [draftKey, draftLoaded, text]);
 
   function changeText(value: string) {
     setText(value);
@@ -62,7 +71,7 @@ export function NewNotePage() {
       return;
     }
     try {
-      window.localStorage.removeItem(NEW_NOTE_DRAFT_KEY);
+      window.localStorage.removeItem(draftKey);
     } catch {
       // Nothing to do: the draft is only a convenience.
     }
@@ -89,8 +98,22 @@ export function NewNotePage() {
               placeholder="What's on your mind? Add #tags to group ideas."
               value={text}
               onChange={(event) => changeText(event.target.value)}
+              onKeyDown={(event) => {
+                // Ctrl+Enter or Cmd+Enter saves without leaving the keyboard.
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  void save();
+                }
+              }}
               disabled={pending}
+              maxLength={BODY_MAX_LENGTH}
             />
+            <p className="text-xs text-muted-foreground">
+              {text.length >= BODY_WARN_AT
+                ? `${text.length.toLocaleString()} of ${BODY_MAX_LENGTH.toLocaleString()} characters used. `
+                : ""}
+              Kept in this browser until you save. Ctrl+Enter saves.
+            </p>
           </div>
           {error ? (
             <p role="alert" className="text-sm text-destructive">
@@ -98,11 +121,11 @@ export function NewNotePage() {
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => void save()} disabled={pending}>
+            <Button type="button" className="h-11 sm:h-9" onClick={() => void save()} disabled={pending}>
               <Save />
               {pending ? "Saving…" : "Save note"}
             </Button>
-            <Link href="/tools/brain-dump" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/tools/brain-dump" className={buttonVariants({ variant: "outline", className: "h-11 sm:h-9" })}>
               <ArrowLeft />
               Back to notes
             </Link>

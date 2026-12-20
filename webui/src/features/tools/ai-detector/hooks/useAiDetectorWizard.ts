@@ -62,7 +62,8 @@ export function useAiDetectorWizard() {
   const humanizeReq = useToolRequest<HumanizeFormValues, HumanizerResponse>({
     run: humanizeTextAction,
     onSuccess: (result) => {
-      patch({ humanize: result });
+      // A new rewrite invalidates the previous re-check, which scored different text.
+      patch({ humanize: result, recheck: null });
       toast.success("Text humanized", {
         description: `${Math.round(result.confidence * 100)}% confidence it reads as human-written.`,
       });

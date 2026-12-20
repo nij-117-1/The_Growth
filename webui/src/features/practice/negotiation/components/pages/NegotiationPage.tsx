@@ -208,6 +208,13 @@ export function NegotiationPage() {
     evaluate.reset();
   }
 
+  /** Stops waiting for every reply in flight. Late replies are dropped, so nothing reappears in the new session. */
+  const abandonRequests = () => {
+    turn.cancel();
+    coach.cancel();
+    evaluate.cancel();
+  };
+
   /** Asks before anything that would discard messages, reviews or text the user wrote. */
   const confirmDiscard = (): boolean => {
     if (!hasWork(current)) return true;
@@ -217,6 +224,7 @@ export function NegotiationPage() {
   };
 
   const discardSession = () => {
+    abandonRequests();
     resetRequests();
     session.setValue(null);
     persisted.resetDraft();
@@ -224,6 +232,7 @@ export function NegotiationPage() {
 
   const handleGenerate = (values: ScenarioFormValues) => {
     if (!confirmDiscard()) return;
+    abandonRequests();
     generate.execute(values);
   };
 
@@ -244,10 +253,20 @@ export function NegotiationPage() {
   };
 
   const handleClearProgress = () => {
-    if (!window.confirm("Clear your progress? Scores and outcomes will be removed. Your current negotiation is not affected.")) {
+    const count = progress.value.length;
+    if (
+      !window.confirm(
+        `Clear your progress list? This removes ${count} finished negotiation${count === 1 ? "" : "s"} and their scores. Your current negotiation is not affected.`,
+      )
+    ) {
       return;
     }
     progress.setValue([]);
+  };
+
+  /** The draft menu's "Clear saved draft" also ends this negotiation, so it asks first, like Discard. */
+  const clearSession = () => {
+    if (confirmDiscard()) discardSession();
   };
 
   return (
@@ -255,11 +274,14 @@ export function NegotiationPage() {
       title="Negotiation Practice"
       description="Trade offers with an AI opponent. Submit a message to the opponent, or ask the coach to review a draft first. The coach never shows up in the opponent's view."
       hasResult={Boolean(current)}
+      busy={generate.isPending}
+      busyLabel="Setting the scene…"
+      onStop={generate.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={discardSession}
-          onClear={discardSession}
+          onReset={persisted.resetDraft}
+          onClear={clearSession}
           confirmReset
           disabled={busy}
         />
@@ -268,7 +290,7 @@ export function NegotiationPage() {
         <>
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
             <details className="group rounded-lg border border-border" open={hasFieldErrors || undefined}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 Customize the negotiation
                 <span className="text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
               </summary>
@@ -314,7 +336,7 @@ export function NegotiationPage() {
                   error={errors.opponent_style?.message}
                 />
                 <InputField
-                  label="Your Context (optional)"
+                  label="Your context (optional)"
                   htmlFor="negotiation_context"
                   placeholder="e.g. Product manager at a startup"
                   disabled={generate.isPending}
@@ -332,6 +354,7 @@ export function NegotiationPage() {
               error={generate.error}
               submitLabel={current ? "Start a new negotiation" : "Start negotiation"}
               submitPendingLabel="Setting the scene…"
+              note="Your settings and context are sent to your AI model to write the scenario."
             />
           </form>
           <div className="mt-4">
@@ -354,12 +377,13 @@ export function NegotiationPage() {
             onSubmitToNpc={handleSubmitToNpc}
             onReview={handleReview}
             onEvaluate={handleEvaluate}
+            onStopWaiting={abandonRequests}
           />
         ) : (
           <EmptyResult
             icon={Handshake}
             title="No negotiation yet"
-            description="Start with the random defaults, or customize the setup first if you want a specific negotiation. Every negotiation is new."
+            description="Start with the random defaults, or customize the setup for a specific case, such as a salary talk with a tough opponent or a lease renewal."
           />
         )
       }

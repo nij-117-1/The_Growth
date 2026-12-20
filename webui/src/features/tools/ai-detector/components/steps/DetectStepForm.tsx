@@ -40,7 +40,7 @@ export function DetectStepForm({
         htmlFor="text_to_check"
         placeholder="Paste the paragraph, essay, or post you want scanned…"
         className="min-h-40"
-        hint="1 – 50,000 characters. Everything stays in your draft."
+        hint="1 – 50,000 characters. Sent to the AI model when you press Detect. Your draft is saved so you can return to it."
         disabled={isPending}
         {...register("text_to_check")}
         error={errors.text_to_check?.message}

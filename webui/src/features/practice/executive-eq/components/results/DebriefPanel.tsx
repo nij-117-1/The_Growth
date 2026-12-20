@@ -40,7 +40,7 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <p className="text-sm font-semibold">Debrief so far</p>
+        <h2 className="text-sm font-semibold">Debrief so far</h2>
         {debrief.reviews === 0 ? (
           <p className="text-sm text-muted-foreground">Coach feedback on a reply starts the debrief.</p>
         ) : (
@@ -65,7 +65,7 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
         )}
 
         <div className="space-y-3 border-t border-border pt-4">
-          <p className="text-sm font-semibold">Across simulations</p>
+          <h3 className="text-sm font-semibold">Across simulations</h3>
           {recent.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Each coach grade is saved here, so you can see progress across simulations in this saved session.
@@ -80,6 +80,9 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-xs font-bold tabular-nums"
                   >
                     {entry.grade}
+                    <span className="sr-only">
+                      {`, ${new Date(entry.at).toLocaleDateString()}: ${entry.status}`}
+                    </span>
                   </li>
                 ))}
               </ol>

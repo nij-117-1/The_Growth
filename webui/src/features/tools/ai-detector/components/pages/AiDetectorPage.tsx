@@ -20,10 +20,20 @@ export function AiDetectorPage() {
   const wizard = useAiDetectorWizard();
   const { step, draft, hydrated } = wizard;
 
+  // Names the running step so the user knows which request is in flight.
+  const busyLabel = wizard.humanize.isPending
+    ? "Rewriting text (step 2 of 3)…"
+    : wizard.recheck.isPending
+      ? "Re-checking text (step 3 of 3)…"
+      : "Analyzing text (step 1 of 3)…";
+
   return (
     <ExplainerPageShell
       title="AI Detector"
       description="Scan writing for AI patterns, humanize it, then re-detect to verify — each step only runs when you press its button."
+      busy={wizard.isBusy}
+      busyLabel={busyLabel}
+      backLabel="Edit this step"
       hasResult={Boolean(step === "humanize" ? draft.humanize : step === "recheck" ? draft.recheck : draft.detect)}
       headerAction={
         <DraftStatus
@@ -31,6 +41,7 @@ export function AiDetectorPage() {
           onReset={wizard.startOver}
           onClear={wizard.startOver}
           disabled={wizard.isBusy}
+          confirmReset
         />
       }
       form={

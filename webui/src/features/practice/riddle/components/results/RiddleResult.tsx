@@ -78,6 +78,13 @@ export function RiddleResult({
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
+          {/* Always mounted so screen readers hear the verdict and each new hint, not just the page's "Result ready". */}
+          <p role="status" className="sr-only">
+            {latest ? (solved ? "Correct answer." : "Not quite. Try again or get a hint.") : ""}
+          </p>
+          <p role="status" className="sr-only">
+            {hints.length > 0 ? `Hint ${hints.length} ready.` : ""}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="gap-1">
               <Sparkles className="h-3 w-3" aria-hidden />
@@ -100,7 +107,7 @@ export function RiddleResult({
           <Disclosure
             title={
               <span className="flex items-center gap-1.5">
-                <Lightbulb className="h-4 w-4 text-amber-500" />
+                <Lightbulb className="h-4 w-4 text-primary" />
                 Mental hook being trained
               </span>
             }
@@ -121,7 +128,7 @@ export function RiddleResult({
                       className={cn(
                         "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
                         correct
-                          ? "border-emerald-500/30 bg-emerald-500/10"
+                          ? "border-success/30 bg-success/10"
                           : "border-border bg-muted/40"
                       )}
                     >
@@ -129,9 +136,9 @@ export function RiddleResult({
                         {attemptNumber}
                       </span>
                       {correct ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                       ) : (
-                        <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+                        <XCircle className="h-4 w-4 shrink-0 text-destructive" />
                       )}
                       <span className="min-w-0 flex-1 break-words">{attempt.answer}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
@@ -150,8 +157,8 @@ export function RiddleResult({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium",
                   latest.evaluation.is_correct
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                    ? "border-success/30 bg-success/10 text-success"
+                    : "border-destructive/30 bg-destructive/10 text-destructive"
                 )}
               >
                 {latest.evaluation.is_correct ? (
@@ -174,8 +181,8 @@ export function RiddleResult({
           )}
 
           {solved ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+            <div className="flex flex-col gap-3 rounded-lg border border-success/30 bg-success/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-2 text-sm font-medium text-success">
                 <Trophy className="h-4 w-4 shrink-0" />
                 Solved in {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"}
                 {hints.length > 0 && ` with ${hints.length} ${hints.length === 1 ? "hint" : "hints"}`} — nice work!
@@ -194,9 +201,9 @@ export function RiddleResult({
           ) : (
             <div className="space-y-3">
               {hints.length > 0 && (
-                <div className="space-y-1.5 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3">
+                <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
-                    <HelpCircle className="h-4 w-4 text-sky-500" />
+                    <HelpCircle className="h-4 w-4 text-primary" />
                     {hints.length === 1 ? "Hint" : `Hints (${hints.length})`}
                   </p>
                   <ol className="list-inside list-decimal space-y-1.5 text-sm">
@@ -211,14 +218,19 @@ export function RiddleResult({
                   </ol>
                 </div>
               )}
-              <VoiceTextarea
-                value={userAnswer}
-                onChange={(event) => onAnswerChange(event.target.value)}
-                placeholder={attempts.length > 0 ? "Try a different answer…" : "Your answer…"}
-                aria-label="Your answer"
-                disabled={isPending}
-                className="min-h-24 resize-none bg-transparent"
-              />
+              <div className="space-y-1.5">
+                <label htmlFor="riddle_answer" className="text-sm font-semibold">
+                  Your answer
+                </label>
+                <VoiceTextarea
+                  id="riddle_answer"
+                  value={userAnswer}
+                  onChange={(event) => onAnswerChange(event.target.value)}
+                  placeholder={attempts.length > 0 ? "Try a different answer…" : "Type your answer…"}
+                  disabled={isPending}
+                  className="min-h-24 resize-none bg-transparent"
+                />
+              </div>
               {error && (
                 <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
                   <AlertTriangle className="h-4 w-4" />
@@ -239,7 +251,6 @@ export function RiddleResult({
                   disabled={isHintPending || isPending}
                   onClick={onRequestHint}
                   className="h-11 gap-2 sm:w-auto"
-                  aria-label={hints.length > 0 ? "Get another hint" : "Get a hint"}
                 >
                   {isHintPending ? (
                     <>
@@ -285,7 +296,7 @@ export function RiddleResult({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 gap-2 sm:h-7"
+              className="h-11 gap-2 lg:h-7"
               aria-expanded={solutionVisible}
               onClick={onToggleSolution}
             >
@@ -293,7 +304,7 @@ export function RiddleResult({
               {solutionVisible ? "Hide solution" : solved ? "Reveal solution" : "Give up and reveal"}
             </Button>
             {solutionVisible && (
-              <div className="space-y-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+              <div className="space-y-1.5 rounded-lg border border-success/20 bg-success/5 p-3">
                 <p className="text-sm font-semibold">Solution</p>
                 <MarkdownContent content={riddle.solution} className="text-sm" />
               </div>

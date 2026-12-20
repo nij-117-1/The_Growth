@@ -107,6 +107,55 @@ export async function findMoreParetoTopicsAction(listId: string): Promise<Action
   }
 }
 
+function trimForm(values: ParetoFormValues): ParetoFormValues {
+  return {
+    field: values.field.trim(),
+    goal: values.goal.trim(),
+    level: values.level.trim(),
+    instructions: values.instructions.trim(),
+  };
+}
+
+/**
+ * Saves the edited details of a list. With findNew, runs the model on the new details and replaces
+ * only the topics the learner did not tick. Without it, the topics stay as they are.
+ * Nothing is saved if the details are invalid or the model call fails.
+ */
+export async function saveParetoListDetailsAction(
+  listId: string,
+  values: ParetoFormValues,
+  findNew: boolean,
+): Promise<ActionResult<ParetoList>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    const form = trimForm(values);
+    toParetoInput(form); // Checks blank and length limits before any model call or save.
+    const existing = (await loadParetoListsFor(identity.username, scope)).find((item) => item.id === listId);
+    if (!existing) return { ok: false, error: "This list was not found." };
+
+    const next = findNew ? await findTopics(form) : null;
+    const updated = await changeParetoListsFor(identity.username, scope, (current) =>
+      current.map((item) =>
+        item.id === listId
+          ? {
+              ...item,
+              form,
+              // Merged against the saved topics at write time, so ticks made during the model call are kept.
+              ...(next ? { result: { ...next, topics: mergeKept(item.result.topics, next.topics, keyOf) } } : {}),
+              updatedAt: new Date().toISOString(),
+            }
+          : item,
+      ),
+    );
+    const list = updated.find((item) => item.id === listId);
+    if (!list) return { ok: false, error: "This list was not found." };
+    return { ok: true, data: list };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Ticks or unticks one topic and saves at once. */
 export async function toggleParetoTopicAction(listId: string, index: number): Promise<ActionResult<ParetoList>> {
   try {

@@ -8,21 +8,24 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import type { Recipe, RecipeFinderResult } from "../../types";
+import { recipesToMarkdown } from "../../lib/markdown";
 
+// Theme tokens only. The label text carries the difficulty, so colour is not the only signal.
 const DIFFICULTY_CLASS: Record<Recipe["difficulty"], string> = {
-  easy: "border-green-500/40 text-green-700 dark:text-green-400",
-  medium: "border-yellow-500/40 text-yellow-700 dark:text-yellow-400",
-  hard: "border-red-500/40 text-red-600 dark:text-red-400",
+  easy: "border-primary/40 text-primary",
+  medium: "border-border text-muted-foreground",
+  hard: "border-destructive/40 text-destructive",
 };
 
 function Chips({ items, empty }: { items: string[]; empty: string }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <span key={item} className="rounded-md bg-muted px-2.5 py-1 text-sm">
+      {items.map((item, index) => (
+        <span key={`${index}-${item}`} className="rounded-md bg-muted px-2.5 py-1 text-sm">
           {item}
         </span>
       ))}
@@ -35,9 +38,9 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
     <Card>
       <CardContent className="space-y-4 p-5">
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold leading-snug">
+          <h2 className="text-lg font-semibold leading-snug">
             {index + 1}. {recipe.name}
-          </h3>
+          </h2>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{recipe.total_time}</Badge>
             <Badge variant="outline" className={cn("capitalize", DIFFICULTY_CLASS[recipe.difficulty])}>
@@ -49,17 +52,17 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">From your items</h4>
+            <h3 className="text-sm font-semibold">From your items</h3>
             <Chips items={recipe.uses_from_your_items} empty="None listed." />
           </div>
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">To buy</h4>
+            <h3 className="text-sm font-semibold">To buy</h3>
             <Chips items={recipe.missing_items} empty="Nothing extra needed." />
           </div>
         </div>
 
         <div className="space-y-2 border-t pt-4">
-          <h4 className="text-sm font-semibold">Steps</h4>
+          <h3 className="text-sm font-semibold">Steps</h3>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {recipe.steps.map((step, stepIndex) => (
               <li key={`${stepIndex}-${step.slice(0, 24)}`}>{step}</li>
@@ -69,7 +72,7 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
 
         {recipe.tips && (
           <div className="space-y-1 border-t pt-4">
-            <h4 className="text-sm font-semibold">Tips</h4>
+            <h3 className="text-sm font-semibold">Tips</h3>
             <p className="text-sm">{recipe.tips}</p>
           </div>
         )}
@@ -78,18 +81,35 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
   );
 }
 
-export function RecipeResults({ result }: { result: RecipeFinderResult }) {
+export function RecipeResults({
+  result,
+  onRegenerate,
+  busy = false,
+}: {
+  result: RecipeFinderResult;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}) {
   return (
     <div className="space-y-4">
+      <ResultActions
+        filename="what-can-i-cook"
+        getText={() => recipesToMarkdown(result)}
+        onRegenerate={onRegenerate}
+        disabled={busy}
+      />
+      <p className="text-xs text-muted-foreground">
+        AI-generated. Check ingredients, times, and steps before you rely on them.
+      </p>
       <Card>
         <CardContent className="space-y-4 p-5">
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">What I can see</h3>
+            <h2 className="text-sm font-semibold">What I can see</h2>
             <Chips items={result.detected_items} empty="No food items were identified." />
           </div>
           {result.pantry_summary && <p className="text-sm text-muted-foreground">{result.pantry_summary}</p>}
           <div className="space-y-2 border-t pt-4">
-            <h3 className="text-sm font-semibold">Summary</h3>
+            <h2 className="text-sm font-semibold">Summary</h2>
             <MarkdownContent content={result.summary} />
           </div>
         </CardContent>

@@ -54,7 +54,13 @@ export async function generateQuote(input: MotivationRequest): Promise<Motivatio
     temperature: 0.8,
   });
   if (!result.ok) throw new Error(result.error);
-  return { ...result.data, current_date: currentDate };
+  return {
+    ...result.data,
+    current_date: currentDate,
+    source: "llm",
+    seed_topic: input.seed_topic,
+    quote_type: input.quote_type,
+  };
 }
 
 const REFLECTION_INSTRUCTIONS = `You are a compassionate journaling coach. Your mission is to help users move from reactive thinking to deep self-awareness. Use the user's mood and goals to craft questions that bypass surface-level answers.

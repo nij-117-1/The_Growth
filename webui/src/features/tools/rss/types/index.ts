@@ -18,13 +18,31 @@ export const RssFeedConfigSchema = z.object({
   updatedAt: z.string(),
 });
 
-/** Writable fields for creating or updating a feed provider. */
+/** True when the value parses as an absolute http or https URL. */
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Writable fields for creating or updating a feed provider. The URL is
+ * rendered as a link in the Manager, so javascript: and data: are refused here.
+ */
 export const RssFeedInputSchema = RssFeedConfigSchema.pick({
   name: true,
   url: true,
   category: true,
   enabled: true,
   refreshIntervalMinutes: true,
+}).extend({
+  url: z
+    .string()
+    .url("Enter a valid URL")
+    .refine(isHttpUrl, "Feed URL must start with http:// or https://"),
 });
 
 export interface RssFeedConfig {

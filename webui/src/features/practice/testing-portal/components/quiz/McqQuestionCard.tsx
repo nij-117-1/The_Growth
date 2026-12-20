@@ -15,6 +15,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { solveMcqAction } from "../../actions/solveMcq";
 import { SolverResult } from "../results/SolverResult";
+import { AiDataNote } from "../AiNotice";
 import type { McqItem, McqSolverResponse, SolverFormValues } from "../../types";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
@@ -71,18 +72,28 @@ export function McqQuestionCard({
           </span>
           <div className="min-w-0 flex-1 space-y-2">
             <MarkdownContent content={question.question_text} className="!prose-sm" />
-            {revealed &&
-              (isCorrect ? (
-                <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  Correct — {question.correct_answer}
-                </p>
-              ) : (
-                <p className="flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
-                  <XCircle className="h-4 w-4" aria-hidden />
-                  Wrong — correct answer: {question.correct_answer}
-                </p>
-              ))}
+            {/* Always mounted, so the result is announced when its text appears. Text is 700 in light mode for 4.5:1. */}
+            <p
+              role="status"
+              className={cn(
+                "flex items-center gap-1.5 text-sm font-medium",
+                !revealed && "sr-only",
+                revealed && (isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")
+              )}
+            >
+              {revealed &&
+                (isCorrect ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden />
+                    Correct — {question.correct_answer}
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="h-4 w-4" aria-hidden />
+                    Wrong — correct answer: {question.correct_answer}
+                  </>
+                ))}
+            </p>
           </div>
         </div>
 
@@ -95,31 +106,35 @@ export function McqQuestionCard({
               <button
                 key={key}
                 type="button"
-                disabled={revealed}
-                onClick={() => onSelect(key)}
+                aria-pressed={isSelected}
+                aria-disabled={revealed || undefined}
+                onClick={() => {
+                  // Once answered, the options stay focusable (so focus is not lost) but ignore clicks.
+                  if (!revealed) onSelect(key);
+                }}
                 className={cn(
-                  "flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
+                  "scroll-mb-40 flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
                   "hover:border-primary/50",
                   revealed && "cursor-default",
-                  isCorrectOption && "border-emerald-500/60 bg-emerald-500/10",
-                  isWrongPick && "border-red-500/60 bg-red-500/10"
+                  isCorrectOption && "border-success/60 bg-success/10",
+                  isWrongPick && "border-destructive/60 bg-destructive/10"
                 )}
               >
                 <span
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
                     isCorrectOption
-                      ? "border-emerald-500/60 text-emerald-600 dark:text-emerald-400"
+                      ? "border-success/60 text-emerald-700 dark:text-emerald-400"
                       : isWrongPick
-                        ? "border-red-500/60 text-red-600 dark:text-red-400"
+                        ? "border-destructive/60 text-red-700 dark:text-red-400"
                         : "text-muted-foreground"
                   )}
                 >
                   {key}
                 </span>
                 <span className="flex-1">{question.options[key]}</span>
-                {isCorrectOption && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />}
-                {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden />}
+                {isCorrectOption && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />}
+                {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />}
               </button>
             );
           })}
@@ -140,6 +155,10 @@ export function McqQuestionCard({
         )}
 
         <div className="space-y-2 border-t border-border pt-3">
+          <AiDataNote>
+            The question, its options and the context setting are sent to an AI model to recheck the answer. Leave out
+            personal information.
+          </AiDataNote>
           <Button
             type="button"
             size="sm"
@@ -155,21 +174,25 @@ export function McqQuestionCard({
             )}
             {solver.isPending ? "Rechecking with AI…" : "Recheck with AI"}
           </Button>
-          {disagrees && (
-            <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-              <span>
-                The AI recheck picked <strong>{solver.data?.correct_option}</strong>, but the answer key says{" "}
-                <strong>{question.correct_answer}</strong>. Read both explanations before you decide which is right.
-              </span>
-            </p>
-          )}
+          {/* The wrapper stays mounted so the notice is announced when it appears. */}
+          <div role="status">
+            {disagrees && (
+              <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                {/* No warning token in the theme, so amber stays here. */}
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+                <span>
+                  The AI recheck picked <strong>{solver.data?.correct_option}</strong>, but the answer key says{" "}
+                  <strong>{question.correct_answer}</strong>. Read both explanations before you decide which is right.
+                </span>
+              </p>
+            )}
+          </div>
           {solver.error && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               {solver.error}
             </p>
           )}
-          {solver.data && <SolverResult result={solver.data} />}
+          {solver.data && <SolverResult result={solver.data} options={question.options} />}
         </div>
       </CardContent>
     </Card>

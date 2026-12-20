@@ -18,12 +18,12 @@ const HEALTH_LEVEL_INFO: Record<
   1: {
     label: "1 / 5",
     description: "Ultra-processed / harmful additives (avoid)",
-    className: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
+    className: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30",
   },
   2: {
     label: "2 / 5",
     description: "High sugar/sodium or artificial preservatives",
-    className: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
+    className: "bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30",
   },
   3: {
     label: "3 / 5",
@@ -48,6 +48,9 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
   return (
     <Card>
       <CardContent className="space-y-5 p-5">
+        <p className="text-sm text-muted-foreground sm:text-xs">
+          AI-generated estimate, not medical advice. Check the label yourself, especially for allergens.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <span
             className={cn(
@@ -61,13 +64,13 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Detected ingredients</h3>
+          <h2 className="text-sm font-semibold">Detected ingredients</h2>
           {result.extracted_ingredients.length ? (
             <div className="flex flex-wrap gap-2">
               {result.extracted_ingredients.map((ingredient) => (
                 <span
                   key={ingredient}
-                  className="rounded-md bg-muted px-2.5 py-1 text-sm"
+                  className="max-w-full break-words rounded-md bg-muted px-2.5 py-1 text-sm"
                 >
                   {ingredient}
                 </span>
@@ -80,7 +83,7 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
 
         {result.risk_factors.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Risk factors</h3>
+            <h2 className="text-sm font-semibold">Risk factors</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {result.risk_factors.map((risk) => (
                 <li key={risk}>{risk}</li>
@@ -90,7 +93,7 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
         )}
 
         <div className="space-y-2 border-t pt-4">
-          <h3 className="text-sm font-semibold">Analysis</h3>
+          <h2 className="text-sm font-semibold">Analysis</h2>
           <MarkdownContent content={result.summary_analysis} />
         </div>
       </CardContent>

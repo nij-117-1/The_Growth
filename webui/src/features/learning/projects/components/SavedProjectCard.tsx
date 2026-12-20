@@ -229,7 +229,7 @@ export function SavedProjectCard({
             </Button>
             <TwoTapDelete
               label={project.title}
-              hint={`Delete "${project.title}"? You can undo this for a few seconds.`}
+              hint={`Tap again to delete "${project.title}". You can undo it for a few seconds after.`}
               className="h-11 gap-2 sm:h-8"
               disabled={busy}
               onConfirm={() => run(() => deleteSavedProjectAction(project.id), () => onDeleted?.(project))}
@@ -248,7 +248,7 @@ export function SavedProjectCard({
               onChange={(e) =>
                 run(() => updateSavedProjectAction(project.id, { status: e.target.value as ProjectStatus }))
               }
-              className="h-11 rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:h-8"
+              className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:h-8 sm:text-sm"
             >
               {PROJECT_STATUSES.map((status) => (
                 <option key={status} value={status}>

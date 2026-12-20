@@ -13,7 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { deleteTopicsAction } from "../actions";
-import { findBroadTopic, topicsFor } from "../lib/library";
+import { countDone, findBroadTopic, topicsFor } from "../lib/library";
 import type { TopicLibrary } from "../types";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
@@ -88,7 +88,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
             </Button>
           ) : null}
           {selecting ? (
-            <Button variant="outline" className="h-11 sm:h-8" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
+            <Button variant="destructive" className="h-11 sm:h-8" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
               <Trash2 className="size-4" />
               {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
             </Button>
@@ -101,7 +101,14 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
         </div>
       </div>
 
-      <h1 className="text-xl font-semibold sm:text-2xl">{broad.name}</h1>
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold sm:text-2xl">{broad.name}</h1>
+        {topics.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {countDone(topics)} of {topics.length} done
+          </p>
+        ) : null}
+      </div>
 
       {selecting && topics.length > 0 ? (
         <div className="flex items-center justify-between">
@@ -119,12 +126,21 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
       ) : null}
 
       {topics.length === 0 ? (
-        <EmptyState title="No topics yet" hint="Get a focused topic for today inside this area." />
+        <EmptyState
+          title="No topics yet"
+          hint="Get a focused topic for today inside this area, for example Cell division at Beginner level."
+          action={
+            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-8")}>
+              <CalendarDays className="size-4" />
+              New topic
+            </Link>
+          }
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {topics.map((topic) => {
             const title = topic.title || "Untitled topic";
-            const meta = [topic.focus, topic.date].filter(Boolean).join(" · ");
+            const meta = [topic.focus, topic.date, topic.doneAt !== undefined ? "Done" : ""].filter(Boolean).join(" · ");
             const isSelected = selected.includes(topic.id);
             const body = (
               <>
@@ -145,7 +161,8 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
               </>
             );
 
-            const common = "flex min-h-[4.5rem] w-full items-center gap-3 p-4 text-left";
+            const common =
+              "flex min-h-[4.5rem] w-full items-center gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
             return (
               <Card
                 key={topic.id}
@@ -183,7 +200,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={deleteSelected} disabled={pending} className="bg-destructive text-white hover:bg-destructive/90">
+            <AlertDialogAction onClick={deleteSelected} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

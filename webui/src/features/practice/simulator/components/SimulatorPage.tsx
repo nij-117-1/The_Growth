@@ -47,11 +47,17 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [hint, setHint] = useState<HintState | null>(null);
+  /** A short confirmation of a change the user may not see, such as a simulator moving into "Turned off". */
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function perform<T>(action: () => Promise<ActionResult<T>>): Promise<T | null> {
     setBusy(true);
     setError(null);
-    const result = await action();
+    setNotice(null);
+    // A thrown or dropped request must not leave the page stuck in the busy state.
+    const result = await action().catch(
+      (): ActionResult<T> => ({ ok: false, error: "The request did not finish. Check your connection and try again." }),
+    );
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -60,16 +66,20 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     return result.data;
   }
 
-  function keep(run: SimRun) {
+  /**
+   * Saves a run and shows it. A late reply only replaces the open session when it is that same
+   * session, so a reply that arrives after the user has left it does not reopen it.
+   */
+  function keep(run: SimRun, open = false) {
     setRuns((previous) => [run, ...previous.filter((item) => item.id !== run.id)]);
-    setActive(run);
+    setActive((current) => (open || current?.id === run.id ? run : current));
   }
 
   async function startSession(simulator: Simulator) {
     const run = await perform(() => startSessionAction({ simulatorId: simulator.id, difficulty }));
     if (run) {
       setHint(null);
-      keep(run);
+      keep(run, true);
     }
   }
 
@@ -77,15 +87,18 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     const updated = await perform(() => setSimulatorActiveAction(simulator.id, !simulator.active));
     if (updated) {
       setSimulators((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice(
+        updated.active ? `${updated.name} is on. You can start sessions from it.` : `${updated.name} is turned off. Find it under "Turned off".`,
+      );
     }
   }
 
   async function removeSimulator(simulator: Simulator) {
     const removed = await perform(() => deleteSimulatorAction(simulator.id));
     if (removed) {
+      // The server keeps sessions of a deleted simulator (each holds its own copy), so they stay listed here too.
       setSimulators((previous) => previous.filter((item) => item.id !== simulator.id));
-      setRuns((previous) => previous.filter((run) => run.simulator.id !== simulator.id));
-      if (active?.simulator.id === simulator.id) setActive(null);
+      setNotice(`${simulator.name} was deleted. Its sessions stay in the list.`);
     }
   }
 
@@ -93,12 +106,15 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     setSimulators((previous) => [simulator, ...previous.filter((item) => item.id !== simulator.id)]);
     setCreating(false);
     setError(null);
+    setNotice(`${simulator.name} was saved. Start a session from it below.`);
   }
 
-  async function sendInput(input: string) {
-    if (!active) return;
+  /** Returns true when the learner's message was sent, so the workspace can clear its draft. */
+  async function sendInput(input: string): Promise<boolean> {
+    if (!active) return false;
     const run = await perform(() => sendSessionInputAction({ runId: active.id, input }));
     if (run) keep(run);
+    return run !== null;
   }
 
   async function checkGoal() {
@@ -130,6 +146,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
       setRuns((previous) => previous.filter((item) => item.id !== id));
       setActive(null);
       setHint(null);
+      setNotice("The session was deleted.");
     }
   }
 
@@ -145,7 +162,8 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Build a simulator for any environment, then run as many sessions as you like. Work the task in your own way. When you
-            think the goal is met, press Check goal. The environment is generated, so treat it as a close imitation.
+            think the goal is met, press Check goal. The environment is AI-generated, so treat it as a close imitation. Your
+            descriptions and messages are sent to an AI model to build and run it.
           </p>
         </div>
         {active ? (
@@ -160,8 +178,14 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
       </header>
 
       {error ? (
-        <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
+        </p>
+      ) : null}
+
+      {notice && !error ? (
+        <p role="status" className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
+          {notice}
         </p>
       ) : null}
 
@@ -170,9 +194,11 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
           <p className="text-sm text-muted-foreground">
             Session in <span className="font-medium text-foreground">{active.simulator.name}</span>
           </p>
+          {/* On phones the task (goal, check, hint) comes first, so the goal is not pushed below a tall transcript. */}
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <TerminalPanel run={active} busy={busy} onSend={sendInput} />
             <TaskPanel
+              className="order-first lg:order-none"
               run={active}
               busy={busy}
               hint={currentHint}
@@ -189,16 +215,21 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
             <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />
           ) : null}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <SimulatorLibrary
-              simulators={simulators}
-              runs={runs}
-              difficulty={difficulty}
-              busy={busy}
-              onDifficulty={setDifficulty}
-              onStart={startSession}
-              onToggle={toggle}
-              onDelete={removeSimulator}
-            />
+            {simulators.length === 0 && error ? (
+              // A failed load leaves the list empty; say so instead of inviting the user to create one.
+              <p className="text-sm text-muted-foreground">Your simulators could not be loaded. Reload the page to try again.</p>
+            ) : (
+              <SimulatorLibrary
+                simulators={simulators}
+                runs={runs}
+                difficulty={difficulty}
+                busy={busy}
+                onDifficulty={setDifficulty}
+                onStart={startSession}
+                onToggle={toggle}
+                onDelete={removeSimulator}
+              />
+            )}
             <RunList runs={runs} activeId={null} onOpen={(run) => { setHint(null); setActive(run); }} />
           </div>
         </>

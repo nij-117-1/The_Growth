@@ -35,12 +35,25 @@ interface ExecutiveEqBoardProps {
   onRequestHint: () => void;
   onUseHint: (hint: string) => void;
   onClearProgress: () => void;
+  /** Stops waiting for the coach or the NPC. The draft is kept; the server call may still finish. */
+  onStopCoach: () => void;
+  onStopNpc: () => void;
 }
 
 /** A short quote of a reply, for the "last sent to coach" note. */
 function preview(text: string, max = 90): string {
   const clean = text.replace(/\s+/g, " ").trim();
   return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
+}
+
+/**
+ * Brings the coach panel into view on phones and tablets, where it sits under the chat. The top
+ * offset clears the sticky navbar so the heading is not hidden under it.
+ */
+function scrollToCoach(panel: HTMLElement | null) {
+  if (!panel || window.matchMedia("(min-width: 1280px)").matches) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
 export function ExecutiveEqBoard({
@@ -59,6 +72,8 @@ export function ExecutiveEqBoard({
   onRequestHint,
   onUseHint,
   onClearProgress,
+  onStopCoach,
+  onStopNpc,
 }: ExecutiveEqBoardProps) {
   const { scenario, draft } = session;
   const npc = scenario.npc_profile;
@@ -66,25 +81,39 @@ export function ExecutiveEqBoard({
   const text = draft.trim();
   const canSend = text.length > 0 && !isPending;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  // Which wait the user stopped, so the draft-kept notice names the right party.
+  const [stopped, setStopped] = useState<"coach" | "npc" | null>(null);
 
-  // Below the wide-screen breakpoint the coach panel sits under the chat, so bring it into view
-  // after each new review. Wide screens already show it beside the chat.
+  // On phones the coach panel is below the chat: bring it into view when a review starts (so its
+  // loading status is seen) and when a new review arrives.
   const coachRef = useRef<HTMLDivElement>(null);
   const seenGrades = useRef(session.grades.length);
   useEffect(() => {
     const before = seenGrades.current;
     seenGrades.current = session.grades.length;
-    if (session.grades.length <= before || !coachRef.current) return;
-    if (window.matchMedia("(min-width: 1280px)").matches) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    coachRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    if (session.grades.length > before) scrollToCoach(coachRef.current);
   }, [session.grades.length]);
+  useEffect(() => {
+    if (isCoachPending) scrollToCoach(coachRef.current);
+  }, [isCoachPending]);
+
+  const send = (target: "coach" | "npc", value: string) => {
+    setStopped(null);
+    if (target === "coach") onSubmitToCoach(value);
+    else onSubmitToNpc(value);
+  };
+
+  const stopWaiting = (target: "coach" | "npc") => {
+    setStopped(target);
+    if (target === "coach") onStopCoach();
+    else onStopNpc();
+  };
 
   // Ctrl+Enter (Cmd+Enter on Mac) sends to the NPC. Plain Enter adds a line, so nothing is sent by accident.
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      if (canSend) onSubmitToNpc(text);
+      if (canSend) send("npc", text);
     }
   };
 
@@ -101,7 +130,7 @@ export function ExecutiveEqBoard({
     <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge>{scenario.scenario_title}</Badge>
+          <Badge className="h-auto max-w-full shrink whitespace-normal py-1 text-left">{scenario.scenario_title}</Badge>
           <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
             {npc.name} · {npc.title}
           </span>
@@ -130,18 +159,26 @@ export function ExecutiveEqBoard({
                 {npc.name} · {npc.title}
                 <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">AI-played</span>
               </p>
-              <p>
-                <span className="text-xs font-medium text-foreground">Personality:</span>{" "}
-                <span className="text-muted-foreground">{npc.personality}</span>
-              </p>
-              <p>
-                <span className="text-xs font-medium text-foreground">Hidden motive:</span>{" "}
-                <span className="text-muted-foreground">{npc.hidden_motive}</span>
-              </p>
-              <p>
-                <span className="text-xs font-medium text-foreground">Tell:</span>{" "}
-                <span className="text-muted-foreground">{npc.tell}</span>
-              </p>
+              {/* Closed by default: the hidden motive and tell are for the user to read from the subtext. */}
+              <details className="group">
+                <summary className="flex min-h-11 cursor-pointer select-none items-center rounded-md text-xs font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8">
+                  Show personality, hidden motive and tell
+                </summary>
+                <div className="space-y-1 pt-1">
+                  <p>
+                    <span className="text-xs font-medium text-foreground">Personality:</span>{" "}
+                    <span className="text-muted-foreground">{npc.personality}</span>
+                  </p>
+                  <p>
+                    <span className="text-xs font-medium text-foreground">Hidden motive:</span>{" "}
+                    <span className="text-muted-foreground">{npc.hidden_motive}</span>
+                  </p>
+                  <p>
+                    <span className="text-xs font-medium text-foreground">Tell:</span>{" "}
+                    <span className="text-muted-foreground">{npc.tell}</span>
+                  </p>
+                </div>
+              </details>
             </div>
           </CardContent>
         </Card>
@@ -153,7 +190,7 @@ export function ExecutiveEqBoard({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 gap-2 px-2 text-xs"
+                className="h-11 gap-2 px-2 text-xs sm:h-9"
                 onClick={handleCopy}
               >
                 {copyState === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -191,11 +228,21 @@ export function ExecutiveEqBoard({
                     variant="outline"
                     className="h-11 w-full gap-2 sm:h-9"
                     disabled={!canSend}
-                    onClick={() => onSubmitToCoach(text)}
+                    onClick={() => send("coach", text)}
                   >
                     {isCoachPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {isCoachPending ? "Coach is reviewing…" : "Submit to coach"}
                   </Button>
+                  {isCoachPending && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 w-full sm:h-9"
+                      onClick={() => stopWaiting("coach")}
+                    >
+                      Stop waiting
+                    </Button>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     Get feedback on this reply, then revise it and resubmit. The NPC does not respond.
                   </p>
@@ -205,16 +252,36 @@ export function ExecutiveEqBoard({
                     type="button"
                     className="h-11 w-full gap-2 sm:h-9"
                     disabled={!canSend}
-                    onClick={() => onSubmitToNpc(text)}
+                    onClick={() => send("npc", text)}
                   >
                     {isNpcPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     {isNpcPending ? "Waiting for the NPC…" : "Submit to NPC"}
                   </Button>
+                  {isNpcPending && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 w-full sm:h-9"
+                      onClick={() => stopWaiting("npc")}
+                    >
+                      Stop waiting
+                    </Button>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    Send the reply into the scene. The NPC answers in the chat. Ctrl+Enter sends here.
+                    Send the reply into the scene. The NPC answers in the chat. Ctrl+Enter (⌘+Enter on Mac) sends here.
                   </p>
                 </div>
               </div>
+              {stopped && !isPending && (
+                <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+                  Stopped waiting for the {stopped === "coach" ? "coach" : "NPC"}. Your draft is kept. The server may still
+                  finish, but nothing new is shown.
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                The NPC and the coach are AI-generated. Your reply and the conversation so far are sent to the AI model.
+                Do not enter personal or confidential details.
+              </p>
 
               <div className="space-y-2">
                 <Button
@@ -263,7 +330,7 @@ export function ExecutiveEqBoard({
       </div>
 
       <div className="min-w-0 space-y-4">
-        <div ref={coachRef} className="scroll-mt-4">
+        <div ref={coachRef} className="scroll-mt-[calc(var(--navbar-height)_+_1rem)]">
           <CoachFeedbackPanel
             review={session.coach}
             grades={session.grades}

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { ChevronLeft, ChevronRight, History, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, History, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { TutorResponse } from "../../types";
@@ -15,23 +15,38 @@ interface TutorResponseHistoryProps {
   versions: TutorResponse[];
   activeIndex: number;
   onNavigate: (index: number) => void;
+  onDeleteVersion: (index: number) => void;
   onReset: () => void;
+  disabled?: boolean;
 }
 
 export function TutorResponseHistory({
   versions,
   activeIndex,
   onNavigate,
+  onDeleteVersion,
   onReset,
+  disabled = false,
 }: TutorResponseHistoryProps) {
   if (versions.length === 0) return null;
 
   const isFirst = activeIndex <= 0;
   const isLast = activeIndex >= versions.length - 1;
+  const versionNumber = activeIndex + 1;
 
   const handleReset = () => {
-    if (window.confirm("Reset all saved responses? This clears your version history.")) {
+    if (
+      window.confirm(
+        `Reset all ${versions.length} saved responses? This clears your version history and cannot be undone.`
+      )
+    ) {
       onReset();
+    }
+  };
+
+  const handleDeleteVersion = () => {
+    if (window.confirm(`Delete version ${versionNumber} of ${versions.length}? This cannot be undone.`)) {
+      onDeleteVersion(activeIndex);
     }
   };
 
@@ -40,7 +55,7 @@ export function TutorResponseHistory({
       <div className="flex items-center gap-2">
         <History className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="text-xs font-medium">Responses</span>
-        <span className="text-xs tabular-nums text-muted-foreground">
+        <span aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
           Version {activeIndex + 1} of {versions.length}
         </span>
       </div>
@@ -73,8 +88,25 @@ export function TutorResponseHistory({
               type="button"
               variant="ghost"
               size="icon-sm"
-          className="size-11 sm:size-7"
+              className="size-11 sm:size-7"
+              aria-label={`Delete version ${versionNumber}`}
+              disabled={disabled}
+              onClick={handleDeleteVersion}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Delete this version</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="size-11 sm:size-7"
               aria-label="Reset response history"
+              disabled={disabled}
               onClick={handleReset}
             >
               <RotateCcw className="h-4 w-4" />

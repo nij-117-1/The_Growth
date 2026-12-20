@@ -29,6 +29,20 @@ export function usePromptTemplates() {
     void load();
   }, [load]);
 
+  // Templates can be renamed, edited, or deleted in another tab or page. Re-read
+  // the list when this tab becomes visible again so the selector stays current.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
+
   const getContent = useCallback(
     (name: string): string =>
       prompts?.find((prompt) => prompt.name === name)?.content ?? "",

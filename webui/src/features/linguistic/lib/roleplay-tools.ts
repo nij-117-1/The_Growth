@@ -21,7 +21,7 @@ export const roleplayTools: LearningTool[] = [
     title: "Roleplay Roles",
     shortTitle: "Roles",
     description:
-      "Create, edit, and delete the persona system prompts stored by the Roleplay service.",
+      "Create, edit, and delete the personas Roleplay Chat can use.",
     href: "/linguistic/roleplay/roles",
     icon: UserCog,
     accent: "from-slate-500/15 to-zinc-500/15 text-slate-500",

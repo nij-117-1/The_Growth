@@ -34,7 +34,20 @@ export function sanitizeLibrary(raw: unknown): TopicLibrary {
     if (!id || !broadId) return [];
     const content = normalizeTopicOfTheDay(item, textOf(item.date));
     const createdAt = typeof item.createdAt === "number" ? item.createdAt : 0;
-    return [{ ...content, id, broadId, focus: textOf(item.focus), createdAt, ...subjectTag(item) }];
+    const level = textOf(item.level);
+    const doneAt = typeof item.doneAt === "number" ? item.doneAt : undefined;
+    return [
+      {
+        ...content,
+        id,
+        broadId,
+        focus: textOf(item.focus),
+        createdAt,
+        ...subjectTag(item),
+        ...(level ? { level } : {}),
+        ...(doneAt !== undefined ? { doneAt } : {}),
+      },
+    ];
   });
 
   return { broadTopics, topics };
@@ -72,6 +85,36 @@ export function findBroadTopic(library: TopicLibrary, id: string | undefined): B
 /** Topics under one broader topic, newest first. */
 export function topicsFor(library: TopicLibrary, broadId: string): SavedTopic[] {
   return library.topics.filter((topic) => topic.broadId === broadId).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** How many of these topics have today's task marked done. */
+export function countDone(topics: SavedTopic[]): number {
+  return topics.filter((topic) => topic.doneAt !== undefined).length;
+}
+
+/** The newest topic under a broader topic whose date is `today`, if there is one. */
+export function todayTopicFor(library: TopicLibrary, broadId: string, today: string): SavedTopic | undefined {
+  return topicsFor(library, broadId).find((topic) => topic.date === today);
+}
+
+export function setTopicDone(library: TopicLibrary, id: string, doneAt: number | undefined): TopicLibrary {
+  return {
+    ...library,
+    topics: library.topics.map((topic) => {
+      if (topic.id !== id) return topic;
+      const next: SavedTopic = { ...topic };
+      if (doneAt === undefined) delete next.doneAt;
+      else next.doneAt = doneAt;
+      return next;
+    }),
+  };
+}
+
+export function setTopicFocus(library: TopicLibrary, id: string, focus: string): TopicLibrary {
+  return {
+    ...library,
+    topics: library.topics.map((topic) => (topic.id === id ? { ...topic, focus } : topic)),
+  };
 }
 
 export function addBroadTopic(library: TopicLibrary, name: string, masterSubjectId: string): TopicLibrary {

@@ -11,11 +11,21 @@ export async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
-export function speakText(text: string): void {
+/** Reads the text aloud. Returns false when the browser cannot speak. `onDone` runs when speech ends or is stopped. */
+export function speakText(text: string, onDone: () => void): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     toast.error("Read aloud is not supported in this browser.");
-    return;
+    return false;
   }
   window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.onend = onDone;
+  utterance.onerror = onDone;
+  window.speechSynthesis.speak(utterance);
+  return true;
+}
+
+/** Stops any read-aloud in progress. Safe to call when nothing is playing or speech is unsupported. */
+export function stopSpeaking(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }

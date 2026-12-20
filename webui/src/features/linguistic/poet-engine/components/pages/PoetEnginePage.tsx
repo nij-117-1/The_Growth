@@ -26,7 +26,7 @@ import { poetExplainAction } from "../../actions/explain";
 import { PoetEngineResult } from "../results/PoetEngineResult";
 import { poeticStyleOptions } from "../../lib/options";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
-import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
+import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type ConceptFormValues = z.infer<typeof ConceptFormSchema>;
 
@@ -51,6 +51,7 @@ export function PoetEnginePage() {
     run: poetExplainAction,
     onSuccess: persisted.setResult,
   });
+  const pair = useToolLanguagePair();
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
@@ -59,6 +60,8 @@ export function PoetEnginePage() {
     <ExplainerPageShell
       title="Poet Engine"
       description="Explain the 'Soul' of a word using AI-driven poetic philology — etymology, original poetry, and a visual metaphor."
+      busy={tool.isPending}
+      busyLabel="Composing the soul of the word…"
       hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
@@ -72,7 +75,7 @@ export function PoetEnginePage() {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <ToolLanguagePair />
           <InputField
-            className="h-11 md:h-8"
+            className="h-11 md:h-11 lg:h-8"
             label="Concept Word"
             htmlFor="concept_word"
             placeholder="e.g. Ishq"
@@ -91,28 +94,33 @@ export function PoetEnginePage() {
             error={errors.poetic_style?.message}
           />
           <OptionalFields label="More options (mood, instructions)">
-          <InputField
-            className="h-11 md:h-8"
-            label="User Mood"
-            htmlFor="user_mood"
-            placeholder="e.g. mystical, melancholic, joyful"
-            hint="Optional. Emotional tone for the generation."
-            disabled={tool.isPending}
-            {...persisted.form.register("user_mood")}
-            error={errors.user_mood?.message}
-          />
-          <TextareaField
-            label="Custom Instruction"
-            htmlFor="user_custom_instruction"
-            placeholder="Optional — e.g. nature metaphors, urban settings…"
-            hint="Optional. Specific constraints."
-            disabled={tool.isPending}
-            {...persisted.form.register("user_custom_instruction")}
-            error={errors.user_custom_instruction?.message}
-          />
+            <InputField
+              className="h-11 md:h-11 lg:h-8"
+              label="User Mood"
+              htmlFor="user_mood"
+              placeholder="e.g. mystical, melancholic, joyful"
+              hint="Optional. Emotional tone for the generation."
+              disabled={tool.isPending}
+              {...persisted.form.register("user_mood")}
+              error={errors.user_mood?.message}
+            />
+            <TextareaField
+              label="Custom Instruction"
+              htmlFor="user_custom_instruction"
+              placeholder="Optional — e.g. nature metaphors, urban settings…"
+              hint="Optional. Specific constraints."
+              disabled={tool.isPending}
+              {...persisted.form.register("user_custom_instruction")}
+              error={errors.user_custom_instruction?.message}
+            />
           </OptionalFields>
+          <p className="text-sm text-muted-foreground sm:text-xs">
+            AI-generated. Your language pair, concept word, poetic style, mood, and custom instruction are sent to an AI
+            model, plus a random seed so each run gives a fresh poem.
+          </p>
           <FormActions
             isPending={tool.isPending}
+            disabled={!pair.chosen}
             error={tool.error}
             submitLabel="Explain the Concept"
             submitPendingLabel="Composing the soul of the word…"
@@ -128,13 +136,13 @@ export function PoetEnginePage() {
               onRegenerate={persisted.form.handleSubmit(tool.execute)}
               disabled={tool.isPending}
             />
-          <PoetEngineResult result={result} />
+            <PoetEngineResult result={result} />
           </div>
         ) : (
           <EmptyResult
             icon={Feather}
             title="No poem yet"
-            description="Pick a language and a word, then explain to reveal its poetic soul."
+            description={'Try "Ishq" in Urdu, or "Wabi-sabi" in Japanese, to see its origin, a short poem, a translation, and a visual metaphor.'}
           />
         )
       }

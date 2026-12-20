@@ -1,55 +1,45 @@
 // src/features/linguistic/word-of-the-day/components/results/WordOfTheDayResult.tsx
 /**
- * Renders the Word of the Day output as a composed Markdown document: the word
- * with translation, pronunciation, morphology, definition, history, a usage
- * sentence, and a synonym web.
+ * Renders the Word of the Day: the word and its translation as a header, then
+ * each part (pronunciation, morphology, definition, history, usage, synonyms) as
+ * its own card. Copy and download come from the shared ResultActions toolbar.
  */
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { WotdResponse } from "../../types";
-
-function bulletList(items: string[]): string {
-  return items.map((item) => `- ${item}`).join("\n");
-}
+import { wotdBody, wotdToMarkdown } from "../../lib/format";
 
 export function WordOfTheDayResult({ result }: { result: WotdResponse }) {
-  const header: string[] = [`# ${result.word}`];
-  if (result.native_translation.trim()) {
-    header.push(`*${result.native_translation.trim()}*`);
-  }
-
-  const sections: string[] = [header.join("\n\n")];
-  if (result.phonetic_and_audio_guide.trim()) {
-    sections.push(`## Phonetic Guide\n\n${result.phonetic_and_audio_guide.trim()}`);
-  }
-  if (result.morphology_breakdown.trim()) {
-    sections.push(`## How the Word Is Built\n\n${result.morphology_breakdown.trim()}`);
-  }
-  if (result.primary_definition.trim()) {
-    sections.push(`## Definition\n\n${result.primary_definition.trim()}`);
-  }
-  if (result.the_vibe_check.trim()) {
-    sections.push(`## Vibe Check\n\n${result.the_vibe_check.trim()}`);
-  }
-  if (result.historical_evolution.trim()) {
-    sections.push(`## A Short History\n\n${result.historical_evolution.trim()}`);
-  }
-  if (result.modern_usage_sentence.trim()) {
-    sections.push(`## In a Sentence\n\n${result.modern_usage_sentence.trim()}`);
-  }
-  sections.push(
-    result.synonym_web.length
-      ? `## Synonym Web\n\n${bulletList(result.synonym_web)}`
-      : "## Synonym Web\n\n_No synonyms returned._"
-  );
+  const translation = result.native_translation.trim();
+  const meta = [
+    result.target_language,
+    result.date ? `Word of the day for ${result.date}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <Card>
-      <CardContent className="p-5">
-        <MarkdownContent content={sections.join("\n\n---\n\n")} />
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <ResultActions
+        filename={`word-of-the-day-${result.date ?? "today"}`}
+        getText={() => wotdToMarkdown(result)}
+      />
+      <Card>
+        <CardContent className="space-y-5 p-5">
+          <header className="space-y-1">
+            {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+            <h2 className="break-words text-3xl font-bold tracking-tight">{result.word}</h2>
+            {translation && <p className="text-base italic text-muted-foreground">{translation}</p>}
+            <p className="text-xs text-muted-foreground">
+              AI-generated. The same settings give the same word for the rest of the day.
+            </p>
+          </header>
+          <MarkdownContent content={wotdBody(result)} layout="cards" />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
-import { KnowledgeMapSchema, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeMapSummary } from "../types";
+import { KnowledgeMapSchema, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
 import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
 
 const SUBJECT_MAX = 120;
@@ -38,19 +38,27 @@ export async function createMapAction(subject: string): Promise<KnowledgeMap> {
   return map;
 }
 
-/** Saves the whole map. Used for every edit that does not need the model. */
-export async function saveMapAction(map: KnowledgeMap): Promise<KnowledgeMap> {
+/**
+ * Saves the whole map. `map.version` is the version the editor was based on. If the stored map has
+ * moved on, nothing is written and the result carries the latest saved map instead.
+ */
+export async function saveMapAction(map: KnowledgeMap): Promise<SaveMapResult> {
   const identity = await validateIdentity();
   if (map.owner !== identity.username) throw new Error("You are not allowed to change this map.");
   const validated = safeParse(KnowledgeMapSchema, map, "Invalid knowledge map");
   if (flattenNodes([validated.root]).length > MAX_MAP_NODES) {
     throw new Error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
   }
-  const saved = await saveMap(identity.username, { ...validated, subject: cleanSubject(validated.subject) });
-  if (!saved) throw new Error("This map no longer exists.");
+  const outcome = await saveMap(
+    identity.username,
+    { ...validated, subject: cleanSubject(validated.subject) },
+    validated.version,
+  );
+  if (outcome.status === "missing") throw new Error("This map no longer exists.");
+  if (outcome.status === "conflict") return { ok: false, reason: "conflict", latest: outcome.latest };
   revalidatePath("/learning/knowledge-map");
-  revalidatePath(`/learning/knowledge-map/${saved.id}`);
-  return saved;
+  revalidatePath(`/learning/knowledge-map/${outcome.map.id}`);
+  return { ok: true, map: outcome.map };
 }
 
 export async function deleteMapAction(id: string): Promise<void> {

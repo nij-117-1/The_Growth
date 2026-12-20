@@ -18,10 +18,12 @@ interface RoadmapMindMapProps {
   /** Path key ("a/b/c") of the node whose expansion is running, or null. */
   generatingKey: string | null;
   disabled: boolean;
+  /** Last generation error, passed on to the node panel. */
+  error?: string | null;
   onGenerate: (path: string[], count: number, focus: string) => void;
 }
 
-export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabled, onGenerate }: RoadmapMindMapProps) {
+export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabled, error, onGenerate }: RoadmapMindMapProps) {
   const [selectedPath, setSelectedPath] = useState<string[] | null>(null);
   const selectedKey = selectedPath ? selectedPath.join("/") : null;
   const selectedNode = selectedPath ? findAtPath(mainTopics, selectedPath) : null;
@@ -52,6 +54,7 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
         ops={ops}
         generating={generatingKey !== null && generatingKey === selectedKey}
         disabled={disabled || (generatingKey !== null && generatingKey !== selectedKey)}
+        error={error}
         onGenerate={onGenerate}
         onClose={() => setSelectedPath(null)}
       />

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { CoachReview, EvaluateResponse } from "../../types";
 
 const gradeTone: Record<string, string> = {
-  A: "text-emerald-600 dark:text-emerald-400",
+  A: "text-success",
   B: "text-amber-600 dark:text-amber-400",
   C: "text-orange-600 dark:text-orange-400",
   D: "text-rose-600 dark:text-rose-400",
@@ -62,7 +62,7 @@ function FeedbackBody({ review }: { review: CoachReview }) {
       </div>
 
       <details className="group rounded-lg border border-border">
-        <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Full breakdown
         </summary>
         <div className="space-y-4 border-t border-border p-3">
@@ -74,8 +74,8 @@ function FeedbackBody({ review }: { review: CoachReview }) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <ListBlock icon={Check} title="What worked" items={evaluation.strengths} tone="text-emerald-500" />
-            <ListBlock icon={Scissors} title="What to fix" items={evaluation.critical_flaws} tone="text-red-500" />
+            <ListBlock icon={Check} title="What worked" items={evaluation.strengths} tone="text-success" />
+            <ListBlock icon={Scissors} title="What to fix" items={evaluation.critical_flaws} tone="text-destructive" />
           </div>
 
           <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
@@ -105,10 +105,10 @@ export function CoachFeedbackPanel({ review, grades, isPending, error }: CoachFe
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="h-4 w-4 text-primary" />
             Coach feedback
-          </p>
+          </h2>
           {grades.length > 0 && (
             <div role="group" aria-label={`Coach grades: ${grades.map((g) => g.strategic_grade).join(", ")}`} className="flex items-center gap-1.5">
               {grades.map((grade, index) => (

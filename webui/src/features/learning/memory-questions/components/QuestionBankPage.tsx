@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { AlertTriangle, Brain, ChevronDown, ChevronLeft, ChevronRight, Loader2, Play, Search, Wand2 } from "lucide-react";
+import { AlertTriangle, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Play, Search, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -42,8 +42,11 @@ function formatDue(dueAt: string, asOf: number): string {
  * `asOf` is the server's time when the page was rendered (ms since epoch). Passing it in keeps
  * server and client markup identical, so "Due now" never causes a hydration mismatch.
  */
-export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions: MemoryQuestion[]; asOf: number }) {
+export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { initialQuestions: MemoryQuestion[]; asOf: number }) {
   const [items, setItems] = useState<MemoryQuestion[]>(initialQuestions);
+  // Moves forward when questions are added, so new ones are judged on the server's clock.
+  const [asOf, setAsOf] = useState(initialAsOf);
+  const [notice, setNotice] = useState<string | null>(null);
   const [content, setContent] = useState("");
   const [label, setLabel] = useState("");
   const [count, setCount] = useState<CountChoice>(DEFAULT_COUNT);
@@ -83,11 +86,14 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
     event.preventDefault();
     if (!canGenerate) return;
     setError(null);
+    setNotice(null);
     const input = { content, label, count: resolveCount(count), questionType: resolvedType };
     startTransition(async () => {
       try {
-        const created = await generateMemoryQuestionsAction(input);
+        const { questions: created, asOf: createdAsOf } = await generateMemoryQuestionsAction(input);
         setItems((prev) => [...created, ...prev]);
+        setAsOf(createdAsOf);
+        setNotice(`Added ${created.length} ${created.length === 1 ? "question" : "questions"} to your bank.`);
         setContent("");
         setLabel("");
         setPage(0);
@@ -142,9 +148,10 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
               maxLength={CONTENT_MAX}
               disabled={isPending}
               placeholder="Paste the facts, definitions, or notes you want to remember…"
+              aria-describedby="mq-content-hint"
               className="min-h-24"
             />
-            <p className="text-xs text-muted-foreground">
+            <p id="mq-content-hint" className="text-xs text-muted-foreground">
               At least 5 characters. {content.trim().length}/{CONTENT_MAX}
             </p>
           </div>
@@ -174,7 +181,7 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
                 disabled={isPending}
                 onChange={(event) => setTypeChoice(event.target.value)}
                 aria-describedby="mq-type-hint"
-                className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
               >
                 {QUESTION_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -199,7 +206,7 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
                   setCount(event.target.value === AUTO_COUNT ? AUTO_COUNT : (Number(event.target.value) as CountChoice))
                 }
                 aria-describedby="mq-count-hint"
-                className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
               >
                 <option value={AUTO_COUNT}>Auto (3 to 8, based on content)</option>
                 {COUNT_OPTIONS.map((option) => (
@@ -240,13 +247,27 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">Your text is sent to the AI model set up for your account.</p>
-            <Button type="submit" disabled={!canGenerate} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
-              {isPending ? "Writing questions…" : "Generate questions"}
-            </Button>
+            <div className="flex flex-col gap-2 sm:items-end">
+              {isPending && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  Writing questions from your text. Please wait.
+                </p>
+              )}
+              <Button type="submit" disabled={!canGenerate} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
+                {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
+                {isPending ? "Writing questions…" : "Generate questions"}
+              </Button>
+            </div>
           </div>
         </form>
       </details>
+
+      {notice && (
+        <p role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+          {notice}
+        </p>
+      )}
 
       {items.length === 0 ? (
         <Card className="border-dashed">
@@ -255,6 +276,9 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
             <p className="text-sm font-medium">No questions yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">
               Paste some content above and generate questions to build your bank.
+            </p>
+            <p className="max-w-sm text-xs text-muted-foreground">
+              Try: &ldquo;The water cycle: evaporation, condensation, precipitation.&rdquo;
             </p>
           </CardContent>
         </Card>
@@ -281,7 +305,7 @@ export function QuestionBankPage({ initialQuestions, asOf }: { initialQuestions:
                 setTopic(event.target.value);
                 setPage(0);
               }}
-              className="h-11 w-full rounded-md border bg-transparent px-3 text-sm sm:h-9"
+              className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
             >
               <option value={ALL_TOPICS}>All topics</option>
               {topics.map((name) => (

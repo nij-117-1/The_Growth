@@ -2,11 +2,12 @@
 /** The Challenge Giver form: topic, type, level, time, count, and optional instructions. */
 "use client";
 
+import { useId } from "react";
+import { Slider as SliderPrimitive } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
 import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions, type ChoiceItem } from "../options";
@@ -51,8 +52,53 @@ function ChoiceGroup<T extends string | number>({
   );
 }
 
+/**
+ * Number of challenges. The shared Slider puts its aria-label on the track, not on the thumb that
+ * takes focus, so this uses the Radix primitive directly. The thumb is named by the visible label
+ * and described by the visible value, and it announces its value text.
+ */
+function CountSlider({ value, disabled, onChange }: { value: number; disabled?: boolean; onChange: (value: number) => void }) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const valueId = `${id}-value`;
+  const valueText = `${value} ${value === 1 ? "challenge" : "challenges"}`;
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between">
+        <Label id={labelId}>Number of challenges</Label>
+        <span id={valueId} className="text-sm tabular-nums text-muted-foreground">
+          {valueText}
+        </span>
+      </div>
+      <SliderPrimitive.Root
+        min={1}
+        max={MAX_CHALLENGES}
+        step={1}
+        value={[value]}
+        disabled={disabled}
+        onValueChange={(next) => onChange(next[0] ?? value)}
+        className="relative flex w-full touch-none items-center py-2 select-none data-disabled:opacity-50"
+      >
+        <SliderPrimitive.Track className="relative h-1 grow overflow-hidden rounded-full bg-muted">
+          <SliderPrimitive.Range className="absolute h-full bg-primary" />
+        </SliderPrimitive.Track>
+        <SliderPrimitive.Thumb
+          aria-labelledby={labelId}
+          aria-describedby={valueId}
+          aria-valuetext={valueText}
+          className="relative block size-4 shrink-0 rounded-full border border-ring bg-background ring-ring/50 transition-[box-shadow] after:absolute after:-inset-3.5 focus-visible:ring-3 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+        />
+      </SliderPrimitive.Root>
+    </div>
+  );
+}
+
+/** Real starting points shown while the topic is empty, so a new user can tap one and generate. */
+const TOPIC_EXAMPLES = ["Python list comprehensions", "SQL joins", "Git rebase"];
+
 export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
   const { form, pending, update } = giver;
+  const topicBlank = form.topic.trim() === "";
 
   return (
     <Card>
@@ -66,8 +112,27 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
             value={form.topic}
             disabled={pending}
             maxLength={TOPIC_MAX}
+            aria-describedby={topicBlank ? "ch-topic-hint" : undefined}
             onChange={(event) => update("topic", event.target.value)}
           />
+          {topicBlank ? (
+            <div id="ch-topic-hint" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>Add a topic or skill to enable Give challenges. Try:</span>
+              {TOPIC_EXAMPLES.map((example) => (
+                <Button
+                  key={example}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 rounded-full sm:h-7"
+                  disabled={pending}
+                  onClick={() => update("topic", example)}
+                >
+                  {example}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
         <ChoiceGroup
           label="Challenge type"
@@ -90,21 +155,11 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
           disabled={pending}
           onChange={(value) => update("timeMinutes", value)}
         />
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between">
-            <Label>Number of challenges</Label>
-            <span className="text-sm tabular-nums text-muted-foreground">{form.numChallenges}</span>
-          </div>
-          <Slider
-            min={1}
-            max={MAX_CHALLENGES}
-            step={1}
-            value={[form.numChallenges]}
-            disabled={pending}
-            aria-label="Number of challenges"
-            onValueChange={(value) => update("numChallenges", Array.isArray(value) ? value[0] : value)}
-          />
-        </div>
+        <CountSlider
+          value={form.numChallenges}
+          disabled={pending}
+          onChange={(value) => update("numChallenges", value)}
+        />
         <OptionalFields>
           <div className="grid gap-1.5">
             <Label htmlFor="ch-instructions">Instructions (optional)</Label>

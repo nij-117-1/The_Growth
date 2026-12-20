@@ -7,6 +7,7 @@
 
 import { useRef } from "react";
 import { ListChecks } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -24,6 +25,8 @@ import { PastQuestionsField } from "./PastQuestionsField";
 import { AiDataNote } from "../AiNotice";
 
 const STORAGE_KEY = "practice.testing-portal.mcq.v1";
+
+const EXAMPLE_TOPICS = ["Python Concurrency", "Database Indexing", "HTTP Caching"] as const;
 
 const DEFAULTS: McqFormValues = {
   topic: "",
@@ -61,10 +64,12 @@ export function McqForm() {
 
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
-  const result = appendTool.data ?? tool.data ?? persisted.result;
+  // The persisted result holds the latest successful run (both tools save through setResult), so a
+  // new run or a reset replaces the old set. Reading tool.data here kept showing the previous set.
+  const result = persisted.result;
 
   const handleGenerateMore = () => {
-    const current = appendTool.data ?? tool.data ?? persisted.result;
+    const current = persisted.result;
     if (!current || current.questions.length === 0) return;
     const existing = splitPastQuestions(persisted.form.getValues("past_questions"));
     const questions = current.questions.map((item) => item.question_text);
@@ -75,15 +80,26 @@ export function McqForm() {
 
   return (
     <ExplainerPageShell
-      title="Multiple Choice Questions"
+      title="MCQ Generator"
       description="Generate a set of MCQs tuned to a difficulty level, question style, and interview or exam scenario."
       hasResult={Boolean(result)}
+      busy={busy}
+      busyLabel={
+        appendTool.isPending
+          ? "Adding more questions. This can take a few seconds. Your current set is kept."
+          : "Generating questions. This can take a few seconds. Your settings are kept."
+      }
+      onStop={() => {
+        tool.cancel();
+        appendTool.cancel();
+      }}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={busy}
+          confirmReset
         />
       }
       form={
@@ -169,13 +185,39 @@ export function McqForm() {
             storageKey={STORAGE_KEY}
             onGenerateMore={handleGenerateMore}
             isGeneratingMore={appendTool.isPending}
+            generateMoreError={appendTool.error}
+            onNewSet={() => persisted.setResult(null)}
           />
         ) : (
-          <EmptyResult
-            icon={ListChecks}
-            title="No questions yet"
-            description="Fill in the form and generate to get a fresh set of multiple choice questions."
-          />
+          <div className="space-y-3">
+            <EmptyResult
+              icon={ListChecks}
+              title="No questions yet"
+              description="Fill in the form and generate to get a fresh set of multiple choice questions."
+            />
+            <div className="space-y-2 rounded-lg border border-border/60 bg-card p-4">
+              <p className="text-sm font-medium">Try a topic</p>
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLE_TOPICS.map((topic) => (
+                  <Button
+                    key={topic}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11 sm:h-8"
+                    disabled={busy}
+                    onClick={() => {
+                      // Fills the Topic field only; the user still presses Generate.
+                      persisted.form.setValue("topic", topic, { shouldDirty: true, shouldValidate: true });
+                      persisted.form.setFocus("topic");
+                    }}
+                  >
+                    {topic}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
         )
       }
     />

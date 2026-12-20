@@ -33,13 +33,25 @@ export const ResourceItemSchema = z.object({
   why_recommended: z.string(),
   prerequisite_knowledge: z.string(),
   access_info: z.string(),
+  /** Learner progress on this resource. Optional so results saved before this field still load. */
+  saved: z.boolean().optional(),
+  done: z.boolean().optional(),
 });
 export type ResourceItem = z.infer<typeof ResourceItemSchema>;
+
+/** Refine controls shown after a result. Each one re-runs generation with one extra constraint. */
+export const RefinementIdSchema = z.enum(["more_videos", "more_free", "shorter_path"]);
+export type RefinementId = z.infer<typeof RefinementIdSchema>;
 
 export const ResourceSuggestorResponseSchema = z.object({
   learning_path_summary: z.string(),
   recommended_resources: z.array(ResourceItemSchema).default([]),
   next_steps: z.string(),
   status: z.string(),
+  /** Id of the run, used to link a result to its history entry. Optional for older results. */
+  run_id: z.string().optional(),
 });
+
+/** Input to the Server Action: the form values plus an optional refine constraint. */
+export type ResourceSuggestorRunInput = ResourceSuggestorFormValues & { refinement?: RefinementId };
 export type ResourceSuggestorResponse = z.infer<typeof ResourceSuggestorResponseSchema>;

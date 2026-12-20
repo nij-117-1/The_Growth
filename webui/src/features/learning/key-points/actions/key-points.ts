@@ -1,6 +1,6 @@
 // src/features/learning/key-points/actions/key-points.ts
 /**
- * Server Actions for the A-to-Z roadmap, in two passes.
+ * Server Actions for the Key Points tool, in two passes.
  * keyPointsAction returns the summary and the main point of each concept (fast).
  * keyPointsDetailAction explains one concept in depth, only when the learner expands it.
  */

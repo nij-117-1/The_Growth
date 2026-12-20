@@ -7,9 +7,10 @@ import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { ActionResult, AppendTopicsResult, SavedTopic, TopicFormValues, TopicRecommendation } from "./types";
 import { buildTopicInput } from "./lib/input";
 import { normalizeRecommendations } from "./lib/normalize";
-import { appendTopics, listHistory, removeTopic, toggleTopic } from "./lib/topics";
+import { appendTopics, clearDone, listHistory, removeTopic, toggleTopic, updateReason } from "./lib/topics";
 import { topicSuggestionInstructions, topicSuggestionSchema } from "./lib/schema";
 import { changeTopicsFor, loadTopicsFor } from "./lib/store";
+import { TOPIC_LIMITS } from "./options";
 
 const TEMPERATURE = 0.7;
 const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
@@ -100,6 +101,34 @@ export async function removeTopicAction(id: string): Promise<ActionResult<SavedT
     const identity = await getCurrentIdentity();
     const scope = await getMasterSubjectScope(identity.username);
     const data = await changeTopicsFor(identity.username, scope, (current) => removeTopic(current, id));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Replaces the reason of a saved topic. An empty reason is allowed. */
+export async function editTopicReasonAction(id: string, reason: string): Promise<ActionResult<SavedTopic[]>> {
+  try {
+    const text = reason.trim();
+    if (text.length > TOPIC_LIMITS.reason) {
+      return { ok: false, error: `Keep the reason under ${TOPIC_LIMITS.reason} characters.` };
+    }
+    const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    const data = await changeTopicsFor(identity.username, scope, (current) => updateReason(current, id, text));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Removes every ticked topic from the active subject's list. */
+export async function clearDoneAction(): Promise<ActionResult<SavedTopic[]>> {
+  try {
+    const identity = await getCurrentIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    const data = await changeTopicsFor(identity.username, scope, clearDone);
     return { ok: true, data };
   } catch (error) {
     return failure(error);

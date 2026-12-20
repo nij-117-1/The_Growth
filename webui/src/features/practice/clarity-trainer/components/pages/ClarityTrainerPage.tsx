@@ -6,13 +6,12 @@
  */
 "use client";
 
-import { MessageSquareText } from "lucide-react";
+import { ChevronDown, MessageSquareText } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { CustomSelectField, InputField, SelectField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -166,11 +165,29 @@ export function ClarityTrainerPage() {
   const hasFieldErrors = Object.keys(errors).length > 0;
   const current = round.value;
   const busy = generate.isPending || evaluate.isPending || rewrite.isPending || goldRequest.isPending;
+  // Names the step in flight, so the shell's status line says what the wait is for.
+  const busyLabel = generate.isPending
+    ? "Creating a scenario…"
+    : evaluate.isPending
+      ? "Checking clarity, tone and length…"
+      : rewrite.isPending
+        ? "Tightening your response…"
+        : goldRequest.isPending
+          ? "Writing a gold-standard example…"
+          : undefined;
 
   const resetRequests = () => {
     evaluate.reset();
     rewrite.reset();
     goldRequest.reset();
+  };
+
+  /** Stops waiting on every request in flight. Results that arrive later are dropped on the client. */
+  const stopWaiting = () => {
+    generate.cancel();
+    evaluate.cancel();
+    rewrite.cancel();
+    goldRequest.cancel();
   };
 
   /** Asks before anything that would discard attempts or text the user wrote. */
@@ -248,10 +265,13 @@ export function ClarityTrainerPage() {
       title="Say It Straight"
       description="Practice crisp, direct communication on a realistic scenario. Resubmit a revised response to see how it improves, and ask for a tightened version when you want one."
       hasResult={Boolean(current)}
+      busy={busy}
+      busyLabel={busyLabel}
+      onStop={stopWaiting}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={discardRound}
+          onReset={persisted.resetDraft}
           onClear={discardRound}
           confirmReset
           disabled={busy}
@@ -261,9 +281,10 @@ export function ClarityTrainerPage() {
         <>
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
             <details className="group rounded-lg border border-border" open={hasFieldErrors || undefined}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium">
-                Customize the scenario
-                <span className="text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">Customize the scenario</span>
+                <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-4 border-t border-border p-3">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -347,14 +368,12 @@ export function ClarityTrainerPage() {
                 />
               </div>
             </details>
-            <p className="text-xs text-muted-foreground">
-              Anything you leave on Random is chosen for you. Generate to start with the defaults.
-            </p>
             <FormActions
               isPending={generate.isPending}
               error={generate.error}
               submitLabel="Generate scenario"
               submitPendingLabel="Creating scenario…"
+              note="Anything left on Random is chosen for you. Your settings and context are sent to your AI model to write the scenario."
             />
           </form>
           <div className="mt-4">

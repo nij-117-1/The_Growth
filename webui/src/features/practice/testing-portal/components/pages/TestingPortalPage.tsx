@@ -33,8 +33,8 @@ const stickyTopStyle = {
 const LAYOUT_TOP_PADDING = "-mt-14";
 
 const TAB_OPTIONS = [
-  { value: "mcq", label: "MCQs" },
-  { value: "theoretical", label: "Theoretical" },
+  { value: "mcq", label: "MCQ Generator" },
+  { value: "theoretical", label: "Theoretical Questions" },
   { value: "answer", label: "Expert Answer" },
   { value: "solver", label: "Solve an MCQ" },
   { value: "grader", label: "Grader" },

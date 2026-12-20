@@ -129,7 +129,13 @@ export function InterviewPage() {
 
   let result: React.ReactNode;
   if (!state) {
-    result = <EmptyResult icon={Briefcase} title="No interview yet" description="Fill in the setup to start a mock interview." />;
+    result = (
+      <EmptyResult
+        icon={Briefcase}
+        title="No interview yet"
+        description="Fill in the setup, or keep the sample candidate and role, then press Start interview. Try a 60 min live technical round."
+      />
+    );
   } else if (state.stage === "report") {
     result = (
       <InterviewReport
@@ -196,10 +202,8 @@ export function InterviewPage() {
       <div className="space-y-4">
         <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
         <StageShell
-          step="…"
+          step="Check"
           label={stageHint ?? "Working"}
-          isPending={isPending}
-          pendingLabel={busyLabel}
           error={isPending ? null : error}
           actions={
             !isPending ? (
@@ -208,17 +212,17 @@ export function InterviewPage() {
                   <button
                     type="button"
                     onClick={() => interview.regenerateQuestion()}
-                    className="text-sm font-medium underline underline-offset-4 hover:text-foreground"
+                    className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-foreground sm:min-h-0"
                   >
                     Try again
                   </button>
                 )}
                 <TwoTapButton
                   label="Start over"
-                  armedLabel="Tap again to start over"
+                  armedLabel="Tap again to discard this interview and clear the setup form"
                   variant="ghost"
                   onConfirm={handleResetAll}
-                  className="h-8 px-2 text-sm text-muted-foreground"
+                  className="h-11 px-3 text-sm text-muted-foreground sm:h-8 sm:px-2"
                 />
               </div>
             ) : undefined
@@ -239,6 +243,9 @@ export function InterviewPage() {
       title="Interview Simulator"
       description="Run a mock interview: the planner writes each question, you answer, and the review waits for your Proceed before the next question."
       hasResult={Boolean(state)}
+      busy={isPending}
+      busyLabel={busyLabel}
+      onStop={interview.cancel}
       headerAction={
         <DraftStatus
           status={draft.status}
@@ -248,6 +255,7 @@ export function InterviewPage() {
           }}
           onClear={handleResetAll}
           disabled={isPending}
+          confirmReset
         />
       }
       form={

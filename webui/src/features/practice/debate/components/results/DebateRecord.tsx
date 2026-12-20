@@ -36,7 +36,7 @@ export function DebateRecord({ record }: { record: DebateRecordData | null }) {
             <ul className="divide-y rounded-md border" aria-label="Recent verdicts">
               {entries.slice(0, 5).map((entry) => (
                 <li key={entry.sessionId} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                  <span className="min-w-0 truncate" title={entry.topic}>
+                  <span className="min-w-0 break-words">
                     {entry.topic}
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

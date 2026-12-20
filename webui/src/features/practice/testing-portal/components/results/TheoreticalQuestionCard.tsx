@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
@@ -19,6 +19,7 @@ import { GraderFeedback } from "@/features/practice/grader/components/results/Gr
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
 import { generateAnswerAction } from "../../actions/generateAnswer";
 import { AnswerResult } from "./AnswerResult";
+import { AiDataNote } from "../AiNotice";
 import type { TheoreticalSaved } from "./TheoreticalResult";
 import type { GradingResponse } from "@/features/practice/grader/types";
 import type { AnswerResponse, AnswerFormValues, TheoreticalItem } from "../../types";
@@ -45,7 +46,11 @@ export function TheoreticalQuestionCard({
 }: TheoreticalQuestionCardProps) {
   const answer = saved?.answer ?? "";
   const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  // Shown beside the answer box, not under the image field, and linked to it with aria-describedby.
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  // Focus is returned to these buttons after "Stop waiting", because the Stop button unmounts.
+  const gradeButton = useRef<HTMLButtonElement>(null);
+  const aiButton = useRef<HTMLButtonElement>(null);
 
   const gradeTool = useToolRequest<{ answer: string; file: File | null }, GradingResponse>({
     run: ({ answer: text, file: image }) =>
@@ -64,7 +69,8 @@ export function TheoreticalQuestionCard({
     onSuccess: (expert) => onSave({ expert }),
   });
 
-  const askAI = () =>
+  const askAI = () => {
+    if (aiTool.isPending) return;
     aiTool.execute({
       question: question.question_text,
       context: contextSetting,
@@ -72,6 +78,16 @@ export function TheoreticalQuestionCard({
       response_format: "paragraph",
       custom_instructions: "",
     });
+  };
+
+  const stopGrading = () => {
+    gradeTool.cancel();
+    gradeButton.current?.focus();
+  };
+  const stopAI = () => {
+    aiTool.cancel();
+    aiButton.current?.focus();
+  };
 
   // Show only what is saved, so editing the answer (which clears the grade) also clears the feedback.
   const expertAnswer = saved?.expert;
@@ -103,11 +119,16 @@ export function TheoreticalQuestionCard({
           </label>
           <VoiceTextarea
             id={`theo_answer_${index}`}
-            className="min-h-20 resize-none bg-transparent"
+            className="min-h-20 resize-none bg-transparent scroll-mb-40"
             placeholder="Write your answer here, then grade it against the objective."
             value={answer}
             disabled={gradeTool.isPending}
-            onChange={(event) => onSave({ answer: event.target.value, grade: undefined })}
+            aria-invalid={answerError ? true : undefined}
+            aria-describedby={answerError ? `theo_answer_error_${index}` : undefined}
+            onChange={(event) => {
+              onSave({ answer: event.target.value, grade: undefined });
+              if (event.target.value.trim()) setAnswerError(null);
+            }}
           />
           <FileUploadField
             label="Answer image (optional)"
@@ -115,35 +136,61 @@ export function TheoreticalQuestionCard({
             value={file}
             onChange={(next) => {
               setFile(next);
-              if (next) setFileError(null);
+              if (next) setAnswerError(null);
             }}
-            error={fileError ?? undefined}
             hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot. Not saved between visits."
             disabled={gradeTool.isPending}
           />
-          <Button
-            type="button"
-            size="sm"
-            disabled={gradeTool.isPending || (!answer.trim() && !file)}
-            onClick={() => {
-              if (!answer.trim() && !file) {
-                setFileError("Write an answer or attach an image before grading.");
-                return;
-              }
-              setFileError(null);
-              gradeTool.execute({ answer, file });
-            }}
-            className="h-11 gap-2 sm:h-7"
-          >
-            {gradeTool.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                Grading…
-              </>
-            ) : (
-              "Grade my answer"
+          <AiDataNote>
+            Your answer text and any image are sent to an AI model to grade it against the objective. Leave out personal
+            information.
+          </AiDataNote>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              ref={gradeButton}
+              type="button"
+              size="sm"
+              // aria-disabled, not disabled: a disabled button drops keyboard focus. An empty answer shows the message below.
+              aria-disabled={gradeTool.isPending || undefined}
+              onClick={() => {
+                if (gradeTool.isPending) return;
+                if (!answer.trim() && !file) {
+                  setAnswerError("Write an answer or attach an image before grading.");
+                  return;
+                }
+                setAnswerError(null);
+                gradeTool.execute({ answer, file });
+              }}
+              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            >
+              {gradeTool.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  Grading…
+                </>
+              ) : (
+                "Grade my answer"
+              )}
+            </Button>
+            {gradeTool.isPending && (
+              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopGrading}>
+                Stop waiting
+              </Button>
             )}
-          </Button>
+          </div>
+          {answerError && (
+            <p
+              id={`theo_answer_error_${index}`}
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              {answerError}
+            </p>
+          )}
+          {/* Always mounted, so the result is announced when it changes. */}
+          <p role="status" className="sr-only">
+            {grade ? `Graded ${grade.score.toFixed(1)} out of 10.` : ""}
+          </p>
           {gradeTool.error && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               {gradeTool.error}
@@ -153,21 +200,36 @@ export function TheoreticalQuestionCard({
         </div>
 
         <div className="space-y-2 border-t border-border pt-3">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 sm:h-7 gap-2"
-            disabled={aiTool.isPending}
-            onClick={askAI}
-          >
-            {aiTool.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Sparkles className="h-4 w-4" aria-hidden />
+          <AiDataNote>
+            The question, context setting and difficulty are sent to an AI model to write an expert answer. Leave out
+            personal information.
+          </AiDataNote>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              ref={aiButton}
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              aria-disabled={aiTool.isPending || undefined}
+              onClick={askAI}
+            >
+              {aiTool.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Sparkles className="h-4 w-4" aria-hidden />
+              )}
+              {aiTool.isPending ? "Generating expert answer…" : "Answer with AI"}
+            </Button>
+            {aiTool.isPending && (
+              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopAI}>
+                Stop waiting
+              </Button>
             )}
-            {aiTool.isPending ? "Generating expert answer…" : "Answer with AI"}
-          </Button>
+          </div>
+          <p role="status" className="sr-only">
+            {expertAnswer ? "Expert answer ready." : ""}
+          </p>
           {aiTool.error && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               {aiTool.error}

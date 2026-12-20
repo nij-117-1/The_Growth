@@ -89,6 +89,18 @@ export async function findOwnedThread(agentId: string, threadId: string, usernam
   return thread;
 }
 
+/** Renames a conversation the user owns. Keeps its branch metadata. */
+export async function renameOwnedThread(agentId: string, threadId: string, username: string, title: string) {
+  const thread = await findOwnedThread(agentId, threadId, username);
+  if (!thread) throw new Error("This conversation no longer exists.");
+  const updated = await getThreadMemory().updateThread({
+    id: threadId,
+    title,
+    metadata: thread.metadata ?? {},
+  });
+  return toChatThread(updated as StoredThread);
+}
+
 export async function deleteOwnedThread(agentId: string, threadId: string, resourceId: string) {
   const thread = await findOwnedThread(agentId, threadId, resourceId);
   if (!thread) return false;

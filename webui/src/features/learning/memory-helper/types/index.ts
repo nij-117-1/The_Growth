@@ -51,5 +51,7 @@ export const MemoryResponseSchema = z.object({
     (value) => (typeof value === "string" ? legacyPlanToSteps(value) : value),
     z.array(RetentionStepSchema).default([]),
   ),
+  // Indexes of review steps marked done. Optional, so results saved before progress tracking still load.
+  completed_steps: z.array(z.number().int().nonnegative()).optional(),
 });
 export type MemoryResponse = z.infer<typeof MemoryResponseSchema>;

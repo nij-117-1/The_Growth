@@ -10,6 +10,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Brain, Crosshair, FileText, Flag, History, Info, Loader2, RotateCw, Swords } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
@@ -147,7 +148,7 @@ export function BattlegroundBoard({
               {session.isActive && (
                 <TwoTapButton
                   label="End battle"
-                  armedLabel="Tap again to end"
+                  armedLabel="Tap again to end this battle"
                   onConfirm={onEnd}
                   disabled={isPending}
                   icon={<Flag className="h-4 w-4" />}
@@ -178,9 +179,8 @@ export function BattlegroundBoard({
             Mission concluded
           </p>
           <p className="mt-1 text-muted-foreground">{session.terminationReason}</p>
-          <p className="mt-1 font-medium">
-            Final average score: {averageText}. Start a new battle to play again.
-          </p>
+          <p className="mt-1 font-medium">Final average score: {averageText}.</p>
+          <p className="mt-2 text-muted-foreground">To play again, set up a new battle in the form.</p>
         </div>
       )}
 
@@ -238,7 +238,11 @@ export function BattlegroundBoard({
                 )}
 
                 <div className="space-y-2 border-t border-border pt-3">
+                  <Label htmlFor="battle_move" className="text-sm font-medium">
+                    Your move
+                  </Label>
                   <VoiceTextarea
+                    id="battle_move"
                     value={session.draft}
                     onChange={(event) => onDraftChange(event.target.value)}
                     onKeyDown={handleKeyDown}
@@ -256,20 +260,24 @@ export function BattlegroundBoard({
                     </span>
                   </p>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs text-muted-foreground">Ctrl+Enter commits the move.</p>
-                    <Button
-                      type="button"
-                      onClick={commit}
-                      disabled={!canCommit}
-                      className="h-11 gap-1.5 sm:h-8"
-                    >
-                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
-                      {isPending ? "Adjudicating…" : "Commit this move"}
-                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      {session.draft.trim() ? "Ctrl or ⌘ + Enter commits the move." : "Write a move to commit it."}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        onClick={commit}
+                        disabled={!canCommit}
+                        className="h-11 gap-1.5 sm:h-8"
+                      >
+                        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
+                        {isPending ? "Adjudicating…" : "Commit this move"}
+                      </Button>
+                    </div>
                   </div>
                   {error && (
                     <p role="alert" className="text-sm text-destructive">
-                      {error}
+                      {error} Your move is still in the box. Commit it again to retry.
                     </p>
                   )}
                 </div>
@@ -348,9 +356,9 @@ export function BattlegroundBoard({
                     style={{ width: `${Math.min(100, lastEvaluation.score * 100)}%` }}
                   />
                 </div>
-                <p className="line-clamp-3 whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                  {session.lastMove}
-                </p>
+                <Disclosure title="Your last move">
+                  <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">{session.lastMove}</p>
+                </Disclosure>
                 <p className="text-sm">{lastEvaluation.feedback}</p>
                 <ListenButton text={lastEvaluation.feedback} label="round feedback" />
                 <Disclosure title="Narrative and impact">
@@ -407,7 +415,7 @@ export function BattlegroundBoard({
                       </span>
                       <span className="tabular-nums text-muted-foreground">{Math.round(item.score * 100)}%</span>
                     </div>
-                    <p className="mt-1 line-clamp-2 break-words text-muted-foreground">{item.move}</p>
+                    <p className="mt-1 break-words text-muted-foreground">{item.move}</p>
                   </li>
                 ))}
               </ol>

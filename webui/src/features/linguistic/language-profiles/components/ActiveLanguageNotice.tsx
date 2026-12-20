@@ -14,7 +14,9 @@ export function ActiveLanguageNotice({ profile }: { profile: LanguageProfile }) 
     <div className="flex items-center gap-3 rounded-lg border bg-muted p-3">
       <Languages className="size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-xs text-muted-foreground">Language profile · {profile.name}</p>
+        <p className="text-xs text-muted-foreground">
+          Active language pair ({profile.name}), used by every Linguistic tool
+        </p>
         <p className="text-sm font-semibold">{describePair(profile)}</p>
       </div>
       <Button asChild variant="outline" size="sm" className="h-11 sm:h-8">

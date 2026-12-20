@@ -7,15 +7,19 @@ import { Ban, Check, ChevronDown, ChevronUp, Clock, Compass, Copy, Flag, Lightbu
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
 import { cn } from "@/lib/utils";
 import type { NextAction, WhatToDoNowResult } from "../types";
 
 export function WhatToDoNowResults({
   result,
+  stale = false,
   onToggle,
 }: {
   result: WhatToDoNowResult | null;
+  /** True when the form has changed since this plan was generated. */
+  stale?: boolean;
   onToggle: (index: number) => void;
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
@@ -28,7 +32,10 @@ export function WhatToDoNowResults({
             <Compass className="size-5 text-muted-foreground" />
           </div>
           <h2 className="font-semibold">No next actions yet</h2>
-          <p className="text-sm text-muted-foreground">Start a new plan to tell it your goals and time.</p>
+          <p className="text-sm text-muted-foreground">Tell it your goals and where you are right now. It returns the next one to three actions.</p>
+          <p className="text-xs text-muted-foreground">
+            Example: goals &quot;Finish the Android report by Friday&quot;, situation &quot;I have 2 hours free and I&apos;m tired.&quot;
+          </p>
         </CardContent>
       </Card>
     );
@@ -49,6 +56,15 @@ export function WhatToDoNowResults({
         </Button>
       </div>
 
+      {result.generatedAt ? (
+        <div className="space-y-1" role="status">
+          <p className="text-xs text-muted-foreground">Generated at {formatGeneratedAt(result.generatedAt)}</p>
+          {stale ? (
+            <p className="text-xs font-medium">Inputs changed since this plan. Run Get next actions again to refresh it.</p>
+          ) : null}
+        </div>
+      ) : null}
+
       {result.doNow.length === 0 ? (
         <p className="text-sm text-muted-foreground">No actions came back. Start a new plan to try again.</p>
       ) : (
@@ -65,8 +81,9 @@ export function WhatToDoNowResults({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto justify-between px-0 hover:bg-transparent"
+              className="h-auto min-h-11 justify-between px-0 hover:bg-transparent"
               aria-expanded={whyOpen}
+              aria-controls="wtdn-why-panel"
               onClick={() => setWhyOpen((open) => !open)}
             >
               <span className="flex items-center gap-2 text-sm font-semibold">
@@ -76,7 +93,7 @@ export function WhatToDoNowResults({
               {whyOpen ? <ChevronUp /> : <ChevronDown />}
             </Button>
             {whyOpen ? (
-              <div className="space-y-4">
+              <div id="wtdn-why-panel" className="space-y-4">
                 {result.doNow.map((item, index) => (
                   <div key={`why-${item.action}-${index}`} className="space-y-1">
                     <p className="text-sm font-semibold">
@@ -92,12 +109,12 @@ export function WhatToDoNowResults({
       ) : null}
 
       {result.timeContext.trim() !== "" ? (
-        <Callout icon={Clock} title="Time check" className="border-sky-300 bg-sky-50 dark:bg-sky-950/30">
+        <ResultCallout icon={Clock} title="Time check" tone="info">
           {result.timeContext.trim()}
-        </Callout>
+        </ResultCallout>
       ) : null}
       {result.avoid.length > 0 ? (
-        <Callout icon={Ban} title="Avoid right now" className="border-rose-300 bg-rose-50 dark:bg-rose-950/30">
+        <ResultCallout icon={Ban} title="Avoid right now" tone="warn">
           <div className="flex flex-wrap gap-1.5">
             {result.avoid.map((item, index) => (
               <Badge key={`${item}-${index}`} variant="secondary">
@@ -105,12 +122,12 @@ export function WhatToDoNowResults({
               </Badge>
             ))}
           </div>
-        </Callout>
+        </ResultCallout>
       ) : null}
       {result.nextCheckpoint.trim() !== "" ? (
-        <Callout icon={Flag} title="Next checkpoint" className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">
+        <ResultCallout icon={Flag} title="Next checkpoint" tone="success">
           {result.nextCheckpoint.trim()}
-        </Callout>
+        </ResultCallout>
       ) : null}
     </div>
   );
@@ -151,35 +168,29 @@ function ActionRow({ item, index, onToggle }: { item: NextAction; index: number;
   );
 }
 
-function Callout({
-  icon: Icon,
-  title,
-  className,
-  children,
-}: {
-  icon: typeof Clock;
-  title: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="size-4" />
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm">{children}</CardContent>
-    </Card>
-  );
+function formatGeneratedAt(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** The plan as Markdown: time check, actions, what to avoid, and checkpoint. */
+function planAsMarkdown(result: WhatToDoNowResult): string {
+  const lines = ["# Next actions"];
+  if (result.generatedAt) lines.push("", `Generated: ${formatGeneratedAt(result.generatedAt)}`);
+  if (result.timeContext.trim() !== "") lines.push("", `Time check: ${result.timeContext.trim()}`);
+  lines.push("", "## Do now");
+  result.doNow.forEach((item, index) => {
+    const minutes = item.minutes !== null ? ` (${item.minutes} min)` : "";
+    lines.push(`${index + 1}. ${item.done ? "[x]" : "[ ]"} ${item.action}${minutes}`);
+  });
+  if (result.avoid.length > 0) lines.push("", "## Avoid right now", ...result.avoid.map((item) => `- ${item}`));
+  if (result.nextCheckpoint.trim() !== "") lines.push("", "## Next checkpoint", result.nextCheckpoint.trim());
+  return lines.join("\n");
 }
 
 function copyPlan(result: WhatToDoNowResult) {
-  const lines = result.doNow.map((item, index) => `${index + 1}. ${item.action}${item.minutes !== null ? ` (${item.minutes} min)` : ""}`);
-  if (result.nextCheckpoint.trim() !== "") lines.push("", `Checkpoint: ${result.nextCheckpoint.trim()}`);
   navigator.clipboard
-    .writeText(lines.join("\n"))
+    .writeText(planAsMarkdown(result))
     .then(() => toast.success("Copied next actions"))
     .catch(() => toast.error("Could not copy. Select the text and copy it instead."));
 }

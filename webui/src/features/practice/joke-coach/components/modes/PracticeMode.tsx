@@ -6,7 +6,7 @@
  */
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,9 +58,14 @@ export function PracticeMode() {
     if (session) persisted.setResult({ ...session, draft });
   };
 
+  // Starting a new session replaces the drill, its attempts, and any unsent attempt text.
+  // When there is any of that to lose, the first tap asks for a second one.
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
   const start = useToolRequest<PracticeCoachFormValues, PracticeCoachResponse>({
     run: practiceCoachAction,
     onSuccess: (exercise) => {
+      setConfirmReplace(false);
       persisted.setResult({ exercise, round: 1, attempts: [] });
     },
   });
@@ -90,6 +95,23 @@ export function PracticeMode() {
   const isBusy = start.isPending || attemptTool.isPending || nextDrill.isPending;
   const roundAttempts = session ? session.attempts.filter((item) => item.round === session.round) : [];
   const latest = roundAttempts.length > 0 ? roundAttempts[roundAttempts.length - 1] : null;
+  const hasWorkToLose = Boolean(session && (session.attempts.length > 0 || session.draft?.trim()));
+
+  const handleStart = (event: FormEvent<HTMLFormElement>) => {
+    if (hasWorkToLose && !confirmReplace) {
+      event.preventDefault();
+      setConfirmReplace(true);
+      return;
+    }
+    setConfirmReplace(false);
+    void persisted.form.handleSubmit(start.execute)(event);
+  };
+
+  const stopWaiting = () => {
+    start.cancel();
+    attemptTool.cancel();
+    nextDrill.cancel();
+  };
 
   const handleSubmitAttempt = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -132,9 +154,11 @@ export function PracticeMode() {
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
       disabled={isBusy}
+      onCancel={stopWaiting}
       resultFirst={Boolean(session)}
+      resultVersion={session ? `${session.round}-${session.attempts.length}` : null}
       form={
-        <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
+        <form onSubmit={handleStart} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <CustomSelectField
               label="Skill Level"
@@ -178,9 +202,29 @@ export function PracticeMode() {
           <FormActions
             isPending={start.isPending}
             error={start.error}
-            submitLabel={session ? "Start a new session" : "Start practice session"}
+            submitLabel={
+              confirmReplace
+                ? "Yes, replace this session"
+                : session
+                  ? "Start a new session"
+                  : "Start practice session"
+            }
             submitPendingLabel="Building your drill…"
           />
+          {confirmReplace && session && (
+            <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <p>
+                This replaces drill {session.round}
+                {session.attempts.length > 0
+                  ? ` and its ${session.attempts.length} attempt${session.attempts.length === 1 ? "" : "s"}`
+                  : ""}
+                {session.draft?.trim() ? ", including the attempt you are writing" : ""}. This cannot be undone.
+              </p>
+              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => setConfirmReplace(false)}>
+                Keep current session
+              </Button>
+            </div>
+          )}
         </form>
       }
       result={
@@ -195,7 +239,7 @@ export function PracticeMode() {
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Instructions</p>
-                <p className="whitespace-pre-line text-sm">{session.exercise.exercise_instructions}</p>
+                <p className="whitespace-pre-line break-words text-sm">{session.exercise.exercise_instructions}</p>
               </div>
               {session.exercise.practice_joke && (
                 <div className="rounded-lg bg-muted/50 p-3">
@@ -261,7 +305,11 @@ export function PracticeMode() {
               </form>
 
               <p role="status" className="sr-only">
-                {latest ? `Feedback ready: score ${latest.feedback.score} out of 10.` : ""}
+                {latest
+                  ? `Feedback ready: score ${latest.feedback.score} out of 10.`
+                  : session
+                    ? `Drill ${session.round} ready.`
+                    : ""}
               </p>
 
               {latest && <AttemptFeedback entry={latest} number={roundAttempts.length} />}
@@ -299,7 +347,7 @@ export function PracticeMode() {
                         <p className="text-xs text-muted-foreground">
                           Drill {item.round} · score {item.feedback.score}/10
                         </p>
-                        <p className="whitespace-pre-line">{item.attempt}</p>
+                        <p className="whitespace-pre-line break-words">{item.attempt}</p>
                       </li>
                     ))}
                   </ol>
@@ -311,7 +359,7 @@ export function PracticeMode() {
           <EmptyResult
             icon={Dumbbell}
             title="No session yet"
-            description="Describe your goal and the coach will set a drill. Write an attempt, get feedback, then move to the next drill."
+            description='Describe a goal, such as "tighten my opening", and the coach sets a drill. Write an attempt, get feedback, then move to the next drill.'
           />
         )
       }

@@ -61,6 +61,9 @@ export function SocialPostsPage() {
       title="Social Media Post Generator"
       description="Generate platform-specific post suggestions with designer notes, matched to your brand voice and favorite styles."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Writing posts. This can take a few seconds."
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -99,37 +102,38 @@ export function SocialPostsPage() {
             error={errors.user_query?.message}
           />
           <OptionalFields label="More options (history, examples, count)">
-          <TextareaField
-            label="Chat History (optional)"
-            htmlFor="chat_history"
-            placeholder="Earlier context to keep the tone consistent…"
-            disabled={tool.isPending}
-            {...persisted.form.register("chat_history")}
-            error={errors.chat_history?.message}
-          />
-          <TextareaField
-            label="Liked Post Examples (optional)"
-            htmlFor="liked_post_examples"
-            placeholder="Posts you liked, for style matching…"
-            disabled={tool.isPending}
-            {...persisted.form.register("liked_post_examples")}
-            error={errors.liked_post_examples?.message}
-          />
-          <SliderField
-            label="Number of Suggestions"
-            name="num_suggestions"
-            htmlFor="num_suggestions"
-            control={persisted.form.control}
-            min={1}
-            max={10}
-            formatValue={(value) => `${value} post${value === 1 ? "" : "s"}`}
-          />
+            <TextareaField
+              label="Chat History (optional)"
+              htmlFor="chat_history"
+              placeholder="Earlier context to keep the tone consistent…"
+              disabled={tool.isPending}
+              {...persisted.form.register("chat_history")}
+              error={errors.chat_history?.message}
+            />
+            <TextareaField
+              label="Liked Post Examples (optional)"
+              htmlFor="liked_post_examples"
+              placeholder="Posts you liked, for style matching…"
+              disabled={tool.isPending}
+              {...persisted.form.register("liked_post_examples")}
+              error={errors.liked_post_examples?.message}
+            />
+            <SliderField
+              label="Number of Suggestions"
+              name="num_suggestions"
+              htmlFor="num_suggestions"
+              control={persisted.form.control}
+              min={1}
+              max={10}
+              formatValue={(value) => `${value} post${value === 1 ? "" : "s"}`}
+            />
           </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
             submitLabel="Generate Posts"
             submitPendingLabel="Writing posts…"
+            note="AI-generated. Your brand voice, topic, chat history and liked posts are sent to the AI model."
           />
         </form>
       }
@@ -142,13 +146,13 @@ export function SocialPostsPage() {
               onRegenerate={persisted.form.handleSubmit(tool.execute)}
               disabled={tool.isPending}
             />
-          <SocialPostsResult result={result} />
+            <SocialPostsResult result={result} />
           </div>
         ) : (
           <EmptyResult
             icon={Megaphone}
             title="No posts yet"
-            description="Describe your brand voice and topic to get tailored post suggestions."
+            description="Describe your brand voice and topic to get tailored post suggestions, for example: “Why failing fast saves a team weeks of rework.”"
           />
         )
       }

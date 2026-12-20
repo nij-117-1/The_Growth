@@ -5,14 +5,22 @@ import { Slider as SliderPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+type SliderThumbProps = React.ComponentProps<typeof SliderPrimitive.Thumb>
+
+/**
+ * Shared slider. `thumbProps` is spread onto every thumb, so a caller can set
+ * `aria-label`, `aria-valuetext`, `aria-describedby`, or any other Radix thumb prop.
+ * Omitting it keeps Radix's default thumb behaviour.
+ */
 function Slider({
   className,
   defaultValue,
   value,
   min = 0,
   max = 100,
+  thumbProps,
   ...props
-}: React.ComponentProps<typeof SliderPrimitive.Root>) {
+}: React.ComponentProps<typeof SliderPrimitive.Root> & { thumbProps?: SliderThumbProps }) {
   const _values = React.useMemo(
     () =>
       Array.isArray(value)
@@ -49,7 +57,11 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
-          className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+          {...thumbProps}
+          className={cn(
+            "relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 pointer-coarse:after:-inset-4 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50",
+            thumbProps?.className
+          )}
         />
       ))}
     </SliderPrimitive.Root>

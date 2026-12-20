@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapSubtopic } from "../types";
-import type { NodeOps, NodePath } from "../lib/tree";
+import { nodeDomId, type NodeOps, type NodePath } from "../lib/tree";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
@@ -21,17 +21,25 @@ interface SubtopicItemProps {
   /** Path from the main point down to this subpoint, including its own id. */
   path: NodePath;
   ops: NodeOps;
+  /** Id of the point to highlight after "Continue", at any depth. */
+  highlightId?: string | null;
   disabled?: boolean;
 }
 
-export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProps) {
+export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled }: SubtopicItemProps) {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const highlighted = highlightId === subtopic.id;
 
   return (
-    <li className="space-y-0.5">
-      <div className="group flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9">
+    <li id={nodeDomId(subtopic.id)} className="scroll-mt-40 space-y-0.5">
+      <div
+        className={cn(
+          "group flex min-h-11 flex-wrap items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9",
+          highlighted && "bg-primary/10 ring-2 ring-primary",
+        )}
+      >
         <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
           <Checkbox
             checked={subtopic.done}
@@ -54,45 +62,49 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
           <>
             <span
               className={cn(
-                "min-w-0 flex-1 text-sm",
+                "min-w-[8rem] flex-1 text-sm",
                 subtopic.done && "text-muted-foreground line-through"
               )}
             >
               {subtopic.title}
             </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Add subpoint under this point"
-              disabled={disabled}
-              onClick={() => setAdding((value) => !value)}
-              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Rename subtopic"
-              disabled={disabled}
-              onClick={() => setEditing(true)}
-              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Delete subtopic"
-              disabled={disabled}
-              onClick={() => setConfirmingDelete(true)}
-              className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            {/* One group, so on a narrow screen the three actions wrap together, not one by one. */}
+            <div className="flex shrink-0 items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Add subpoint under this point"
+                aria-expanded={adding}
+                disabled={disabled}
+                onClick={() => setAdding((value) => !value)}
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Rename subtopic"
+                disabled={disabled}
+                onClick={() => setEditing(true)}
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Delete subtopic"
+                disabled={disabled}
+                onClick={() => setConfirmingDelete(true)}
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </>
         )}
       </div>
@@ -105,6 +117,7 @@ export function SubtopicItem({ subtopic, path, ops, disabled }: SubtopicItemProp
               subtopic={child}
               path={[...path, child.id]}
               ops={ops}
+              highlightId={highlightId}
               disabled={disabled}
             />
           ))}

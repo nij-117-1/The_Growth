@@ -14,7 +14,7 @@ interface AdvanceButtonProps {
   onClick: () => void;
   isPending?: boolean;
   pendingLabel?: string;
-  variant?: "default" | "outline" | "ghost";
+  variant?: "default" | "outline" | "ghost" | "destructive";
   children: React.ReactNode;
 }
 
@@ -33,7 +33,7 @@ export function AdvanceButton({
       variant={variant}
       onClick={onClick}
       disabled={isPending}
-      className="w-full gap-2 sm:w-auto"
+      className="h-11 w-full gap-2 sm:h-9 sm:w-auto"
     >
       {isPending ? (
         <>

@@ -49,7 +49,7 @@ function EngineField({ control, isPending }: { control: Control<SearchFormValues
       name="engine"
       render={({ field }) => (
         <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-          <SelectTrigger className="h-11 w-full shrink-0 sm:h-8 sm:w-48 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label="Search engine">
+          <SelectTrigger className="h-11 w-full shrink-0 md:h-8 sm:w-48 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label="Search engine">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -72,7 +72,7 @@ function ResultCountField({ control, isPending }: { control: Control<SearchFormV
       name="result_count"
       render={({ field }) => (
         <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-          <SelectTrigger className="h-11 w-28 shrink-0 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label="Number of results">
+          <SelectTrigger className="h-11 w-28 shrink-0 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label="Number of results">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -131,7 +131,7 @@ function FilterSelectField({ control, name, label, options, isPending }: FilterS
         name={name}
         render={({ field }) => (
           <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
-            <SelectTrigger className="h-11 w-full sm:h-8 sm:w-44 data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label={label}>
+            <SelectTrigger className="h-11 w-full md:h-8 sm:w-44 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label={label}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -186,17 +186,24 @@ export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchF
           <EngineField control={control} isPending={isPending} />
           <ResultCountField control={control} isPending={isPending} />
         </div>
-        <Button type="submit" disabled={isPending} className="h-11 shrink-0 gap-2 sm:h-8">
+        <Button type="submit" disabled={isPending} className="h-11 shrink-0 gap-2 md:h-8">
           {isPending ? "Searching…" : "Search"}
         </Button>
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        {formValues.engine === "searxng"
+          ? "Your search text is sent to your SearXNG server to get results."
+          : "Your search text is sent to DuckDuckGo to get results."}{" "}
+        This tool does not keep a history of your searches.
+      </p>
 
       <Collapsible>
         <CollapsibleTrigger asChild>
           <Button
             type="button"
             variant="ghost"
-            className="h-11 gap-2 text-xs text-muted-foreground sm:h-8"
+            className="h-11 gap-2 text-xs text-muted-foreground md:h-8"
           >
             <ChevronDown className="h-4 w-4" />
             Advanced filters

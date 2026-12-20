@@ -92,6 +92,7 @@ export function HumanizeStepForm({
         error={error}
         submitLabel="Humanize text"
         submitPendingLabel="Rewriting…"
+        note="Sends this text, the tone, and the feedback to the AI model when you press Humanize."
       />
     </form>
   );

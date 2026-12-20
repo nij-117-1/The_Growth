@@ -16,12 +16,24 @@ export const translationTones = [
 export const TranslationToneSchema = z.enum(translationTones);
 
 export const TranslationFormSchema = z.object({
-  text_to_translate: z.string().trim().min(1, "Text to translate is required").max(10000),
+  text_to_translate: z
+    .string()
+    .trim()
+    .min(1, "Add the text you want to translate.")
+    .max(10000, "This text is over 10,000 characters. Shorten it or split it into parts."),
   source_language: z.string().trim().min(1, "Source language is required").max(100),
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   tone: orRandom(TranslationToneSchema).default(RANDOM_CHOICE),
-  reference_material: z.string().trim().max(4000).default(""),
-  custom_instructions: z.string().trim().max(1000).default(""),
+  reference_material: z
+    .string()
+    .trim()
+    .max(4000, "Reference material is over 4,000 characters. Shorten it to the key terms.")
+    .default(""),
+  custom_instructions: z
+    .string()
+    .trim()
+    .max(1000, "Custom instructions are over 1,000 characters. Shorten them.")
+    .default(""),
 });
 export type TranslationFormValues = z.infer<typeof TranslationFormSchema>;
 

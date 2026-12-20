@@ -6,9 +6,10 @@
  */
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { z } from "zod";
 import { MessageSquareQuote } from "lucide-react";
+import { toast } from "sonner";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -49,11 +50,32 @@ const DEFAULTS: IdiomFormValues = {
 export function IdiomGeneratorPage() {
   const saved = useSavedIdioms();
   const pair = useToolLanguagePair();
+  const { remove: removeSavedIdiom, restore: restoreSavedIdiom } = saved;
+
+  // Only idioms saved in the current target language need avoiding; other languages are not sent.
+  const avoidIdioms = useMemo(() => {
+    const language = pair.targetLanguage.trim().toLowerCase();
+    return saved.items
+      .filter((item) => item.targetLanguage.trim().toLowerCase() === language)
+      .map((item) => item.idiom);
+  }, [saved.items, pair.targetLanguage]);
 
   const run = useCallback(
-    (values: IdiomFormValues) =>
-      idiomGenerateAction({ ...values, avoid_idioms: saved.items.map((item) => item.idiom) }),
-    [saved.items]
+    (values: IdiomFormValues) => idiomGenerateAction({ ...values, avoid_idioms: avoidIdioms }),
+    [avoidIdioms]
+  );
+
+  // Removing a saved idiom is one tap, so offer Undo rather than a confirm dialog.
+  const handleRemoveSaved = useCallback(
+    (id: string) => {
+      const item = saved.items.find((entry) => entry.id === id);
+      removeSavedIdiom(id);
+      if (!item) return;
+      toast(`Removed "${item.idiom}" from saved`, {
+        action: { label: "Undo", onClick: () => restoreSavedIdiom(item) },
+      });
+    },
+    [saved.items, removeSavedIdiom, restoreSavedIdiom]
   );
 
   const persisted = usePersistedForm<IdiomFormValues, IdiomResponse>({
@@ -73,6 +95,8 @@ export function IdiomGeneratorPage() {
     <ExplainerPageShell
       title="Idioms"
       description="Learn a natural idiomatic expression in a target language — its meaning, cultural context, pronunciation, and a real-life dialogue."
+      busy={tool.isPending}
+      busyLabel="Finding an idiom…"
       hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
@@ -116,6 +140,10 @@ export function IdiomGeneratorPage() {
               error={errors.custom_user_request?.message}
             />
           </OptionalFields>
+          <p className="text-xs text-muted-foreground">
+            AI-generated. Your language pair, proficiency, theme, and notes are sent to an AI model. Idioms you saved in
+            this language are sent too, so they are not repeated.
+          </p>
           <FormActions
             isPending={tool.isPending}
             disabled={!pair.chosen}
@@ -125,6 +153,7 @@ export function IdiomGeneratorPage() {
           />
         </form>
       }
+      history={<SavedIdioms items={saved.items} onRemove={handleRemoveSaved} />}
       result={
         <div className="space-y-4">
           {result ? (
@@ -145,10 +174,9 @@ export function IdiomGeneratorPage() {
             <EmptyResult
               icon={MessageSquareQuote}
               title="No idiom yet"
-              description="Pick a language and theme, then generate to learn an idiomatic expression with context."
+              description="Pick a language and theme, then generate. Example: French, intermediate, theme Friendship."
             />
           )}
-          <SavedIdioms items={saved.items} onRemove={saved.remove} />
         </div>
       }
     />

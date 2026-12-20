@@ -17,8 +17,10 @@ import {
 } from "../types";
 import {
   deletePromptFromStore,
+  duplicatePromptInStore,
   getPromptFromStore,
   listPromptFiles,
+  renamePromptInStore,
   savePromptToStore,
 } from "../lib/prompt-db";
 import { parseOrThrow } from "../lib/parse";
@@ -48,6 +50,28 @@ export async function savePromptAction(
 
   revalidatePath("/learning/adaptive-tutor");
   return { message: `Prompt '${payload.name}' saved successfully` };
+}
+
+/** Renames a template and replaces its content in one step (no copy is left behind). */
+export async function renamePromptAction(
+  oldName: string,
+  input: PromptSaveValues
+): Promise<PromptActionResponse> {
+  await validateIdentity();
+  const payload = parseOrThrow(PromptSaveSchema, input, "Invalid prompt payload");
+  await renamePromptInStore(oldName, payload.name, payload.content);
+
+  revalidatePath("/learning/adaptive-tutor");
+  return { message: `Prompt renamed to '${payload.name}'` };
+}
+
+/** Copies a template under a new "<name>-copy" name and returns the copy. */
+export async function duplicatePromptAction(name: string): Promise<PromptResponse> {
+  await validateIdentity();
+  const copy = await duplicatePromptInStore(name);
+
+  revalidatePath("/learning/adaptive-tutor");
+  return parseOrThrow(PromptResponseSchema, copy, "Invalid prompt");
 }
 
 export async function deletePromptAction(name: string): Promise<void> {

@@ -83,7 +83,16 @@ export async function savePersonaList(personas: Persona[]): Promise<ActionResult
       const problem = validatePersonaDraft(draftFromPersona(persona));
       if (problem) return fail(`${persona.name || "Persona"}: ${problem}`);
     }
-    await updateState(username, (current) => ({ ...current, personas: clean }));
+    // Removing a persona also removes its chats and their messages, as the delete prompt says.
+    const keptIds = new Set(clean.map((persona) => persona.id));
+    const before = await loadState(username);
+    const removedThreadIds = before.threads.filter((thread) => !keptIds.has(thread.personaId)).map((thread) => thread.id);
+    await updateState(username, (current) => ({
+      ...current,
+      personas: clean,
+      threads: current.threads.filter((thread) => keptIds.has(thread.personaId)),
+    }));
+    for (const threadId of removedThreadIds) await clearMessages(username, threadId);
     return { ok: true, data: clean };
   } catch (cause) {
     return fail(errorText(cause, "The persona could not be saved."));

@@ -32,10 +32,12 @@ export function MessageBubble({ message, avatar }: { message: ChatMessage; avata
           <MarkdownContent content={message.content} className="max-w-none" />
         )}
         {!isUser && message.status === "done" && (
-          <div className="mt-1 flex justify-end">
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">AI-generated</span>
             <Button
               variant="ghost"
-              size="sm" className="h-11 sm:h-8"
+              size="icon"
+              className="size-11 sm:size-8"
               aria-label="Read aloud"
               onClick={() => speakText(message.content, { onError: (text) => toast.error(text) })}
             >

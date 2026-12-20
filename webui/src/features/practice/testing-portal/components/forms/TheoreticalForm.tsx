@@ -68,10 +68,11 @@ export function TheoreticalForm() {
 
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
-  const result = appendTool.data ?? tool.data ?? persisted.result;
+  // The persisted result holds the latest successful run, so a new run or a reset replaces the old set.
+  const result = persisted.result;
 
   const handleGenerateMore = () => {
-    const current = appendTool.data ?? tool.data ?? persisted.result;
+    const current = persisted.result;
     if (!current || current.questions.length === 0) return;
     const existing = splitPastQuestions(persisted.form.getValues("past_questions"));
     const questions = current.questions.map((item) => item.question_text);
@@ -85,12 +86,23 @@ export function TheoreticalForm() {
       title="Theoretical Questions"
       description="Generate open-ended, scenario-based questions — then write and grade an answer right here."
       hasResult={Boolean(result)}
+      busy={busy}
+      busyLabel={
+        appendTool.isPending
+          ? "Adding more questions. This can take a few seconds. Your current questions are kept."
+          : "Generating questions. This can take a few seconds. Your settings are kept."
+      }
+      onStop={() => {
+        tool.cancel();
+        appendTool.cancel();
+      }}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={busy}
+          confirmReset
         />
       }
       form={
@@ -171,9 +183,16 @@ export function TheoreticalForm() {
           <AiDataNote />
           <FormActions
             isPending={tool.isPending}
+            // A "Generate more" run is still writing into the set, so a new set must wait for it.
+            disabled={appendTool.isPending}
             error={tool.error}
             submitLabel="Generate Questions"
             submitPendingLabel="Generating questions…"
+            note={
+              result
+                ? "A new set replaces these questions and any answers you saved for them."
+                : undefined
+            }
           />
         </form>
       }
@@ -186,12 +205,14 @@ export function TheoreticalForm() {
             storageKey={STORAGE_KEY}
             onGenerateMore={handleGenerateMore}
             isGeneratingMore={appendTool.isPending}
+            generateMoreError={appendTool.error}
           />
-        ) : (
+        ) : busy ? null : (
+          // While the first set is generating, the busy banner says so. "No questions yet" would contradict it.
           <EmptyResult
             icon={FileQuestion}
             title="No questions yet"
-            description="Fill in the form and generate to get open-ended questions for practice."
+            description='Fill in the form and generate. For example, topic "Microservices" gives scenario questions such as how you would split a monolith, with the points a strong answer covers.'
           />
         )
       }

@@ -11,17 +11,24 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
 import { evaluateSubmissionAction } from "../../actions/evaluate";
 import { GraderFormSchema, type GraderFormValues, type GradingResponse } from "../../types";
 import { GraderFeedback } from "../results/GraderFeedback";
 
 const STORAGE_KEY = "practice.grader.v1";
+// Same limit as the server action; checked here so a too-large file fails before upload.
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function imageProblem(next: File): string | null {
+  if (!next.type.startsWith("image/")) return "That file is not an image. Choose a PNG, JPG, or WEBP image.";
+  if (next.size > MAX_IMAGE_BYTES) return "That image is over 8 MB, so it was not added. Choose a smaller image.";
+  return null;
+}
 
 const expectedLevelOptions: FieldOption[] = [
   { value: "beginner", label: "Beginner" },
@@ -45,6 +52,8 @@ export function GraderPage() {
   });
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  // Form-level error ("nothing to grade"). Shown next to the submit button, where the user is looking.
+  const [inputError, setInputError] = useState<string | null>(null);
 
   const tool = useToolRequest<{ values: GraderFormValues; file: File | null }, GradingResponse>({
     run: ({ values, file: image }) =>
@@ -55,10 +64,21 @@ export function GraderPage() {
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
 
+  // Used by the form submit and by "Regenerate" on the result. Regenerate grades the current inputs.
+  const grade = persisted.form.handleSubmit((values) => {
+    if (!values.user_answer_text.trim() && !file) {
+      setInputError("Add an answer in the text box, or attach an image, to grade.");
+      return;
+    }
+    setInputError(null);
+    tool.execute({ values, file });
+  });
+
   const reset = () => {
     persisted.resetDraft();
     setFile(null);
     setFileError(null);
+    setInputError(null);
   };
 
   return (
@@ -72,20 +92,14 @@ export function GraderPage() {
           onReset={reset}
           onClear={reset}
           disabled={tool.isPending}
+          confirmReset
         />
       }
+      busy={tool.isPending}
+      busyLabel="Grading your answer…"
+      onStop={tool.cancel}
       form={
-        <form
-          onSubmit={persisted.form.handleSubmit((values) => {
-            if (!values.user_answer_text.trim() && !file) {
-              setFileError("Provide either an answer or an image to grade.");
-              return;
-            }
-            setFileError(null);
-            tool.execute({ values, file });
-          })}
-          className="space-y-4"
-        >
+        <form onSubmit={grade} className="space-y-4">
           <InputField
             label="Scenario"
             htmlFor="grader_scenario"
@@ -133,6 +147,11 @@ export function GraderPage() {
             htmlFor="grader_image"
             value={file}
             onChange={(next) => {
+              const problem = next ? imageProblem(next) : null;
+              if (problem) {
+                setFileError(problem);
+                return;
+              }
               setFile(next);
               if (next) setFileError(null);
             }}
@@ -142,15 +161,25 @@ export function GraderPage() {
           />
           <FormActions
             isPending={tool.isPending}
-            error={tool.error}
+            error={inputError ?? tool.error}
             submitLabel="Grade my answer"
             submitPendingLabel="Grading…"
+            note="AI-generated. Your scenario, question, objective, written answer, and any image are sent to the AI model configured for your account."
           />
         </form>
       }
       result={
         result ? (
-          <GraderFeedback result={result} />
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              AI-generated. Check the grade against the objective before you rely on it.
+            </p>
+            <GraderFeedback
+              result={result}
+              onRegenerate={() => void grade()}
+              regenerateDisabled={tool.isPending}
+            />
+          </div>
         ) : (
           <EmptyResult
             icon={Gauge}

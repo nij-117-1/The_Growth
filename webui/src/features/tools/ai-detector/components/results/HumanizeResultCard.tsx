@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, ListChecks } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { HumanizerResponse } from "../../types";
@@ -36,6 +37,7 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
       timerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      toast.error("Could not copy", { description: "Select the text and copy it manually." });
     }
   }
 
@@ -43,14 +45,25 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
     <Card>
       <CardContent className="space-y-5 p-5">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Humanized text</h3>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold">Humanized text</h3>
+            <p className="text-xs text-muted-foreground">AI-generated rewrite. Read it before you use it.</p>
+          </div>
           <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 h-11 sm:h-8">
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </Button>
+          <span role="status" className="sr-only">
+            {copied ? "Copied to clipboard" : ""}
+          </span>
         </div>
 
-        <div className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-sm leading-relaxed">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label="Humanized text"
+          className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {result.humanized_text}
         </div>
 

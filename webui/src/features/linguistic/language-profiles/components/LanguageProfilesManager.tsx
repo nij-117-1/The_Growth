@@ -6,7 +6,7 @@
  * is used by every language tool, so the user sets languages once here.
  * Ported from the React Native LanguageProfilesScreen. Delete has an undo window (sonner toast).
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -51,6 +51,8 @@ export function LanguageProfilesManager({
   const [state, setState] = useState<LanguageProfilesState>(initialState);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Short confirmation after a save or switch. It is shown in a live region for screen readers.
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<LanguageProfile | null>(null);
   const pendingRef = useRef<LanguageProfile | null>(null);
@@ -66,6 +68,13 @@ export function LanguageProfilesManager({
     : choosing
       ? "Choose your language pair"
       : "Language profiles";
+
+  // Opening the editor removes the Edit button the user pressed, so move focus to the editor heading.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const editorKey = draft ? (draft.id ?? "new") : null;
+  useEffect(() => {
+    if (editorKey !== null) headingRef.current?.focus();
+  }, [editorKey]);
 
   // Only refs and setters are used here, so it is safe to call from toast callbacks.
   async function commitPending(id: string) {
@@ -118,11 +127,13 @@ export function LanguageProfilesManager({
   function startEdit(profile: LanguageProfile) {
     setDraft({ ...profile });
     setError(null);
+    setNotice(null);
   }
 
   function startAdd() {
     setDraft({ ...EMPTY_DRAFT });
     setError(null);
+    setNotice(null);
   }
 
   function closeEditor() {
@@ -132,39 +143,66 @@ export function LanguageProfilesManager({
 
   async function handleSave() {
     if (!draft) return;
-    const problem = validateProfile(draft);
+    // A blank name is filled in from the languages, so the learner is not stopped by a naming step.
+    const native = draft.nativeLanguage.trim();
+    const target = draft.targetLanguage.trim();
+    const name = draft.name.trim() || (native && target ? `${native} to ${target}` : "");
+    const input = { ...draft, name };
+    const problem = validateProfile(input);
     if (problem) {
       setError(problem);
       return;
     }
+    const knownIds = new Set(state.profiles.map((profile) => profile.id));
     setBusy(true);
     setError(null);
     const result = await saveLanguageProfileAction({
       id: draft.id,
-      name: draft.name,
+      name,
       nativeLanguage: draft.nativeLanguage,
       targetLanguage: draft.targetLanguage,
     });
-    setBusy(false);
-    if (result.ok) {
-      setState(result.data);
-      setDraft(null);
-      router.refresh(); // the tools read the pair from the layout, so it must be re-read
-    } else {
+    if (!result.ok) {
+      setBusy(false);
       setError(result.error);
+      return;
     }
+    let next = result.data;
+    // In the choose gate, saving means "use this pair". Otherwise the tools would stay locked.
+    const savedId = draft.id ?? next.profiles.find((profile) => !knownIds.has(profile.id))?.id ?? null;
+    if (choosing && savedId) {
+      const activated = await activateLanguageProfileAction(savedId);
+      if (activated.ok) {
+        next = activated.data;
+      } else {
+        setState(next);
+        setDraft(null);
+        setBusy(false);
+        setError(activated.error);
+        router.refresh();
+        return;
+      }
+    }
+    setBusy(false);
+    setState(next);
+    setDraft(null);
+    setNotice(`Saved ${name}${choosing ? " and set it as your language pair." : "."}`);
+    router.refresh(); // the tools read the pair from the layout, so it must be re-read
   }
 
   async function handleActivate(id: string) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     const result = await activateLanguageProfileAction(id);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
+    const picked = result.data.profiles.find((profile) => profile.id === id);
     setState(result.data);
+    if (picked) setNotice(`${picked.name} is now your active language pair.`);
     // The gate needs the refresh to unlock the tools. Elsewhere it updates the pair the tools read.
     router.refresh();
   }
@@ -176,38 +214,50 @@ export function LanguageProfilesManager({
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold tracking-tight focus:outline-none">
+            {title}
+          </h1>
           {!editing && (
             <p className="text-muted-foreground">
               {choosing
                 ? "Pick the native and target language you are learning with. You can add more pairs and edit them any time."
-                : "Each profile is a native and target language pair. The active profile is used by every language tool."}
+                : "Each profile is a native and target language pair. Select one to make it active. The active profile is used by every language tool."}
             </p>
           )}
         </div>
         {!editing && (
-          <Button onClick={startAdd} disabled={busy} aria-label="Add profile">
+          <Button onClick={startAdd} disabled={busy} aria-label="Add profile" className="max-sm:h-11">
             <Plus className="size-4" aria-hidden />
             Add profile
           </Button>
         )}
       </header>
 
+      {/* Always mounted so screen readers announce the confirmation after a save or switch. */}
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+        {editing ? "" : (notice ?? "")}
+      </p>
+
       {draft ? (
         <Card>
           <CardContent className="space-y-6 pt-6">
             <div className="space-y-2">
               <Label htmlFor="profile-name">Profile name</Label>
-              <VoiceInput className="h-11 md:h-8"
+              <VoiceInput
+                className="h-11 md:h-8"
                 id="profile-name"
                 placeholder="e.g. English to French"
+                aria-describedby="profile-name-hint"
                 value={draft.name}
                 onChange={(event) => update("name", event.target.value)}
                 disabled={busy}
                 maxLength={PROFILE_TEXT_MAX}
               />
+              <p id="profile-name-hint" className="text-xs text-muted-foreground">
+                Optional. Leave it blank to name the profile after its two languages.
+              </p>
             </div>
             <LanguageField
               id="native-language"
@@ -249,11 +299,11 @@ export function LanguageProfilesManager({
                 <span />
               )}
               <div className="flex gap-2">
-                <Button variant="outline" onClick={closeEditor} disabled={busy}>
+                <Button variant="outline" onClick={closeEditor} disabled={busy} className="max-sm:h-11">
                   Cancel
                 </Button>
-                <Button onClick={handleSave} disabled={busy}>
-                  {busy ? "Saving…" : "Save profile"}
+                <Button onClick={handleSave} disabled={busy} className="max-sm:h-11">
+                  {busy ? "Saving…" : choosing ? "Save and use" : "Save profile"}
                 </Button>
               </div>
             </div>
@@ -266,21 +316,25 @@ export function LanguageProfilesManager({
               {error}
             </p>
           )}
+          {choosing && !state.chosen && (
+            <p className="text-sm text-muted-foreground">
+              Pick a pair below to use it, or add your own. Nothing is active until you choose.
+            </p>
+          )}
           <Card>
             <CardContent className="p-0">
-              <div role="radiogroup" aria-label="Language profiles" className="divide-y">
+              <ul aria-label="Language profiles" className="divide-y">
                 {visibleProfiles.map((profile) => {
-                  const active = profile.id === activeProfile.id;
+                  // The seeded default is not active until the learner chooses, so it is not marked.
+                  const active = state.chosen && profile.id === activeProfile.id;
                   return (
-                    <div key={profile.id} className="flex items-center gap-2 pr-2">
+                    <li key={profile.id} className="flex items-center gap-2 pr-2">
                       <button
                         type="button"
-                        role="radio"
-                        aria-checked={active}
-                        aria-label={`Use ${profile.name}`}
+                        aria-current={active ? "true" : undefined}
                         disabled={busy || (active && !choosing)}
                         onClick={() => void handleActivate(profile.id)}
-                        className="flex min-h-[72px] flex-1 items-center gap-3 rounded-md px-6 py-3 text-left transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent"
+                        className="flex min-h-[72px] flex-1 items-center gap-3 rounded-md px-4 py-3 text-left transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:hover:bg-transparent sm:px-6"
                       >
                         <span className="min-w-0 flex-1 space-y-1">
                           <span className="block truncate font-semibold">{profile.name}</span>
@@ -295,17 +349,18 @@ export function LanguageProfilesManager({
                       </button>
                       <Button
                         variant="ghost"
-                        size="icon" className="size-11 sm:size-8"
+                        size="icon"
+                        className="size-11 sm:size-8"
                         disabled={busy}
                         onClick={() => startEdit(profile)}
                         aria-label={`Edit profile ${profile.name}`}
                       >
                         <Pencil className="size-4" aria-hidden />
                       </Button>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </CardContent>
           </Card>
         </>

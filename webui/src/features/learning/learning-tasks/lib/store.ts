@@ -1,7 +1,7 @@
 // src/features/learning/learning-tasks/lib/store.ts
 /** Per-user storage for the Learning Tasks list and the generate draft. Server-only. */
 import "server-only";
-import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
+import { readUserData, updateUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import type { GenerateDraft, LearningTask } from "../types";
 import { normalizeDraft, normalizeList } from "./learning-tasks";
@@ -16,28 +16,41 @@ export async function readTaskList(username: string, scope: MasterSubjectScope):
 }
 
 /**
- * Saves the active subject's list. Tasks under other subjects are kept exactly as stored.
- * New tasks are tagged with the active subject. A task that exists under another subject is skipped.
+ * Locked read-modify-write of the active subject's list. `change` gets the saved tasks for this
+ * subject, in saved order, and returns the next list for it. The whole cycle runs under the file
+ * lock through updateUserData, so a concurrent save or add cannot be lost. Tasks under other
+ * subjects are kept exactly as stored. New tasks are tagged with the active subject. A task that
+ * exists under another subject is skipped.
  */
+export async function updateTaskList(
+  username: string,
+  scope: MasterSubjectScope,
+  change: (current: LearningTask[]) => LearningTask[],
+): Promise<void> {
+  const activeId = scope.activeId;
+  if (!activeId) throw new Error("Choose a master subject first from the Learning page.");
+  await updateUserData<unknown[]>(username, LIST_NAMESPACE, [], (stored) => {
+    const storedTasks = listOf(stored).flatMap((raw) => normalizeList([raw]).map((task) => ({ raw, task })));
+
+    const outside = storedTasks.filter(({ task }) => !inMasterSubjectScope(task, scope));
+    const outsideIds = new Set(outside.map(({ task }) => task.id));
+    const insideTasks = storedTasks.filter(({ task }) => inMasterSubjectScope(task, scope)).map(({ task }) => task);
+    const insideTags = new Map(insideTasks.map((task) => [task.id, task.masterSubjectId]));
+
+    const inside = normalizeList(change(insideTasks))
+      .filter((task) => !outsideIds.has(task.id))
+      .map((task) => ({
+        ...task,
+        masterSubjectId: insideTags.has(task.id) ? insideTags.get(task.id) : activeId,
+      }));
+
+    return [...outside.map(({ raw }) => raw), ...normalizeList(inside)];
+  });
+}
+
+/** Replaces the active subject's saved list with `tasks`, under the file lock. */
 export async function writeTaskList(username: string, tasks: LearningTask[], scope: MasterSubjectScope): Promise<void> {
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
-  const stored = listOf(await readUserData<unknown>(username, LIST_NAMESPACE, []));
-  const storedTasks = stored.flatMap((raw) => normalizeList([raw]).map((task) => ({ raw, task })));
-
-  const outside = storedTasks.filter(({ task }) => !inMasterSubjectScope(task, scope));
-  const outsideIds = new Set(outside.map(({ task }) => task.id));
-  const insideTags = new Map(
-    storedTasks.filter(({ task }) => inMasterSubjectScope(task, scope)).map(({ task }) => [task.id, task.masterSubjectId]),
-  );
-
-  const inside = normalizeList(tasks)
-    .filter((task) => !outsideIds.has(task.id))
-    .map((task) => ({
-      ...task,
-      masterSubjectId: insideTags.has(task.id) ? insideTags.get(task.id) : scope.activeId ?? undefined,
-    }));
-
-  await writeUserData(username, LIST_NAMESPACE, [...outside.map(({ raw }) => raw), ...normalizeList(inside)]);
+  await updateTaskList(username, scope, () => tasks);
 }
 
 export async function readGenerateDraft(username: string): Promise<GenerateDraft> {

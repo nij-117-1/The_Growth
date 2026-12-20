@@ -6,9 +6,10 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, RotateCcw } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
@@ -20,21 +21,28 @@ import { LEVEL_PRESETS, TOPIC_OF_THE_DAY_DEFAULTS, TOPIC_OF_THE_DAY_FORM_KEY, TO
 import { normalizeTopicForm } from "../lib/draft";
 import { findBroadTopic } from "../lib/library";
 import type { TopicLibrary, TopicOfTheDayFormValues } from "../types";
+import { useCancellableAction } from "../hooks/useCancellableAction";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
+
+const CANCELLED_NOTICE =
+  "Stopped waiting. The AI may still finish and save a topic under this broader topic. Nothing from it is shown here; check the broader topic's list, and delete it there if you do not want it.";
 
 export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary: TopicLibrary; broadId: string }) {
   const router = useRouter();
   const { library, activeId, loaded } = useScopedLibrary(initialLibrary);
   const broad = findBroadTopic(library, broadId);
+  // One draft per broader topic, so a focus typed for Biology does not pre-fill Chemistry.
   const [form, setForm] = useLocalDraft<TopicOfTheDayFormValues>(
-    TOPIC_OF_THE_DAY_FORM_KEY,
+    `${TOPIC_OF_THE_DAY_FORM_KEY}.${broadId}`,
     TOPIC_OF_THE_DAY_DEFAULTS,
     normalizeTopicForm,
   );
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
+  const { running: pending, run, cancel } = useCancellableAction();
+  const [resetOpen, setResetOpen] = useState(false);
 
   if (loaded && !activeId) {
     return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
@@ -55,24 +63,31 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
   function update<K extends keyof TopicOfTheDayFormValues>(key: K, value: TopicOfTheDayFormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
     setError(null);
+    setNotice(null);
   }
 
   function reset() {
     setForm(TOPIC_OF_THE_DAY_DEFAULTS);
     setError(null);
+    setNotice(null);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    startTransition(async () => {
-      const result = await generateTopicOfTheDayAction(broadId, form);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      toast.success("Topic of the day saved.");
-      router.push(`/learning/topic-of-the-day/${broadId}`);
-    });
+    setError(null);
+    setNotice(null);
+    const outcome = await run(() => generateTopicOfTheDayAction(broadId, form));
+    if (outcome.status === "cancelled") {
+      setNotice(CANCELLED_NOTICE);
+      return;
+    }
+    const result = outcome.value;
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    toast.success("Topic of the day saved.");
+    router.push(`/learning/topic-of-the-day/${broadId}`);
   }
 
   return (
@@ -82,14 +97,16 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <ArrowLeft className="size-4" />
           Back
         </Link>
-        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={reset} disabled={pending} aria-label="Reset topic form">
+        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => setResetOpen(true)} disabled={pending} aria-label="Reset topic form">
           <RotateCcw className="size-4" />
           Reset
         </Button>
       </div>
 
+      <h1 className="text-xl font-semibold sm:text-2xl">New topic</h1>
+
       <div className="space-y-2">
-        <Label>Broader topic</Label>
+        <p className="text-sm font-medium">Broader topic</p>
         <Card className="px-4 py-3 text-sm">{broad.name}</Card>
       </div>
 
@@ -97,11 +114,12 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
         <Label htmlFor="totd-level">Level</Label>
         <VoiceInput
           id="totd-level"
-          className="h-11 sm:h-8"
+          className="h-11 scroll-mb-48 sm:h-8"
           list="totd-level-presets"
           placeholder="Choose a preset or type your own"
           value={form.level}
           maxLength={TOPIC_OF_THE_DAY_LIMITS.level}
+          enterKeyHint="next"
           disabled={pending}
           onChange={(event) => update("level", event.target.value)}
         />
@@ -117,10 +135,11 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <Label htmlFor="totd-focus">Focus (optional)</Label>
           <VoiceInput
             id="totd-focus"
-            className="h-11 sm:h-8"
+            className="h-11 scroll-mb-48 sm:h-8"
             placeholder="e.g. Cell division, Recursion, Budgeting for beginners"
             value={form.focus}
             maxLength={TOPIC_OF_THE_DAY_LIMITS.focus}
+            enterKeyHint="next"
             disabled={pending}
             onChange={(event) => update("focus", event.target.value)}
           />
@@ -130,10 +149,11 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <Label htmlFor="totd-context">Context (optional)</Label>
           <VoiceInput
             id="totd-context"
-            className="h-11 sm:h-8"
+            className="h-11 scroll-mb-48 sm:h-8"
             placeholder="e.g. I have a biology exam next week"
             value={form.context}
             maxLength={TOPIC_OF_THE_DAY_LIMITS.context}
+            enterKeyHint="next"
             disabled={pending}
             onChange={(event) => update("context", event.target.value)}
           />
@@ -143,6 +163,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <Label htmlFor="totd-instructions">User instructions (optional)</Label>
           <VoiceTextarea
             id="totd-instructions"
+            className="scroll-mb-48"
             placeholder="e.g. focus on everyday examples…"
             value={form.customInstructions}
             maxLength={TOPIC_OF_THE_DAY_LIMITS.customInstructions}
@@ -153,7 +174,21 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
         </div>
       </OptionalFields>
 
+      <p className="text-xs text-muted-foreground">
+        AI-generated. Your broader topic, level, focus, context, and instructions are sent to an AI model to write this topic.
+      </p>
+
       <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-sm text-muted-foreground">
+            {pending ? "Choosing today's topic. This can take a little while, and your inputs stay on screen." : notice}
+          </p>
+          {pending ? (
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={cancel}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -164,6 +199,23 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           {pending ? "Choosing today's topic…" : "Get topic of the day"}
         </Button>
       </div>
+
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear this topic form?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`The level, focus, context, and instructions you typed for "${broad.name}" will be cleared. Topics you already saved are not affected.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={reset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Clear form
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }

@@ -8,9 +8,11 @@
 "use client";
 
 import { newSeed } from "@/lib/seed";
-import { useCallback, useState, useTransition } from "react";
-import { Dices, Sparkles, Theater } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { Dices, Sparkles, Theater, UserCog } from "lucide-react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
 import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
@@ -23,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cefrLevelOptions } from "@/features/linguistic/language-tester/lib/options";
 import type { CefrLevel } from "@/features/linguistic/language-tester/types";
 import { roleplayChatAction } from "../../actions/chat";
+import { getRoleplayRoleAction, listRoleplayRolesAction } from "../../actions/roles";
 import { roleplayScenarioAction } from "../../actions/scenario";
 import { pickRandomScenario } from "../../lib/scenarios";
 import type { RoleplayUiMessage } from "../../types";
@@ -31,6 +34,8 @@ import { RoleplayTranscript } from "../chat/RoleplayTranscript";
 const SETTINGS_KEY = "linguistic.roleplay.settings.v1";
 const HISTORY_KEY = "linguistic.roleplay.history.v1";
 const DRAFT_KEY = "linguistic.roleplay.draft.v1";
+/** Must match the toolId used by ToolSessions on this page. */
+const TOOL_ID = "linguistic.roleplay";
 
 interface RoleplaySettings {
   level: CefrLevel;
@@ -69,6 +74,21 @@ export function RoleplayPage() {
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   const [isScenarioPending, startScenarioTransition] = useTransition();
 
+  // Personas saved on the Roles page. Null while the list loads.
+  const [savedRoles, setSavedRoles] = useState<string[] | null>(null);
+  const [, startRolesTransition] = useTransition();
+
+  useEffect(() => {
+    startRolesTransition(async () => {
+      try {
+        setSavedRoles(await listRoleplayRolesAction());
+      } catch {
+        // The chat still works without saved personas; the Roles page shows the full error.
+        setSavedRoles([]);
+      }
+    });
+  }, []);
+
   const applyScenario = useCallback(
     (title: string, systemPrompt: string) => {
       settings.setValue((current) => ({ ...current, system_prompt: systemPrompt }));
@@ -86,6 +106,7 @@ export function RoleplayPage() {
   const handleGenerateScenario = useCallback(() => {
     if (isScenarioPending) return;
     startScenarioTransition(async () => {
+      const done = trackSessionWork(TOOL_ID);
       try {
         const scenario = await roleplayScenarioAction({ hint: scenarioHint.trim() });
         applyScenario(scenario.title, scenario.system_prompt);
@@ -93,9 +114,26 @@ export function RoleplayPage() {
         setScenarioError(
           err instanceof Error ? err.message : "Could not generate a scenario. Please try again.",
         );
+      } finally {
+        done();
       }
     });
   }, [applyScenario, isScenarioPending, scenarioHint]);
+
+  const handleLoadPersona = useCallback(
+    (name: string) => {
+      if (isScenarioPending || isPending) return;
+      startScenarioTransition(async () => {
+        try {
+          const role = await getRoleplayRoleAction(name);
+          applyScenario(role.name, role.prompt);
+        } catch (err) {
+          setScenarioError(err instanceof Error ? err.message : "Could not load that persona.");
+        }
+      });
+    },
+    [applyScenario, isPending, isScenarioPending],
+  );
 
   const handleSend = useCallback(() => {
     const userInput = draft.value.trim();
@@ -117,6 +155,7 @@ export function RoleplayPage() {
     setError(null);
 
     startTransition(async () => {
+      const done = trackSessionWork(TOOL_ID);
       try {
         const response = await roleplayChatAction({
           system_prompt: settings.value.system_prompt.trim(),
@@ -137,9 +176,17 @@ export function RoleplayPage() {
         };
         history.setValue((current) => [...current, assistantMessage]);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Something went wrong. Please try again."
-        );
+        // Take the unanswered line back out of the transcript and into the box, so the
+        // learner can edit it and send again without creating a duplicate.
+        history.setValue((current) => {
+          const last = current[current.length - 1];
+          return last && last.role === "user" && last.content === userInput ? current.slice(0, -1) : current;
+        });
+        draft.setValue((current) => (current.trim() === "" ? userInput : current));
+        const reason = err instanceof Error ? err.message : "Something went wrong.";
+        setError(`${reason} Your message was not sent. It is back in the box, so you can send it again.`);
+      } finally {
+        done();
       }
     });
   }, [draft, history, isPending, settings, pair.targetLanguage]);
@@ -154,7 +201,9 @@ export function RoleplayPage() {
     <ExplainerPageShell
       title="Roleplay Chat"
       description="Step into a scene with any persona you describe. The character stays in role, and a coach comments on each of your lines."
-      hasResult={history.value.length > 0}
+      hasResult
+      backLabel="Back to settings"
+      resultLabel="Open chat"
       headerAction={
         <ChatHeaderActions
           newLabel="New roleplay"
@@ -178,7 +227,7 @@ export function RoleplayPage() {
               label="Scenario idea (optional)"
               htmlFor="scenario_hint"
               placeholder="e.g. a train station lost-luggage office"
-              hint="The AI builds the scene around this idea."
+              hint="Sent to the AI model, which builds the scene around it."
               value={scenarioHint}
               onChange={(event) => setScenarioHint(event.target.value)}
               disabled={isScenarioPending || isPending}
@@ -207,9 +256,42 @@ export function RoleplayPage() {
                 Random scenario
               </Button>
             </div>
+            <div className="space-y-1.5 border-t border-border pt-3">
+              <Label htmlFor="saved-persona" className="text-sm font-medium">
+                Saved personas
+              </Label>
+              {savedRoles === null ? (
+                <p className="text-xs text-muted-foreground">Loading your saved personas…</p>
+              ) : savedRoles.length > 0 ? (
+                <Select
+                  value=""
+                  onValueChange={handleLoadPersona}
+                  disabled={isPending || isScenarioPending}
+                >
+                  <SelectTrigger id="saved-persona" className="h-11 w-full md:h-8">
+                    <SelectValue placeholder="Load a saved persona" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {savedRoles.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        <span className="inline-flex items-center gap-2">
+                          <UserCog className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          {name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-xs text-muted-foreground">No saved personas yet.</p>
+              )}
+              <Button asChild variant="link" size="sm" className="h-11 px-0 md:h-8">
+                <Link href="/linguistic/roleplay/roles">Manage saved personas</Link>
+              </Button>
+            </div>
             {scenarioTitle && !scenarioError && (
               <p role="status" className="text-xs text-muted-foreground">
-                Loaded “{scenarioTitle}”.
+                Loaded “{scenarioTitle}” into the persona below.
                 {history.value.length > 0 ? " Press New roleplay to start it fresh." : ""}
               </p>
             )}
@@ -223,7 +305,7 @@ export function RoleplayPage() {
             label="System Prompt"
             htmlFor="system_prompt"
             placeholder="e.g. You are a grumpy Parisian waiter."
-            hint="The persona the chatbot will embody."
+            hint="The character the AI plays. It is sent to the AI with every turn."
             value={settings.value.system_prompt}
             onChange={(event) =>
               settings.setValue((current) => ({
@@ -291,7 +373,7 @@ export function RoleplayPage() {
         <ChatSurface
           icon={Theater}
           emptyTitle="Start the scene"
-          emptyHint="Describe a persona or pick a scenario on the left, then type your first message below."
+          emptyHint="Describe a persona, load a saved one, or pick a scenario in the settings above, then type your first message below."
           hasMessages={history.value.length > 0}
           transcript={<RoleplayTranscript messages={history.value} isPending={isPending} />}
           pending={isPending}

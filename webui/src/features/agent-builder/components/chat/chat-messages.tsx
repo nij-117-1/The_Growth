@@ -11,13 +11,8 @@ import { isToolUIPart, type UIMessage } from "ai";
 import { ArrowDown, Bot, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { userOrdinalOf, type VersionSet } from "../../lib/chat-branches";
+import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
 import { MessageBubble } from "./message-bubble";
-
-const STARTER_PROMPTS = [
-  "What can you help me with?",
-  "Summarise what you can do for me",
-  "Help me plan my next task",
-];
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -26,6 +21,15 @@ interface ChatMessagesProps {
   status: "submitted" | "streaming" | "ready" | "error";
   loadingHistory: boolean;
   agentName: string;
+  agentDescription?: string;
+  /** Example prompts from the agent's owner. None are shown when the list is empty. */
+  starters?: string[];
+  /** Thumbs up or down per reply, by message id. */
+  feedback: Record<string, FeedbackRating>;
+  /** Why a thumbs-down reply was rated down, by message id. */
+  feedbackReasons: Record<string, FeedbackReason>;
+  onRate: (messageId: string, rating: FeedbackRating | null) => void;
+  onRateReason: (messageId: string, reason: FeedbackReason) => void;
   adminPending: string[];
   onApproval: (approvalId: string, approved: boolean) => void;
   canBranch: boolean;
@@ -41,6 +45,12 @@ export function ChatMessages({
   status,
   loadingHistory,
   agentName,
+  agentDescription,
+  starters,
+  feedback,
+  feedbackReasons,
+  onRate,
+  onRateReason,
   adminPending,
   onApproval,
   canBranch,
@@ -111,14 +121,15 @@ export function ChatMessages({
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-semibold">How can {agentName} help?</h3>
+              {agentDescription && <p className="max-w-md text-sm text-muted-foreground">{agentDescription}</p>}
               <p className="text-sm text-muted-foreground">Ask a question or give it a task to begin.</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
-              {STARTER_PROMPTS.map((prompt) => (
+              {(starters ?? []).map((prompt) => (
                 <Button
                   key={prompt}
                   variant="outline"
-                  className="h-auto min-h-11 rounded-full px-4 py-2 text-left font-normal"
+                  className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left font-normal"
                   onClick={() => onStarter(prompt)}
                 >
                   {prompt}
@@ -144,6 +155,10 @@ export function ChatMessages({
                   : undefined
               }
               onRegenerate={message.role === "assistant" ? () => regenerateAt(index) : undefined}
+              rating={feedback[message.id]}
+              reason={feedbackReasons[message.id]}
+              onRate={message.role === "assistant" ? (rating) => onRate(message.id, rating) : undefined}
+              onRateReason={message.role === "assistant" ? (reason) => onRateReason(message.id, reason) : undefined}
               versions={message.role === "user" ? versionsFor(ordinal) : null}
               onOpenVersion={onOpenVersion}
             />
@@ -155,7 +170,7 @@ export function ChatMessages({
             <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Bot className="size-3.5" aria-hidden="true" />
             </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               <span>Thinking...</span>
             </div>

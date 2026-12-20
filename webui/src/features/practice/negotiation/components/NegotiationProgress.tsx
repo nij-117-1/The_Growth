@@ -29,9 +29,9 @@ export function NegotiationProgress({ history, onClear }: NegotiationProgressPro
             <BarChart3 className="h-4 w-4 text-primary" />
             Your progress
           </p>
-          <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 sm:h-7" onClick={onClear}>
+          <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 sm:h-7" onClick={onClear}>
             <Trash2 className="h-3.5 w-3.5" />
-            Clear
+            Clear progress
           </Button>
         </div>
 

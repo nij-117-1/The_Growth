@@ -44,11 +44,16 @@ export const MotivationRequestSchema = z.object({
 });
 export type MotivationRequest = z.infer<typeof MotivationRequestSchema>;
 
+// source, seed_topic and quote_type are optional so results saved before they existed still load.
+// seed_topic and quote_type hold the preset that was actually used, so a Random pick is visible.
 export const MotivationResponseSchema = z.object({
   quote: z.string(),
   author_persona: z.string(),
   actionable_insight: z.string(),
   current_date: z.string().optional(),
+  source: QuoteSourceSchema.optional(),
+  seed_topic: z.string().optional(),
+  quote_type: z.string().optional(),
 });
 export type MotivationResponse = z.infer<typeof MotivationResponseSchema>;
 

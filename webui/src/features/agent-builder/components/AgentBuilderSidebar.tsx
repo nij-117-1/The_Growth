@@ -26,7 +26,7 @@ const navItems = [
   { title: "A2A Agents", url: "/agent-builder/a2a", icon: Network },
   { title: "Prompt Studio", url: "/agent-builder/prompts", icon: ScrollText },
   { title: "Skill Studio", url: "/agent-builder/skills", icon: Puzzle },
-  { title: "Chat", url: "/agent-builder/chat", icon: MessagesSquare },
+  { title: "Chat", url: "/chat", icon: MessagesSquare },
   { title: "Agent Memory", url: "/agent-builder/memory", icon: Brain },
   { title: "Admin Approvals", url: "/agent-builder/admin-approvals", icon: ShieldCheck },
   { title: "Agent Traces", url: "/agent-builder/traces", icon: Activity },

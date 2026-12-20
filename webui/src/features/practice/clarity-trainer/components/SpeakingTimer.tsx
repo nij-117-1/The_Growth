@@ -64,7 +64,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
           type="button"
           variant="outline"
           className="h-11 gap-1.5 sm:h-8"
-          aria-label={running ? "Stop the speaking timer" : "Start the speaking timer"}
+          aria-label={running ? "Stop speaking timer" : "Start speaking timer"}
           onClick={running ? stop : start}
         >
           {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

@@ -21,9 +21,9 @@ export async function lessonTopicAction(input: {
   hint: string;
   level: string;
 }): Promise<LessonTopicResponse> {
-  const pair = await getChosenLanguagePairForCurrentUser();
   const check = LessonTopicRequestSchema.safeParse(input);
-  if (!check.success) throw new Error("Invalid topic request.");
+  if (!check.success) throw new Error("Invalid topic request. Shorten the topic idea to 300 characters or fewer.");
+  const pair = await getChosenLanguagePairForCurrentUser();
   return generateLessonTopic({
     hint: check.data.hint,
     level: check.data.level,
@@ -39,11 +39,11 @@ export async function lessonTutorTurnAction(input: {
   history: LessonTutorMessage[];
   message: string;
 }): Promise<LessonTutorTurnResponse> {
-  const pair = await getChosenLanguagePairForCurrentUser();
   const check = LessonTutorTurnRequestSchema.safeParse(input);
   if (!check.success) {
-    throw new Error("Invalid lesson request. Check the topic and level.");
+    throw new Error("Invalid lesson request. Check the topic, level, and that your answer is 2000 characters or fewer.");
   }
+  const pair = await getChosenLanguagePairForCurrentUser();
   const request = check.data;
 
   return lessonTutorTurn({

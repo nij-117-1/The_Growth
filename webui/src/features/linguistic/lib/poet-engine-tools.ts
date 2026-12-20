@@ -11,7 +11,7 @@ export const poetEngineTools: LearningTool[] = [
     title: "Poet Engine",
     shortTitle: "Poet Engine",
     description:
-      "Explain the 'Soul' of a word using AI-driven poetic philology — etymology, poetry, and metaphor.",
+      "Explore a word's history, poetry, and metaphors with AI.",
     href: "/linguistic/poet-engine",
     icon: Feather,
     accent: "from-fuchsia-500/15 to-pink-500/15 text-fuchsia-500",

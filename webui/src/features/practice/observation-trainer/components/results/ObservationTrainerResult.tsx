@@ -24,10 +24,10 @@ import type { TrainResponse } from "../../types";
 function Section({ icon: Icon, title, content }: { icon: typeof Check; title: string; content: string }) {
   return (
     <div className="space-y-1.5">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+      <h2 className="flex items-center gap-1.5 text-sm font-semibold">
         <Icon className="h-4 w-4 text-primary" />
         {title}
-      </h3>
+      </h2>
       <MarkdownContent content={content} className="text-sm" />
     </div>
   );
@@ -47,14 +47,22 @@ function ListBlock({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function ObservationTrainerResult({ result }: { result: TrainResponse }) {
+interface ObservationTrainerResultProps {
+  result: TrainResponse;
+  /** Scores the same image and inputs again. Omit when the inputs are no longer available. */
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}
+
+export function ObservationTrainerResult({ result, onRegenerate, regenerating = false }: ObservationTrainerResultProps) {
   const { evaluation, image_analysis, hidden_details } = result;
-  const tone =
+  // Theme tokens only. The middle tier uses neutral tokens because the theme has no warning colour.
+  const tier =
     evaluation.score >= 7
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      ? { badge: "border-success/30 bg-success/10 text-success", bar: "bg-success" }
       : evaluation.score >= 4
-        ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-        : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400";
+        ? { badge: "border-border bg-muted text-foreground", bar: "bg-muted-foreground" }
+        : { badge: "border-destructive/30 bg-destructive/10 text-destructive", bar: "bg-destructive" };
 
   return (
     <div className="space-y-4">
@@ -66,14 +74,18 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
               <span className="text-sm text-muted-foreground">/ 10</span>
             </div>
             <div className="min-w-24 flex-1">
-              <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn("h-full rounded-full", tone.split(" ")[0])}
-                  style={{ width: `${evaluation.score * 10}%` }}
-                />
+              <div
+                role="meter"
+                aria-label="Observation score"
+                aria-valuemin={0}
+                aria-valuemax={10}
+                aria-valuenow={evaluation.score}
+                className="h-2.5 overflow-hidden rounded-full bg-muted"
+              >
+                <div className={cn("h-full rounded-full", tier.bar)} style={{ width: `${evaluation.score * 10}%` }} />
               </div>
             </div>
-            <span className={cn("inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium", tone)}>
+            <span className={cn("inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium", tier.badge)}>
               {evaluation.rating}
             </span>
           </div>
@@ -81,22 +93,22 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Target className="h-4 w-4 text-emerald-500" /> Accuracy
+                <Target className="h-4 w-4 text-success" /> Accuracy
               </p>
               <p className="text-sm text-muted-foreground">{evaluation.accuracy_assessment}</p>
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Target className="h-4 w-4 text-sky-500" /> Scenario relevance
+                <Target className="h-4 w-4 text-primary" /> Scenario relevance
               </p>
               <p className="text-sm text-muted-foreground">{evaluation.scenario_relevance}</p>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+            <div className="space-y-2 rounded-lg border border-success/20 bg-success/5 p-3">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Check className="h-4 w-4 text-emerald-500" /> Strengths
+                <Check className="h-4 w-4 text-success" /> Strengths
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {evaluation.strengths.map((item) => (
@@ -104,9 +116,9 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
                 ))}
               </ul>
             </div>
-            <div className="space-y-2 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
+            <div className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <AlertTriangle className="h-4 w-4 text-red-500" /> To work on
+                <AlertTriangle className="h-4 w-4 text-destructive" /> To work on
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {evaluation.areas_for_improvement.map((item) => (
@@ -121,6 +133,9 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <p>{evaluation.feedback}</p>
           </div>
+          <p className="text-sm text-muted-foreground sm:text-xs">
+            AI-generated estimate. Check it against the image before you rely on it.
+          </p>
         </CardContent>
       </Card>
 
@@ -142,26 +157,29 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
           defaultOpen
           title={
             <span className="flex items-center gap-1.5">
-              <Lightbulb className="h-4 w-4 text-amber-500" />
+              <Lightbulb className="h-4 w-4 text-primary" />
               Details you missed
             </span>
           }
         >
             <div className="space-y-2">
+              {hidden_details.missed_items.length === 0 ? (
+                <p className="text-sm text-muted-foreground">The reveal found no details you missed in this image.</p>
+              ) : null}
               {hidden_details.missed_items.map((item, index) => (
                 <div key={index} className="rounded-lg border border-border bg-muted/40 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <p className="text-sm font-medium capitalize">
-                      <span className="text-muted-foreground">[{item.category}]</span> {item.detail}
+                    <p className="text-sm font-medium">
+                      <span className="capitalize text-muted-foreground">[{item.category}]</span> {item.detail}
                     </p>
                     <span
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
                         item.scenario_priority === "high"
-                          ? "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                          ? "border-destructive/30 bg-destructive/10 text-destructive"
                           : item.scenario_priority === "medium"
-                            ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : "border-slate-500/30 bg-slate-500/10 text-slate-600 dark:text-slate-400"
+                            ? "border-border bg-muted text-foreground"
+                            : "border-border bg-background text-muted-foreground"
                       )}
                     >
                       {item.scenario_priority}
@@ -193,6 +211,8 @@ export function ObservationTrainerResult({ result }: { result: TrainResponse }) 
 
       <ResultActions
         filename="observation-report"
+        onRegenerate={onRegenerate}
+        regenerateDisabled={regenerating}
         getText={() =>
           [
             `# Observation report — ${evaluation.score}/10 (${evaluation.rating})`,

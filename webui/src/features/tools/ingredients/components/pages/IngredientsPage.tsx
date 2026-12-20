@@ -12,10 +12,12 @@ import { usePersistedState } from "@/features/learning/explainer/hooks/usePersis
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { FileUploadField } from "../../../components/FileUploadField";
 import { prepareImageForUpload } from "../../../lib/prepare-image";
+import { ingredientsResultToMarkdown } from "../../lib/to-markdown";
 import { checkIngredientsAction } from "../../actions/check";
 import { IngredientsResult } from "../results/IngredientsResult";
 import type {
@@ -37,6 +39,7 @@ export function IngredientsPage() {
   });
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
 
   const tool = useToolRequest<IngredientCheckPayload, IngredientAnalysisResponse>({
     run: ({ file: uploadFile, manual_text: manualTextValue }) =>
@@ -44,12 +47,13 @@ export function IngredientsPage() {
     onSuccess: resultState.setValue,
   });
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const runCheck = async () => {
     if (!file && !manualText.value.trim()) {
-      setFileError("Add a photo or type the ingredients to analyze.");
+      // Shown next to the Analyze button, not under the optional photo field.
+      setInputError("Add a photo or type the ingredients to analyze.");
       return;
     }
+    setInputError(null);
     setFileError(null);
     let prepared: File | null = null;
     if (file) {
@@ -63,11 +67,17 @@ export function IngredientsPage() {
     tool.execute({ file: prepared, manual_text: manualText.value });
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void runCheck();
+  };
+
   const reset = () => {
     manualText.setValue(DEFAULT_MANUAL_TEXT);
     resultState.clear();
     setFile(null);
     setFileError(null);
+    setInputError(null);
   };
 
   const result = tool.data ?? resultState.value;
@@ -85,17 +95,24 @@ export function IngredientsPage() {
           onReset={reset}
           onClear={reset}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Your photo and text are sent to an AI model to read the label. The app does not keep the photo. Your text and last result are kept as a draft.
+          </p>
           <FileUploadField
             label="Ingredients photo (optional)"
             htmlFor="ingredients_file"
             value={file}
             onChange={(next) => {
               setFile(next);
-              if (next) setFileError(null);
+              if (next) {
+                setFileError(null);
+                setInputError(null);
+              }
             }}
             error={fileError ?? undefined}
             hint="PNG, JPG, or WEBP. Large photos are resized automatically before upload."
@@ -106,13 +123,16 @@ export function IngredientsPage() {
             htmlFor="manual_text"
             placeholder="e.g. water, sugar, citric acid"
             value={manualText.value}
-            onChange={(event) => manualText.setValue(event.target.value)}
+            onChange={(event) => {
+              manualText.setValue(event.target.value);
+              if (event.target.value.trim()) setInputError(null);
+            }}
             disabled={tool.isPending}
             hint="Type or paste the ingredient list. Use it alone or with a photo."
           />
           <FormActions
             isPending={tool.isPending}
-            error={tool.error}
+            error={inputError ?? tool.error}
             submitLabel="Analyze Ingredients"
             submitPendingLabel="Reading label…"
           />
@@ -120,12 +140,20 @@ export function IngredientsPage() {
       }
       result={
         result ? (
-          <IngredientsResult result={result} />
+          <div className="space-y-4">
+            <ResultActions
+              getText={() => ingredientsResultToMarkdown(result)}
+              filename="ingredients-check"
+              onRegenerate={() => void runCheck()}
+              disabled={tool.isPending}
+            />
+            <IngredientsResult result={result} />
+          </div>
         ) : (
           <EmptyResult
             icon={Apple}
             title="No analysis yet"
-            description="Upload a photo or paste the ingredients to get a health score."
+            description="Upload a photo or paste the ingredients to get a health score. Try: water, sugar, citric acid."
           />
         )
       }

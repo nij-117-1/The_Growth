@@ -41,6 +41,7 @@ export function AddPointForm({
         wrapperClassName="min-w-0 sm:flex-1"
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
         className="h-11 bg-transparent sm:h-8"

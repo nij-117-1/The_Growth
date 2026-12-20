@@ -55,6 +55,16 @@ export function removeTopic(list: SavedTopic[], id: string): SavedTopic[] {
   return list.filter((topic) => topic.id !== id);
 }
 
+/** Replaces the reason of one saved topic. Other fields, including its ticks and id, are unchanged. */
+export function updateReason(list: SavedTopic[], id: string, reason: string): SavedTopic[] {
+  return list.map((topic) => (topic.id === id ? { ...topic, reason } : topic));
+}
+
+/** Drops every ticked topic and keeps the rest in order. */
+export function clearDone(list: SavedTopic[]): SavedTopic[] {
+  return list.filter((topic) => !topic.done);
+}
+
 export function describeAppend(added: number, skipped: number): string {
   if (added === 0) return "Those topics are already in your list.";
   const addedText = `Added ${added} topic${added === 1 ? "" : "s"} to your list.`;

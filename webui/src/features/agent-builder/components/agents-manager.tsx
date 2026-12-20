@@ -1,18 +1,28 @@
 // src/features/agent-builder/components/agents-manager.tsx
 /**
  * Agent list with search, a table or card view, and create, edit, and delete
- * actions. Server data comes in as props from the setup page; mutations
- * refresh it through revalidatePath.
+ * actions. Each agent has a Chat action, so a new agent can be tried at once.
+ * Phone cards show every action with its label. The table keeps Chat and Edit
+ * visible, moves Traces into a menu, and uses an icon for the two-tap delete.
+ * Server data comes in as props from the setup page; mutations refresh it through
+ * revalidatePath.
  */
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, List, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Activity, LayoutGrid, List, MessageSquare, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { VoiceInput } from "@/features/voice";
 import {
   Table,
@@ -22,19 +32,39 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { relativeTime } from "@/lib/utils";
 import { deleteAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
 import { AgentFormDialog, type AgentModelChoices } from "./agent-form-dialog";
+import { TwoTapDeleteButton } from "./two-tap-delete-button";
+
+/** Per-agent facts for the signed-in user: the last chat, and whether the agent's model profile changed since it was saved. */
+export interface AgentActivity {
+  lastChatAt: string | null;
+  profileChanged: boolean;
+}
 
 interface AgentsManagerProps {
   agents: PublicAgent[];
   /** The signed-in user's model profiles and the admin shared key, for the model picker. */
   models: AgentModelChoices;
+  activity: Record<string, AgentActivity>;
+  /** Traces are for administrators only, so the link appears only for them. */
+  canViewTraces: boolean;
 }
 
 type ViewMode = "table" | "cards";
 
-export function AgentsManager({ agents, models }: AgentsManagerProps) {
+/** Phone cards: full-width labelled buttons. */
+const CARD_ACTION = "h-11 flex-1 md:h-8 md:flex-none";
+/** Table rows: compact labelled buttons. */
+const ROW_ACTION = "h-8";
+
+function lastChatLabel(activity: AgentActivity | undefined): string {
+  return activity?.lastChatAt ? relativeTime(activity.lastChatAt) : "Never";
+}
+
+export function AgentsManager({ agents, models, activity, canViewTraces }: AgentsManagerProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<PublicAgent | undefined>(undefined);
@@ -62,9 +92,8 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
     setDialogOpen(true);
   }
 
+  // The two-tap delete is the confirmation, so this runs only after the second tap.
   function handleDelete(agent: PublicAgent) {
-    if (!window.confirm(`Delete "${agent.name}"? Its chat history stays in storage.`)) return;
-
     setDeletingId(agent.id);
     startTransition(async () => {
       const result = await deleteAgentAction(agent.id);
@@ -78,26 +107,73 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
     });
   }
 
-  function renderActions(agent: PublicAgent) {
+  function renderCardActions(agent: PublicAgent) {
     return (
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" className="h-11 flex-1 max-sm:w-11 max-sm:flex-none max-sm:px-0 md:h-8 md:flex-none" onClick={() => openEdit(agent)}>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" className={CARD_ACTION}>
+          <Link href={`/chat?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
+            <MessageSquare aria-hidden="true" />
+            Chat
+          </Link>
+        </Button>
+        {canViewTraces && (
+          <Button asChild variant="outline" className={CARD_ACTION}>
+            <Link href={`/agent-builder/traces?agent=${agent.id}`} aria-label={`View traces for ${agent.name}`}>
+              <Activity aria-hidden="true" />
+              Traces
+            </Link>
+          </Button>
+        )}
+        <Button variant="outline" className={CARD_ACTION} onClick={() => openEdit(agent)}>
           <Pencil aria-hidden="true" />
-          <span className="max-sm:sr-only">Edit</span>
+          Edit
         </Button>
-        <Button
-          variant="outline"
-          className="h-11 flex-1 max-sm:w-11 max-sm:flex-none max-sm:px-0 md:h-8 md:flex-none"
-          onClick={() => handleDelete(agent)}
-          disabled={deletingId === agent.id}
-        >
-          {deletingId === agent.id ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Trash2 aria-hidden="true" />
-          )}
-          <span className="max-sm:sr-only">Delete</span>
+        <TwoTapDeleteButton
+          label={agent.name}
+          busy={deletingId === agent.id}
+          onConfirm={() => handleDelete(agent)}
+          className={CARD_ACTION}
+        />
+      </div>
+    );
+  }
+
+  function renderRowActions(agent: PublicAgent) {
+    return (
+      <div className="flex items-center justify-end gap-2">
+        <Button asChild variant="outline" className={ROW_ACTION}>
+          <Link href={`/chat?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
+            <MessageSquare aria-hidden="true" />
+            Chat
+          </Link>
         </Button>
+        <Button variant="outline" className={ROW_ACTION} onClick={() => openEdit(agent)}>
+          <Pencil aria-hidden="true" />
+          Edit
+        </Button>
+        {canViewTraces && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${agent.name}`}>
+                <MoreHorizontal aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/agent-builder/traces?agent=${agent.id}`} aria-label={`View traces for ${agent.name}`}>
+                  <Activity aria-hidden="true" />
+                  View traces
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <TwoTapDeleteButton
+          label={agent.name}
+          busy={deletingId === agent.id}
+          onConfirm={() => handleDelete(agent)}
+          compact
+        />
       </div>
     );
   }
@@ -152,91 +228,111 @@ export function AgentsManager({ agents, models }: AgentsManagerProps) {
               ? "No agents yet. Create one to start chatting."
               : search
                 ? `${visible.length} of ${agents.length} agent${agents.length === 1 ? "" : "s"} match.`
-                : `${agents.length} agent${agents.length === 1 ? "" : "s"} available on the chat page.`}
+                : `${agents.length} agent${agents.length === 1 ? "" : "s"} available on the Chat page.`}
           </CardDescription>
         </CardHeader>
-        {agents.length > 0 && (
-          <CardContent>
-            {visible.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>
-            ) : (
-              <>
+        <CardContent>
+          {agents.length === 0 ? (
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
+              <p className="text-sm text-muted-foreground">
+                An agent has its own instructions and model. Create one, then start a chat with it.
+              </p>
+              <Button className="h-11 md:h-8" onClick={openCreate}>
+                <Plus aria-hidden="true" />
+                Create your first agent
+              </Button>
+            </div>
+          ) : visible.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>
+          ) : (
+            <>
               <div className={view === "table" ? "hidden md:block" : "hidden"}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Model</TableHead>
-                    <TableHead>Base URL</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Sub-agents</TableHead>
-                    <TableHead>Updated</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visible.map((agent) => (
-                    <TableRow key={agent.id}>
-                      <TableCell className="font-medium">{agent.name}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{agent.model}</Badge>
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-muted-foreground">
-                        {agent.baseUrl}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-muted-foreground">
-                        {agent.description || "—"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {agent.subAgentIds.length === 0 && <span className="text-muted-foreground">—</span>}
-                          {agent.subAgentIds.map((subId) => (
-                            <Badge key={subId} variant="outline">
-                              {agents.find((candidate) => candidate.id === subId)?.name ?? "Removed"}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {new Date(agent.updatedAt).toLocaleString()}
-                      </TableCell>
-                      <TableCell>{renderActions(agent)}</TableCell>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Model</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Sub-agents</TableHead>
+                      <TableHead>Your last chat</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {visible.map((agent) => {
+                      const facts = activity[agent.id];
+                      return (
+                        <TableRow key={agent.id}>
+                          <TableCell className="font-medium">{agent.name}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <Badge variant="secondary">{agent.model}</Badge>
+                              {facts?.profileChanged && (
+                                <span className="text-xs text-amber-700 dark:text-amber-400">
+                                  Profile changed. Edit and save to update.
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate text-muted-foreground">
+                            {agent.description || "—"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {agent.subAgentIds.length === 0 && <span className="text-muted-foreground">—</span>}
+                              {agent.subAgentIds.map((subId) => (
+                                <Badge key={subId} variant="outline">
+                                  {agents.find((candidate) => candidate.id === subId)?.name ?? "Removed"}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-muted-foreground">{lastChatLabel(facts)}</TableCell>
+                          <TableCell>{renderRowActions(agent)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
               </div>
               <ul className={view === "table" ? "grid gap-3 md:hidden" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
-                {visible.map((agent) => (
-                  <li key={agent.id} className="flex flex-col rounded-lg border p-4">
-                    <div className="space-y-1">
-                      <h3 className="truncate font-medium">{agent.name}</h3>
-                      <p className="line-clamp-2 text-sm text-muted-foreground">
-                        {agent.description || "No description"}
-                      </p>
-                    </div>
-                    <div className="mt-3 flex flex-1 flex-col gap-3 text-sm">
-                      <Badge variant="secondary" className="w-fit max-w-full truncate">
-                        {agent.model}
-                      </Badge>
-                      <p className="truncate text-muted-foreground" title={agent.baseUrl}>
-                        {agent.baseUrl}
-                      </p>
-                      <p className="text-muted-foreground">
-                        MCP servers: {agent.mcpServers.length} · Sub-agents: {agent.subAgentIds.length}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Updated {new Date(agent.updatedAt).toLocaleString()}
-                      </p>
-                      <div className="mt-auto pt-2">{renderActions(agent)}</div>
-                    </div>
-                  </li>
-                ))}
+                {visible.map((agent) => {
+                  const facts = activity[agent.id];
+                  return (
+                    <li key={agent.id} className="flex flex-col rounded-lg border p-4">
+                      <div className="space-y-1">
+                        <h3 className="truncate font-medium">{agent.name}</h3>
+                        <p className="line-clamp-2 text-sm text-muted-foreground">
+                          {agent.description || "No description"}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex flex-1 flex-col gap-3 text-sm">
+                        <Badge variant="secondary" className="w-fit max-w-full truncate">
+                          {agent.model}
+                        </Badge>
+                        {facts?.profileChanged && (
+                          <p className="text-xs text-amber-700 dark:text-amber-400">
+                            Profile changed. Edit and save to update.
+                          </p>
+                        )}
+                        <p className="truncate text-muted-foreground" title={agent.baseUrl}>
+                          {agent.baseUrl}
+                        </p>
+                        <p className="text-muted-foreground">
+                          MCP servers: {agent.mcpServers.length} · Sub-agents: {agent.subAgentIds.length}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Your last chat: {lastChatLabel(facts)} · Updated {new Date(agent.updatedAt).toLocaleString()}
+                        </p>
+                        <div className="mt-auto pt-2">{renderCardActions(agent)}</div>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
-              </>
-            )}
-          </CardContent>
-        )}
+            </>
+          )}
+        </CardContent>
       </Card>
 
       <AgentFormDialog

@@ -6,12 +6,33 @@
 import { z } from "zod";
 import { MemoryResponseSchema } from "@/features/learning/memory-helper/types";
 
+/** Indexes of review steps marked done (same shape as the generator result's completed_steps). */
+const CompletedStepsSchema = z.array(z.number().int().nonnegative().max(199)).max(200);
+
 export const SaveMemorySetInputSchema = z.object({
   topic: z.string().trim().min(5, "Topic must be at least 5 characters").max(2000),
   technique: z.string().trim().default(""),
   result: MemoryResponseSchema,
+  /** Progress at the time of saving. Optional, so callers that do not send it still work. */
+  completed_steps: CompletedStepsSchema.optional(),
 });
 export type SaveMemorySetInput = z.infer<typeof SaveMemorySetInputSchema>;
+
+const HookTextSchema = z.object({
+  concept: z.string().trim().min(1, "Each hook needs a concept").max(200),
+  hook: z.string().trim().min(1, "Each hook needs text").max(2000),
+});
+
+/** Edits to a saved set's title and memory hooks. Review fields are never editable here. */
+export const UpdateMemorySetInputSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(120),
+  memory_hooks: z.array(HookTextSchema).min(1, "Keep at least one hook").max(50),
+});
+export type UpdateMemorySetInput = z.infer<typeof UpdateMemorySetInputSchema>;
+
+/** The full list of review steps marked done for one saved set. */
+export const SetProgressInputSchema = z.object({ completed_steps: CompletedStepsSchema });
+export type SetProgressInput = z.infer<typeof SetProgressInputSchema>;
 
 export const MemorySetSchema = z.object({
   id: z.string(),
@@ -32,6 +53,10 @@ export const MemorySetSchema = z.object({
   timesReviewed: z.number().int().min(0),
   timesRemembered: z.number().int().min(0),
   lastReviewedAt: z.string().nullable(),
+  /** True when the latest review was taken before the set was due. Absent on older records (treated as on time). */
+  lastReviewEarly: z.boolean().optional(),
+  /** Indexes of retention steps marked done. Absent on older sets (treated as none done). */
+  completed_steps: CompletedStepsSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -6,14 +6,14 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
-import { Flag, RotateCcw, Target, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { Check, RotateCcw, Target, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { recordInterviewAction } from "../../actions/profiles";
 import { TREND_MIN_ANSWERS } from "../../lib/progress";
 import { difficultyLabels, recommendationLabels } from "../../lib/options";
@@ -22,7 +22,7 @@ import type { InterviewSessionState, PerformanceTrend } from "../../types";
 import type { InterviewProfile } from "../../types/profile";
 
 const TREND_META: Record<PerformanceTrend, { label: string; icon: typeof TrendingUp; className: string }> = {
-  improving: { label: "Improving", icon: TrendingUp, className: "text-emerald-500" },
+  improving: { label: "Improving", icon: TrendingUp, className: "text-success" },
   stable: { label: "Stable", icon: Minus, className: "text-sky-500" },
   declining: { label: "Declining", icon: TrendingDown, className: "text-amber-500" },
 };
@@ -35,7 +35,7 @@ type SaveStatus =
 
 function ChipList({ items, tone }: { items: string[]; tone: "good" | "bad" | "info" }) {
   const styles = {
-    good: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600",
+    good: "border-success/30 bg-success/10 text-success",
     bad: "border-amber-500/30 bg-amber-500/10 text-amber-600",
     info: "border-sky-500/30 bg-sky-500/10 text-sky-600",
   } as const;
@@ -80,23 +80,28 @@ function ScoreBreakdown({ title, scores }: { title: string; scores: Record<strin
   );
 }
 
-function SaveLine({ status }: { status: SaveStatus }) {
+function SaveLine({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
   if (status.kind === "saving") {
     return <p role="status" className="text-xs text-muted-foreground">Saving to the candidate&apos;s profile…</p>;
   }
   if (status.kind === "saved") {
     return (
       <p role="status" className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-        <Flag className="h-3.5 w-3.5" aria-hidden />
+        <Check className="h-3.5 w-3.5 text-success" aria-hidden />
         Saved to {status.name}&apos;s history.
       </p>
     );
   }
   if (status.kind === "failed") {
     return (
-      <p role="alert" className="text-xs text-destructive">
-        {status.message} Copy or download the report before you leave this page.
-      </p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <p role="alert" className="text-xs text-destructive">
+          {status.message} Copy or download the report before you leave this page.
+        </p>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={onRetry}>
+          Try saving again
+        </Button>
+      </div>
     );
   }
   return null;
@@ -124,20 +129,34 @@ export function InterviewReport({ state, onRestart, onPracticeWeak, onProfileUpd
   // Records the interview once per session. The server also ignores a repeat by interview id.
   const savedFor = useRef<string | null>(null);
 
+  /** Writes the finished interview to the profile. Used by the first save and by the retry. */
+  const persist = useCallback(
+    (profileId: string) => {
+      const summary = toInterviewSummary(buildInterviewReport(state), state.started_at);
+      return recordInterviewAction(profileId, summary).then((result) => {
+        if (result.ok) {
+          onProfileUpdated(result.data);
+          setSave({ kind: "saved", name: result.data.name });
+        } else {
+          setSave({ kind: "failed", message: result.error });
+        }
+      });
+    },
+    [state, onProfileUpdated],
+  );
+
   useEffect(() => {
     const profileId = state.profile_id;
     if (!profileId || savedFor.current === state.started_at) return;
     savedFor.current = state.started_at;
-    const summary = toInterviewSummary(buildInterviewReport(state), state.started_at);
-    void recordInterviewAction(profileId, summary).then((result) => {
-      if (result.ok) {
-        onProfileUpdated(result.data);
-        setSave({ kind: "saved", name: result.data.name });
-      } else {
-        setSave({ kind: "failed", message: result.error });
-      }
-    });
-  }, [state, onProfileUpdated]);
+    void persist(profileId);
+  }, [persist, state]);
+
+  const retrySave = () => {
+    if (!state.profile_id) return;
+    setSave({ kind: "saving" });
+    void persist(state.profile_id);
+  };
 
   const unsaved = save.kind === "failed";
 
@@ -236,8 +255,8 @@ export function InterviewReport({ state, onRestart, onPracticeWeak, onProfileUpd
                   </p>
                 ) : null}
                 {entry.review.improved_answer ? (
-                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm leading-relaxed">
-                    <p className="mb-1 font-medium text-emerald-600 dark:text-emerald-500">A stronger answer</p>
+                  <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm leading-relaxed">
+                    <p className="mb-1 font-medium text-success">A stronger answer</p>
                     <p className="text-foreground/85">{entry.review.improved_answer}</p>
                   </div>
                 ) : null}
@@ -247,7 +266,7 @@ export function InterviewReport({ state, onRestart, onPracticeWeak, onProfileUpd
         </CardContent>
       </Card>
 
-      <SaveLine status={save} />
+      <SaveLine status={save} onRetry={retrySave} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ResultActions

@@ -18,6 +18,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { InputField, SelectField, SliderField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
 import { solveMcqAction } from "../../actions/solveMcq";
 import {
@@ -32,6 +33,13 @@ import { SolverResult } from "../results/SolverResult";
 import { AiDataNote } from "../AiNotice";
 
 const STORAGE_KEY = "practice.testing-portal.solver.v1";
+
+/** Shown as text only. They are not filled in, so the form and saved draft stay as the user left them. */
+const SOLVER_EXAMPLES = [
+  "What is the primary function of the mitochondria? A) Protein synthesis B) ATP production C) Storage D) Waste",
+  "Which HTTP method is safe and idempotent for reading data? A) POST B) GET C) PATCH D) CONNECT",
+  "Which sorting algorithm has an average time of O(n log n)? A) Bubble B) Insertion C) Merge D) Selection",
+] as const;
 
 const DEFAULTS: SolverFormValues = {
   question: "",
@@ -62,8 +70,11 @@ export function SolverForm() {
   const [pasteError, setPasteError] = useState<string | null>(null);
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  // The persisted result holds the latest successful run, so a reset or clear also clears the answer.
+  const result = persisted.result;
+  const submit = (values: SolverFormValues) => tool.execute({ values, file });
   const count = useWatch({ control: persisted.form.control, name: "option_count" }) ?? 4;
+  const options = useWatch({ control: persisted.form.control, name: "options" });
   const letters = optionLetters(count);
   const letterOptions = letters.map((letter) => ({ value: letter, label: `Option ${letter}` }));
 
@@ -91,20 +102,21 @@ export function SolverForm() {
       title="Solve an MCQ"
       description="Paste an existing multiple-choice question and get the correct option with the reasoning. You can also check your own pick."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Analyzing the options. This can take a few seconds. Your question is kept."
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
-        <form
-          onSubmit={persisted.form.handleSubmit((values) => tool.execute({ values, file }))}
-          className="space-y-4"
-        >
-          <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+        <form onSubmit={persisted.form.handleSubmit(submit)} className="space-y-4">
+          <Disclosure title="Paste a whole question" defaultOpen={Boolean(pasteError)} className="bg-muted/30">
             <TextareaField
               label="Paste the whole question (optional)"
               htmlFor="solver_paste"
@@ -112,8 +124,16 @@ export function SolverForm() {
               disabled={tool.isPending}
               value={pasteText}
               onChange={(event) => setPasteText(event.target.value)}
+              onKeyDown={(event) => {
+                // Ctrl/Cmd+Enter fills the fields from this text. It never submits the form,
+                // so the question fields are not solved before the user has checked them.
+                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault();
+                  if (!tool.isPending && pasteText.trim()) fillFromPaste();
+                }
+              }}
               error={pasteError ?? undefined}
-              hint="Put the question first, then one option per line starting with its letter. Then fill the fields from it."
+              hint="Put the question first, then one option per line starting with its letter. Press Ctrl+Enter, or the button, to fill the fields."
             />
             <Button
               type="button"
@@ -125,7 +145,7 @@ export function SolverForm() {
             >
               Fill the fields from this text
             </Button>
-          </div>
+          </Disclosure>
 
           <TextareaField
             label="Question"
@@ -197,13 +217,28 @@ export function SolverForm() {
       }
       result={
         result ? (
-          <SolverResult result={result} />
-        ) : (
-          <EmptyResult
-            icon={SearchCheck}
-            title="No analysis yet"
-            description="Paste a question with its options to see the correct answer and reasoning."
+          <SolverResult
+            result={result}
+            options={options}
+            onRegenerate={() => persisted.form.handleSubmit(submit)()}
+            regenerating={tool.isPending}
           />
+        ) : (
+          <div className="space-y-3">
+            <EmptyResult
+              icon={SearchCheck}
+              title="No analysis yet"
+              description="Paste a question with its options to see the correct answer and reasoning."
+            />
+            <div className="space-y-2 rounded-lg border border-border/60 bg-card p-4">
+              <p className="text-sm font-medium">Examples of questions to paste</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {SOLVER_EXAMPLES.map((example) => (
+                  <li key={example}>{example}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         )
       }
     />

@@ -1,33 +1,168 @@
-// src/features/learning/explainer/components/results/CourseResult.tsx
+// src/features/learning/course-builder/components/CourseResult.tsx
 /**
- * Renders the chapter-by-chapter Course Builder: the outline with progress,
- * the chapters written so far, and the box to ask for the next chapter.
+ * Renders the chapter-by-chapter Course Builder: the editable outline with progress,
+ * the chapters read so far (skipped ones marked), the Markdown export, and the box to
+ * ask for the next chapter.
  */
 "use client";
 
-import { AlertTriangle, ArrowRight, BookOpenText, CheckCircle2, Loader2, Lightbulb, ListOrdered } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  BookOpenText,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  Lightbulb,
+  ListOrdered,
+  Loader2,
+  Pencil,
+  SkipForward,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
-import type { TutorialChapter, TutorialState } from "@/features/learning/explainer/types";
+import { cn } from "@/lib/utils";
+import type { TutorialChapter } from "@/features/learning/explainer/types";
+import {
+  LEARNER_REQUEST_MAX,
+  TITLE_MAX,
+  firstPendingIndex,
+  getEntries,
+  lastReadIndex,
+  type CourseState,
+} from "../lib/course-state";
+import { buildCourseMarkdown, courseMarkdownFileName } from "../lib/course-markdown";
 
 interface CourseResultProps {
-  state: TutorialState;
+  state: CourseState;
   busy: "plan" | "chapter" | null;
   error: string | null;
   nextRequest: string;
   onNextRequestChange: (value: string) => void;
-  onNextChapter: () => void;
+  onNext: () => void;
+  /** Skips the next chapter (the first unread one). */
+  onSkip: (index: number) => void;
+  onReadNow: (index: number) => void;
+  onRename: (index: number, title: string) => void;
+  onMove: (index: number, direction: -1 | 1) => void;
+  onRemove: (index: number) => void;
 }
 
-export function CourseResult({ state, busy, error, nextRequest, onNextRequestChange, onNextChapter }: CourseResultProps) {
-  const written = state.chapters.length;
-  const total = state.outline.length;
-  const hasMore = written < total;
-  const nextTitle = state.outline[written];
+export function CourseResult({
+  state,
+  busy,
+  error,
+  nextRequest,
+  onNextRequestChange,
+  onNext,
+  onSkip,
+  onReadNow,
+  onRename,
+  onMove,
+  onRemove,
+}: CourseResultProps) {
+  const entries = getEntries(state);
+  const total = entries.length;
+  const readCount = entries.filter((entry) => entry.status === "read").length;
+  const skippedCount = entries.filter((entry) => entry.status === "skipped").length;
+  const nextIndex = firstPendingIndex(entries);
+  const hasNext = nextIndex >= 0;
+  const lastRead = lastReadIndex(entries);
   const writingNext = busy === "chapter";
+  const busyNow = busy !== null;
+
+  const [editing, setEditing] = useState<{ index: number; value: string } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+  // Rename closes its input on save or cancel, which unmounts the focused field. Focus returns to that row's rename button.
+  const restoreFocusTo = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!copyStatus) return;
+    const timer = setTimeout(() => setCopyStatus(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copyStatus]);
+
+  useEffect(() => {
+    if (editing !== null || restoreFocusTo.current === null) return;
+    document.getElementById(`course-rename-${restoreFocusTo.current}`)?.focus();
+    restoreFocusTo.current = null;
+  }, [editing]);
+
+  // When a chapter finishes, move focus to its heading so the new text is read and seen (it appears below the fold).
+  // Runs only when the read count grows, so restoring a saved course does not steal focus.
+  const readRef = useRef(readCount);
+  useEffect(() => {
+    if (readCount > readRef.current && lastRead >= 0) {
+      const heading = document.getElementById(`course-chapter-${lastRead + 1}`);
+      heading?.scrollIntoView({ behavior: "smooth", block: "start" });
+      heading?.focus({ preventScroll: true });
+    }
+    readRef.current = readCount;
+  }, [readCount, lastRead]);
+
+  async function copyMarkdown() {
+    try {
+      await navigator.clipboard.writeText(buildCourseMarkdown(state));
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  }
+
+  function downloadMarkdown() {
+    const blob = new Blob([buildCourseMarkdown(state)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = courseMarkdownFileName(state);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  function startEdit(index: number) {
+    setEditing({ index, value: entries[index].title });
+  }
+
+  function saveEdit() {
+    if (!editing) return;
+    const title = editing.value.trim();
+    if (title) onRename(editing.index, title);
+    restoreFocusTo.current = editing.index;
+    setEditing(null);
+  }
+
+  function cancelEdit() {
+    restoreFocusTo.current = editing?.index ?? null;
+    setEditing(null);
+  }
+
+  function onEditKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancelEdit();
+    }
+  }
+
+  function confirmRemove(index: number) {
+    const entry = entries[index];
+    const confirmed = window.confirm(
+      `Remove chapter ${index + 1}, "${entry.title}", from the outline? It has not been written, so no chapter text is lost.`
+    );
+    if (!confirmed) return;
+    setEditing(null);
+    onRemove(index);
+  }
 
   return (
     <div className="space-y-4">
@@ -37,32 +172,111 @@ export function CourseResult({ state, busy, error, nextRequest, onNextRequestCha
             <ListOrdered className="h-4 w-4 text-primary" />
             Outline
             <span className="ml-auto text-xs font-normal text-muted-foreground">
-              {written} of {total} chapters
+              {readCount} of {total} chapters read
+              {skippedCount > 0 ? `, ${skippedCount} skipped` : ""}
             </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <ol className="space-y-1.5 text-sm">
-            {state.outline.map((title, index) => {
-              const done = index < written;
-              const isNext = index === written;
+          <p className="text-xs text-muted-foreground">
+            AI-written. Your topic, level, style, and chapter requests are sent to an AI model.
+          </p>
+          <ol className="space-y-1 text-sm">
+            {entries.map((entry, index) => {
+              const number = index + 1;
+              const locked = entry.status === "read";
+              const isNext = index === nextIndex;
+              const isEditing = editing?.index === index;
               return (
-                <li key={`${title}-${index}`} className="flex items-start gap-2">
-                  {done ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <li key={`${index}-${entry.title}`} className="flex flex-wrap items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/30">
+                  {entry.status === "read" && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
+                  {entry.status === "skipped" && <SkipForward className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+                  {entry.status === "pending" && (
+                    <span className="size-4 shrink-0 rounded-full border border-dashed" aria-hidden />
+                  )}
+
+                  {isEditing ? (
+                    <form
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        saveEdit();
+                      }}
+                    >
+                      <Input
+                        autoFocus
+                        aria-label={`Title for chapter ${number}`}
+                        value={editing.value}
+                        maxLength={TITLE_MAX}
+                        onChange={(event) => setEditing({ index, value: event.target.value })}
+                        onKeyDown={onEditKeyDown}
+                        className="h-11 min-w-0 flex-1 md:h-8"
+                      />
+                      <Button type="submit" size="sm" disabled={editing.value.trim() === ""} className="h-11 gap-1 md:h-7">
+                        <Check className="h-3.5 w-3.5" aria-hidden />
+                        Save
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="h-11 md:h-7">
+                        Cancel
+                      </Button>
+                    </form>
                   ) : (
-                    <span className="flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] text-muted-foreground">
-                      {index + 1}
+                    <span
+                      className={`min-w-0 flex-1 ${
+                        entry.status === "read" ? "font-medium" : isNext ? "text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
+                      {number}. {entry.title}
+                      {isNext && <span className="ml-2 text-xs text-primary">next</span>}
+                      {entry.status === "skipped" && <span className="ml-2 text-xs text-muted-foreground">skipped</span>}
                     </span>
                   )}
-                  <span className={done ? "font-medium" : isNext ? "text-foreground" : "text-muted-foreground"}>
-                    {index + 1}. {title}
-                    {isNext && <span className="ml-2 text-xs text-primary">next</span>}
-                  </span>
+
+                  {!isEditing && !locked && (
+                    <div className="flex items-center gap-2 md:gap-0.5">
+                      <IconButton
+                        id={`course-rename-${index}`}
+                        label={`Rename chapter ${number}`}
+                        disabled={busyNow}
+                        onClick={() => startEdit(index)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </IconButton>
+                      <IconButton
+                        label={`Move chapter ${number} up`}
+                        disabled={busyNow || index === 0 || entries[index - 1].status === "read"}
+                        onClick={() => onMove(index, -1)}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </IconButton>
+                      <IconButton
+                        label={`Move chapter ${number} down`}
+                        disabled={busyNow || index === total - 1 || entries[index + 1]?.status === "read"}
+                        onClick={() => onMove(index, 1)}
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </IconButton>
+                      <IconButton
+                        label={`Remove chapter ${number}`}
+                        className="ml-2 md:ml-1.5"
+                        disabled={busyNow || total <= 1}
+                        onClick={() => confirmRemove(index)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </IconButton>
+                    </div>
+                  )}
+
+                  {entry.status === "skipped" && !isEditing && (
+                    <Button size="sm" variant="outline" disabled={busyNow} onClick={() => onReadNow(index)} className="h-11 md:h-7">
+                      Read now
+                    </Button>
+                  )}
                 </li>
               );
             })}
           </ol>
+
           {state.prerequisites.length > 0 && (
             <div className="rounded-md bg-muted/50 p-3 text-sm">
               <p className="mb-1 font-medium">Before you start</p>
@@ -73,12 +287,47 @@ export function CourseResult({ state, busy, error, nextRequest, onNextRequestCha
               </ul>
             </div>
           )}
+
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+            <span className="mr-auto text-xs text-muted-foreground">Export the outline and the chapters read so far</span>
+            <Button size="sm" variant="outline" onClick={copyMarkdown} className="h-11 gap-1.5 md:h-7">
+              {copyStatus === "copied" ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+              {copyStatus === "copied" ? "Copied" : "Copy Markdown"}
+            </Button>
+            <Button size="sm" variant="outline" onClick={downloadMarkdown} className="h-11 gap-1.5 md:h-7">
+              <Download className="h-3.5 w-3.5" aria-hidden />
+              Download .md
+            </Button>
+            <span role="status" className="sr-only">
+              {copyStatus === "copied" ? "Markdown copied to the clipboard" : ""}
+            </span>
+            {copyStatus === "failed" && (
+              <p role="status" className="basis-full text-xs text-destructive">
+                Could not copy. Use Download .md instead.
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      {state.chapters.map((chapter, index) => (
-        <ChapterCard key={`${chapter.title}-${index}`} chapter={chapter} number={index + 1} />
-      ))}
+      {entries.map((entry, index) => {
+        if (entry.status === "read" && entry.chapter) {
+          return <ChapterCard key={`${index}-${entry.title}`} chapter={entry.chapter} title={entry.title} number={index + 1} />;
+        }
+        if (entry.status === "skipped") {
+          return (
+            <Card key={`${index}-${entry.title}`}>
+              <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                <SkipForward className="h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  Chapter {index + 1}: {entry.title} (skipped). Read it from the outline whenever you want.
+                </span>
+              </CardContent>
+            </Card>
+          );
+        }
+        return null;
+      })}
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -87,7 +336,7 @@ export function CourseResult({ state, busy, error, nextRequest, onNextRequestCha
         </div>
       )}
 
-      {hasMore ? (
+      {hasNext ? (
         <Card>
           <CardContent className="space-y-3 pt-6">
             <div>
@@ -97,39 +346,89 @@ export function CourseResult({ state, busy, error, nextRequest, onNextRequestCha
               <Textarea
                 id="next-chapter-request"
                 rows={2}
-                maxLength={1000}
+                maxLength={LEARNER_REQUEST_MAX}
                 value={nextRequest}
                 onChange={(event) => onNextRequestChange(event.target.value)}
                 disabled={writingNext}
+                aria-describedby="next-chapter-request-count"
                 placeholder="e.g. Show a small code example and compare it with the previous chapter"
-                className="mt-1.5"
+                className="mt-1.5 text-base md:text-sm"
               />
+              <p id="next-chapter-request-count" className="mt-1 text-right text-xs text-muted-foreground">
+                {nextRequest.length}/{LEARNER_REQUEST_MAX}
+              </p>
             </div>
-            <Button onClick={onNextChapter} disabled={writingNext || busy !== null} className="w-full gap-2 sm:w-auto">
-              {writingNext ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-              {writingNext
-                ? "Writing chapter…"
-                : written === 0
-                  ? `Write chapter 1: ${nextTitle}`
-                  : `Write next chapter: ${nextTitle}`}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={onNext}
+                disabled={busyNow}
+                className="h-auto min-h-11 max-w-full gap-2 py-2 text-left whitespace-normal md:min-h-8"
+              >
+                {writingNext ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" /> : <ArrowRight className="h-4 w-4 shrink-0" />}
+                {writingNext
+                  ? "Writing chapter…"
+                  : readCount === 0
+                    ? `Write chapter ${nextIndex + 1}: ${entries[nextIndex].title}`
+                    : `Write next chapter: ${entries[nextIndex].title}`}
+              </Button>
+              <Button variant="outline" onClick={() => onSkip(nextIndex)} disabled={busyNow} className="h-11 gap-2 md:h-8">
+                <SkipForward className="h-4 w-4" aria-hidden />
+                Skip this chapter
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : (
-        <p className="text-center text-sm text-muted-foreground">You have reached the last chapter of this outline.</p>
+        <p className="text-center text-sm text-muted-foreground">
+          {skippedCount > 0
+            ? "Every chapter is read or skipped. Read a skipped chapter from the outline whenever you like."
+            : "You have reached the last chapter of this outline."}
+        </p>
       )}
     </div>
   );
 }
 
-function ChapterCard({ chapter, number }: { chapter: TutorialChapter; number: number }) {
+function IconButton({
+  id,
+  label,
+  className,
+  disabled,
+  onClick,
+  children,
+}: {
+  id?: string;
+  label: string;
+  className?: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      id={id}
+      type="button"
+      variant="ghost"
+      size="icon"
+      className={cn("size-11 md:size-7", className)}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function ChapterCard({ chapter, title, number }: { chapter: TutorialChapter; title: string; number: number }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <BookOpenText className="h-4 w-4 shrink-0 text-primary" />
-          <span>
-            Chapter {number}: {chapter.title}
+          <BookOpenText className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <span id={`course-chapter-${number}`} tabIndex={-1} className="scroll-mt-20 outline-none">
+            Chapter {number}: {title}
           </span>
         </CardTitle>
         {chapter.learner_request && (

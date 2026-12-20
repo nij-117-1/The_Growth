@@ -53,7 +53,9 @@ export function FlexibleWriterPage() {
   return (
     <ExplainerPageShell
       title="Flexible Writer"
-      description="Give the agent any persona or rule set, then transform your input data however you ask."
+      description="Set a persona and rules, paste your text or data, and get it transformed the way you ask."
+      busy={tool.isPending}
+      busyLabel="Transforming your data…"
       hasResult={Boolean(result)}
       headerAction={
         <DraftStatus
@@ -66,7 +68,7 @@ export function FlexibleWriterPage() {
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <TextareaField
-            label="Persona / System Prompt"
+            label="Persona and rules"
             htmlFor="system_prompt"
             placeholder="You are a strict AP-style copy editor…"
             disabled={tool.isPending}
@@ -74,24 +76,29 @@ export function FlexibleWriterPage() {
             error={errors.system_prompt?.message}
           />
           <TextareaField
-            label="Input Data"
+            label="Input data"
             htmlFor="input_data"
             placeholder="The text or content to transform…"
             className="min-h-32"
+            hint="Up to 20,000 characters."
             disabled={tool.isPending}
             {...persisted.form.register("input_data")}
             error={errors.input_data?.message}
           />
-          <OptionalFields label="More options (instructions)">
-          <TextareaField
-            label="Additional Instructions (optional)"
-            htmlFor="additional_user_input"
-            placeholder="Specific instructions or context…"
-            disabled={tool.isPending}
-            {...persisted.form.register("additional_user_input")}
-            error={errors.additional_user_input?.message}
-          />
+          {/* Open by default: the starter instruction is sent to the model, so it should be visible. */}
+          <OptionalFields label="More options (instructions)" defaultOpen>
+            <TextareaField
+              label="Additional instructions (optional)"
+              htmlFor="additional_user_input"
+              placeholder="Specific instructions or context…"
+              disabled={tool.isPending}
+              {...persisted.form.register("additional_user_input")}
+              error={errors.additional_user_input?.message}
+            />
           </OptionalFields>
+          <p className="text-sm text-muted-foreground sm:text-xs">
+            Transforming sends your persona, input data and instructions to the AI model set up for your account. The result is AI-generated.
+          </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -104,18 +111,23 @@ export function FlexibleWriterPage() {
         result ? (
           <div className="space-y-4">
             <ResultActions
-              getText={() => resultToMarkdown(result, "Flexible writer output")}
+              getText={() =>
+                resultToMarkdown(
+                  { answer_message: result.answer_message, updated_data: result.updated_data },
+                  "Flexible writer output (AI-generated)",
+                )
+              }
               filename="flexible-writer"
               onRegenerate={persisted.form.handleSubmit(tool.execute)}
               disabled={tool.isPending}
             />
-          <FlexibleWriterResult result={result} />
+            <FlexibleWriterResult result={result} />
           </div>
         ) : (
           <EmptyResult
             icon={PenTool}
             title="No transformation yet"
-            description="Set a persona and give it some data to transform."
+            description="The form already holds an example. Press Transform to see a rewrite, then change the persona or rules to try another."
           />
         )
       }

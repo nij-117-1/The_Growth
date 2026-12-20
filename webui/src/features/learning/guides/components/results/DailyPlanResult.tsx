@@ -9,12 +9,22 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { DailyPlannerResponse } from "../../types";
+import { AiResultNotice } from "./AiResultNotice";
 
-export function DailyPlanResult({ result, onRegenerate }: { result: DailyPlannerResponse; onRegenerate?: () => void }) {
+export function DailyPlanResult({
+  result,
+  onRegenerate,
+  busy = false,
+}: {
+  result: DailyPlannerResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}) {
   const sections: string[] = [];
 
+  // The learning objective is the plan's one-line summary, so it leads the result.
   if (result.learning_objective.trim()) {
-    sections.push(`## Learning Objective\n\n${result.learning_objective}`);
+    sections.push(`## Summary\n\n${result.learning_objective}`);
   }
   if (result.mastery_gap_analysis.trim()) {
     sections.push(`## Mastery Gap Analysis\n\n${result.mastery_gap_analysis}`);
@@ -39,8 +49,9 @@ export function DailyPlanResult({ result, onRegenerate }: { result: DailyPlanner
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <ResultActions getText={() => markdown} filename="daily-study-plan" onRegenerate={onRegenerate} />
-        <MarkdownContent content={markdown} />
+        <ResultActions getText={() => markdown} filename="daily-study-plan" onRegenerate={onRegenerate} disabled={busy} />
+        <AiResultNotice />
+        <MarkdownContent content={markdown} layout="cards" />
       </CardContent>
     </Card>
   );

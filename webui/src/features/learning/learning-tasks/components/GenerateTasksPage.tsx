@@ -20,7 +20,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { useGenerateTasks } from "../hooks/useGenerateTasks";
+import { useGenerateTasks, type DraftSaveStatus } from "../hooks/useGenerateTasks";
 import { CURRENT_LEVELS } from "../lib/options";
 import { CandidateRow } from "./CandidateRow";
 
@@ -32,23 +32,35 @@ export function GenerateTasksPage() {
     toast.success("Added to your list", { description: message });
     router.push("/learning/tasks");
   });
+  const batchCount = state.batch?.tasks.length ?? 0;
 
   return (
     <ExplainerPageShell
       title="Generate Tasks"
-      description="Describe a subject and your goal. Review the tasks it suggests, then add the ones you keep to your list."
+      description="Describe a subject and your goal. Review the tasks it suggests, then add the ones you keep to your list. Unlike Task Guide, nothing is added until you choose."
       headerAction={
         <>
+          <DraftLine status={state.draftSave} onRetry={state.retryDraftSave} />
           <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-7")}>
             <ArrowLeft />
             Learning Tasks
           </Link>
           {state.batch ? (
-            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => { if (window.confirm("Discard these generated tasks?")) state.discardBatch(); }} disabled={state.adding} aria-label="Discard these tasks">
+            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => { if (window.confirm(`Discard these ${batchCount} generated tasks? They will not be added to your list.`)) state.discardBatch(); }} disabled={state.adding} aria-label="Discard these generated tasks">
               <Trash2 className="text-muted-foreground" />
             </Button>
           ) : (
-            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={state.reset} aria-label="Reset form">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-11 sm:h-7"
+              onClick={() => {
+                const hasInput = state.form.subject !== "" || state.form.goal !== "" || state.form.instructions !== "";
+                if (!hasInput || window.confirm("Clear the form? Your subject, goal and instructions will be removed.")) state.reset();
+              }}
+              aria-label="Reset form"
+            >
               Reset
             </Button>
           )}
@@ -64,6 +76,21 @@ export function GenerateTasksPage() {
 }
 
 type State = ReturnType<typeof useGenerateTasks>;
+
+/** Visible autosave status for the draft. A failed save shows the reason and a retry. */
+function DraftLine({ status, onRetry }: { status: DraftSaveStatus; onRetry: () => void }) {
+  if (status.kind === "idle") return null;
+  if (status.kind === "saving") return <span role="status" className="text-xs text-muted-foreground">Saving draft…</span>;
+  if (status.kind === "saved") return <span role="status" className="text-xs text-muted-foreground">Draft saved</span>;
+  return (
+    <span role="alert" className="flex items-center gap-2 text-xs text-destructive">
+      Draft not saved: {status.reason}
+      <Button type="button" variant="outline" size="sm" className="h-11 sm:h-6" onClick={onRetry}>
+        Retry
+      </Button>
+    </span>
+  );
+}
 
 function Alerts({ state }: { state: State }) {
   return (
@@ -84,6 +111,7 @@ function Alerts({ state }: { state: State }) {
 
 function SetupSection({ state }: { state: State }) {
   const { form, busy, update } = state;
+  const missingRequired = form.subject.trim() === "" || form.goal.trim() === "";
   return (
     <form
       onSubmit={(event) => {
@@ -169,7 +197,9 @@ function SetupSection({ state }: { state: State }) {
         </CardContent>
       </Card>
 
-      <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy || !state.ready}>
+      {missingRequired ? <p className="text-xs text-muted-foreground">Add a subject and a goal to generate tasks.</p> : null}
+      <p className="text-xs text-muted-foreground">AI writes these tasks. Your subject, goal, level and instructions are sent to an AI model to create them.</p>
+      <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy || !state.ready || missingRequired}>
         {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
         {busy ? "Generating tasks…" : "Generate tasks"}
       </Button>
@@ -191,11 +221,12 @@ function ReviewSection({ state }: { state: State }) {
     <>
       <Alerts state={state} />
       {batch.mentorFeedback !== "" ? (
-        <Card className="border-sky-300 bg-sky-50 dark:bg-sky-950/30">
+        <Card className="border-primary/30 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Lightbulb className="size-4" />
               Mentor feedback
+              <span className="text-xs font-normal text-muted-foreground">AI-generated</span>
             </CardTitle>
           </CardHeader>
           <CardContent>

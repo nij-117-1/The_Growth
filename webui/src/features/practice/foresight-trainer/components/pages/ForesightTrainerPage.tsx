@@ -275,6 +275,16 @@ export function ForesightTrainerPage() {
         ? "report"
         : null;
   const busy = start.isPending || pending !== null;
+  // The named stage the shell shows while a request runs. The report has its own card, so it has none.
+  const busyLabel = start.isPending
+    ? "Setting the scene…"
+    : pending === "review"
+      ? "The coach is reviewing your draft. The story has not moved."
+      : pending === "commit"
+        ? "The coach is writing what happens next…"
+        : undefined;
+  // Only the coach review can be abandoned: a commit has already moved the story on the server.
+  const stopReview = pending === "review" ? review.cancel : undefined;
   // A failed review or commit clears on the next attempt, so the message stays until then.
   const activeError = decide.error ?? review.error;
 
@@ -350,8 +360,22 @@ export function ForesightTrainerPage() {
   };
 
   const handleClearProgress = () => {
-    if (!window.confirm("Clear your finished scenarios and scores on this device? This cannot be undone.")) return;
+    const count = progress.value.length;
+    const noun = count === 1 ? "finished scenario" : "finished scenarios";
+    if (!window.confirm(`Clear all ${count} ${noun} and their scores on this device? This cannot be undone.`)) return;
     progress.setValue([]);
+  };
+
+  // The header's "Clear saved draft" also discards the story in progress and the setup form, so say so.
+  const handleClearScenario = () => {
+    if (
+      !window.confirm(
+        "Discard this scenario and clear the setup form? The story, your decisions, and your draft are removed. Finished scenarios in Your progress are kept. This cannot be undone.",
+      )
+    ) {
+      return;
+    }
+    discardScenario();
   };
 
   return (
@@ -359,11 +383,15 @@ export function ForesightTrainerPage() {
       title="Foresight Trainer"
       description="Make decisions in a story where each choice changes what happens next. Ask the coach about a draft as often as you like, then commit to move the story on."
       hasResult={Boolean(current)}
+      busy={busy}
+      busyLabel={busyLabel}
+      onStop={stopReview}
+      backLabel="Back to setup"
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={discardScenario}
-          onClear={discardScenario}
+          onClear={handleClearScenario}
           confirmReset
           disabled={busy}
         />
@@ -392,7 +420,7 @@ export function ForesightTrainerPage() {
             </p>
 
             <details className="group rounded-lg border border-border">
-              <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <summary className="flex min-h-11 cursor-pointer items-center select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Customise the setting
                 <span className="ml-1.5 font-normal text-muted-foreground">(Random unless you change them)</span>
               </summary>

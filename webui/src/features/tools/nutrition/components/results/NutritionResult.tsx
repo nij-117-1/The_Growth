@@ -9,29 +9,31 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import type { Nutrient, NutritionAnalysis } from "../../types";
+import { nutritionToMarkdown } from "../../lib/to-markdown";
 
 const SCORE_INFO: Record<number, { description: string; className: string }> = {
   1: {
     description: "Mostly ultra-processed or nutrient-poor",
-    className: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
+    className: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30",
   },
   2: {
     description: "High in sugar, sodium, or fat with little nutrition",
-    className: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
+    className: "bg-orange-500/15 text-orange-800 dark:text-orange-400 border-orange-500/30",
   },
   3: {
     description: "Mixed: some useful nutrients, some to limit",
-    className: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-500/30",
+    className: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-400 border-yellow-500/30",
   },
   4: {
     description: "Mostly whole foods with good nutrient density",
-    className: "bg-lime-500/15 text-lime-700 dark:text-lime-400 border-lime-500/30",
+    className: "bg-lime-500/15 text-lime-800 dark:text-lime-400 border-lime-500/30",
   },
   5: {
     description: "Nutrient-dense whole foods",
-    className: "bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/30",
+    className: "bg-green-500/15 text-green-800 dark:text-green-400 border-green-500/30",
   },
 };
 
@@ -55,8 +57,8 @@ function List({ title, items, empty }: { title: string; items: string[]; empty?:
       <h3 className="text-sm font-semibold">{title}</h3>
       {items.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
+          {items.map((item, index) => (
+            <li key={`${index}-${item}`}>{item}</li>
           ))}
         </ul>
       ) : (
@@ -66,12 +68,27 @@ function List({ title, items, empty }: { title: string; items: string[]; empty?:
   );
 }
 
-export function NutritionResult({ result }: { result: NutritionAnalysis }) {
+interface NutritionResultProps {
+  result: NutritionAnalysis;
+  /** Re-runs the check on the same photo or foods. Omit when there is nothing to re-run. */
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}
+
+export function NutritionResult({ result, onRegenerate, regenerating = false }: NutritionResultProps) {
   const score = SCORE_INFO[result.health_score] ?? SCORE_INFO[3];
 
   return (
     <Card>
       <CardContent className="space-y-6 p-5">
+        <div className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm">
+          <p className="font-medium">AI-generated estimate</p>
+          <p className="text-muted-foreground">
+            Based on the photo and text you sent. For general information only, not medical advice. Check labels and
+            talk to a clinician about specific needs.
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", score.className)}>
             Health score {result.health_score} / 5
@@ -104,8 +121,8 @@ export function NutritionResult({ result }: { result: NutritionAnalysis }) {
                 <div key={key} className="space-y-1.5">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
                   <ul className="divide-y rounded-md border sm:hidden" aria-label={`${label} nutrients`}>
-                    {rows.map((nutrient) => (
-                      <li key={`${key}-${nutrient.name}`} className="space-y-1 px-3 py-2.5">
+                    {rows.map((nutrient, index) => (
+                      <li key={`${key}-${index}`} className="space-y-1 px-3 py-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-medium">{nutrient.name}</span>
                           <Badge variant="outline" className={cn("shrink-0 capitalize", STATUS_CLASS[nutrient.status])}>
@@ -133,8 +150,8 @@ export function NutritionResult({ result }: { result: NutritionAnalysis }) {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {rows.map((nutrient) => (
-                          <TableRow key={`${key}-${nutrient.name}`}>
+                        {rows.map((nutrient, index) => (
+                          <TableRow key={`${key}-${index}`}>
                             <TableCell className="font-medium">{nutrient.name}</TableCell>
                             <TableCell className="tabular-nums">{nutrient.amount}</TableCell>
                             <TableCell className="tabular-nums">{nutrient.percent_daily_value}</TableCell>
@@ -170,9 +187,15 @@ export function NutritionResult({ result }: { result: NutritionAnalysis }) {
         <div className="space-y-2 border-t pt-5">
           <h3 className="text-sm font-semibold">Summary</h3>
           <MarkdownContent content={result.summary} />
-          <p className="text-xs text-muted-foreground">
-            Estimates for general information only, not medical advice. Check labels and talk to a clinician about specific needs.
-          </p>
+        </div>
+
+        <div className="border-t pt-5">
+          <ResultActions
+            getText={() => nutritionToMarkdown(result)}
+            filename="nutrition-check"
+            onRegenerate={onRegenerate}
+            disabled={regenerating}
+          />
         </div>
       </CardContent>
     </Card>

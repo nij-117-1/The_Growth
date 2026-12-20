@@ -18,6 +18,11 @@ import type { PromptRefinerFormValues, PromptRefinerResult } from "../types";
 
 const DEFAULTS: PromptRefinerFormValues = { originalPrompt: "", goal: "", constraints: "" };
 
+// Smooth scrolling only when the user has not asked for reduced motion.
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 export function PromptRefinerPage() {
   const [form, setForm] = useState<PromptRefinerFormValues>(DEFAULTS);
   const [pending, setPending] = useState(false);
@@ -30,6 +35,13 @@ export function PromptRefinerPage() {
 
   const [confirmReset, setConfirmReset] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // A failed Regenerate happens down in the result card, but the error renders at the top of the form.
+  // Bring it into view so the user sees why nothing changed.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  }, [error]);
 
   useEffect(() => {
     if (!confirmReset) return;
@@ -61,9 +73,13 @@ export function PromptRefinerPage() {
     setPending(false);
     if (response.ok) {
       setResult(response.data);
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      // The button that started the run is disabled while it runs, so focus would drop to the page. Move it to the result.
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        resultRef.current?.focus({ preventScroll: true });
+      });
     } else {
-      setResult(null);
+      // Keep the previous result: a failed regenerate should not wipe a refined prompt the user may still need.
       setError(response.error);
     }
   }
@@ -85,16 +101,23 @@ export function PromptRefinerPage() {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="pr-prompt">Your prompt</Label>
-              <span className="text-xs text-muted-foreground">
+              <span id="pr-prompt-count" className="text-xs text-muted-foreground">
                 {form.originalPrompt.length} / {ORIGINAL_MAX}
               </span>
             </div>
             <VoiceTextarea
               id="pr-prompt"
+              aria-describedby="pr-prompt-count"
               className="min-h-40"
               placeholder="e.g. write something about our new app for social media"
               value={form.originalPrompt}
               onChange={(event) => update("originalPrompt", event.target.value)}
+              onKeyDown={(event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  if (!pending && form.originalPrompt.trim() !== "") void onRefine();
+                }
+              }}
               disabled={pending}
               maxLength={ORIGINAL_MAX}
             />
@@ -141,8 +164,17 @@ export function PromptRefinerPage() {
               {confirmReset ? "Tap again to clear" : "Reset"}
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            The refined prompt is written by AI. Your prompt, goal and constraints are sent to the AI model to rewrite them.
+            This tool does not save what you type. Tip: press Ctrl or ⌘ + Enter to refine.
+          </p>
+          {pending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Refining your prompt. This usually takes a few seconds, and your text stays here.
+            </p>
+          ) : null}
           {error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p ref={errorRef} role="alert" className="text-sm text-destructive">
               {error}
             </p>
           ) : null}
@@ -150,16 +182,20 @@ export function PromptRefinerPage() {
       </Card>
 
       {result ? (
-        <div ref={resultRef} className="flex scroll-mt-24 flex-col gap-4 sm:gap-6">
+        <div ref={resultRef} tabIndex={-1} className="flex scroll-mt-24 flex-col gap-4 outline-none sm:gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex flex-wrap items-center gap-2">
                 <Wand2 className="size-4" />
                 Refined prompt
+                <span className="rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                  AI-generated
+                </span>
               </CardTitle>
+              <CardDescription>Check that it keeps your intent before you use it.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="whitespace-pre-wrap rounded-lg border bg-background p-4 text-sm leading-6 select-text">
+              <div className="whitespace-pre-wrap break-words rounded-lg border bg-background p-4 text-sm leading-6 select-text">
                 {result.refinedPrompt || "No refined prompt was returned."}
               </div>
               {result.refinedPrompt.trim() !== "" ? (
@@ -175,12 +211,20 @@ export function PromptRefinerPage() {
                     Listen
                   </Button>
                 </div>
-              ) : null}
+              ) : (
+                // An empty answer is a dead end without this: give the user a way to ask again.
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => void onRefine()} disabled={pending}>
+                    <RefreshCcw />
+                    Try again
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
           {result.changes.length > 0 ? (
-            <Card className="bg-emerald-50 dark:bg-emerald-950/30">
+            <Card className="bg-muted/40">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ListChecks className="size-4" />
@@ -198,7 +242,7 @@ export function PromptRefinerPage() {
           ) : null}
 
           {result.clarifyingQuestions.length > 0 ? (
-            <Card className="bg-sky-50 dark:bg-sky-950/30">
+            <Card className="bg-muted/40">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <HelpCircle className="size-4" />

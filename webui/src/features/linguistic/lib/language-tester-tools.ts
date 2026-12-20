@@ -8,7 +8,7 @@ import type { LearningTool } from "@/features/learning/lib/learning-tools";
 export const languageTesterTools: LearningTool[] = [
   {
     id: "assessment",
-    title: "Language Tester",
+    title: "Multiple-Choice Test",
     shortTitle: "MCQ Test",
     description:
       "Generate a personalized multiple-choice assessment tuned to your CEFR level and scenario.",

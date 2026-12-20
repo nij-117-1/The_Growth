@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { RefreshCcw, Trophy } from "lucide-react";
+import { PlusCircle, RefreshCcw, Trophy } from "lucide-react";
 import type { McqItem } from "../../types";
 import { usePersistedRecord } from "../../hooks/usePersistedRecord";
 import { ViewModeToggle, type ViewMode } from "./ViewModeToggle";
@@ -23,15 +23,20 @@ interface McqQuizProps {
   contextSetting?: string;
   /** Base storage key. Answers are stored under `${storageKey}.answers`. */
   storageKey: string;
+  /** Clears the set and returns to the form. */
+  onNewSet: () => void;
 }
 
 interface SavedAnswer {
   selected: string;
 }
 
-export function McqQuiz({ questions, contextSetting, storageKey }: McqQuizProps) {
+const CONFIRM_WINDOW_MS = 4000;
+
+export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: McqQuizProps) {
   const [mode, setMode] = useState<ViewMode>("list");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [confirmingNewSet, setConfirmingNewSet] = useState(false);
   const saved = usePersistedRecord<SavedAnswer>(`${storageKey}.answers`);
   const { retain, update, updateMany, ready, values } = saved;
 
@@ -64,6 +69,17 @@ export function McqQuiz({ questions, contextSetting, storageKey }: McqQuizProps)
 
   const handleReset = () =>
     updateMany(questions.map((question) => [question.question_text, { selected: undefined }] as [string, Partial<SavedAnswer>]));
+
+  // Discarding a finished set needs a second tap within a few seconds, like clearing a draft.
+  const handleNewSet = () => {
+    if (!confirmingNewSet) {
+      setConfirmingNewSet(true);
+      window.setTimeout(() => setConfirmingNewSet(false), CONFIRM_WINDOW_MS);
+      return;
+    }
+    setConfirmingNewSet(false);
+    onNewSet();
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,15 +127,33 @@ export function McqQuiz({ questions, contextSetting, storageKey }: McqQuizProps)
 
       {allAnswered && (
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <Trophy className="h-5 w-5 text-amber-500" aria-hidden />
-              You answered {score} of {questions.length} correctly.
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
-              <RefreshCcw className="h-4 w-4" aria-hidden />
-              Try again
-            </Button>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Trophy className="h-5 w-5 text-primary" aria-hidden />
+                You answered {score} of {questions.length} correctly.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
+                <RefreshCcw className="h-4 w-4" aria-hidden />
+                Try again
+              </Button>
+            </div>
+            {/* Discarding the set is separate from retrying it, and its confirm names the set. */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">Done with these questions?</p>
+              <Button
+                type="button"
+                variant={confirmingNewSet ? "destructive" : "ghost"}
+                size="sm"
+                onClick={handleNewSet}
+                className="h-11 gap-2 sm:h-7"
+              >
+                <PlusCircle className="h-4 w-4" aria-hidden />
+                {confirmingNewSet
+                  ? `Tap again to discard this set of ${questions.length} question${questions.length === 1 ? "" : "s"}`
+                  : "New set"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

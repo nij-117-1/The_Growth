@@ -9,12 +9,38 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "../ResultCallout";
+import { ResultActions } from "../ResultActions";
 import { KeyRound, MessageCircleHeart, Puzzle } from "lucide-react";
 import type { FeynmanResponse } from "../../types";
 
-export function FeynmanResult({ result }: { result: FeynmanResponse }) {
+interface FeynmanResultProps {
+  result: FeynmanResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}
+
+export function FeynmanResult({ result, onRegenerate, busy = false }: FeynmanResultProps) {
   return (
     <div className="space-y-4">
+      <ResultActions
+        filename="feynman-explanation"
+        getText={() =>
+          [
+            "## Simplified explanation",
+            "",
+            result.explanation,
+            "",
+            `Key metaphors: ${result.key_metaphors.join(", ")}`,
+            "",
+            "## Fun analogy",
+            "",
+            result.fun_analogy,
+            "",
+          ].join("\n")
+        }
+        onRegenerate={onRegenerate}
+        disabled={busy}
+      />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

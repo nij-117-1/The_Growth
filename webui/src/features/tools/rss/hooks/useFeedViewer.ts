@@ -10,8 +10,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { fetchAllFeedsAction, fetchFeedAction, refreshFeedAction } from "../actions/fetch";
-import type { RssFeedConfig, RssFeedItem, RssTimeRange, RssViewerFilters } from "../types";
+import {
+  fetchAllFeedsAction,
+  fetchFeedAction,
+  refreshAllFeedsAction,
+  refreshFeedAction,
+} from "../actions/fetch";
+import type { RssFeedConfig, RssFeedItem, RssFetchResult, RssTimeRange, RssViewerFilters } from "../types";
 import { DEFAULT_FILTERS } from "../types";
 import { errorMessage } from "./useRssFeeds";
 
@@ -36,25 +41,43 @@ function matchesSearch(item: RssFeedItem, query: string): boolean {
   return haystack.includes(q);
 }
 
-function withinWindow(item: RssFeedItem, timeRange: RssTimeRange): boolean {
+/** Milliseconds timestamp for a date string, or 0 when it cannot be read. */
+function timeOf(value: string): number {
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function withinWindow(item: RssFeedItem, timeRange: RssTimeRange, asOf: number): boolean {
   if (timeRange === "all" || !item.pubDate) return true;
   const published = new Date(item.pubDate).getTime();
   if (Number.isNaN(published)) return true;
-  const limit = TIME_WINDOW_MS[timeRange];
-  return Date.now() - published <= limit;
+  return asOf - published <= TIME_WINDOW_MS[timeRange];
 }
 
 export function useFeedViewer(feeds: RssFeedConfig[] | null) {
   const [filters, setFilters] = useState<RssViewerFilters>(DEFAULT_FILTERS);
   const [items, setItems] = useState<RssFeedItem[]>([]);
+  // True once the current channel selection has returned (even with zero items).
+  const [loaded, setLoaded] = useState(false);
+  // Fetch time from the server; the time window is measured from it, so no
+  // clock read happens during render.
+  const [asOf, setAsOf] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const applyResult = useCallback((result: RssFetchResult) => {
+    const fetched = Date.parse(result.fetchedAt);
+    setAsOf(Number.isNaN(fetched) ? Date.now() : fetched);
+    setItems(result.items);
+    setLoaded(true);
+  }, []);
 
   const setFilter = useCallback(
     <K extends keyof RssViewerFilters>(key: K, value: RssViewerFilters[K]) => {
       setFilters((prev) => ({ ...prev, [key]: value }));
       if (key === "feedId") {
         setItems([]);
+        setLoaded(false);
         setError(null);
       }
     },
@@ -68,34 +91,36 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
     const request = feedId === "all" ? fetchAllFeedsAction() : fetchFeedAction(feedId);
     request
       .then((result) => {
-        if (!cancelled) setItems(result.items);
+        if (!cancelled) applyResult(result);
       })
       .catch((cause) => {
         if (!cancelled) {
           const message = errorMessage(cause);
           setError(message);
+          setLoaded(true);
           toast.error("Could not load feed items", { description: message });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [feeds, filters.feedId]);
+  }, [feeds, filters.feedId, applyResult]);
 
   const refreshAll = useCallback(async () => {
     setRefreshing(true);
     setError(null);
     try {
+      // "All channels" must bypass the TTL cache too, or Refresh shows stale posts.
       const result =
-        filters.feedId === "all" ? await fetchAllFeedsAction() : await refreshFeedAction(filters.feedId);
-      setItems(result.items);
+        filters.feedId === "all" ? await refreshAllFeedsAction() : await refreshFeedAction(filters.feedId);
+      applyResult(result);
       toast.success("Feeds refreshed");
     } catch (cause) {
       toast.error("Could not refresh feeds", { description: errorMessage(cause) });
     } finally {
       setRefreshing(false);
     }
-  }, [filters.feedId]);
+  }, [filters.feedId, applyResult]);
 
   const availableCategories = useMemo(() => {
     const fromConfigs = new Set((feeds ?? []).map((feed) => feed.category));
@@ -109,14 +134,27 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
 
   const hasFeeds = (feeds?.length ?? 0) > 0;
   const visibleItems = useMemo(() => (hasFeeds ? items : []), [hasFeeds, items]);
-  const loading = hasFeeds && items.length === 0 && error === null;
+  const loading = hasFeeds && !loaded && error === null;
+
+  // Maps each feed id to its configured category, so the category filter can
+  // match articles by the feed they came from as well as by item categories.
+  const categoryByFeed = useMemo(
+    () => new Map((feeds ?? []).map((feed) => [feed.id, feed.category])),
+    [feeds]
+  );
 
   const filteredItems = useMemo(() => {
     return visibleItems
-      .filter((item) => withinWindow(item, filters.timeRange))
+      .filter((item) => withinWindow(item, filters.timeRange, asOf))
+      .filter((item) => {
+        if (filters.category === "all") return true;
+        return (
+          categoryByFeed.get(item.feedId) === filters.category || item.categories.includes(filters.category)
+        );
+      })
       .filter((item) => !filters.search.trim() || matchesSearch(item, filters.search.trim()))
-      .sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
-  }, [visibleItems, filters.timeRange, filters.search]);
+      .sort((a, b) => timeOf(b.pubDate) - timeOf(a.pubDate));
+  }, [visibleItems, filters.timeRange, filters.category, filters.search, asOf, categoryByFeed]);
 
   return {
     filters,

@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { Globe, ListPlus, SearchX } from "lucide-react";
+import { AlertTriangle, Globe, ListPlus, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,7 +18,8 @@ import { useWebSearch } from "../hooks/useWebSearch";
 
 function ResultSkeletons() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" role="status">
+      <span className="sr-only">Searching the web…</span>
       {Array.from({ length: 4 }).map((_, index) => (
         <Card key={index}>
           <CardContent className="space-y-2 p-4">
@@ -52,6 +53,31 @@ function EmptyState({ hasQueried }: { hasQueried: boolean }) {
         <div>
           <h2 className="text-base font-semibold">{title}</h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+          {!hasQueried && (
+            <p className="mt-2 max-w-sm break-words text-xs text-muted-foreground">
+              For example: “next.js 16 caching”, “how to brew cold brew”, “EU AI Act timeline”
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Shown when a search fails. The reason is in the form's alert above. */
+function ErrorState() {
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+        <div className="flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+          <AlertTriangle className="h-6 w-6" aria-hidden />
+        </div>
+        <div>
+          <h2 className="text-base font-semibold">The search did not finish</h2>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Read the message under the search box. Your query is still there, so you can change the
+            engine or try again.
+          </p>
         </div>
       </CardContent>
     </Card>
@@ -87,9 +113,11 @@ export function WebSearchPage() {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Web Search</h1>
-          <Badge variant="outline" className="text-[10px]">
-            {engine === "searxng" ? "via SearXNG · self-hosted" : "via DuckDuckGo · no API key"}
-          </Badge>
+          {engine && (
+            <Badge variant="outline" className="text-[10px]">
+              {engine === "searxng" ? "via SearXNG · self-hosted" : "via DuckDuckGo · no API key"}
+            </Badge>
+          )}
         </div>
         <p className="text-sm text-muted-foreground">
           Search the open web and get plain page links, titles, and snippets —
@@ -103,19 +131,19 @@ export function WebSearchPage() {
             <SearchForm
               defaultQuery={query}
               isPending={isPending}
-              error={error}
+              error={results.length === 0 ? error : null}
               onSubmit={submit}
             />
           </CardContent>
         </Card>
       </div>
 
-      {isPending && page === 1 ? (
+      {isPending && results.length === 0 ? (
         <ResultSkeletons />
       ) : results.length > 0 ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
               {results.length} result{results.length === 1 ? "" : "s"} for “{query}”
               {page > 1 && (
                 <span className="tabular-nums">· pages 1–{page}</span>
@@ -130,24 +158,32 @@ export function WebSearchPage() {
           </div>
           {hasMore && !isPending && (
             <div className="flex justify-center pt-2">
-              <Button variant="outline" onClick={loadMore} className="h-11 gap-2 sm:h-8">
+              <Button variant="outline" onClick={loadMore} className="h-11 gap-2 md:h-8">
                 <ListPlus className="h-4 w-4" />
                 Load more results
               </Button>
             </div>
           )}
-          {isPending && page > 1 && (
+          {isPending && (
             <div className="flex justify-center pt-2">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Skeleton className="h-4 w-24" />
                 Loading more…
               </div>
             </div>
           )}
+          {error !== null && !isPending && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center text-sm text-destructive"
+            >
+              {error} Your results above are kept. Press Load more to try again.
+            </div>
+          )}
         </section>
-      ) : isPending && page > 1 ? (
-        <ResultSkeletons />
-      ) : hasQueried || error !== null ? (
+      ) : error !== null ? (
+        <ErrorState />
+      ) : hasQueried ? (
         <EmptyState hasQueried />
       ) : (
         <EmptyState hasQueried={false} />

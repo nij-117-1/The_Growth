@@ -1,12 +1,13 @@
 // src/features/linguistic/language-tester/components/quiz/AssessmentQuiz.tsx
 /**
  * Interactive multiple-choice quiz rendered from an AssessmentResponse.
- * Lets the user pick an option per question, then checks answers against the
- * backend-provided correct letters and reveals explanations.
+ * Each question is a radio group (arrow keys move between options). The user answers every
+ * question, then checks; the answers are compared with the backend-provided correct letters
+ * and the explanations are revealed.
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,12 +17,23 @@ import type { AssessmentResponse, McqQuestion } from "../../types";
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
 
 export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Answers are keyed by question position so duplicate AI-written ids cannot clash.
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
 
-  const selectOption = (questionId: string, letter: string) => {
+  const total = result.questions.length;
+  const unanswered = result.questions.filter((_, index) => answers[index] === undefined).length;
+  const score = result.questions.filter((question, index) => answers[index] === question.correct).length;
+
+  // The Check button is replaced once answers are checked, so move focus to the score.
+  useEffect(() => {
+    if (checked) summaryRef.current?.focus();
+  }, [checked]);
+
+  const selectOption = (index: number, letter: string) => {
     if (checked) return;
-    setAnswers((current) => ({ ...current, [questionId]: letter }));
+    setAnswers((current) => ({ ...current, [index]: letter }));
   };
 
   const handleCheck = () => {
@@ -31,44 +43,62 @@ export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
   const handleReset = () => {
     setAnswers({});
     setChecked(false);
+    // The Try Again button is replaced by a disabled Check button, so keep focus on the summary.
+    summaryRef.current?.focus();
   };
 
-  const score = result.questions.filter((q) => answers[q.id] === q.correct).length;
+  let summary: string;
+  if (checked) summary = `Score: ${score} / ${total}`;
+  else if (total === 0) summary = "This assessment has no questions. Generate it again.";
+  else if (unanswered > 0) summary = `${unanswered} of ${total} left to answer.`;
+  else summary = `All ${total} answered. Check when you are ready.`;
 
   return (
     <div className="space-y-4">
-      {result.assessment_title && (
+      {(result.assessment_title || result.level_rationale) && (
         <header className="space-y-1">
-          <h2 className="text-xl font-bold tracking-tight">{result.assessment_title}</h2>
+          {result.assessment_title && (
+            <h2 className="text-xl font-bold tracking-tight">{result.assessment_title}</h2>
+          )}
           {result.level_rationale && (
             <p className="text-sm text-muted-foreground">{result.level_rationale}</p>
           )}
         </header>
       )}
+      <p className="text-xs text-muted-foreground">
+        AI-generated questions. If an explanation looks wrong, check it against your course material.
+      </p>
 
       {result.questions.map((question, index) => (
         <QuestionCard
-          key={question.id}
+          key={`${question.id}-${index}`}
           question={question}
           index={index}
-          selected={answers[question.id]}
+          selected={answers[index]}
           checked={checked}
           onSelect={selectOption}
         />
       ))}
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {checked
-            ? `Score: ${score} / ${result.questions.length}`
-            : "Select an answer for each question, then check."}
+      {/* Sticky so the Check button and the score stay in view while a long quiz scrolls. */}
+      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-border/60 bg-background/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <p
+          ref={summaryRef}
+          tabIndex={-1}
+          role="status"
+          className={cn(
+            "text-sm text-muted-foreground focus-visible:outline-none",
+            checked && "text-base font-semibold text-foreground"
+          )}
+        >
+          {summary}
         </p>
         {checked ? (
-          <Button variant="outline" onClick={handleReset} className="gap-1.5">
+          <Button variant="outline" onClick={handleReset} className="h-11 gap-1.5 sm:h-9">
             Try Again
           </Button>
         ) : (
-          <Button onClick={handleCheck} disabled={result.questions.length === 0}>
+          <Button onClick={handleCheck} disabled={total === 0 || unanswered > 0} className="h-11 sm:h-9">
             Check Answers
           </Button>
         )}
@@ -82,36 +112,65 @@ interface QuestionCardProps {
   index: number;
   selected: string | undefined;
   checked: boolean;
-  onSelect: (questionId: string, letter: string) => void;
+  onSelect: (index: number, letter: string) => void;
 }
 
 function QuestionCard({ question, index, selected, checked, onSelect }: QuestionCardProps) {
+  const titleId = useId();
+  const groupRef = useRef<HTMLDivElement>(null);
   const isCorrect = selected === question.correct;
   const answered = selected !== undefined;
+  const letters = OPTION_KEYS.filter((letter) => Boolean(question.options[letter]));
+  // Roving tab stop: the chosen option, or the first option when none is chosen.
+  const tabStop = selected ?? letters[0];
+
+  function moveWithArrows(event: KeyboardEvent<HTMLDivElement>) {
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (step === 0 || checked || letters.length === 0) return;
+    event.preventDefault();
+    const current = Math.max(0, letters.findIndex((letter) => letter === tabStop));
+    const next = (current + step + letters.length) % letters.length;
+    onSelect(index, letters[next]);
+    groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base leading-relaxed">
+        <CardTitle id={titleId} className="text-base leading-relaxed">
           <span className="mr-2 text-muted-foreground">{index + 1}.</span>
           {question.text}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {OPTION_KEYS.map((letter) => {
+        <div
+          ref={groupRef}
+          role="radiogroup"
+          aria-labelledby={titleId}
+          onKeyDown={moveWithArrows}
+          className="grid gap-2 sm:grid-cols-2"
+        >
+          {letters.map((letter) => {
             const text = question.options[letter];
-            if (!text) return null;
             const isThisSelected = selected === letter;
             const isThisCorrect = question.correct === letter;
             return (
               <button
                 key={letter}
                 type="button"
-                onClick={() => onSelect(question.id, letter)}
+                role="radio"
+                aria-checked={isThisSelected}
+                tabIndex={letter === tabStop ? 0 : -1}
+                onClick={() => onSelect(index, letter)}
                 disabled={checked}
                 className={cn(
-                  "flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
+                  "flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors sm:min-h-0",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   !checked && isThisSelected && "border-primary bg-primary/10",
                   !checked && !isThisSelected && "hover:bg-muted/60",
                   checked && isThisCorrect && "border-emerald-500/50 bg-emerald-500/10",
@@ -119,13 +178,19 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
                   checked && !isThisSelected && !isThisCorrect && "opacity-60"
                 )}
               >
-                <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">
-                  {letter}
-                </span>
+                <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">{letter}</span>
                 <span className="min-w-0 flex-1">{text}</span>
-                {checked && isThisCorrect && <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />}
+                {checked && isThisCorrect && (
+                  <>
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                    <span className="sr-only">Correct answer</span>
+                  </>
+                )}
                 {checked && isThisSelected && !isThisCorrect && (
-                  <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                  <>
+                    <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                    <span className="sr-only">Your answer, incorrect</span>
+                  </>
                 )}
               </button>
             );

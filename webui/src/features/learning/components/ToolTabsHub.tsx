@@ -5,7 +5,7 @@
  * The active tab lives in the `?tool=` query so links and the back button work.
  * Wrap the page in <Suspense> because this reads the search params.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,25 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
   const requested = useSearchParams().get("tool");
   const active = tabs.some((tab) => tab.value === requested) ? requested! : tabs[0].value;
 
+  // On phones the tab row scrolls sideways. Show a fade on the right edge only while
+  // there are more tabs off-screen, so the cue never covers a tab that already fits.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [moreToRight, setMoreToRight] = useState(false);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const update = () => setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 2);
+    // ResizeObserver fires once after observe(), so the first measurement is not synchronous.
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, [tabs.length]);
+
   return (
     <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
       <Tabs
@@ -42,13 +61,24 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
             "-mt-14 sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
           )}
         >
-          <TabsList className="h-9 w-full flex-wrap max-sm:h-11 max-sm:justify-start max-sm:overflow-x-auto">
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value} className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="relative">
+            <TabsList
+              ref={listRef}
+              className="h-9 w-full flex-wrap max-sm:h-[3.25rem] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto"
+            >
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.value} value={tab.value} className="max-sm:h-11 max-sm:flex-none max-sm:px-4">
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {moreToRight && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent sm:hidden"
+              />
+            )}
+          </div>
         </div>
         {tabs.map((tab) => (
           <TabsContent key={tab.value} value={tab.value} className="pt-4">

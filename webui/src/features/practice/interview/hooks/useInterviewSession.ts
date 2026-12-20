@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { planQuestionAction, reviewAnswerAction } from "../actions";
 import { computeProgress } from "../lib/progress";
@@ -51,17 +51,31 @@ export function useInterviewSession() {
     [session]
   );
 
+  // Each call gets a token. Stop (cancel) and reset bump it, so a response that arrives later is dropped
+  // and never written into the saved interview.
+  const runToken = useRef(0);
+
   const run = useCallback(async <T,>(call: PendingCall, task: () => Promise<T>): Promise<T | null> => {
+    const token = ++runToken.current;
     setError(null);
     setPending(call);
     try {
-      return await task();
+      const value = await task();
+      return token === runToken.current ? value : null;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      if (token === runToken.current) {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
       return null;
     } finally {
-      setPending(null);
+      if (token === runToken.current) setPending(null);
     }
+  }, []);
+
+  /** Stops waiting for the call in flight. The server may still finish, but its result is not shown or saved. */
+  const cancel = useCallback(() => {
+    runToken.current += 1;
+    setPending(null);
   }, []);
 
   /**
@@ -255,6 +269,7 @@ export function useInterviewSession() {
   const endInterview = useCallback(() => update({ stage: "report" }), [update]);
 
   const reset = useCallback(() => {
+    runToken.current += 1;
     setError(null);
     setPending(null);
     session.clear();
@@ -265,6 +280,7 @@ export function useInterviewSession() {
     pending,
     isPending,
     error,
+    cancel,
     start,
     proceedFromQuestion,
     submitAnswer,

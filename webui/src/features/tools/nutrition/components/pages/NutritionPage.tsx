@@ -42,6 +42,7 @@ export function NutritionPage() {
   });
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   const tool = useToolRequest<
     { file: File | null; food_text: string; quantity: string; goal: string },
@@ -54,8 +55,8 @@ export function NutritionPage() {
 
   const update = (patch: Partial<NutritionDraft>) => draft.setValue({ ...draft.value, ...patch });
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  // Shared by the form submit and the "Regenerate" action on the result.
+  const runCheck = async () => {
     if (!file && !draft.value.food_text.trim()) {
       setFormError("Add a photo or type the foods you want checked.");
       return;
@@ -63,11 +64,14 @@ export function NutritionPage() {
     setFormError(null);
     let prepared: File | null = null;
     if (file) {
+      setPreparing(true);
       try {
         prepared = await prepareImageForUpload(file);
       } catch (error) {
         setFormError(error instanceof Error ? error.message : "Could not read this photo.");
         return;
+      } finally {
+        setPreparing(false);
       }
     }
     tool.execute({
@@ -78,27 +82,36 @@ export function NutritionPage() {
     });
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void runCheck();
+  };
+
   const detailsSummary =
     [draft.value.quantity.trim(), draft.value.goal.trim()].filter(Boolean).join(" · ") || "Nothing added";
 
   const reset = () => {
     draft.setValue(DEFAULT_DRAFT);
     resultState.clear();
+    tool.reset(); // otherwise a result from this visit stays on screen after reset
     setFile(null);
     setFormError(null);
   };
 
   const result = tool.data ?? resultState.value;
+  // Regenerate needs something to re-run: a photo, or typed foods. After a reload the photo is gone.
+  const canRegenerate = Boolean(file || draft.value.food_text.trim());
 
   return (
     <ExplainerPageShell
       title="Vitamin & Nutrition Checker"
       description="Photograph a nutrition label or a meal, or type the foods, and see the nutrients, vitamin coverage, and gaps."
       headerAction={
-        <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} />
+        <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} confirmReset />
       }
       busy={tool.isPending}
       busyLabel="Checking nutrients…"
+      onStop={tool.cancel}
       hasResult={Boolean(resultState.value)}
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -141,8 +154,12 @@ export function NutritionPage() {
               disabled={tool.isPending}
             />
           </OptionalSection>
+          <p className="text-sm text-muted-foreground sm:text-xs">
+            When you check, the photo and the text you typed are sent to an AI model to estimate the nutrients. Your
+            result and draft are saved to your account or this device.
+          </p>
           <FormActions
-            isPending={tool.isPending}
+            isPending={tool.isPending || preparing}
             error={tool.error}
             submitLabel="Check Nutrients"
             submitPendingLabel="Checking nutrients…"
@@ -151,12 +168,16 @@ export function NutritionPage() {
       }
       result={
         result ? (
-          <NutritionResult result={result} />
+          <NutritionResult
+            result={result}
+            onRegenerate={canRegenerate ? () => void runCheck() : undefined}
+            regenerating={tool.isPending}
+          />
         ) : (
           <EmptyResult
             icon={HeartPulse}
             title="No nutrient check yet"
-            description="Add a label photo or type the foods to see vitamins, minerals, and gaps."
+            description='Add a label photo or type the foods to see vitamins, minerals, and gaps. Try "1 cup cooked oats, 1 banana, 200 ml milk".'
           />
         )
       }

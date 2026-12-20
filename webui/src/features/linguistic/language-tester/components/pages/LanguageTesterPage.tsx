@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useMemo } from "react";
 import type { z } from "zod";
 import { ListChecks } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -57,17 +58,31 @@ export function LanguageTesterPage() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  // Keys the quiz to its result so a new assessment starts with fresh answers.
+  const resultKey = useMemo(() => (result ? JSON.stringify(result) : ""), [result]);
+
+  // Reset and clear must also drop the last run's result, which lives in tool state too.
+  const handleReset = () => {
+    tool.reset();
+    persisted.resetDraft();
+  };
+  const handleClear = () => {
+    tool.reset();
+    persisted.clearDraft();
+  };
 
   return (
     <ExplainerPageShell
       title="Language Tester"
       description="Generate a personalized multiple-choice assessment tuned to your CEFR level, scenario, and persona."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Writing your questions…"
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={handleReset}
+          onClear={handleClear}
           disabled={tool.isPending}
         />
       }
@@ -144,16 +159,19 @@ export function LanguageTesterPage() {
             submitLabel="Generate Assessment"
             submitPendingLabel="Writing your questions…"
           />
+          <p className="text-xs text-muted-foreground">
+            Your language pair, level, scenario, and persona are sent to the AI model to write the questions.
+          </p>
         </form>
       }
       result={
         result ? (
-          <AssessmentQuiz result={result} />
+          <AssessmentQuiz key={resultKey} result={result} />
         ) : (
           <EmptyResult
             icon={ListChecks}
             title="No assessment yet"
-            description="Pick a language and level to generate a personalized quiz."
+            description="Pick a language and level, for example Spanish at B1 in “Booking a hotel room”, then generate 5 questions."
           />
         )
       }

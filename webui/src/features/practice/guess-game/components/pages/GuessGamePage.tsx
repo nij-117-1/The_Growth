@@ -6,14 +6,13 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Gamepad2, Sparkles } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { CustomSelectField, InputField, SelectField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -32,6 +31,8 @@ import { GuessGameBoard } from "../results/GuessGameBoard";
 
 const STORAGE_KEY = "practice.guess-game.form.v1";
 const SESSION_KEY = "practice.guess-game.session.v1";
+/** How long "start a new game" waits for a second tap before it disarms. */
+const REPLACE_CONFIRM_MS = 4000;
 
 const DEFAULTS: GameStartFormValues = {
   category: RANDOM_CHOICE,
@@ -51,6 +52,8 @@ export function GuessGamePage() {
   });
   // The guess being typed. It is cleared only after the guess succeeds, so a failed request keeps the text.
   const [guessDraft, setGuessDraft] = useState("");
+  // Starting a game while one is still in play replaces it, so that needs a second tap.
+  const [replaceArmed, setReplaceArmed] = useState(false);
 
   const start = useToolRequest<GameStartFormValues, GameStartResponse>({
     run: startGameAction,
@@ -91,9 +94,10 @@ export function GuessGamePage() {
       });
       return { response, guessText };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, input) => {
       const current = session.value;
-      if (!current) return;
+      // Ignore a reply for a game that was replaced while the request was in flight.
+      if (!current || current.mystery_item !== input.session.mystery_item) return;
       const { response, guessText } = result;
       // Clear the draft only if the player has not started typing something new.
       setGuessDraft((draft) => (draft === guessText ? "" : draft));
@@ -123,9 +127,9 @@ export function GuessGamePage() {
       });
       return { hints: response.hints_used, hint: response.hint, encouragement: response.encouragement };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, input) => {
       const current = session.value;
-      if (!current) return;
+      if (!current || current.mystery_item !== input.session.mystery_item) return;
       session.setValue({
         ...current,
         hints: result.hints,
@@ -155,9 +159,9 @@ export function GuessGamePage() {
         partial_reveal: response.partial_reveal,
       };
     },
-    onSuccess: (result) => {
+    onSuccess: (result, input) => {
       const current = session.value;
-      if (!current) return;
+      if (!current || current.mystery_item !== input.session.mystery_item) return;
       const parts = [`**Coaching:** ${result.coaching}`, `**Framework:** ${result.framework}`];
       if (result.partial_reveal) parts.push(`**Partial reveal:** ${result.partial_reveal}`);
       session.setValue({
@@ -170,9 +174,46 @@ export function GuessGamePage() {
   const errors = persisted.form.formState.errors;
   const isPending = start.isPending || guess.isPending || hint.isPending || coach.isPending;
   const current = session.value;
+  const gameInPlay = current !== null && !isGameOver(current);
+  // The named step shown on the board while a request runs.
+  const pendingLabel = start.isPending
+    ? "Setting up the game…"
+    : guess.isPending
+      ? "Checking your guess…"
+      : hint.isPending
+        ? "Writing a hint…"
+        : coach.isPending
+          ? "Writing coaching…"
+          : null;
+
+  /** Stops waiting for every request in flight. Their replies are discarded and the typed guess is kept. */
+  const stopWaiting = () => {
+    start.cancel();
+    guess.cancel();
+    hint.cancel();
+    coach.cancel();
+  };
+
+  // Disarm the replace confirm after a few seconds, like the DraftStatus controls.
+  useEffect(() => {
+    if (!replaceArmed) return;
+    const timer = window.setTimeout(() => setReplaceArmed(false), REPLACE_CONFIRM_MS);
+    return () => window.clearTimeout(timer);
+  }, [replaceArmed]);
+
+  /** Starts a game from the form. A game still in play needs a second tap, because it is replaced. */
+  const submitStart = (values: GameStartFormValues) => {
+    if (gameInPlay && !replaceArmed) {
+      setReplaceArmed(true);
+      return;
+    }
+    setReplaceArmed(false);
+    start.execute(values);
+  };
 
   const handleNewGame = () => {
     setGuessDraft("");
+    setReplaceArmed(false);
     session.setValue(null);
     persisted.resetDraft();
   };
@@ -205,16 +246,18 @@ export function GuessGamePage() {
       hasResult={Boolean(current)}
       busy={start.isPending}
       busyLabel="Setting up the game…"
+      onStop={stopWaiting}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={handleNewGame}
           onClear={handleNewGame}
           disabled={isPending}
+          confirmReset
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(submitStart)} className="space-y-4">
           <CustomSelectField
             label="Category"
             name="category"
@@ -252,7 +295,9 @@ export function GuessGamePage() {
           <FormActions
             isPending={start.isPending}
             error={start.error}
-            submitLabel={current ? "Start a new game" : "Start game"}
+            submitLabel={
+              replaceArmed ? "Tap again to replace this game" : current ? "Start a new game" : "Start game"
+            }
             submitPendingLabel="Setting up the game…"
           />
         </form>
@@ -262,6 +307,8 @@ export function GuessGamePage() {
           <GuessGameBoard
             session={current}
             isPending={isPending}
+            pendingLabel={pendingLabel}
+            onStop={stopWaiting}
             error={guess.error ?? hint.error ?? coach.error}
             guessDraft={guessDraft}
             onGuessDraftChange={setGuessDraft}
@@ -275,7 +322,7 @@ export function GuessGamePage() {
           <EmptyResult
             icon={Gamepad2}
             title="No game yet"
-            description="Pick a category and difficulty, or leave them on Random, then start your first guessing game."
+            description="Pick a category and difficulty, or leave them on Random. Try a theme such as “sci-fi movies”, “animals”, or “90s slang”."
           />
         )
       }

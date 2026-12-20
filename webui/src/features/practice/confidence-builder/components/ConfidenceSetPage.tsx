@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowUpRight, Lightbulb, ListChecks, Play, Trash2 } from "lu
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   deleteConfidenceSetAction,
   getConfidenceSetAction,
@@ -60,7 +61,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
         <p className="font-medium">This task set could not be found</p>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
           Back to task sets
         </Link>
       </div>
@@ -109,10 +110,10 @@ export function ConfidenceSetPage({ id }: { id: string }) {
           {coming !== "" ? <p className="text-sm text-muted-foreground">Coming up: {coming}</p> : null}
         </div>
         <TwoTapButton
-          idleLabel="Delete"
-          confirmLabel="Tap again to delete"
+          idleLabel="Delete set"
+          confirmLabel={`Tap again to delete "${focusLabelOf(set.form.focus)}"`}
           icon={<Trash2 />}
-          className="text-destructive"
+          className="h-11 text-destructive sm:h-9"
           onConfirm={() => void remove()}
         />
       </div>
@@ -123,7 +124,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
             You have a task in progress: <strong className="font-medium">{log.active.task.title}</strong>. Finish or drop it
             before you start another.
           </span>
-          <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-11 sm:h-8"}>
+          <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 sm:h-8")}>
             Go to it
           </Link>
         </div>
@@ -132,14 +133,14 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       {!log.loaded ? <p className="text-sm text-muted-foreground">Loading your progress…</p> : null}
 
       {trend && nextComfort && trend.count >= STEP_UP_MIN_TASKS && trend.averageGain >= STEP_UP_MIN_GAIN ? (
-        <div role="status" className="flex flex-col gap-2 rounded-lg border border-emerald-500/40 bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30">
+        <div role="status" className="flex flex-col gap-2 rounded-lg border border-success/40 bg-success/10 p-4 text-sm">
           <p>
             Your ratings in this area are rising: {trend.count} tasks finished, {trend.averageGain > 0 ? "+" : ""}
             {trend.averageGain.toFixed(1)} on average. Ready to aim a little higher?
           </p>
           <Link
             href={`/practice/confidence-builder/new?focus=${encodeURIComponent(set.form.focus)}&comfort=${nextComfort}`}
-            className={buttonVariants({ variant: "outline", size: "sm" }) + " h-11 w-fit sm:h-8"}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 w-fit sm:h-8")}
           >
             <ArrowUpRight />
             Try {nextComfort} comfort
@@ -165,7 +166,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       )}
 
       {hasCoachNote ? (
-        <Card className="bg-emerald-50 dark:bg-emerald-950/30">
+        <Card className="bg-success/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Lightbulb className="size-4" />
@@ -189,15 +190,21 @@ export function ConfidenceSetPage({ id }: { id: string }) {
         </p>
       ) : null}
 
+      {regenerating ? (
+        <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
+          Writing new tasks for this set. This can take a little while, so stay on this page.
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <TwoTapButton
           idleLabel={regenerating ? "Creating tasks…" : "Create more tasks"}
-          confirmLabel="Tap again to replace these tasks"
+          confirmLabel={`Tap again to replace the tasks in "${focusLabelOf(set.form.focus)}"`}
           icon={<ListChecks />}
           disabled={regenerating}
+          className="h-11 sm:h-9"
           onConfirm={() => void regenerate()}
         />
-        <Link href="/practice/confidence-builder" className={buttonVariants({ variant: "outline" }) + " max-sm:size-11 max-sm:px-0"} aria-label="All task sets" title="All task sets">
+        <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "max-sm:size-11 max-sm:px-0 sm:h-9")} aria-label="All task sets" title="All task sets">
           <ArrowLeft />
           <span className="max-sm:sr-only">All task sets</span>
         </Link>
@@ -222,7 +229,7 @@ function TaskCard({ task, disabled, onStart }: { task: ConfidenceTask; disabled:
         ) : null}
         {task.steps.length > 0 ? (
           <details className="text-sm">
-            <summary className="flex cursor-pointer items-center gap-2 font-medium">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium sm:min-h-9">
               <ListChecks className="size-4" />
               Steps
               <span className="font-normal text-muted-foreground">{task.steps.length} steps</span>

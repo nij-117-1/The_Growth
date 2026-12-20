@@ -47,6 +47,7 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
+                  aria-hidden
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${Math.min(100, (value / 10) * 100)}%` }}
                 />

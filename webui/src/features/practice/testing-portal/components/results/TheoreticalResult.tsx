@@ -34,6 +34,8 @@ interface TheoreticalResultProps {
   storageKey: string;
   onGenerateMore: () => void;
   isGeneratingMore: boolean;
+  /** Why the last "Generate more" failed. The current questions are kept. */
+  generateMoreError?: string | null;
 }
 
 export function TheoreticalResult({
@@ -43,6 +45,7 @@ export function TheoreticalResult({
   storageKey,
   onGenerateMore,
   isGeneratingMore,
+  generateMoreError,
 }: TheoreticalResultProps) {
   const [mode, setMode] = useState<ViewMode>("list");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -78,9 +81,12 @@ export function TheoreticalResult({
             type="button"
             size="sm"
             variant="outline"
-            className="h-11 sm:h-7 gap-2"
-            disabled={isGeneratingMore}
-            onClick={onGenerateMore}
+            className="h-11 sm:h-7 gap-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            // aria-disabled, not disabled: a disabled button drops keyboard focus while it runs.
+            aria-disabled={isGeneratingMore || undefined}
+            onClick={() => {
+              if (!isGeneratingMore) onGenerateMore();
+            }}
           >
             {isGeneratingMore ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -92,6 +98,11 @@ export function TheoreticalResult({
         </div>
       </div>
 
+      {generateMoreError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          Couldn&apos;t add more questions. {generateMoreError} Your current questions are unchanged.
+        </p>
+      )}
       <ResultActions
         filename="theoretical-questions"
         getText={() =>

@@ -42,19 +42,26 @@ export function MotivationPortalPage() {
             "sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
           )}
         >
-          <TabsList className="h-9 w-full max-sm:h-11 max-sm:justify-start max-sm:overflow-x-auto">
-            <TabsTrigger value="quote" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
+          <TabsList className="h-9 w-full max-sm:h-auto max-sm:justify-start max-sm:overflow-x-auto">
+            <TabsTrigger value="quote" className="max-sm:h-11 max-sm:flex-none max-sm:px-4">
               Quote
             </TabsTrigger>
-            <TabsTrigger value="reflect" className="max-sm:h-10 max-sm:flex-none max-sm:px-4">
+            <TabsTrigger value="reflect" className="max-sm:h-11 max-sm:flex-none max-sm:px-4">
               Reflect
             </TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="quote" className="pt-4">
+        {/* Controls scroll clear of the sticky tab bar when focus moves to them (WCAG 2.4.11). */}
+        <TabsContent
+          value="quote"
+          className="pt-4 [&_button]:scroll-mt-(--sticky-top) [&_input]:scroll-mt-(--sticky-top) [&_textarea]:scroll-mt-(--sticky-top)"
+        >
           <MotivationQuotePage />
         </TabsContent>
-        <TabsContent value="reflect" className="pt-4">
+        <TabsContent
+          value="reflect"
+          className="pt-4 [&_button]:scroll-mt-(--sticky-top) [&_input]:scroll-mt-(--sticky-top) [&_textarea]:scroll-mt-(--sticky-top)"
+        >
           <ReflectionPage />
         </TabsContent>
       </Tabs>

@@ -87,11 +87,12 @@ export function DebateBoard({
       .filter(Boolean)
       .join("\n\n");
 
+  // Typed statements are added at once, so the box is cleared. An AI turn can fail, so its
+  // direction and evidence stay in the fields until the user changes them.
   const submit = () => {
     if (!canSubmit) return;
     onTurn({ side, mode, text: text.trim(), strategy, evidence: evidence.trim(), length });
-    setText("");
-    setEvidence("");
+    if (mode === "type") setText("");
   };
 
   return (
@@ -110,7 +111,13 @@ export function DebateBoard({
               disabled={isPending || !canJudge}
               aria-describedby={canJudge ? undefined : "debate_judge_hint"}
               onClick={() => {
-                if (window.confirm("End the debate and ask the judge for a verdict? You will not be able to add more statements.")) onJudge();
+                if (
+                  window.confirm(
+                    `End the debate on "${session.topic}" and ask the judge for a verdict? You will not be able to add more statements.`
+                  )
+                ) {
+                  onJudge();
+                }
               }}
             >
               <Gavel className="h-4 w-4" />
@@ -157,7 +164,7 @@ export function DebateBoard({
           {!session.complete && (
             <div className="space-y-3 border-t p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
+                <div role="group" aria-label="Side" className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
                   {(["pro", "con"] as const).map((option) => (
                     <button
                       key={option}
@@ -165,7 +172,7 @@ export function DebateBoard({
                       aria-pressed={side === option}
                       onClick={() => setSide(option)}
                       className={cn(
-                        "min-h-10 rounded-md px-4 py-1 text-sm font-medium transition-colors sm:min-h-0 sm:px-3",
+                        "min-h-11 rounded-md px-4 py-1 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0 sm:px-3",
                         side === option
                           ? "bg-background text-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -175,13 +182,13 @@ export function DebateBoard({
                     </button>
                   ))}
                 </div>
-                <div className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
+                <div role="group" aria-label="Statement source" className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
                   <button
                     type="button"
                     aria-pressed={mode === "type"}
                     onClick={() => setMode("type")}
                     className={cn(
-                      "inline-flex min-h-10 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors sm:min-h-0",
+                      "inline-flex min-h-11 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0",
                       mode === "type"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -195,7 +202,7 @@ export function DebateBoard({
                     aria-pressed={mode === "ai"}
                     onClick={() => setMode("ai")}
                     className={cn(
-                      "inline-flex min-h-10 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors sm:min-h-0",
+                      "inline-flex min-h-11 items-center gap-1 rounded-md px-3 py-1 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0",
                       mode === "ai"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -213,6 +220,7 @@ export function DebateBoard({
                     value={evidence}
                     onChange={(event) => setEvidence(event.target.value)}
                     placeholder="Optional evidence / facts to anchor this turn"
+                    aria-label="Evidence for this turn"
                     disabled={isPending}
                     wrapperClassName="flex-1"
                     className="h-11 w-full bg-transparent sm:h-8"
@@ -294,6 +302,11 @@ export function DebateBoard({
                       : `Add ${sideLabel} statement`}
                 </Button>
               </div>
+              {mode === "ai" && (
+                <p className="text-xs text-muted-foreground">
+                  Sends the debate so far, this side&apos;s persona, and your direction and evidence to the AI model.
+                </p>
+              )}
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error}

@@ -120,12 +120,24 @@ export function ObservationTrainerPage() {
         context,
       };
     },
-    onSuccess: setCoachSession,
+    onSuccess: (session) => {
+      // A new chat replaces the previous chat's score, so that score is no longer shown under it.
+      tool.reset();
+      setCoachSession(session);
+    },
   });
 
   const errors = persisted.form.formState.errors;
   const busy = tool.isPending || startCoach.isPending;
+  /** Busy state of the current mode, including scoring a coach chat. The status bar and Stop follow this. */
+  const modeBusy = mode === "coach" ? startCoach.isPending || tool.isPending : tool.isPending;
   const result = tool.data ?? persisted.result;
+
+  /** Stops waiting for any run in flight, so a late reply cannot land on a different image or draft. */
+  const dropInFlight = () => {
+    tool.cancel();
+    startCoach.cancel();
+  };
 
   /** Scores the whole coach conversation, using the session's own scenario and image. */
   const scoreCoachChat = (observations: string) => {
@@ -140,7 +152,18 @@ export function ObservationTrainerPage() {
     tool.execute({ values, image: coachSession.imageSrc });
   };
 
+  /** Scores the current image and inputs again. Only offered when the image is still loaded in this session. */
+  const regenerate = async () => {
+    if (!file) return;
+    const values = persisted.form.getValues();
+    if (!values.user_observations.trim()) return;
+    const image = await fileToDataUrl(file);
+    tool.execute({ values, image });
+  };
+
   const reset = () => {
+    dropInFlight();
+    tool.reset();
     persisted.resetDraft();
     setFile(null);
     setFileError(null);
@@ -153,13 +176,21 @@ export function ObservationTrainerPage() {
       title="Observation Trainer"
       description="Upload an image or search the web for one. Report what you notice, or chat with a coach who helps you look closer — and get scored on accuracy and relevance."
       hasResult={mode === "coach" ? coachSession !== null : Boolean(result)}
-      busy={mode === "coach" && startCoach.isPending}
-      busyLabel="Looking at the image…"
+      busy={modeBusy}
+      busyLabel={
+        mode === "coach"
+          ? startCoach.isPending
+            ? "Describing the image…"
+            : "Scoring your coach chat…"
+          : "Describing the image, then scoring your observations…"
+      }
+      onStop={dropInFlight}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={reset}
           onClear={reset}
+          confirmReset
           disabled={busy}
         />
       }
@@ -177,7 +208,7 @@ export function ObservationTrainerPage() {
               return;
             }
             if (!values.user_observations) {
-              persisted.form.setError("user_observations", { message: "Describe what you observed" });
+              persisted.form.setError("user_observations", { message: "Describe what you observed in the image." });
               return;
             }
             tool.execute({ values, image });
@@ -203,13 +234,14 @@ export function ObservationTrainerPage() {
               </button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">{MODE_OPTIONS.find((option) => option.value === mode)?.hint}</p>
+          <p className="text-sm text-muted-foreground sm:text-xs">{MODE_OPTIONS.find((option) => option.value === mode)?.hint}</p>
 
           <FileUploadField
             label="Image to Observe"
             htmlFor="obs_image"
             value={file}
             onChange={(next) => {
+              dropInFlight();
               setFile(next);
               setImageSource(null);
               if (next) setFileError(null);
@@ -220,14 +252,14 @@ export function ObservationTrainerPage() {
           />
           {previewUrl ? <ImageLightbox src={previewUrl} alt="Image to observe" /> : null}
           {imageSource ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground sm:text-xs">
               Image from Openverse · {imageSource.license}
               {imageSource.creator ? ` · by ${imageSource.creator}` : ""} ·{" "}
               <a
                 href={imageSource.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2"
+                className="inline-flex min-h-11 items-center underline underline-offset-2 sm:min-h-8"
               >
                 view source
               </a>
@@ -241,6 +273,7 @@ export function ObservationTrainerPage() {
               <ImageSearchPanel
                 disabled={busy}
                 onPick={({ file: picked, source }) => {
+                  dropInFlight();
                   setFile(picked);
                   setImageSource(source);
                   setFileError(null);
@@ -291,11 +324,13 @@ export function ObservationTrainerPage() {
                 id="obs_reveal"
                 checked={persisted.form.watch("reveal_hidden")}
                 disabled={busy}
+                className="scroll-mb-[var(--form-bar-clearance,6rem)]"
                 onCheckedChange={(checked) =>
                   persisted.form.setValue("reveal_hidden", checked === true, { shouldDirty: true })
                 }
               />
-              <Label htmlFor="obs_reveal" className="text-sm font-medium">
+              {/* The whole label row is the tap target, not the 16 px box. */}
+              <Label htmlFor="obs_reveal" className="flex min-h-11 flex-1 items-center text-sm font-medium">
                 Reveal details I missed
               </Label>
             </div>
@@ -303,8 +338,13 @@ export function ObservationTrainerPage() {
           <FormActions
             isPending={busy}
             error={mode === "coach" ? startCoach.error : tool.error}
-            submitLabel={mode === "coach" ? "Start coaching chat" : "Train my observation"}
+            submitLabel={mode === "coach" ? "Start coaching chat" : "Score my report"}
             submitPendingLabel={mode === "coach" ? "Looking at the image…" : "Analyzing the image…"}
+            note={
+              mode === "coach"
+                ? "Sends the image to your AI model to describe it. Each message you send in the chat goes to the model too."
+                : "Sends the image and your observations to your AI model. The score and feedback are AI-generated."
+            }
           />
         </form>
       }
@@ -334,12 +374,16 @@ export function ObservationTrainerPage() {
             />
           )
         ) : result ? (
-          <ObservationTrainerResult result={result} />
+          <ObservationTrainerResult
+            result={result}
+            onRegenerate={file ? regenerate : undefined}
+            regenerating={busy}
+          />
         ) : (
           <EmptyResult
             icon={Eye}
             title="No training yet"
-            description="Upload an image, describe what you see, and the trainer will score your observation skills."
+            description="Upload an image, describe what you see, and the trainer will score your observation skills. Example: start with the overall scene, then list small details such as signs, faces, or objects in the background."
           />
         )
       }

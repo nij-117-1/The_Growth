@@ -30,7 +30,7 @@ export async function motivationQuoteAction(
       quote: quote.text,
       author_persona: quote.author,
       actionable_insight: "",
-      current_date: new Date().toLocaleDateString("en-CA"),
+      source: "api",
     };
   }
 

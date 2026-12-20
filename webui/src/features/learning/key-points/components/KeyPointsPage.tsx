@@ -1,4 +1,4 @@
-// src/features/learning/explainer/components/pages/KeyPointsPage.tsx
+// src/features/learning/key-points/components/KeyPointsPage.tsx
 /**
  * Key Points tool page. Two passes: first the summary and the main point of
  * each concept (fast), then detail for only the concepts the learner expands.
@@ -58,6 +58,8 @@ export function KeyPointsPage() {
   const [pointsPending, setPointsPending] = useState(false);
   const [expanding, setExpanding] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Bumped on every new roadmap so the result panel resets its open/closed state.
+  const [runId, setRunId] = useState(0);
 
   const errors = persisted.form.formState.errors;
 
@@ -74,6 +76,7 @@ export function KeyPointsPage() {
         summary: points.summary,
         knowledge_roadmap: points.knowledge_roadmap.map((point) => ({ ...point, detail: null })),
       });
+      setRunId((id) => id + 1);
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -97,14 +100,16 @@ export function KeyPointsPage() {
         main_point: point.main_point,
       });
       // Merge into the latest saved roadmap, so overlapping expansions do not overwrite each other.
-      persisted.setResult((previous) =>
-        previous && isRoadmapState(previous)
-          ? {
-              ...previous,
-              knowledge_roadmap: previous.knowledge_roadmap.map((item, i) => (i === index ? { ...item, detail } : item)),
-            }
-          : previous,
-      );
+      // If the learner generated a new roadmap meanwhile, drop this detail instead of attaching it to a different concept.
+      persisted.setResult((previous) => {
+        if (!previous || !isRoadmapState(previous)) return previous;
+        const target = previous.knowledge_roadmap[index];
+        if (previous.topic !== state.topic || target?.concept !== point.concept) return previous;
+        return {
+          ...previous,
+          knowledge_roadmap: previous.knowledge_roadmap.map((item, i) => (i === index ? { ...item, detail } : item)),
+        };
+      });
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -173,11 +178,13 @@ export function KeyPointsPage() {
       result={
         state ? (
           <KeyPointsResult
-            key={state.summary}
+            key={runId}
             state={state}
             expanding={expanding}
             error={error}
             onExpand={onExpand}
+            busy={isPending}
+            onRegenerate={() => void persisted.form.handleSubmit(onGenerate)()}
           />
         ) : (
           <EmptyResult

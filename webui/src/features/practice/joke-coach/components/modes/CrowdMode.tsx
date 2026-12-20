@@ -5,7 +5,6 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Users } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -23,6 +22,7 @@ import {
 import { audienceOptions, venueTypeOptions } from "../../lib/options";
 import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
+import { humanize } from "../../lib/labels";
 
 const STORAGE_KEY = "practice.joke-coach.crowd.v1";
 
@@ -54,6 +54,9 @@ export function CrowdMode() {
       onReset={persisted.resetDraft}
       onClear={persisted.clearDraft}
       disabled={tool.isPending}
+      onCancel={tool.cancel}
+      announce={tool.data ? "Crowd Sim ready." : ""}
+      resultVersion={tool.data}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <TextareaField
@@ -101,16 +104,24 @@ export function CrowdMode() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm text-muted-foreground">Predicted response</p>
-                  <p className="text-xl font-semibold capitalize">{result.predicted_response}</p>
+                  <p className="text-xl font-semibold">{humanize(result.predicted_response)}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-bold tabular-nums">{probability}%</p>
                   <p className="text-xs text-muted-foreground">laugh probability</p>
                 </div>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                role="meter"
+                aria-label="Laugh probability"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={probability}
+                aria-valuetext={`${probability}% laugh probability`}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
                   style={{ width: `${probability}%` }}
                 />
               </div>
@@ -135,9 +146,6 @@ export function CrowdMode() {
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
                 {result.crowd_work_opportunity}
               </div>
-              <Badge variant="outline" className="w-fit capitalize">
-                venue: {persisted.form.getValues("venue_type")}
-              </Badge>
               <AiLabel />
               <ResultActions
                 getText={() =>
@@ -161,7 +169,7 @@ export function CrowdMode() {
         ) : (
           <EmptyResult
             icon={Users}
-            title="No simulation yet"
+            title="No Crowd Sim yet"
             description="Paste your joke and pick a venue to predict the reaction."
           />
         )

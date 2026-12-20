@@ -3,13 +3,18 @@
  * Server Actions for tracking progress on a saved skill tree: ticking root
  * skills off, and asking the model for an update from a progress note. The
  * owner is always taken from the authenticated session.
+ *
+ * Each save is a read-modify-write under the tree's file lock (updateTree).
+ * The model call in updateSkillProgressAction runs outside the lock, because
+ * the lock waits at most LOCK_TIMEOUT_MS. The save then checks that the tree has
+ * not changed since the model read it.
  */
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { getTree, saveTree } from "../lib/db";
-import { reconcileCompleted, applyProgressUpdate } from "../lib/progress";
+import { getTree, updateTree } from "../lib/db";
+import { reconcileCompleted, applyProgressUpdate, assertUnchanged } from "../lib/progress";
 import { runProgressUpdate } from "../lib/progress-model";
 import { PROGRESS_NOTE_MAX, PROGRESS_NOTE_MIN, type SkillArchitectTree } from "../types";
 
@@ -24,16 +29,15 @@ async function loadOwnedTree(id: string): Promise<SkillArchitectTree> {
   return tree;
 }
 
-/** Replaces the finished-skill list. Unknown skill names are dropped by reconcileCompleted. */
+/** Replaces the done list. Ids that are no longer root skills are dropped by reconcileCompleted. */
 export async function setCompletedSkillsAction(id: string, completed: string[]): Promise<SkillArchitectTree> {
-  const tree = await loadOwnedTree(id);
+  const identity = await validateIdentity();
   const cleaned = completed.filter((skill): skill is string => typeof skill === "string");
-  const updated: SkillArchitectTree = {
+  const updated = await updateTree(id, identity.username, (tree) => ({
     ...tree,
     completed_skills: reconcileCompleted(cleaned, tree.response.skill_tree_levels),
     updated_at: now(),
-  };
-  await saveTree(updated);
+  }));
   revalidatePath(`/learning/skill-architect/${id}`);
   return updated;
 }
@@ -44,10 +48,12 @@ export async function updateSkillProgressAction(id: string, progressNote: string
   if (note.length < PROGRESS_NOTE_MIN || note.length > PROGRESS_NOTE_MAX) {
     throw new Error(`Progress note must be ${PROGRESS_NOTE_MIN}–${PROGRESS_NOTE_MAX} characters.`);
   }
-  const tree = await loadOwnedTree(id);
-  const update = await runProgressUpdate(tree, note);
-  const updated = applyProgressUpdate(tree, update, note, now());
-  await saveTree(updated);
+  const snapshot = await loadOwnedTree(id);
+  const update = await runProgressUpdate(snapshot, note);
+  const updated = await updateTree(id, snapshot.owner, (current) => {
+    assertUnchanged(current, snapshot);
+    return applyProgressUpdate(current, update, note, now());
+  });
   revalidatePath(`/learning/skill-architect/${id}`);
   return updated;
 }

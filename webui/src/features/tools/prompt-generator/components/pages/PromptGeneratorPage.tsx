@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useState } from "react";
 import type { z } from "zod";
 import { Bot } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -48,20 +49,44 @@ export function PromptGeneratorPage() {
     onSuccess: persisted.setResult,
   });
 
+  // "More options" opens when a result action fills one of its fields. Remounting it with
+  // defaultOpen keeps the shared component unchanged; react-hook-form keeps the values.
+  const [options, setOptions] = useState({ open: false, seq: 0 });
+
+  function openOptionsWith(field: "past_prompt" | "seed", value: string) {
+    persisted.form.setValue(field, value, { shouldDirty: true });
+    setOptions((current) => ({ open: true, seq: current.seq + 1 }));
+  }
+
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
 
+  // Reset and clear must also drop the output in the current run, not only the saved copy.
+  function resetAll() {
+    tool.reset();
+    persisted.resetDraft();
+  }
+  function clearAll() {
+    tool.reset();
+    persisted.clearDraft();
+  }
+
+  // A failed run has no new output, so on phones the page stays on the form beside the error.
   return (
     <ExplainerPageShell
       title="Prompt Generator"
       description="Generate or refine a full LLM system persona — name, system prompt, and a reproducible seed."
-      hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Crafting persona…"
+      onStop={tool.cancel}
+      hasResult={Boolean(result) && !tool.error}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={resetAll}
+          onClear={clearAll}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
@@ -75,7 +100,15 @@ export function PromptGeneratorPage() {
             {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
           />
-          <OptionalFields label="More options (context, samples, seed)">
+          <p id="ai-disclosure" className="text-sm text-muted-foreground sm:text-xs">
+            AI-generated output. When you generate, the values in this form (scenario, context,
+            instructions, samples, past prompt and seed) are sent to the AI model.
+          </p>
+          <OptionalFields
+            key={options.seq}
+            defaultOpen={options.open}
+            label="More options (context, samples, seed)"
+          >
           <TextareaField
             label="Context (optional)"
             htmlFor="context"
@@ -116,7 +149,7 @@ export function PromptGeneratorPage() {
             disabled={tool.isPending}
             {...persisted.form.register("seed")}
             error={errors.seed?.message}
-            hint="Reuse the returned seed to replicate the persona."
+            hint="A seed gives a similar persona, not identical text. Use the seed from a result to get close to it again."
           />
           </OptionalFields>
           <FormActions
@@ -136,13 +169,17 @@ export function PromptGeneratorPage() {
               onRegenerate={persisted.form.handleSubmit(tool.execute)}
               disabled={tool.isPending}
             />
-          <PromptGeneratorResult result={result} />
+          <PromptGeneratorResult
+            result={result}
+            onRefine={() => openOptionsWith("past_prompt", result.generated_persona_system_prompt)}
+            onReuseSeed={() => openOptionsWith("seed", result.seed_used)}
+          />
           </div>
         ) : (
           <EmptyResult
             icon={Bot}
             title="No persona yet"
-            description="Describe a scenario to generate a complete system persona."
+            description="The form starts with an example: Financial Advisor for first-time investors. Press Generate Persona to try it."
           />
         )
       }

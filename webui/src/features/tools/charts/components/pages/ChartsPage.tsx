@@ -93,6 +93,8 @@ export function ChartsPage() {
       title="Chart.js Generator"
       description="Generate a Chart.js HTML/JS visualization from raw data and your style preferences."
       hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Plotting your chart…"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -103,6 +105,10 @@ export function ChartsPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+          <p className="text-xs text-muted-foreground">
+            AI-generated code. When you generate, your data input, custom instructions and
+            previous code are sent to the AI model. The preview loads Chart.js from a CDN.
+          </p>
           <TextareaField
             label="Data Input"
             htmlFor="data_input"
@@ -133,15 +139,22 @@ export function ChartsPage() {
           />
           {versions.length > 0 && (
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Restore a previous version</Label>
+              <Label htmlFor="restore-version" className="text-sm font-medium">
+                Restore a previous version
+              </Label>
               <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
+                <SelectTrigger
+                  id="restore-version"
+                  className="w-full h-11 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8"
+                >
                   <SelectValue placeholder="Pick a past version…" />
                 </SelectTrigger>
                 <SelectContent>
                   {versions.map((version) => (
                     <SelectItem key={version.savedAt} value={version.savedAt}>
-                      {new Date(version.savedAt).toLocaleTimeString([], {
+                      {new Date(version.savedAt).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
@@ -169,7 +182,7 @@ export function ChartsPage() {
           <EmptyResult
             icon={BarChart3}
             title="No chart yet"
-            description="Paste some data and describe the chart you want."
+            description="Paste some data and describe the chart you want, for example monthly sales as a bar chart."
           />
         )
       }

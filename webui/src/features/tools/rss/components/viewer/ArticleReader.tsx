@@ -31,7 +31,7 @@ export function ArticleReader({ item, onBack }: ArticleReaderProps) {
   const paragraphs = (item.description || "").split(/\n{2,}/).filter((part) => part.trim());
 
   return (
-    <article className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+    <article className="break-words space-y-4 rounded-xl border bg-card p-4 sm:p-6">
       <Button type="button" variant="ghost" onClick={onBack} className="-ml-2 h-11 gap-1.5 lg:hidden">
         <ArrowLeft className="h-4 w-4" />
         Back to articles

@@ -42,7 +42,7 @@ export function MicButton({ onText, fieldLabel, className }: Props) {
       aria-pressed={recording}
       aria-label={recording ? "Stop recording" : hint}
       title={recording ? "Stop recording" : hint}
-      className={cn("size-8 shrink-0 text-muted-foreground hover:text-foreground", recording && "text-destructive-foreground", className)}
+      className={cn("size-11 shrink-0 text-muted-foreground md:size-8 hover:text-foreground", recording && "text-destructive-foreground", className)}
     >
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : recording ? <Square className="size-3.5 fill-current" aria-hidden /> : <Mic className="size-4" aria-hidden />}
       {recording && <span className="sr-only">Recording</span>}

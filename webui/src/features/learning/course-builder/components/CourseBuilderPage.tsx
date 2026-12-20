@@ -1,14 +1,16 @@
-// src/features/learning/explainer/components/pages/CourseBuilderPage.tsx
+// src/features/learning/course-builder/components/CourseBuilderPage.tsx
 /**
  * Course Builder tool page. The tutorial is built one chapter at a time:
  * the outline comes first, then chapter 1, then the learner asks for each next
- * chapter (optionally saying what they expect in it). Prefilled, localStorage-persisted form.
+ * chapter (optionally saying what they expect in it). The outline can be edited
+ * (rename, reorder, remove, skip) without regenerating. Read chapters are kept.
+ * Prefilled, localStorage-persisted form.
  */
 "use client";
 
 import { useState } from "react";
 import type { z } from "zod";
-import { TutorialRequestSchema, type TutorialChapter, type TutorialState } from "@/features/learning/explainer/types";
+import { TutorialRequestSchema, type TutorialChapter } from "@/features/learning/explainer/types";
 import { courseChapterAction, coursePlanAction } from "../actions/course";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -20,6 +22,19 @@ import { CourseResult } from "./CourseResult";
 import { expertiseLevelOptions, explanationStyleOptions } from "@/features/learning/explainer/lib/options";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { isSessionWorkActive, trackSessionWork } from "@/features/sessions/components/tool-sessions";
+import {
+  LEARNER_REQUEST_MAX,
+  firstPendingIndex,
+  getEntries,
+  markRead,
+  moveEntry,
+  removeEntry,
+  renameEntry,
+  skipEntry,
+  withEntries,
+  type CourseEntry,
+  type CourseState,
+} from "../lib/course-state";
 
 type CourseFormValues = z.infer<typeof TutorialRequestSchema>;
 type Busy = "plan" | "chapter" | null;
@@ -36,41 +51,49 @@ const DEFAULTS: CourseFormValues = {
 };
 
 /** Drafts saved by the old one-shot tutorial have a different shape. Ignore them. */
-function isTutorialState(value: unknown): value is TutorialState {
+function isCourseState(value: unknown): value is CourseState {
   if (!value || typeof value !== "object") return false;
-  const state = value as Partial<TutorialState>;
+  const state = value as Partial<CourseState>;
   return Array.isArray(state.outline) && Array.isArray(state.chapters) && typeof state.topic === "string";
 }
 
 export function CourseBuilderPage() {
-  const persisted = usePersistedForm<CourseFormValues, TutorialState>({
+  const persisted = usePersistedForm<CourseFormValues, CourseState>({
     schema: TutorialRequestSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
-  const state = isTutorialState(persisted.result) ? persisted.result : null;
+  const state = isCourseState(persisted.result) ? persisted.result : null;
+  const entries = state ? getEntries(state) : [];
+  const readCount = entries.filter((entry) => entry.status === "read").length;
 
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
-  const [nextRequest, setNextRequest] = useState("");
 
   const errors = persisted.form.formState.errors;
 
-  /** Writes the next chapter in the outline and appends it to `base`. */
-  async function writeChapter(base: TutorialState, learnerRequest: string) {
-    const index = base.chapters.length;
+  /**
+   * Writes one chapter and marks its outline entry read. `consumeDraft` clears the
+   * next-chapter draft once it has been used (only the "next chapter" write uses it).
+   */
+  async function writeChapter(base: CourseState, index: number, learnerRequest: string, consumeDraft: boolean) {
+    const current = getEntries(base);
+    const title = current[index]?.title ?? "";
     setBusy("chapter");
     const body = await courseChapterAction({
       topic: base.topic,
       expertise_level: base.expertise_level,
       explanation_style: base.explanation_style,
-      outline: base.outline,
+      outline: current.map((entry) => entry.title),
       chapter_index: index,
       learner_request: learnerRequest,
     });
-    const chapter: TutorialChapter = { ...body, title: base.outline[index], learner_request: learnerRequest };
-    persisted.setResult({ ...base, chapters: [...base.chapters, chapter] });
-    setNextRequest("");
+    const chapter: TutorialChapter = { ...body, title, learner_request: learnerRequest };
+    persisted.setResult((prev) => {
+      if (!isCourseState(prev)) return prev;
+      const next = withEntries(prev, markRead(getEntries(prev), index, chapter));
+      return consumeDraft ? { ...next, next_request: "" } : next;
+    });
   }
 
   async function runStep(step: () => Promise<void>) {
@@ -86,25 +109,64 @@ export function CourseBuilderPage() {
     }
   }
 
-  const onGenerate = (values: CourseFormValues) =>
-    runStep(async () => {
+  /** Applies an outline edit to the latest saved course. Nothing is regenerated. */
+  function editOutline(change: (current: CourseEntry[]) => CourseEntry[]) {
+    persisted.setResult((prev) => (isCourseState(prev) ? withEntries(prev, change(getEntries(prev))) : prev));
+  }
+
+  const onGenerate = (values: CourseFormValues) => {
+    // Starting a new outline replaces every chapter already written. Ask first so they are not lost.
+    if (state && readCount > 0) {
+      const confirmed = window.confirm(
+        `Start a new course? This replaces the outline and the ${readCount} chapter${readCount === 1 ? "" : "s"} you have read.`
+      );
+      if (!confirmed) return;
+    }
+    return runStep(async () => {
       setBusy("plan");
       const plan = await coursePlanAction(values);
-      const base: TutorialState = {
-        topic: values.topic,
-        expertise_level: values.expertise_level,
-        explanation_style: plan.explanation_style,
-        outline: plan.knowledge_graph_outline,
-        prerequisites: plan.core_prerequisites,
-        chapters: [],
-      };
+      if (plan.knowledge_graph_outline.length === 0) {
+        throw new Error("The outline came back empty. Please try again.");
+      }
+      const base = withEntries(
+        {
+          topic: values.topic,
+          expertise_level: values.expertise_level,
+          explanation_style: plan.explanation_style,
+          outline: [],
+          prerequisites: plan.core_prerequisites,
+          chapters: [],
+          next_request: "",
+        },
+        plan.knowledge_graph_outline.map((title) => ({ title, status: "pending" as const })),
+      );
       persisted.setResult(base);
-      await writeChapter(base, "");
+      await writeChapter(base, 0, "", true);
     });
+  };
 
-  const onNextChapter = () => {
+  const onNext = () => {
     if (!state || busy) return;
-    void runStep(() => writeChapter(state, nextRequest.trim()));
+    const index = firstPendingIndex(entries);
+    if (index < 0) return;
+    void runStep(() => writeChapter(state, index, (state.next_request ?? "").trim(), true));
+  };
+
+  /** Reads a skipped chapter. The next-chapter draft is not used here, so it stays for the next chapter. */
+  const onReadNow = (index: number) => {
+    if (!state || busy) return;
+    void runStep(() => writeChapter(state, index, "", false));
+  };
+
+  const onSkip = (index: number) => {
+    if (busy) return;
+    editOutline((current) => skipEntry(current, index));
+  };
+
+  const onNextRequestChange = (value: string) => {
+    persisted.setResult((prev) =>
+      isCourseState(prev) ? { ...prev, next_request: value.slice(0, LEARNER_REQUEST_MAX) } : prev
+    );
   };
 
   // A chapter can still be writing after the learner came back to this page (its session stays locked until it ends).
@@ -161,7 +223,7 @@ export function CourseBuilderPage() {
             isPending={busy === "plan"}
             disabled={isPending && busy !== "plan"}
             error={state ? null : error}
-            submitLabel="Create Outline & Chapter 1"
+            submitLabel={state ? "Start new course" : "Create Outline & Chapter 1"}
             submitPendingLabel="Planning…"
           />
         </form>
@@ -171,15 +233,20 @@ export function CourseBuilderPage() {
           <CourseResult
             state={state}
             busy={working}
-            error={state ? error : null}
-            nextRequest={nextRequest}
-            onNextRequestChange={setNextRequest}
-            onNextChapter={onNextChapter}
+            error={error}
+            nextRequest={state.next_request ?? ""}
+            onNextRequestChange={onNextRequestChange}
+            onNext={onNext}
+            onSkip={onSkip}
+            onReadNow={onReadNow}
+            onRename={(index, title) => editOutline((current) => renameEntry(current, index, title))}
+            onMove={(index, direction) => editOutline((current) => moveEntry(current, index, direction))}
+            onRemove={(index) => editOutline((current) => removeEntry(current, index))}
           />
         ) : (
           <EmptyResult
-            title="No tutorial yet"
-            description="Fill in the form to get the outline and the first chapter."
+            title="No course yet"
+            description="Fill in the form to get the outline and the first chapter. Try a topic such as Git rebasing, Bayesian statistics, or FastAPI Architecture."
           />
         )
       }

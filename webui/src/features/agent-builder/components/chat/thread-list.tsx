@@ -1,31 +1,67 @@
 // src/features/agent-builder/components/chat/thread-list.tsx
 /**
- * History of the selected agent's conversations, grouped by date and filtered by a
- * search box. Branches are marked with the conversation they came from.
+ * History of the selected agent's conversations, grouped by date. The search box
+ * matches titles at once, and message text after a short pause (the server
+ * searches the saved messages). Branches are marked with the conversation they came from.
  */
 "use client";
 
-import { GitBranch, MessageSquare, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { VoiceInput } from "@/features/voice";
-import { cn, relativeTime } from "@/lib/utils";
-import type { ChatThread } from "../../lib/chat-threads";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { Search } from "lucide-react";
+import { searchChatThreads } from "../../actions/chat-actions";
 import { groupThreadsByDate } from "../../lib/chat-branches";
+import type { ChatThread } from "../../lib/chat-threads";
+import { VoiceInput } from "@/features/voice";
+import { ThreadRow } from "./thread-row";
+
+const SEARCH_PAUSE_MS = 300;
+/** Message search starts at this many characters, so a single letter doesn't scan every conversation. */
+const MIN_MESSAGE_SEARCH = 2;
 
 interface ThreadListProps {
+  agentId: string;
   threads: ChatThread[];
   selectedThread: string;
   onSelect: (threadId: string) => void;
   onDelete: (threadId: string) => void;
+  onRename: (threadId: string, title: string) => void;
 }
 
-export function ThreadList({ threads, selectedThread, onSelect, onDelete }: ThreadListProps) {
+export function ThreadList({ agentId, threads, selectedThread, onSelect, onDelete, onRename }: ThreadListProps) {
   const [query, setQuery] = useState("");
+  const [messageMatches, setMessageMatches] = useState<{ query: string; ids: string[] } | null>(null);
+  const [, startSearch] = useTransition();
   const titles = useMemo(() => new Map(threads.map((thread) => [thread.id, thread.title])), [threads]);
 
-  const search = query.trim().toLowerCase();
-  const visible = search ? threads.filter((thread) => thread.title.toLowerCase().includes(search)) : threads;
+  const search = query.trim();
+  const needle = search.toLowerCase();
+  const searchesMessages = search.length >= MIN_MESSAGE_SEARCH;
+
+  useEffect(() => {
+    if (!searchesMessages) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      startSearch(async () => {
+        try {
+          const ids = await searchChatThreads(agentId, search);
+          if (!cancelled) setMessageMatches({ query: search, ids });
+        } catch {
+          if (!cancelled) setMessageMatches({ query: search, ids: [] });
+        }
+      });
+    }, SEARCH_PAUSE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [agentId, search, searchesMessages]);
+
+  // Message results belong only to the query they were run for, so a stale list never shows.
+  const contentIds = messageMatches && messageMatches.query === search ? new Set(messageMatches.ids) : null;
+  const searchingMessages = searchesMessages && contentIds === null;
+  const visible = needle
+    ? threads.filter((thread) => thread.title.toLowerCase().includes(needle) || (contentIds?.has(thread.id) ?? false))
+    : threads;
   const groups = groupThreadsByDate(visible);
 
   return (
@@ -37,76 +73,40 @@ export function ThreadList({ threads, selectedThread, onSelect, onDelete }: Thre
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search chats"
-            aria-label="Search chats"
+            aria-label="Search chats by title or message text"
             className="h-11 bg-background pl-8 text-base md:h-9 md:text-sm"
           />
         </div>
+        {searchingMessages && (
+          <p role="status" className="px-1 pt-1.5 text-xs text-muted-foreground">
+            Searching messages...
+          </p>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {threads.length === 0 && (
           <p className="px-3 py-6 text-center text-xs text-muted-foreground">No conversations yet</p>
         )}
-        {threads.length > 0 && visible.length === 0 && (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No chats match “{query.trim()}”</p>
+        {threads.length > 0 && visible.length === 0 && !searchingMessages && (
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No chats match “{search}”</p>
         )}
 
         {groups.map((group) => (
           <section key={group.label} className="mb-3">
             <h3 className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground">{group.label}</h3>
             <ul className="space-y-0.5">
-              {group.threads.map((thread) => {
-                const selected = selectedThread === thread.id;
-                const parentTitle = thread.parentThreadId ? titles.get(thread.parentThreadId) : undefined;
-                const isBranch = Boolean(thread.parentThreadId);
-                return (
-                  <li key={thread.id}>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      aria-current={selected ? "true" : undefined}
-                      className={cn(
-                        "group flex w-full cursor-pointer min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selected && "bg-accent",
-                      )}
-                      onClick={() => onSelect(thread.id)}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onSelect(thread.id);
-                        }
-                      }}
-                    >
-                      {isBranch ? (
-                        <GitBranch className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      ) : (
-                        <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{thread.title || "Untitled conversation"}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {isBranch
-                            ? `Branch${parentTitle ? ` of ${parentTitle}` : ""} · ${relativeTime(thread.updatedAt)}`
-                            : relativeTime(thread.updatedAt)}
-                        </span>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-11 shrink-0 text-muted-foreground opacity-100 hover:text-destructive md:size-8 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"
-                        aria-label={`Delete ${thread.title || "conversation"}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (confirm("Delete this conversation?")) onDelete(thread.id);
-                        }}
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
+              {group.threads.map((thread) => (
+                <ThreadRow
+                  key={thread.id}
+                  thread={thread}
+                  selected={selectedThread === thread.id}
+                  parentTitle={thread.parentThreadId ? titles.get(thread.parentThreadId) : undefined}
+                  onSelect={() => onSelect(thread.id)}
+                  onRename={(title) => onRename(thread.id, title)}
+                  onDelete={() => onDelete(thread.id)}
+                />
+              ))}
             </ul>
           </section>
         ))}

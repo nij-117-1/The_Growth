@@ -14,8 +14,17 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { deleteSavedJokeAction, listSavedJokesAction } from "../actions/saved";
 import type { SavedJoke } from "../types";
 
+/** How long a delete stays armed, the same window DraftStatus uses for its two-tap confirms. */
+const CONFIRM_WINDOW_MS = 4000;
+
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+/** A short preview of a joke, so the delete button can name the joke it removes. */
+function preview(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > 40 ? `${flat.slice(0, 40)}…` : flat;
 }
 
 export function SavedJokes() {
@@ -24,6 +33,13 @@ export function SavedJokes() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!confirmId) return;
+    const timer = setTimeout(() => setConfirmId(null), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmId]);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +53,14 @@ export function SavedJokes() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAttempt]);
+
+  // Failed load: clear the error and the list, then load again. The saved jokes are on the server, so nothing is lost.
+  const retryLoad = () => {
+    setError(null);
+    setJokes(null);
+    setLoadAttempt((n) => n + 1);
+  };
 
   async function copy(joke: SavedJoke) {
     try {
@@ -74,9 +97,14 @@ export function SavedJokes() {
         active master subject.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <p>{error}</p>
+          {jokes === null && (
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={retryLoad}>
+              Try again
+            </Button>
+          )}
+        </div>
       )}
       {jokes === null && !error && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -101,7 +129,7 @@ export function SavedJokes() {
                 {new Date(joke.createdAt).toLocaleDateString()}
               </span>
             </div>
-            <p className="whitespace-pre-line text-sm">{joke.joke}</p>
+            <p className="whitespace-pre-line break-words text-sm">{joke.joke}</p>
             <p className="text-xs text-muted-foreground">AI-generated. Check it before you use it.</p>
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -111,7 +139,7 @@ export function SavedJokes() {
                 onClick={() => copy(joke)}
               >
                 {copiedId === joke.id ? (
-                  <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+                  <Check className="h-4 w-4 text-success" aria-hidden />
                 ) : (
                   <Copy className="h-4 w-4" aria-hidden />
                 )}
@@ -123,6 +151,11 @@ export function SavedJokes() {
                 className="h-11 gap-1.5 sm:h-8"
                 onClick={() => remove(joke.id)}
                 disabled={busyId === joke.id}
+                aria-label={
+                  confirmId === joke.id
+                    ? `Confirm delete: "${preview(joke.joke)}"`
+                    : `Delete: "${preview(joke.joke)}"`
+                }
               >
                 <Trash2 className="h-4 w-4" aria-hidden />
                 {busyId === joke.id ? "Deleting…" : confirmId === joke.id ? "Confirm delete" : "Delete"}

@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { Layers } from "lucide-react";
 import type { SkillArchitectTreeSummary } from "../types";
@@ -78,7 +78,7 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
           <EmptyResult
             icon={Layers}
             title="No skill trees yet"
-            description="Create your first skill tree for any topic to see the level-by-level breakdown."
+            description="Create your first skill tree for any topic, such as Docker, React, or Public Speaking, to see the level-by-level breakdown."
           />
           <div className="flex justify-center">
             <Button asChild className="h-11 gap-2 sm:h-8">
@@ -108,7 +108,11 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               {isDeleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

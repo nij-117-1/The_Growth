@@ -29,7 +29,7 @@ interface DrawioEditorProps {
   /** Initial diagram XML (mxGraphModel / draw.io format) to load. */
   xml: string;
   /** Called whenever the user saves (or autosaves) an edited diagram. */
-  onSave: (xml: string) => void;
+  onSave: (xml: string, kind: "save" | "autosave") => void;
   /** Called when the user exits the editor. */
   onClose: () => void;
 }
@@ -44,6 +44,11 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
   });
 
   useEffect(() => {
+    const closeEditor = () => {
+      setExpanded(false);
+      handlersRef.current.onClose();
+    };
+
     const handleMessage = (event: MessageEvent) => {
       const iframe = iframeRef.current;
       if (!iframe || event.source !== iframe.contentWindow) return;
@@ -65,14 +70,15 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
           );
           break;
         case "save":
-          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml);
-          if (msg.exit) handlersRef.current.onClose();
+          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml, "save");
+          // Save and Exit: close the expanded dialog so the user is not left inside it.
+          if (msg.exit) closeEditor();
           break;
         case "autosave":
-          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml);
+          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml, "autosave");
           break;
         case "exit":
-          handlersRef.current.onClose();
+          closeEditor();
           break;
       }
     };
@@ -110,7 +116,7 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
         />
       )}
       <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent className="flex h-[90dvh] w-[calc(100%-2rem)] flex-col gap-3 sm:max-w-none">
+        <DialogContent className="flex h-[90dvh] w-[calc(100%-2rem)] flex-col gap-3 pt-10 sm:max-w-none">
           <DialogTitle className="sr-only">Draw.io editor</DialogTitle>
           <iframe
             ref={iframeRef}

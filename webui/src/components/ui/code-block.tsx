@@ -80,7 +80,7 @@ export function CodeBlock({
           variant="ghost"
           size="icon"
           disabled={isPending}
-          className="absolute right-3 top-3 h-8 w-8 opacity-0 group-hover:opacity-100 transition-all duration-200 bg-white/10 hover:bg-white/20 backdrop-blur-sm disabled:opacity-50"
+          className="absolute right-3 top-3 h-8 w-8 max-sm:size-11 max-sm:opacity-100 opacity-0 group-hover:opacity-100 transition-all duration-200 motion-reduce:transition-none bg-white/10 hover:bg-white/20 backdrop-blur-sm disabled:opacity-50"
           onClick={handleCopy}
           aria-label={copied ? "Copied to clipboard" : "Copy code"}
         >

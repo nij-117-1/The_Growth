@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useCallback } from "react";
 import type { z } from "zod";
 import { NotebookPen } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -20,13 +21,17 @@ import {
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { moodOptions } from "../../lib/options";
-import { ReflectionFormSchema, type ReflectionResponse } from "../../types";
+import { ReflectionFormSchema, ReflectionResponseSchema, type ReflectionResponse } from "../../types";
 import { reflectionAction } from "../../actions/reflect";
 import { ReflectionResult } from "../results/ReflectionResult";
+import { summariseReflection, type HistoryEntry } from "../../lib/history";
+import { useResultHistory } from "../../hooks/useResultHistory";
+import { MotivationHistory } from "../MotivationHistory";
 
 type ReflectionFormValues = z.infer<typeof ReflectionFormSchema>;
 
 const STORAGE_KEY = "learning.motivation.reflect.v1";
+const HISTORY_KEY = "learning.motivation.reflect.history.v1";
 
 const DEFAULTS: ReflectionFormValues = {
   current_mood: "Anxious about work",
@@ -40,10 +45,26 @@ export function ReflectionPage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const { setResult } = persisted;
+  const history = useResultHistory(HISTORY_KEY, ReflectionResponseSchema);
+  const { record } = history;
+  const handleSuccess = useCallback(
+    (next: ReflectionResponse) => {
+      setResult(next);
+      record(next);
+    },
+    [setResult, record]
+  );
   const tool = useToolRequest<ReflectionFormValues, ReflectionResponse>({
     run: reflectionAction,
-    onSuccess: persisted.setResult,
+    onSuccess: handleSuccess,
   });
+
+  // Showing a saved set: clear the last live run so the saved one is what the page shows.
+  function showFromHistory(entry: HistoryEntry<ReflectionResponse>) {
+    tool.reset();
+    setResult(entry.result);
+  }
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
@@ -51,15 +72,18 @@ export function ReflectionPage() {
   return (
     <ExplainerPageShell
       title="Reflection Journal"
-      description="Generate three deep journaling prompts and a perspective shift based on your mood and goals."
+      description="Generate three deep journaling prompts and a perspective shift based on your mood and goals. Your answers are sent to an AI model to write them."
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
+          confirmReset
         />
       }
+      busy={tool.isPending}
+      busyLabel="Reflecting…"
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
@@ -101,18 +125,29 @@ export function ReflectionPage() {
         </form>
       }
       result={
-        result ? (
-          <ReflectionResult
-            result={result}
-            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+        <div className="space-y-4">
+          {result ? (
+            <ReflectionResult
+              result={result}
+              onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+            />
+          ) : (
+            <EmptyResult
+              icon={NotebookPen}
+              title="No prompts yet"
+              description={`Share your mood and goal and generate. Try: mood “Anxious about work” with goal “Creative independence”.`}
+            />
+          )}
+          <MotivationHistory
+            title="Reflection history"
+            entries={history.entries}
+            summarise={summariseReflection}
+            onPick={showFromHistory}
+            onToggleFavourite={history.toggleFavourite}
+            onClear={history.clear}
+            disabled={tool.isPending}
           />
-        ) : (
-          <EmptyResult
-            icon={NotebookPen}
-            title="No prompts yet"
-            description="Share your mood and generate to receive journaling prompts and a fresh perspective."
-          />
-        )
+        </div>
       }
     />
   );

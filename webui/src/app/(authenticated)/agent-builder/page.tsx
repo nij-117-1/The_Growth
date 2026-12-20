@@ -1,6 +1,14 @@
 // src/app/(authenticated)/agent-builder/page.tsx
+/**
+ * The Agents area lands on chat once an agent exists, since that is what most
+ * people come for. Before any agent exists, it lands on setup to create one.
+ */
 import { redirect } from "next/navigation";
+import { listAgents } from "@/features/agent-builder/lib/agent-store";
 
-export default function AgentBuilderPage() {
-  redirect("/agent-builder/setup");
+export const dynamic = "force-dynamic";
+
+export default async function AgentBuilderPage() {
+  const agents = await listAgents();
+  redirect(agents.length > 0 ? "/chat" : "/agent-builder/setup");
 }

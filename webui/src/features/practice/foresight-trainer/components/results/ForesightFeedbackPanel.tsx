@@ -78,12 +78,12 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <ListBlock title="What worked" items={review.strengths} icon={Check} tone="text-emerald-500" />
-        <ListBlock title="Blind spots" items={review.blind_spots} icon={Scissors} tone="text-red-500" />
+        <ListBlock title="What worked" items={review.strengths} icon={Check} tone="text-success" />
+        <ListBlock title="Blind spots" items={review.blind_spots} icon={Scissors} tone="text-destructive" />
       </div>
 
       <details className="group rounded-lg border border-border">
-        <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
           Full review
         </summary>
         <dl className="space-y-2 border-t border-border p-3 text-sm">
@@ -114,7 +114,7 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
 
       {consequences && (
         <details className="group rounded-lg border border-border" open>
-          <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
             What happened
           </summary>
           <div className="space-y-3 border-t border-border p-3 text-sm">
@@ -173,7 +173,7 @@ export function ForesightFeedbackPanel({ session, pending, reportError, onRate, 
   const reportMissing = complete && !report;
 
   return (
-    <div id="foresight-feedback" className="scroll-mt-4 space-y-4">
+    <div id="foresight-feedback" className="scroll-mt-[calc(var(--navbar-height,4rem)+1rem)] space-y-4">
       {complete && report && (
         <Card>
           <CardContent className="space-y-4 p-4 sm:p-5">
@@ -190,7 +190,7 @@ export function ForesightFeedbackPanel({ session, pending, reportError, onRate, 
               <p className="text-sm">{report.recommended_focus}</p>
             </div>
             <details className="group rounded-lg border border-border">
-              <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
                 Patterns and best moment
               </summary>
               <dl className="space-y-2 border-t border-border p-3 text-sm">
@@ -285,19 +285,6 @@ export function ForesightFeedbackPanel({ session, pending, reportError, onRate, 
           <p className="text-xs text-muted-foreground">
             AI-generated. Scores are a coaching aid, not a grade. Weigh the feedback against your own judgement.
           </p>
-
-          {pending === "review" && (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              The coach is reviewing your draft. The story has not moved.
-            </p>
-          )}
-          {pending === "commit" && (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              The coach is writing what happens next…
-            </p>
-          )}
 
           {review ? (
             <>

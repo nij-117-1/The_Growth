@@ -11,6 +11,7 @@ import { currentNotesRoot } from "../lib/notes-root";
 import { saveImage } from "../lib/assets";
 import { readPins, writePins } from "../lib/pins";
 import {
+  MAX_NOTE_BYTES,
   buildIndex,
   createFolder,
   createNote,
@@ -76,6 +77,36 @@ export async function createNoteAction(folder: string, name: string): Promise<Ac
   const n = NameSchema.safeParse(name);
   if (!f.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
   return run((root) => createNote(root, f.data, n.data));
+}
+
+/**
+ * Creates a note in a folder with its full content. Uses the same name, path and
+ * folder checks as createNoteAction. Returns the root-relative path of the new note.
+ * The store has no single create-with-content helper, so this creates the file and
+ * then saves the content. If the save fails, the empty file is moved to the trash.
+ */
+export async function createNoteWithContentAction(
+  folder: string,
+  name: string,
+  content: string,
+): Promise<ActionResult<string>> {
+  const f = PathSchema.safeParse(folder);
+  const n = NameSchema.safeParse(name);
+  if (!f.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
+  const c = z.string().max(MAX_NOTE_BYTES).safeParse(content);
+  if (!c.success) return { ok: false, error: "This note is too large to save." };
+  return run(async (root) => {
+    const rel = await createNote(root, f.data, n.data);
+    try {
+      const doc = await readNote(root, rel);
+      const saved = await saveNote(root, rel, c.data, doc.mtimeMs);
+      if (!saved.ok) throw new Error("The new note changed while it was being saved.");
+    } catch (error) {
+      await trashEntry(root, rel).catch(() => undefined);
+      throw error;
+    }
+    return rel;
+  });
 }
 
 export async function createFolderAction(parent: string, name: string): Promise<ActionResult<string>> {

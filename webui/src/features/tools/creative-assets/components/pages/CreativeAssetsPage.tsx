@@ -60,12 +60,15 @@ export function CreativeAssetsPage() {
     <ExplainerPageShell
       title="Creative Assets"
       description="Generate high-impact marketing assets — names, titles, hashtags, slogans — each with an explanation."
-      hasResult={Boolean(result)}
+      busy={tool.isPending}
+      busyLabel="Writing creative suggestions. This can take a few seconds."
+      hasResult={Boolean(result) && !tool.error}
       headerAction={
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
           onClear={persisted.clearDraft}
+          confirmReset
           disabled={tool.isPending}
         />
       }
@@ -91,56 +94,66 @@ export function CreativeAssetsPage() {
             error={errors.user_query?.message}
           />
           <OptionalFields label="More options (context, examples, count)">
-          <TextareaField
-            label="Context (optional)"
-            htmlFor="context"
-            placeholder="Target audience, tone, or marketing goals…"
-            disabled={tool.isPending}
-            {...persisted.form.register("context")}
-            error={errors.context?.message}
-          />
-          <TextareaField
-            label="Reference Examples (optional)"
-            htmlFor="reference_examples"
-            placeholder="One example per line of names/tags you like…"
-            disabled={tool.isPending}
-            {...persisted.form.register("reference_examples")}
-            error={errors.reference_examples?.message}
-          />
-          <SliderField
-            label="Number of Suggestions"
-            name="number_of_suggestions"
-            htmlFor="number_of_suggestions"
-            control={persisted.form.control}
-            min={1}
-            max={20}
-            formatValue={(value) => `${value} suggestion${value === 1 ? "" : "s"}`}
-          />
+            <TextareaField
+              label="Context (optional)"
+              htmlFor="context"
+              placeholder="Target audience, tone, or marketing goals…"
+              disabled={tool.isPending}
+              {...persisted.form.register("context")}
+              error={errors.context?.message}
+            />
+            <TextareaField
+              label="Reference Examples (optional)"
+              htmlFor="reference_examples"
+              placeholder="One example per line of names/tags you like…"
+              disabled={tool.isPending}
+              {...persisted.form.register("reference_examples")}
+              error={errors.reference_examples?.message}
+            />
+            <SliderField
+              label="Number of Suggestions"
+              name="number_of_suggestions"
+              htmlFor="number_of_suggestions"
+              control={persisted.form.control}
+              min={1}
+              max={20}
+              formatValue={(value) => `${value} suggestion${value === 1 ? "" : "s"}`}
+            />
           </OptionalFields>
-          <FormActions
-            isPending={tool.isPending}
-            error={tool.error}
-            submitLabel="Generate Assets"
-            submitPendingLabel="Brainstorming…"
-          />
+          <p className="text-sm text-muted-foreground sm:text-xs">
+            AI-generated. The task type, topic, context, reference examples, and count are sent to an AI
+            model. Check each suggestion before you use it.
+          </p>
+          {/* Phones: the submit row stays in the thumb zone while the long form scrolls. */}
+          <div className="max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-background/95 max-lg:px-1 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur">
+            <FormActions
+              isPending={tool.isPending}
+              error={tool.error}
+              submitLabel="Generate Assets"
+              submitPendingLabel="Brainstorming…"
+            />
+          </div>
         </form>
       }
       result={
         result ? (
           <div className="space-y-4">
             <ResultActions
-              getText={() => resultToMarkdown(result, "Creative assets")}
+              getText={() => resultToMarkdown(result, "Creative assets (AI-generated)")}
               filename="creative-assets"
               onRegenerate={persisted.form.handleSubmit(tool.execute)}
               disabled={tool.isPending}
             />
-          <CreativeAssetsResult result={result} />
+            <p className="text-xs text-muted-foreground">
+              AI-generated from the details you entered. Check the names and claims before you publish them.
+            </p>
+            <CreativeAssetsResult result={result} />
           </div>
         ) : (
           <EmptyResult
             icon={Palette}
             title="No assets yet"
-            description="Pick a task type and describe your product to get creative suggestions."
+            description="Try Product Names with “Eco-friendly bamboo toothbrushes”: you get 3 names, each with a reason it fits your audience."
           />
         )
       }

@@ -23,11 +23,40 @@ export const BridgeRequestSchema = z.object({
 });
 export type BridgeRequest = z.infer<typeof BridgeRequestSchema>;
 
+/**
+ * The inputs a result was built from. Stored with each result so the page can tell when the form
+ * has changed since. Optional on the result itself: results saved before this field existed load
+ * fine and simply never show the "inputs changed" notice.
+ */
+export const BridgeInputsSchema = z.object({
+  concept_a: z.string(),
+  concept_b: z.string(),
+  abstraction_depth: AbstractionDepthSchema,
+});
+export type BridgeInputs = z.infer<typeof BridgeInputsSchema>;
+
 export const BridgeResponseSchema = z.object({
   structural_analogy: z.string(),
   bridging_narrative: z.string(),
   insight_question: z.string(),
   cognitive_flexibility_score: z.number().int().min(1).max(5),
   status: z.string().default("success"),
+  /** Inputs the result was generated from (additive, optional for older saved results). */
+  concept_a: z.string().optional(),
+  concept_b: z.string().optional(),
+  abstraction_depth: AbstractionDepthSchema.optional(),
+  /** The learner's own answer to the insight question. Local only; never sent to the model. */
+  learner_answer: z.string().max(4000).optional(),
+  /** Client-side id and generation time, used by the saved history (additive, optional). */
+  id: z.string().optional(),
+  generated_at: z.string().optional(),
 });
 export type BridgeResponse = z.infer<typeof BridgeResponseSchema>;
+
+/** A result that is kept in the history list: it always has an id, a time and its inputs. */
+export const SavedBridgeSchema = BridgeResponseSchema.extend({
+  id: z.string(),
+  generated_at: z.string(),
+  ...BridgeInputsSchema.shape,
+});
+export type SavedBridge = z.infer<typeof SavedBridgeSchema>;

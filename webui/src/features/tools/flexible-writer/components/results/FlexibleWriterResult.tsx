@@ -24,6 +24,9 @@ export function FlexibleWriterResult({ result }: { result: FlexibleWriterRespons
 
   return (
     <div className="space-y-4">
+      <p className="text-sm font-medium text-muted-foreground sm:text-xs">
+        AI-generated. Check it before you use it.
+      </p>
       {result.answer_message.trim() && (
         <Card>
           <CardContent className="p-5">
@@ -34,7 +37,7 @@ export function FlexibleWriterResult({ result }: { result: FlexibleWriterRespons
 
       <Card>
         <CardContent className="space-y-3 p-5">
-          <h3 className="text-sm font-semibold">Transformed data</h3>
+          <h2 className="text-sm font-semibold">Transformed data</h2>
           <CodeBlock
             code={updatedData}
             language="text"

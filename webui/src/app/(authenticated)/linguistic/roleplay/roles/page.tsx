@@ -4,7 +4,7 @@ import { RoleplayRolesPage } from "@/features/linguistic/roleplay/components/pag
 
 export const metadata: Metadata = {
   title: "Roleplay Roles | Linguistic",
-  description: "Manage the persona system prompts stored by the Roleplay Module service.",
+  description: "Management page for saving, editing and deleting the personas used in Roleplay Chat.",
 };
 
 export default function RoleplayRolesRoutePage() {

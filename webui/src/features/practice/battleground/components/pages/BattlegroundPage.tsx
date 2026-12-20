@@ -266,6 +266,8 @@ export function BattlegroundPage() {
       return;
     }
     const setup = result.data;
+    // cancel() stops any round still in flight for the old battle, so it cannot land in history.
+    round.cancel();
     round.reset();
     session.setValue(pendingSession(setup));
     await requestOpening(
@@ -277,6 +279,7 @@ export function BattlegroundPage() {
   }
 
   const discardBattle = () => {
+    round.cancel();
     round.reset();
     session.setValue(null);
     persisted.resetDraft();
@@ -322,6 +325,8 @@ export function BattlegroundPage() {
     }
   };
 
+  // The shell moves phones to the result page while busy, and shows Stop only for a move: setup and
+  // the opening challenge have no cancel, so they show a status with no Stop.
   const submitLabel = replace.armed
     ? "Tap again to replace the battle"
     : current
@@ -333,6 +338,15 @@ export function BattlegroundPage() {
       title="Battleground Simulator"
       description="Set up a tactical battle, then face an opponent that adapts to every move. Each move is judged, and the opponent answers with its next tactic."
       hasResult={Boolean(current)}
+      busy={busy}
+      busyLabel={
+        starting
+          ? phase === "opening"
+            ? "Preparing the first challenge…"
+            : "Setting up the battle…"
+          : "Judging your move…"
+      }
+      onStop={round.isPending ? round.cancel : undefined}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -344,7 +358,11 @@ export function BattlegroundPage() {
       }
       form={
         <>
-          <form onSubmit={persisted.form.handleSubmit(handleFormSubmit)} className="space-y-4">
+          <form
+            id="battle-setup"
+            onSubmit={persisted.form.handleSubmit(handleFormSubmit)}
+            className="scroll-mt-20 space-y-4"
+          >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <CustomSelectField
                 label="Battleground domain"
@@ -428,18 +446,20 @@ export function BattlegroundPage() {
             />
 
             <p className="text-xs text-muted-foreground">
-              Anything left on Random is chosen for you. Start to get a new battle with the defaults.
+              Anything left on Random is chosen for you. Starting while a battle is in progress asks you to confirm first.
             </p>
 
             {replace.armed && (
               <p role="status" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                This replaces your current battle and its rounds. Press the button again to confirm.
+                This replaces your battle in &ldquo;{current?.context.domain ?? "progress"}&rdquo; and its rounds. Press the button
+                again to confirm.
               </p>
             )}
 
             <FormActions
               isPending={starting}
               error={pendingOpening ? null : startError}
+              note="Your callsign, background and instructions are sent to your AI model to build the battle. Random choices are made by the model."
               submitLabel={submitLabel}
               submitPendingLabel={phase === "opening" ? "Preparing the first challenge…" : "Setting up the battle…"}
             />
@@ -466,7 +486,7 @@ export function BattlegroundPage() {
           <EmptyResult
             icon={Swords}
             title="No battle in progress"
-            description="Start with the random defaults, or pick a domain and difficulty first. Every battle is new."
+            description='Start with the random defaults, or pick a domain and difficulty first. Every battle is new. Example move: "Hold the port gate with two drones and cut their relay."'
           />
         )
       }

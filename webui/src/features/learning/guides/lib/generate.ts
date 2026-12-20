@@ -19,8 +19,6 @@ import type {
   ProjectArchitectResponse,
   ProjectSuggestorRequest,
   ProjectSuggestorResponse,
-  WhatToLearnRequest,
-  WhatToLearnResponse,
 } from "../types";
 
 function unwrap<T>(result: StructuredResult<T>): T {
@@ -176,46 +174,6 @@ export async function generateProjectBlueprint(input: ProjectArchitectRequest): 
     }),
   );
   return { ...data, random_seed: runSeed.slice(-8).toUpperCase() };
-}
-
-// ---------------------------------------------------------------------------
-// Next topics (WhatToLearnToday)
-// ---------------------------------------------------------------------------
-
-const TOPICS_INSTRUCTIONS = `Personalized learning recommender. Analyze the user's interests and history, and specifically avoid repeating previous suggestions. Tailor the response to any custom user instructions provided.
-
-Return recommendations: a list of 2 to 3 new topics. Each has:
-- topic_name: the specific subject name.
-- reason: why this is a good next step.
-Do not repeat any topic listed under "Topics already suggested".`;
-
-const topicsSchema = z.object({
-  recommendations: z.array(z.object({ topic_name: z.string(), reason: z.string() })),
-});
-
-export async function generateNextTopics(input: WhatToLearnRequest): Promise<WhatToLearnResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
-  const data = unwrap(
-    await runStructured({
-      client,
-      modelName,
-      instructions: TOPICS_INSTRUCTIONS,
-      sections: [
-        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
-        { label: "Broader topic", value: input.broader_topic },
-        { label: "Specific interest", value: input.specific_interest },
-        { label: "Background knowledge", value: input.learned_before },
-        { label: "Topics already suggested", value: bullets(input.previous_suggestions) },
-        { label: "Topic level", value: input.topic_level },
-        { label: "Custom user input", value: input.custom_user_input },
-      ],
-      schema: topicsSchema,
-      toolName: "return_topic_recommendations",
-      toolDescription: "Return 2 to 3 recommended next topics, each with a reason.",
-      temperature: 0.7,
-    }),
-  );
-  return { recommendations: data.recommendations };
 }
 
 // ---------------------------------------------------------------------------

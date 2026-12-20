@@ -14,12 +14,12 @@ import { Check, GraduationCap, Loader2, Scissors, Wand2 } from "lucide-react";
 import type { DraftReview, SavedDraftReview } from "../../types";
 
 function ratingTone(rating: number): string {
-  if (rating >= 7) return "bg-emerald-500";
-  if (rating >= 4) return "bg-amber-500";
-  return "bg-red-500";
+  if (rating >= 7) return "bg-success";
+  if (rating >= 4) return "bg-primary";
+  return "bg-destructive";
 }
 
-function ReviewBody({ review, onUse }: { review: DraftReview; onUse: (text: string) => void }) {
+function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: string) => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse: (text: stri
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <Check className="h-4 w-4 text-emerald-500" /> What worked
+            <Check className="h-4 w-4 text-success" /> What worked
           </p>
           {review.what_worked.length > 0 ? (
             <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -64,7 +64,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse: (text: stri
         </div>
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <Scissors className="h-4 w-4 text-red-500" /> What to change
+            <Scissors className="h-4 w-4 text-destructive" /> What to change
           </p>
           {review.what_to_change.length > 0 ? (
             <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -81,15 +81,17 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse: (text: stri
       <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Suggested rewrite</p>
         <p className="whitespace-pre-wrap break-words text-sm">{review.suggested_rewrite}</p>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 gap-1.5 sm:h-8"
-          onClick={() => onUse(review.suggested_rewrite)}
-        >
-          <Wand2 className="h-4 w-4" />
-          Use this rewrite
-        </Button>
+        {onUse && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 gap-1.5 sm:h-8"
+            onClick={() => onUse(review.suggested_rewrite)}
+          >
+            <Wand2 className="h-4 w-4" />
+            Use this rewrite
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -99,7 +101,8 @@ interface CoachPanelProps {
   reviews: SavedDraftReview[];
   isPending: boolean;
   error: string | null;
-  onUseRewrite: (text: string) => void;
+  /** Loads a rewrite into the composer. Omit when the composer is not available (session closed or ending). */
+  onUseRewrite?: (text: string) => void;
 }
 
 export function CoachPanel({ reviews, isPending, error, onUseRewrite }: CoachPanelProps) {

@@ -33,6 +33,10 @@ export function SystemPromptSelector({
 }: SystemPromptSelectorProps) {
   const [selected, setSelected] = useState("");
 
+  // Only show a selection that still exists. A renamed or deleted template must
+  // not keep its old name on the trigger.
+  const shownValue = prompts?.some((prompt) => prompt.name === selected) ? selected : "";
+
   const handleSelect = (name: string) => {
     setSelected(name);
     const template = prompts?.find((prompt) => prompt.name === name);
@@ -44,8 +48,12 @@ export function SystemPromptSelector({
       <Label htmlFor="prompt_template" className="text-sm font-medium">
         System Prompt Template
       </Label>
-      <Select value={selected} onValueChange={handleSelect} disabled={disabled || isLoading}>
-        <SelectTrigger id="prompt_template" className="w-full">
+      <Select value={shownValue} onValueChange={handleSelect} disabled={disabled || isLoading}>
+        <SelectTrigger
+          id="prompt_template"
+          className="w-full text-base md:text-sm"
+          aria-describedby={error ? "prompt_template_error" : undefined}
+        >
           <SelectValue
             placeholder={isLoading ? "Loading templates…" : "Choose a template to autofill"}
           />
@@ -58,12 +66,16 @@ export function SystemPromptSelector({
           ))}
           {prompts && prompts.length === 0 && (
             <div className="px-2 py-1.5 text-sm text-muted-foreground">
-              No templates saved yet.
+              No templates saved yet. Create one in the Prompt Templates tab.
             </div>
           )}
         </SelectContent>
       </Select>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <p id="prompt_template_error" role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

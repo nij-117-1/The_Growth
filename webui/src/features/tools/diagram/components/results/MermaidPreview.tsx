@@ -22,7 +22,9 @@ async function getMermaid() {
   if (!mermaidInitialized) {
     mermaid.initialize({
       startOnLoad: false,
-      securityLevel: "loose",
+      // Code is AI-generated or pasted, so it is untrusted. "strict" keeps Mermaid's
+      // sanitizer on and blocks script-capable labels and click handlers.
+      securityLevel: "strict",
       theme: "default",
     });
     mermaidInitialized = true;
@@ -227,7 +229,7 @@ export function MermaidPreview({ code }: { code: string }) {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "relative h-[480px] w-full touch-none select-none overflow-hidden rounded-lg border border-border bg-white",
+          "relative h-[360px] w-full touch-none sm:h-[480px] select-none overflow-hidden rounded-lg border border-border bg-white",
           status === "ready" && "cursor-grab active:cursor-grabbing"
         )}
       >
@@ -243,7 +245,7 @@ export function MermaidPreview({ code }: { code: string }) {
 
         {status === "rendering" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-            <Loader2 className="h-6 w-6 animate-spin" />
+            <Loader2 className="h-6 w-6 motion-safe:animate-spin" />
             <p className="text-sm">Rendering diagram…</p>
           </div>
         )}
@@ -258,7 +260,7 @@ export function MermaidPreview({ code }: { code: string }) {
           <div className="absolute inset-0 flex items-center justify-center p-6">
             <div className="max-w-md space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
               <p className="text-sm font-medium text-destructive">Could not render this Mermaid code</p>
-              <p className="font-mono text-xs text-muted-foreground">{renderState.error}</p>
+              <p className="break-words font-mono text-xs text-muted-foreground">{renderState.error}</p>
             </div>
           </div>
         )}

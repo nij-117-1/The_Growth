@@ -16,7 +16,7 @@ import {
 } from "../types";
 import { safeParse } from "@/lib/validate";
 import { generateSubtopics } from "../lib/generate";
-import { getRoadmap, saveRoadmap } from "../lib/db";
+import { changeRoadmap, getRoadmap } from "../lib/db";
 
 export async function expandTopicAction(
   roadmapId: string,
@@ -45,24 +45,31 @@ export async function expandTopicAction(
 
   const result = await generateSubtopics(payload);
 
-  const updatedPoint: RoadmapMainPoint = {
-    ...point,
-    milestone: result.milestone || point.milestone,
-    subtopics: result.subtopics.map((title) => ({
-      id: crypto.randomUUID(),
-      title,
-      done: false,
-      subtopics: [],
-    })),
-  };
+  // The model call ran without the lock. Re-read the stored roadmap under the lock and replace only
+  // this point's subpoints and milestone. The point's own id, title and done state come from the stored copy,
+  // so checkboxes saved while the model ran are kept.
+  const saved = await changeRoadmap(roadmap.id, identity.username, scope, (current) => {
+    const currentPoint = current.main_topics.find((topic) => topic.id === mainPointId);
+    if (!currentPoint) throw new Error("Main point not found.");
 
-  roadmap.main_topics = roadmap.main_topics.map((topic) =>
-    topic.id === mainPointId ? updatedPoint : topic
-  );
-  roadmap.updatedAt = new Date().toISOString();
-
-  const saved = await saveRoadmap(roadmap.id, identity.username, roadmap, scope);
+    const updatedPoint: RoadmapMainPoint = {
+      ...currentPoint,
+      milestone: result.milestone || currentPoint.milestone,
+      subtopics: result.subtopics.map((title) => ({
+        id: crypto.randomUUID(),
+        title,
+        done: false,
+        subtopics: [],
+      })),
+    };
+    const next = {
+      ...current,
+      main_topics: current.main_topics.map((topic) => (topic.id === mainPointId ? updatedPoint : topic)),
+      updatedAt: new Date().toISOString(),
+    };
+    return { next, result: updatedPoint };
+  });
   if (!saved) throw new Error("Failed to save the roadmap.");
 
-  return updatedPoint;
+  return saved.result;
 }

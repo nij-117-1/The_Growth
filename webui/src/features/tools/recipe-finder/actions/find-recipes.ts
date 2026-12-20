@@ -13,6 +13,9 @@ import { recipeFinderInstructions, recipeFinderSchema } from "../lib/prompts";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 
 const TEMPERATURE = 0.4;
+// Server-side limits. The browser shrinks photos, but a caller can skip the browser.
+const MAX_ITEMS_CHARS = 2000;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 export async function findRecipesAction(
   file: File | null,
@@ -30,11 +33,17 @@ export async function findRecipesAction(
   if (!file && !trimmedItems) {
     throw new Error("Add a photo or list the food you have.");
   }
+  if (trimmedItems.length > MAX_ITEMS_CHARS) {
+    throw new Error("Shorten the food list to 2,000 characters or fewer.");
+  }
 
   let images: { mimeType: string; base64: string }[] = [];
   if (file) {
     if (!file.type.startsWith("image/")) {
       throw new Error("File must be an image.");
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      throw new Error("This photo is too large. Choose a photo under 10 MB.");
     }
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     images = [{ mimeType: file.type, base64 }];

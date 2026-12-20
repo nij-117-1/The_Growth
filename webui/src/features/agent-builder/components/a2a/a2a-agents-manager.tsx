@@ -137,7 +137,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                     )}
                     <div className="grid grid-cols-[1fr_auto_auto] gap-2">
                       <Button variant="outline" className="h-11" asChild>
-                        <Link href={`/agent-builder/chat?agent=${agent.id}`}>
+                        <Link href={`/chat?agent=${agent.id}`}>
                           <MessageSquare aria-hidden="true" />
                           Chat
                         </Link>
@@ -194,7 +194,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                       <TableCell>
                         <div className="flex justify-end gap-2">
                           <Button variant="outline" size="sm" asChild>
-                            <Link href={`/agent-builder/chat?agent=${agent.id}`}>
+                            <Link href={`/chat?agent=${agent.id}`}>
                               <MessageSquare aria-hidden="true" />
                               Chat
                             </Link>

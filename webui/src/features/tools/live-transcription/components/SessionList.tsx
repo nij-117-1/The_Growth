@@ -6,6 +6,7 @@ import { Mic, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { TranscriptSession } from "../types";
+import { useIsClient } from "../lib/use-is-client";
 
 interface Props {
   sessions: TranscriptSession[];
@@ -21,6 +22,7 @@ function formatDate(iso: string): string {
 }
 
 export function SessionList({ sessions, selectedId, recordingId, locked, onSelect, onDelete }: Props) {
+  const mounted = useIsClient();
   if (sessions.length === 0) {
     return <p className="px-1 text-sm text-muted-foreground">Your sessions will appear here.</p>;
   }
@@ -31,7 +33,7 @@ export function SessionList({ sessions, selectedId, recordingId, locked, onSelec
         const active = session.id === selectedId;
         const recording = session.id === recordingId;
         return (
-          <li key={session.id} className="group flex items-stretch gap-1">
+          <li key={session.id} className="flex items-stretch gap-1">
             <button
               type="button"
               onClick={() => onSelect(session.id)}
@@ -40,21 +42,23 @@ export function SessionList({ sessions, selectedId, recordingId, locked, onSelec
               className={cn(
                 "flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-3 py-2 text-left text-sm transition-colors",
                 "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active && "bg-accent font-medium",
               )}
             >
               <span className="flex items-center gap-2 truncate">
-                {recording && <Mic className="size-3 shrink-0 text-red-500" aria-label="Recording" />}
+                {recording && <Mic role="img" className="size-3 shrink-0 text-destructive" aria-label="Recording" />}
                 <span className="truncate">{session.title}</span>
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatDate(session.updatedAt)} · {session.segments.length} {session.segments.length === 1 ? "segment" : "segments"}
+                <time dateTime={session.updatedAt}>{mounted ? formatDate(session.updatedAt) : ""}</time> ·{" "}
+                {session.segments.length} {session.segments.length === 1 ? "segment" : "segments"}
               </span>
             </button>
             <Button
               variant="ghost"
               size="icon"
-              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              className="size-11 text-muted-foreground hover:text-destructive sm:size-8"
               aria-label={`Delete ${session.title}`}
               disabled={recording}
               onClick={() => onDelete(session.id)}

@@ -59,6 +59,8 @@ export function ProjectBlueprintPage() {
           disabled={tool.isPending}
         />
       }
+      busy={tool.isPending}
+      busyLabel="Architecting your project…"
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
@@ -108,6 +110,7 @@ export function ProjectBlueprintPage() {
         result ? (
           <ProjectBlueprintResult
             result={result}
+            busy={tool.isPending}
             onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
           />
         ) : (

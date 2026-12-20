@@ -65,8 +65,6 @@ export function ReviewStage({
       step="Step 3"
       label="Reviewer feedback"
       hint={`AI-generated scores. Suggested next step: ${recommendationLabels[review.recommendation] ?? review.recommendation}`}
-      isPending={isPending}
-      pendingLabel="Scoring again…"
       error={error}
       actions={
         editing ? (
@@ -142,8 +140,8 @@ export function ReviewStage({
       ) : null}
 
       {review.improved_answer ? (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm leading-relaxed">
-          <p className="mb-1 font-medium text-emerald-600 dark:text-emerald-500">How an ideal answer looks</p>
+        <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm leading-relaxed">
+          <p className="mb-1 font-medium text-success">How an ideal answer looks</p>
           <p className="text-foreground/85">{review.improved_answer}</p>
           <ListenButton text={review.improved_answer} label="ideal answer" />
         </div>

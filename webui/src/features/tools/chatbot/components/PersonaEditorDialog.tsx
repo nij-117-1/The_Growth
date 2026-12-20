@@ -75,15 +75,18 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
         <div className="space-y-4">
           <div className="space-y-2 rounded-md border p-3">
             <Label htmlFor="persona-idea">Describe the persona</Label>
-            <div className="flex gap-2">
-              <VoiceInput wrapperClassName="min-w-0 flex-1" className="h-11 md:h-8"
+            <p className="text-xs text-muted-foreground">
+              Your idea is sent to the AI model set in Settings &gt; AI. The AI fills the fields below; review them before saving.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <VoiceInput wrapperClassName="min-w-0 sm:flex-1" className="h-11 md:h-8"
                 id="persona-idea"
                 placeholder="e.g. A patient maths tutor who explains each step for teenagers"
                 maxLength={PERSONA_LIMITS.ideaChars}
                 value={idea}
                 onChange={(event) => setIdea(event.target.value)}
               />
-              <Button variant="outline" onClick={writeWithAi} disabled={writing || !idea.trim()}>
+              <Button variant="outline" className="h-11 w-full shrink-0 md:h-8 sm:w-auto" onClick={writeWithAi} disabled={writing || !idea.trim()}>
                 <Sparkles className="size-4" /> {writing ? "Writing…" : "Write with AI"}
               </Button>
             </div>
@@ -141,7 +144,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           </div>
 
           <details className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Advanced settings</summary>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Advanced settings</summary>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-model">Model (optional)</Label>
@@ -191,14 +194,14 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
           </details>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={saving}>
+          <Button variant="outline" className="h-11 md:h-9" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={saving}>
+          <Button className="h-11 md:h-9" onClick={submit} disabled={saving}>
             {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { AudioLines, Loader2, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export function TextToSpeechPage() {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<SpeechEntry[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [pending, startTransition] = useTransition();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -52,18 +53,28 @@ export function TextToSpeechPage() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  // Loads the recent list. Also used by the "Try again" button after a failed load.
+  const fetchHistory = useCallback(() => {
     loadSpeechHistory().then((result) => {
-      if (!active) return;
-      if (result.ok) setHistory(result.data);
-      else setError(result.error);
+      if (result.ok) {
+        setHistory(result.data);
+        setHistoryError(null);
+      } else {
+        setHistoryError(result.error);
+      }
       setLoaded(true);
     });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  const retryHistory = () => {
+    setLoaded(false);
+    setHistoryError(null);
+    fetchHistory();
+  };
 
   const voiceURI = voice === DEFAULT_VOICE ? undefined : voice;
   const voiceName = voiceURI ? (voices.find((item) => item.voiceURI === voiceURI)?.name ?? voiceURI) : "System default";
@@ -114,7 +125,7 @@ export function TextToSpeechPage() {
           <AudioLines className="size-5" aria-hidden /> Text to Speech
         </h1>
         <p className="text-sm text-muted-foreground">
-          Speaks with a voice from this browser or device. Up to {MAX_SPEECH_CHARS} characters.
+          Reads with a voice installed in your browser or device, up to {MAX_SPEECH_CHARS} characters. Voices marked online send the text to that voice&apos;s provider.
         </p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -139,7 +150,7 @@ export function TextToSpeechPage() {
                 <SelectItem value={DEFAULT_VOICE}>System default</SelectItem>
                 {voices.map((item) => (
                   <SelectItem key={item.voiceURI} value={item.voiceURI}>
-                    {item.name} ({item.lang})
+                    {item.name} ({item.lang}){item.localService ? "" : " · online"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -150,14 +161,22 @@ export function TextToSpeechPage() {
             <VoiceTextarea
               id="tts-text"
               rows={8}
-              className="min-h-40 text-base md:text-sm"
+              className="min-h-40 scroll-mb-24 text-base md:text-sm"
               value={text}
               maxLength={MAX_SPEECH_CHARS}
-              placeholder="Type or paste text"
+              placeholder="Type or paste text, for example: Good morning. Your meeting starts at ten."
               onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                // Ctrl+Enter (or Cmd+Enter) reads aloud, for people who use the keyboard.
+                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault();
+                  if (supported && !speaking && text.trim()) read(text);
+                }
+              }}
             />
             <p className="text-xs text-muted-foreground">
               {text.length} / {MAX_SPEECH_CHARS}
+              <span className="hidden md:inline"> · Ctrl+Enter reads aloud</span>
             </p>
           </div>
           {error && (
@@ -174,11 +193,16 @@ export function TextToSpeechPage() {
           </p>
           <div className="sticky bottom-0 -mx-1 flex flex-wrap gap-2 border-t bg-card/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {speaking ? (
-              <Button onClick={stop} variant="destructive" className="h-11 flex-1 sm:flex-none">
+              <Button onClick={stop} className="h-11 flex-1 sm:flex-none">
                 <Square className="size-4" /> Stop
               </Button>
             ) : (
-              <Button onClick={() => read(text)} disabled={!supported || !text.trim()} className="h-11 flex-1 sm:flex-none">
+              <Button
+                onClick={() => read(text)}
+                disabled={!supported || !text.trim()}
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+                className="h-11 flex-1 sm:flex-none"
+              >
                 <Volume2 className="size-4" /> Read aloud
               </Button>
             )}
@@ -195,7 +219,7 @@ export function TextToSpeechPage() {
           <Button
             variant={confirmClear ? "destructive" : "ghost"}
             className="h-11"
-            aria-label={confirmClear ? "Confirm clearing recent speech" : "Clear recent speech"}
+            aria-label={confirmClear ? "Tap again to clear recent speech" : "Clear recent speech"}
             onClick={clearHistory}
             disabled={history.length === 0 || pending}
           >
@@ -204,8 +228,23 @@ export function TextToSpeechPage() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Saved to your account: the text and voice name of your last 30 readings. Clear them at any time.
+          </p>
+          {historyError && (
+            <Alert variant="destructive">
+              <AlertDescription className="space-y-2">
+                <span className="block">{historyError}</span>
+                <Button variant="outline" className="h-11 sm:h-8" onClick={retryHistory}>
+                  Try again
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
           {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
-          {loaded && history.length === 0 && <p className="text-sm text-muted-foreground">Nothing read yet. Your last readings appear here.</p>}
+          {loaded && !historyError && history.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nothing read yet. Type a sentence above and press Read aloud; it will appear here.</p>
+          )}
           <ul className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
             {history.map((entry) => (
               <li key={entry.id} className="rounded-md border p-2">

@@ -2,6 +2,9 @@
 /**
  * Per-user storage for knowledge maps. Server-only. One file per user in the "knowledge-maps"
  * namespace. Maps are not tied to the master subject: each map carries its own subject.
+ *
+ * Saves are checked against the map's version inside the file lock, so two saves from two tabs
+ * cannot both win. The loser gets the latest saved map back and nothing is written.
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
@@ -14,10 +17,28 @@ interface MapFile {
   maps: KnowledgeMap[];
 }
 
+/** Outcome of a save. Missing means the map is not one this user owns. */
+export type SaveMapOutcome =
+  | { status: "saved"; map: KnowledgeMap }
+  | { status: "conflict"; latest: KnowledgeMap }
+  | { status: "missing" };
+
+/** Thrown inside the locked update so nothing is written. */
+class VersionConflict extends Error {
+  constructor(readonly latest: KnowledgeMap) {
+    super("The map changed since it was loaded.");
+    this.name = "VersionConflict";
+  }
+}
+
+function rawItems(value: unknown): unknown[] {
+  const record = (value ?? {}) as { maps?: unknown };
+  return Array.isArray(record.maps) ? record.maps : [];
+}
+
 function normalize(value: unknown): MapFile {
-  const record = (value ?? {}) as Partial<MapFile>;
   const maps: KnowledgeMap[] = [];
-  for (const item of Array.isArray(record.maps) ? record.maps : []) {
+  for (const item of rawItems(value)) {
     const parsed = KnowledgeMapSchema.safeParse(item);
     if (parsed.success) maps.push(parsed.data);
   }
@@ -28,13 +49,20 @@ async function readFile(username: string): Promise<MapFile> {
   return normalize(await readUserData<unknown>(username, NAMESPACE, { maps: [] }));
 }
 
+/**
+ * Read-modify-write. Items that fail the current schema are kept as they are, so a write never
+ * deletes a map this build cannot read. They stay hidden until the schema can read them again.
+ */
 async function updateFile(username: string, change: (file: MapFile) => void | Promise<void>): Promise<MapFile> {
-  const next = await updateUserData<unknown>(username, NAMESPACE, { maps: [] }, async (current) => {
+  let written: MapFile = { maps: [] };
+  await updateUserData<unknown>(username, NAMESPACE, { maps: [] }, async (current) => {
     const file = normalize(current);
+    const unreadable = rawItems(current).filter((item) => !KnowledgeMapSchema.safeParse(item).success);
     await change(file);
-    return file;
+    written = file;
+    return { maps: [...file.maps, ...unreadable] };
   });
-  return normalize(next);
+  return written;
 }
 
 export async function listMaps(username: string): Promise<KnowledgeMap[]> {
@@ -56,6 +84,7 @@ export async function createMap(username: string, subject: string): Promise<Know
     root: { id: randomUUID(), title: subject, notes: "", subtopics: [] },
     createdAt: now,
     updatedAt: now,
+    version: 0,
   };
   await updateFile(username, (file) => {
     if (file.maps.length >= MAX_MAPS) throw new Error(`You can keep up to ${MAX_MAPS} knowledge maps. Delete one to make room.`);
@@ -64,16 +93,32 @@ export async function createMap(username: string, subject: string): Promise<Know
   return map;
 }
 
-/** Replaces a map the user owns. Returns null when it does not exist for this user. */
-export async function saveMap(username: string, next: KnowledgeMap): Promise<KnowledgeMap | null> {
-  let saved: KnowledgeMap | null = null;
-  await updateFile(username, (file) => {
-    const index = file.maps.findIndex((map) => map.id === next.id);
-    if (index === -1) return;
-    file.maps[index] = { ...next, owner: username, createdAt: file.maps[index].createdAt };
-    saved = file.maps[index];
-  });
-  return saved;
+/**
+ * Replaces a map the user owns, if it is still at `expectedVersion`. On success the stored version
+ * goes up by one. On a mismatch nothing is written and the latest saved map is returned.
+ */
+export async function saveMap(username: string, next: KnowledgeMap, expectedVersion: number): Promise<SaveMapOutcome> {
+  let outcome: SaveMapOutcome = { status: "missing" };
+  try {
+    await updateFile(username, (file) => {
+      const index = file.maps.findIndex((map) => map.id === next.id);
+      if (index === -1) return;
+      const stored = file.maps[index];
+      if (stored.version !== expectedVersion) throw new VersionConflict(stored);
+      const saved: KnowledgeMap = {
+        ...next,
+        owner: username,
+        createdAt: stored.createdAt,
+        version: stored.version + 1,
+      };
+      file.maps[index] = saved;
+      outcome = { status: "saved", map: saved };
+    });
+  } catch (error) {
+    if (error instanceof VersionConflict) return { status: "conflict", latest: error.latest };
+    throw error;
+  }
+  return outcome;
 }
 
 export async function deleteMap(username: string, id: string): Promise<void> {

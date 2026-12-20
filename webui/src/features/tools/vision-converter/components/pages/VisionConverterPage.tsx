@@ -88,6 +88,8 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
       title="Vision Converter"
       description="Upload an image — a chart, report, whiteboard, or screenshot — and get clean, well-structured Markdown."
       hasResult={markdown !== null}
+      busy={tool.isPending}
+      busyLabel="Preparing and converting your image…"
       headerAction={
         <DraftStatus
           status={instruction.status}
@@ -111,7 +113,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
             disabled={tool.isPending}
           />
           <InputField
-            className="h-11 md:h-8"
+            className="h-11 lg:h-8"
             label="Instruction (optional)"
             hint="Tell the model what to focus on."
             htmlFor="instruction"
@@ -126,6 +128,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
             error={tool.error}
             submitLabel="Convert to Markdown"
             submitPendingLabel="Converting image…"
+            note="AI-generated. Your image and instruction are sent to the AI model set up for your account. This app does not keep the image."
           />
         </form>
       }
@@ -136,7 +139,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
           <EmptyResult
             icon={FileImage}
             title="No conversion yet"
-            description="Upload an image and the AI will convert it into structured Markdown."
+            description="Upload a photo or screenshot of a table, chart, whiteboard, or report. The converted Markdown appears here, ready to copy or download."
           />
         )
       }

@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { Brain, ChevronDown, GitBranch, MoreHorizontal, PanelLeft, Plus, Undo2 } from "lucide-react";
+import { Brain, ChevronDown, Download, GitBranch, MoreHorizontal, PanelLeft, Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,6 +36,10 @@ interface ChatHeaderProps {
   onNewThread: () => void;
   /** Omitted for agents without memory, such as A2A agents. */
   onOpenMemory?: () => void;
+  /** Downloads the open conversation. Omitted when no conversation is open. */
+  onExport?: () => void;
+  /** Shows or hides the history list on desktop. */
+  onToggleSidebar?: () => void;
 }
 
 export function ChatHeader({
@@ -48,6 +52,8 @@ export function ChatHeader({
   onOpenHistory,
   onNewThread,
   onOpenMemory,
+  onExport,
+  onToggleSidebar,
 }: ChatHeaderProps) {
   const active = agents.find((agent) => agent.id === activeAgentId);
   const hasAgent = Boolean(active);
@@ -59,6 +65,11 @@ export function ChatHeader({
           <Button variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenHistory} aria-label="Open conversation history">
             <PanelLeft />
           </Button>
+          {onToggleSidebar && (
+            <Button variant="ghost" size="icon" className="hidden size-9 md:inline-flex" onClick={onToggleSidebar} aria-label="Show or hide conversation list" title="Show or hide conversation list">
+              <PanelLeft />
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -71,7 +82,11 @@ export function ChatHeader({
               {agents.map((agent) => (
                 <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-11 font-semibold md:min-h-8" : "min-h-11 md:min-h-8"}>
                   <span className="min-w-0 truncate">{agent.name}</span>
-                  {agent.kind === "a2a" && <span className="ml-auto text-xs text-muted-foreground">Remote</span>}
+                  {(agent.kind === "a2a" || agent.model) && (
+                    <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                      {agent.kind === "a2a" ? "Remote" : agent.model}
+                    </span>
+                  )}
                 </DropdownMenuItem>
               ))}
               {agents.length === 0 && <DropdownMenuItem disabled>No agents yet</DropdownMenuItem>}
@@ -104,7 +119,7 @@ export function ChatHeader({
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="More actions">
+                <Button variant="ghost" size="icon" className="size-11" aria-label="More actions">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -114,11 +129,23 @@ export function ChatHeader({
                     <Brain /> Memory
                   </DropdownMenuItem>
                 )}
+                {onExport && (
+                  <DropdownMenuItem onSelect={onExport} className="min-h-11 md:min-h-8">
+                    <Download /> Export as Markdown
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         )}
       </div>
+
+      {/* Phones have no room for the title in the bar, so it gets its own line. */}
+      {hasAgent && title && (
+        <p className="truncate border-t px-4 py-1 text-xs text-muted-foreground md:hidden" title={title}>
+          {title}
+        </p>
+      )}
 
       {onOpenParent && (
         <div className="flex items-center gap-2 border-t bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground">

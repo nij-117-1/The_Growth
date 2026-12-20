@@ -8,12 +8,25 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "../ResultCallout";
+import { ResultActions } from "../ResultActions";
 import { Lightbulb, MessageSquareText } from "lucide-react";
 import type { ExplainResponse } from "../../types";
 
-export function ExplainResult({ result }: { result: ExplainResponse }) {
+interface ExplainResultProps {
+  result: ExplainResponse;
+  onRegenerate?: () => void;
+  busy?: boolean;
+}
+
+export function ExplainResult({ result, onRegenerate, busy = false }: ExplainResultProps) {
   return (
     <div className="space-y-4">
+      <ResultActions
+        filename="explanation"
+        getText={() => `## Key takeaway\n\n${result.key_takeaway}\n\n## Explanation\n\n${result.explanation}\n`}
+        onRegenerate={onRegenerate}
+        disabled={busy}
+      />
       <ResultCallout icon={Lightbulb} title="Key Takeaway" tone="success">
         {result.key_takeaway}
       </ResultCallout>

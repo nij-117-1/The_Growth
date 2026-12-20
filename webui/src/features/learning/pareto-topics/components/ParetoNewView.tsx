@@ -50,14 +50,14 @@ export function ParetoNewView() {
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
         <Button
           type="button"
           variant="ghost"
-          className="h-11 sm:h-8"
+          className="h-11 md:h-8"
           aria-label="Reset form"
           disabled={pending}
           onClick={() => {
@@ -74,10 +74,11 @@ export function ParetoNewView() {
         <Label htmlFor="pt-field">Field or subject</Label>
         <VoiceInput
           id="pt-field"
-          className="h-11 sm:h-8"
+          className="h-11 scroll-mb-40 md:h-8"
           placeholder="e.g. Data analysis"
           value={form.field}
           maxLength={FIELD_MAX}
+          required
           disabled={pending}
           onChange={(event) => update("field", event.target.value)}
         />
@@ -87,10 +88,11 @@ export function ParetoNewView() {
         <Label htmlFor="pt-goal">Your goal</Label>
         <VoiceInput
           id="pt-goal"
-          className="h-11 sm:h-8"
+          className="h-11 scroll-mb-40 md:h-8"
           placeholder="e.g. Get a first job as an analyst"
           value={form.goal}
           maxLength={GOAL_MAX}
+          required
           disabled={pending}
           onChange={(event) => update("goal", event.target.value)}
         />
@@ -100,11 +102,12 @@ export function ParetoNewView() {
         <Label htmlFor="pt-level">Level to achieve</Label>
         <VoiceInput
           id="pt-level"
-          className="h-11 sm:h-8"
+          className="h-11 scroll-mb-40 md:h-8"
           list="pt-level-presets"
           placeholder="Choose a preset or type your own"
           value={form.level}
           maxLength={LEVEL_MAX}
+          required
           disabled={pending}
           onChange={(event) => update("level", event.target.value)}
         />
@@ -120,6 +123,7 @@ export function ParetoNewView() {
           <Label htmlFor="pt-instructions">Instructions (optional)</Label>
           <VoiceTextarea
             id="pt-instructions"
+            className="scroll-mb-40"
             placeholder="e.g. Only free tools and courses"
             value={form.instructions}
             maxLength={INSTRUCTIONS_MAX}
@@ -130,13 +134,20 @@ export function ParetoNewView() {
         </div>
       </OptionalFields>
 
+      <p className="text-xs text-muted-foreground">
+        The field, goal, level and instructions are sent to the AI model in your settings to make the topics.
+      </p>
+
       <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
-        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+        <p role="status" className={pending ? "text-sm text-muted-foreground" : "sr-only"}>
+          {pending ? "Generating topics. This can take a minute. Your fields are kept." : ""}
+        </p>
+        <Button type="submit" className="h-11 w-full md:h-9" disabled={pending}>
           <Sparkles className="size-4" />
           {pending ? "Generating topics…" : "Generate topics"}
         </Button>

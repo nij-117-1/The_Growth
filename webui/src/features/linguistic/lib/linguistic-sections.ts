@@ -3,7 +3,6 @@
  * Linguistic area groups. Read by the Linguistic sidebar (src/config/navigation-areas.ts)
  * and the Linguistic All page, so both always match. Edit this file to regroup tools.
  */
-import { LayoutGrid } from "lucide-react";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { idiomsTools } from "@/features/linguistic/lib/idioms-tools";
 import { wordOfTheDayTools } from "@/features/linguistic/lib/word-of-the-day-tools";
@@ -24,17 +23,7 @@ export const linguisticSections: ToolSection[] = [
   { id: "rewriter", label: "Rewriter", tools: rewriterTools },
   { id: "lesson", label: "Lesson", tools: lessonTools },
   { id: "poet-engine", label: "Poet Engine", tools: poetEngineTools },
-  {
-    id: "language-tester",
-    label: "Language Tester",
-    hubs: [{ label: "All Tools", href: "/linguistic/language-tester", icon: LayoutGrid }],
-    tools: languageTesterTools,
-  },
-  {
-    id: "roleplay",
-    label: "Roleplay",
-    hubs: [{ label: "All Tools", href: "/linguistic/roleplay", icon: LayoutGrid }],
-    tools: roleplayTools,
-  },
+  { id: "language-tester", label: "Language Tester", tools: languageTesterTools },
+  { id: "roleplay", label: "Roleplay", tools: roleplayTools },
   { id: "profiles", label: "Profiles", tools: languageProfilesTools },
 ];
