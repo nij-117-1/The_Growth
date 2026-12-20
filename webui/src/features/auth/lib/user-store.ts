@@ -18,7 +18,7 @@ export type UserStore = {
   addUser(user: UserRecord): Promise<void>;
   updateUser(
     username: string,
-    updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active'>>
+    updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active' | 'failedLoginAttempts'>>
   ): Promise<UserRecord>;
 };
 
@@ -47,7 +47,7 @@ export async function addUser(user: UserRecord): Promise<void> {
 
 export async function updateUser(
   username: string,
-  updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active'>>
+  updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active' | 'failedLoginAttempts'>>
 ): Promise<UserRecord> {
   return getStore().updateUser(username, updates);
 }

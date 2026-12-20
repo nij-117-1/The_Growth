@@ -22,8 +22,13 @@ services:
     image: ghcr.io/nij-117-1/growth-webui:${IMAGE_TAG:-sha-cba56b3}
     pull_policy: always
     container_name: growth-webui
+    # Loaded in order, later files override earlier ones:
+    #   1. webui/.env.local          app settings (optional)
+    #   2. <data folder>/.env        settings kept with the data (optional)
     env_file:
       - path: ./webui/.env.local
+        required: false
+      - path: ${DATA_HOST_DIR:-../data}/.env
         required: false
     # webui/.env.local sets DATA_DIR to a host path that does not exist in the
     # container. This value wins over env_file and points the app at the mount.

@@ -100,7 +100,11 @@ export async function toggleUserActive(username: string) {
     if (!user) {
       return { success: false, error: 'User not found' };
     }
-    const updated = await updateUser(username, { active: !user.active });
+    // Re-activating clears the failed-attempt counter so the user gets a fresh start.
+    const updated = await updateUser(
+      username,
+      user.active ? { active: false } : { active: true, failedLoginAttempts: 0 }
+    );
     return { success: true, active: updated.active };
   } catch (error) {
     console.error('[ADMIN] toggleUserActive error:', error);

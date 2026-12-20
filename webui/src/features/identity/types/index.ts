@@ -26,6 +26,8 @@ export interface UserRecord {
   roles: string[];
   active: boolean;
   createdAt: string;
+  /** Consecutive failed password attempts. Reset on success or admin re-activation. */
+  failedLoginAttempts?: number;
 }
 
 /**

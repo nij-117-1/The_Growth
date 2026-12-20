@@ -10,7 +10,6 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { loginUser } from '../actions/login';
-import { CaptchaWidget } from './captcha-widget';
 
 /**
  * Client component handling login form state and submission.
@@ -68,7 +67,6 @@ export function LoginForm() {
               placeholder="Enter your password"
             />
           </div>
-          <CaptchaWidget />
         </CardContent>
         <CardFooter>
           <Button type="submit" className="w-full" disabled={isPending}>

@@ -1,19 +1,16 @@
 // src/features/auth/actions/login.ts
 'use server';
 
-import { findUserByUsername } from '../lib/json-db';
+import { findUserByUsername, updateUser } from '../lib/user-store';
 import { verifyPassword } from '../lib/password';
 import { createToken, setTokenCookie } from '../lib/jwt';
-import { verifyCaptcha } from '../lib/captcha';
+
+/** Number of consecutive wrong passwords before the account is deactivated. */
+const MAX_FAILED_LOGIN_ATTEMPTS = 3;
 
 export async function loginUser(formData: FormData) {
   const username = formData.get('username') as string;
   const password = formData.get('password') as string;
-  const captcha = formData.get('captcha') as string;
-
-  if (!(await verifyCaptcha(captcha))) {
-    return { success: false, error: 'Invalid CAPTCHA. Please try again.' };
-  }
 
   console.log(`[AUTH_DEBUG] Login attempt for user: ${username}`);
 
@@ -35,8 +32,24 @@ export async function loginUser(formData: FormData) {
     const isValid = await verifyPassword(password, user.passwordHash);
 
     if (!isValid) {
-      console.log(`[AUTH_DEBUG] Failure: Password mismatch for user '${username}'.`);
+      const attempts = (user.failedLoginAttempts ?? 0) + 1;
+      console.log(`[AUTH_DEBUG] Failure: Password mismatch for user '${username}' (attempt ${attempts}).`);
+
+      if (attempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+        await updateUser(username, { active: false, failedLoginAttempts: attempts });
+        console.log(`[AUTH_DEBUG] Account '${username}' deactivated after ${attempts} failed attempts.`);
+        return {
+          success: false,
+          error: 'Account has been deactivated after too many failed attempts. Contact an administrator.',
+        };
+      }
+
+      await updateUser(username, { failedLoginAttempts: attempts });
       return { success: false, error: 'Invalid credentials' };
+    }
+
+    if ((user.failedLoginAttempts ?? 0) > 0) {
+      await updateUser(username, { failedLoginAttempts: 0 });
     }
 
     console.log(`[AUTH_DEBUG] Success: Password verified. Generating token...`);

@@ -93,7 +93,7 @@ export async function addUser(user: UserRecord): Promise<void> {
 
 export async function updateUser(
   username: string,
-  updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active'>>
+  updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active' | 'failedLoginAttempts'>>
 ): Promise<UserRecord> {
   const collection = await getCollection();
   const result = await collection.findOneAndUpdate(
