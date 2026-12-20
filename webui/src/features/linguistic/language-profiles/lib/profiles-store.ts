@@ -9,7 +9,7 @@
 import "server-only";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
-import { getActiveProfile, normalizeProfilesState } from "./profiles";
+import { getActiveProfile, languagePair, normalizeProfilesState, ProfileError } from "./profiles";
 import type { LanguageProfile, LanguageProfilesState } from "../types";
 
 const NAMESPACE = "language-profiles";
@@ -24,6 +24,17 @@ export async function getLanguageProfilesForCurrentUser(): Promise<LanguageProfi
 
 export async function getActiveLanguageProfile(): Promise<LanguageProfile> {
   return getActiveProfile(await getLanguageProfilesForCurrentUser());
+}
+
+/**
+ * The native and target language of the learner's chosen pair. Every language tool action calls
+ * this and uses these values instead of the languages sent by the browser. Throws ProfileError
+ * when no pair has been chosen yet, so the message can be shown to the user.
+ */
+export async function getChosenLanguagePairForCurrentUser(): Promise<{ nativeLanguage: string; targetLanguage: string }> {
+  const state = await getLanguageProfilesForCurrentUser();
+  if (!state.chosen) throw new ProfileError("Choose a language pair on the Linguistic page before using this tool.");
+  return languagePair(getActiveProfile(state));
 }
 
 /**

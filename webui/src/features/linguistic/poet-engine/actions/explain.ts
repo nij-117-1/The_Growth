@@ -7,6 +7,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import {
   ConceptFormSchema,
   type ConceptFormValues,
@@ -30,7 +32,13 @@ export async function poetExplainAction(
       `Invalid concept explanation request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    target_language: pair.targetLanguage,
+    native_language: pair.nativeLanguage,
+  };
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -41,7 +49,10 @@ export async function poetExplainAction(
       { label: "Target language", value: values.target_language },
       { label: "Native language", value: values.native_language },
       { label: "Concept word", value: values.concept_word },
-      { label: "Poetic style", value: values.poetic_style },
+      {
+        label: "Poetic style",
+        value: choiceText(values.poetic_style, "Random: choose the form that suits the word best."),
+      },
       { label: "User mood", value: values.user_mood },
       { label: "User custom instruction", value: values.user_custom_instruction },
     ],

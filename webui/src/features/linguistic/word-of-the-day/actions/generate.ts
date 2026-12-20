@@ -8,6 +8,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import { WotdFormSchema, type WotdFormValues, type WotdResponse } from "../types";
 import {
   WOTD_TOOL_DESCRIPTION,
@@ -33,7 +35,13 @@ export async function wotdGenerateAction(
       `Invalid word of the day request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    target_language: pair.targetLanguage,
+    native_language: pair.nativeLanguage,
+  };
   const now = new Date();
 
   const { client, modelName } = await getLlmForCurrentUser();
@@ -45,8 +53,14 @@ export async function wotdGenerateAction(
       { label: "Date", value: localDate(now) },
       { label: "Target language", value: values.target_language },
       { label: "Native language", value: values.native_language },
-      { label: "User proficiency", value: values.proficiency },
-      { label: "Thematic focus", value: values.theme },
+      {
+        label: "User proficiency",
+        value: choiceText(values.proficiency, "Random: choose a word type that suits the theme."),
+      },
+      {
+        label: "Thematic focus",
+        value: choiceText(values.theme, "Random: choose a theme with a rich word behind it."),
+      },
       { label: "Seed", value: `fixed_seed_${now.getDate()}` },
       { label: "User custom instructions", value: values.custom_instructions },
     ],

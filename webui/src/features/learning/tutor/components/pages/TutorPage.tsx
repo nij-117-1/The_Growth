@@ -28,6 +28,7 @@ import { tutorExplainAction } from "../../actions/explain";
 import { useResponseVersions } from "../../hooks/useResponseVersions";
 import { usePromptTemplates } from "../../hooks/usePromptTemplates";
 import { learningStyleOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { SystemPromptSelector } from "../fields/SystemPromptSelector";
 import { TutorResult } from "../results/TutorResult";
 import { TutorResponseHistory } from "../results/TutorResponseHistory";
@@ -42,7 +43,7 @@ const DEFAULTS: TutorFormValues = {
     "You are a patient Socratic tutor who guides students with clear explanations and targeted questions. Adapt your language to the student's level, frame concepts using their preferred learning style, and always end with one thoughtful question to test their understanding.",
   user_query: "Why does water boil at 100°C?",
   student_level: "High School",
-  learning_style: "analogical",
+  learning_style: RANDOM_CHOICE,
   current_scenario: "preparing for an exam",
   last_topic_taught: "states of matter",
 };

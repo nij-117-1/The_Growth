@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function DailyPlanRedirectPage() {
-  redirect("/learning/guides?tool=daily-plan");
+export default function Redirect() {
+  redirect("/learning/roadmap?tool=daily-plan");
 }

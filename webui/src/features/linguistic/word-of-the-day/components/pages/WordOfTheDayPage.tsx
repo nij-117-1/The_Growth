@@ -22,7 +22,10 @@ import {
 import { WotdFormSchema, type WotdResponse } from "../../types";
 import { wotdGenerateAction } from "../../actions/generate";
 import { WordOfTheDayResult } from "../results/WordOfTheDayResult";
-import { proficiencyOptions } from "../../lib/options";
+import { proficiencyOptions, themeOptions } from "../../lib/options";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type WotdFormValues = z.infer<typeof WotdFormSchema>;
 
@@ -31,8 +34,8 @@ const STORAGE_KEY = "linguistic.word-of-the-day.generate.v1";
 const DEFAULTS: WotdFormValues = {
   target_language: "Japanese",
   native_language: "English",
-  proficiency: "academic",
-  theme: "Nature",
+  proficiency: RANDOM_CHOICE,
+  theme: RANDOM_CHOICE,
   custom_instructions: "",
 };
 
@@ -65,26 +68,7 @@ export function WordOfTheDayPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Japanese"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <SelectField
             label="Word Type"
             name="proficiency"
@@ -94,14 +78,16 @@ export function WordOfTheDayPage() {
             disabled={tool.isPending}
             error={errors.proficiency?.message}
           />
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Theme"
+            name="theme"
             htmlFor="theme"
-            placeholder="e.g. Nature, Technology, General"
+            control={persisted.form.control}
+            options={themeOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("theme")}
             error={errors.theme?.message}
+            hint="Random picks a theme for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Ocean"
           />
           <OptionalFields label="More options (instructions)">
           <TextareaField

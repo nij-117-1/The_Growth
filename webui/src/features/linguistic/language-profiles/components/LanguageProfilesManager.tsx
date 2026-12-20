@@ -74,8 +74,12 @@ export function LanguageProfilesManager({
     pendingRef.current = null;
     setPending(null);
     const result = await removeLanguageProfileAction(target.id);
-    if (result.ok) setState(result.data);
-    else setError(result.error);
+    if (result.ok) {
+      setState(result.data);
+      router.refresh();
+    } else {
+      setError(result.error);
+    }
   }
 
   function undoDelete(id: string) {
@@ -145,6 +149,7 @@ export function LanguageProfilesManager({
     if (result.ok) {
       setState(result.data);
       setDraft(null);
+      router.refresh(); // the tools read the pair from the layout, so it must be re-read
     } else {
       setError(result.error);
     }
@@ -160,8 +165,8 @@ export function LanguageProfilesManager({
       return;
     }
     setState(result.data);
-    // In the gate, a chosen pair unlocks the tools. The server page re-reads the state and shows them.
-    if (choosing && result.data.chosen) router.refresh();
+    // The gate needs the refresh to unlock the tools. Elsewhere it updates the pair the tools read.
+    router.refresh();
   }
 
   function deleteDraft() {

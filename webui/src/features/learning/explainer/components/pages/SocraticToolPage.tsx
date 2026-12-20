@@ -18,6 +18,7 @@ import { EmptyResult } from "../EmptyResult";
 import { CustomSelectField, InputField, SliderField, TextareaField } from "../fields";
 import { SocraticResult } from "../results/SocraticResult";
 import { expertiseLevelOptions, questionCategoryOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 
 type SocraticFormValues = z.infer<typeof SocraticRequestSchema>;
 
@@ -28,7 +29,7 @@ const DEFAULTS: SocraticFormValues = {
   context: "",
   user_instructions: "",
   level: "intermediate",
-  question_category: "counterfactual",
+  question_category: RANDOM_CHOICE,
   num_questions: 3,
 };
 
@@ -105,6 +106,7 @@ export function SocraticToolPage() {
             options={questionCategoryOptions}
             disabled={tool.isPending}
             error={errors.question_category?.message}
+            hint="Random picks a framework for you. Choose Other / Custom to type your own."
             customPlaceholder="e.g. analogy-first"
           />
           <SliderField

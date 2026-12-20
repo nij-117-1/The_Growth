@@ -7,6 +7,8 @@
 
 import { generateTester } from "../lib/generate";
 import { parseOrThrow } from "../lib/input";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import {
   EVALUATION_INSTRUCTIONS,
   EVALUATION_ORDER,
@@ -24,17 +26,21 @@ import {
 } from "../types";
 
 export async function fibGenerateAction(input: FibFormValues): Promise<FibResponse> {
-  const form = parseOrThrow(FibFormSchema, input, "Invalid fill-in-the-blank request");
+  const parsed = parseOrThrow(FibFormSchema, input, "Invalid fill-in-the-blank request");
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const form = { ...parsed, target_language: pair.targetLanguage, native_language: pair.nativeLanguage };
   const seed = form.seed.trim() || `fib_${Date.now()}`;
 
   return generateTester({
     instructions: FIB_INSTRUCTIONS,
     sections: [
       { label: "Target language", value: form.target_language },
+      { label: "Native language", value: form.native_language },
       { label: "CEFR level", value: form.level },
       { label: "Number of questions", value: String(form.num_questions) },
-      { label: "Scenario", value: form.scenario },
-      { label: "User details", value: form.user_details },
+      { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic everyday scenario.") },
+      { label: "User details", value: choiceText(form.user_details, "Random: choose a plausible persona.") },
       { label: "Seed", value: seed },
     ],
     schema: fibSchema(form.num_questions),

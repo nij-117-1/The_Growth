@@ -24,7 +24,10 @@ import {
 import { AssessmentFormSchema, type AssessmentResponse } from "../../types";
 import { assessmentGenerateAction } from "../../actions/assessment";
 import { AssessmentQuiz } from "../quiz/AssessmentQuiz";
-import { cefrLevelOptions } from "../../lib/options";
+import { cefrLevelOptions, personaOptions, scenarioOptions } from "../../lib/options";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type AssessmentFormValues = z.infer<typeof AssessmentFormSchema>;
 
@@ -35,8 +38,8 @@ const DEFAULTS: AssessmentFormValues = {
   native_language: "English",
   level: "B1",
   num_questions: 5,
-  scenario: "Booking a hotel room",
-  user_details: "A business traveler",
+  scenario: RANDOM_CHOICE,
+  user_details: RANDOM_CHOICE,
   seed: "",
   custom_instructions: "",
 };
@@ -70,26 +73,7 @@ export function LanguageTesterPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Spanish"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label="Level"
@@ -111,25 +95,28 @@ export function LanguageTesterPage() {
               disabled={tool.isPending}
             />
           </div>
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Scenario"
+            name="scenario"
             htmlFor="scenario"
-            placeholder="e.g. Booking a hotel room"
+            control={persisted.form.control}
+            options={scenarioOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
+            hint="Random picks a scenario for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Booking a hotel room"
           />
           <OptionalFields label="More options (details, instructions, seed)">
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="User Details"
+            name="user_details"
             htmlFor="user_details"
-            placeholder="e.g. A business traveler"
-            hint="Persona info used to personalize the questions."
+            control={persisted.form.control}
+            options={personaOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("user_details")}
             error={errors.user_details?.message}
+            hint="Persona info used to personalize the questions. Random picks one for you."
+            customPlaceholder="e.g. A business traveler"
           />
           <TextareaField
             label="Custom Instructions"

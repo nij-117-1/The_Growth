@@ -17,7 +17,7 @@ import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
-  SelectField,
+  CustomSelectField,
   SliderField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
@@ -27,6 +27,7 @@ import {
 } from "../../types";
 import { generateCreativeAssetsAction } from "../../actions/generate";
 import { taskTypeOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { CreativeAssetsResult } from "../results/CreativeAssetsResult";
 
 type CreativeAssetsFormValues = z.infer<typeof CreativeAssetsFormSchema>;
@@ -34,7 +35,7 @@ type CreativeAssetsFormValues = z.infer<typeof CreativeAssetsFormSchema>;
 const STORAGE_KEY = "tools.creative-assets.generate.v1";
 
 const DEFAULTS: CreativeAssetsFormValues = {
-  task_type: "Hashtags",
+  task_type: RANDOM_CHOICE,
   user_query: "Eco-friendly bamboo toothbrushes",
   context: "Targeting Gen Z on Instagram who care about zero-waste living.",
   reference_examples: "#SustainableLiving\n#GreenRoutine",
@@ -70,7 +71,7 @@ export function CreativeAssetsPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <SelectField
+          <CustomSelectField
             label="Task Type"
             name="task_type"
             htmlFor="task_type"
@@ -78,6 +79,8 @@ export function CreativeAssetsPage() {
             options={taskTypeOptions}
             disabled={tool.isPending}
             error={errors.task_type?.message}
+            hint="Random picks a task type for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. App Store keywords"
           />
           <TextareaField
             label="Topic / Product Description"

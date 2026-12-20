@@ -17,6 +17,7 @@ import { EmptyResult } from "../EmptyResult";
 import { InputField, CustomSelectField } from "../fields";
 import { AtozResult } from "../results/AtozResult";
 import { expertiseLevelOptions, explanationStyleOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 
 type AtozFormValues = z.infer<typeof TutorialRequestSchema>;
 
@@ -25,7 +26,7 @@ const STORAGE_KEY = "learning.explainer.atoz.v1";
 const DEFAULTS: AtozFormValues = {
   topic: "FastAPI Architecture",
   expertise_level: "intermediate",
-  explanation_style: "practical",
+  explanation_style: RANDOM_CHOICE,
 };
 
 export function AtozToolPage() {
@@ -85,6 +86,7 @@ export function AtozToolPage() {
             options={explanationStyleOptions}
             disabled={tool.isPending}
             error={errors.explanation_style?.message}
+            hint="Random picks a style for you. Choose Other / Custom to type your own."
             customPlaceholder="e.g. history-first"
           />
           <FormActions

@@ -4,6 +4,7 @@
  * (Backend/linguistic/sentence_of_the_day/api.md).
  */
 import { z } from "zod";
+import { orRandom, RANDOM_CHOICE } from "@/lib/random-choice";
 
 export const contextSettings = ["business", "casual", "literary", "romantic", "travel"] as const;
 export const ContextSettingSchema = z.enum(contextSettings);
@@ -14,8 +15,8 @@ export const ComplexityLevelSchema = z.enum(complexityLevels);
 export const SentenceFormSchema = z.object({
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
-  context_setting: ContextSettingSchema.default("literary"),
-  complexity_level: ComplexityLevelSchema.default("advanced"),
+  context_setting: orRandom(ContextSettingSchema).default(RANDOM_CHOICE),
+  complexity_level: orRandom(ComplexityLevelSchema).default(RANDOM_CHOICE),
 });
 export type SentenceFormValues = z.infer<typeof SentenceFormSchema>;
 

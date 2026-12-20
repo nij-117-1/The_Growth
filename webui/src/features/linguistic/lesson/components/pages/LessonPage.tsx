@@ -23,6 +23,8 @@ import {
 } from "@/features/learning/explainer/components/fields";
 import { LessonFormSchema, type LessonResponse } from "../../types";
 import { lessonGenerateAction } from "../../actions/generate";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { LessonResult } from "../results/LessonResult";
 import {
   cefrLevelOptions,
@@ -39,8 +41,8 @@ const DEFAULTS: LessonFormValues = {
   target_language: "Japanese",
   current_level: "A2",
   last_lesson_summary: "",
-  learning_focus: "Vocabulary",
-  complexity_weight: "Medium",
+  learning_focus: RANDOM_CHOICE,
+  complexity_weight: RANDOM_CHOICE,
   seed: "",
   user_custom_instruction: "",
 };
@@ -74,26 +76,7 @@ export function LessonPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Japanese"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label="Current Level"

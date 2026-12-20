@@ -8,6 +8,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import { LessonFormSchema, type LessonFormValues, type LessonResponse } from "../types";
 import {
   LESSON_TOOL_DESCRIPTION,
@@ -27,7 +29,13 @@ export async function lessonGenerateAction(
       `Invalid lesson request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    target_language: pair.targetLanguage,
+    native_language: pair.nativeLanguage,
+  };
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -39,8 +47,14 @@ export async function lessonGenerateAction(
       { label: "Target language", value: values.target_language },
       { label: "Current level", value: values.current_level },
       { label: "Last lesson summary", value: values.last_lesson_summary },
-      { label: "Learning focus", value: values.learning_focus },
-      { label: "Complexity weight", value: values.complexity_weight },
+      {
+        label: "Learning focus",
+        value: choiceText(values.learning_focus, "Random: choose the focus that would help most right now."),
+      },
+      {
+        label: "Complexity weight",
+        value: choiceText(values.complexity_weight, "Random: choose a weight that suits the lesson."),
+      },
       { label: "Seed", value: values.seed || `lesson_${Date.now()}` },
       { label: "User custom instruction", value: values.user_custom_instruction },
     ],

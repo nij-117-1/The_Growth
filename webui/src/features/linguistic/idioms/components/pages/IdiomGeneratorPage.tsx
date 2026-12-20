@@ -22,7 +22,10 @@ import {
 import { IdiomFormSchema, type IdiomResponse } from "../../types";
 import { idiomGenerateAction } from "../../actions/generate";
 import { IdiomResult } from "../results/IdiomResult";
-import { proficiencyOptions } from "../../lib/options";
+import { proficiencyOptions, themeOptions } from "../../lib/options";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type IdiomFormValues = z.infer<typeof IdiomFormSchema>;
 
@@ -32,7 +35,7 @@ const DEFAULTS: IdiomFormValues = {
   target_language: "French",
   native_language: "English",
   user_proficiency: "intermediate",
-  theme_or_keyword: "Success and Hard Work",
+  theme_or_keyword: RANDOM_CHOICE,
   seed: "",
   custom_user_request: "",
 };
@@ -50,6 +53,7 @@ export function IdiomGeneratorPage() {
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const pair = useToolLanguagePair();
 
   return (
     <ExplainerPageShell
@@ -66,26 +70,7 @@ export function IdiomGeneratorPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. French"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <SelectField
             label="Your Proficiency"
             name="user_proficiency"
@@ -95,14 +80,16 @@ export function IdiomGeneratorPage() {
             disabled={tool.isPending}
             error={errors.user_proficiency?.message}
           />
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Theme or Keyword"
+            name="theme_or_keyword"
             htmlFor="theme_or_keyword"
-            placeholder="e.g. Success and Hard Work"
+            control={persisted.form.control}
+            options={themeOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("theme_or_keyword")}
             error={errors.theme_or_keyword?.message}
+            hint="Random picks a theme for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Patience"
           />
           <OptionalFields label="More options (request, seed)">
           <TextareaField
@@ -137,7 +124,7 @@ export function IdiomGeneratorPage() {
         result ? (
           <IdiomResult
             result={result}
-            nativeLanguage={persisted.form.watch("native_language")}
+            nativeLanguage={pair.nativeLanguage}
           />
         ) : (
           <EmptyResult

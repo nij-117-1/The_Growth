@@ -70,12 +70,12 @@ export async function saveTreeAction(input: unknown): Promise<SkillArchitectTree
   const validated = safeParse(SkillArchitectTreeSchema, tree, "Invalid skill tree document");
   await saveTree(validated);
 
-  revalidatePath("/learning/skill-architect");
+  revalidatePath("/learning/knowledge-map");
   return validated;
 }
 
 export async function deleteTreeAction(id: string): Promise<void> {
   const identity = await validateIdentity();
   await deleteTreeFile(id, identity.username);
-  revalidatePath("/learning/skill-architect");
+  revalidatePath("/learning/knowledge-map");
 }

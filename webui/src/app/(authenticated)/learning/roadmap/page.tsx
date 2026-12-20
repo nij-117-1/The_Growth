@@ -1,23 +1,26 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { listRoadmapsAction } from "@/features/learning/roadmap/actions/crud";
-import { RoadmapListPage } from "@/features/learning/roadmap/components/RoadmapListPage";
+import { PlanHubPage } from "@/features/learning/roadmap/components/PlanHubPage";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Learning Roadmap",
-  description: "Create and track AI-generated learning roadmaps with main points, subpoints, and progress.",
+  title: "Plan | Learning",
+  description: "Long-term roadmaps, a daily study plan, and one next step for right now.",
 };
 
 export default async function RoadmapPage() {
   const roadmaps = await listRoadmapsAction();
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <SetPageTitle title="Learning Roadmap" />
-      <RoadmapListPage initialRoadmaps={roadmaps} />
-    </div>
+    <>
+      <SetPageTitle title="Plan" />
+      <Suspense fallback={null}>
+        <PlanHubPage initialRoadmaps={roadmaps} />
+      </Suspense>
+    </>
   );
 }

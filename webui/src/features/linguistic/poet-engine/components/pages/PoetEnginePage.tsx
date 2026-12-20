@@ -25,6 +25,8 @@ import { ConceptFormSchema, type ConceptResponse } from "../../types";
 import { poetExplainAction } from "../../actions/explain";
 import { PoetEngineResult } from "../results/PoetEngineResult";
 import { poeticStyleOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type ConceptFormValues = z.infer<typeof ConceptFormSchema>;
 
@@ -34,7 +36,7 @@ const DEFAULTS: ConceptFormValues = {
   target_language: "Urdu",
   native_language: "English",
   concept_word: "Ishq",
-  poetic_style: "Shayari/Couplet",
+  poetic_style: RANDOM_CHOICE,
   user_mood: "mystical",
   user_custom_instruction: "",
 };
@@ -68,26 +70,7 @@ export function PoetEnginePage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Urdu"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <InputField
             className="h-11 md:h-8"
             label="Concept Word"

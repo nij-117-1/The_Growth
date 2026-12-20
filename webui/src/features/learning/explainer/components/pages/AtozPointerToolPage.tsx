@@ -17,6 +17,7 @@ import { EmptyResult } from "../EmptyResult";
 import { InputField, CustomSelectField } from "../fields";
 import { AtozPointerResult } from "../results/AtozPointerResult";
 import { expertiseLevelOptions, roadmapStyleOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 
 type AtozPointerFormValues = z.infer<typeof AtoZRequestSchema>;
 
@@ -25,7 +26,7 @@ const STORAGE_KEY = "learning.explainer.atozpointer.v1";
 const DEFAULTS: AtozPointerFormValues = {
   topic: "UI vs UX differences",
   expertise_level: "beginner",
-  explanation_style: "conceptual",
+  explanation_style: RANDOM_CHOICE,
 };
 
 export function AtozPointerToolPage() {

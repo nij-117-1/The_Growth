@@ -4,6 +4,7 @@
  * (Backend/linguistic/word_of_the_day/api.md).
  */
 import { z } from "zod";
+import { orRandom, RANDOM_CHOICE } from "@/lib/random-choice";
 
 export const proficiencyLevels = ["basic", "academic", "poetic", "slang"] as const;
 export const ProficiencySchema = z.enum(proficiencyLevels);
@@ -11,7 +12,7 @@ export const ProficiencySchema = z.enum(proficiencyLevels);
 export const WotdFormSchema = z.object({
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
-  proficiency: ProficiencySchema.default("academic"),
+  proficiency: orRandom(ProficiencySchema).default(RANDOM_CHOICE),
   theme: z.string().trim().min(1, "Theme is required").max(200).default("General"),
   custom_instructions: z.string().trim().max(1000).default(""),
 });

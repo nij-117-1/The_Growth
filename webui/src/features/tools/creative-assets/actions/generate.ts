@@ -13,6 +13,8 @@ import {
   type CreativeAssetsFormValues,
 } from "../types";
 import { creativeAssetInstructions, creativeAssetSchema } from "../lib/prompts";
+import { taskTypeOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 
 const TEMPERATURE = 0.4;
 
@@ -41,7 +43,8 @@ export async function generateCreativeAssetsAction(
     modelName,
     instructions: creativeAssetInstructions,
     sections: [
-      { label: "Task type", value: values.task_type },
+      // Random becomes one real task type, so the output matches a known kind of asset.
+      { label: "Task type", value: resolveChoice(values.task_type, taskTypeOptions) },
       { label: "Topic", value: values.user_query },
       { label: "Context", value: values.context },
       { label: "Reference examples", value: lineItems(values.reference_examples).join("\n") },

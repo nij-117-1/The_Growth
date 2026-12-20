@@ -6,6 +6,9 @@
 "use client";
 
 import type { z } from "zod";
+import { CustomSelectField } from "@/features/learning/explainer/components/fields";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { industryOptions } from "../../lib/options";
 import { FolderGit2 } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -29,7 +32,7 @@ const STORAGE_KEY = "learning.guides.suggest-projects.v1";
 
 const DEFAULTS: SuggestProjectsFormValues = {
   topic: "Vector search",
-  industry: "Healthcare",
+  industry: RANDOM_CHOICE,
   num_use_cases: 3,
   user_instructions: "",
   existing_suggestions: "",
@@ -72,13 +75,16 @@ export function SuggestProjectsPage() {
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          <InputField
+          <CustomSelectField
             label="Industry"
+            name="industry"
             htmlFor="industry"
-            placeholder="e.g. Healthcare"
+            control={persisted.form.control}
+            options={industryOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("industry")}
             error={errors.industry?.message}
+            hint="Random picks an industry for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Aerospace"
           />
           <SliderField
             label="Number of Use Cases"

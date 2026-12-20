@@ -4,6 +4,20 @@
  * enums in the backend API contract (Backend/learning/guides/api.md).
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
+import { presetOptions, withRandom } from "@/lib/random-choice";
+
+export const industryOptions: FieldOption[] = withRandom(
+  presetOptions([
+    "Healthcare",
+    "FinTech",
+    "EdTech",
+    "Retail",
+    "Manufacturing",
+    "Logistics",
+    "Energy",
+    "Media",
+  ]),
+);
 
 export const currentLevelOptions: FieldOption[] = [
   { value: "Beginner", label: "Beginner" },
@@ -26,12 +40,12 @@ export const targetMasteryOptions: FieldOption[] = [
   { value: "architectural-design", label: "Architectural Design" },
 ];
 
-export const learningFocusOptions: FieldOption[] = [
+export const learningFocusOptions: FieldOption[] = withRandom([
   { value: "practical", label: "Practical" },
   { value: "debugging", label: "Debugging" },
   { value: "theoretical", label: "Theoretical" },
   { value: "project-based", label: "Project-Based" },
-];
+]);
 
 export const topicLevelOptions: FieldOption[] = [
   { value: "Beginner", label: "Beginner" },

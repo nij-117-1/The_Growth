@@ -21,6 +21,9 @@ import {
   SliderField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/learning/explainer/components/fields";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { platformOptions } from "../../lib/options";
 import { SocialPostFormSchema, type SocialPostResponse } from "../../types";
 import { generateSocialPostsAction } from "../../actions/generate";
 import { SocialPostsResult } from "../results/SocialPostsResult";
@@ -32,7 +35,7 @@ const STORAGE_KEY = "tools.social-posts.generate.v1";
 const DEFAULTS: SocialPostFormValues = {
   system_prompt:
     "You are a witty, tech-savvy ghostwriter for SaaS founders on LinkedIn.",
-  platform: "LinkedIn",
+  platform: RANDOM_CHOICE,
   user_query: "The importance of failing fast in software development.",
   chat_history: "",
   liked_post_examples: "",
@@ -76,14 +79,16 @@ export function SocialPostsPage() {
             {...persisted.form.register("system_prompt")}
             error={errors.system_prompt?.message}
           />
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Platform"
+            name="platform"
             htmlFor="platform"
-            placeholder="e.g. LinkedIn, X, Instagram, Thread"
+            control={persisted.form.control}
+            options={platformOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("platform")}
             error={errors.platform?.message}
+            hint="Random picks a platform for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Pinterest"
           />
           <TextareaField
             label="Topic / Goal"

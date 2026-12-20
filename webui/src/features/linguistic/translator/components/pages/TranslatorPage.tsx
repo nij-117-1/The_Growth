@@ -23,6 +23,8 @@ import { TranslationFormSchema, type TranslationResponse } from "../../types";
 import { translatorProcessAction } from "../../actions/process";
 import { TranslationResult } from "../results/TranslationResult";
 import { toneOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type TranslationFormValues = z.infer<typeof TranslationFormSchema>;
 
@@ -32,7 +34,7 @@ const DEFAULTS: TranslationFormValues = {
   text_to_translate: "The early bird catches the worm.",
   source_language: "English",
   target_language: "Japanese",
-  tone: "formal",
+  tone: RANDOM_CHOICE,
   reference_material: "",
   custom_instructions: "",
 };
@@ -74,26 +76,7 @@ export function TranslatorPage() {
             {...persisted.form.register("text_to_translate")}
             error={errors.text_to_translate?.message}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Source Language"
-              htmlFor="source_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("source_language")}
-              error={errors.source_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Japanese"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <SelectField
             label="Tone"
             name="tone"

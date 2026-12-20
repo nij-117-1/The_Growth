@@ -34,6 +34,7 @@ import {
 import { projectGenerateAction } from "../actions/generate";
 import { saveProjectsAction } from "../actions/saved";
 import { projectDifficultyOptions, projectSizeOptions } from "../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { titleKey } from "../lib/title";
 import { EMPTY_SESSION, feedbackNotes, type GenerateSession, type RejectedIdea } from "../lib/session";
 import {
@@ -61,7 +62,7 @@ function isGenerateSession(value: unknown): value is GenerateSession {
 
 const DEFAULTS: ProjectRecommenderFormValues = {
   topic: "Python web scraping",
-  project_size: "medium",
+  project_size: RANDOM_CHOICE,
   difficulty_level: "intermediate",
   num_recommendations: 3,
   custom_instructions: "",

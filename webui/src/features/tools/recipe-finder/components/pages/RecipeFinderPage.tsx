@@ -17,6 +17,8 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { Input } from "@/components/ui/input";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { FileUploadField } from "../../../components/FileUploadField";
 import { OptionalSection } from "../../../components/OptionalSection";
 import { prepareImageForUpload } from "../../../lib/prepare-image";
@@ -43,13 +45,79 @@ const DEFAULT_DRAFT: RecipeDraft = {
   skill: "Everyday cook",
   servings: "2 servings",
   diet: "",
-  cuisine: "",
+  cuisine: RANDOM_CHOICE,
 };
 
 const MEAL_OPTIONS = ["Any meal", "Breakfast", "Lunch", "Dinner", "Snack", "Dessert"];
 const TIME_OPTIONS = ["No limit", "Up to 15 minutes", "Up to 30 minutes", "Up to 45 minutes", "Up to 60 minutes"];
 const SKILL_OPTIONS = ["Beginner", "Everyday cook", "Confident cook"];
 const SERVING_OPTIONS = ["1 serving", "2 servings", "3 servings", "4 servings", "6 servings", "8 servings"];
+const CUISINE_OPTIONS = ["Italian", "Mexican", "Indian", "Chinese", "Japanese", "Thai", "Mediterranean", "Middle Eastern"];
+const CUISINE_OTHER = "__other__";
+
+/**
+ * Cuisine dropdown: Random (default), presets, and Other / Custom, which reveals a text box.
+ * An empty stored value from an older draft shows as Random.
+ */
+function CuisineField({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  disabled?: boolean;
+}) {
+  const [pickedOther, setPickedOther] = useState(false);
+  const isPreset = CUISINE_OPTIONS.includes(value);
+  const isOther = pickedOther || (value !== "" && value !== RANDOM_CHOICE && !isPreset);
+  const shown = isOther ? CUISINE_OTHER : value === "" ? RANDOM_CHOICE : value;
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="recipe_cuisine" className="text-sm font-medium">
+        Cuisine preference (optional)
+      </Label>
+      <Select
+        value={shown}
+        onValueChange={(next) => {
+          if (next === CUISINE_OTHER) {
+            setPickedOther(true);
+            onChange("");
+          } else {
+            setPickedOther(false);
+            onChange(next);
+          }
+        }}
+        disabled={disabled}
+      >
+        <SelectTrigger id="recipe_cuisine" className="h-11 w-full md:h-8">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={RANDOM_CHOICE}>Random</SelectItem>
+          {CUISINE_OPTIONS.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+          <SelectItem value={CUISINE_OTHER}>Other / Custom</SelectItem>
+        </SelectContent>
+      </Select>
+      {isOther && (
+        <Input
+          aria-label="Custom cuisine"
+          className="h-11 bg-transparent md:h-8"
+          placeholder="e.g. comfort food"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={disabled}
+        />
+      )}
+      <p className="text-xs text-muted-foreground">Random picks a cuisine that suits your food.</p>
+    </div>
+  );
+}
 
 function ChoiceField({
   id,
@@ -131,7 +199,8 @@ export function RecipeFinderPage() {
       skill: draft.value.skill,
       servings: draft.value.servings,
       diet: draft.value.diet,
-      cuisine: draft.value.cuisine,
+      // An empty cuisine (an Other box left blank) means the same as Random.
+      cuisine: draft.value.cuisine.trim() || RANDOM_CHOICE,
     });
   };
 
@@ -140,7 +209,7 @@ export function RecipeFinderPage() {
     draft.value.meal !== "Any meal" ? draft.value.meal : null,
     draft.value.max_time !== "No limit" ? draft.value.max_time : null,
     draft.value.diet.trim() || null,
-    draft.value.cuisine.trim() || null,
+    draft.value.cuisine.trim() && draft.value.cuisine !== RANDOM_CHOICE ? draft.value.cuisine.trim() : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -230,12 +299,9 @@ export function RecipeFinderPage() {
               onChange={(event) => update({ diet: event.target.value })}
               disabled={tool.isPending}
             />
-            <InputField
-              label="Cuisine preference (optional)"
-              htmlFor="recipe_cuisine"
-              placeholder="e.g. Indian, Mediterranean, comfort food"
+            <CuisineField
               value={draft.value.cuisine}
-              onChange={(event) => update({ cuisine: event.target.value })}
+              onChange={(next) => update({ cuisine: next })}
               disabled={tool.isPending}
             />
           </OptionalSection>

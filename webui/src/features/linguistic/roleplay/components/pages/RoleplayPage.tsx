@@ -15,6 +15,7 @@ import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { roleplayChatAction } from "../../actions/chat";
 import type { RoleplayUiMessage } from "../../types";
 import { RoleplayTranscript } from "../chat/RoleplayTranscript";
@@ -25,14 +26,12 @@ const DRAFT_KEY = "linguistic.roleplay.draft.v1";
 
 interface RoleplaySettings {
   system_prompt: string;
-  language: string;
   seed: string;
   additional_instructions: string;
 }
 
 const DEFAULT_SETTINGS: RoleplaySettings = {
   system_prompt: "You are a grumpy Parisian waiter.",
-  language: "French",
   seed: "",
   additional_instructions: "Be sarcastic but helpful.",
 };
@@ -51,6 +50,7 @@ export function RoleplayPage() {
     initialValue: "",
   });
 
+  const pair = useToolLanguagePair();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -82,7 +82,7 @@ export function RoleplayPage() {
             content: message.content,
           })),
           message: userInput,
-          language: settings.value.language.trim(),
+          language: pair.targetLanguage,
           seed,
           additional_instructions: settings.value.additional_instructions.trim(),
         });
@@ -97,7 +97,7 @@ export function RoleplayPage() {
         );
       }
     });
-  }, [draft, history, isPending, settings]);
+  }, [draft, history, isPending, settings, pair.targetLanguage]);
 
   const handleNewConversation = useCallback(() => {
     history.setValue([]);
@@ -135,18 +135,7 @@ export function RoleplayPage() {
             }
             disabled={isPending}
           />
-          <InputField
-            className="h-11 md:h-8"
-            label="Language"
-            htmlFor="language"
-            placeholder="e.g. French"
-            hint="The language the chatbot must communicate in."
-            value={settings.value.language}
-            onChange={(event) =>
-              settings.setValue((current) => ({ ...current, language: event.target.value }))
-            }
-            disabled={isPending}
-          />
+          <ToolLanguagePair />
           <OptionalFields label="More options (instructions, seed)">
           <TextareaField
             label="Additional Instructions"

@@ -8,6 +8,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import {
   SentenceFormSchema,
   type SentenceFormValues,
@@ -37,7 +39,13 @@ export async function sentenceOfTheDayAction(
       `Invalid sentence of the day request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    target_language: pair.targetLanguage,
+    native_language: pair.nativeLanguage,
+  };
   const today = localDate(new Date());
 
   const { client, modelName } = await getLlmForCurrentUser();
@@ -49,8 +57,14 @@ export async function sentenceOfTheDayAction(
       { label: "Date", value: today },
       { label: "Target language", value: values.target_language },
       { label: "Native language", value: values.native_language },
-      { label: "Context setting", value: values.context_setting },
-      { label: "Complexity level", value: values.complexity_level },
+      {
+        label: "Context setting",
+        value: choiceText(values.context_setting, "Random: choose any context that suits the sentence."),
+      },
+      {
+        label: "Complexity level",
+        value: choiceText(values.complexity_level, "Random: choose a level that suits the sentence."),
+      },
       { label: "Seed", value: `${today}_${values.target_language}` },
     ],
     schema: sentenceOutputSchema,

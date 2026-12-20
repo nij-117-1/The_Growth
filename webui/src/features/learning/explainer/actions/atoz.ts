@@ -6,6 +6,8 @@
 "use server";
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { resolveChoice } from "@/lib/random-choice";
+import { explanationStyleOptions } from "../lib/options";
 import { TUTORIAL_INSTRUCTIONS } from "../lib/prompts";
 import { tutorialOutput } from "../lib/schemas";
 import { parseInput, runExplainerStep } from "../lib/run";
@@ -16,7 +18,11 @@ import {
 } from "../types";
 
 export async function atozAction(input: TutorialRequest): Promise<TutorialResponse> {
-  const payload = parseInput(TutorialRequestSchema, input, "Invalid tutorial request");
+  const parsed = parseInput(TutorialRequestSchema, input, "Invalid tutorial request");
+  const payload = {
+    ...parsed,
+    explanation_style: resolveChoice(parsed.explanation_style, explanationStyleOptions),
+  };
   const llm = await getLlmForCurrentUser();
   return runExplainerStep(llm, {
     instructions: TUTORIAL_INSTRUCTIONS,

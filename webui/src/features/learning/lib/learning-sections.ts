@@ -5,99 +5,129 @@
  * the All Tools page (/learning/tools) both read from here, so they always match.
  * To add or move a tool, edit this file only.
  */
-import { BookOpen, MapPinned, Network, Sparkles } from "lucide-react";
+import { Lightbulb, ListChecks, MapPinned, Network, Sparkles, Hammer, BookOpenText } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { conceptualBridgeTools } from "@/features/learning/lib/conceptual-bridge-tools";
-import { explainerTools } from "@/features/learning/lib/explainer-tools";
-import { guidesTools } from "@/features/learning/lib/guides-tools";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
 import { motivationTools } from "@/features/learning/lib/motivation-tools";
 import { planningTools } from "@/features/learning/lib/planning-tools";
 import { projectsTools } from "@/features/learning/lib/projects-tools";
 import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggestor-tools";
-import { skillArchitectTools } from "@/features/learning/lib/skill-architect-tools";
-import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { tutorTools } from "@/features/learning/lib/tutor-tools";
 
-const knowledgeMapTool: LearningTool = {
+const mapsTool: LearningTool = {
   id: "knowledge-map",
-  title: "Knowledge Map",
-  shortTitle: "Knowledge Map",
-  description: "Grow a map of any subject from one starting idea, with AI-suggested branches and notes you keep.",
+  title: "Maps & Skills",
+  shortTitle: "Maps & Skills",
+  description: "Grow a knowledge map from one starting idea, or break a domain into a level-by-level skill tree.",
   href: "/learning/knowledge-map",
   icon: Network,
   accent: "from-teal-400 to-cyan-500 text-white",
 };
 
-const roadmapTool: LearningTool = {
+const explainTool: LearningTool = {
+  id: "explain",
+  title: "Explain",
+  shortTitle: "Explain",
+  description: "Quick, simple (Feynman), full A-to-Z, roadmap, and Socratic explanations of any topic.",
+  href: "/learning/explainer",
+  icon: BookOpenText,
+  accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
+};
+
+const planTool: LearningTool = {
   id: "roadmap",
-  title: "Roadmap Planner",
-  shortTitle: "Roadmap",
-  description: "Generate AI-powered learning roadmaps with main points, subpoints, milestones, and progress tracking.",
+  title: "Plan",
+  shortTitle: "Plan",
+  description: "Long-term roadmaps, a daily study plan, and one next step for right now.",
   href: "/learning/roadmap",
   icon: MapPinned,
   accent: "from-orange-400 to-rose-500 text-white",
 };
+
+const tasksTool: LearningTool = {
+  id: "learning-tasks",
+  title: "Learning Tasks",
+  shortTitle: "Tasks",
+  description: "Keep a list of study tasks, and get mentor feedback with new ones from the Task Guide.",
+  href: "/learning/tasks",
+  icon: ListChecks,
+  accent: "from-cyan-500/15 to-sky-500/15 text-cyan-500",
+};
+
+const nextTopicsTool: LearningTool = {
+  id: "topic-suggestions",
+  title: "Next Topics",
+  shortTitle: "Next Topics",
+  description: "Decide what to study next: saved topic suggestions, plus subtopics from what you have learned.",
+  href: "/learning/topic-suggestions",
+  icon: Lightbulb,
+  accent: "from-emerald-500/15 to-green-500/15 text-emerald-500",
+};
+
+const projectsTool: LearningTool = { ...projectsTools[0], title: "Projects", shortTitle: "Projects",
+  description: "Generate and save project ideas, get industry use cases, and turn one into a full blueprint.", icon: Hammer };
 
 /** Picks the tools whose href is listed, keeping the registry's order. */
 function pick(tools: LearningTool[], hrefs: string[]): LearningTool[] {
   return tools.filter((tool) => hrefs.includes(tool.href));
 }
 
+const tutorTool: LearningTool = {
+  ...tutorTools[0],
+  title: "Tutor",
+  shortTitle: "Tutor",
+  description: "An adaptive tutor, a free-form tutor chat, and your saved prompt templates.",
+  href: "/learning/tutor",
+};
+
+const motivationTool: LearningTool = {
+  ...motivationTools[0],
+  title: "Motivation",
+  shortTitle: "Motivation",
+  description: "A quote matched to your mood, and journaling prompts for reflection.",
+  href: "/learning/motivation",
+  icon: Sparkles,
+};
+
+/**
+ * Sections follow how people study: plan it, learn it, choose what is next, remember it, build with it.
+ * Each tool appears once. Hubs with tabs (Explain, Plan, Tasks, Projects, Tutor) are one entry each.
+ */
 export const learningSections: ToolSection[] = [
-  // Standalone page: no category, so it has no label.
-  { id: "knowledge-map", tools: [knowledgeMapTool] },
   {
-    id: "explainers",
-    label: "Explainers",
+    id: "plan",
+    label: "Plan",
     collapsible: true,
-    tools: [...explainerTools, ...conceptualBridgeTools],
+    tools: [planTool, tasksTool, mapsTool],
   },
   {
-    id: "planning",
-    label: "Planning",
+    id: "learn",
+    label: "Learn",
     collapsible: true,
-    tools: [
-      roadmapTool,
-      ...pick(planningTools, ["/learning/challenges", "/learning/next-topic-suggestor", "/learning/tasks", "/learning/what-to-do-now"]),
-    ],
+    tools: [explainTool, tutorTool, ...conceptualBridgeTools],
   },
   {
-    id: "topics",
-    label: "Topic Tools",
+    id: "next",
+    label: "What's Next",
     collapsible: true,
     tools: [
-      ...pick(planningTools, ["/learning/pareto-topics", "/learning/subtopic-lister", "/learning/topic-of-the-day", "/learning/topic-suggestions"]),
+      nextTopicsTool,
+      ...pick(planningTools, ["/learning/pareto-topics", "/learning/topic-of-the-day"]),
       ...resourceSuggestorTools,
     ],
   },
   {
-    id: "guides",
-    label: "Guides & Motivation",
+    id: "remember",
+    label: "Remember",
     collapsible: true,
-    hubs: [
-      { label: "All Guides", href: "/learning/guides", icon: BookOpen },
-      { label: "All Motivation", href: "/learning/motivation", icon: Sparkles },
-    ],
-    tools: [...guidesTools, ...motivationTools],
+    tools: [...memoryHelperTools, ...pick(planningTools, ["/learning/challenges"])],
   },
   {
-    id: "projects",
-    label: "Projects & Skills",
+    id: "build",
+    label: "Build & Motivation",
     collapsible: true,
-    tools: [...projectsTools, ...skillArchitectTools],
-  },
-  {
-    id: "tutor",
-    label: "Tutor",
-    collapsible: true,
-    tools: [...tutorTools, ...tutorChatTools],
-  },
-  {
-    id: "memory",
-    label: "Memory",
-    collapsible: true,
-    tools: memoryHelperTools,
+    tools: [projectsTool, motivationTool],
   },
 ];

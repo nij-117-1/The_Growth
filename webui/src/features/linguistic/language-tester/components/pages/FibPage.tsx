@@ -23,7 +23,10 @@ import {
 import { FibFormSchema, type FibResponse } from "../../types";
 import { fibGenerateAction } from "../../actions/fib";
 import { FibQuiz } from "../quiz/FibQuiz";
-import { cefrLevelOptions } from "../../lib/options";
+import { cefrLevelOptions, personaOptions, scenarioOptions } from "../../lib/options";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type FibFormValues = z.infer<typeof FibFormSchema>;
 
@@ -33,8 +36,8 @@ const DEFAULTS: FibFormValues = {
   target_language: "German",
   level: "A2",
   num_questions: 3,
-  scenario: "At the pharmacy",
-  user_details: "A nurse",
+  scenario: RANDOM_CHOICE,
+  user_details: RANDOM_CHOICE,
   seed: "",
 };
 
@@ -67,15 +70,7 @@ export function FibPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <InputField
-            className="h-11 md:h-8"
-            label="Target Language"
-            htmlFor="target_language"
-            placeholder="e.g. German"
-            disabled={tool.isPending}
-            {...persisted.form.register("target_language")}
-            error={errors.target_language?.message}
-          />
+          <ToolLanguagePair />
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label="Level"
@@ -97,25 +92,28 @@ export function FibPage() {
               disabled={tool.isPending}
             />
           </div>
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Scenario"
+            name="scenario"
             htmlFor="scenario"
-            placeholder="e.g. At the pharmacy"
+            control={persisted.form.control}
+            options={scenarioOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
+            hint="Random picks a scenario for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. At the pharmacy"
           />
           <OptionalFields label="More options (details, seed)">
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="User Details"
+            name="user_details"
             htmlFor="user_details"
-            placeholder="e.g. A nurse"
-            hint="Your background, used to make sentences relatable."
+            control={persisted.form.control}
+            options={personaOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("user_details")}
             error={errors.user_details?.message}
+            hint="Your background, used to make sentences relatable. Random picks one for you."
+            customPlaceholder="e.g. A nurse"
           />
           <InputField
             className="h-11 md:h-8"

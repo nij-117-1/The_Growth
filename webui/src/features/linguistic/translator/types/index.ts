@@ -4,6 +4,7 @@
  * (Backend/linguistic/translator/api.md).
  */
 import { z } from "zod";
+import { orRandom, RANDOM_CHOICE } from "@/lib/random-choice";
 
 export const translationTones = [
   "formal",
@@ -18,7 +19,7 @@ export const TranslationFormSchema = z.object({
   text_to_translate: z.string().trim().min(1, "Text to translate is required").max(10000),
   source_language: z.string().trim().min(1, "Source language is required").max(100),
   target_language: z.string().trim().min(1, "Target language is required").max(100),
-  tone: TranslationToneSchema.default("formal"),
+  tone: orRandom(TranslationToneSchema).default(RANDOM_CHOICE),
   reference_material: z.string().trim().max(4000).default(""),
   custom_instructions: z.string().trim().max(1000).default(""),
 });

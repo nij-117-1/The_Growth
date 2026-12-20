@@ -1,24 +1,32 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { getCurrentIdentity } from "@/features/ai/lib/llm";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { listRoadmaps } from "@/features/learning/roadmap/lib/db";
+import { summarizeLearned } from "@/features/learning/subtopic-lister/lib/learned";
 import { loadTopicsForCurrentUser } from "@/features/learning/topic-suggestions/lib/store";
-import { TopicSuggestionsList } from "@/features/learning/topic-suggestions/components/TopicSuggestionsList";
+import { TopicsHubPage } from "@/features/learning/topic-suggestions/components/TopicsHubPage";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Topic Suggestions",
-  description: "Next-topic recommendations that build on what you know, without repeating past ideas.",
+  title: "Next Topics | Learning",
+  description: "Decide what to study next: saved topic suggestions, and subtopics from what you have learned.",
 };
 
 export default async function TopicSuggestionsPage() {
-  const topics = await loadTopicsForCurrentUser();
+  const identity = await getCurrentIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  const [topics, roadmaps] = await Promise.all([loadTopicsForCurrentUser(), listRoadmaps(identity.username, scope)]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <SetPageTitle title="Topic Suggestions" />
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Topic Suggestions</h1>
-      <TopicSuggestionsList initialTopics={topics} />
-    </div>
+    <>
+      <SetPageTitle title="Next Topics" />
+      <Suspense fallback={null}>
+        <TopicsHubPage topics={topics} learned={summarizeLearned(roadmaps)} />
+      </Suspense>
+    </>
   );
 }

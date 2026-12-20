@@ -6,13 +6,19 @@
 "use server";
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { resolveChoice } from "@/lib/random-choice";
+import { roadmapStyleOptions } from "../lib/options";
 import { ATOZ_ROADMAP_INSTRUCTIONS } from "../lib/prompts";
 import { atozRoadmapOutput } from "../lib/schemas";
 import { parseInput, runExplainerStep } from "../lib/run";
 import { AtoZRequest, AtoZRequestSchema, AtoZResponse } from "../types";
 
 export async function atozPointerAction(input: AtoZRequest): Promise<AtoZResponse> {
-  const payload = parseInput(AtoZRequestSchema, input, "Invalid roadmap request");
+  const parsed = parseInput(AtoZRequestSchema, input, "Invalid roadmap request");
+  const payload = {
+    ...parsed,
+    explanation_style: resolveChoice(parsed.explanation_style, roadmapStyleOptions),
+  };
   const llm = await getLlmForCurrentUser();
   return runExplainerStep(llm, {
     instructions: ATOZ_ROADMAP_INSTRUCTIONS,

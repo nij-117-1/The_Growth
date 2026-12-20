@@ -67,7 +67,7 @@ export function SkillTreeCreatePage() {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="space-y-1">
         <Link
-          href="/learning/skill-architect"
+          href="/learning/knowledge-map?tool=skills"
           className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         >
           <ArrowLeft className="h-4 w-4" />

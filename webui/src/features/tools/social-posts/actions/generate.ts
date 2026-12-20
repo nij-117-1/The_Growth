@@ -13,6 +13,8 @@ import {
   type SocialPostResponse,
 } from "../types";
 import { socialPostInstructions, socialPostSchema } from "../lib/prompts";
+import { platformOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 
 const TEMPERATURE = 0.7;
 
@@ -35,7 +37,8 @@ export async function generateSocialPostsAction(
     instructions: socialPostInstructions,
     sections: [
       { label: "System prompt", value: values.system_prompt },
-      { label: "Platform", value: values.platform },
+      // Random becomes one real platform, so the post is written for a known platform.
+      { label: "Platform", value: resolveChoice(values.platform, platformOptions) },
       { label: "User query", value: values.user_query },
       { label: "Chat history", value: values.chat_history },
       { label: "Liked post examples", value: values.liked_post_examples },

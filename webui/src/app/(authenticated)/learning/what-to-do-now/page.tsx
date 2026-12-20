@@ -1,11 +1,5 @@
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { WhatToDoNowPage } from "@/features/learning/what-to-do-now/components/WhatToDoNowPage";
+import { redirect } from "next/navigation";
 
-export default function WhatToDoNowRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="What To Do Now" />
-      <WhatToDoNowPage />
-    </>
-  );
+export default function Redirect() {
+  redirect("/learning/roadmap?tool=now");
 }

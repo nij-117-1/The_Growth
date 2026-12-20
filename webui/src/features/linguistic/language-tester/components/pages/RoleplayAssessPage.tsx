@@ -26,13 +26,13 @@ import { roleplayAssessAction } from "../../actions/roleplay";
 import type { CefrLevel, RoleplayAssessUiMessage } from "../../types";
 import { RoleplayAssessTranscript } from "../chat/RoleplayAssessTranscript";
 import { cefrLevelOptions } from "../../lib/options";
+import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 const SETTINGS_KEY = "linguistic.language-tester.roleplay.settings.v1";
 const HISTORY_KEY = "linguistic.language-tester.roleplay.history.v1";
 const DRAFT_KEY = "linguistic.language-tester.roleplay.draft.v1";
 
 interface RoleplaySettings {
-  target_language: string;
   level: CefrLevel;
   scenario: string;
   user_persona: string;
@@ -40,7 +40,6 @@ interface RoleplaySettings {
 }
 
 const DEFAULT_SETTINGS: RoleplaySettings = {
-  target_language: "French",
   level: "B1",
   scenario: "Ordering food at a busy Parisian café",
   user_persona: "A hungry tourist in a hurry",
@@ -61,14 +60,15 @@ export function RoleplayAssessPage() {
     initialValue: "",
   });
 
+  const pair = useToolLanguagePair();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleSend = useCallback(() => {
     const userInput = draft.value.trim();
     if (!userInput || isPending) return;
-    if (!settings.value.target_language.trim() || !settings.value.scenario.trim()) {
-      setError("Set both a target language and a scenario before starting.");
+    if (!settings.value.scenario.trim()) {
+      setError("Set a scenario before starting.");
       return;
     }
 
@@ -86,7 +86,7 @@ export function RoleplayAssessPage() {
     startTransition(async () => {
       try {
         const response = await roleplayAssessAction({
-          target_language: settings.value.target_language.trim(),
+          target_language: pair.targetLanguage,
           level: settings.value.level,
           scenario: settings.value.scenario.trim(),
           user_persona: settings.value.user_persona.trim(),
@@ -114,7 +114,7 @@ export function RoleplayAssessPage() {
         );
       }
     });
-  }, [draft, history, isPending, settings]);
+  }, [draft, history, isPending, settings, pair.targetLanguage]);
 
   const handleNewConversation = useCallback(() => {
     history.setValue([]);
@@ -138,20 +138,7 @@ export function RoleplayAssessPage() {
       }
       form={
         <div className="space-y-4">
-          <InputField
-            className="h-11 md:h-8"
-            label="Target Language"
-            htmlFor="target_language"
-            placeholder="e.g. French"
-            value={settings.value.target_language}
-            onChange={(event) =>
-              settings.setValue((current) => ({
-                ...current,
-                target_language: event.target.value,
-              }))
-            }
-            disabled={isPending}
-          />
+          <ToolLanguagePair />
           <div className="space-y-1.5">
             <Label htmlFor="level" className="text-sm font-medium">
               Level

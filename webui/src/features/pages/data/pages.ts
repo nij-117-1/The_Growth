@@ -408,14 +408,6 @@ export const pages: Page[] = [
     tags: ["knowledge", "map", "mind map", "notes", "learning", "study"]
   },
   {
-    id: "guides",
-    title: "Learning Guides",
-    description: "Guided tasks, daily study plans, project blueprints, and topic and project suggestions powered by AI.",
-    href: "/learning/guides",
-    category: "Education",
-    tags: ["learning", "guides", "tasks", "planner", "education"]
-  },
-  {
     id: "memory-helper",
     title: "Memory Mnemonics",
     description: "Transform complex data into structured mnemonics and a spaced retention plan.",
@@ -467,7 +459,7 @@ export const pages: Page[] = [
     id: "skill-architect",
     title: "Skill Architect",
     description: "Deconstruct a domain into its root skills and a level-wise progression tree with proof of mastery.",
-    href: "/learning/skill-architect",
+    href: "/learning/knowledge-map?tool=skills",
     category: "Education",
     tags: ["learning", "skills", "architecture", "progression", "education"]
   },
@@ -555,7 +547,7 @@ export const pages: Page[] = [
     id: "guide-tasks",
     title: "Guide Tasks",
     description: "Get mentor feedback and a set of actionable tasks that push you toward your goal.",
-    href: "/learning/guides/task",
+    href: "/learning/tasks?tool=guide",
     category: "Education",
     tags: ["learning", "guides", "tasks", "mentor", "education"]
   },
@@ -563,7 +555,7 @@ export const pages: Page[] = [
     id: "guide-daily-plan",
     title: "Daily Study Plan",
     description: "Generate a detailed daily study plan with a structured roadmap and gap analysis.",
-    href: "/learning/guides/daily-plan",
+    href: "/learning/roadmap?tool=daily-plan",
     category: "Education",
     tags: ["learning", "guides", "plan", "schedule", "education"]
   },
@@ -571,23 +563,15 @@ export const pages: Page[] = [
     id: "guide-project-blueprint",
     title: "Project Blueprint",
     description: "Generate a unique, industry-specific project blueprint with requirements and validation.",
-    href: "/learning/guides/project-blueprint",
+    href: "/learning/projects?tool=blueprint",
     category: "Education",
     tags: ["learning", "guides", "project", "blueprint", "education"]
-  },
-  {
-    id: "guide-suggest-topics",
-    title: "Topic Suggestions",
-    description: "Get next-topic recommendations that build on your knowledge without repeating past suggestions.",
-    href: "/learning/guides/suggest-topics",
-    category: "Education",
-    tags: ["learning", "guides", "topics", "suggestions", "education"]
   },
   {
     id: "guide-suggest-projects",
     title: "Project Suggestions",
     description: "Generate strategic project use cases for a technology and industry pairing.",
-    href: "/learning/guides/suggest-projects",
+    href: "/learning/projects?tool=ideas",
     category: "Education",
     tags: ["learning", "guides", "projects", "ideas", "education"]
   },
@@ -627,7 +611,7 @@ export const pages: Page[] = [
     id: "explainer-quick-explain",
     title: "Quick Explain",
     description: "Get a structured explanation of any topic, tuned to your expertise level.",
-    href: "/learning/explainer/explain",
+    href: "/learning/explainer?tool=explain",
     category: "Education",
     tags: ["learning", "explainer", "explain", "study", "education"]
   },
@@ -635,7 +619,7 @@ export const pages: Page[] = [
     id: "explainer-a-to-z",
     title: "A-to-Z Tutorial",
     description: "Generate a high-depth tutorial covering a topic from A to Z.",
-    href: "/learning/explainer/atoz",
+    href: "/learning/explainer?tool=atoz",
     category: "Education",
     tags: ["learning", "explainer", "tutorial", "a-to-z", "study", "education"]
   },
@@ -643,7 +627,7 @@ export const pages: Page[] = [
     id: "explainer-a-to-z-roadmap",
     title: "A-to-Z Roadmap",
     description: "Build a structured A-to-Z roadmap with concept pointers for guided learning.",
-    href: "/learning/explainer/atozpointer",
+    href: "/learning/explainer?tool=atozpointer",
     category: "Education",
     tags: ["learning", "explainer", "roadmap", "concepts", "study", "education"]
   },
@@ -651,7 +635,7 @@ export const pages: Page[] = [
     id: "explainer-feynman",
     title: "Feynman Explainer",
     description: "Simplify jargon-heavy concepts with child-friendly metaphors and analogies.",
-    href: "/learning/explainer/feynman",
+    href: "/learning/explainer?tool=feynman",
     category: "Education",
     tags: ["learning", "explainer", "feynman", "simplify", "study", "education"]
   },
@@ -659,7 +643,7 @@ export const pages: Page[] = [
     id: "explainer-socratic",
     title: "Socratic Mentor",
     description: "Guided questions and hints that lead you to the crux of a topic, without giving the answer away.",
-    href: "/learning/explainer/socratic",
+    href: "/learning/explainer?tool=socratic",
     category: "Education",
     tags: ["learning", "explainer", "socratic", "questions", "study", "education"]
   },
@@ -680,14 +664,6 @@ export const pages: Page[] = [
     tags: ["learning", "challenge", "practice", "quiz", "education"]
   },
   {
-    id: "next-topic-suggestor",
-    title: "Next Topic Suggestor",
-    description: "Recommend the next topics to study, built on what you already know.",
-    href: "/learning/next-topic-suggestor",
-    category: "Education",
-    tags: ["learning", "topics", "next", "study", "education"]
-  },
-  {
     id: "pareto-topics",
     title: "80/20 Topics",
     description: "Find the handful of topics that cover most of the day-to-day work in a field.",
@@ -699,7 +675,7 @@ export const pages: Page[] = [
     id: "subtopic-lister",
     title: "Subtopic Lister",
     description: "Suggest your next subtopics from what you have learned.",
-    href: "/learning/subtopic-lister",
+    href: "/learning/topic-suggestions?tool=subtopics",
     category: "Education",
     tags: ["learning", "subtopics", "study", "education"]
   },
@@ -731,7 +707,7 @@ export const pages: Page[] = [
     id: "what-to-do-now",
     title: "What To Do Now",
     description: "Pick one concrete study step for the time and energy you have right now.",
-    href: "/learning/what-to-do-now",
+    href: "/learning/roadmap?tool=now",
     category: "Education",
     tags: ["learning", "focus", "next-step", "study", "education"]
   },

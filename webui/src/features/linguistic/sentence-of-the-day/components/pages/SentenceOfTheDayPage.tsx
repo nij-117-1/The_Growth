@@ -21,6 +21,8 @@ import { SentenceFormSchema, type SentenceResponse } from "../../types";
 import { sentenceOfTheDayAction } from "../../actions/generate";
 import { SentenceOfTheDayResult } from "../results/SentenceOfTheDayResult";
 import { complexityLevelOptions, contextSettingOptions } from "../../lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type SentenceFormValues = z.infer<typeof SentenceFormSchema>;
 
@@ -29,8 +31,8 @@ const STORAGE_KEY = "linguistic.sentence-of-the-day.generate.v1";
 const DEFAULTS: SentenceFormValues = {
   target_language: "Spanish",
   native_language: "English",
-  context_setting: "literary",
-  complexity_level: "advanced",
+  context_setting: RANDOM_CHOICE,
+  complexity_level: RANDOM_CHOICE,
 };
 
 export function SentenceOfTheDayPage() {
@@ -62,26 +64,7 @@ export function SentenceOfTheDayPage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Spanish"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <SelectField
             label="Context Setting"
             name="context_setting"

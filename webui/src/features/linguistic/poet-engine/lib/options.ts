@@ -4,9 +4,11 @@
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
 
-export const poeticStyleOptions: FieldOption[] = [
+import { withRandom } from "@/lib/random-choice";
+
+export const poeticStyleOptions: FieldOption[] = withRandom([
   { value: "Shayari/Couplet", label: "Shayari / Couplet" },
   { value: "Haiku", label: "Haiku" },
   { value: "Metaphorical Prose", label: "Metaphorical Prose" },
   { value: "Ghazal-style", label: "Ghazal-style" },
-];
+]);

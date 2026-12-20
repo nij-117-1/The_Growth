@@ -10,6 +10,7 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import type { RecipeFinderResult } from "../types";
 import { recipeFinderInstructions, recipeFinderSchema } from "../lib/prompts";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 
 const TEMPERATURE = 0.4;
 
@@ -51,7 +52,14 @@ export async function findRecipesAction(
       { label: "My cooking skill", value: preferences.skill },
       { label: "Servings", value: preferences.servings },
       { label: "Diet and restrictions", value: preferences.diet },
-      { label: "Cuisine preference", value: preferences.cuisine },
+      // Random (or a blank custom box) lets the model pick a cuisine that suits the food.
+      {
+        label: "Cuisine preference",
+        value:
+          preferences.cuisine === RANDOM_CHOICE || !preferences.cuisine.trim()
+            ? "Random: choose a cuisine that suits the ingredients and the meal."
+            : preferences.cuisine,
+      },
     ],
     images,
     schema: recipeFinderSchema,

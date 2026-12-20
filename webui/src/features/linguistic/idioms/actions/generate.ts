@@ -8,6 +8,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import { IdiomFormSchema, type IdiomFormValues, type IdiomResponse } from "../types";
 import {
   IDIOM_TOOL_DESCRIPTION,
@@ -27,7 +29,13 @@ export async function idiomGenerateAction(
       `Invalid idiom lesson request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // The languages come from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    target_language: pair.targetLanguage,
+    native_language: pair.nativeLanguage,
+  };
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -37,7 +45,10 @@ export async function idiomGenerateAction(
     sections: [
       { label: "Target language", value: values.target_language },
       { label: "User proficiency", value: values.user_proficiency },
-      { label: "Theme or keyword", value: values.theme_or_keyword },
+      {
+        label: "Theme or keyword",
+        value: choiceText(values.theme_or_keyword, "Random: choose a theme that has a well-known idiom."),
+      },
       { label: "Native language", value: values.native_language },
       { label: "Seed", value: values.seed || `rotation_${Date.now()}` },
       { label: "Custom user request", value: values.custom_user_request },

@@ -3,6 +3,7 @@
  * Form option lists for the Lesson tool.
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
+import { withRandom } from "@/lib/random-choice";
 
 export const cefrLevelOptions: FieldOption[] = [
   { value: "A1", label: "A1 — Beginner" },
@@ -13,16 +14,16 @@ export const cefrLevelOptions: FieldOption[] = [
   { value: "C2", label: "C2 — Proficient" },
 ];
 
-export const learningFocusOptions: FieldOption[] = [
+export const learningFocusOptions: FieldOption[] = withRandom([
   { value: "Grammar", label: "Grammar" },
   { value: "Vocabulary", label: "Vocabulary" },
   { value: "Conversation", label: "Conversation" },
   { value: "Culture", label: "Culture" },
   { value: "Pronunciation", label: "Pronunciation" },
-];
+]);
 
-export const complexityWeightOptions: FieldOption[] = [
+export const complexityWeightOptions: FieldOption[] = withRandom([
   { value: "Low", label: "Low" },
   { value: "Medium", label: "Medium" },
   { value: "High", label: "High" },
-];
+]);

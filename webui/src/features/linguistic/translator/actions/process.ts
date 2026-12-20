@@ -7,6 +7,8 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
+import { choiceText } from "@/lib/random-choice";
 import {
   TranslationFormSchema,
   type TranslationFormValues,
@@ -30,7 +32,13 @@ export async function translatorProcessAction(
       `Invalid translation request: ${check.error.issues.map((i) => i.message).join(", ")}`
     );
   }
-  const values = check.data;
+  // Translates from the learner's native language into their target language.
+  const pair = await getChosenLanguagePairForCurrentUser();
+  const values = {
+    ...check.data,
+    source_language: pair.nativeLanguage,
+    target_language: pair.targetLanguage,
+  };
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -41,7 +49,10 @@ export async function translatorProcessAction(
       { label: "Text to translate", value: values.text_to_translate },
       { label: "Source language", value: values.source_language },
       { label: "Target language", value: values.target_language },
-      { label: "Tone", value: values.tone },
+      {
+        label: "Tone",
+        value: choiceText(values.tone, "Random: choose the tone that suits the text and its context."),
+      },
       { label: "Reference material", value: values.reference_material },
       { label: "Custom instructions", value: values.custom_instructions },
     ],

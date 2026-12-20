@@ -9,6 +9,7 @@
 import { generateTester } from "../lib/generate";
 import { parseOrThrow, priorTurns, transcriptText } from "../lib/input";
 import { ROLEPLAY_TURN_INSTRUCTIONS, ROLEPLAY_TURN_ORDER, roleplayTurnSchema } from "../lib/signatures";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import {
   RoleplayAssessRequestSchema,
   type ChatMessage,
@@ -22,10 +23,12 @@ export async function roleplayAssessAction(
     seed: string;
   },
 ): Promise<RoleplayAssessResponse> {
+  // The target language comes from the learner's saved pair, never from the browser.
+  const pair = await getChosenLanguagePairForCurrentUser();
   const request = parseOrThrow(
     RoleplayAssessRequestSchema,
     {
-      target_language: input.target_language,
+      target_language: pair.targetLanguage,
       level: input.level,
       scenario: input.scenario,
       user_persona: input.user_persona,

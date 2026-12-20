@@ -4,10 +4,12 @@
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
 
-export const toneOptions: FieldOption[] = [
+import { withRandom } from "@/lib/random-choice";
+
+export const toneOptions: FieldOption[] = withRandom([
   { value: "formal", label: "Formal" },
   { value: "casual", label: "Casual" },
   { value: "business", label: "Business" },
   { value: "poetic", label: "Poetic" },
   { value: "technical", label: "Technical" },
-];
+]);

@@ -15,6 +15,8 @@ import {
   type ProjectRecommenderResponse,
 } from "../types";
 import { generateProjectRecommendations } from "../lib/generate";
+import { projectSizeOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 
 export async function projectGenerateAction(
   input: ProjectGenerateInput
@@ -23,7 +25,8 @@ export async function projectGenerateAction(
 
   const payload: ProjectRecommenderRequest = {
     topic: valid.topic,
-    project_size: valid.project_size,
+    // Random becomes one real size, so the saved result shows the size that was used.
+    project_size: resolveChoice(valid.project_size, projectSizeOptions) as ProjectRecommenderRequest["project_size"],
     difficulty_level: valid.difficulty_level,
     num_recommendations: valid.num_recommendations,
     custom_instructions: valid.custom_instructions,

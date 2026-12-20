@@ -7,13 +7,20 @@
 "use server";
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { resolveChoice } from "@/lib/random-choice";
+import { questionCategoryOptions } from "../lib/options";
 import { SOCRATIC_INSTRUCTIONS } from "../lib/prompts";
 import { socraticOutput } from "../lib/schemas";
 import { parseInput, runExplainerStep } from "../lib/run";
 import { SocraticRequest, SocraticRequestSchema, SocraticResponse } from "../types";
 
 export async function socraticAction(input: SocraticRequest): Promise<SocraticResponse> {
-  const payload = parseInput(SocraticRequestSchema, input, "Invalid socratic request");
+  const parsed = parseInput(SocraticRequestSchema, input, "Invalid socratic request");
+  // Random becomes one real category, so the result shows which framework was used.
+  const payload = {
+    ...parsed,
+    question_category: resolveChoice(parsed.question_category, questionCategoryOptions),
+  };
   const llm = await getLlmForCurrentUser();
   const result = await runExplainerStep(llm, {
     instructions: SOCRATIC_INSTRUCTIONS,

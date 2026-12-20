@@ -4,6 +4,7 @@
  * (Backend/linguistic/poet_engine/api.md).
  */
 import { z } from "zod";
+import { orRandom, RANDOM_CHOICE } from "@/lib/random-choice";
 
 export const poeticStyles = [
   "Shayari/Couplet",
@@ -17,7 +18,7 @@ export const ConceptFormSchema = z.object({
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
   concept_word: z.string().trim().min(1, "Concept word is required").max(200),
-  poetic_style: PoeticStyleSchema.default("Shayari/Couplet"),
+  poetic_style: orRandom(PoeticStyleSchema).default(RANDOM_CHOICE),
   user_mood: z.string().trim().max(200).default("mystical"),
   user_custom_instruction: z.string().trim().max(1000).default(""),
 });

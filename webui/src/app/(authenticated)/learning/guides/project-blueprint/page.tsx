@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function ProjectBlueprintRedirectPage() {
-  redirect("/learning/guides?tool=project-blueprint");
+export default function Redirect() {
+  redirect("/learning/projects?tool=blueprint");
 }

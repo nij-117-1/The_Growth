@@ -17,6 +17,8 @@ import {
   type TutorResponse,
 } from "../types";
 import { parseOrThrow } from "../lib/parse";
+import { learningStyleOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 
 const TEMPERATURE = 0.1;
 
@@ -52,7 +54,8 @@ export async function tutorExplainAction(
     system_prompt: input.system_prompt,
     user_query: input.user_query,
     student_level: input.student_level,
-    learning_style: input.learning_style,
+    // Random becomes one real style, so the saved response shows the style that was used.
+    learning_style: resolveChoice(input.learning_style, learningStyleOptions),
     current_scenario: input.current_scenario,
     ...(input.last_topic_taught.trim()
       ? { last_topic_taught: input.last_topic_taught.trim() }

@@ -13,16 +13,17 @@ export const QuoteTypeSchema = z.enum(quoteTypes);
 // Quote (POST /learning/motivation/generate)
 // ---------------------------------------------------------------------------
 
+// Quote style accepts presets, Random (resolved on the server), or a custom style.
 export const MotivationQuoteFormSchema = z.object({
   seed_topic: z.string().trim().min(1, "Seed topic is required").max(200),
-  quote_type: QuoteTypeSchema,
+  quote_type: z.string().trim().min(1, "Quote style is required").max(100),
   user_feeling: z.string().trim().min(1, "How you feel is required").max(500),
 });
 export type MotivationQuoteFormValues = z.infer<typeof MotivationQuoteFormSchema>;
 
 export const MotivationRequestSchema = z.object({
   seed_topic: z.string().trim().min(1),
-  quote_type: QuoteTypeSchema,
+  quote_type: z.string().trim().min(1).max(100),
   user_feeling: z.string().trim().min(1),
 });
 export type MotivationRequest = z.infer<typeof MotivationRequestSchema>;

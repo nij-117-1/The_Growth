@@ -23,7 +23,10 @@ import {
 import { ChallengeFormSchema, type ChallengeResponse } from "../../types";
 import { challengeGenerateAction } from "../../actions/challenge";
 import { TranslationChallengeResult } from "../results/TranslationChallengeResult";
-import { cefrLevelOptions } from "../../lib/options";
+import { cefrLevelOptions, personaOptions, scenarioOptions } from "../../lib/options";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 
 type ChallengeFormValues = z.infer<typeof ChallengeFormSchema>;
 
@@ -33,8 +36,8 @@ const DEFAULTS: ChallengeFormValues = {
   target_language: "Japanese",
   native_language: "English",
   level: "B1",
-  scenario: "Discussing skyscraper blueprints",
-  user_persona: "An International Architect",
+  scenario: RANDOM_CHOICE,
+  user_persona: RANDOM_CHOICE,
   seed: "",
   custom_instructions: "",
 };
@@ -68,26 +71,7 @@ export function TranslationChallengePage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
-              label="Target Language"
-              htmlFor="target_language"
-              placeholder="e.g. Japanese"
-              disabled={tool.isPending}
-              {...persisted.form.register("target_language")}
-              error={errors.target_language?.message}
-            />
-            <InputField
-            className="h-11 md:h-8"
-              label="Native Language"
-              htmlFor="native_language"
-              placeholder="e.g. English"
-              disabled={tool.isPending}
-              {...persisted.form.register("native_language")}
-              error={errors.native_language?.message}
-            />
-          </div>
+          <ToolLanguagePair />
           <SelectField
             label="Level"
             name="level"
@@ -97,25 +81,28 @@ export function TranslationChallengePage() {
             disabled={tool.isPending}
             error={errors.level?.message}
           />
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="Scenario"
+            name="scenario"
             htmlFor="scenario"
-            placeholder="e.g. Discussing skyscraper blueprints"
+            control={persisted.form.control}
+            options={scenarioOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
+            hint="Random picks a scenario for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Discussing skyscraper blueprints"
           />
           <OptionalFields label="More options (persona, instructions, seed)">
-          <InputField
-            className="h-11 md:h-8"
+          <CustomSelectField
             label="User Persona"
+            name="user_persona"
             htmlFor="user_persona"
-            placeholder="e.g. An International Architect"
-            hint="Who you are in this challenge."
+            control={persisted.form.control}
+            options={personaOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("user_persona")}
             error={errors.user_persona?.message}
+            hint="Who you are in this challenge. Random picks one for you."
+            customPlaceholder="e.g. An International Architect"
           />
           <TextareaField
             label="Custom Instructions"

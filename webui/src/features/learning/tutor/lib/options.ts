@@ -5,6 +5,7 @@
  */
 import { learningStyles } from "../types";
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
+import { withRandom } from "@/lib/random-choice";
 
 const TITLE_CASE = (value: string) =>
   value
@@ -12,7 +13,6 @@ const TITLE_CASE = (value: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
-export const learningStyleOptions: FieldOption[] = learningStyles.map((value) => ({
-  value,
-  label: TITLE_CASE(value),
-}));
+export const learningStyleOptions: FieldOption[] = withRandom(
+  learningStyles.map((value) => ({ value, label: TITLE_CASE(value) })),
+);

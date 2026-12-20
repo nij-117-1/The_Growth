@@ -4,6 +4,7 @@
  * (Backend/linguistic/lesson/api.md).
  */
 import { z } from "zod";
+import { orRandom, RANDOM_CHOICE } from "@/lib/random-choice";
 
 export const cefrLevels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const CefrLevelSchema = z.enum(cefrLevels);
@@ -25,8 +26,8 @@ export const LessonFormSchema = z.object({
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   current_level: CefrLevelSchema.default("A2"),
   last_lesson_summary: z.string().trim().max(2000).default(""),
-  learning_focus: LearningFocusSchema.default("Vocabulary"),
-  complexity_weight: ComplexityWeightSchema.default("Medium"),
+  learning_focus: orRandom(LearningFocusSchema).default(RANDOM_CHOICE),
+  complexity_weight: orRandom(ComplexityWeightSchema).default(RANDOM_CHOICE),
   seed: z.string().trim().max(200).default(""),
   user_custom_instruction: z.string().trim().max(2000).default(""),
 });

@@ -7,6 +7,7 @@
 
 import { roleplayReply } from "../lib/chat";
 import { parseOrThrow, priorTurns } from "../lib/input";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import {
   RoleplayChatRequestSchema,
   type ChatMessage,
@@ -17,13 +18,15 @@ import {
 export async function roleplayChatAction(
   input: Omit<RoleplayChatRequest, "history"> & { history: ChatMessage[] },
 ): Promise<RoleplayChatResponse> {
+  // The reply language is the learner's saved target language, never a browser value.
+  const pair = await getChosenLanguagePairForCurrentUser();
   const request = parseOrThrow(
     RoleplayChatRequestSchema,
     {
       system_prompt: input.system_prompt,
       history: input.history,
       message: input.message,
-      language: input.language,
+      language: pair.targetLanguage,
       seed: input.seed,
       additional_instructions: input.additional_instructions,
     },

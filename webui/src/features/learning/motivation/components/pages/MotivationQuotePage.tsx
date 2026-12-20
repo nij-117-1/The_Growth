@@ -14,22 +14,23 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
+  CustomSelectField,
   InputField,
-  SelectField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { MotivationQuoteFormSchema, type MotivationResponse } from "../../types";
 import { motivationQuoteAction } from "../../actions/quote";
 import { MotivationQuoteResult } from "../results/MotivationQuoteResult";
-import { quoteTypeOptions } from "../../lib/options";
+import { quoteTypeOptions, seedTopicOptions } from "../../lib/options";
 
 type MotivationQuoteFormValues = z.infer<typeof MotivationQuoteFormSchema>;
 
 const STORAGE_KEY = "learning.motivation.quote.v1";
 
 const DEFAULTS: MotivationQuoteFormValues = {
-  seed_topic: "Resilience",
-  quote_type: "stoic",
+  seed_topic: RANDOM_CHOICE,
+  quote_type: RANDOM_CHOICE,
   user_feeling: "I feel overwhelmed by a big deadline.",
 };
 
@@ -62,15 +63,18 @@ export function MotivationQuotePage() {
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <InputField
+          <CustomSelectField
             label="Seed Topic"
+            name="seed_topic"
             htmlFor="seed_topic"
-            placeholder="e.g. Resilience"
+            control={persisted.form.control}
+            options={seedTopicOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("seed_topic")}
             error={errors.seed_topic?.message}
+            hint="Random picks a topic for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. Letting go"
           />
-          <SelectField
+          <CustomSelectField
             label="Quote Style"
             name="quote_type"
             htmlFor="quote_type"
@@ -78,6 +82,8 @@ export function MotivationQuotePage() {
             options={quoteTypeOptions}
             disabled={tool.isPending}
             error={errors.quote_type?.message}
+            hint="Random picks a style for you. Choose Other / Custom to type your own."
+            customPlaceholder="e.g. playful"
           />
           <TextareaField
             label="How You're Feeling"

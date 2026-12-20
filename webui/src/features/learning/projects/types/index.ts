@@ -3,6 +3,7 @@
  * (Backend/learning/projects/api.md) and for the saved-project list.
  */
 import { z } from "zod";
+import { orRandom } from "@/lib/random-choice";
 
 export const projectSizes = ["small", "medium", "large"] as const;
 export const projectDifficultyLevels = ["beginner", "intermediate", "advanced"] as const;
@@ -18,7 +19,7 @@ export const MAX_FEEDBACK_CHARS = 1000;
 
 export const ProjectRecommenderFormSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required").max(200),
-  project_size: ProjectSizeSchema,
+  project_size: orRandom(ProjectSizeSchema),
   difficulty_level: ProjectDifficultySchema,
   num_recommendations: z.number().int().min(1).max(10).default(3),
   custom_instructions: z.string().trim().max(1000, "Keep custom instructions under 1000 characters").default(""),

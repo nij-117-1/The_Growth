@@ -20,6 +20,7 @@ import {
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { DailyPlannerFormSchema, type DailyPlannerResponse } from "../../types";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { dailyPlanAction } from "../../actions/daily-plan";
 import { DailyPlanResult } from "../results/DailyPlanResult";
 import {
@@ -38,7 +39,7 @@ const DEFAULTS: DailyPlannerFormValues = {
   user_level: "intermediate",
   target_mastery: "competency",
   existing_knowledge: "Comfortable with hooks and props, but not context composition at scale.",
-  learning_focus: "project-based",
+  learning_focus: RANDOM_CHOICE,
   history: "",
 };
 

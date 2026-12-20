@@ -14,6 +14,8 @@ import {
   type DailyPlannerResponse,
 } from "../types";
 import { generateDailyPlan } from "../lib/generate";
+import { learningFocusOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 
 export async function dailyPlanAction(
   input: DailyPlannerFormValues
@@ -25,7 +27,8 @@ export async function dailyPlanAction(
     user_level: input.user_level,
     target_mastery: input.target_mastery,
     existing_knowledge: input.existing_knowledge,
-    learning_focus: input.learning_focus,
+    // Random becomes one real focus, so the saved plan shows the focus that was used.
+    learning_focus: resolveChoice(input.learning_focus, learningFocusOptions) as DailyPlannerRequest["learning_focus"],
     ...(input.subtopic_preference.trim()
       ? { subtopic_preference: input.subtopic_preference.trim() }
       : {}),

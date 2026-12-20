@@ -14,6 +14,8 @@ import {
   type SuggestProjectsFormValues,
 } from "../types";
 import { generateProjectUseCases } from "../lib/generate";
+import { industryOptions } from "../lib/options";
+import { resolveChoice } from "@/lib/random-choice";
 import { splitLines } from "../lib/text";
 
 export async function suggestProjectsAction(
@@ -23,7 +25,8 @@ export async function suggestProjectsAction(
 
   const payload: ProjectSuggestorRequest = {
     topic: input.topic,
-    industry: input.industry,
+    // Random becomes one real industry, so the result shows which one was used.
+    industry: resolveChoice(input.industry, industryOptions),
     num_use_cases: input.num_use_cases,
     ...(input.user_instructions.trim()
       ? { user_instructions: input.user_instructions.trim() }

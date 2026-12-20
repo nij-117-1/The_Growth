@@ -10,6 +10,7 @@
  *  - a response schema (arrays default to [] so renderers can be defensive).
  */
 import { z } from "zod";
+import { orRandom } from "@/lib/random-choice";
 
 // ---------------------------------------------------------------------------
 // Shared enums
@@ -96,7 +97,7 @@ export const DailyPlannerFormSchema = z.object({
   user_level: DailyPlanLevelSchema,
   target_mastery: TargetMasterySchema,
   existing_knowledge: z.string().trim().min(1, "Existing knowledge is required").max(2000),
-  learning_focus: LearningFocusSchema,
+  learning_focus: orRandom(LearningFocusSchema),
   history: z.string().trim().max(2000).default(""),
 });
 export type DailyPlannerFormValues = z.infer<typeof DailyPlannerFormSchema>;
