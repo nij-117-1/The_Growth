@@ -1,6 +1,6 @@
 // src/features/tools/tasks/lib/tasks.ts
 /** Pure task logic: creating, normalising stored data, filtering views, sorting, and completion. */
-import type { Recurrence, Subtask, Task, TaskFilter, TaskPriority, TaskView } from "../types";
+import type { Recurrence, Subtask, Task, TaskFilter, TaskPriority, TaskSource, TaskView } from "../types";
 import { addDays, dateKey, isDateKey } from "./dates";
 import { newId } from "./ids";
 import { nextOccurrenceAfter, shiftReminder } from "./recurrence";
@@ -64,8 +64,10 @@ export function normalizeTasks(value: unknown): Task[] {
     if (typeof raw.id !== "string" || typeof raw.title !== "string" || !raw.title.trim()) return [];
     const createdAt = typeof raw.createdAt === "string" ? raw.createdAt : new Date(0).toISOString();
     const completed = raw.completed === true;
+    const source = normalizeSource(raw.source);
     return [
       {
+        ...(source ? { source } : {}),
         id: raw.id,
         title: raw.title.trim(),
         notes: typeof raw.notes === "string" ? raw.notes : "",
@@ -84,6 +86,21 @@ export function normalizeTasks(value: unknown): Task[] {
       },
     ];
   });
+}
+
+function normalizeSource(value: unknown): TaskSource | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Partial<Record<keyof TaskSource, unknown>>;
+  if (raw.type !== "note" || typeof raw.path !== "string" || typeof raw.key !== "string" || !raw.path || !raw.key) {
+    return undefined;
+  }
+  return {
+    type: "note",
+    path: raw.path,
+    key: raw.key,
+    text: typeof raw.text === "string" ? raw.text : "",
+    checked: raw.checked === true,
+  };
 }
 
 function normalizeSubtasks(value: unknown): Subtask[] {

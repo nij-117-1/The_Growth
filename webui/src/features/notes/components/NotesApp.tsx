@@ -12,12 +12,13 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   Code,
-  Eye,
   FilePlus,
   FolderPlus,
   Pencil,
   PanelLeft,
+  PenLine,
   Search,
   Trash2,
   Columns2,
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoiceInput } from "@/features/voice";
+import { retargetNoteTasks, syncNoteTasks } from "@/features/tools/tasks/actions";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   createFolderAction,
@@ -44,7 +47,8 @@ import {
 } from "../actions/notes";
 import type { IndexedNote, NoteDoc, SearchHit, TreeEntry } from "../types";
 import { dirOf, parseNoteMeta, relativeFrom, resolveLink } from "../lib/note-meta";
-import { NoteEditor } from "./NoteEditor";
+import { applyTaskChecks, parseNoteTasks } from "../lib/note-tasks";
+import { NoteEditor, type NoteEditorHandle } from "./NoteEditor";
 import { NotePreview } from "./NotePreview";
 import { NoteSidePanel } from "./NoteSidePanel";
 import { NoteTree } from "./NoteTree";
@@ -109,7 +113,7 @@ export function NotesApp() {
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [conflictMtime, setConflictMtime] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [mode, setMode] = useState<ViewMode>("split");
+  const [mode, setMode] = useState<ViewMode>("live");
   const [treeOpen, setTreeOpen] = useState(true);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -124,11 +128,22 @@ export function NotesApp() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
   const previewRef = useRef<HTMLDivElement>(null);
+  const editorHandleRef = useRef<NoteEditorHandle | null>(null);
+  /** Last to-do list sent to Tasks for each note, so an unchanged note is not synced twice. */
+  const taskSigRef = useRef(new Map<string, string>());
+  const syncTasksRef = useRef<(path: string, content: string) => Promise<void>>(async () => undefined);
+  const openWikilinkRef = useRef<(target: string) => void>(() => undefined);
 
   const notePaths = useMemo(
     () => entries.filter((e) => e.kind === "note").map((e) => e.path),
     [entries],
   );
+  const notePathsRef = useRef<string[]>([]);
+  useEffect(() => {
+    notePathsRef.current = notePaths;
+  }, [notePaths]);
+  const getNotePaths = useCallback(() => notePathsRef.current, []);
+  const onOpenLink = useCallback((target: string) => openWikilinkRef.current(target), []);
 
   const currentPath = doc?.path ?? null;
   const content = doc?.content ?? "";
@@ -194,6 +209,7 @@ export function NotesApp() {
           dirtyRef.current = false;
           setStatus("saved");
           setMessage(null);
+          void syncTasksRef.current(current.path, snapshot);
         } else {
           setStatus("unsaved");
         }
@@ -212,6 +228,39 @@ export function NotesApp() {
       void persist();
     }, AUTOSAVE_MS);
   }, [persist]);
+
+  /**
+   * Sends the note's keyed to-do lines to Tasks. If a task was completed or reopened in the
+   * Tasks app, the answer says which boxes to change; they are applied to the open note
+   * only when it has no unsaved edits, otherwise the next save syncs again.
+   */
+  const syncTasks = useCallback(
+    async (path: string, noteContent: string) => {
+      const items = parseNoteTasks(noteContent).flatMap((t) =>
+        t.key ? [{ key: t.key, text: t.text, checked: t.checked }] : [],
+      );
+      if (items.length === 0) return;
+      const signature = JSON.stringify(items);
+      if (taskSigRef.current.get(path) === signature) return;
+      const res = await syncNoteTasks({ path, items, today: dateKey(new Date()) });
+      if (!res.ok) return;
+      taskSigRef.current.set(path, signature);
+      if (res.data.noteUpdates.length === 0) return;
+      taskSigRef.current.delete(path);
+      const current = docRef.current;
+      if (!current || current.path !== path || dirtyRef.current) return;
+      const next = applyTaskChecks(current.content, res.data.noteUpdates);
+      if (next === current.content) return;
+      updateDoc({ ...current, content: next });
+      dirtyRef.current = true;
+      setStatus("unsaved");
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
+  useEffect(() => {
+    syncTasksRef.current = syncTasks;
+  }, [syncTasks]);
 
   /** Saves pending changes now. Returns false if the save did not succeed. */
   const flush = useCallback(async (): Promise<boolean> => {
@@ -240,6 +289,9 @@ export function NotesApp() {
       setStatus("saved");
       setConflictMtime(null);
       setMessage(null);
+      // Catch up with tasks that were completed or edited in the Tasks app.
+      taskSigRef.current.delete(res.data.path);
+      void syncTasksRef.current(res.data.path, res.data.content);
       setOpenFolders((prev) => {
         const next = new Set(prev);
         ancestorsOf(path).forEach((f) => next.add(f));
@@ -393,7 +445,7 @@ export function NotesApp() {
     setOpenFolders((prev) => new Set([...prev, ...ancestorsOf(res.data), ...(folder ? [folder] : [])]));
     await refreshAll();
     await openNote(res.data);
-    setMode((m) => (m === "preview" ? "split" : m));
+    setMode((m) => (m === "preview" ? "live" : m));
     return null;
   }
 
@@ -409,6 +461,8 @@ export function NotesApp() {
     if (!(await flush())) return "Save your current note first. Its changes could not be saved.";
     const res = await renameEntryAction(path, name);
     if (!res.ok) return res.error;
+    taskSigRef.current.clear();
+    void retargetNoteTasks(path, res.data);
     await applyRemap(path, res.data);
     return null;
   }
@@ -425,6 +479,8 @@ export function NotesApp() {
       return;
     }
     if (toFolder) setOpenFolders((prev) => new Set([...prev, toFolder]));
+    taskSigRef.current.clear();
+    void retargetNoteTasks(from, res.data);
     await applyRemap(from, res.data);
   }
 
@@ -478,7 +534,13 @@ export function NotesApp() {
     await handleCreateNote("", target);
   }
 
+  useEffect(() => {
+    openWikilinkRef.current = (target: string) => void openWikilink(target);
+  });
+
   function jumpToHeading(slug: string) {
+    // Live and Source show the editor only, so scroll the editor itself.
+    if ((mode === "edit" || mode === "live") && editorHandleRef.current?.scrollToHeading(slug)) return;
     if (mode === "edit" || mode === "live") setMode("split");
     setTimeout(() => {
       const target = previewRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(slug)}"]`);
@@ -511,15 +573,16 @@ export function NotesApp() {
         <div role="group" aria-label="View mode" className="flex rounded-md border">
           {(
             [
-              { value: "edit", label: "Edit", icon: Pencil },
-              { value: "split", label: "Split", icon: Columns2 },
-              { value: "live", label: "Live", icon: Eye },
-              { value: "preview", label: "Preview", icon: Eye },
+              { value: "live", label: "Live", icon: PenLine, hint: "Write with formatting shown as you type. Ctrl+click a [[link]] to open it." },
+              { value: "edit", label: "Source", icon: Code, hint: "Plain Markdown text" },
+              { value: "split", label: "Split", icon: Columns2, hint: "Markdown next to a rendered copy" },
+              { value: "preview", label: "Reading", icon: BookOpen, hint: "Read-only rendered note" },
             ] as const
-          ).map(({ value, label, icon: Icon }) => (
+          ).map(({ value, label, icon: Icon, hint }) => (
             <button
               key={value}
               type="button"
+              title={hint}
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
@@ -711,6 +774,9 @@ export function NotesApp() {
                     onSave={saveNow}
                     live={mode === "live"}
                     onImage={uploadImage}
+                    onOpenLink={onOpenLink}
+                    getNotePaths={getNotePaths}
+                    handleRef={editorHandleRef}
                   />
                 </div>
               ) : null}

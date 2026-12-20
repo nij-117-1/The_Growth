@@ -2,7 +2,7 @@
 /** One task in the list. The checkbox completes it; the title opens the editor. */
 "use client";
 
-import { Flag, Repeat } from "lucide-react";
+import { Flag, NotebookPen, Repeat } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { formatDueDate, isOverdue, PRIORITY_LABELS, subtaskProgress } from "../lib/tasks";
@@ -52,6 +52,12 @@ export function TaskRow({ task, today, projectName, labelNames, onOpen, onToggle
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {task.recurrence !== "none" ? <Repeat className="size-3 shrink-0" aria-label="Repeats" /> : null}
             {meta ? <span className={cn(overdue && "text-destructive")}>{meta}</span> : null}
+          </span>
+        ) : null}
+        {task.source ? (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <NotebookPen className="size-3 shrink-0" aria-hidden="true" />
+            From note: {task.source.path.replace(/\.md$/i, "")}
           </span>
         ) : null}
       </button>

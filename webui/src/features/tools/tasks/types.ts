@@ -22,6 +22,18 @@ export interface NamedItem {
 export type Project = NamedItem;
 export type Label = NamedItem;
 
+/** Links a task to a to-do line in a note ("- [ ] text ^t-key"). */
+export interface TaskSource {
+  type: "note";
+  /** Root-relative path of the note, such as "Projects/Plan.md". */
+  path: string;
+  key: string;
+  /** The line text at the last sync, used to tell which side was edited. */
+  text: string;
+  /** The box state at the last sync, used to tell which side was ticked. */
+  checked: boolean;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -39,6 +51,8 @@ export interface Task {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Set when the task was created from a to-do line in a note. */
+  source?: TaskSource;
 }
 
 export type TaskPatch = Partial<Omit<Task, "id" | "createdAt" | "completed" | "completedAt">>;

@@ -6,7 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadTaskDocument, saveTaskDocument, type ActionResult } from "../actions";
+import { loadTaskDocument, saveTaskDocument, setNoteTaskChecked, type ActionResult } from "../actions";
 import { dateKey } from "../lib/dates";
 import { newId } from "../lib/ids";
 import { toggleTaskCompletion } from "../lib/tasks";
@@ -50,13 +50,39 @@ export function useTasks() {
     loadTaskDocument().then(applyLoad);
   }, [applyLoad]);
 
+  const saving = useRef(0);
+  const docRef = useRef<TaskDocument>(EMPTY);
+  useEffect(() => {
+    docRef.current = doc;
+  }, [doc]);
+
   useEffect(() => {
     if (!loaded || !pendingSave.current) return;
     pendingSave.current = false;
+    saving.current += 1;
     saveTaskDocument(doc).then((result) => {
+      saving.current -= 1;
       setError(result.ok ? null : result.error);
     });
   }, [doc, loaded]);
+
+  // Tasks can change elsewhere (a to-do ticked in a note). Reload when the tab is shown
+  // again, but never while a local change is waiting to be saved.
+  useEffect(() => {
+    if (!loaded) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || pendingSave.current || saving.current > 0) return;
+      loadTaskDocument().then((result) => {
+        if (result.ok && !pendingSave.current && saving.current === 0) setDoc(result.data);
+      });
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loaded]);
 
   const commit = useCallback((update: (prev: TaskDocument) => TaskDocument) => {
     pendingSave.current = true;
@@ -82,6 +108,14 @@ export function useTasks() {
   const toggleTask = useCallback(
     (id: string) => {
       const today = dateKey(new Date());
+      // A task that came from a note: also tick or untick the box in the note file.
+      const current = docRef.current.tasks.find((task) => task.id === id);
+      if (current?.source) {
+        const after = toggleTaskCompletion(current, today);
+        if (after.completed !== current.completed) {
+          void setNoteTaskChecked({ path: current.source.path, key: current.source.key, checked: after.completed });
+        }
+      }
       commit((prev) => ({
         ...prev,
         tasks: prev.tasks.map((task) => (task.id === id ? toggleTaskCompletion(task, today) : task)),

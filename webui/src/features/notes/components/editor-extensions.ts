@@ -2,14 +2,15 @@
 /**
  * CodeMirror extensions for the notes editor:
  *  - slash menu: type "/" at the start of a word to insert Markdown blocks
- *  - Live Preview: while not editing a line, its Markdown markers are hidden
- *    and headings, bold, italics and links are styled in place
+ *  - "[[" opens a list of notes to link to; Ctrl/⌘+click on a wikilink opens it
+ *  - Live Preview (see live-preview.ts) when `live` is on
+ *  - to-do lines get a stable key for the Tasks app (see task-keys.ts)
  *  - paste or drop an image to attach it to the note
  */
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
-import { syntaxTree } from "@codemirror/language";
-import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import type { Range } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { livePreviewPlugin, livePreviewTheme, wikilinkTarget } from "./live-preview";
+import { taskKeyAssigner } from "./task-keys";
 
 export type ImageHandler = (file: File) => Promise<string | null>;
 
@@ -42,7 +43,9 @@ const SLASH_ITEMS: { label: string; detail: string; insert: Insert }[] = [
   { label: "Wikilink", detail: "Link to another note", insert: insertText("[[Note name]]", 2) },
   { label: "Math block", detail: "LaTeX formula", insert: insertText("$$\n\n$$", 3) },
   { label: "Today's date", detail: "Insert the current date", insert: (view, from, to) => {
-      const today = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
       view.dispatch({ changes: { from, to, insert: today }, selection: { anchor: from + today.length } });
     } },
 ];
@@ -66,95 +69,75 @@ function slashSource(context: CompletionContext) {
   return { from: match.from + 1, options, filter: true };
 }
 
-/* ---------- Live Preview ---------- */
+/* ---------- Wikilinks ---------- */
 
-const HIDDEN_MARKS = new Set(["HeaderMark", "EmphasisMark", "LinkMark", "URL", "CodeMark"]);
-
-function buildLiveDecorations(view: EditorView): DecorationSet {
-  const { state } = view;
-  const active = new Set<number>();
-  for (const range of state.selection.ranges) {
-    const first = state.doc.lineAt(range.from).number;
-    const last = state.doc.lineAt(range.to).number;
-    for (let n = first; n <= last; n += 1) active.add(n);
-  }
-
-  const ranges: Range<Decoration>[] = [];
-  const hide = Decoration.replace({});
-
-  for (const { from, to } of view.visibleRanges) {
-    syntaxTree(state).iterate({
-      from,
-      to,
-      enter(node) {
-        const line = state.doc.lineAt(node.from);
-        const isActive = active.has(line.number);
-        const name = node.name;
-
-        const heading = /^ATXHeading([1-6])$/.exec(name);
-        if (heading) {
-          ranges.push(Decoration.line({ class: `cm-live-h${heading[1]}` }).range(line.from));
-          return;
-        }
-        if (name === "StrongEmphasis") {
-          ranges.push(Decoration.mark({ class: "cm-live-strong" }).range(node.from, node.to));
-          return;
-        }
-        if (name === "Emphasis") {
-          ranges.push(Decoration.mark({ class: "cm-live-em" }).range(node.from, node.to));
-          return;
-        }
-        if (name === "Link") {
-          ranges.push(Decoration.mark({ class: "cm-live-link" }).range(node.from, node.to));
-          return;
-        }
-
-        if (!isActive && HIDDEN_MARKS.has(name)) {
-          // Inline code markers only; fenced code fences stay visible so blocks still read as code.
-          if (name === "CodeMark" && node.node.parent?.name !== "InlineCode") return;
-          let end = node.to;
-          // Hide the space that follows a heading marker too.
-          if (name === "HeaderMark" && state.sliceDoc(end, end + 1) === " ") end += 1;
-          if (end > node.from) ranges.push(hide.range(node.from, end));
-        }
-      },
+/** Offers note names after "[[" and closes the brackets. */
+function wikilinkSource(getPaths: () => string[]) {
+  return (context: CompletionContext) => {
+    const match = context.matchBefore(/\[\[[^\]\n|#]*$/);
+    if (!match) return null;
+    const paths = getPaths().map((p) => p.replace(/\.md$/i, ""));
+    const bases = new Map<string, number>();
+    for (const p of paths) {
+      const base = p.split("/").pop() ?? p;
+      bases.set(base, (bases.get(base) ?? 0) + 1);
+    }
+    const options: Completion[] = paths.map((p) => {
+      const base = p.split("/").pop() ?? p;
+      // Use the full path when two notes share a name, so the link stays unambiguous.
+      const target = (bases.get(base) ?? 0) > 1 ? p : base;
+      return {
+        label: target,
+        detail: target !== p ? p : undefined,
+        type: "text",
+        apply: (view: EditorView, _completion: Completion, from: number, to: number) => {
+          const closed = view.state.sliceDoc(to, to + 2) === "]]";
+          view.dispatch({
+            changes: { from, to: closed ? to + 2 : to, insert: `${target}]]` },
+            selection: { anchor: from + target.length + 2 },
+          });
+        },
+      };
     });
-  }
-
-  return Decoration.set(ranges, true);
+    return { from: match.from + 2, options, filter: true };
+  };
 }
 
-const livePreviewPlugin = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
-    constructor(view: EditorView) {
-      this.decorations = buildLiveDecorations(view);
-    }
-    update(update: ViewUpdate) {
-      if (update.docChanged || update.viewportChanged || update.selectionSet) {
-        this.decorations = buildLiveDecorations(update.view);
-      }
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-);
+const WIKILINK = /\[\[([^\]\n]+?)\]\]/g;
 
-const livePreviewTheme = EditorView.baseTheme({
-  ".cm-live-h1": { fontSize: "1.6em", fontWeight: "700", lineHeight: "1.4" },
-  ".cm-live-h2": { fontSize: "1.35em", fontWeight: "700", lineHeight: "1.4" },
-  ".cm-live-h3": { fontSize: "1.15em", fontWeight: "600" },
-  ".cm-live-h4, .cm-live-h5, .cm-live-h6": { fontWeight: "600" },
-  ".cm-live-strong": { fontWeight: "700" },
-  ".cm-live-em": { fontStyle: "italic" },
-  ".cm-live-link": { textDecoration: "underline", textUnderlineOffset: "2px" },
-});
+/** The wikilink target under a document position, if any. */
+function wikilinkAt(view: EditorView, pos: number): string | null {
+  const line = view.state.doc.lineAt(pos);
+  for (const match of line.text.matchAll(WIKILINK)) {
+    const start = line.from + (match.index ?? 0);
+    if (pos >= start && pos <= start + match[0].length) return wikilinkTarget(match[1]) || null;
+  }
+  return null;
+}
 
 /* ---------- Public bundle ---------- */
 
-export function notesEditorExtensions(options: { live: boolean; onImage: ImageHandler }) {
+export function notesEditorExtensions(options: {
+  live: boolean;
+  onImage: ImageHandler;
+  /** Opens the note a [[wikilink]] points to. */
+  onOpenLink: (target: string) => void;
+  /** Current note paths, read when "[[" is typed. */
+  getNotePaths: () => string[];
+}) {
   const extensions = [
-    autocompletion({ override: [slashSource], activateOnTyping: true }),
+    autocompletion({ override: [slashSource, wikilinkSource(options.getNotePaths)], activateOnTyping: true }),
+    taskKeyAssigner,
     EditorView.domEventHandlers({
+      mousedown(event, view) {
+        if (!(event.ctrlKey || event.metaKey) || event.button !== 0) return false;
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        const target = pos === null ? null : wikilinkAt(view, pos);
+        if (!target) return false;
+        event.preventDefault();
+        options.onOpenLink(target);
+        return true;
+      },
       paste(event, view) {
         const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
         if (files.length === 0) return false;
