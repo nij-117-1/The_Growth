@@ -1,10 +1,12 @@
 // src/features/linguistic/idioms/components/pages/IdiomGeneratorPage.tsx
 /**
  * Idioms tool page. Prefilled, localStorage-persisted form wired to the idiom
- * generate Server Action with full loading/error UX.
+ * generate Server Action with full loading/error UX. Learners can hear an idiom,
+ * save it (saved idioms are not repeated), try another, and practise using it.
  */
 "use client";
 
+import { useCallback } from "react";
 import type { z } from "zod";
 import { MessageSquareQuote } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -15,17 +17,21 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
-  InputField,
+  CustomSelectField,
   SelectField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { IdiomFormSchema, type IdiomResponse } from "../../types";
 import { idiomGenerateAction } from "../../actions/generate";
 import { IdiomResult } from "../results/IdiomResult";
+import { IdiomActions } from "../results/IdiomActions";
+import { SavedIdioms } from "../results/SavedIdioms";
+import { IdiomPractice } from "../practice/IdiomPractice";
 import { proficiencyOptions, themeOptions } from "../../lib/options";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
-import { RANDOM_CHOICE } from "@/lib/random-choice";
-import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
+import { useSavedIdioms } from "../../lib/saved";
+import { speakIdiom } from "../../lib/speak";
 
 type IdiomFormValues = z.infer<typeof IdiomFormSchema>;
 
@@ -41,19 +47,27 @@ const DEFAULTS: IdiomFormValues = {
 };
 
 export function IdiomGeneratorPage() {
+  const saved = useSavedIdioms();
+  const pair = useToolLanguagePair();
+
+  const run = useCallback(
+    (values: IdiomFormValues) =>
+      idiomGenerateAction({ ...values, avoid_idioms: saved.items.map((item) => item.idiom) }),
+    [saved.items]
+  );
+
   const persisted = usePersistedForm<IdiomFormValues, IdiomResponse>({
     schema: IdiomFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<IdiomFormValues, IdiomResponse>({
-    run: idiomGenerateAction,
+    run,
     onSuccess: persisted.setResult,
   });
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
-  const pair = useToolLanguagePair();
 
   return (
     <ExplainerPageShell
@@ -91,29 +105,20 @@ export function IdiomGeneratorPage() {
             hint="Random picks a theme for you. Choose Other / Custom to type your own."
             customPlaceholder="e.g. Patience"
           />
-          <OptionalFields label="More options (request, seed)">
-          <TextareaField
-            label="Custom Request"
-            htmlFor="custom_user_request"
-            placeholder="Optional — e.g. make it funny, focus on workplace use…"
-            hint="Optional."
-            disabled={tool.isPending}
-            {...persisted.form.register("custom_user_request")}
-            error={errors.custom_user_request?.message}
-          />
-          <InputField
-            className="h-11 md:h-8"
-            label="Seed (Rotation)"
-            htmlFor="seed"
-            placeholder="Leave blank to auto-generate"
-            hint="Change this to rotate among different idioms for the same theme."
-            disabled={tool.isPending}
-            {...persisted.form.register("seed")}
-            error={errors.seed?.message}
-          />
+          <OptionalFields label="More options (custom request)">
+            <TextareaField
+              label="Custom Request"
+              htmlFor="custom_user_request"
+              placeholder="Optional — e.g. make it funny, focus on workplace use…"
+              hint="Optional. Every new idiom is different, and idioms you saved are skipped."
+              disabled={tool.isPending}
+              {...persisted.form.register("custom_user_request")}
+              error={errors.custom_user_request?.message}
+            />
           </OptionalFields>
           <FormActions
             isPending={tool.isPending}
+            disabled={!pair.chosen}
             error={tool.error}
             submitLabel="Generate an Idiom"
             submitPendingLabel="Finding the perfect idiom…"
@@ -121,18 +126,30 @@ export function IdiomGeneratorPage() {
         </form>
       }
       result={
-        result ? (
-          <IdiomResult
-            result={result}
-            nativeLanguage={pair.nativeLanguage}
-          />
-        ) : (
-          <EmptyResult
-            icon={MessageSquareQuote}
-            title="No idiom yet"
-            description="Pick a language and theme, then generate to learn an idiomatic expression with context."
-          />
-        )
+        <div className="space-y-4">
+          {result ? (
+            <>
+              <IdiomActions
+                isSaved={saved.isSaved(result.idiom_in_target_language, pair.targetLanguage)}
+                disabled={tool.isPending || !pair.chosen}
+                onSpeak={() => speakIdiom(result.idiom_in_target_language, pair.targetLanguage)}
+                onSave={() =>
+                  saved.save(result.idiom_in_target_language, result.figurative_meaning, pair.targetLanguage)
+                }
+                onTryAnother={() => void persisted.form.handleSubmit(tool.execute)()}
+              />
+              <IdiomResult result={result} nativeLanguage={pair.nativeLanguage} />
+              <IdiomPractice key={result.idiom_in_target_language} idiom={result} />
+            </>
+          ) : (
+            <EmptyResult
+              icon={MessageSquareQuote}
+              title="No idiom yet"
+              description="Pick a language and theme, then generate to learn an idiomatic expression with context."
+            />
+          )}
+          <SavedIdioms items={saved.items} onRemove={saved.remove} />
+        </div>
       }
     />
   );

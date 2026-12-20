@@ -5,7 +5,8 @@
  */
 "use client";
 
-import { Link2 } from "lucide-react";
+import { Link2, Shuffle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -15,7 +16,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { generateBridgeAction } from "../../actions/generate";
 import { BridgeFormSchema, type BridgeFormValues, type BridgeResponse } from "../../types";
-import { abstractionDepthOptions } from "../../lib/options";
+import { abstractionDepthOptions, randomConceptPair } from "../../lib/options";
 import { ConceptualBridgeResult } from "../results/ConceptualBridgeResult";
 
 const STORAGE_KEY = "learning.conceptual-bridge.v1";
@@ -71,6 +72,20 @@ export function ConceptualBridgePage() {
             {...persisted.form.register("concept_b")}
             error={errors.concept_b?.message}
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={tool.isPending}
+            onClick={() => {
+              const [a, b] = randomConceptPair();
+              persisted.form.setValue("concept_a", a, { shouldDirty: true, shouldValidate: true });
+              persisted.form.setValue("concept_b", b, { shouldDirty: true, shouldValidate: true });
+            }}
+          >
+            <Shuffle className="mr-2 h-4 w-4" />
+            Surprise me with a pair
+          </Button>
           <SelectField
             label="Abstraction Depth"
             name="abstraction_depth"

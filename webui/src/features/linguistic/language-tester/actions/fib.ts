@@ -5,6 +5,7 @@
  */
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { generateTester } from "../lib/generate";
 import { parseOrThrow } from "../lib/input";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
@@ -30,7 +31,7 @@ export async function fibGenerateAction(input: FibFormValues): Promise<FibRespon
   // The languages come from the learner's saved pair, never from the browser.
   const pair = await getChosenLanguagePairForCurrentUser();
   const form = { ...parsed, target_language: pair.targetLanguage, native_language: pair.nativeLanguage };
-  const seed = form.seed.trim() || `fib_${Date.now()}`;
+  const seed = form.seed.trim() || newSeed("fib");
 
   return generateTester({
     instructions: FIB_INSTRUCTIONS,

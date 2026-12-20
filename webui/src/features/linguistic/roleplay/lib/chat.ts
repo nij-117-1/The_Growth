@@ -1,61 +1,70 @@
 // src/features/linguistic/roleplay/lib/chat.ts
 /**
- * Server-only roleplay chat turn. Replaces the Python RoleplayChatbot signature. The persona,
- * language, and per-turn constraints go in the system message. The history is sent as real
- * user and assistant turns, so the model keeps the thread of the conversation.
+ * Server-only roleplay chat turn. One structured call returns the character's in-character reply
+ * and the coach feedback on the learner's latest message. The persona, language, and per-turn
+ * constraints go in the labelled sections; the history is included as a transcript.
  */
 import "server-only";
-import type OpenAI from "openai";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { currentMasterSubject, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
-import type { ChatMessage } from "../types";
+import { runStructured } from "@/features/ai/lib/structured";
+import type { ChatMessage, RoleplayCoachFeedback } from "../types";
+import {
+  ROLEPLAY_TURN_INSTRUCTIONS,
+  ROLEPLAY_TURN_ORDER,
+  ROLEPLAY_TURN_TOOL_DESCRIPTION,
+  ROLEPLAY_TURN_TOOL_NAME,
+  roleplayTurnSchema,
+} from "./signatures";
+import { transcriptText } from "./input";
 
-export const ROLEPLAY_INSTRUCTIONS = `You are an immersive roleplay assistant. You must strictly adhere to the provided Persona System Prompt and maintain the persona throughout the conversation. Use the chat history to maintain continuity and respond in the specified language.`;
+const TEMPERATURE = 0.9;
 
 export interface RoleplayTurn {
   systemPrompt: string;
   history: ChatMessage[];
   message: string;
   language: string;
+  level: string;
   seed: string;
   additionalInstructions?: string;
 }
 
-function systemMessage(turn: RoleplayTurn, background: string): string {
-  return [
-    ROLEPLAY_INSTRUCTIONS,
-    `## Persona system prompt\n${turn.systemPrompt.trim()}`,
-    `## Language\n${turn.language.trim()}`,
-    `## Session seed\n${turn.seed.trim()}`,
-    `## Additional instructions for this turn\n${turn.additionalInstructions?.trim() || "Be creative."}`,
-  ].join("\n\n") + background;
+export interface RoleplayTurnResult {
+  reply: string;
+  feedback: RoleplayCoachFeedback;
 }
 
-function conversation(turn: RoleplayTurn, background: string): OpenAI.Chat.ChatCompletionMessageParam[] {
-  const past = turn.history
-    .filter((item) => item.content.trim() !== "")
-    .map((item): OpenAI.Chat.ChatCompletionMessageParam =>
-      item.role.toLowerCase() === "assistant"
-        ? { role: "assistant", content: item.content }
-        : { role: "user", content: item.content },
-    );
-  return [
-    { role: "system", content: systemMessage(turn, background) },
-    ...past,
-    { role: "user", content: turn.message },
-  ];
-}
-
-/** Returns the character's in-character reply. Throws when the model returns nothing. */
-export async function roleplayReply(turn: RoleplayTurn): Promise<string> {
+/** Returns the character's reply and the coach feedback. Throws a readable error on failure. */
+export async function roleplayReply(turn: RoleplayTurn): Promise<RoleplayTurnResult> {
   const { client, modelName } = await getLlmForCurrentUser();
-  const background = masterSubjectPromptBlock(await currentMasterSubject());
-  const response = await client.chat.completions.create({
-    model: modelName,
-    messages: conversation(turn, background),
-    temperature: 0.9,
+  const result = await runStructured({
+    client,
+    modelName,
+    instructions: ROLEPLAY_TURN_INSTRUCTIONS,
+    sections: [
+      { label: "Persona system prompt", value: turn.systemPrompt },
+      { label: "Target language", value: turn.language },
+      { label: "CEFR level", value: turn.level },
+      { label: "Session seed", value: turn.seed },
+      { label: "Additional instructions for this turn", value: turn.additionalInstructions || "Be creative." },
+      { label: "Chat history", value: transcriptText(turn.history) },
+      { label: "Learner's latest message", value: turn.message },
+    ],
+    schema: roleplayTurnSchema,
+    orderRule: ROLEPLAY_TURN_ORDER,
+    toolName: ROLEPLAY_TURN_TOOL_NAME,
+    toolDescription: ROLEPLAY_TURN_TOOL_DESCRIPTION,
+    temperature: TEMPERATURE,
   });
-  const text = response.choices[0]?.message?.content?.trim() ?? "";
-  if (!text) throw new Error("The roleplay did not return a reply. Try again.");
-  return text;
+  if (!result.ok) throw new Error(result.error);
+  const data = result.data;
+  return {
+    reply: data.ai_character_response,
+    feedback: {
+      linguistic_critique: data.linguistic_critique,
+      fluency_score: data.fluency_score,
+      suggested_strategies: data.suggested_strategies,
+      is_goal_achieved: data.is_goal_achieved,
+    },
+  };
 }

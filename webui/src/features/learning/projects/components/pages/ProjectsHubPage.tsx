@@ -2,13 +2,9 @@
 
 /**
  * One Projects page. My projects and Generate share one saved list, so saving an idea on the
- * Generate tab shows up under My projects straight away. Ideas and Blueprint are the strategic
- * use-case and full-blueprint generators that used to live under Guides.
+ * Generate tab shows up under My projects straight away.
  */
-import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { ToolTabsHub } from "@/features/learning/components/ToolTabsHub";
-import { SuggestProjectsPage } from "@/features/learning/guides/components/pages/SuggestProjectsPage";
-import { ProjectBlueprintPage } from "@/features/learning/guides/components/pages/ProjectBlueprintPage";
 import type { SavedProject } from "../../types";
 import { useSavedProjects } from "../../hooks/useSavedProjects";
 import { ProjectGeneratorPanel } from "../ProjectGeneratorPanel";
@@ -63,16 +59,6 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
               <ErrorNote error={error} />
               <ProjectGeneratorPanel savedKeys={savedKeys} run={run} saving={busy} />
             </div>
-          ),
-        },
-        { value: "ideas", label: "Industry Ideas", content: <SuggestProjectsPage /> },
-        {
-          value: "blueprint",
-          label: "Blueprint",
-          content: (
-            <ToolSessions toolId="learning.guides.project-blueprint" label="blueprint" picker>
-              <ProjectBlueprintPage />
-            </ToolSessions>
           ),
         },
       ]}

@@ -13,12 +13,28 @@ export const QuoteTypeSchema = z.enum(quoteTypes);
 // Quote (POST /learning/motivation/generate)
 // ---------------------------------------------------------------------------
 
+// "llm" writes a personalized quote with the user's model. "api" fetches a random quote from ZenQuotes.
+export const QuoteSourceSchema = z.enum(["llm", "api"]);
+export type QuoteSource = z.infer<typeof QuoteSourceSchema>;
+
 // Quote style accepts presets, Random (resolved on the server), or a custom style.
-export const MotivationQuoteFormSchema = z.object({
-  seed_topic: z.string().trim().min(1, "Seed topic is required").max(200),
-  quote_type: z.string().trim().min(1, "Quote style is required").max(100),
-  user_feeling: z.string().trim().min(1, "How you feel is required").max(500),
-});
+// The AI-only fields are required only for the "llm" source, so a hidden empty field cannot block the API source.
+export const MotivationQuoteFormSchema = z
+  .object({
+    quote_source: QuoteSourceSchema.catch("llm"),
+    seed_topic: z.string().trim().max(200),
+    quote_type: z.string().trim().max(100),
+    user_feeling: z.string().trim().max(500),
+    // Optional filters for the Quote API source. Empty means any quote.
+    api_keyword: z.string().trim().max(100).catch(""),
+    api_author: z.string().trim().max(100).catch(""),
+  })
+  .superRefine((value, ctx) => {
+    if (value.quote_source !== "llm") return;
+    if (!value.seed_topic) ctx.addIssue({ code: "custom", path: ["seed_topic"], message: "Seed topic is required" });
+    if (!value.quote_type) ctx.addIssue({ code: "custom", path: ["quote_type"], message: "Quote style is required" });
+    if (!value.user_feeling) ctx.addIssue({ code: "custom", path: ["user_feeling"], message: "How you feel is required" });
+  });
 export type MotivationQuoteFormValues = z.infer<typeof MotivationQuoteFormSchema>;
 
 export const MotivationRequestSchema = z.object({

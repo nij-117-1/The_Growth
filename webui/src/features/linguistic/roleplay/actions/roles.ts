@@ -7,10 +7,13 @@
 
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { parseOrThrow } from "../lib/input";
+import { generateRoleplayRole } from "../lib/role-generate";
 import { createRole, deleteRole, getRole, listRoleNames, updateRole } from "../lib/roles-store";
 import {
+  RoleGenerateRequestSchema,
   RoleSaveSchema,
   RoleUpdateSchema,
+  type RoleGenerateResponse,
   type RoleRecord,
   type RoleSaveValues,
   type RoleUpdateValues,
@@ -40,4 +43,11 @@ export async function updateRoleplayRoleAction(name: string, input: RoleUpdateVa
 
 export async function deleteRoleplayRoleAction(name: string): Promise<void> {
   await deleteRole(await currentUsername(), name);
+}
+
+/** Drafts a persona with the AI. Nothing is saved; the form shows the draft for review. */
+export async function generateRoleplayRoleAction(input: { idea: string }): Promise<RoleGenerateResponse> {
+  const request = parseOrThrow(RoleGenerateRequestSchema, input, "Invalid role generation request");
+  const existingNames = await listRoleNames(await currentUsername());
+  return generateRoleplayRole({ idea: request.idea, existingNames });
 }

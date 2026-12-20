@@ -5,6 +5,7 @@
  */
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { generateTester } from "../lib/generate";
 import { ASSESSMENT_INSTRUCTIONS, assessmentSchema } from "../lib/signatures";
 import { parseOrThrow } from "../lib/input";
@@ -17,7 +18,7 @@ export async function assessmentGenerateAction(input: AssessmentFormValues): Pro
   // The languages come from the learner's saved pair, never from the browser.
   const pair = await getChosenLanguagePairForCurrentUser();
   const form = { ...parsed, target_language: pair.targetLanguage, native_language: pair.nativeLanguage };
-  const seed = form.seed.trim() || `assessment_${Date.now()}`;
+  const seed = form.seed.trim() || newSeed("assessment");
 
   return generateTester({
     instructions: ASSESSMENT_INSTRUCTIONS,

@@ -11,6 +11,7 @@ export const ResourceDifficultySchema = z.string();
 export const ResourceSuggestorFormSchema = z.object({
   background_subject: z.string().trim().min(1, "Background subject is required").max(500),
   target_topic: z.string().trim().min(1, "Target topic is required").max(500),
+  preferred_format: z.string().trim().max(100).default("any"),
   additional_preferences: z.string().trim().max(1000).default(""),
 });
 export type ResourceSuggestorFormValues = z.infer<typeof ResourceSuggestorFormSchema>;

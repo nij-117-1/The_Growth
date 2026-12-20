@@ -1,0 +1,42 @@
+// src/features/linguistic/components/CoachFeedback.tsx
+/**
+ * The coach block shown under a character's reply: grammar critique, fluency score, goal status,
+ * and suggested phrasings. Shared by the linguistic roleplay screens.
+ */
+import { Target } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { RoleplayCoachFeedback } from "@/features/linguistic/roleplay/types";
+
+export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-card-foreground">
+      <p className="flex items-center justify-between gap-2 text-xs font-medium">
+        <span className="flex items-center gap-1.5">
+          <Target className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          Coach Feedback
+        </span>
+        <span
+          className={cn(
+            "rounded-full px-2 py-0.5",
+            feedback.is_goal_achieved ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"
+          )}
+        >
+          Fluency {feedback.fluency_score}/10
+          {feedback.is_goal_achieved ? " · Goal reached" : ""}
+        </span>
+      </p>
+      {feedback.linguistic_critique && (
+        <p className="text-xs leading-relaxed text-muted-foreground">{feedback.linguistic_critique}</p>
+      )}
+      {feedback.suggested_strategies.length > 0 && (
+        <ul className="space-y-1">
+          {feedback.suggested_strategies.map((strategy, index) => (
+            <li key={`${index}-${strategy}`} className="text-xs text-muted-foreground">
+              • {strategy}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

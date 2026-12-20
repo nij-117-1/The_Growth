@@ -13,7 +13,6 @@ import { rewriterTools } from "@/features/linguistic/lib/rewriter-tools";
 import { lessonTools } from "@/features/linguistic/lib/lesson-tools";
 import { poetEngineTools } from "@/features/linguistic/lib/poet-engine-tools";
 import { languageTesterTools } from "@/features/linguistic/lib/language-tester-tools";
-import { simulatorTools } from "@/features/linguistic/lib/simulator-tools";
 import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
 
@@ -30,12 +29,6 @@ export const linguisticSections: ToolSection[] = [
     label: "Language Tester",
     hubs: [{ label: "All Tools", href: "/linguistic/language-tester", icon: LayoutGrid }],
     tools: languageTesterTools,
-  },
-  {
-    id: "simulator",
-    label: "Simulator",
-    hubs: [{ label: "All Tools", href: "/linguistic/simulator", icon: LayoutGrid }],
-    tools: simulatorTools,
   },
   {
     id: "roleplay",

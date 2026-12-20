@@ -4,6 +4,7 @@
  * signature in Backend/learning/memory_helper/services.py: the docstring is the
  * instruction, the field descriptions are the field guidance.
  */
+import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -32,13 +33,14 @@ export async function generateMemoryHooks(input: MemoryRequest): Promise<MemoryR
     modelName,
     instructions: INSTRUCTIONS,
     sections: [
+      { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("memory") },
       { label: "Content to remember", value: input.topic },
       { label: "Preferred technique", value: input.technique || "Best Fit" },
     ],
     schema: memorySchema,
     toolName: "return_memory_aids",
     toolDescription: "Return the technique used, the explanation, the memory hooks, and the retention plan as a list of steps.",
-    temperature: 0.5,
+    temperature: 0.7,
   });
   if (!result.ok) throw new Error(result.error);
   return result.data;

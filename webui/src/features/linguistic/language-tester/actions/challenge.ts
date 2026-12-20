@@ -7,6 +7,7 @@
  */
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { generateTester } from "../lib/generate";
 import { parseOrThrow } from "../lib/input";
 import { CHALLENGE_INSTRUCTIONS, challengeSchema } from "../lib/signatures";
@@ -32,7 +33,7 @@ export async function challengeGenerateAction(input: ChallengeFormValues): Promi
   // The languages come from the learner's saved pair, never from the browser.
   const pair = await getChosenLanguagePairForCurrentUser();
   const form = { ...parsed, target_language: pair.targetLanguage, native_language: pair.nativeLanguage };
-  const seed = form.seed.trim() || `challenge_${Date.now()}`;
+  const seed = form.seed.trim() || newSeed("challenge");
   const testType = pickTestMode(seed);
 
   const data = await generateTester({

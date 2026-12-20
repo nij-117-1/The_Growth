@@ -17,7 +17,8 @@ Input guidance:
 - Concept word: the specific word or abstract concept (for example 'Ishq' or 'Wabi-sabi').
 - Poetic style: Shayari/Couplet, Haiku, Metaphorical Prose, or Ghazal-style. Write the poem in this form.
 - User mood: the emotional tone of the generation.
-- User custom instruction: specific constraints such as nature metaphors or urban settings.`;
+- User custom instruction: specific constraints such as nature metaphors or urban settings.
+- Seed: a unique string for this run. Use it to vary imagery, metaphors, and wording so repeated requests for the same word give a fresh poem.`;
 
 export const poetOutputSchema = z.object({
   etymological_soul: z

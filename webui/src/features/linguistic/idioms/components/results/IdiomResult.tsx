@@ -55,6 +55,9 @@ export function IdiomResult({ result, nativeLanguage }: IdiomResultProps) {
     <Card>
       <CardContent className="p-5">
         <MarkdownContent content={sections.join("\n\n---\n\n")} />
+        <p className="mt-5 border-t pt-3 text-xs text-muted-foreground">
+          AI-generated. Regional use and pronunciation can vary, so check with a native speaker before relying on it.
+        </p>
       </CardContent>
     </Card>
   );

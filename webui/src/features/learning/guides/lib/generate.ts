@@ -5,6 +5,7 @@
  * docstring becomes the instructions, the field descriptions become the field
  * guidance, and the output fields become the zod schema.
  */
+import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -66,6 +67,7 @@ export async function generateGuideTasks(input: GuideRequest): Promise<GuideResp
       modelName,
       instructions: TASK_INSTRUCTIONS,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
         { label: "Subject being learned", value: input.subject },
         { label: "Goal", value: input.goal },
         { label: "Current level", value: input.current_level },
@@ -112,11 +114,12 @@ export async function generateDailyPlan(input: DailyPlannerRequest): Promise<Dai
       modelName,
       instructions: DAILY_INSTRUCTIONS,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
         { label: "Master topic", value: input.master_topic },
         { label: "Subtopic focus for today", value: input.subtopic_preference || "Logical progression" },
         { label: "Current level", value: input.user_level },
         { label: "Target mastery by end of day", value: input.target_mastery },
-        { label: "Existing knowledge", value: input.existing_knowledge },
+        { label: "Existing knowledge", value: input.existing_knowledge || "Not specified. Infer a sensible starting point from the level." },
         { label: "Preferred learning focus", value: input.learning_focus },
         { label: "Previously learned topics", value: input.history || "None" },
       ],
@@ -152,6 +155,7 @@ const blueprintSchema = z.object({
 });
 
 export async function generateProjectBlueprint(input: ProjectArchitectRequest): Promise<ProjectArchitectResponse> {
+  const runSeed = newSeed("guide");
   const { client, modelName } = await getLlmForCurrentUser();
   const data = unwrap(
     await runStructured({
@@ -159,6 +163,7 @@ export async function generateProjectBlueprint(input: ProjectArchitectRequest): 
       modelName,
       instructions: BLUEPRINT_INSTRUCTIONS,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: runSeed },
         { label: "Master topic", value: input.master_topic },
         { label: "Subtopic focus", value: input.subtopic_focus },
         { label: "Target mastery", value: input.target_mastery },
@@ -170,7 +175,7 @@ export async function generateProjectBlueprint(input: ProjectArchitectRequest): 
       temperature: 0.8,
     }),
   );
-  return { ...data, random_seed: globalThis.crypto.randomUUID().slice(0, 8).toUpperCase() };
+  return { ...data, random_seed: runSeed.slice(-8).toUpperCase() };
 }
 
 // ---------------------------------------------------------------------------
@@ -196,6 +201,7 @@ export async function generateNextTopics(input: WhatToLearnRequest): Promise<Wha
       modelName,
       instructions: TOPICS_INSTRUCTIONS,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
         { label: "Broader topic", value: input.broader_topic },
         { label: "Specific interest", value: input.specific_interest },
         { label: "Background knowledge", value: input.learned_before },
@@ -244,6 +250,7 @@ export async function generateProjectUseCases(input: ProjectSuggestorRequest): P
       modelName,
       instructions: PROJECTS_INSTRUCTIONS,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
         { label: "Topic", value: input.topic },
         { label: "Industry", value: input.industry },
         { label: "Number of use cases", value: String(input.num_use_cases ?? 3) },

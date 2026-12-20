@@ -5,6 +5,7 @@
  */
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { toChallengeResult } from "./lib/normalise";
@@ -65,6 +66,7 @@ export async function giveChallenges(values: ChallengeFormValues): Promise<Actio
       modelName,
       instructions: challengeGiverInstructions,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("challenge") },
         { label: "Topic", value: input.topic },
         { label: "Challenge type", value: input.challengeType },
         { label: "Learner level", value: input.skillLevel },

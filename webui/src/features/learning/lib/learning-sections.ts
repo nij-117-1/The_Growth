@@ -5,16 +5,16 @@
  * the All Tools page (/learning/tools) both read from here, so they always match.
  * To add or move a tool, edit this file only.
  */
-import { Lightbulb, ListChecks, MapPinned, Network, Sparkles, Hammer, BookOpenText } from "lucide-react";
+import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, BookOpenText, GraduationCap } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
-import { conceptualBridgeTools } from "@/features/learning/lib/conceptual-bridge-tools";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
 import { motivationTools } from "@/features/learning/lib/motivation-tools";
 import { planningTools } from "@/features/learning/lib/planning-tools";
 import { projectsTools } from "@/features/learning/lib/projects-tools";
 import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggestor-tools";
-import { tutorTools } from "@/features/learning/lib/tutor-tools";
+import { adaptiveTutorTools } from "@/features/learning/lib/tutor-tools";
+import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 
 const mapsTool: LearningTool = {
   id: "knowledge-map",
@@ -30,10 +30,30 @@ const explainTool: LearningTool = {
   id: "explain",
   title: "Explain",
   shortTitle: "Explain",
-  description: "Quick, simple (Feynman), full A-to-Z, roadmap, and Socratic explanations of any topic.",
+  description: "Quick, simple (Feynman), Socratic, and Conceptual Bridge explanations of any topic.",
   href: "/learning/explainer",
   icon: BookOpenText,
   accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
+};
+
+const courseBuilderTool: LearningTool = {
+  id: "course-builder",
+  title: "Course Builder",
+  shortTitle: "Course",
+  description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
+  href: "/learning/course-builder",
+  icon: GraduationCap,
+  accent: "from-violet-500/15 to-sky-500/15 text-violet-500",
+};
+
+const keyPointsTool: LearningTool = {
+  id: "key-points",
+  title: "Key Points",
+  shortTitle: "Key Points",
+  description: "See the main points of a topic first, then expand only the ones you want explained.",
+  href: "/learning/key-points",
+  icon: ListTree,
+  accent: "from-amber-500/15 to-orange-500/15 text-amber-500",
 };
 
 const planTool: LearningTool = {
@@ -74,14 +94,6 @@ function pick(tools: LearningTool[], hrefs: string[]): LearningTool[] {
   return tools.filter((tool) => hrefs.includes(tool.href));
 }
 
-const tutorTool: LearningTool = {
-  ...tutorTools[0],
-  title: "Tutor",
-  shortTitle: "Tutor",
-  description: "An adaptive tutor, a free-form tutor chat, and your saved prompt templates.",
-  href: "/learning/tutor",
-};
-
 const motivationTool: LearningTool = {
   ...motivationTools[0],
   title: "Motivation",
@@ -93,7 +105,7 @@ const motivationTool: LearningTool = {
 
 /**
  * Sections follow how people study: plan it, learn it, choose what is next, remember it, build with it.
- * Each tool appears once. Hubs with tabs (Explain, Plan, Tasks, Projects, Tutor) are one entry each.
+ * Each tool appears once. Hubs with tabs (Explain, Plan, Tasks, Projects, Adaptive Tutor) are one entry each.
  */
 export const learningSections: ToolSection[] = [
   {
@@ -106,7 +118,7 @@ export const learningSections: ToolSection[] = [
     id: "learn",
     label: "Learn",
     collapsible: true,
-    tools: [explainTool, tutorTool, ...conceptualBridgeTools],
+    tools: [explainTool, courseBuilderTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
   },
   {
     id: "next",

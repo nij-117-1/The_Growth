@@ -2,18 +2,18 @@
 /**
  * Registry of Lesson tools. Used by the Linguistic sidebar and hub.
  */
-import { NotebookPen } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
 export const lessonTools: LearningTool[] = [
   {
     id: "generate",
-    title: "Language Lesson",
-    shortTitle: "Lesson",
+    title: "Lesson Tutor",
+    shortTitle: "Lesson Tutor",
     description:
-      "Generate a scaffolded language lesson tuned to your CEFR level, learning focus, and theme.",
+      "Pick a topic and an AI tutor teaches it step by step, with check questions and feedback.",
     href: "/linguistic/lesson",
-    icon: NotebookPen,
+    icon: GraduationCap,
     accent: "from-violet-500/15 to-purple-500/15 text-violet-500",
   },
 ];

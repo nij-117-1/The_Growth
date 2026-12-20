@@ -1,17 +1,5 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ConceptualBridgePage } from "@/features/learning/conceptual-bridge/components/pages/ConceptualBridgePage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Conceptual Bridge | Learning",
-  description: "Connect unfamiliar ideas to things you already know and train your cognitive flexibility.",
-};
-
-export default function ConceptualBridgeRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Conceptual Bridge" />
-      <ConceptualBridgePage />
-    </>
-  );
+export default function Redirect() {
+  redirect("/learning/explainer?tool=conceptual-bridge");
 }

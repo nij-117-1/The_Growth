@@ -14,7 +14,8 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { formatOptions } from "../../lib/options";
 import { ResourceSuggestorFormSchema, type ResourceSuggestorResponse } from "../../types";
 import { resourceSuggestAction } from "../../actions/suggest";
 import { ResourceSuggestorResult } from "../results/ResourceSuggestorResult";
@@ -26,6 +27,7 @@ const STORAGE_KEY = "learning.resource-suggestor.suggest.v1";
 const DEFAULTS: ResourceSuggestorFormValues = {
   background_subject: "Python programming and basic statistics",
   target_topic: "Machine Learning and Deep Learning",
+  preferred_format: "any",
   additional_preferences: "",
 };
 
@@ -75,6 +77,16 @@ export function ResourceSuggestorPage() {
             disabled={tool.isPending}
             {...persisted.form.register("target_topic")}
             error={errors.target_topic?.message}
+          />
+          <CustomSelectField
+            label="Preferred Format"
+            name="preferred_format"
+            htmlFor="preferred_format"
+            control={persisted.form.control}
+            options={formatOptions}
+            disabled={tool.isPending}
+            error={errors.preferred_format?.message}
+            customPlaceholder="e.g. podcasts, interactive tutorials"
           />
           <OptionalFields>
             <TextareaField

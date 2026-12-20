@@ -7,7 +7,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BookOpenCheck, Loader2, Pencil, Plus, Save, Trash2, UserCog } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, Loader2, Pencil, Plus, Save, Sparkles, Trash2, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { RoleSaveSchema, type RoleSaveValues } from "../../types";
 import {
   createRoleplayRoleAction,
   deleteRoleplayRoleAction,
+  generateRoleplayRoleAction,
   getRoleplayRoleAction,
   listRoleplayRolesAction,
   updateRoleplayRoleAction,
@@ -31,8 +32,36 @@ export function RoleplayRolesPage() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [pending, setPending] = useState<"list" | "save" | "get" | "delete" | null>(null);
+  const [pending, setPending] = useState<"list" | "save" | "get" | "delete" | "generate" | null>(null);
   const [activeName, setActiveName] = useState<string | null>(null);
+  const [idea, setIdea] = useState("");
+  const [isAiDraft, setIsAiDraft] = useState(false);
+
+  const isEditing = form.name !== "" && (names ?? []).includes(form.name);
+
+  const handleGenerate = async () => {
+    if (form.prompt.trim() && !window.confirm("Replace the name and prompt in the form with an AI draft?")) {
+      return;
+    }
+    setPending("generate");
+    setActionError(null);
+    setFieldError(null);
+    setSuccess(null);
+    try {
+      const draft = await generateRoleplayRoleAction({ idea: idea.trim() });
+      setForm({ name: draft.name, prompt: draft.prompt });
+      setIsAiDraft(true);
+      setSuccess(
+        (names ?? []).includes(draft.name)
+          ? `AI draft ready. A persona named "${draft.name}" already exists, so saving will update it.`
+          : "AI draft ready. Review it, then create the persona.",
+      );
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not generate a persona. Please try again.");
+    } finally {
+      setPending(null);
+    }
+  };
 
   const loadNames = useCallback(async () => {
     setPending("list");
@@ -60,6 +89,7 @@ export function RoleplayRolesPage() {
     try {
       const role = await getRoleplayRoleAction(name);
       setForm({ name: role.name, prompt: role.prompt });
+      setIsAiDraft(false);
       setFieldError(null);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Failed to load role.");
@@ -89,6 +119,7 @@ export function RoleplayRolesPage() {
         const role = await createRoleplayRoleAction(parsed.data);
         setSuccess(`Created persona "${role.name}".`);
       }
+      setIsAiDraft(false);
       await loadNames();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Failed to save role.");
@@ -131,11 +162,47 @@ export function RoleplayRolesPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                {form.name ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {form.name ? `Editing "${form.name}"` : "New Persona"}
+                {isEditing ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {isEditing ? `Editing "${form.name}"` : "New Persona"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="role-idea" className="text-sm font-medium">
+                    Idea for AI (optional)
+                  </Label>
+                  <Input
+                    id="role-idea"
+                    className="bg-transparent h-11 md:h-8"
+                    value={idea}
+                    onChange={(event) => setIdea(event.target.value)}
+                    placeholder="e.g. a sleepy night-shift pharmacist"
+                    disabled={pending !== null}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Leave it empty for a random character. The AI fills the form below; you review it before saving.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="h-11 w-full gap-2 md:h-8"
+                  onClick={() => void handleGenerate()}
+                  disabled={pending !== null}
+                >
+                  {pending === "generate" ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Generating…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      Generate with AI
+                    </>
+                  )}
+                </Button>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="role-name" className="text-sm font-medium">
                   Name
@@ -151,6 +218,11 @@ export function RoleplayRolesPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="role-prompt" className="text-sm font-medium">
                   Prompt
+                  {isAiDraft && (
+                    <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                      AI draft, review before saving
+                    </span>
+                  )}
                 </Label>
                 <VoiceTextarea
                   id="role-prompt"
@@ -190,7 +262,7 @@ export function RoleplayRolesPage() {
                 ) : (
                   <>
                     <Save className="h-4 w-4" />
-                    {form.name ? "Update Persona" : "Create Persona"}
+                    {isEditing ? "Update Persona" : "Create Persona"}
                   </>
                 )}
               </Button>

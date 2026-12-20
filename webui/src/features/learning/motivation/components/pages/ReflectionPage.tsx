@@ -15,9 +15,11 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
+  CustomSelectField,
   InputField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
+import { moodOptions } from "../../lib/options";
 import { ReflectionFormSchema, type ReflectionResponse } from "../../types";
 import { reflectionAction } from "../../actions/reflect";
 import { ReflectionResult } from "../results/ReflectionResult";
@@ -27,7 +29,7 @@ type ReflectionFormValues = z.infer<typeof ReflectionFormSchema>;
 const STORAGE_KEY = "learning.motivation.reflect.v1";
 
 const DEFAULTS: ReflectionFormValues = {
-  current_mood: "Anxious about work.",
+  current_mood: "Anxious about work",
   goal_alignment: "Creative independence.",
   recent_patterns: "High energy in mornings, crash by 3 PM.",
 };
@@ -61,13 +63,16 @@ export function ReflectionPage() {
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <TextareaField
+          <CustomSelectField
             label="Current Mood"
+            name="current_mood"
             htmlFor="current_mood"
-            placeholder="e.g. Anxious about work."
+            control={persisted.form.control}
+            options={moodOptions}
             disabled={tool.isPending}
-            {...persisted.form.register("current_mood")}
             error={errors.current_mood?.message}
+            hint="Pick the closest match, or choose Other / Custom to describe it."
+            customPlaceholder="e.g. Anxious about work."
           />
           <InputField
             label="Goal or Value to Focus On"

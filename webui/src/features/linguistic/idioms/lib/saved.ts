@@ -1,0 +1,69 @@
+// src/features/linguistic/idioms/lib/saved.ts
+/**
+ * Saved-idioms list, kept in localStorage on this device. Saved idioms are
+ * passed to the generator as "avoid" so the learner does not see them again.
+ */
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { z } from "zod";
+import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+
+const STORAGE_KEY = "linguistic.idioms.saved.v1";
+
+const SavedIdiomSchema = z.object({
+  id: z.string(),
+  idiom: z.string(),
+  meaning: z.string(),
+  targetLanguage: z.string(),
+  savedAt: z.string(),
+});
+export type SavedIdiom = z.infer<typeof SavedIdiomSchema>;
+
+const EMPTY: SavedIdiom[] = [];
+
+function idiomId(idiom: string, targetLanguage: string): string {
+  return `${targetLanguage.trim().toLowerCase()}::${idiom.trim().toLowerCase()}`;
+}
+
+export function useSavedIdioms() {
+  const { value, setValue } = usePersistedState<SavedIdiom[]>({
+    key: STORAGE_KEY,
+    initialValue: EMPTY,
+    debounceMs: 0,
+  });
+
+  // Drop anything malformed in storage rather than trusting it.
+  const items = useMemo(
+    () => (Array.isArray(value) ? value.filter((item) => SavedIdiomSchema.safeParse(item).success) : EMPTY),
+    [value]
+  );
+
+  const isSaved = useCallback(
+    (idiom: string, targetLanguage: string) =>
+      items.some((item) => item.id === idiomId(idiom, targetLanguage)),
+    [items]
+  );
+
+  const save = useCallback(
+    (idiom: string, meaning: string, targetLanguage: string) => {
+      const id = idiomId(idiom, targetLanguage);
+      setValue((prev) => {
+        const current = Array.isArray(prev) ? prev : EMPTY;
+        if (current.some((item) => item.id === id)) return current;
+        return [
+          { id, idiom: idiom.trim(), meaning: meaning.trim(), targetLanguage, savedAt: new Date().toISOString() },
+          ...current,
+        ];
+      });
+    },
+    [setValue]
+  );
+
+  const remove = useCallback(
+    (id: string) => setValue((prev) => (Array.isArray(prev) ? prev : EMPTY).filter((item) => item.id !== id)),
+    [setValue]
+  );
+
+  return { items, isSaved, save, remove };
+}

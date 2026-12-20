@@ -26,7 +26,7 @@ export async function dailyPlanAction(
     master_topic: input.master_topic,
     user_level: input.user_level,
     target_mastery: input.target_mastery,
-    existing_knowledge: input.existing_knowledge,
+    ...(input.existing_knowledge.trim() ? { existing_knowledge: input.existing_knowledge.trim() } : {}),
     // Random becomes one real focus, so the saved plan shows the focus that was used.
     learning_focus: resolveChoice(input.learning_focus, learningFocusOptions) as DailyPlannerRequest["learning_focus"],
     ...(input.subtopic_preference.trim()

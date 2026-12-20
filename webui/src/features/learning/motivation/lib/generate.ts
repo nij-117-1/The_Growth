@@ -4,6 +4,7 @@
  * signatures in Backend/learning/motivation/services.py: each docstring is the
  * instruction, each field description is the field guidance.
  */
+import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -42,6 +43,7 @@ export async function generateQuote(input: MotivationRequest): Promise<Motivatio
     instructions: QUOTE_INSTRUCTIONS,
     sections: [
       { label: "Seed topic", value: input.seed_topic },
+      { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("quote") },
       { label: "Current date", value: currentDate },
       { label: "Quote style", value: input.quote_type },
       { label: "How the user feels", value: input.user_feeling },
@@ -49,7 +51,7 @@ export async function generateQuote(input: MotivationRequest): Promise<Motivatio
     schema: quoteSchema,
     toolName: "return_motivational_quote",
     toolDescription: "Return the quote, the author persona, and the actionable insight.",
-    temperature: 0.5,
+    temperature: 0.8,
   });
   if (!result.ok) throw new Error(result.error);
   return { ...result.data, current_date: currentDate };

@@ -1,6 +1,7 @@
 // src/features/learning/topic-of-the-day/actions.ts
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
@@ -13,7 +14,6 @@ import { changeTopicLibraryFor, loadTopicLibraryFor, requireActiveSubjectId } fr
 import { optionalText, requireText } from "./lib/validate";
 
 const TEMPERATURE = 0.8;
-const SEED_MAX = 100000;
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -54,7 +54,7 @@ export async function generateTopicOfTheDayAction(
         { label: "Focus", value: focus },
         { label: "Level", value: level },
         { label: "Context", value: context },
-        { label: "Seed", value: String(Math.floor(Math.random() * SEED_MAX) + 1) },
+        { label: "Seed", value: newSeed("topic") },
         { label: "Custom instructions", value: customInstructions },
       ],
       schema: topicOfTheDaySchema,

@@ -49,8 +49,11 @@ export interface UsePersistedFormResult<TForm extends FieldValues, TResult> {
   status: PersistStatus;
   /** Last generated result, restored from localStorage. */
   result: TResult | null;
-  /** Persist a freshly generated result immediately. */
-  setResult: (result: TResult | null) => void;
+  /**
+   * Persist a freshly generated result immediately. Pass a function to build the
+   * next result from the latest saved one (safe when several updates overlap).
+   */
+  setResult: (result: TResult | null | ((previous: TResult | null) => TResult | null)) => void;
   /** Reset form + result to the curated defaults. */
   resetDraft: () => void;
   /** Wipe localStorage and reset to defaults. */
@@ -140,10 +143,14 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
   }, [form, persistNow]);
 
   const setResult = useCallback(
-    (next: TResult | null) => {
-      resultRef.current = next;
-      setResultState(next);
-      persistNow(form.getValues(), next);
+    (next: TResult | null | ((previous: TResult | null) => TResult | null)) => {
+      const value =
+        typeof next === "function"
+          ? (next as (previous: TResult | null) => TResult | null)(resultRef.current)
+          : (next as TResult | null);
+      resultRef.current = value;
+      setResultState(value);
+      persistNow(form.getValues(), value);
     },
     [form, persistNow]
   );

@@ -4,6 +4,7 @@
  * LearningProjectRecommender DSPy signature in
  * Backend/learning/projects/services.py.
  */
+import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -61,6 +62,7 @@ export async function generateProjectRecommendations(
     { label: "Learner's difficulty level", value: input.difficulty_level },
     { label: "Number of recommendations", value: String(input.num_recommendations ?? 3) },
   ];
+  sections.push({ label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("projects") });
   if (input.custom_instructions?.trim()) {
     sections.push({ label: "Custom instructions from the learner", value: input.custom_instructions.trim() });
   }
@@ -87,7 +89,7 @@ export async function generateProjectRecommendations(
     toolName: "return_project_recommendations",
     toolDescription: "Return the recommended projects and the advice.",
     orderRule: { reasoning: ["description"], numeric: ["estimated_hours"] },
-    temperature: 0.5,
+    temperature: 0.7,
   });
   if (!result.ok) throw new Error(result.error);
 

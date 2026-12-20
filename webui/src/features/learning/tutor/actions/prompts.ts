@@ -46,8 +46,7 @@ export async function savePromptAction(
   const payload = parseOrThrow(PromptSaveSchema, input, "Invalid prompt payload");
   await savePromptToStore(payload.name, payload.content);
 
-  revalidatePath("/learning/tutor");
-  revalidatePath("/learning/tutor/prompts");
+  revalidatePath("/learning/adaptive-tutor");
   return { message: `Prompt '${payload.name}' saved successfully` };
 }
 
@@ -55,5 +54,5 @@ export async function deletePromptAction(name: string): Promise<void> {
   await validateIdentity();
   const removed = await deletePromptFromStore(name);
   if (!removed) throw new Error("Prompt not found.");
-  revalidatePath("/learning/tutor/prompts");
+  revalidatePath("/learning/adaptive-tutor");
 }

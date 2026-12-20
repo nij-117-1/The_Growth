@@ -61,7 +61,7 @@ export async function wotdGenerateAction(
         label: "Thematic focus",
         value: choiceText(values.theme, "Random: choose a theme with a rich word behind it."),
       },
-      { label: "Seed", value: `fixed_seed_${now.getDate()}` },
+      { label: "Seed", value: `wotd_${localDate(now)}_${values.target_language}` },
       { label: "User custom instructions", value: values.custom_instructions },
     ],
     schema: wotdOutputSchema,

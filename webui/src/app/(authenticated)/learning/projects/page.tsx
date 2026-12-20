@@ -9,7 +9,7 @@ export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Projects | Learning",
-  description: "Generate hands-on project ideas, keep the ones you want, and turn one into a full blueprint.",
+  description: "Generate hands-on project ideas and keep the ones you want.",
 };
 
 export default async function ProjectsRoutePage() {

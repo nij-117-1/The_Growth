@@ -64,14 +64,6 @@ export const pages: Page[] = [
     tags: ["linguistic", "translator", "translation", "language", "education"]
   },
   {
-    id: "simulator",
-    title: "Simulator",
-    description: "Behavioral simulations: put a persona in a scenario, deliver your line, and see how they think, act, and reply.",
-    href: "/linguistic/simulator",
-    category: "Education",
-    tags: ["linguistic", "simulator", "roleplay", "conversation", "education"]
-  },
-  {
     id: "sentence-of-the-day",
     title: "Sentence of the Day",
     description: "Discover the daily featured sentence in a target language with grammar, culture, and variations.",
@@ -89,8 +81,8 @@ export const pages: Page[] = [
   },
   {
     id: "lesson",
-    title: "Language Lesson",
-    description: "Generate a scaffolded language lesson tuned to your CEFR level, learning focus, and theme.",
+    title: "Lesson Tutor",
+    description: "Pick a topic and an AI tutor teaches it step by step, with check questions and feedback on your answers.",
     href: "/linguistic/lesson",
     category: "Education",
     tags: ["linguistic", "lesson", "language", "learning", "education"]
@@ -283,8 +275,8 @@ export const pages: Page[] = [
     id: "conceptual-bridge",
     title: "Conceptual Bridge Builder",
     description: "Connect two seemingly unrelated concepts through deep structural analogies.",
-    href: "/practice/conceptual-bridge",
-    category: "Practice",
+    href: "/learning/explainer?tool=conceptual-bridge",
+    category: "Learning",
     tags: ["practice", "analogy", "reasoning", "learning", "education"]
   },
   {
@@ -386,7 +378,7 @@ export const pages: Page[] = [
   {
     id: "learning",
     title: "Learning",
-    description: "AI-powered explainer tools: quick explanations, A-to-Z tutorials, Feynman simplifications, and more.",
+    description: "AI-powered learning tools: quick explanations, course builder, key points, Feynman simplifications, and more.",
     href: "/learning",
     category: "Education",
     tags: ["learning", "explainer", "tutorial", "study", "education"]
@@ -467,7 +459,7 @@ export const pages: Page[] = [
     id: "tutor",
     title: "Adaptive Tutor",
     description: "Personalized explanations adapted to your level, learning style, and current scenario.",
-    href: "/learning/tutor",
+    href: "/learning/adaptive-tutor",
     category: "Education",
     tags: ["learning", "tutor", "adaptive", "explanation", "education"]
   },
@@ -595,7 +587,7 @@ export const pages: Page[] = [
     id: "tutor-prompts",
     title: "Prompt Templates",
     description: "Manage the tutor persona system prompts stored by the Adaptive Tutor service.",
-    href: "/learning/tutor/prompts",
+    href: "/learning/adaptive-tutor?tool=prompts",
     category: "Education",
     tags: ["learning", "tutor", "prompts", "templates", "education"]
   },
@@ -616,20 +608,20 @@ export const pages: Page[] = [
     tags: ["learning", "explainer", "explain", "study", "education"]
   },
   {
-    id: "explainer-a-to-z",
-    title: "A-to-Z Tutorial",
-    description: "Generate a high-depth tutorial covering a topic from A to Z.",
-    href: "/learning/explainer?tool=atoz",
+    id: "course-builder",
+    title: "Course Builder",
+    description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
+    href: "/learning/course-builder",
     category: "Education",
-    tags: ["learning", "explainer", "tutorial", "a-to-z", "study", "education"]
+    tags: ["learning", "course", "tutorial", "chapters", "study", "education"]
   },
   {
-    id: "explainer-a-to-z-roadmap",
-    title: "A-to-Z Roadmap",
-    description: "Build a structured A-to-Z roadmap with concept pointers for guided learning.",
-    href: "/learning/explainer?tool=atozpointer",
+    id: "key-points",
+    title: "Key Points",
+    description: "See the main points of a topic first, then expand only the ones you want explained.",
+    href: "/learning/key-points",
     category: "Education",
-    tags: ["learning", "explainer", "roadmap", "concepts", "study", "education"]
+    tags: ["learning", "key points", "concepts", "study", "education"]
   },
   {
     id: "explainer-feynman",

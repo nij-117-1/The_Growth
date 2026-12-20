@@ -1,6 +1,7 @@
 // src/features/learning/subtopic-lister/actions.ts
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
@@ -37,6 +38,7 @@ export async function suggestSubtopicsAction(values: SubtopicFormValues): Promis
       modelName,
       instructions: subtopicListerInstructions,
       sections: [
+        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("subtopics") },
         { label: "Subject", value: values.topic.trim() || NO_TOPIC },
         { label: "Level", value: values.level },
         { label: "Completed so far", value: formatLearned(learned) || NOTHING_LEARNED },

@@ -99,9 +99,9 @@ export function DailyPlanPage() {
             error={errors.target_mastery?.message}
           />
           <TextareaField
-            label="What You Already Know"
+            label="What You Already Know (optional)"
             htmlFor="existing_knowledge"
-            placeholder="Summarize your current knowledge…"
+            placeholder="Optional. Leave blank and your level above will be used."
             disabled={tool.isPending}
             {...persisted.form.register("existing_knowledge")}
             error={errors.existing_knowledge?.message}

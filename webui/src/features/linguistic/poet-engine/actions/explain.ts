@@ -9,6 +9,7 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { choiceText } from "@/lib/random-choice";
+import { newSeed } from "@/lib/seed";
 import {
   ConceptFormSchema,
   type ConceptFormValues,
@@ -54,6 +55,7 @@ export async function poetExplainAction(
         value: choiceText(values.poetic_style, "Random: choose the form that suits the word best."),
       },
       { label: "User mood", value: values.user_mood },
+      { label: "Seed", value: newSeed("poet") },
       { label: "User custom instruction", value: values.user_custom_instruction },
     ],
     schema: poetOutputSchema,

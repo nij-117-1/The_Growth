@@ -27,3 +27,13 @@ export const seedTopicOptions: FieldOption[] = withRandom(
     "Humility",
   ]),
 );
+
+export const moodOptions: FieldOption[] = presetOptions([
+  "Anxious about work",
+  "Stuck and unmotivated",
+  "Overwhelmed",
+  "Tired but determined",
+  "Bored",
+  "Excited and motivated",
+  "Doubting myself",
+]);

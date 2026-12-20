@@ -13,14 +13,16 @@ export const explainOutput = z.object({
   key_takeaway: text,
 });
 
-export const tutorialOutput = z.object({
-  full_explanation: text,
+/** Roadmap first pass: a short overview and the main point of each concept, no deep detail yet. */
+export const roadmapPointsOutput = z.object({
+  summary: text,
+  knowledge_roadmap: z.array(z.object({ concept: text, main_point: text })).min(1),
 });
 
-export const atozRoadmapOutput = z.object({
-  summary: text,
-  knowledge_roadmap: z.array(z.object({ concept: text, explanation: text })).min(1),
-  practical_takeaway: text,
+/** Roadmap second pass: detail for one concept, written only when the learner asks for it. */
+export const roadmapDetailOutput = z.object({
+  detailed_explanation: text,
+  practical_example: text,
 });
 
 export const feynmanOutput = z.object({

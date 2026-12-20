@@ -23,6 +23,9 @@ export const IdiomFormSchema = z.object({
 });
 export type IdiomFormValues = z.infer<typeof IdiomFormSchema>;
 
+/** Generate input: the form plus idioms the learner already saved, which must not repeat. */
+export type IdiomGenerateInput = IdiomFormValues & { avoid_idioms?: string[] };
+
 export const IdiomRequestSchema = z.object({
   target_language: z.string().trim().min(1),
   native_language: z.string().trim().min(1),
@@ -44,3 +47,22 @@ export const IdiomResponseSchema = z.object({
   practice_prompt: z.string().default(""),
 });
 export type IdiomResponse = z.infer<typeof IdiomResponseSchema>;
+
+/** Practice: the learner writes a sentence using the idiom and gets feedback. */
+export const IdiomPracticeFormSchema = z.object({
+  idiom_in_target_language: z.string().trim().min(1).max(300),
+  figurative_meaning: z.string().trim().max(1000).default(""),
+  user_sentence: z
+    .string()
+    .trim()
+    .min(1, "Write a sentence that uses the idiom first")
+    .max(1000, "Keep your sentence under 1000 characters"),
+});
+export type IdiomPracticeFormValues = z.infer<typeof IdiomPracticeFormSchema>;
+
+export const IdiomPracticeResponseSchema = z.object({
+  feedback: z.string().default(""),
+  improved_sentence: z.string().default(""),
+  uses_idiom_correctly: z.boolean(),
+});
+export type IdiomPracticeResponse = z.infer<typeof IdiomPracticeResponseSchema>;

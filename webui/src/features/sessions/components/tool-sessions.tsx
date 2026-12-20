@@ -106,6 +106,43 @@ interface ToolSessionsProps {
 
 const activeKey = (toolId: string) => `sessions.active.v2:${toolId}`;
 
+/**
+ * Generations that are still running, per tool. A session that is still
+ * writing must not be switched away from: its result would be lost. Pages call
+ * trackSessionWork around their generation; it works even if the page unmounts.
+ */
+const runningWork = new Map<string, number>();
+
+/** Marks one generation as running for `toolId`. Call the returned function when it ends. */
+export function trackSessionWork(toolId: string): () => void {
+  runningWork.set(toolId, (runningWork.get(toolId) ?? 0) + 1);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    const count = (runningWork.get(toolId) ?? 1) - 1;
+    if (count <= 0) runningWork.delete(toolId);
+    else runningWork.set(toolId, count);
+  };
+}
+
+/** True while a generation for `toolId` is still running. */
+export function isSessionWorkActive(toolId: string): boolean {
+  return (runningWork.get(toolId) ?? 0) > 0;
+}
+
+const WORK_NOTICE = "A step is still running. Wait for it to finish, then switch sessions.";
+
+/** Shows the notice and returns true when a session change must wait for running work. */
+function blockedWhileWorking(toolId: string, setNotice: (value: string | null) => void): boolean {
+  if (!isSessionWorkActive(toolId)) {
+    setNotice(null);
+    return false;
+  }
+  setNotice(WORK_NOTICE);
+  return true;
+}
+
 function readPreferred(toolId: string): string | undefined {
   return deviceStorage.getItem(activeKey(toolId)) ?? undefined;
 }
@@ -125,6 +162,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
   const [busy, setBusy] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const [storage, setStorage] = useState<ServerSessionStorage | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const storageRef = useRef<ServerSessionStorage | null>(null);
   const stampRef = useRef("");
@@ -228,6 +266,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
         setView("work");
         return;
       }
+      if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
         const result = await openSessionAction(toolId, id);
         if (!result) {
@@ -245,6 +284,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
 
   const create = useCallback(
     (name?: string) => {
+      if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
         const meta = await createSessionAction(toolId, name?.trim() ?? "");
         setSessions((current) => [meta, ...current]);
@@ -258,6 +298,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
 
   const duplicate = useCallback(
     (id: string) => {
+      if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
         const copy = await duplicateSessionAction(toolId, id);
         setSessions((current) => [copy.meta, ...current]);
@@ -283,6 +324,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
 
   const remove = useCallback(
     (id: string) => {
+      if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
         const rest = await removeSessionAction(toolId, id);
         setSessions(rest);
@@ -335,6 +377,11 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
   return (
     <SessionsContext.Provider value={value}>
       <StorageContext.Provider value={status === "offline" ? deviceStorage : storage}>
+        {notice && (
+          <p role="alert" className="mx-auto w-full max-w-7xl pb-3 text-sm text-amber-700 dark:text-amber-400">
+            {notice}
+          </p>
+        )}
         {showList ? (
           <SessionList
             label={label}

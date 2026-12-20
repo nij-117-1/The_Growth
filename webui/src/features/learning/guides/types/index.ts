@@ -96,7 +96,7 @@ export const DailyPlannerFormSchema = z.object({
   subtopic_preference: z.string().trim().max(500).default(""),
   user_level: DailyPlanLevelSchema,
   target_mastery: TargetMasterySchema,
-  existing_knowledge: z.string().trim().min(1, "Existing knowledge is required").max(2000),
+  existing_knowledge: z.string().trim().max(2000).default(""),
   learning_focus: orRandom(LearningFocusSchema),
   history: z.string().trim().max(2000).default(""),
 });
@@ -107,7 +107,7 @@ export const DailyPlannerRequestSchema = z.object({
   subtopic_preference: z.string().trim().optional(),
   user_level: DailyPlanLevelSchema,
   target_mastery: TargetMasterySchema,
-  existing_knowledge: z.string().trim().min(1),
+  existing_knowledge: z.string().trim().optional(),
   learning_focus: LearningFocusSchema,
   history: z.string().trim().optional(),
 });

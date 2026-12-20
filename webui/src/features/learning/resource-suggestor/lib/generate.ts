@@ -4,6 +4,7 @@
  * ResourceSuggestor DSPy signature in
  * Backend/learning/resource_suggestor/services.py.
  */
+import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -58,6 +59,7 @@ export async function generateResourceSuggestions(
     modelName,
     instructions: INSTRUCTIONS,
     sections: [
+      { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("resources") },
       { label: "Background subject", value: input.background_subject },
       { label: "Target topic", value: input.target_topic },
       {

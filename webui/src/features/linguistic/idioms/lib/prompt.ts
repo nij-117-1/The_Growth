@@ -1,8 +1,8 @@
 // src/features/linguistic/idioms/lib/prompt.ts
 /**
- * Instructions and output contract for the Idioms lesson. Ported from the DSPy
- * IdiomsHelper signature in Backend/linguistic/idioms/services.py. Field order
- * is the order the model writes the fields (rationale first).
+ * Instructions and output contract for the Idioms lesson and its practice check.
+ * Ported from the DSPy IdiomsHelper signature in Backend/linguistic/idioms/services.py.
+ * Field order is the order the model writes the fields (rationale first).
  */
 import { z } from "zod";
 
@@ -18,7 +18,30 @@ Input guidance:
 - Theme or keyword: the general topic (for example 'Time', 'Money', 'Health').
 - Native language: the language to use for explanations.
 - Seed: a unique string that makes the idiom selection varied.
-- Custom user request: preferences such as 'make it funny' or 'business context only'.`;
+- Custom user request: preferences such as 'make it funny' or 'business context only'.
+- Idioms to avoid: idioms the learner has already saved. Do not choose any of them or a close variant.`;
+
+export const IDIOM_PRACTICE_TOOL_NAME = "grade_idiom_use";
+export const IDIOM_PRACTICE_TOOL_DESCRIPTION =
+  "Return feedback on the learner's sentence, a natural version that uses the idiom, and whether the idiom is used correctly.";
+
+export const idiomPracticeInstructions = `You are a friendly language coach. The learner wrote one sentence that tries to use an idiom.
+
+- Decide whether the idiom is used with its real meaning and the sentence is grammatical in the target language.
+- Write short, encouraging feedback in the native language: one or two sentences on what worked and what to change.
+- If the sentence is not in the target language, say so in the feedback.
+- Give a natural version of the sentence in the target language that uses the idiom, even if the learner's sentence was already correct.
+- Set uses_idiom_correctly to true only when the idiom is used with its real meaning and the sentence is grammatical.`;
+
+export const idiomPracticeOutputSchema = z.object({
+  feedback: z.string().describe("Short, encouraging feedback in the native language."),
+  improved_sentence: z
+    .string()
+    .describe("A natural sentence in the target language that uses the idiom correctly."),
+  uses_idiom_correctly: z
+    .boolean()
+    .describe("True only if the idiom has its real meaning and the sentence is grammatical."),
+});
 
 export const idiomOutputSchema = z.object({
   rationale: z

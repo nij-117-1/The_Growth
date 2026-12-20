@@ -14,25 +14,25 @@ Fields:
 - key_takeaway: A single sentence summarizing the most important point.
 Use "Context" only as an optional area of interest within the topic.`;
 
-export const TUTORIAL_INSTRUCTIONS = `You are an expert educator. Provide a comprehensive, A-to-Z explanation
-of a topic formatted as a single, cohesive tutorial.
-Use Markdown for headers, bold text for key terms, and bullet points.
-Ensure the depth matches the expertise level and the tone matches the style.
-
-Field:
-- full_explanation: A full, markdown-formatted guide from basics to advanced mastery.`;
-
-export const ATOZ_ROADMAP_INSTRUCTIONS = `You are an expert educator. Provide a comprehensive, structured 'A to Z'
-explanation of a topic. Structure the response from foundational concepts
-to advanced applications, ensuring the tone and complexity match the
-requested level and type.
+export const ATOZ_ROADMAP_POINTS_INSTRUCTIONS = `You are an expert educator. Give a short overview of a topic as a list of
+main points, in learning order from foundational to advanced.
+Only name the main points now. Each point is one concept with one sentence.
+Do not explain any concept in depth yet: the learner will choose which points to expand.
+Match the "Depth level" and the "Explanation style".
 
 Fields:
-- summary: A high-level overview of the topic.
-- knowledge_roadmap: A chronological list of key concepts (A to Z). Each item has
-  - concept: The name of the principle or step.
-  - explanation: A detailed description based on the style and level.
-- practical_takeaway: A final 'how-to' or conclusion for the user.`;
+- summary: Two or three sentences that overview the topic.
+- knowledge_roadmap: 6 to 10 main points in learning order. Each has
+  - concept: A short name for the concept.
+  - main_point: One sentence stating the main idea of that concept.`;
+
+export const ATOZ_ROADMAP_DETAIL_INSTRUCTIONS = `You are an expert educator. Explain ONE concept of a topic in depth, for a
+learner who chose to expand it. Keep it focused, about 300 to 400 words.
+Match the "Depth level" and the "Explanation style".
+
+Fields:
+- detailed_explanation: How the concept works and why it matters, in Markdown.
+- practical_example: A short, concrete example or how-to that shows the concept in use.`;
 
 export const FEYNMAN_INSTRUCTIONS = `Explain complex topics using the Feynman Technique: simplify until it's
 understandable to a child. Avoid jargon, use vivid metaphors, and
@@ -79,12 +79,15 @@ Fields:
 - knowledge_graph_outline: 5 to 8 chronological chapters that cover the topic fully.
 - core_prerequisites: What the user needs to know before starting.`;
 
-export const JOURNEY_CHAPTER_INSTRUCTIONS = `You are an Expert Subject Matter Specialist. Provide a high-density,
-clear, and structured explanation for ONE module of the topic: the one in "Current chapter".
-The other chapters are listed only so you know the boundaries of this module. Do not cover them.
-Pitch the depth at the level in "Depth level".
+export const JOURNEY_CHAPTER_INSTRUCTIONS = `You are an Expert Subject Matter Specialist. Write ONE short, clear chapter
+of a topic: the chapter named in "Current chapter".
+The "Chapter outline" lists the other chapters only so you know the boundaries. Do not cover them.
+Keep it short: about 250 to 450 words in total.
+Pitch the depth at the level in "Depth level" and use the "Explanation style".
+If "Learner's request" is given, address it inside this chapter where it fits.
+Do not drop it, and do not let it take over the chapter.
 
 Fields:
-- technical_explanation: Deep dive into the 'how' and 'why'.
-- key_terms: Glossary of essential jargon for this section.
-- mental_model_analogy: A simple analogy to help the user visualize the concept.`;
+- technical_explanation: The core ideas of this chapter: the how and the why, in Markdown.
+- key_terms: A short glossary of the essential terms in this chapter.
+- mental_model_analogy: One simple analogy that helps the learner picture the idea.`;

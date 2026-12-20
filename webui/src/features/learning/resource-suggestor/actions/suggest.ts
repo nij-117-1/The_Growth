@@ -23,7 +23,15 @@ export async function resourceSuggestAction(
   const payload: ResourceSuggestorRequest = {
     background_subject: input.background_subject,
     target_topic: input.target_topic,
-    additional_preferences: input.additional_preferences || undefined,
+    additional_preferences:
+      [
+        input.preferred_format && input.preferred_format !== "any"
+          ? `Preferred format: ${input.preferred_format}.`
+          : "",
+        input.additional_preferences,
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined,
   };
   safeParse(ResourceSuggestorRequestSchema, payload, "Invalid resource suggest payload");
 

@@ -1,7 +1,7 @@
 // src/features/linguistic/roleplay/actions/chat.ts
 /**
- * Server Action for one turn of the Roleplay chat (replaces POST /linguistic/roleplay_module/chat).
- * The caller holds the conversation history and sends it each turn.
+ * Server Action for one turn of the Roleplay chat. Returns the character's reply plus the coach
+ * feedback on the learner's latest message. The caller holds the conversation history.
  */
 "use server";
 
@@ -27,20 +27,22 @@ export async function roleplayChatAction(
       history: input.history,
       message: input.message,
       language: pair.targetLanguage,
+      level: input.level,
       seed: input.seed,
       additional_instructions: input.additional_instructions,
     },
     "Invalid roleplay chat payload",
   );
 
-  const reply = await roleplayReply({
+  const turn = await roleplayReply({
     systemPrompt: request.system_prompt,
     history: priorTurns(request.history, request.message),
     message: request.message,
     language: request.language,
+    level: request.level,
     seed: request.seed,
     additionalInstructions: request.additional_instructions,
   });
 
-  return { response_message: reply, status: "success" };
+  return { response_message: turn.reply, status: "success", feedback: turn.feedback };
 }

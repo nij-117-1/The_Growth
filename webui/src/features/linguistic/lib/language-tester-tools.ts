@@ -2,7 +2,7 @@
 /**
  * Registry of Language Tester tools. Used by the Linguistic sidebar and hub.
  */
-import { Bot, ListChecks, Repeat, TextCursorInput } from "lucide-react";
+import { ListChecks, Repeat, TextCursorInput } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
 export const languageTesterTools: LearningTool[] = [
@@ -35,15 +35,5 @@ export const languageTesterTools: LearningTool[] = [
     href: "/linguistic/language-tester/challenge",
     icon: Repeat,
     accent: "from-blue-500/15 to-indigo-500/15 text-blue-500",
-  },
-  {
-    id: "roleplay",
-    title: "Roleplay Coach",
-    shortTitle: "Roleplay Coach",
-    description:
-      "Converse with a character and get grammar feedback, a fluency score, and suggested strategies.",
-    href: "/linguistic/language-tester/roleplay",
-    icon: Bot,
-    accent: "from-lime-500/15 to-green-500/15 text-lime-500",
   },
 ];

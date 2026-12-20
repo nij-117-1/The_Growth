@@ -17,14 +17,14 @@ import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
-  InputField,
+  CustomSelectField,
   SelectField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { RewriteFormSchema, type RewriteResponse } from "../../types";
 import { rewriterProcessAction } from "../../actions/process";
 import { RewriterResult } from "../results/RewriterResult";
-import { transformationGoalOptions } from "../../lib/options";
+import { audienceOptions, toneOptions, transformationGoalOptions } from "../../lib/options";
 
 type RewriteFormValues = z.infer<typeof RewriteFormSchema>;
 
@@ -77,23 +77,25 @@ export function RewriterPage() {
             error={errors.original_text?.message}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-            className="h-11 md:h-8"
+            <CustomSelectField
               label="Target Tone"
+              name="target_tone"
               htmlFor="target_tone"
-              placeholder="e.g. witty, professional, warm"
+              control={persisted.form.control}
+              options={toneOptions}
               disabled={tool.isPending}
-              {...persisted.form.register("target_tone")}
               error={errors.target_tone?.message}
+              customPlaceholder="e.g. warm, playful"
             />
-            <InputField
-            className="h-11 md:h-8"
+            <CustomSelectField
               label="Audience"
+              name="audience"
               htmlFor="audience"
-              placeholder="e.g. software engineers, investors"
+              control={persisted.form.control}
+              options={audienceOptions}
               disabled={tool.isPending}
-              {...persisted.form.register("audience")}
               error={errors.audience?.message}
+              customPlaceholder="e.g. investors, new hires"
             />
           </div>
           <SelectField

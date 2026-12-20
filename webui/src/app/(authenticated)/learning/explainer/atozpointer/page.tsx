@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Redirect() {
-  redirect("/learning/explainer?tool=atozpointer");
+  redirect("/learning/key-points");
 }

@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { newSeed } from "@/lib/seed";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
@@ -66,7 +67,7 @@ export async function generateBridgeAction(
   };
   parseOrThrow(BridgeRequestSchema, payload, "Invalid bridge payload");
 
-  const seed = String(Math.floor(Math.random() * 100000) + 1);
+  const seed = newSeed("bridge");
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({

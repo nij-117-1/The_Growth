@@ -1,0 +1,191 @@
+// src/features/learning/explainer/components/pages/KeyPointsPage.tsx
+/**
+ * Key Points tool page. Two passes: first the summary and the main point of
+ * each concept (fast), then detail for only the concepts the learner expands.
+ * Prefilled, localStorage-persisted form.
+ */
+"use client";
+
+import { useState } from "react";
+import type { z } from "zod";
+import { AtoZRequestSchema, type RoadmapDetail, type RoadmapState } from "@/features/learning/explainer/types";
+import { keyPointsAction, keyPointsDetailAction } from "../actions/key-points";
+import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { InputField, CustomSelectField } from "@/features/learning/explainer/components/fields";
+import { KeyPointsResult } from "./KeyPointsResult";
+import { expertiseLevelOptions, roadmapStyleOptions } from "@/features/learning/explainer/lib/options";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { isSessionWorkActive, trackSessionWork } from "@/features/sessions/components/tool-sessions";
+
+type KeyPointsFormValues = z.infer<typeof AtoZRequestSchema>;
+
+/** Session list id for this tool. The route wraps the page in ToolSessions with this id. */
+export const KEY_POINTS_TOOL_ID = "learning.key-points";
+
+const STORAGE_KEY = "learning.explainer.atozpointer.v1";
+
+const DEFAULTS: KeyPointsFormValues = {
+  topic: "UI vs UX differences",
+  expertise_level: "beginner",
+  explanation_style: RANDOM_CHOICE,
+};
+
+/** Drafts saved by the old one-shot roadmap have a different shape. Ignore them. */
+function isRoadmapState(value: unknown): value is RoadmapState {
+  if (!value || typeof value !== "object") return false;
+  const state = value as Partial<RoadmapState>;
+  return (
+    typeof state.topic === "string" &&
+    Array.isArray(state.knowledge_roadmap) &&
+    state.knowledge_roadmap.every((item) => typeof item?.main_point === "string")
+  );
+}
+
+const toMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
+
+export function KeyPointsPage() {
+  const persisted = usePersistedForm<KeyPointsFormValues, RoadmapState>({
+    schema: AtoZRequestSchema,
+    storageKey: STORAGE_KEY,
+    defaults: DEFAULTS,
+  });
+  const state = isRoadmapState(persisted.result) ? persisted.result : null;
+
+  const [pointsPending, setPointsPending] = useState(false);
+  const [expanding, setExpanding] = useState<number[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const errors = persisted.form.formState.errors;
+
+  async function onGenerate(values: KeyPointsFormValues) {
+    setError(null);
+    setPointsPending(true);
+    const done = trackSessionWork(KEY_POINTS_TOOL_ID);
+    try {
+      const points = await keyPointsAction(values);
+      persisted.setResult({
+        topic: values.topic,
+        expertise_level: values.expertise_level,
+        explanation_style: points.explanation_style,
+        summary: points.summary,
+        knowledge_roadmap: points.knowledge_roadmap.map((point) => ({ ...point, detail: null })),
+      });
+    } catch (err) {
+      setError(toMessage(err));
+    } finally {
+      done();
+      setPointsPending(false);
+    }
+  }
+
+  async function onExpand(index: number) {
+    const point = state?.knowledge_roadmap[index];
+    if (!state || !point) return;
+    setError(null);
+    setExpanding((list) => [...list, index]);
+    const done = trackSessionWork(KEY_POINTS_TOOL_ID);
+    try {
+      const detail: RoadmapDetail = await keyPointsDetailAction({
+        topic: state.topic,
+        expertise_level: state.expertise_level,
+        explanation_style: state.explanation_style,
+        concept: point.concept,
+        main_point: point.main_point,
+      });
+      // Merge into the latest saved roadmap, so overlapping expansions do not overwrite each other.
+      persisted.setResult((previous) =>
+        previous && isRoadmapState(previous)
+          ? {
+              ...previous,
+              knowledge_roadmap: previous.knowledge_roadmap.map((item, i) => (i === index ? { ...item, detail } : item)),
+            }
+          : previous,
+      );
+    } catch (err) {
+      setError(toMessage(err));
+    } finally {
+      done();
+      setExpanding((list) => list.filter((i) => i !== index));
+    }
+  }
+
+  // Work can still be running after the learner came back to this page (its session stays locked until it ends).
+  const working = pointsPending || isSessionWorkActive(KEY_POINTS_TOOL_ID);
+  const isPending = working || expanding.length > 0;
+
+  return (
+    <ExplainerPageShell
+      title="Key Points"
+      description="See the main points of a topic first. Expand any point you want to understand in detail."
+      headerAction={
+        <DraftStatus
+          status={persisted.status}
+          onReset={persisted.resetDraft}
+          onClear={persisted.clearDraft}
+          disabled={isPending}
+        />
+      }
+      busy={working}
+      busyLabel="Mapping main points…"
+      hasResult={Boolean(state)}
+      form={
+        <form onSubmit={persisted.form.handleSubmit(onGenerate)} className="space-y-4">
+          <InputField
+            label="Topic"
+            htmlFor="topic"
+            placeholder="e.g. UI vs UX differences"
+            disabled={pointsPending}
+            {...persisted.form.register("topic")}
+            error={errors.topic?.message}
+          />
+          <CustomSelectField
+            label="Expertise Level"
+            name="expertise_level"
+            htmlFor="expertise_level"
+            control={persisted.form.control}
+            options={expertiseLevelOptions}
+            disabled={pointsPending}
+            error={errors.expertise_level?.message}
+            customPlaceholder="e.g. postgraduate"
+          />
+          <CustomSelectField
+            label="Explanation Style"
+            name="explanation_style"
+            htmlFor="explanation_style"
+            control={persisted.form.control}
+            options={roadmapStyleOptions}
+            disabled={pointsPending}
+            error={errors.explanation_style?.message}
+            customPlaceholder="e.g. history-first"
+          />
+          <FormActions
+            isPending={pointsPending}
+            error={state ? null : error}
+            submitLabel="Generate Main Points"
+            submitPendingLabel="Mapping…"
+          />
+        </form>
+      }
+      result={
+        state ? (
+          <KeyPointsResult
+            key={state.summary}
+            state={state}
+            expanding={expanding}
+            error={error}
+            onExpand={onExpand}
+          />
+        ) : (
+          <EmptyResult
+            title="No roadmap yet"
+            description="Fill in the form to see the main points of your topic. Then expand any point you want."
+          />
+        )
+      }
+    />
+  );
+}

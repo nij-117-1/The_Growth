@@ -45,6 +45,30 @@ export const TutorialRequestSchema = z.object({
   explanation_style: ExplanationStyleSchema,
 });
 
+/** One chapter of the tutorial. `learner_request` is what the learner asked to see in it. */
+export const TutorialChapterRequestSchema = z
+  .object({
+    topic: z.string().trim().min(1, "Topic is required").max(200),
+    expertise_level: ExpertiseLevelSchema,
+    explanation_style: ExplanationStyleSchema,
+    outline: z.array(z.string().trim().min(1)).min(1).max(12),
+    chapter_index: z.number().int().min(0),
+    learner_request: z.string().trim().max(1000).optional().default(""),
+  })
+  .refine((value) => value.chapter_index < value.outline.length, {
+    message: "Chapter is outside the outline",
+    path: ["chapter_index"],
+  });
+
+/** One expanded concept from the roadmap. */
+export const RoadmapDetailRequestSchema = z.object({
+  topic: z.string().trim().min(1, "Topic is required").max(200),
+  expertise_level: ExpertiseLevelSchema,
+  explanation_style: RoadmapStyleSchema,
+  concept: z.string().trim().min(1, "Concept is required").max(200),
+  main_point: z.string().trim().max(500).optional().default(""),
+});
+
 export const AtoZRequestSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required").max(200),
   expertise_level: ExpertiseLevelSchema,
@@ -172,19 +196,65 @@ export interface ExplainResponse {
   key_takeaway: string;
 }
 
-export interface TutorialResponse {
-  full_explanation: string;
+export type TutorialChapterRequest = z.input<typeof TutorialChapterRequestSchema>;
+export type RoadmapDetailRequest = z.input<typeof RoadmapDetailRequestSchema>;
+
+/** Tutorial plan: the chapter outline, returned fast before any chapter is written. */
+export interface TutorialPlanResponse {
+  knowledge_graph_outline: string[];
+  core_prerequisites: string[];
+  /** The style actually used (a random pick is resolved once, so every chapter matches). */
+  explanation_style: string;
 }
 
-export interface RoadmapConcept {
+export interface TutorialChapterBody {
+  technical_explanation: string;
+  key_terms: string[];
+  mental_model_analogy: string;
+}
+
+export interface TutorialChapter extends TutorialChapterBody {
+  title: string;
+  learner_request: string;
+}
+
+/** Everything the tutorial page keeps between chapters. Saved as the draft result. */
+export interface TutorialState {
+  topic: string;
+  expertise_level: string;
+  explanation_style: string;
+  outline: string[];
+  prerequisites: string[];
+  chapters: TutorialChapter[];
+}
+
+export interface RoadmapPointBrief {
   concept: string;
-  explanation: string;
+  main_point: string;
 }
 
-export interface AtoZResponse {
+export interface RoadmapPointsResponse {
   summary: string;
-  knowledge_roadmap: RoadmapConcept[];
-  practical_takeaway: string;
+  knowledge_roadmap: RoadmapPointBrief[];
+  explanation_style: string;
+}
+
+export interface RoadmapDetail {
+  detailed_explanation: string;
+  practical_example: string;
+}
+
+export interface RoadmapPoint extends RoadmapPointBrief {
+  detail: RoadmapDetail | null;
+}
+
+/** Everything the roadmap page keeps. Expanded details are added one by one. */
+export interface RoadmapState {
+  topic: string;
+  expertise_level: string;
+  explanation_style: string;
+  summary: string;
+  knowledge_roadmap: RoadmapPoint[];
 }
 
 export interface FeynmanResponse {

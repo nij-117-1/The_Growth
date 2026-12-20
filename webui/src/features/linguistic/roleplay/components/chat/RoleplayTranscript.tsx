@@ -8,6 +8,7 @@
 
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ChatBubble, ChatLog, TypingBubble } from "@/features/linguistic/components/ChatParts";
+import { CoachFeedback } from "@/features/linguistic/components/CoachFeedback";
 import type { RoleplayUiMessage } from "../../types";
 
 interface RoleplayTranscriptProps {
@@ -25,7 +26,10 @@ export function RoleplayTranscript({ messages, isPending }: RoleplayTranscriptPr
             {isUser ? (
               <p className="whitespace-pre-wrap break-words text-base md:text-sm">{message.content}</p>
             ) : (
-              <MarkdownContent content={message.content} enableMath className="max-w-none text-foreground" />
+              <div className="min-w-0 space-y-3">
+                <MarkdownContent content={message.content} enableMath className="max-w-none text-foreground" />
+                {message.feedback && <CoachFeedback feedback={message.feedback} />}
+              </div>
             )}
           </ChatBubble>
         );
