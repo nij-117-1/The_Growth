@@ -1,8 +1,8 @@
 // src/features/practice/interview/types/index.ts
 /**
- * Zod schemas + TypeScript types for the Interview Simulator API
- * (Backend/practice/interview/api.md) plus the setup form and the client-side
- * session state the webapp must own (backend is stateless).
+ * Zod schemas and TypeScript types for the Interview Simulator: the setup form, the two model
+ * calls (plan a question, review an answer), and the client-side session state. The backend holds
+ * no session; the browser owns it.
  */
 import { z } from "zod";
 
@@ -16,24 +16,18 @@ export const questionTypes = [
   "domain",
 ] as const;
 export const difficulties = ["easy", "medium", "hard", "expert"] as const;
-export const nextActions = ["new_question", "follow_up", "switch_topic", "end_session"] as const;
 export const recommendations = ["move_on", "follow_up", "switch_topic"] as const;
 export const trends = ["improving", "stable", "declining"] as const;
 
 export const QuestionTypeSchema = z.enum(questionTypes);
 export const DifficultySchema = z.enum(difficulties);
-export const NextActionSchema = z.enum(nextActions);
 export const RecommendationSchema = z.enum(recommendations);
 export const TrendSchema = z.enum(trends);
 
 export type QuestionType = z.infer<typeof QuestionTypeSchema>;
 export type Difficulty = z.infer<typeof DifficultySchema>;
-export type NextAction = z.infer<typeof NextActionSchema>;
 export type Recommendation = z.infer<typeof RecommendationSchema>;
 export type PerformanceTrend = z.infer<typeof TrendSchema>;
-
-/** Free-form object: the API models every context block as `Dict[str, Any]`. */
-const LooseObjectSchema = z.record(z.string(), z.unknown());
 
 /* ------------------------------------------------------------------ setup */
 
@@ -54,35 +48,15 @@ export const InterviewSetupSchema = z.object({
 });
 export type InterviewSetupValues = z.infer<typeof InterviewSetupSchema>;
 
-/* --------------------------------------------------------------- decide */
+/* ------------------------------------------------------------ plan question */
 
-export const DirectiveSchema = z
-  .object({
-    action: z.string().optional(),
-    question_type: z.string().optional(),
-    topic: z.string().optional(),
-    difficulty: z.string().optional(),
-    focus_area: z.string().optional(),
-    should_reference_last_answer: z.boolean().optional(),
-    tone_guidance: z.string().optional(),
-    constraints: z.string().optional(),
-  })
-  .passthrough();
-
-export const SessionDecideResponseSchema = z.object({
-  next_action: NextActionSchema,
-  action_reasoning: z.string().default(""),
-  directive: DirectiveSchema.default({}),
-  status: z.string().default("success"),
-});
-export type SessionDecideResponse = z.infer<typeof SessionDecideResponseSchema>;
-export type Directive = z.infer<typeof DirectiveSchema>;
-
-/* ------------------------------------------------------------ generate */
-
+/** The planner's result: the reasoning, then the question and its calibration data. */
 export const QuestionGenerateResponseSchema = z.object({
+  plan_reasoning: z.string().default(""),
+  focus_area: z.string().default(""),
   question: z.string().default(""),
   topic: z.string().default(""),
+  question_type: QuestionTypeSchema.default("technical"),
   difficulty: DifficultySchema.default("medium"),
   expected_keywords: z.array(z.string()).default([]),
   evaluation_criteria: z.string().default(""),
@@ -93,7 +67,7 @@ export const QuestionGenerateResponseSchema = z.object({
 });
 export type QuestionGenerateResponse = z.infer<typeof QuestionGenerateResponseSchema>;
 
-/* --------------------------------------------------------------- review */
+/* ------------------------------------------------------------------ review */
 
 export const AnswerReviewResponseSchema = z.object({
   overall_score: z.number().default(0),
@@ -104,27 +78,16 @@ export const AnswerReviewResponseSchema = z.object({
   strengths: z.array(z.string()).default([]),
   weaknesses: z.array(z.string()).default([]),
   missed_keywords: z.array(z.string()).default([]),
-  red_flags_detected: z.array(z.string()).default([]),
   improved_answer: z.string().default(""),
-  weak_topics_identified: z.array(z.string()).default([]),
   recommendation: RecommendationSchema.default("move_on"),
   follow_up_suggestion: z.string().default(""),
   status: z.string().default("success"),
 });
 export type AnswerReviewResponse = z.infer<typeof AnswerReviewResponseSchema>;
 
-/* ------------------------------------------------------------- progress */
+/* ----------------------------------------------------------------- session */
 
-export const ProgressTrackResponseSchema = z.object({
-  updated_profile: LooseObjectSchema.default({}),
-  performance_trend: TrendSchema.default("stable"),
-  status: z.string().default("success"),
-});
-export type ProgressTrackResponse = z.infer<typeof ProgressTrackResponseSchema>;
-
-/* -------------------------------------------------------------- session */
-
-export const stages = ["decide", "question", "answer", "review", "progress", "report"] as const;
+export const stages = ["question", "answer", "review", "progress", "report"] as const;
 export const InterviewStageSchema = z.enum(stages);
 export type InterviewStage = z.infer<typeof InterviewStageSchema>;
 
@@ -146,12 +109,15 @@ export interface InterviewSessionState {
   latest_review: AnswerReviewResponse | null;
   /** Answer submitted for the current question (kept for re-review). */
   current_answer: string;
-  current_question: (QuestionGenerateResponse & { question_type: string }) | null;
-  decision: SessionDecideResponse | null;
+  current_question: QuestionGenerateResponse | null;
   performance_trend: PerformanceTrend;
   questions_asked: number;
   time_remaining_minutes: number;
-  /** Snapshot of progress_state before the last track call (for Undo). */
+  /** Snapshot of progress_state before the last update (for Undo). */
   progress_snapshot: Record<string, unknown> | null;
   started_at: string;
+  /** The profile this interview belongs to, so its summary can be saved there when it ends. */
+  profile_id?: string | null;
+  /** Areas the next questions should lean on, for example a "practice weak areas" run. */
+  focus?: string | null;
 }

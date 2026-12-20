@@ -54,6 +54,11 @@ export const revealerOutput = z.object({
   observation_score_if_these_noticed: z.number().int().min(1).max(10),
 });
 
+/** One coach reply. The model writes the reply as Markdown text inside the forced tool call. */
+export const coachReplyOutput = z.object({
+  coach_reply: z.string().min(1),
+});
+
 export const revealerOrder: OrderRule = {
   reasoning: ["missed_details", "scenario_skill_gap", "training_tip", "practice_exercise", "encouragement"],
   numeric: ["observation_score_if_these_noticed"],

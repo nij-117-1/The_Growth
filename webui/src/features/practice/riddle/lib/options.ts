@@ -24,6 +24,7 @@ export const cognitiveDomainOptions: FieldOption[] = [
 ];
 
 export const difficultyLevelOptions: FieldOption[] = [
+  { value: RANDOM_CHOICE, label: "Random" },
   { value: "novice", label: "Novice" },
   { value: "intermediate", label: "Intermediate" },
   { value: "expert", label: "Expert" },

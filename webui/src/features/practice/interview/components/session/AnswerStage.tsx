@@ -24,15 +24,16 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
   const [answer, setAnswer] = useState("");
   const canSubmit = answer.trim().length > 0 && !isPending;
 
+  // The text stays in the composer until the review succeeds. The stage then changes and this
+  // component unmounts. If the review fails, the answer is still here to submit again.
   const handleSubmit = () => {
     if (!canSubmit) return;
     onSubmit(answer.trim());
-    setAnswer("");
   };
 
   return (
     <StageShell
-      step="Step 3"
+      step="Step 2"
       label="Your answer"
       hint="Take your time — the reviewer scores completeness, depth, clarity and technical accuracy."
       isPending={isPending}
@@ -55,7 +56,9 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
       <ListenButton text={question.question} label="question" />
       <div className="space-y-1.5">
         <Label htmlFor="interview_answer">Your response</Label>
-        <p className="hidden text-xs text-muted-foreground sm:block">Enter submits, Shift+Enter adds a new line.</p>
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Enter adds a new line. Ctrl+Enter (Cmd+Enter on a Mac) submits.
+        </p>
         <VoiceTextarea
           id="interview_answer"
           className="min-h-40 resize-y bg-transparent"
@@ -63,8 +66,8 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
           onKeyDown={(event) => {
-            // Phones: Enter is a newline; only keyboards with a fine pointer submit on Enter.
-            if (event.key === "Enter" && !event.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+            // Enter stays a newline everywhere, so a half-typed answer is never sent by accident.
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
               event.preventDefault();
               handleSubmit();
             }

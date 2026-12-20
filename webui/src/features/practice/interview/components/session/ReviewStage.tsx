@@ -13,6 +13,7 @@ import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Pencil, RotateCcw, StepForward } from "lucide-react";
 import { StageShell, StageBadge } from "./StageShell";
 import { useSyncedDraft } from "../../hooks/useSyncedDraft";
+import { recommendationLabels } from "../../lib/options";
 import type { AnswerReviewResponse } from "../../types";
 
 const SCORE_ROWS: Array<{ key: keyof AnswerReviewResponse; label: string }> = [
@@ -61,9 +62,9 @@ export function ReviewStage({
 
   return (
     <StageShell
-      step="Step 4"
+      step="Step 3"
       label="Reviewer feedback"
-      hint={`Recommendation: ${review.recommendation}`}
+      hint={`AI-generated scores. Suggested next step: ${recommendationLabels[review.recommendation] ?? review.recommendation}`}
       isPending={isPending}
       pendingLabel="Scoring again…"
       error={error}
@@ -131,19 +132,7 @@ export function ReviewStage({
         <BulletList title="Strengths" items={review.strengths} tone="good" />
         <BulletList title="Weaknesses" items={review.weaknesses} tone="bad" />
         <BulletList title="Missed keywords" items={review.missed_keywords} tone="bad" />
-        <BulletList title="Weak topics identified" items={review.weak_topics_identified} tone="bad" />
       </div>
-
-      {review.red_flags_detected.length > 0 ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-          <p className="mb-1 text-sm font-medium text-destructive">Red flags detected</p>
-          <ul className="list-inside list-disc space-y-0.5 text-sm text-destructive/90">
-            {review.red_flags_detected.map((flag) => (
-              <li key={flag}>{flag}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
 
       {review.follow_up_suggestion ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

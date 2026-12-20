@@ -10,6 +10,8 @@ import type {
   PerformanceTrend,
   SessionHistoryEntry,
 } from "../types";
+import type { InterviewSummary } from "../types/profile";
+import { TREND_MIN_ANSWERS } from "./progress";
 
 export interface InterviewReportData {
   overall_score: number;
@@ -73,6 +75,33 @@ export function buildInterviewReport(state: InterviewSessionState): InterviewRep
     history,
     started_at: state.started_at,
     finished_at: new Date().toISOString(),
+  };
+}
+
+const clampScore = (value: number) => Math.min(10, Math.max(0, value));
+
+/**
+ * The part of a finished interview kept on its profile: scores, areas, and a log without the
+ * candidate's answers. The id is the session start time, so saving the same interview twice is a no-op.
+ */
+export function toInterviewSummary(report: InterviewReportData, startedAt: string): InterviewSummary {
+  const answered = report.questions_answered;
+  return {
+    id: startedAt,
+    finishedAt: report.finished_at,
+    questionsAnswered: answered,
+    maxQuestions: report.max_questions,
+    overallScore: clampScore(report.overall_score),
+    trend: answered >= TREND_MIN_ANSWERS ? report.performance_trend : null,
+    strongAreas: report.strong_areas,
+    weakAreas: report.weak_areas,
+    log: report.history.map((entry) => ({
+      question: entry.question,
+      topic: entry.topic,
+      difficulty: entry.difficulty,
+      score: clampScore(entry.review.overall_score),
+      weaknesses: entry.review.weaknesses,
+    })),
   };
 }
 

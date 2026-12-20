@@ -22,10 +22,12 @@ interface SetupFormProps {
   error: string | null;
   /** True while a session is running — submitting restarts the interview. */
   hasSession?: boolean;
+  /** True after the first press to replace a running interview; the next press replaces it. */
+  replaceArmed?: boolean;
   onStart: (values: InterviewSetupValues) => void;
 }
 
-export function SetupForm({ persisted, isPending, error, hasSession, onStart }: SetupFormProps) {
+export function SetupForm({ persisted, isPending, error, hasSession, replaceArmed, onStart }: SetupFormProps) {
   const errors = persisted.form.formState.errors;
 
   return (
@@ -157,15 +159,27 @@ export function SetupForm({ persisted, isPending, error, hasSession, onStart }: 
       </section>
 
       {hasSession ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
-          Starting again will replace the active interview session.
+        <p
+          role="status"
+          className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400"
+        >
+          {replaceArmed
+            ? "Press the button again to replace the interview in progress. Its answers are lost."
+            : "Starting again will replace the interview in progress."}
         </p>
       ) : null}
+
+      <p className="text-xs text-muted-foreground">
+        AI notice: candidate details and your answers are sent to an AI model to plan questions and score
+        answers. Profiles and finished interview summaries stay on your account until you delete them.
+      </p>
 
       <FormActions
         isPending={isPending}
         error={error}
-        submitLabel={hasSession ? "Start a new interview" : "Start interview"}
+        submitLabel={
+          replaceArmed ? "Tap again to replace" : hasSession ? "Start a new interview" : "Start interview"
+        }
         submitPendingLabel="Deciding the first move…"
       />
     </form>

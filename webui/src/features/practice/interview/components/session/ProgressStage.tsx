@@ -9,6 +9,7 @@
 import { Button } from "@/components/ui/button";
 import { Undo2, StepForward } from "lucide-react";
 import { StageShell, StageBadge } from "./StageShell";
+import { TREND_MIN_ANSWERS } from "../../lib/progress";
 import type { InterviewSessionState, PerformanceTrend } from "../../types";
 
 const TREND_COPY: Record<PerformanceTrend, string> = {
@@ -72,9 +73,9 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
 
   return (
     <StageShell
-      step="Step 5"
+      step="Step 4"
       label="Performance profile updated"
-      hint={TREND_COPY[trend]}
+      hint={answered >= TREND_MIN_ANSWERS ? TREND_COPY[trend] : `The trend appears after ${TREND_MIN_ANSWERS} answers.`}
       isPending={isPending}
       pendingLabel="Updating your profile…"
       error={error}
@@ -107,7 +108,11 @@ export function ProgressStage({ state, isPending, error, onProceed, onUndo }: Pr
           </p>
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
-          <StageBadge className="border-primary/30 bg-primary/10 text-primary">{trend}</StageBadge>
+          {answered >= TREND_MIN_ANSWERS ? (
+            <StageBadge className="border-primary/30 bg-primary/10 text-primary">{trend}</StageBadge>
+          ) : (
+            <StageBadge>not enough data</StageBadge>
+          )}
           {typeof profile.confidence_level === "string" ? (
             <StageBadge>confidence: {profile.confidence_level}</StageBadge>
           ) : null}

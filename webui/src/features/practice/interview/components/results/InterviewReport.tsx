@@ -1,25 +1,37 @@
 // src/features/practice/interview/components/results/InterviewReport.tsx
 /**
- * Stage ⑥ — Final report built client-side from the finished session
- * (progress_state + session_history). Acts as a placeholder until a backend
- * /report endpoint exists — swap buildInterviewReport for that call then.
+ * Final report for a finished interview: scores, areas, and a per-question log with a stronger
+ * answer for each question. The finished interview is also saved to its candidate profile, so the
+ * history builds up across sessions. Discarding the report is a two-tap action.
  */
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
-import { Flag, RotateCcw, TrendingDown, TrendingUp, Minus } from "lucide-react";
-import { buildInterviewReport } from "../../lib/report";
+import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
+import { Flag, RotateCcw, Target, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { recordInterviewAction } from "../../actions/profiles";
+import { TREND_MIN_ANSWERS } from "../../lib/progress";
+import { difficultyLabels, recommendationLabels } from "../../lib/options";
+import { buildInterviewReport, toInterviewSummary } from "../../lib/report";
 import type { InterviewSessionState, PerformanceTrend } from "../../types";
+import type { InterviewProfile } from "../../types/profile";
 
 const TREND_META: Record<PerformanceTrend, { label: string; icon: typeof TrendingUp; className: string }> = {
   improving: { label: "Improving", icon: TrendingUp, className: "text-emerald-500" },
   stable: { label: "Stable", icon: Minus, className: "text-sky-500" },
   declining: { label: "Declining", icon: TrendingDown, className: "text-amber-500" },
 };
+
+type SaveStatus =
+  | { kind: "none" }
+  | { kind: "saving" }
+  | { kind: "saved"; name: string }
+  | { kind: "failed"; message: string };
 
 function ChipList({ items, tone }: { items: string[]; tone: "good" | "bad" | "info" }) {
   const styles = {
@@ -68,16 +80,66 @@ function ScoreBreakdown({ title, scores }: { title: string; scores: Record<strin
   );
 }
 
-export function InterviewReport({
-  state,
-  onRestart,
-}: {
+function SaveLine({ status }: { status: SaveStatus }) {
+  if (status.kind === "saving") {
+    return <p role="status" className="text-xs text-muted-foreground">Saving to the candidate&apos;s profile…</p>;
+  }
+  if (status.kind === "saved") {
+    return (
+      <p role="status" className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+        <Flag className="h-3.5 w-3.5" aria-hidden />
+        Saved to {status.name}&apos;s history.
+      </p>
+    );
+  }
+  if (status.kind === "failed") {
+    return (
+      <p role="alert" className="text-xs text-destructive">
+        {status.message} Copy or download the report before you leave this page.
+      </p>
+    );
+  }
+  return null;
+}
+
+interface InterviewReportProps {
   state: InterviewSessionState;
   onRestart: () => void;
-}) {
+  /** Starts a new interview on the same candidate, leaning on these areas. */
+  onPracticeWeak: (focus: string) => void;
+  /** Passes the updated profile up so its history is shown in the profile list. */
+  onProfileUpdated: (profile: InterviewProfile) => void;
+}
+
+export function InterviewReport({ state, onRestart, onPracticeWeak, onProfileUpdated }: InterviewReportProps) {
   const report = buildInterviewReport(state);
+  const trendReady = report.questions_answered >= TREND_MIN_ANSWERS;
   const trend = TREND_META[report.performance_trend];
-  const TrendIcon = trend.icon;
+  const TrendIcon = trendReady ? trend.icon : Minus;
+  const weakTopics = report.recommended_next_topics.length ? report.recommended_next_topics : report.weak_areas;
+
+  const [save, setSave] = useState<SaveStatus>(() =>
+    state.profile_id ? { kind: "saving" } : { kind: "none" },
+  );
+  // Records the interview once per session. The server also ignores a repeat by interview id.
+  const savedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    const profileId = state.profile_id;
+    if (!profileId || savedFor.current === state.started_at) return;
+    savedFor.current = state.started_at;
+    const summary = toInterviewSummary(buildInterviewReport(state), state.started_at);
+    void recordInterviewAction(profileId, summary).then((result) => {
+      if (result.ok) {
+        onProfileUpdated(result.data);
+        setSave({ kind: "saved", name: result.data.name });
+      } else {
+        setSave({ kind: "failed", message: result.error });
+      }
+    });
+  }, [state, onProfileUpdated]);
+
+  const unsaved = save.kind === "failed";
 
   return (
     <div className="space-y-4">
@@ -100,11 +162,17 @@ export function InterviewReport({
                 {" · "}Finished {new Date(report.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </p>
             </div>
-            <Badge variant="outline" className={`ml-auto gap-1 ${trend.className}`}>
+            <Badge
+              variant="outline"
+              className={`ml-auto gap-1 ${trendReady ? trend.className : "text-muted-foreground"}`}
+            >
               <TrendIcon className="h-3.5 w-3.5" />
-              {trend.label}
+              {trendReady ? trend.label : "Not enough data yet"}
             </Badge>
           </div>
+          <p className="pt-2 text-xs text-muted-foreground">
+            Scores and feedback are AI-generated. Check them before you rely on them.
+          </p>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <ScoreBreakdown title="Topic scores" scores={report.topic_scores} />
@@ -122,8 +190,8 @@ export function InterviewReport({
             <ChipList items={report.topics_covered} tone="info" />
           </div>
           <div>
-            <p className="mb-1.5 text-sm font-medium">Recommended next topics</p>
-            <ChipList items={report.recommended_next_topics} tone="info" />
+            <p className="mb-1.5 text-sm font-medium">Practice these next</p>
+            <ChipList items={weakTopics} tone="info" />
           </div>
         </CardContent>
       </Card>
@@ -152,15 +220,26 @@ export function InterviewReport({
               >
                 <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
                   <Badge variant="outline">{entry.topic}</Badge>
-                  <Badge variant="outline">{entry.difficulty}</Badge>
-                  <Badge variant="outline">{entry.review.recommendation}</Badge>
+                  <Badge variant="outline">{difficultyLabels[entry.difficulty] ?? entry.difficulty}</Badge>
+                  <Badge variant="outline">
+                    {recommendationLabels[entry.review.recommendation] ?? entry.review.recommendation}
+                  </Badge>
                 </div>
-                <p className="break-words leading-relaxed text-muted-foreground">{entry.answer}</p>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Your answer</p>
+                  <p className="break-words leading-relaxed text-muted-foreground">{entry.answer}</p>
+                </div>
                 {entry.review.weaknesses.length > 0 ? (
                   <p className="text-muted-foreground">
                     <span className="font-medium text-foreground">To improve:</span>{" "}
                     {entry.review.weaknesses.join("; ")}
                   </p>
+                ) : null}
+                {entry.review.improved_answer ? (
+                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm leading-relaxed">
+                    <p className="mb-1 font-medium text-emerald-600 dark:text-emerald-500">A stronger answer</p>
+                    <p className="text-foreground/85">{entry.review.improved_answer}</p>
+                  </div>
                 ) : null}
               </Disclosure>
             ))
@@ -168,34 +247,55 @@ export function InterviewReport({
         </CardContent>
       </Card>
 
+      <SaveLine status={save} />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ResultActions
           filename="interview-report"
           getText={() =>
             [
-              `# Interview report — ${report.overall_score.toFixed(1)}/10 (${trend.label})`,
+              `# Interview report — ${report.overall_score.toFixed(1)}/10 (${trendReady ? trend.label : "not enough data yet"})`,
               `${report.questions_answered}/${report.max_questions} questions answered`,
               `**Strong areas:** ${report.strong_areas.join(", ") || "none"}`,
               `**Weak areas:** ${report.weak_areas.join(", ") || "none"}`,
-              `**Recommended next topics:** ${report.recommended_next_topics.join(", ") || "none"}`,
+              `**Practice these next:** ${weakTopics.join(", ") || "none"}`,
               "## Question log",
               ...report.history.map(
                 (e, i) =>
-                  `${i + 1}. **${e.question}** (${e.review.overall_score.toFixed(1)}/10, ${e.topic})\n\n   Answer: ${e.answer}` +
-                  (e.review.weaknesses.length ? `\n\n   To improve: ${e.review.weaknesses.join("; ")}` : "")
+                  `${i + 1}. **${e.question}** (${e.review.overall_score.toFixed(1)}/10, ${e.topic})\n\n   Your answer: ${e.answer}` +
+                  (e.review.weaknesses.length ? `\n\n   To improve: ${e.review.weaknesses.join("; ")}` : "") +
+                  (e.review.improved_answer ? `\n\n   A stronger answer: ${e.review.improved_answer}` : "")
               ),
             ].join("\n\n")
           }
         />
-        <Button type="button" onClick={onRestart} className="h-11 gap-1.5 sm:h-8">
-          <RotateCcw className="h-4 w-4" />
-          New interview
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {weakTopics.length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-1.5 sm:h-8"
+              disabled={save.kind === "saving" || unsaved}
+              onClick={() =>
+                onPracticeWeak(
+                  `Focus on these weak areas: ${weakTopics.join(", ")}. Ask about them from a different angle than earlier questions.`,
+                )
+              }
+            >
+              <Target className="h-4 w-4" />
+              Practice weak areas
+            </Button>
+          ) : null}
+          <TwoTapButton
+            label="New interview"
+            armedLabel={unsaved ? "Tap again to discard the unsaved report" : "Tap again to close this report"}
+            icon={<RotateCcw className="h-4 w-4" />}
+            variant="outline"
+            className="h-11 gap-1.5 sm:h-8"
+            onConfirm={onRestart}
+          />
+        </div>
       </div>
-      <p className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-        <Flag className="h-3.5 w-3.5" />
-        Report generated from your session profile — a dedicated report endpoint may replace this later.
-      </p>
     </div>
   );
 }

@@ -16,7 +16,8 @@ Write:
 - mystery_item: the hidden answer (word, movie, sentence, etc.).
 - hint_1: the first vague hint (e.g. number of letters, genre, or era).
 - fun_fact: a fun trivia fact about the mystery item to share after the reveal.
-If "Vocabulary theme" is provided, keep the item within that theme.`;
+If "Vocabulary theme" is provided, keep the item within that theme.
+Use the "Variety seed" to pick an item you would not choose by default. Each game should feel different from the last.`;
 
 export const HINT_INSTRUCTIONS = `You are a helpful hint generator for a guessing game.
 Provide escalating hints WITHOUT giving away the answer. Each hint should be more revealing than the last, and must not repeat the hints already given.

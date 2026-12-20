@@ -40,10 +40,20 @@ export const roundOptions: FieldOption[] = [
 ];
 
 export const stageLabels: Record<string, string> = {
-  decide: "Session manager",
-  question: "Question generator",
+  question: "Next question",
   answer: "Your answer",
-  review: "Answer review",
-  progress: "Progress tracker",
+  review: "Review",
+  progress: "Your progress",
   report: "Final report",
 };
+
+/** Plain-language names for the reviewer's recommendation. */
+export const recommendationLabels: Record<string, string> = {
+  move_on: "Move on",
+  follow_up: "Probe deeper",
+  switch_topic: "Switch topic",
+};
+
+export const difficultyLabels: Record<string, string> = Object.fromEntries(
+  difficultyOptions.map((option) => [option.value, String(option.label)]),
+);

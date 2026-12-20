@@ -1,14 +1,15 @@
 // src/features/practice/interview/components/session/QuestionStage.tsx
 /**
- * Stage ② — Question generator output: the crafted question plus reviewer
- * calibration data. Gate: Proceed (answer it), Edit question (override the
- * wording), or Regenerate (ask the backend for another take).
+ * Question step: the planned question, the reasoning behind it, and the reviewer calibration data.
+ * Gate: Proceed (answer it), edit the wording, or Regenerate. Regenerate can take an optional
+ * direction note, such as "more about caching", which steers the next plan.
  */
 "use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { ChevronDown, RotateCcw, StepForward } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ interface QuestionStageProps {
   isPending: boolean;
   error: string | null;
   onProceed: (question: string) => void;
-  onRegenerate: () => void;
+  onRegenerate: (direction?: string) => void;
 }
 
 function CalibrationBlock({ title, children }: { title: string; children: React.ReactNode }) {
@@ -52,17 +53,26 @@ export function QuestionStage({
   onRegenerate,
 }: QuestionStageProps) {
   const [draft, setDraft] = useSyncedDraft(question.question);
+  const [direction, setDirection] = useState("");
 
   return (
     <StageShell
-      step="Step 2"
+      step="Step 1"
       label="Interview question"
       isPending={isPending}
-      pendingLabel="Crafting the question…"
+      pendingLabel="Planning the next question…"
       error={error}
       actions={
         <>
-          <Button type="button" variant="outline" onClick={onRegenerate} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Regenerate" title="Regenerate">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onRegenerate(direction.trim() || undefined)}
+            disabled={isPending}
+            className="gap-1.5 max-sm:size-11 max-sm:px-0"
+            aria-label="Regenerate"
+            title="Regenerate"
+          >
             <RotateCcw className="h-4 w-4" />
             <span className="max-sm:sr-only">Regenerate</span>
           </Button>
@@ -79,7 +89,9 @@ export function QuestionStage({
       }
     >
       <div className="flex flex-wrap gap-2">
+        <StageBadge className="border-primary/30 bg-primary/5 text-primary">AI-generated</StageBadge>
         <StageBadge>{question.topic || "general"}</StageBadge>
+        <StageBadge>{question.question_type.replace(/_/g, " ")}</StageBadge>
         <StageBadge>{question.difficulty}</StageBadge>
         {question.expected_keywords.slice(0, 5).map((keyword) => (
           <StageBadge key={keyword} className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
@@ -103,7 +115,29 @@ export function QuestionStage({
         <ListenButton text={draft} label="question" />
       </div>
 
+      <div className="space-y-1.5">
+        <Label htmlFor="question_direction" className="text-sm font-medium">
+          Direction for the next try (optional)
+        </Label>
+        <Textarea
+          id="question_direction"
+          rows={2}
+          value={direction}
+          onChange={(event) => setDirection(event.target.value)}
+          disabled={isPending}
+          placeholder="e.g. More about caching, and keep it shorter"
+          className="resize-none"
+        />
+        <p className="text-xs text-muted-foreground">Used only when you press Regenerate.</p>
+      </div>
+
       <div className="space-y-2">
+        {question.plan_reasoning ? (
+          <CalibrationBlock title="Why this question">
+            <p>{question.plan_reasoning}</p>
+            {question.focus_area ? <p className="mt-2">Focus: {question.focus_area}</p> : null}
+          </CalibrationBlock>
+        ) : null}
         <CalibrationBlock title="Evaluation criteria">{question.evaluation_criteria}</CalibrationBlock>
         {question.red_flags.length > 0 ? (
           <CalibrationBlock title={`Red flags (${question.red_flags.length})`}>

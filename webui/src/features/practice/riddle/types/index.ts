@@ -18,6 +18,9 @@ export const RANDOM_CHOICE = "random";
 export const DifficultyLevelSchema = z.enum(difficultyLevels);
 export type DifficultyLevel = z.infer<typeof DifficultyLevelSchema>;
 
+/** Difficulty on the form: one of the tiers, or "random" (the server picks one). */
+export const DifficultyFormSchema = z.union([DifficultyLevelSchema, z.literal(RANDOM_CHOICE)]);
+
 export const RiddleFormSchema = z.object({
   /** Optional: when empty the riddle can come from any theme. */
   field_of_interest: z.string().trim().max(200).optional().default(""),
@@ -33,7 +36,7 @@ export const RiddleFormSchema = z.object({
     .min(1, "Choose or enter a cognitive domain")
     .max(100, "Keep the cognitive domain under 100 characters")
     .default(RANDOM_CHOICE),
-  difficulty_level: DifficultyLevelSchema.default("intermediate"),
+  difficulty_level: DifficultyFormSchema.default(RANDOM_CHOICE),
 });
 export type RiddleFormValues = z.infer<typeof RiddleFormSchema>;
 

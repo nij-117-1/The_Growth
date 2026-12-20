@@ -18,6 +18,9 @@ export const RANDOM_CHOICE = "random";
 export const DifficultyLevelSchema = z.enum(difficultyLevels);
 export type DifficultyLevel = z.infer<typeof DifficultyLevelSchema>;
 
+/** Difficulty on the form: one of the tiers, or "random" (the server picks one). */
+export const DifficultyFormSchema = z.union([DifficultyLevelSchema, z.literal(RANDOM_CHOICE)]);
+
 export const PuzzleFormSchema = z.object({
   /** Optional: when empty the puzzle can come from any theme. */
   field_of_interest: z.string().trim().max(200).optional().default(""),
@@ -26,14 +29,14 @@ export const PuzzleFormSchema = z.object({
     .trim()
     .min(1, "Choose or enter a puzzle type")
     .max(100, "Keep the puzzle type under 100 characters")
-    .default("riddle"),
+    .default(RANDOM_CHOICE),
   target_domain: z
     .string()
     .trim()
     .min(1, "Choose or enter a cognitive domain")
     .max(100, "Keep the cognitive domain under 100 characters")
-    .default("lateral"),
-  difficulty_level: DifficultyLevelSchema.default("intermediate"),
+    .default(RANDOM_CHOICE),
+  difficulty_level: DifficultyFormSchema.default(RANDOM_CHOICE),
 });
 export type PuzzleFormValues = z.infer<typeof PuzzleFormSchema>;
 
@@ -56,6 +59,10 @@ export const PuzzleResponseSchema = z.object({
   cognitive_trigger: z.string(),
   /** The puzzle type actually used (a preset, or the custom value). */
   puzzle_type: z.string().optional(),
+  /** The cognitive domain actually used (a preset, or the custom value). */
+  target_domain: z.string().optional(),
+  /** The difficulty actually used (never "random"). */
+  difficulty_level: DifficultyLevelSchema.optional(),
   status: z.string().default("success"),
 });
 export type PuzzleResponse = z.infer<typeof PuzzleResponseSchema>;

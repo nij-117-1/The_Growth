@@ -22,7 +22,9 @@ import {
   RiddleRequestSchema,
   RANDOM_CHOICE,
   cognitiveDomains,
+  difficultyLevels,
   riddleTypes,
+  type DifficultyLevel,
   type RiddleEvaluationRequest,
   type RiddleEvaluationResponse,
   type RiddleFormValues,
@@ -53,18 +55,25 @@ function resolveChoice(value: string, presets: readonly string[]): string {
   return value;
 }
 
+/** Picks a difficulty tier at random when the user picked "Random". */
+function resolveDifficulty(value: DifficultyLevel | typeof RANDOM_CHOICE): DifficultyLevel {
+  if (value === RANDOM_CHOICE) return difficultyLevels[Math.floor(Math.random() * difficultyLevels.length)];
+  return value;
+}
+
 export async function generateRiddleAction(input: RiddleFormValues): Promise<RiddleResponse> {
   const form = RiddleFormSchema.safeParse(input);
   if (!form.success) throw new Error("Invalid riddle request");
 
   const riddleType = resolveChoice(form.data.riddle_type, riddleTypes);
   const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+  const difficulty = resolveDifficulty(form.data.difficulty_level);
 
   const payload: RiddleRequest = {
     field_of_interest: form.data.field_of_interest,
     riddle_type: riddleType,
     target_domain: targetDomain,
-    difficulty_level: form.data.difficulty_level,
+    difficulty_level: difficulty,
   };
   const request = RiddleRequestSchema.safeParse(payload);
   if (!request.success) throw new Error("Invalid riddle payload");

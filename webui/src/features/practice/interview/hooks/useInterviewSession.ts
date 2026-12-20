@@ -1,30 +1,28 @@
 // src/features/practice/interview/hooks/useInterviewSession.ts
 /**
- * Orchestrates the interview loop: runs the four backend calls in order, owns
- * the client-side InterviewSessionState (persisted to localStorage), and
- * exposes the per-stage gate handlers (proceed / edit / regenerate / undo).
+ * Runs the interview loop: plan the next question (one model call), the candidate answers, the answer is
+ * reviewed (one model call), and progress is recomputed locally. The session state lives in localStorage.
+ * Every step waits for the candidate's Proceed, Edit, or Regenerate. The interview ends on its own when
+ * the question limit or the time runs out.
  */
 "use client";
 
 import { useCallback, useState } from "react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
-import {
-  sessionDecideAction,
-  generateQuestionAction,
-  reviewAnswerAction,
-  trackProgressAction,
-} from "../actions";
-import type {
-  Directive,
-  InterviewSessionState,
-  InterviewSetupValues,
-  QuestionType,
-  SessionHistoryEntry,
-} from "../types";
+import { planQuestionAction, reviewAnswerAction } from "../actions";
+import { computeProgress } from "../lib/progress";
+import type { InterviewSessionState, InterviewSetupValues, SessionHistoryEntry } from "../types";
 
-const SESSION_KEY = "practice.interview.session.v1";
+// v2: the flow moved from four calls per question to two, so older saved sessions are not reloaded.
+const SESSION_KEY = "practice.interview.session.v2";
 
-export type PendingCall = "decide" | "question" | "review" | "progress" | null;
+export type PendingCall = "question" | "review" | null;
+
+export interface StartOptions {
+  profileId?: string | null;
+  /** Weak areas to lean on in the questions, passed to the planner as a direction. */
+  focus?: string | null;
+}
 
 function remainingMinutes(setup: InterviewSetupValues, startedAt: string): number {
   const elapsedMs = Date.now() - new Date(startedAt).getTime();
@@ -66,52 +64,42 @@ export function useInterviewSession() {
     }
   }, []);
 
-  /** ① Session manager: pick the next strategic action. */
-  const decide = useCallback(
-    async (current: InterviewSessionState) => {
-      const response = await run("decide", () =>
-        sessionDecideAction({
+  /**
+   * Plans the next move and writes its question in one call. When the question limit or the time is
+   * reached, the interview ends here without a call. A failed call keeps the previous question.
+   */
+  const plan = useCallback(
+    async (current: InterviewSessionState, direction?: string) => {
+      const remaining = remainingMinutes(current.setup, current.started_at);
+      if (current.questions_asked >= current.setup.max_questions || remaining <= 0) {
+        update({ stage: "report", current_question: null, time_remaining_minutes: remaining });
+        return;
+      }
+      const response = await run("question", () =>
+        planQuestionAction({
           setup: current.setup,
           session_history: current.session_history,
           progress_state: current.progress_state,
+          all_questions_asked: current.all_questions_asked,
           questions_asked: current.questions_asked,
           max_questions: current.setup.max_questions,
-          time_remaining_minutes: remainingMinutes(current.setup, current.started_at),
+          time_remaining_minutes: remaining,
+          direction: direction ?? current.focus ?? undefined,
         })
       );
       if (!response) return;
-      update({ decision: response, stage: response.next_action === "end_session" ? "report" : "decide" });
-    },
-    [run, update]
-  );
-
-  /** ② Question generator: turn the (possibly edited) directive into a question. */
-  const generate = useCallback(
-    async (current: InterviewSessionState) => {
-      const last = current.session_history[current.session_history.length - 1];
-      const response = await run("question", () =>
-        generateQuestionAction({
-          setup: current.setup,
-          directive: current.decision?.directive ?? {},
-          previous_question: last?.question,
-          previous_answer: last?.answer,
-          previous_review: last?.review,
-          all_questions_asked: current.all_questions_asked,
-        })
-      );
-      if (!response) return;
-      const questionType =
-        (current.decision?.directive.question_type as string | undefined) ??
-        current.setup.interview_type;
       update({
-        current_question: { ...response, question_type: questionType },
+        current_question: response,
+        current_answer: "",
+        latest_review: null,
         stage: "question",
+        time_remaining_minutes: remaining,
       });
     },
     [run, update]
   );
 
-  /** ④ Answer reviewer: score the candidate's answer. */
+  /** Reviews the candidate's answer and records it in the history. */
   const review = useCallback(
     async (current: InterviewSessionState, answer: string) => {
       const question = current.current_question;
@@ -121,7 +109,7 @@ export function useInterviewSession() {
           question: question.question,
           candidate_answer: answer,
           position_level: current.setup.position_level,
-          question_type: question.question_type as QuestionType,
+          question_type: question.question_type,
           difficulty: question.difficulty,
           expected_keywords: question.expected_keywords,
           evaluation_criteria: question.evaluation_criteria,
@@ -160,60 +148,48 @@ export function useInterviewSession() {
     [run, update]
   );
 
-  /** ⑤ Progress tracker: merge the review into the performance profile. */
+  /** Progress: recompute the performance profile from the history. Local, so there is no model call. */
   const track = useCallback(
-    async (current: InterviewSessionState) => {
-      const question = current.current_question;
-      const reviewResult = current.latest_review;
-      if (!reviewResult) return;
-      const response = await run("progress", () =>
-        trackProgressAction({
-          current_profile: current.progress_state,
-          latest_review: reviewResult,
-          question_topic: question?.topic ?? "",
-          question_type: question?.question_type ?? current.setup.interview_type,
-        })
-      );
-      if (!response) return;
+    (current: InterviewSessionState) => {
+      if (!current.latest_review) return;
+      const computed = computeProgress(current.session_history);
       update({
         progress_snapshot: current.progress_state,
-        progress_state: response.updated_profile,
-        performance_trend: response.performance_trend,
+        progress_state: computed.updated_profile,
+        performance_trend: computed.performance_trend,
         stage: "progress",
       });
     },
-    [run, update]
+    [update]
   );
 
-  /** Starts a fresh session from the setup form and runs the first decide. */
+  /** Starts a fresh session from the setup form and plans the first question. */
   const start = useCallback(
-    async (setup: InterviewSetupValues) => {
+    async (setup: InterviewSetupValues, options: StartOptions = {}) => {
       const initial: InterviewSessionState = {
         setup,
-        stage: "decide",
+        stage: "question",
         session_history: [],
         all_questions_asked: [],
         progress_state: {},
         latest_review: null,
         current_answer: "",
         current_question: null,
-        decision: null,
         performance_trend: "stable",
         questions_asked: 0,
         time_remaining_minutes: setup.duration_minutes,
         progress_snapshot: null,
         started_at: new Date().toISOString(),
+        profile_id: options.profileId ?? null,
+        focus: options.focus ?? null,
       };
       session.setValue(initial);
-      await decide(initial);
+      await plan(initial);
     },
-    [decide, session]
+    [plan, session]
   );
 
-  const proceedFromDecide = useCallback(() => {
-    if (state) void generate(state);
-  }, [generate, state]);
-
+  /** Accepts the question (optionally reworded) and moves to the answer. */
   const proceedFromQuestion = useCallback(
     (question?: string) =>
       update((prev) => ({
@@ -236,41 +212,24 @@ export function useInterviewSession() {
   );
 
   const proceedFromReview = useCallback(() => {
-    if (state) void track(state);
+    if (state) track(state);
   }, [state, track]);
 
-  /** Advances to the next loop iteration (or the report on the last question). */
+  /** Moves to the next question: the planner runs next, or the interview ends at the limit. */
   const proceedFromProgress = useCallback(() => {
     if (!state) return;
     const next: InterviewSessionState = {
       ...state,
+      stage: "question",
       questions_asked: state.questions_asked + 1,
-      time_remaining_minutes: remainingMinutes(state.setup, state.started_at),
       current_question: null,
       current_answer: "",
       latest_review: null,
-      decision: null,
       progress_snapshot: null,
     };
-    if (next.questions_asked >= state.setup.max_questions) {
-      session.setValue({ ...next, stage: "report" });
-      return;
-    }
     session.setValue(next);
-    void decide(next);
-  }, [decide, session, state]);
-
-  const editDecision = useCallback(
-    (directive: Directive) =>
-      update((prev) =>
-        prev.decision ? { ...prev, decision: { ...prev.decision, directive } } : prev
-      ),
-    [update]
-  );
-
-  const redecide = useCallback(() => {
-    if (state) void decide(state);
-  }, [decide, state]);
+    void plan(next);
+  }, [plan, session, state]);
 
   const editQuestion = useCallback(
     (question: string) =>
@@ -280,9 +239,13 @@ export function useInterviewSession() {
     [update]
   );
 
-  const regenerateQuestion = useCallback(() => {
-    if (state) void generate(state);
-  }, [generate, state]);
+  /** Plans the question again. The optional note steers the new one. Also used to retry a failed plan. */
+  const regenerateQuestion = useCallback(
+    (direction?: string) => {
+      if (state) void plan(state, direction);
+    },
+    [plan, state]
+  );
 
   const undoProgress = useCallback(() => {
     if (!state) return;
@@ -303,13 +266,10 @@ export function useInterviewSession() {
     isPending,
     error,
     start,
-    proceedFromDecide,
     proceedFromQuestion,
     submitAnswer,
     proceedFromReview,
     proceedFromProgress,
-    editDecision,
-    redecide,
     editQuestion,
     regenerateQuestion,
     undoProgress,

@@ -8,6 +8,7 @@
 
 import type { z } from "zod";
 import { generate } from "../lib/generate";
+import { DEFAULT_MAX_GUESSES, MAX_GUESSES_BY_DIFFICULTY } from "../lib/options";
 import {
   COACH_INSTRUCTIONS,
   COACH_ORDER_RULE,
@@ -27,8 +28,12 @@ import {
   GameStartRequestSchema,
   GuessRequestSchema,
   HintRequestSchema,
+  RANDOM_CHOICE,
+  gameCategories,
+  gameDifficulties,
   type CoachRequest,
   type CoachResponse,
+  type GameDifficulty,
   type GameStartFormValues,
   type GameStartRequest,
   type GameStartResponse,
@@ -37,15 +42,6 @@ import {
   type HintRequest,
   type HintResponse,
 } from "../types";
-
-/** Guesses allowed per difficulty. Same values as the Python MAX_GUESSES_BY_DIFFICULTY table. */
-const MAX_GUESSES_BY_DIFFICULTY: Record<string, number> = {
-  easy: 10,
-  medium: 7,
-  hard: 5,
-  expert: 3,
-};
-const DEFAULT_MAX_GUESSES = 7;
 
 /** Validates the input like the old API did. Throws the first zod message, or the fallback. */
 function assertValid<S extends z.ZodType>(schema: S, input: unknown, fallback: string): void {
@@ -57,12 +53,24 @@ function listText(items: readonly string[]): string {
   return items.length ? JSON.stringify(items, null, 2) : "";
 }
 
+/** Returns a preset at random when the user picked "Random"; otherwise the value as typed. */
+function resolveCategory(value: string): string {
+  if (value === RANDOM_CHOICE) return gameCategories[Math.floor(Math.random() * gameCategories.length)];
+  return value;
+}
+
+/** Picks a difficulty tier at random when the user picked "Random". */
+function resolveDifficulty(value: GameDifficulty | typeof RANDOM_CHOICE): GameDifficulty {
+  if (value === RANDOM_CHOICE) return gameDifficulties[Math.floor(Math.random() * gameDifficulties.length)];
+  return value;
+}
+
 export async function startGameAction(input: GameStartFormValues): Promise<GameStartResponse> {
   assertValid(GameStartFormSchema, input, "Invalid game start request");
 
   const payload: GameStartRequest = {
-    category: input.category,
-    difficulty: input.difficulty,
+    category: resolveCategory(input.category),
+    difficulty: resolveDifficulty(input.difficulty),
   };
   if (input.vocabulary_theme.trim()) payload.vocabulary_theme = input.vocabulary_theme.trim();
   assertValid(GameStartRequestSchema, payload, "Invalid game start payload");
@@ -73,6 +81,8 @@ export async function startGameAction(input: GameStartFormValues): Promise<GameS
       { label: "Category", value: payload.category },
       { label: "Difficulty", value: payload.difficulty },
       { label: "Vocabulary theme", value: payload.vocabulary_theme ?? "" },
+      // A fresh ID per game, so the model does not pick the same mystery item every time.
+      { label: "Variety seed", value: globalThis.crypto.randomUUID() },
     ],
     schema: setupOutputSchema,
     toolName: "return_game_setup",
@@ -81,6 +91,8 @@ export async function startGameAction(input: GameStartFormValues): Promise<GameS
   });
 
   return {
+    category: payload.category,
+    difficulty: payload.difficulty,
     mystery_item: setup.mystery_item,
     fun_fact: setup.fun_fact,
     first_hint: setup.hint_1,

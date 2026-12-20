@@ -24,6 +24,7 @@ import {
 } from "../../actions";
 import {
   PuzzleFormSchema,
+  RANDOM_CHOICE,
   type PuzzleEvaluationRequest,
   type PuzzleEvaluationResponse,
   type PuzzleFormValues,
@@ -45,10 +46,10 @@ const ROUND_KEY = "practice.puzzle.round.v3";
 const HISTORY_KEY = "practice.puzzle.history.v1";
 
 const DEFAULTS: PuzzleFormValues = {
-  field_of_interest: "Ancient Egypt",
-  puzzle_type: "logic grid",
-  target_domain: "lateral",
-  difficulty_level: "intermediate",
+  field_of_interest: "",
+  puzzle_type: RANDOM_CHOICE,
+  target_domain: RANDOM_CHOICE,
+  difficulty_level: RANDOM_CHOICE,
 };
 
 /** Result of a hint or reveal request, tagged with the round it belongs to. */
@@ -87,9 +88,10 @@ export function PuzzlePage() {
         createdAt: new Date().toISOString(),
         settings: {
           field_of_interest: values.field_of_interest ?? "",
+          // Record what was actually used, so "Random" never shows up as a setting in history.
           puzzle_type: result.puzzle_type ?? values.puzzle_type,
-          target_domain: values.target_domain,
-          difficulty_level: values.difficulty_level,
+          target_domain: result.target_domain ?? values.target_domain,
+          difficulty_level: result.difficulty_level ?? "intermediate",
         },
         puzzle: result,
         attempts: [],

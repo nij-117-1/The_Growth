@@ -1,59 +1,43 @@
 // src/features/practice/interview/actions/index.ts
 /**
- * Server Actions for the Interview Simulator: decide the next move, craft a question, review an answer,
- * and track progress. Each one is a single structured model call. The session state stays in the browser,
- * so nothing is stored on the server. The model runs with the signed-in user's AI settings.
+ * Server Actions for the Interview Simulator: plan the next question, and review a candidate's answer.
+ * Each one is a single structured model call. Progress is computed in the browser (lib/progress.ts),
+ * and the session state stays there too, so nothing is stored on the server. The model runs with the
+ * signed-in user's AI settings.
  */
 "use server";
 
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
+import { ANSWER_REVIEWER_INSTRUCTIONS, PLANNER_INSTRUCTIONS } from "../lib/prompts";
 import {
-  ANSWER_REVIEWER_INSTRUCTIONS,
-  PROGRESS_TRACKER_INSTRUCTIONS,
-  QUESTION_GENERATOR_INSTRUCTIONS,
-  SESSION_MANAGER_INSTRUCTIONS,
-} from "../lib/prompts";
-import {
-  decideOrder,
-  decideOutput,
-  progressOrder,
-  progressOutput,
-  questionOrder,
-  questionOutput,
+  planQuestionOrder,
+  planQuestionOutput,
   reviewOrder,
   reviewOutput,
 } from "../lib/schema";
 import type {
   AnswerReviewResponse,
   Difficulty,
-  Directive,
   InterviewSetupValues,
-  ProgressTrackResponse,
   QuestionGenerateResponse,
   QuestionType,
-  SessionDecideResponse,
+  SessionHistoryEntry,
 } from "../types";
 
 const TEMPERATURE = 0.4;
 
-export interface SessionDecideInput {
+export interface PlanQuestionInput {
   setup: InterviewSetupValues;
-  session_history: unknown[];
+  session_history: SessionHistoryEntry[];
   progress_state: Record<string, unknown>;
+  all_questions_asked: string[];
   questions_asked: number;
   max_questions: number;
   time_remaining_minutes: number;
-}
-
-export interface QuestionGenerateInput {
-  setup: InterviewSetupValues;
-  directive: Directive;
-  previous_question?: string;
-  previous_answer?: string;
-  previous_review?: unknown;
-  all_questions_asked: string[];
+  /** Optional note from the practitioner when regenerating, for example "more about caching". */
+  direction?: string;
 }
 
 export interface AnswerReviewInput {
@@ -67,13 +51,6 @@ export interface AnswerReviewInput {
   red_flags: string[];
   sample_strong_answer: string;
   sample_weak_answer: string;
-}
-
-export interface ProgressTrackInput {
-  current_profile: Record<string, unknown>;
-  latest_review: unknown;
-  question_topic: string;
-  question_type: string;
 }
 
 /** One structured call for the signed-in user. Throws a readable error when the model fails. */
@@ -97,6 +74,22 @@ function list(value?: string): string[] {
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+/**
+ * The history the planner needs: each question with its score and gaps. The full answers stay in the
+ * browser, which keeps the prompt small as the interview grows.
+ */
+function compactHistory(history: SessionHistoryEntry[]) {
+  return history.map((entry) => ({
+    question: entry.question,
+    topic: entry.topic,
+    question_type: entry.question_type,
+    difficulty: entry.difficulty,
+    overall_score: entry.review.overall_score,
+    weaknesses: entry.review.weaknesses,
+    missed_keywords: entry.review.missed_keywords,
+  }));
 }
 
 /** The candidate, position, and interview context blocks, as the Python API expects them. */
@@ -123,49 +116,36 @@ function contextBlocks(setup: InterviewSetupValues) {
   };
 }
 
-export async function sessionDecideAction(input: SessionDecideInput): Promise<SessionDecideResponse> {
+export async function planQuestionAction(input: PlanQuestionInput): Promise<QuestionGenerateResponse> {
   const context = contextBlocks(input.setup);
   const output = await runModel({
-    instructions: SESSION_MANAGER_INSTRUCTIONS,
+    instructions: PLANNER_INSTRUCTIONS,
     sections: [
       { label: "Candidate profile", value: json(context.candidate_profile) },
       { label: "Position details", value: json(context.position_details) },
       { label: "Interview context", value: json(context.interview_context) },
-      { label: "Session history", value: json(input.session_history) },
-      { label: "Progress state", value: json(input.progress_state) },
+      {
+        label: "Session history",
+        value: input.session_history.length ? json(compactHistory(input.session_history)) : undefined,
+      },
+      {
+        label: "Performance profile",
+        value: Object.keys(input.progress_state).length ? json(input.progress_state) : undefined,
+      },
       { label: "Questions asked", value: String(input.questions_asked) },
       { label: "Maximum questions", value: String(input.max_questions) },
       { label: "Time remaining (minutes)", value: String(input.time_remaining_minutes) },
-    ],
-    schema: decideOutput,
-    toolName: "decide_next_move",
-    toolDescription: "Return the reasoning, the next action, and the directive for the question generator.",
-    orderRule: decideOrder,
-  });
-  return { ...output, status: "success" };
-}
-
-export async function generateQuestionAction(input: QuestionGenerateInput): Promise<QuestionGenerateResponse> {
-  const context = contextBlocks(input.setup);
-  const output = await runModel({
-    instructions: QUESTION_GENERATOR_INSTRUCTIONS,
-    sections: [
-      { label: "Directive", value: json(input.directive) },
-      { label: "Candidate profile", value: json(context.candidate_profile) },
-      { label: "Position details", value: json(context.position_details) },
-      { label: "Interview context", value: json(context.interview_context) },
-      { label: "Previous question", value: input.previous_question },
-      { label: "Previous answer", value: input.previous_answer },
-      { label: "Previous review", value: input.previous_review === undefined ? undefined : json(input.previous_review) },
       {
         label: "All questions asked so far (never repeat)",
         value: input.all_questions_asked.length ? json(input.all_questions_asked) : undefined,
       },
+      { label: "Direction from the practitioner", value: input.direction?.trim() || undefined },
     ],
-    schema: questionOutput,
-    toolName: "craft_interview_question",
-    toolDescription: "Return the question, its topic, its calibration data, and its difficulty.",
-    orderRule: questionOrder,
+    schema: planQuestionOutput,
+    toolName: "plan_interview_question",
+    toolDescription:
+      "Return the reasoning for the next question, then the question, its calibration data, its type, and its difficulty.",
+    orderRule: planQuestionOrder,
   });
   return { ...output, status: "success" };
 }
@@ -187,25 +167,8 @@ export async function reviewAnswerAction(input: AnswerReviewInput): Promise<Answ
     ],
     schema: reviewOutput,
     toolName: "review_answer",
-    toolDescription: "Return the scores, the strengths and weaknesses, the improved answer, and the recommendation.",
+    toolDescription: "Return the strengths and weaknesses, the improved answer, the scores, and the recommendation.",
     orderRule: reviewOrder,
-  });
-  return { ...output, status: "success" };
-}
-
-export async function trackProgressAction(input: ProgressTrackInput): Promise<ProgressTrackResponse> {
-  const output = await runModel({
-    instructions: PROGRESS_TRACKER_INSTRUCTIONS,
-    sections: [
-      { label: "Current profile", value: json(input.current_profile) },
-      { label: "Latest review", value: json(input.latest_review) },
-      { label: "Question topic", value: input.question_topic },
-      { label: "Question type", value: input.question_type },
-    ],
-    schema: progressOutput,
-    toolName: "update_progress_profile",
-    toolDescription: "Return the merged performance profile and the performance trend.",
-    orderRule: progressOrder,
   });
   return { ...output, status: "success" };
 }

@@ -25,7 +25,9 @@ import {
   PuzzleRevealRequestSchema,
   RANDOM_CHOICE,
   cognitiveDomains,
+  difficultyLevels,
   puzzleTypes,
+  type DifficultyLevel,
   type PuzzleEvaluationRequest,
   type PuzzleEvaluationResponse,
   type PuzzleFormValues,
@@ -58,18 +60,25 @@ function resolveChoice(value: string, presets: readonly string[]): string {
   return value;
 }
 
+/** Picks a difficulty tier at random when the user picked "Random". */
+function resolveDifficulty(value: DifficultyLevel | typeof RANDOM_CHOICE): DifficultyLevel {
+  if (value === RANDOM_CHOICE) return difficultyLevels[Math.floor(Math.random() * difficultyLevels.length)];
+  return value;
+}
+
 export async function generatePuzzleAction(input: PuzzleFormValues): Promise<PuzzleResponse> {
   const form = PuzzleFormSchema.safeParse(input);
   if (!form.success) throw new Error("Invalid puzzle request");
 
   const puzzleType = resolveChoice(form.data.puzzle_type, puzzleTypes);
   const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+  const difficulty = resolveDifficulty(form.data.difficulty_level);
 
   const payload: PuzzleRequest = {
     field_of_interest: form.data.field_of_interest,
     puzzle_type: puzzleType,
     target_domain: targetDomain,
-    difficulty_level: form.data.difficulty_level,
+    difficulty_level: difficulty,
   };
   const request = PuzzleRequestSchema.safeParse(payload);
   if (!request.success) throw new Error("Invalid puzzle payload");
@@ -101,6 +110,8 @@ export async function generatePuzzleAction(input: PuzzleFormValues): Promise<Puz
     cognitive_trigger: output.cognitive_trigger,
     sealed_solution: sealSolution(output.solution),
     puzzle_type: request.data.puzzle_type,
+    target_domain: request.data.target_domain,
+    difficulty_level: request.data.difficulty_level,
     status: "success",
   };
 }

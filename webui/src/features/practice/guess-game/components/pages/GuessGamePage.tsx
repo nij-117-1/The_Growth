@@ -1,36 +1,41 @@
 // src/features/practice/guess-game/components/pages/GuessGamePage.tsx
 /**
  * Guess Game page: start a game, then guess the hidden item with the help of
- * increasingly revealing hints and an AI coach.
+ * increasingly revealing hints and an AI coach. A game ends when it is solved, revealed,
+ * or out of guesses.
  */
 "use client";
 
-import { Gamepad2 } from "lucide-react";
+import { useState } from "react";
+import { Gamepad2, Sparkles } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { coachAction, guessAction, hintAction, startGameAction } from "../../actions";
 import {
   GameStartFormSchema,
+  RANDOM_CHOICE,
   type GameStartFormValues,
   type GameStartResponse,
   type GuessGameSession,
   type GuessResponse,
 } from "../../types";
 import { categoryOptions, difficultyOptions } from "../../lib/options";
+import { isGameOver } from "../../lib/game-state";
 import { GuessGameBoard } from "../results/GuessGameBoard";
 
 const STORAGE_KEY = "practice.guess-game.form.v1";
 const SESSION_KEY = "practice.guess-game.session.v1";
 
 const DEFAULTS: GameStartFormValues = {
-  category: "word",
-  difficulty: "medium",
+  category: RANDOM_CHOICE,
+  difficulty: RANDOM_CHOICE,
   vocabulary_theme: "",
 };
 
@@ -44,24 +49,28 @@ export function GuessGamePage() {
     key: SESSION_KEY,
     initialValue: null,
   });
+  // The guess being typed. It is cleared only after the guess succeeds, so a failed request keeps the text.
+  const [guessDraft, setGuessDraft] = useState("");
 
   const start = useToolRequest<GameStartFormValues, GameStartResponse>({
     run: startGameAction,
     onSuccess: (result) => {
-      const values = persisted.form.getValues();
+      setGuessDraft("");
+      // Store the category and difficulty the server used, so "Random" is never saved as a setting.
       session.setValue({
-        category: values.category,
-        difficulty: values.difficulty,
+        category: result.category,
+        difficulty: result.difficulty,
         mystery_item: result.mystery_item,
         fun_fact: result.fun_fact,
         hints: [result.first_hint],
         maxGuesses: result.max_guesses,
         guesses: [],
         solved: false,
+        revealed: false,
         log: [
           {
             role: "assistant",
-            content: `**New game!** Category: ${values.category} · Difficulty: ${values.difficulty}\n\n**First hint:** ${result.first_hint}`,
+            content: `**New game!** Category: ${result.category} · Difficulty: ${result.difficulty} · ${result.max_guesses} guesses\n\n**First hint:** ${result.first_hint}`,
           },
         ],
       });
@@ -73,6 +82,7 @@ export function GuessGamePage() {
     { response: GuessResponse; guessText: string }
   >({
     run: async ({ session: current, guessText }) => {
+      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
       const response = await guessAction({
         mystery_item: current.mystery_item,
         category: current.category,
@@ -85,10 +95,15 @@ export function GuessGamePage() {
       const current = session.value;
       if (!current) return;
       const { response, guessText } = result;
+      // Clear the draft only if the player has not started typing something new.
+      setGuessDraft((draft) => (draft === guessText ? "" : draft));
       const nextGuesses = [...current.guesses, guessText];
+      const outOfGuesses = !response.correct && nextGuesses.length >= current.maxGuesses;
       const content = response.correct
         ? `${response.feedback}\n\n**Correct!** The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`
-        : `${response.feedback}\n\n*Nudge: ${response.suggestion}*`;
+        : outOfGuesses
+          ? `${response.feedback}\n\n**Out of guesses.** The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`
+          : `${response.feedback}\n\n*Nudge: ${response.suggestion}*`;
       session.setValue({
         ...current,
         guesses: nextGuesses,
@@ -100,6 +115,7 @@ export function GuessGamePage() {
 
   const hint = useToolRequest<{ session: GuessGameSession }, { hints: string[]; hint: string; encouragement: string }>({
     run: async ({ session: current }) => {
+      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
       const response = await hintAction({
         mystery_item: current.mystery_item,
         category: current.category,
@@ -126,6 +142,7 @@ export function GuessGamePage() {
 
   const coach = useToolRequest<{ session: GuessGameSession }, { coaching: string; framework: string; partial_reveal?: string | null }>({
     run: async ({ session: current }) => {
+      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
       const response = await coachAction({
         mystery_item: current.mystery_item,
         category: current.category,
@@ -152,17 +169,42 @@ export function GuessGamePage() {
 
   const errors = persisted.form.formState.errors;
   const isPending = start.isPending || guess.isPending || hint.isPending || coach.isPending;
+  const current = session.value;
 
   const handleNewGame = () => {
+    setGuessDraft("");
     session.setValue(null);
     persisted.resetDraft();
+  };
+
+  /** Ends the game and shows the answer. It counts as not solved. */
+  const handleReveal = () => {
+    if (!current || isGameOver(current)) return;
+    session.setValue({
+      ...current,
+      revealed: true,
+      log: [
+        ...current.log,
+        {
+          role: "assistant",
+          content: `**The answer was ${current.mystery_item}.**\n\n**Fun fact:** ${current.fun_fact}`,
+        },
+      ],
+    });
+  };
+
+  /** Starts a new game with the settings on the form. The finished game is replaced. */
+  const handlePlayAgain = () => {
+    void persisted.form.handleSubmit(start.execute)();
   };
 
   return (
     <ExplainerPageShell
       title="Guess Game"
       description="Guess a hidden mystery item using increasingly revealing hints, with an AI coach that keeps you on the right track."
-      hasResult={Boolean(session.value)}
+      hasResult={Boolean(current)}
+      busy={start.isPending}
+      busyLabel="Setting up the game…"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -173,13 +215,15 @@ export function GuessGamePage() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(start.execute)} className="space-y-4">
-          <SelectField
+          <CustomSelectField
             label="Category"
             name="category"
             htmlFor="guess_category"
             control={persisted.form.control}
             options={categoryOptions}
             disabled={start.isPending}
+            customPlaceholder="e.g. Anime character, Poem, Brand name"
+            hint="Random picks one category for you."
             error={errors.category?.message}
           />
           <SelectField
@@ -195,42 +239,43 @@ export function GuessGamePage() {
             label="Vocabulary Theme (optional)"
             htmlFor="guess_theme"
             placeholder="e.g. sci-fi movies, animals, 90s slang"
+            hint="Leave blank to let the item come from any theme."
             disabled={start.isPending}
             {...persisted.form.register("vocabulary_theme")}
             error={errors.vocabulary_theme?.message}
           />
+          <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            The mystery item, hints, and coaching are AI-generated. Your category, theme, and guesses are sent to your
+            configured AI model.
+          </p>
           <FormActions
             isPending={start.isPending}
             error={start.error}
-            submitLabel={session.value ? "Start a new game" : "Start game"}
+            submitLabel={current ? "Start a new game" : "Start game"}
             submitPendingLabel="Setting up the game…"
           />
         </form>
       }
       result={
-        session.value ? (
+        current ? (
           <GuessGameBoard
-            session={session.value}
+            session={current}
             isPending={isPending}
             error={guess.error ?? hint.error ?? coach.error}
-            onGuess={(guessText) => {
-              const current = session.value;
-              if (current) guess.execute({ session: current, guessText });
-            }}
-            onHint={() => {
-              const current = session.value;
-              if (current) hint.execute({ session: current });
-            }}
-            onCoach={() => {
-              const current = session.value;
-              if (current) coach.execute({ session: current });
-            }}
+            guessDraft={guessDraft}
+            onGuessDraftChange={setGuessDraft}
+            onGuess={(guessText) => guess.execute({ session: current, guessText })}
+            onHint={() => hint.execute({ session: current })}
+            onCoach={() => coach.execute({ session: current })}
+            onReveal={handleReveal}
+            onPlayAgain={handlePlayAgain}
           />
         ) : (
           <EmptyResult
             icon={Gamepad2}
             title="No game yet"
-            description="Pick a category and difficulty, then start your first guessing game."
+            description="Pick a category and difficulty, or leave them on Random, then start your first guessing game."
           />
         )
       }

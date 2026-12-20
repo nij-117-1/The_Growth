@@ -6,16 +6,26 @@
 import { z } from "zod";
 import type { PracticeChatMessage } from "@/features/practice/components/chat/types";
 
+/** Preset categories. The form also accepts a custom category typed by the user. */
 export const gameCategories = ["word", "movie", "sentence", "book", "celebrity", "song"] as const;
 export const gameDifficulties = ["easy", "medium", "hard", "expert"] as const;
-export const GameCategorySchema = z.enum(gameCategories);
+
+/** Sentinel form value: the server chooses a preset (or a tier) at random. */
+export const RANDOM_CHOICE = "random";
+
+/** A category is a preset or any short custom text, so the schema accepts any non-empty string. */
+export const GameCategorySchema = z
+  .string()
+  .trim()
+  .min(1, "Choose or enter a category")
+  .max(100, "Keep the category under 100 characters");
 export const GameDifficultySchema = z.enum(gameDifficulties);
 export type GameCategory = z.infer<typeof GameCategorySchema>;
 export type GameDifficulty = z.infer<typeof GameDifficultySchema>;
 
 export const GameStartFormSchema = z.object({
-  category: GameCategorySchema.default("word"),
-  difficulty: GameDifficultySchema.default("medium"),
+  category: GameCategorySchema.default(RANDOM_CHOICE),
+  difficulty: z.union([GameDifficultySchema, z.literal(RANDOM_CHOICE)]).default(RANDOM_CHOICE),
   vocabulary_theme: z.string().trim().max(200).default(""),
 });
 export type GameStartFormValues = z.infer<typeof GameStartFormSchema>;
@@ -28,6 +38,10 @@ export const GameStartRequestSchema = z.object({
 export type GameStartRequest = z.infer<typeof GameStartRequestSchema>;
 
 export const GameStartResponseSchema = z.object({
+  /** The category actually used (a preset, or the custom value). */
+  category: GameCategorySchema,
+  /** The difficulty actually used (never "random"). */
+  difficulty: GameDifficultySchema,
   mystery_item: z.string(),
   fun_fact: z.string(),
   first_hint: z.string(),
@@ -96,5 +110,7 @@ export interface GuessGameSession {
   maxGuesses: number;
   guesses: string[];
   solved: boolean;
+  /** True once the player chose to reveal the answer. Optional so sessions saved earlier still load. */
+  revealed?: boolean;
   log: PracticeChatMessage[];
 }

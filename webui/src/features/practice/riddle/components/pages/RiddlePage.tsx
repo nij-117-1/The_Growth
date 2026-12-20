@@ -42,7 +42,7 @@ const DEFAULTS: RiddleFormValues = {
   field_of_interest: "",
   riddle_type: RANDOM_CHOICE,
   target_domain: RANDOM_CHOICE,
-  difficulty_level: "intermediate",
+  difficulty_level: RANDOM_CHOICE,
 };
 
 export function RiddlePage() {

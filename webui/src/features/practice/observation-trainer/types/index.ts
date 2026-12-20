@@ -14,7 +14,8 @@ export type ScenarioPriority = z.infer<typeof ScenarioPrioritySchema>;
 
 export const TrainFormSchema = z.object({
   training_scenario: z.string().trim().min(1, "Training scenario is required").max(500),
-  user_observations: z.string().trim().min(1, "Describe what you observed").max(5000),
+  // Required in score mode (checked in the page). Coach mode takes observations through the chat.
+  user_observations: z.string().trim().max(5000).default(""),
   context_category: z.string().trim().max(200).default(""),
   training_focus: z.string().trim().max(200).default(""),
   reveal_hidden: z.boolean().default(true),
@@ -76,3 +77,73 @@ export const TrainResponseSchema = z.object({
   status: z.string().default("success"),
 });
 export type TrainResponse = z.infer<typeof TrainResponseSchema>;
+
+/** Web image search (Openverse, openly licensed images). */
+export const ImageSearchRequestSchema = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(2, "Enter at least 2 characters")
+    .max(120, "Keep the search under 120 characters"),
+});
+export type ImageSearchRequest = z.infer<typeof ImageSearchRequestSchema>;
+
+export const ImageSearchResultSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  creator: z.string().nullable(),
+  license: z.string(),
+  thumbnailUrl: z.string().url(),
+  sourceUrl: z.string().url(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+});
+export type ImageSearchResult = z.infer<typeof ImageSearchResultSchema>;
+
+export const ImageSearchResponseSchema = z.object({
+  query: z.string(),
+  results: z.array(ImageSearchResultSchema),
+});
+export type ImageSearchResponse = z.infer<typeof ImageSearchResponseSchema>;
+
+export const FetchImageRequestSchema = z.object({
+  thumbnailUrl: z.string().url().max(500),
+});
+export type FetchImageRequest = z.infer<typeof FetchImageRequestSchema>;
+
+export interface LoadedImage {
+  mimeType: string;
+  dataUrl: string;
+}
+
+/** Coach chat mode: describe the image once, then coach each message from the text description. */
+export const CoachGroundTruthSchema = z.object({
+  detailed_description: z.string(),
+  key_elements: z.array(z.string()),
+  subtle_details: z.array(z.string()),
+});
+export type CoachGroundTruth = z.infer<typeof CoachGroundTruthSchema>;
+
+export const CoachStartRequestSchema = z.object({
+  image: z.string().min(1),
+  training_scenario: z.string().trim().min(1).max(500),
+  context_category: z.string().max(200).optional(),
+  training_focus: z.string().max(200).optional(),
+});
+export type CoachStartRequest = z.infer<typeof CoachStartRequestSchema>;
+
+export const CoachMessageSchema = z.object({
+  role: z.enum(["user", "coach"]),
+  text: z.string().min(1).max(5000),
+});
+export type CoachMessage = z.infer<typeof CoachMessageSchema>;
+
+export const CoachReplyRequestSchema = z.object({
+  training_scenario: z.string().trim().min(1).max(500),
+  context_category: z.string().max(200).optional(),
+  training_focus: z.string().max(200).optional(),
+  ground_truth: CoachGroundTruthSchema,
+  history: z.array(CoachMessageSchema).max(60),
+  user_message: z.string().trim().min(1).max(5000),
+});
+export type CoachReplyRequest = z.infer<typeof CoachReplyRequestSchema>;
