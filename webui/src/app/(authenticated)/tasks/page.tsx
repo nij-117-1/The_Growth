@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { TasksPage } from "@/features/tools/tasks/components/TasksPage";
 
 export const metadata: Metadata = {
@@ -8,9 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function TasksRoutePage() {
+  // TasksPage sets the page title from the open list, so the header, sidebar, and title agree.
   return (
     <div className="w-full">
-      <SetPageTitle title="Tasks" />
       <TasksPage />
     </div>
   );

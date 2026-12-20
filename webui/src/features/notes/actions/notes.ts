@@ -15,15 +15,18 @@ import {
   createFolder,
   createNote,
   listTree,
+  listTrash,
   moveEntry,
   readNote,
   renameEntry,
+  restoreTrash,
   saveNote,
   searchNotes,
   trashEntry,
   type NoteDoc,
   type SaveResult,
   type SearchHit,
+  type TrashItem,
   type TreeEntry,
 } from "../lib/store";
 import type { IndexedNote } from "../lib/note-meta";
@@ -71,21 +74,21 @@ export async function saveNoteAction(input: unknown): Promise<ActionResult<SaveR
 export async function createNoteAction(folder: string, name: string): Promise<ActionResult<string>> {
   const f = PathSchema.safeParse(folder);
   const n = NameSchema.safeParse(name);
-  if (!f.success || !n.success) return { ok: false, error: "Invalid name." };
+  if (!f.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
   return run((root) => createNote(root, f.data, n.data));
 }
 
 export async function createFolderAction(parent: string, name: string): Promise<ActionResult<string>> {
   const p = PathSchema.safeParse(parent);
   const n = NameSchema.safeParse(name);
-  if (!p.success || !n.success) return { ok: false, error: "Invalid name." };
+  if (!p.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
   return run((root) => createFolder(root, p.data, n.data));
 }
 
 export async function renameEntryAction(path: string, newName: string): Promise<ActionResult<string>> {
   const p = PathSchema.safeParse(path);
   const n = NameSchema.safeParse(newName);
-  if (!p.success || !n.success) return { ok: false, error: "Invalid name." };
+  if (!p.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
   return run((root) => renameEntry(root, p.data, n.data));
 }
 
@@ -96,13 +99,22 @@ export async function moveEntryAction(path: string, targetFolder: string): Promi
   return run((root) => moveEntry(root, p.data, t.data));
 }
 
-export async function trashEntryAction(path: string): Promise<ActionResult<null>> {
+/** Moves an item to the trash. Returns the trash id, which is used for undo and restore. */
+export async function trashEntryAction(path: string): Promise<ActionResult<string>> {
   const p = PathSchema.safeParse(path);
   if (!p.success) return { ok: false, error: "Invalid path." };
-  return run(async (root) => {
-    await trashEntry(root, p.data);
-    return null;
-  });
+  return run((root) => trashEntry(root, p.data));
+}
+
+export async function listTrashAction(): Promise<ActionResult<TrashItem[]>> {
+  return run((root) => listTrash(root));
+}
+
+/** Restores a trashed item. Returns its new path. */
+export async function restoreTrashAction(id: string): Promise<ActionResult<string>> {
+  const parsed = PathSchema.safeParse(id);
+  if (!parsed.success) return { ok: false, error: "Invalid item." };
+  return run((root) => restoreTrash(root, parsed.data));
 }
 
 export async function searchNotesAction(query: string): Promise<ActionResult<SearchHit[]>> {

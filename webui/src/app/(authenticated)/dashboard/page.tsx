@@ -3,6 +3,7 @@
  * Dashboard: greeting, continue where you left off, quick actions, area cards, settings.
  * The authenticated layout already provides <main> and page padding.
  */
+import { Suspense } from "react";
 import Link from "next/link";
 import { Metadata } from "next";
 import { ArrowRight, KeyRound } from "lucide-react";
@@ -10,7 +11,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
-import { MotivationQuote } from "@/features/dashboard/components/MotivationQuote";
+import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
 import { HubGrid } from "@/features/dashboard/components/HubGrid";
 import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
@@ -50,8 +51,10 @@ export default async function DashboardPage() {
   ]);
 
   return (
-    <div className="w-full space-y-6 sm:space-y-8">
-      <SetPageTitle title="Dashboard" />
+    <div className="mx-auto w-full max-w-[90rem] space-y-6 sm:space-y-8">
+      {/* The h1 below already names the page; an empty navbar title avoids repeating it.
+          It must still be set, because the title persists from the previous page. */}
+      <SetPageTitle title="" />
 
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
@@ -75,7 +78,6 @@ export default async function DashboardPage() {
         </p>
       </header>
 
-      <MotivationQuote />
       <ContinueSection />
       <QuickActions />
 
@@ -84,6 +86,11 @@ export default async function DashboardPage() {
         <PendingTasksSection items={tasks.items} openCount={tasks.openCount} today={today} />
       </div>
 
+      {/* Own boundary: the external quote call must not hold back the rest of the page. */}
+      <Suspense fallback={<MotivationQuoteSkeleton />}>
+        <MotivationQuote />
+      </Suspense>
+
       <HubGrid hubs={visibleHubs} pages={pages} />
 
       <section aria-labelledby="settings-heading">
@@ -91,7 +98,7 @@ export default async function DashboardPage() {
           <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
           Settings
         </h2>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3">
           {SETTINGS_LINKS.map((item) => (
             <li key={item.href}>
               <Link

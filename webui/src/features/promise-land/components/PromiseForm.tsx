@@ -20,6 +20,14 @@ export interface PromiseDraft {
 
 const EMPTY_DRAFT: PromiseDraft = { text: "", kind: "goal", dueDate: "" };
 
+const KIND_HINTS: Record<PromiseKind, string> = {
+  goal: "A goal is something you aim for.",
+  promise: "A promise is something you have committed to yourself.",
+};
+
+/** Show the character counter only when the text gets close to the 300 limit. */
+const COUNTER_FROM = 240;
+
 interface PromiseFormProps {
   onAdd: (draft: PromiseDraft) => Promise<boolean>;
 }
@@ -30,6 +38,7 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
   const [validation, setValidation] = useState<string | null>(null);
   const textRef = useRef<HTMLInputElement>(null);
   const textId = useId();
+  const hintId = useId();
   const kindId = useId();
   const dateId = useId();
   const errorId = useId();
@@ -69,16 +78,27 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
             aria-describedby={validation ? errorId : undefined}
             onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))}
           />
+          <div className="flex items-start justify-between gap-3">
+            <p id={hintId} className="text-xs text-muted-foreground">
+              {KIND_HINTS[draft.kind]}
+            </p>
+            {draft.text.length >= COUNTER_FROM && (
+              <p className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="off">
+                {draft.text.length}/300
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:flex sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor={kindId}>Type</Label>
             <select
               id={kindId}
+              aria-describedby={hintId}
               value={draft.kind}
               onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as PromiseKind }))}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-32"
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 sm:w-32"
             >
               {(Object.keys(KIND_LABELS) as PromiseKind[]).map((kind) => (
                 <option key={kind} value={kind}>

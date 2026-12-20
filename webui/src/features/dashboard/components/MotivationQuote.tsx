@@ -6,6 +6,23 @@
 import { Quote } from "lucide-react";
 import { fetchMotivationalQuote } from "../lib/quote-api";
 
+/**
+ * Same height as the loaded card, so the Suspense fallback does not shift the page.
+ * Hidden from assistive tech; the page's other content stays usable meanwhile.
+ */
+export function MotivationQuoteSkeleton() {
+  return (
+    <div aria-hidden="true" className="min-h-[9.5rem] animate-pulse rounded-2xl border border-border bg-card p-5 sm:p-6 motion-reduce:animate-none">
+      <div className="mb-3 h-4 w-28 rounded bg-muted" />
+      <div className="space-y-2">
+        <div className="h-6 w-11/12 rounded bg-muted" />
+        <div className="h-6 w-2/3 rounded bg-muted" />
+        <div className="h-4 w-1/4 rounded bg-muted" />
+      </div>
+    </div>
+  );
+}
+
 export async function MotivationQuote() {
   const quote = await fetchMotivationalQuote();
 

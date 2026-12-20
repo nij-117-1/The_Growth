@@ -1,7 +1,8 @@
 // src/features/dashboard/components/HubGrid.tsx
 /**
- * Area cards as compact whole-tile links: 2 per row from 320px, 3 at sm and up.
- * Phones show icon, title and tool count; the description appears from md.
+ * Area cards as compact whole-tile links: 2 per row from 320px, then as many
+ * 13rem-minimum columns as fit, so a wide screen fills one row instead of leaving gaps.
+ * Phones show icon, title, tagline and tool count; the description appears from md.
  */
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
@@ -15,7 +16,7 @@ export function HubGrid({ hubs, pages }: { hubs: HubConfig[]; pages: { href: str
         <LayoutGrid className="size-5 text-muted-foreground" aria-hidden="true" />
         Explore areas
       </h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:gap-4">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] sm:gap-3 lg:gap-4">
         {hubs.map((hub) => {
           const count = hubPages(hub, pages).length;
           return (
@@ -29,8 +30,9 @@ export function HubGrid({ hubs, pages }: { hubs: HubConfig[]; pages: { href: str
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold group-hover:text-primary">{hub.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {hub.tagline} &middot; {count} {count === 1 ? "tool" : "tools"}
+                  <span className="block truncate text-xs text-muted-foreground">{hub.tagline}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {count} {count === 1 ? "tool" : "tools"}
                   </span>
                 </span>
                 <span className="hidden line-clamp-2 text-sm text-muted-foreground md:block">{hub.description}</span>

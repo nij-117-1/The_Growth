@@ -2,7 +2,11 @@
 /**
  * Promise Land: add goals and promises to yourself, edit them, track them, and draw one at random.
  * Holds the list in state and replaces it with the full list each server action returns.
- * Successful changes are announced through a polite live region for screen-reader users.
+ * Errors show next to the part of the page where the action happened. Successful changes are
+ * announced through a polite live region for screen-reader users.
+ *
+ * DOM order is form, draw, list, so on a phone the draw sits right under the form. On desktop
+ * the draw panel moves into the right column.
  */
 "use client";
 
@@ -25,7 +29,10 @@ interface PromiseLandPageProps {
 
 export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
   const [items, setItems] = useState<PromiseItem[]>(initialItems);
-  const [error, setError] = useState<string | null>(null);
+  /** Error from adding a new item. Shown above the form. */
+  const [formError, setFormError] = useState<string | null>(null);
+  /** Error from done, not-done, delete or draw actions. Shown above the list. */
+  const [listError, setListError] = useState<string | null>(null);
   const [drawn, setDrawn] = useState<PromiseItem | null>(null);
   const [drawCount, setDrawCount] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -45,11 +52,11 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
     });
     if (result.ok) {
       setItems(result.data);
-      setError(null);
+      setFormError(null);
       setAnnouncement(`Added “${draft.text.trim()}”.`);
       return true;
     }
-    setError(result.error);
+    setFormError(result.error);
     return false;
   }
 
@@ -60,13 +67,13 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
     setBusyId(null);
     if (result.ok) {
       setItems(result.data);
-      setError(null);
+      setListError(null);
       setDrawn((current) => (current && current.id === id ? null : current));
       if (target) {
         setAnnouncement(target.completed ? `“${target.text}” marked not done.` : `“${target.text}” marked done.`);
       }
     } else {
-      setError(result.error);
+      setListError(result.error);
     }
   }
 
@@ -82,12 +89,12 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
     setConfirmDeleteId(null);
     if (result.ok) {
       setItems(result.data);
-      setError(null);
+      setListError(null);
       setDrawn((current) => (current && current.id === id ? null : current));
       setEditingId((current) => (current === id ? null : current));
       if (target) setAnnouncement(`Deleted “${target.text}”.`);
     } else {
-      setError(result.error);
+      setListError(result.error);
     }
   }
 
@@ -107,7 +114,7 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
     setBusyId(null);
     if (result.ok) {
       setItems(result.data);
-      setError(null);
+      setListError(null);
       setEditError(null);
       setEditingId(null);
       const updated = result.data.find((item) => item.id === id);
@@ -126,8 +133,9 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
     setEditError(null);
   }
 
-  function handleDraw() {
-    setDrawn(drawRandomOpen(items));
+  /** Draws a new item. "Not this one" passes the current item so it is left out of the draw. */
+  function handleDraw(exclude: string | null) {
+    setDrawn(drawRandomOpen(items, today, { exclude }));
     setDrawCount((count) => count + 1);
   }
 
@@ -146,17 +154,36 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
         {announcement}
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-
       <DueStrip summary={dueSummary} today={today} busyId={busyId} onComplete={handleToggle} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-1">
+          {formError && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {formError}
+            </p>
+          )}
           <PromiseForm onAdd={handleAdd} />
+        </div>
+
+        {/* On phones this sits right under the form. On desktop it stays in the right column. */}
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <DrawHat
+            openCount={openCount}
+            drawn={drawn}
+            drawCount={drawCount}
+            onDraw={() => handleDraw(null)}
+            onSkip={() => handleDraw(drawn?.id ?? null)}
+            onComplete={handleToggle}
+          />
+        </div>
+
+        <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-2">
+          {listError && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {listError}
+            </p>
+          )}
           <PromiseList
             items={items}
             today={today}
@@ -172,14 +199,6 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
             onCancelEdit={handleCancelEdit}
           />
         </div>
-
-        <DrawHat
-          openCount={openCount}
-          drawn={drawn}
-          drawCount={drawCount}
-          onDraw={handleDraw}
-          onComplete={handleToggle}
-        />
       </div>
     </div>
   );

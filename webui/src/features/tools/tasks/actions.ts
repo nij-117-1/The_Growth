@@ -19,6 +19,7 @@ import { readNote, saveNote } from "@/features/notes/lib/store";
 import { withLock } from "./lib/lock";
 import { normalizeNamedItems } from "./lib/named-items";
 import { reconcileNoteTasks, retargetNoteSources, type NoteTaskUpdate } from "./lib/note-sync";
+import { applyTaskOp, TaskOpsSchema, type TaskOp } from "./lib/task-ops";
 import { normalizeTasks } from "./lib/tasks";
 import type { Label, Project, TaskDocument } from "./types";
 
@@ -55,11 +56,22 @@ export async function loadTaskDocument(): Promise<ActionResult<TaskDocument>> {
   }
 }
 
-export async function saveTaskDocument(input: TaskDocument): Promise<ActionResult> {
+/**
+ * Applies a batch of task operations to the stored document, in order, under the user's
+ * lock. Returns the document as stored, so the page can show other tabs' changes too.
+ */
+export async function saveTaskOps(input: unknown): Promise<ActionResult<TaskDocument>> {
+  const parsed = TaskOpsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid save request." };
   try {
     const identity = await getCurrentIdentity();
-    await withLock(identity.username, () => writeUserData(identity.username, NAMESPACE, normalizeDocument(input)));
-    return { ok: true, data: undefined };
+    const data = await withLock(identity.username, async () => {
+      const current = await readDocument(identity.username);
+      const next = parsed.data.reduce<TaskDocument>((doc, op) => applyTaskOp(doc, op as TaskOp), current);
+      await writeUserData(identity.username, NAMESPACE, next);
+      return next;
+    });
+    return { ok: true, data };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }

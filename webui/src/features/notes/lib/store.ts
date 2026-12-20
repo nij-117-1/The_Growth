@@ -221,8 +221,24 @@ export async function moveEntry(root: string, rel: string, targetFolderRel: stri
   return relOf(toSegments);
 }
 
-/** Moves an item into .trash/ with a timestamp, so it can be recovered by hand. */
-export async function trashEntry(root: string, rel: string): Promise<void> {
+/**
+ * Trash entry names look like "<timestamp>__<encoded original path>". The original
+ * path is kept in the name so the item can be restored from inside the app.
+ */
+const TRASH_ID = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z__([^/\\]+)$/;
+
+export interface TrashItem {
+  id: string;
+  kind: "folder" | "note";
+  originalPath: string;
+  deletedAt: number;
+}
+
+/**
+ * Moves an item into .trash/ and returns its trash id. The id is what the
+ * app needs to restore the item.
+ */
+export async function trashEntry(root: string, rel: string): Promise<string> {
   const segments = splitRelPath(rel);
   if (segments.length === 0) throw new Error("Cannot delete the notes root.");
   const fromAbs = absoluteFor(root, segments);
@@ -232,8 +248,68 @@ export async function trashEntry(root: string, rel: string): Promise<void> {
   const trashAbs = path.join(root, TRASH_DIR);
   await fs.mkdir(trashAbs, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const dest = path.join(trashAbs, `${stamp}-${segments[segments.length - 1]}`);
-  await fs.rename(fromAbs, dest);
+  const id = `${stamp}__${encodeURIComponent(relOf(segments))}`;
+  if (id.length > 240) throw new Error("This name is too long to move to the trash. Shorten it first.");
+  await fs.rename(fromAbs, path.join(trashAbs, id));
+  return id;
+}
+
+/** Lists items in .trash/ that can be restored (newest first). */
+export async function listTrash(root: string): Promise<TrashItem[]> {
+  const trashAbs = path.join(root, TRASH_DIR);
+  let names: string[];
+  try {
+    names = await fs.readdir(trashAbs);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+
+  const items: TrashItem[] = [];
+  for (const id of names) {
+    const match = TRASH_ID.exec(id);
+    if (!match) continue;
+    try {
+      const stat = await fs.lstat(path.join(trashAbs, id));
+      if (stat.isSymbolicLink()) continue;
+      const [, day, hh, mm, ss, ms, encoded] = match;
+      items.push({
+        id,
+        kind: stat.isDirectory() ? "folder" : "note",
+        originalPath: decodeURIComponent(encoded),
+        deletedAt: Date.parse(`${day}T${hh}:${mm}:${ss}.${ms}Z`),
+      });
+    } catch {
+      // An entry that cannot be read is skipped, not fatal.
+    }
+  }
+  return items.sort((a, b) => b.deletedAt - a.deletedAt);
+}
+
+/**
+ * Moves a trashed item back to where it was. Missing parent folders are
+ * recreated, and a name clash gets a " 2" suffix. Returns the new path.
+ */
+export async function restoreTrash(root: string, id: string): Promise<string> {
+  const match = TRASH_ID.exec(id);
+  if (!match) throw new Error("This item cannot be restored.");
+  const fromAbs = path.join(root, TRASH_DIR, id);
+  const stat = await fs.lstat(fromAbs).catch(() => null);
+  if (!stat || stat.isSymbolicLink()) throw new Error("Item not found in the trash.");
+
+  const originalSegments = splitRelPath(decodeURIComponent(match[6]));
+  const parentSegments = originalSegments.slice(0, -1);
+  const parentAbs = absoluteFor(root, parentSegments);
+  await assertNoSymlinks(root, parentAbs);
+  await fs.mkdir(parentAbs, { recursive: true });
+
+  const isNote = stat.isFile();
+  const name = originalSegments[originalSegments.length - 1];
+  const base = isNote ? name.replace(/\.md$/i, "") : name;
+  const finalBase = await uniqueBase(parentAbs, base, isNote ? NOTE_EXT : "");
+  const finalName = finalBase + (isNote ? NOTE_EXT : "");
+  await fs.rename(fromAbs, path.join(parentAbs, finalName));
+  return relOf([...parentSegments, finalName]);
 }
 
 /** Reads every note and extracts its metadata (title, links, tags, headings). */

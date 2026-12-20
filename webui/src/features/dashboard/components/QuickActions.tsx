@@ -1,19 +1,22 @@
 // src/features/dashboard/components/QuickActions.tsx
 /**
- * Quick actions as compact whole-tile links: 2 per row from 320px,
- * 3 at sm, 4 at lg, 6 at 2xl. Titles clamp to two lines so tiles stay even.
+ * Quick actions as compact whole-tile links: 2 per row from 320px, and one row of 4 from sm.
+ * The grid is sized to QUICK_ACTIONS (4 items), so a single row has no orphan tile.
+ * Titles clamp to two lines so tiles stay even.
  */
 import Link from "next/link";
+import { Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QUICK_ACTIONS } from "../lib/hubs";
 
 export function QuickActions() {
   return (
     <section aria-labelledby="quick-heading">
-      <h2 id="quick-heading" className="mb-3 text-lg font-semibold">
+      <h2 id="quick-heading" className="mb-3 flex items-center gap-2 text-lg font-semibold">
+        <Zap className="size-5 text-muted-foreground" aria-hidden="true" />
         Quick actions
       </h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {QUICK_ACTIONS.map((action) => (
           <li key={action.href} className="min-w-0">
             <Link

@@ -16,16 +16,34 @@ import {
   Code,
   FilePlus,
   FolderPlus,
+  MoreHorizontal,
   Pencil,
   PanelLeft,
   PenLine,
+  Printer,
   Search,
   Trash2,
   Columns2,
   Download,
+  FolderInput,
   Star,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { VoiceInput } from "@/features/voice";
 import { retargetNoteTasks, syncNoteTasks } from "@/features/tools/tasks/actions";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
@@ -38,22 +56,26 @@ import {
   setPinsAction,
   uploadImageAction,
   listNotesAction,
+  listTrashAction,
   moveEntryAction,
   readNoteAction,
   renameEntryAction,
+  restoreTrashAction,
   saveNoteAction,
   searchNotesAction,
   trashEntryAction,
 } from "../actions/notes";
-import type { IndexedNote, NoteDoc, SearchHit, TreeEntry } from "../types";
+import type { IndexedNote, NoteDoc, SearchHit, TrashItem, TreeEntry } from "../types";
 import { dirOf, parseNoteMeta, relativeFrom, resolveLink } from "../lib/note-meta";
 import { applyTaskChecks, parseNoteTasks } from "../lib/note-tasks";
 import { NoteEditor, type NoteEditorHandle } from "./NoteEditor";
 import { NotePreview } from "./NotePreview";
 import { NoteSidePanel } from "./NoteSidePanel";
-import { NoteTree } from "./NoteTree";
+import { NoteTree, type TreeSort } from "./NoteTree";
 import { NameDialog } from "./NameDialog";
+import { MoveDialog } from "./MoveDialog";
 import { QuickSwitcher } from "./QuickSwitcher";
+import { RecentlyDeletedDialog } from "./RecentlyDeletedDialog";
 
 type ViewMode = "edit" | "split" | "preview" | "live";
 type SaveStatus = "saved" | "unsaved" | "saving" | "conflict" | "error";
@@ -65,6 +87,41 @@ type DialogState =
 
 const AUTOSAVE_MS = 800;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const UNDO_MS = 10_000;
+const NOTICE_MS = 6_000;
+const MODE_STORAGE_KEY = "notes.viewMode";
+const RECENT_LIMIT = 8;
+
+/** The four view modes, with the explanation shown under the toolbar. */
+const VIEW_MODES: { value: ViewMode; label: string; icon: LucideIcon; hint: string }[] = [
+  { value: "live", label: "Live", icon: PenLine, hint: "Write with formatting shown as you type. Ctrl+click a [[link]] to open it." },
+  { value: "edit", label: "Source", icon: Code, hint: "Plain Markdown text, with no formatting shown." },
+  { value: "split", label: "Split", icon: Columns2, hint: "Markdown on the left, a rendered copy on the right." },
+  { value: "preview", label: "Reading", icon: BookOpen, hint: "Read-only rendered note. Good for reviewing a finished note." },
+];
+
+/** Reads the mode chosen last time. Runs only in the browser, after mount. */
+function readStoredMode(): ViewMode | null {
+  try {
+    const value = window.localStorage.getItem(MODE_STORAGE_KEY);
+    return VIEW_MODES.some((m) => m.value === value) ? (value as ViewMode) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Phones and tablets show one column; the tree is collapsed there when a note opens. */
+function isNarrowScreen(): boolean {
+  return window.matchMedia("(max-width: 1023px)").matches;
+}
+
+/** Print styles: show only the rendered note, not the app chrome. */
+const PRINT_CSS = `
+@media print {
+  body * { visibility: hidden !important; }
+  #notes-print-area, #notes-print-area * { visibility: visible !important; }
+  #notes-print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 16px; }
+}`;
 
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -121,6 +178,16 @@ export function NotesApp() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [pins, setPins] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<TreeSort>("name");
+  const [recent, setRecent] = useState<string[]>([]);
+  /** Path of the note or folder whose "Move to" dialog is open. */
+  const [moveTarget, setMoveTarget] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
+  /** The last delete, kept for a short time so it can be undone. */
+  const [undo, setUndo] = useState<{ id: string; label: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Refs hold the values that autosave and the save queue read, so they are never stale.
   const docRef = useRef<NoteDoc | null>(null);
@@ -133,6 +200,8 @@ export function NotesApp() {
   const taskSigRef = useRef(new Map<string, string>());
   const syncTasksRef = useRef<(path: string, content: string) => Promise<void>>(async () => undefined);
   const openWikilinkRef = useRef<(target: string) => void>(() => undefined);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const notePaths = useMemo(
     () => entries.filter((e) => e.kind === "note").map((e) => e.path),
@@ -289,6 +358,9 @@ export function NotesApp() {
       setStatus("saved");
       setConflictMtime(null);
       setMessage(null);
+      setRecent((prev) => [res.data.path, ...prev.filter((p) => p !== res.data.path)].slice(0, RECENT_LIMIT));
+      // On phones the file list would cover the note, so it closes once a note is open.
+      if (isNarrowScreen()) setTreeOpen(false);
       // Catch up with tasks that were completed or edited in the Tasks app.
       taskSigRef.current.delete(res.data.path);
       void syncTasksRef.current(res.data.path, res.data.content);
@@ -308,6 +380,8 @@ export function NotesApp() {
       await refreshAll();
       const pinned = await getPinsAction();
       if (!cancelled && pinned.ok) setPins(pinned.data);
+      const savedMode = readStoredMode();
+      if (!cancelled && savedMode) setMode(savedMode);
       if (!cancelled) setLoading(false);
     })();
     return () => {
@@ -388,6 +462,7 @@ export function NotesApp() {
       if (newPath !== current.path) updateDoc({ ...current, path: newPath });
     }
     setOpenFolders((prev) => new Set(Array.from(prev, (f) => remapPath(f, from, to))));
+    setRecent((prev) => prev.map((p) => remapPath(p, from, to)));
     const remapped = pins.map((p) => remapPath(p, from, to));
     if (remapped.some((p, i) => p !== pins[i])) {
       setPins(remapped);
@@ -467,21 +542,30 @@ export function NotesApp() {
     return null;
   }
 
-  async function handleMove(from: string, toFolder: string) {
-    if (parentOf(from) === toFolder) return;
-    if (!(await flush())) {
-      setMessage("Save your current note first. Its changes could not be saved.");
-      return;
-    }
+  /** Moves an item into a folder. Returns an error message, or null when it worked. */
+  async function moveItem(from: string, toFolder: string): Promise<string | null> {
+    if (parentOf(from) === toFolder) return null;
+    if (!(await flush())) return "Save your current note first. Its changes could not be saved.";
     const res = await moveEntryAction(from, toFolder);
-    if (!res.ok) {
-      setMessage(res.error);
-      return;
-    }
+    if (!res.ok) return res.error;
     if (toFolder) setOpenFolders((prev) => new Set([...prev, toFolder]));
     taskSigRef.current.clear();
     void retargetNoteTasks(from, res.data);
     await applyRemap(from, res.data);
+    return null;
+  }
+
+  /** Drag-and-drop move. Errors go to the banner because there is no dialog open. */
+  function handleDragMove(from: string, toFolder: string) {
+    void moveItem(from, toFolder).then((err) => {
+      if (err) setMessage(err);
+    });
+  }
+
+  function showNotice(text: string) {
+    setNotice(text);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setNotice(null), NOTICE_MS);
   }
 
   async function handleDelete(path: string) {
@@ -507,12 +591,57 @@ export function NotesApp() {
       return;
     }
     setOpenFolders((prev) => new Set(Array.from(prev).filter((f) => f !== path && !f.startsWith(path + "/"))));
+    setRecent((prev) => prev.filter((p) => p !== path && !p.startsWith(path + "/")));
     const kept = pins.filter((p) => p !== path && !p.startsWith(path + "/"));
     if (kept.length !== pins.length) {
       setPins(kept);
       void setPinsAction(kept);
     }
+    setUndo({ id: res.data, label });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => setUndo(null), UNDO_MS);
     await refreshAll();
+  }
+
+  /** Puts a trashed item back. Returns its new path, or an error. */
+  async function restoreFromTrash(id: string): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+    const res = await restoreTrashAction(id);
+    if (!res.ok) return { ok: false, error: res.error };
+    await refreshAll();
+    return { ok: true, path: res.data };
+  }
+
+  async function undoDelete() {
+    const pending = undo;
+    if (!pending) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndo(null);
+    const res = await restoreFromTrash(pending.id);
+    if (!res.ok) {
+      setMessage(res.error);
+      return;
+    }
+    showNotice(`Restored “${pending.label}”. It is back in the file list.`);
+  }
+
+  async function openTrash() {
+    const res = await listTrashAction();
+    if (!res.ok) {
+      setMessage(res.error);
+      return;
+    }
+    setTrashItems(res.data);
+    setTrashOpen(true);
+  }
+
+  /** Switches the view and remembers the choice for next time. */
+  function chooseMode(next: ViewMode) {
+    setMode(next);
+    try {
+      window.localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+      // Storage can be blocked; the choice then lasts for this visit only.
+    }
   }
 
   function handleToggleFolder(path: string) {
@@ -530,8 +659,11 @@ export function NotesApp() {
       await openNote(existing);
       return;
     }
-    // Obsidian-style: a missing link creates the note in the root folder.
-    await handleCreateNote("", target);
+    // A missing link creates the note next to the open note, and says where it went.
+    const folder = currentPath ? parentOf(currentPath) : "";
+    const err = await handleCreateNote(folder, target);
+    if (err) setMessage(err);
+    else showNotice(`Created “${target}” in ${folder || "the top level"}.`);
   }
 
   useEffect(() => {
@@ -563,6 +695,7 @@ export function NotesApp() {
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-11 sm:min-h-0"
           aria-pressed={treeOpen}
           onClick={() => setTreeOpen((v) => !v)}
         >
@@ -571,22 +704,15 @@ export function NotesApp() {
         </Button>
 
         <div role="group" aria-label="View mode" className="flex rounded-md border">
-          {(
-            [
-              { value: "live", label: "Live", icon: PenLine, hint: "Write with formatting shown as you type. Ctrl+click a [[link]] to open it." },
-              { value: "edit", label: "Source", icon: Code, hint: "Plain Markdown text" },
-              { value: "split", label: "Split", icon: Columns2, hint: "Markdown next to a rendered copy" },
-              { value: "preview", label: "Reading", icon: BookOpen, hint: "Read-only rendered note" },
-            ] as const
-          ).map(({ value, label, icon: Icon, hint }) => (
+          {VIEW_MODES.map(({ value, label, icon: Icon, hint }) => (
             <button
               key={value}
               type="button"
               title={hint}
               aria-pressed={mode === value}
-              onClick={() => setMode(value)}
+              onClick={() => chooseMode(value)}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 text-sm first:rounded-l-md last:rounded-r-md focus-visible:ring-2 focus-visible:ring-ring",
+                "flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm first:rounded-l-md last:rounded-r-md focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0",
                 mode === value ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
               )}
             >
@@ -596,19 +722,71 @@ export function NotesApp() {
           ))}
         </div>
 
-        <Button type="button" variant="outline" size="sm" onClick={() => setSwitcherOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11 sm:min-h-0"
+          onClick={() => setSwitcherOpen(true)}
+        >
           Open note <kbd className="ml-1 rounded border px-1 text-xs">Ctrl O</kbd>
         </Button>
 
-        <Button type="button" variant="outline" size="sm" aria-pressed={!!currentPath && pins.includes(currentPath)} disabled={!currentPath} onClick={togglePin}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11 sm:min-h-0"
+          aria-pressed={!!currentPath && pins.includes(currentPath)}
+          disabled={!currentPath}
+          onClick={togglePin}
+        >
           <Star aria-hidden="true" className={cn("h-4 w-4", currentPath && pins.includes(currentPath) ? "fill-current" : "")} />
           {currentPath && pins.includes(currentPath) ? "Unpin" : "Pin"}
         </Button>
 
-        <Button type="button" variant="outline" size="sm" disabled={!currentPath} onClick={exportNote}>
-          <Download aria-hidden="true" className="h-4 w-4" />
-          Export .md
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-0" disabled={!currentPath}>
+              <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+              More
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => currentPath && setMoveTarget(currentPath)}>
+              <FolderInput aria-hidden="true" className="h-4 w-4" />
+              Move to folder…
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={exportNote}>
+              <Download aria-hidden="true" className="h-4 w-4" />
+              Export as .md
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => window.print()}>
+              <Printer aria-hidden="true" className="h-4 w-4" />
+              Print or save as PDF
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => currentPath && handleDelete(currentPath)}
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              Move to trash
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {doc ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-0 xl:hidden"
+            onClick={() => setDetailsOpen(true)}
+          >
+            Details
+          </Button>
+        ) : null}
 
         <div className="ml-auto flex min-w-0 items-center gap-3">
           <span aria-live="polite" className={cn("text-sm", status === "error" || status === "conflict" ? "text-destructive" : "text-muted-foreground")}>
@@ -621,6 +799,19 @@ export function NotesApp() {
           ) : null}
         </div>
       </div>
+
+      <p className="-mt-1 hidden text-xs text-muted-foreground sm:block">
+        {VIEW_MODES.find((m) => m.value === mode)?.label}: {VIEW_MODES.find((m) => m.value === mode)?.hint}
+      </p>
+
+      {notice ? (
+        <div role="status" className="flex items-start justify-between gap-2 rounded-md border p-3 text-sm">
+          <span>{notice}</span>
+          <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
 
       {status === "conflict" ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
@@ -648,16 +839,19 @@ export function NotesApp() {
       <div
         className={cn(
           "grid min-h-0 flex-1 gap-3",
-          treeOpen ? "lg:grid-cols-[250px_minmax(0,1fr)_230px]" : "lg:grid-cols-[minmax(0,1fr)_230px]",
+          treeOpen
+            ? "lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_230px]"
+            : "xl:grid-cols-[minmax(0,1fr)_230px]",
         )}
       >
         {treeOpen ? (
-          <aside aria-label="Notes browser" className="flex min-h-0 flex-col rounded-lg border">
+          <aside aria-label="Notes browser" className="flex max-h-[35dvh] min-h-0 flex-col rounded-lg border lg:max-h-none">
             <div className="flex items-center gap-1 border-b p-2">
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
+                className="size-11 sm:size-8"
                 aria-label="New note"
                 title="New note"
                 onClick={() => setDialog({ kind: "newNote", folder: currentPath ? parentOf(currentPath) : "" })}
@@ -668,6 +862,7 @@ export function NotesApp() {
                 type="button"
                 size="icon"
                 variant="ghost"
+                className="size-11 sm:size-8"
                 aria-label="New folder"
                 title="New folder"
                 onClick={() => setDialog({ kind: "newFolder", folder: currentPath ? parentOf(currentPath) : "" })}
@@ -678,23 +873,13 @@ export function NotesApp() {
                 type="button"
                 size="icon"
                 variant="ghost"
+                className="size-11 sm:size-8"
                 aria-label="Rename open note"
                 title="Rename open note"
                 disabled={!currentPath}
                 onClick={() => currentPath && setDialog({ kind: "rename", path: currentPath })}
               >
                 <Pencil aria-hidden="true" className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Move open note to trash"
-                title="Move open note to trash"
-                disabled={!currentPath}
-                onClick={() => currentPath && handleDelete(currentPath)}
-              >
-                <Trash2 aria-hidden="true" className="h-4 w-4" />
               </Button>
             </div>
 
@@ -739,6 +924,20 @@ export function NotesApp() {
               </div>
             </div>
 
+            {query.trim() ? null : (
+              <div className="flex justify-end border-b px-2 py-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11 sm:min-h-0"
+                  onClick={() => setSortBy((s) => (s === "name" ? "recent" : "name"))}
+                >
+                  Sort by: {sortBy === "recent" ? "recently edited" : "name"}
+                </Button>
+              </div>
+            )}
+
             <div className="min-h-0 flex-1 overflow-auto p-1">
               {query.trim() ? (
                 <SearchResults hits={hits} query={query} onOpen={openNote} />
@@ -749,23 +948,51 @@ export function NotesApp() {
                   entries={entries}
                   selected={selectedForTree}
                   openFolders={openFolders}
+                  sortBy={sortBy}
                   onToggleFolder={handleToggleFolder}
                   onOpenNote={openNote}
                   onRename={(path) => setDialog({ kind: "rename", path })}
                   onDelete={handleDelete}
-                  onMove={handleMove}
+                  onMove={handleDragMove}
+                  onRequestMove={setMoveTarget}
                 />
               )}
             </div>
-            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-              Arrow keys move, Enter opens, F2 renames. Drag an item onto a folder to move it.
-            </p>
+            <div className="space-y-1 border-t p-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 w-full justify-start sm:min-h-0"
+                onClick={openTrash}
+              >
+                <Trash2 aria-hidden="true" className="h-4 w-4" />
+                Open trash
+              </Button>
+              <details className="px-2 text-xs text-muted-foreground">
+                <summary className="cursor-pointer py-1 focus-visible:ring-2 focus-visible:ring-ring">
+                  Keyboard shortcuts
+                </summary>
+                <ul className="space-y-0.5 pb-1 pl-1">
+                  <li>Arrow keys move, Enter opens</li>
+                  <li>F2 renames, M moves, Delete trashes</li>
+                  <li>Ctrl/⌘+S saves now, Ctrl/⌘+O opens a note</li>
+                  <li>Drag an item onto a folder to move it</li>
+                </ul>
+              </details>
+            </div>
           </aside>
         ) : null}
 
         <section aria-label="Editor" className="flex min-h-[320px] min-w-0 flex-col">
           {doc ? (
-            <div className={cn("grid min-h-0 flex-1 gap-3", mode === "split" ? "md:grid-cols-2" : "")}>
+            <div
+              className={cn(
+                "grid min-h-0 flex-1 gap-3",
+                // Source and Live: cap the line length on wide screens. Split and Reading fill their panes.
+                mode === "split" ? "md:grid-cols-2" : mode === "preview" ? "" : "mx-auto w-full max-w-[90ch]",
+              )}
+            >
               {mode !== "preview" ? (
                 <div className="flex min-h-[300px] min-w-0 flex-col overflow-hidden rounded-lg border">
                   <NoteEditor
@@ -798,7 +1025,7 @@ export function NotesApp() {
           )}
         </section>
 
-        <aside aria-label="Note details" className="hidden min-h-0 overflow-auto rounded-lg border p-3 lg:block">
+        <aside aria-label="Note details" className="hidden min-h-0 overflow-auto rounded-lg border p-3 xl:block">
           {doc ? (
             <NoteSidePanel
               outline={outline}
@@ -816,7 +1043,13 @@ export function NotesApp() {
         </aside>
       </div>
 
-      <QuickSwitcher open={switcherOpen} onOpenChange={setSwitcherOpen} notePaths={notePaths} onPick={openNote} />
+      <QuickSwitcher
+        open={switcherOpen}
+        onOpenChange={setSwitcherOpen}
+        notePaths={notePaths}
+        recentPaths={recent}
+        onPick={openNote}
+      />
 
       {dialog?.kind === "newNote" ? (
         <NameDialog
@@ -863,6 +1096,85 @@ export function NotesApp() {
           }}
         />
       ) : null}
+
+      {moveTarget ? (
+        <MoveDialog
+          itemPath={moveTarget}
+          folders={entries.filter((e) => e.kind === "folder").map((e) => e.path)}
+          onOpenChange={(open) => !open && setMoveTarget(null)}
+          onSubmit={async (folder) => {
+            const err = await moveItem(moveTarget, folder);
+            if (!err) setMoveTarget(null);
+            return err;
+          }}
+        />
+      ) : null}
+
+      {trashOpen ? (
+        <RecentlyDeletedDialog
+          items={trashItems}
+          onOpenChange={(open) => !open && setTrashOpen(false)}
+          onRestore={async (id) => {
+            const res = await restoreFromTrash(id);
+            if (!res.ok) return res.error;
+            setTrashItems((prev) => prev.filter((item) => item.id !== id));
+            showNotice(`Restored “${res.path.split("/").pop()?.replace(/\.md$/i, "") ?? res.path}”.`);
+            return null;
+          }}
+        />
+      ) : null}
+
+      {undo ? (
+        <div
+          role="status"
+          className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-3 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-lg sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-max sm:max-w-md sm:-translate-x-1/2"
+        >
+          <span className="min-w-0 truncate">Moved “{undo.label}” to the trash.</span>
+          <Button size="sm" variant="outline" className="min-h-11 shrink-0 sm:min-h-0" onClick={undoDelete}>
+            Undo
+          </Button>
+        </div>
+      ) : null}
+
+      <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Note details</SheetTitle>
+            <SheetDescription>Outline, backlinks and tags for the open note.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-6">
+            {doc ? (
+              <NoteSidePanel
+                outline={outline}
+                backlinks={backlinks}
+                tags={tagCounts}
+                activeTag={activeTag}
+                tagNotes={tagNotes}
+                onJumpToHeading={(slug) => {
+                  setDetailsOpen(false);
+                  jumpToHeading(slug);
+                }}
+                onOpenNote={(path) => {
+                  setDetailsOpen(false);
+                  void openNote(path);
+                }}
+                onSelectTag={setActiveTag}
+              />
+            ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Hidden on screen. Only this note is shown when the browser prints the page. */}
+      <style>{PRINT_CSS}</style>
+      <div id="notes-print-area" className="hidden print:block">
+        {doc ? (
+          <>
+            <h1 className="mb-4 text-2xl font-bold">{currentPath?.split("/").pop()?.replace(/\.md$/i, "")}</h1>
+            <NotePreview content={content} notePath={doc.path} onOpenLink={() => undefined} />
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

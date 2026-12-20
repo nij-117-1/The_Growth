@@ -16,5 +16,6 @@ export type {
   NoteDoc,
   SaveResult,
   SearchHit,
+  TrashItem,
 } from "./lib/store";
 export type { IndexedNote, NoteMeta, NoteHeading } from "./lib/note-meta";

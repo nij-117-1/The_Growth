@@ -115,15 +115,64 @@ export function toggleComplete(item: PromiseItem, now: Date = new Date()): Promi
 }
 
 /**
- * Picks one open item at random. The random source is injectable so tests can make it
- * deterministic. Returns null when nothing is open.
+ * Weight for the draw. Overdue items are most likely, then items due today, then everything
+ * else, so the draw points at what needs attention first without hiding the rest.
  */
-export function drawRandomOpen(
-  items: PromiseItem[],
-  random: () => number = Math.random,
-): PromiseItem | null {
-  const open = items.filter((item) => !item.completed);
+export function drawWeight(item: PromiseItem, today: string): number {
+  if (item.dueDate === null) return 1;
+  if (item.dueDate < today) return 3;
+  if (item.dueDate === today) return 2;
+  return 1;
+}
+
+export interface DrawOptions {
+  /** Random source in [0, 1). Injectable so tests can make the draw deterministic. */
+  random?: () => number;
+  /** Item id to leave out, used by "Skip". Ignored when it is the only open item. */
+  exclude?: string | null;
+}
+
+/**
+ * Picks one open item, weighted by urgency. Returns null when nothing is open.
+ */
+export function drawRandomOpen(items: PromiseItem[], today: string, options: DrawOptions = {}): PromiseItem | null {
+  const random = options.random ?? Math.random;
+  let open = items.filter((item) => !item.completed);
+  if (options.exclude && open.length > 1) open = open.filter((item) => item.id !== options.exclude);
   if (open.length === 0) return null;
-  const index = Math.min(open.length - 1, Math.floor(random() * open.length));
-  return open[index];
+
+  const weights = open.map((item) => drawWeight(item, today));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let target = random() * total;
+  for (let index = 0; index < open.length; index += 1) {
+    target -= weights[index];
+    if (target < 0) return open[index];
+  }
+  return open[open.length - 1];
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * A readable completion date such as "12 Dec 2026". It uses the stored UTC day, not the
+ * viewer's time zone, so the server and browser render the same text.
+ */
+export function completedLabel(item: PromiseItem): string | null {
+  if (!item.completedAt) return null;
+  const day = item.completedAt.slice(0, 10);
+  if (!DATE_PATTERN.test(day)) return null;
+  const [year, month, date] = day.split("-");
+  return `${Number(date)} ${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+/** Counts items completed on or after the given YYYY-MM-DD day (UTC day of completion). */
+export function countDoneSince(items: PromiseItem[], sinceDay: string): number {
+  return items.filter((item) => item.completed && item.completedAt !== null && item.completedAt.slice(0, 10) >= sinceDay)
+    .length;
+}
+
+/** The YYYY-MM-DD day that is `days` before `day`. Pure calendar arithmetic, no time zone. */
+export function daysBefore(day: string, days: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date - days)).toISOString().slice(0, 10);
 }

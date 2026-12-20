@@ -44,7 +44,7 @@ export function PendingTasksSection({ items, openCount, today }: PendingTasksSec
               <li key={task.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-border/70 px-3 py-2">
                 <span className="min-w-0 flex-1 break-words text-sm font-medium leading-snug">{task.title}</span>
                 <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground">
-                  <span title={PRIORITY_LABELS[task.priority]}>P{task.priority}</span>
+                  <span>{PRIORITY_LABELS[task.priority]}</span>
                   {task.dueDate && (
                     <span className={overdue ? "font-medium text-destructive" : undefined}>
                       {formatDueDate(task.dueDate, today)}

@@ -105,7 +105,14 @@ export function NotePreview({ content, notePath, onOpenLink }: NotePreviewProps)
       },
       img({ src, alt }) {
         const url = imageSrcFor(typeof src === "string" ? src : undefined, notePath);
-        if (!url) return <span className="text-sm text-muted-foreground">[image not found]</span>;
+        if (!url) {
+          const shown = typeof src === "string" ? src : "";
+          return (
+            <span className="text-sm text-muted-foreground">
+              Image not found{shown ? `: ${shown}` : ""}. Check the file name or upload it again.
+            </span>
+          );
+        }
         // eslint-disable-next-line @next/next/no-img-element
         return <img src={url} alt={alt ?? ""} loading="lazy" className="my-4 max-w-full rounded-md" />;
       },
@@ -121,7 +128,7 @@ export function NotePreview({ content, notePath, onOpenLink }: NotePreviewProps)
   );
 
   return (
-    <article aria-label="Note preview" className="prose prose-slate max-w-none dark:prose-invert">
+    <article aria-label="Note preview" className="prose prose-slate mx-auto max-w-[65ch] dark:prose-invert">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}

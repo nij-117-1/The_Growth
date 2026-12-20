@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { Dices, CircleCheck } from "lucide-react";
+import { Dices, CircleCheck, SkipForward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KIND_LABELS } from "../lib/promises";
@@ -16,10 +16,11 @@ interface DrawHatProps {
   drawn: PromiseItem | null;
   drawCount: number;
   onDraw: () => void;
+  onSkip: () => void;
   onComplete: (id: string) => void;
 }
 
-export function DrawHat({ openCount, drawn, drawCount, onDraw, onComplete }: DrawHatProps) {
+export function DrawHat({ openCount, drawn, drawCount, onDraw, onSkip, onComplete }: DrawHatProps) {
   return (
     <section
       aria-labelledby="draw-hat-heading"
@@ -35,7 +36,7 @@ export function DrawHat({ openCount, drawn, drawCount, onDraw, onComplete }: Dra
         </p>
       </div>
 
-      <Button className="min-h-11 w-full" onClick={onDraw} disabled={openCount === 0}>
+      <Button variant="outline" className="min-h-11 w-full" onClick={onDraw} disabled={openCount === 0}>
         <Dices aria-hidden="true" />
         {drawn ? "Draw again" : "Draw one"}
       </Button>
@@ -50,10 +51,18 @@ export function DrawHat({ openCount, drawn, drawCount, onDraw, onComplete }: Dra
         >
           <Badge variant={drawn.kind === "promise" ? "secondary" : "outline"}>{KIND_LABELS[drawn.kind]}</Badge>
           <p className="break-words text-base font-medium leading-snug">{drawn.text}</p>
-          <Button size="sm" className="min-h-11 sm:min-h-8" onClick={() => onComplete(drawn.id)}>
-            <CircleCheck aria-hidden="true" />
-            Mark done
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" className="min-h-11 sm:min-h-8" onClick={() => onComplete(drawn.id)}>
+              <CircleCheck aria-hidden="true" />
+              Mark done
+            </Button>
+            {openCount > 1 && (
+              <Button variant="ghost" size="sm" className="min-h-11 sm:min-h-8" onClick={onSkip}>
+                <SkipForward aria-hidden="true" />
+                Not this one
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">Press “Draw one” to see which one you focus on.</p>

@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { Circle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDueDate } from "@/features/tools/tasks/lib/tasks";
@@ -50,7 +50,7 @@ export function DueStrip({ summary, today, busyId, onComplete }: DueStripProps) 
                 aria-label={`Mark “${item.text}” as done`}
                 onClick={() => onComplete(item.id)}
               >
-                <CircleCheck className="text-muted-foreground" aria-hidden="true" />
+                <Circle className="text-muted-foreground" aria-hidden="true" />
               </Button>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-medium">{item.text}</p>

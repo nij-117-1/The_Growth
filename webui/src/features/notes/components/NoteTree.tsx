@@ -23,18 +23,28 @@ interface VisibleItem {
   parent: string | null;
 }
 
+export type TreeSort = "name" | "recent";
+
 interface NoteTreeProps {
   entries: TreeEntry[];
   selected: string | null;
   openFolders: Set<string>;
+  sortBy: TreeSort;
   onToggleFolder: (path: string) => void;
   onOpenNote: (path: string) => void;
   onRename: (path: string) => void;
   onDelete: (path: string) => void;
   onMove: (from: string, toFolder: string) => void;
+  /** Opens the "move to folder" dialog for an item (keyboard users press M). */
+  onRequestMove: (path: string) => void;
 }
 
-function buildTree(entries: TreeEntry[]): TreeNode[] {
+/** Short date such as "3 Jan", shown next to each note. */
+function editedLabel(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function buildTree(entries: TreeEntry[], sortBy: TreeSort): TreeNode[] {
   const byPath = new Map<string, TreeNode>();
   for (const entry of entries) byPath.set(entry.path, { entry, children: [] });
 
@@ -48,6 +58,7 @@ function buildTree(entries: TreeEntry[]): TreeNode[] {
   const sortNodes = (nodes: TreeNode[]) => {
     nodes.sort((a, b) => {
       if (a.entry.kind !== b.entry.kind) return a.entry.kind === "folder" ? -1 : 1;
+      if (sortBy === "recent" && a.entry.kind === "note") return b.entry.updatedAt - a.entry.updatedAt;
       return a.entry.name.localeCompare(b.entry.name);
     });
     nodes.forEach((n) => sortNodes(n.children));
@@ -69,20 +80,22 @@ export function NoteTree({
   entries,
   selected,
   openFolders,
+  sortBy,
   onToggleFolder,
   onOpenNote,
   onRename,
   onDelete,
   onMove,
+  onRequestMove,
 }: NoteTreeProps) {
   const [focusPath, setFocusPath] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     const out: VisibleItem[] = [];
-    flatten(buildTree(entries), openFolders, 1, null, out);
+    flatten(buildTree(entries, sortBy), openFolders, 1, null, out);
     return out;
-  }, [entries, openFolders]);
+  }, [entries, openFolders, sortBy]);
 
   const tabStop = visible.find((v) => v.entry.path === focusPath)?.entry.path
     ?? visible.find((v) => v.entry.path === selected)?.entry.path
@@ -145,6 +158,12 @@ export function NoteTree({
         event.preventDefault();
         onRename(item.entry.path);
         break;
+      case "m":
+      case "M":
+        // Keyboard alternative to dragging: choose a destination folder.
+        event.preventDefault();
+        onRequestMove(item.entry.path);
+        break;
       case "Delete":
       case "Backspace":
         event.preventDefault();
@@ -170,7 +189,7 @@ export function NoteTree({
   if (visible.length === 0) {
     return (
       <p className="px-3 py-4 text-sm text-muted-foreground">
-        No notes yet. Use “New note” to create your first one.
+        No notes yet. Use the new note icon above this list to create your first one.
       </p>
     );
   }
@@ -245,7 +264,10 @@ export function NoteTree({
             ) : (
               <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
             )}
-            <span className="truncate">{entry.name}</span>
+            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+            {isFolder ? null : (
+              <span className="shrink-0 text-xs text-muted-foreground">{editedLabel(entry.updatedAt)}</span>
+            )}
           </div>
         );
       })}

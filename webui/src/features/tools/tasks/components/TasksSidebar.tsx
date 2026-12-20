@@ -9,7 +9,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Bell, CalendarDays, Check, Flame, Folder, Inbox, Plus, Search, Sun, Tag, Tags, Timer, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Check, Flame, Folder, Inbox, Plus, Search, Sun, Tag, Timer, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -135,8 +136,18 @@ export function TasksSidebar() {
                   onNavigate={close}
                 />
               ))}
-              <NavItem href="/tasks?manage=1" label="Manage projects & labels" icon={Tags} active={managing} onNavigate={close} />
             </SidebarMenu>
+            <Link
+              href="/tasks?manage=1"
+              onClick={close}
+              aria-current={managing ? "page" : undefined}
+              className={cn(
+                "block px-2 pt-1 text-xs underline-offset-4 hover:underline",
+                managing ? "font-semibold text-foreground" : "text-muted-foreground",
+              )}
+            >
+              Manage projects &amp; labels
+            </Link>
           </SidebarGroupContent>
         </SidebarGroup>
 

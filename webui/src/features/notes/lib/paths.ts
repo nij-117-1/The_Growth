@@ -16,15 +16,13 @@ const FORBIDDEN = /[\\/\x00-\x1f<>:"|?*]/;
 /** Validates one file or folder name. Hidden names (leading dot) are reserved for the app. */
 export function cleanSegment(raw: string): string {
   const name = raw.trim();
-  if (
-    !name ||
-    name.length > 120 ||
-    name === "." ||
-    name === ".." ||
-    name.startsWith(".") ||
-    FORBIDDEN.test(name)
-  ) {
-    throw new Error(`Invalid name: "${raw}"`);
+  if (!name) throw new Error("Enter a name.");
+  if (name.length > 120) throw new Error("Names can be up to 120 characters.");
+  if (name === "." || name === ".." || name.startsWith(".")) {
+    throw new Error("Names cannot start with a dot.");
+  }
+  if (FORBIDDEN.test(name)) {
+    throw new Error('Names cannot contain these characters: / \\ : * ? " < > |');
   }
   return name;
 }

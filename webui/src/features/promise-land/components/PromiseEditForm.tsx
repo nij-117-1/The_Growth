@@ -79,14 +79,14 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={kindId}>Type</Label>
           <select
             id={kindId}
             value={draft.kind}
             onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as PromiseKind }))}
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
           >
             {(Object.keys(KIND_LABELS) as PromiseKind[]).map((kind) => (
               <option key={kind} value={kind}>
@@ -110,7 +110,8 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
         <p id={errorId} role="alert" className="min-h-5 text-sm text-destructive">
           {message ?? ""}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs text-muted-foreground sm:inline">Esc cancels</span>
           <Button type="button" variant="ghost" className="min-h-11 sm:min-h-8" disabled={saving} onClick={onCancel}>
             Cancel
           </Button>

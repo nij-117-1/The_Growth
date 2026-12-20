@@ -13,12 +13,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
+import { UNDO_TOAST_MS } from "../lib/completion-toast";
 import { parseQuickAdd } from "../lib/quick-add";
 import { createTask, dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
 import type { TaskPriority } from "../types";
 import { ChoiceChips } from "./Chips";
 
 export const QUICK_ADD_ID = "task-quick-add";
+
+/** Names typed as #name or @name that do not match an existing project or label. */
+function unknownNames(text: string, prefix: "#" | "@", existing: string[]): string[] {
+  const pattern = prefix === "#" ? /(?:^|\s)#([^\s#@]+)/g : /(?:^|\s)@([^\s#@]+)/g;
+  const known = new Set(existing.map((name) => name.toLowerCase()));
+  const found = new Set<string>();
+  for (const match of text.matchAll(pattern)) {
+    const name = match[1].replace(/[.,!?;:]+$/, "");
+    if (name && !known.has(name.toLowerCase())) found.add(name);
+  }
+  return [...found];
+}
 
 export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id: string) => void }) {
   const [title, setTitle] = useState("");
@@ -33,6 +46,8 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
   const hasText = title.trim().length > 0;
   const showOptions = focused || hasText;
   const showPreview = hasText && parsed.applied.length > 0;
+  const missingProjects = unknownNames(title, "#", store.projects.map((project) => project.name));
+  const missingLabels = unknownNames(title, "@", store.labels.map((label) => label.name));
 
   function add() {
     if (!hasText) return;
@@ -47,6 +62,7 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
     setTitle("");
     // The new task may sort below the fold, so confirm it and offer a way to open it.
     toast.success(`Added “${task.title}”`, {
+      duration: UNDO_TOAST_MS,
       action: { label: "Open", onClick: () => onOpen(task.id) },
     });
   }
@@ -54,6 +70,32 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
   return (
     <Card>
       <CardContent className="space-y-3">
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add();
+          }}
+        >
+          <VoiceInput wrapperClassName="min-w-0 flex-1"
+            id={QUICK_ADD_ID}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onFocus={() => setFocused(true)}
+            maxLength={200}
+            placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
+            aria-label="New task"
+            aria-describedby={
+              [showOptions ? `${QUICK_ADD_ID}-help` : null, showPreview ? `${QUICK_ADD_ID}-preview` : null].filter(Boolean).join(" ") || undefined
+            }
+            className="h-11 md:h-8"
+          />
+          <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!hasText} aria-label="Add task">
+            <Plus />
+          </Button>
+        </form>
+
+        {/* Options appear below the input, so focusing the input never pushes it down the page. */}
         {showOptions ? (
           <div className="space-y-3">
             <ChoiceChips
@@ -72,33 +114,33 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
           </div>
         ) : null}
 
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            add();
-          }}
-        >
-          <VoiceInput wrapperClassName="min-w-0 flex-1"
-            id={QUICK_ADD_ID}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onFocus={() => setFocused(true)}
-            maxLength={200}
-            placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
-            aria-label="New task"
-            aria-describedby={showPreview ? `${QUICK_ADD_ID}-preview` : undefined}
-            className="h-11 md:h-8"
-          />
-          <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!hasText} aria-label="Add task">
-            <Plus />
-          </Button>
-        </form>
+        {showOptions ? (
+          <p id={`${QUICK_ADD_ID}-help`} className="text-xs text-muted-foreground">
+            Type dates (today, tomorrow, fri, in 3 days), priority (p1 to p4), #project, and @label. Example: “Pay rent fri p1 #Home @bills”.
+          </p>
+        ) : null}
 
         {showPreview ? (
           <p id={`${QUICK_ADD_ID}-preview`} className="text-xs text-muted-foreground">
             Will add “{parsed.title}” · {parsed.applied.join(" · ")}
           </p>
+        ) : null}
+
+        {missingProjects.length > 0 || missingLabels.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {missingProjects.map((name) => (
+              <Button key={`project-${name}`} type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={() => store.addProject(name)}>
+                <Plus />
+                Create project “{name}”
+              </Button>
+            ))}
+            {missingLabels.map((name) => (
+              <Button key={`label-${name}`} type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={() => store.addLabel(name)}>
+                <Plus />
+                Create label “@{name}”
+              </Button>
+            ))}
+          </div>
         ) : null}
       </CardContent>
     </Card>

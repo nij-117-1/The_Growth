@@ -11,20 +11,22 @@ interface QuickSwitcherProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   notePaths: string[];
+  /** Most recently opened first. With no search text these are listed at the top. */
+  recentPaths: string[];
   onPick: (path: string) => void;
 }
 
-export function QuickSwitcher({ open, onOpenChange, notePaths, onPick }: QuickSwitcherProps) {
+export function QuickSwitcher({ open, onOpenChange, notePaths, recentPaths, onPick }: QuickSwitcherProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const filtered = needle
-      ? notePaths.filter((p) => p.toLowerCase().includes(needle))
-      : notePaths;
-    return filtered.slice(0, 30);
-  }, [notePaths, query]);
+    if (needle) return notePaths.filter((p) => p.toLowerCase().includes(needle)).slice(0, 30);
+    const recent = recentPaths.filter((p) => notePaths.includes(p));
+    const rest = notePaths.filter((p) => !recent.includes(p));
+    return [...recent, ...rest].slice(0, 30);
+  }, [notePaths, recentPaths, query]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
@@ -69,6 +71,9 @@ export function QuickSwitcher({ open, onOpenChange, notePaths, onPick }: QuickSw
           }}
           onKeyDown={handleKeyDown}
         />
+        {!query.trim() && recentPaths.length > 0 ? (
+          <p className="px-2 pt-1 text-xs text-muted-foreground">Recent notes first, then all notes.</p>
+        ) : null}
         <ul id="notes-switcher-list" role="listbox" aria-label="Matching notes" className="max-h-72 overflow-auto">
           {results.length === 0 ? (
             <li className="px-2 py-3 text-sm text-muted-foreground">No notes match.</li>

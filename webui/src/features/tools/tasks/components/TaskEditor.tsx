@@ -5,7 +5,8 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, Check, Plus, RotateCcw, Save, Trash2, TriangleAlert, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -54,13 +55,15 @@ interface TaskEditorProps {
   task: Task;
   projects: Project[];
   labels: TaskLabel[];
+  saveStatus: { state: "saved" | "saving" | "error" };
+  onRetrySave: () => void;
   onBack: () => void;
   onSave: (patch: TaskPatch) => void;
   onToggle: () => void;
   onDelete: () => void;
 }
 
-export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, onDelete }: TaskEditorProps) {
+export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, onBack, onSave, onToggle, onDelete }: TaskEditorProps) {
   const [baseline, setBaseline] = useState<Draft>(() => draftFrom(task));
   const [draft, setDraft] = useState<Draft>(baseline);
   const [newSubtask, setNewSubtask] = useState("");
@@ -121,6 +124,18 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
     onBack();
   }
 
+  // Ctrl+S (or Cmd+S) saves the edits without leaving the page.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (dirty) void save();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   function goBack() {
     if (!dirty) {
       onBack();
@@ -157,22 +172,30 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4">
+    <div className="mx-auto w-full max-w-2xl space-y-4 [&_button]:scroll-mt-32 [&_input]:scroll-mt-32 [&_input]:scroll-mb-28 [&_textarea]:scroll-mt-32 [&_textarea]:scroll-mb-28">
       <div className="flex items-center justify-between gap-3">
         <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={goBack} aria-label="Back to tasks">
           <ArrowLeft />
           Back
         </Button>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => setDeleteOpen(true)} aria-label="Delete task">
-            <Trash2 className="text-destructive" />
-          </Button>
-          <Button type="button" className="h-11 sm:h-8" onClick={() => void save()} disabled={!dirty} aria-live="polite">
-            <Save />
-            {dirty ? "Save task" : "Saved"}
-          </Button>
+          {saveStatus.state === "error" && !dirty ? (
+            <Button type="button" variant="destructive" className="h-11 sm:h-8" onClick={onRetrySave}>
+              <TriangleAlert />
+              Not saved · Try again
+            </Button>
+          ) : (
+            <Button type="button" className="h-11 sm:h-8" onClick={() => void save()} disabled={!dirty || saveStatus.state === "saving"} aria-live="polite">
+              <Save />
+              {dirty ? "Save task" : saveStatus.state === "saving" ? "Saving…" : "Saved"}
+            </Button>
+          )}
         </div>
       </div>
+
+      <p className="hidden text-xs text-muted-foreground md:block">
+        Press <kbd className="rounded border px-1">Ctrl</kbd> + <kbd className="rounded border px-1">S</kbd> or Enter in the title to save.
+      </p>
 
       {error ? (
         <Alert variant="destructive">
@@ -190,7 +213,19 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
             <Label htmlFor="task-title">Title</Label>
-            <VoiceInput id="task-title" className="h-11 md:h-8" value={draft.title} maxLength={200} onChange={(event) => update({ title: event.target.value })} />
+            <VoiceInput
+              id="task-title"
+              className="h-11 md:h-8"
+              value={draft.title}
+              maxLength={200}
+              onChange={(event) => update({ title: event.target.value })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && dirty) {
+                  event.preventDefault();
+                  void save();
+                }
+              }}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="task-notes">Notes</Label>
@@ -208,20 +243,24 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
             <ChoiceChips options={PRIORITY_OPTIONS} value={draft.priority} onChange={(value) => update({ priority: value })} />
           </div>
 
-          {projects.length > 0 ? (
-            <div className="grid gap-2">
-              <span className="text-sm font-semibold">Project</span>
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold">Project</span>
+            {projects.length > 0 ? (
               <ChoiceChips
                 options={[{ value: "none", label: "No project" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
                 value={draft.projectId ?? "none"}
                 onChange={(value) => update({ projectId: value === "none" ? null : value })}
               />
-            </div>
-          ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No projects yet. <Link href="/tasks?manage=1" className="underline underline-offset-4">Create one in Manage projects &amp; labels</Link>, or type #Name in the quick-add box.
+              </p>
+            )}
+          </div>
 
-          {labels.length > 0 ? (
-            <div className="grid gap-2">
-              <span className="text-sm font-semibold">Labels</span>
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold">Labels</span>
+            {labels.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {labels.map((label) => (
                   <ToggleChip
@@ -232,8 +271,12 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
                   />
                 ))}
               </div>
-            </div>
-          ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No labels yet. <Link href="/tasks?manage=1" className="underline underline-offset-4">Create one in Manage projects &amp; labels</Link>, or type @name in the quick-add box.
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -344,6 +387,24 @@ export function TaskEditor({ task, projects, labels, onBack, onSave, onToggle, o
         {task.completed ? <RotateCcw /> : <Check />}
         {task.completed ? "Reopen task" : task.recurrence !== "none" ? "Done for this round" : "Mark complete"}
       </Button>
+
+      {/* Destructive actions sit apart from the routine ones, at the end of the page. */}
+      <div className="border-t pt-4">
+        <Button type="button" variant="ghost" className="h-11 w-full text-destructive hover:text-destructive sm:h-8 sm:w-auto" onClick={() => setDeleteOpen(true)}>
+          <Trash2 />
+          Delete task
+        </Button>
+      </div>
+
+      {/* Phones: Save stays in reach while the form is long. Desktop keeps the button at the top. */}
+      {dirty ? (
+        <div className="sticky bottom-3 z-10 rounded-lg border bg-background p-2 shadow-md md:hidden">
+          <Button type="button" className="h-11 w-full" onClick={() => void save()}>
+            <Save />
+            Save task
+          </Button>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={discardOpen}

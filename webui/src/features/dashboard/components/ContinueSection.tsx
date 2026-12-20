@@ -1,7 +1,9 @@
 // src/features/dashboard/components/ContinueSection.tsx
 /**
  * "Continue where you left off": the last pages this user opened on this device.
- * Reads localStorage after mount; renders nothing until there is history.
+ * Reads localStorage after mount. Until the client knows the history, it reserves one row
+ * of space, so users with history do not see the content below jump. Users with no
+ * history see the section disappear once the client has read it.
  */
 "use client";
 
@@ -17,13 +19,24 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
-const getSnapshot = () => localStorage.getItem(KEY) ?? "";
-const getServerSnapshot = () => "";
+// `undefined` means "not read yet" (server render and hydration); `null` means "no history".
+const getSnapshot = (): string | null => localStorage.getItem(KEY);
+const getServerSnapshot = (): string | null | undefined => undefined;
 
 export function ContinueSection() {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   // `raw` only keys the memo: readRecentRoutes() re-reads and validates the same value.
   const routes: RecentRoute[] = useMemo(() => (raw ? readRecentRoutes() : []), [raw]);
+
+  if (raw === undefined) {
+    // Same height as the heading (28px + 12px margin) plus one row of tiles (56px).
+    return (
+      <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
+        <div className="mb-3 h-7 w-56 max-w-full rounded bg-muted" />
+        <div className="h-14 rounded-xl bg-muted" />
+      </div>
+    );
+  }
 
   if (routes.length === 0) return null;
 

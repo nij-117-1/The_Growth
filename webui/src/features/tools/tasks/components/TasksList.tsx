@@ -1,21 +1,24 @@
 // src/features/tools/tasks/components/TasksList.tsx
 /**
- * The task list for the current scope (a view, a project, or a label). The sidebar
- * chooses the scope; this list handles search and sort.
+ * The task list for the current scope (a view, a project, or a label). The sidebar chooses
+ * the scope. Search covers every task, not just this list. Select mode turns the row
+ * checkboxes into selection boxes for bulk actions.
  */
 "use client";
 
-import { Check, CalendarDays, Inbox, Search, Sun, type LucideIcon } from "lucide-react";
+import { Check, CalendarDays, Inbox, ListChecks, Search, Sun, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import type { TaskScope } from "../lib/scope";
-import { filterTasks, searchTasks, SORT_LABELS, sortTasks, type TaskSort } from "../lib/tasks";
+import { dueDateOptions, filterTasks, searchTasks, SORT_LABELS, sortOpenTasks, sortTasks, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
 import { TaskRow } from "./TaskRow";
 
 const SORTS = Object.keys(SORT_LABELS) as TaskSort[];
 export const SEARCH_ID = "task-search";
+const SAMPLE = "Try “Call Ravi tomorrow p1 #Work”";
 
 const VIEW_ICONS: Record<TaskView, LucideIcon> = {
   inbox: Inbox,
@@ -34,53 +37,87 @@ const EMPTY_TEXT: Record<TaskView, string> = {
 interface TasksListProps {
   store: TaskStore;
   today: string;
+  now: Date;
   scope: TaskScope;
+  scopeLabel: string;
   query: string;
   sort: TaskSort;
+  selecting: boolean;
+  selectedIds: string[];
   onQueryChange: (query: string) => void;
   onSortChange: (sort: TaskSort) => void;
+  onToggleSelecting: () => void;
+  onToggleSelect: (id: string) => void;
   onOpen: (id: string) => void;
   onToggle: (task: Task) => void;
+  onReschedule: (id: string, dueDate: string | null) => void;
+  onRequestDelete: (id: string) => void;
 }
 
-export function TasksList({ store, today, scope, query, sort, onQueryChange, onSortChange, onOpen, onToggle }: TasksListProps) {
+export function TasksList({
+  store,
+  today,
+  now,
+  scope,
+  scopeLabel,
+  query,
+  sort,
+  selecting,
+  selectedIds,
+  onQueryChange,
+  onSortChange,
+  onToggleSelecting,
+  onToggleSelect,
+  onOpen,
+  onToggle,
+  onReschedule,
+  onRequestDelete,
+}: TasksListProps) {
   const projectNames = new Map(store.projects.map((project) => [project.id, project.name]));
   const labelNames = new Map(store.labels.map((label) => [label.id, label.name]));
+  const searching = query.trim().length > 0;
+  const options = dueDateOptions(now);
 
-  const inScope = filterTasks(store.tasks, scope, today);
-  const searched = searchTasks(inScope, query);
-  const visible = scope.view === "completed" ? searched : sortTasks(searched, sort);
+  // Searching looks across every view. Results list open tasks first, then completed ones.
+  const base = searching ? store.tasks : filterTasks(store.tasks, scope, today);
+  const searched = searchTasks(base, query);
+  const ordered = searching
+    ? [...sortOpenTasks(searched.filter((task) => !task.completed)), ...searched.filter((task) => task.completed)]
+    : searched;
+  const visible = sortTasks(ordered, sort);
 
   const EmptyIcon = VIEW_ICONS[scope.view];
   const scoped = Boolean(scope.projectId || scope.labelId);
   let emptyText: string;
   if (!store.loaded) emptyText = "Loading tasks…";
-  else if (query.trim()) emptyText = `No tasks match “${query.trim()}”.`;
+  else if (searching) emptyText = `No tasks match “${query.trim()}”.`;
   else if (scoped) emptyText = "No open tasks here yet. Add one with the box above.";
   else emptyText = EMPTY_TEXT[scope.view];
+  const firstRun = store.loaded && !searching && !scoped && scope.view === "inbox" && store.tasks.length === 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      {/* One toolbar row on every width: search, sort, and select share the line to save vertical space on phones. */}
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <label htmlFor={SEARCH_ID} className="sr-only">Search tasks</label>
+          <label htmlFor={SEARCH_ID} className="sr-only">Search all tasks</label>
           <VoiceInput
             id={SEARCH_ID}
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search tasks (press / to focus)"
+            placeholder="Search all tasks (press / to focus)"
             className="h-11 pl-9 md:h-8"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="shrink-0">Sort</span>
+        <label className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+          <span className="sr-only sm:not-sr-only">Sort</span>
           <select
             value={sort}
             onChange={(event) => onSortChange(event.target.value as TaskSort)}
-            disabled={scope.view === "completed"}
-            className="h-11 flex-1 rounded-md border bg-background px-3 text-sm text-foreground md:h-8 sm:flex-none"
+            aria-label="Sort tasks"
+            className="h-11 rounded-md border bg-background px-2 text-sm text-foreground md:h-8 md:px-3"
           >
             {SORTS.map((option) => (
               <option key={option} value={option}>
@@ -89,7 +126,24 @@ export function TasksList({ store, today, scope, query, sort, onQueryChange, onS
             ))}
           </select>
         </label>
+        <Button
+          type="button"
+          variant={selecting ? "secondary" : "outline"}
+          className="h-11 md:h-8"
+          aria-pressed={selecting}
+          onClick={onToggleSelecting}
+        >
+          <ListChecks />
+          <span className="sr-only sm:not-sr-only">{selecting ? "Done selecting" : "Select"}</span>
+          <span aria-hidden className="sm:hidden">{selecting ? "Done" : "Select"}</span>
+        </Button>
       </div>
+
+      {searching ? (
+        <p className="text-xs text-muted-foreground">
+          Searching all tasks, including completed ones. Clear the search to go back to {scopeLabel}.
+        </p>
+      ) : null}
 
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -99,6 +153,7 @@ export function TasksList({ store, today, scope, query, sort, onQueryChange, onS
           <p role="status" className="max-w-sm text-sm text-muted-foreground">
             {emptyText}
           </p>
+          {firstRun ? <p className="max-w-sm text-xs text-muted-foreground">{SAMPLE}. Use <kbd className="rounded border px-1">#</kbd> for a project and <kbd className="rounded border px-1">@</kbd> for a label.</p> : null}
         </div>
       ) : (
         <Card className="divide-y overflow-hidden p-0">
@@ -109,8 +164,14 @@ export function TasksList({ store, today, scope, query, sort, onQueryChange, onS
               today={today}
               projectName={task.projectId ? projectNames.get(task.projectId) ?? null : null}
               labelNames={task.labelIds.map((id) => labelNames.get(id)).filter((name): name is string => Boolean(name))}
+              selecting={selecting}
+              selected={selectedIds.includes(task.id)}
+              scheduleOptions={options}
               onOpen={() => onOpen(task.id)}
               onToggle={() => onToggle(task)}
+              onSelect={() => onToggleSelect(task.id)}
+              onReschedule={(dueDate) => onReschedule(task.id, dueDate)}
+              onDelete={() => onRequestDelete(task.id)}
             />
           ))}
         </Card>

@@ -14,7 +14,7 @@ export default function NotesRoutePage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Notes</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Markdown files stored in your notes folder. Organise them in folders, link them with [[wikilinks]], and tag them with #tags.
+          Write in Markdown. Organise notes in folders, link them with [[wikilinks]], and tag them with #tags.
         </p>
       </header>
       <NotesApp />
