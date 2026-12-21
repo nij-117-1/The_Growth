@@ -42,12 +42,10 @@ export function AgentBuilderLayoutClient({ children }: { children: ReactNode }) 
         <SidebarProvider open={open} onOpenChange={setUserOpen}>
           <AgentBuilderSidebar />
           <SidebarInset className="min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-            <div className="mb-2 flex items-center gap-2 md:mb-3">
-              <SidebarTrigger
-                className="size-11 md:size-8"
-                aria-label="Open Agent Builder menu"
-              />
-              <span className="text-sm text-muted-foreground md:hidden">Agent Builder menu</span>
+            {/* Phones and tablets open the menu from here. On desktop the sidebar header has the toggle. */}
+            <div className="mb-2 flex items-center gap-2 md:hidden">
+              <SidebarTrigger className="size-11" aria-label="Open Agent Builder menu" />
+              <span className="text-sm text-muted-foreground">Agent Builder menu</span>
             </div>
             {children}
           </SidebarInset>

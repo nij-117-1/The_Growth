@@ -9,7 +9,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { RefinementId, ResourceSuggestorFormValues, ResourceSuggestorResponse } from "../types";
-import { RefinementIdSchema, ResourceSuggestorResponseSchema } from "../types";
+import { RefinementIdSchema, ResourceSuggestorResponseSchema, SearchModeSchema } from "../types";
 
 export const HISTORY_KEY = "learning.resource-suggestor.history.v1";
 export const HISTORY_LIMIT = 10;
@@ -30,6 +30,7 @@ const EntrySchema = z.object({
     target_topic: z.string(),
     preferred_format: z.string().default("any"),
     additional_preferences: z.string().default(""),
+    search_mode: SearchModeSchema.default("web"),
   }),
   refinement: RefinementIdSchema.optional(),
   result: ResourceSuggestorResponseSchema,

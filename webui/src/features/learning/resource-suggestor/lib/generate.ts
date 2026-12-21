@@ -29,7 +29,7 @@ Then write recommended_resources: a list of 5 to 8 curated resources. Each has:
 - estimated_time: approximate time to complete (for example "3 hours" or "2 weeks").
 - why_recommended: the specific reason it fits the learner's background and goals.
 - prerequisite_knowledge: what the learner should know before starting.
-- access_info: how to access it (a URL, a platform name, or "search for: [title]").
+- access_info: how to access it (a platform name, or "search for: [title]"). Do not invent URLs. Write a URL only when you are certain it is correct.
 Then write next_steps: the order to consume the resources and what to do after completing them.`;
 
 const resourceSchema = z.object({
@@ -50,6 +50,7 @@ const suggestorSchema = z.object({
   next_steps: z.string(),
 });
 
+/** AI-only mode: one model call, answered from the model's own knowledge. Nothing is searched. */
 export async function generateResourceSuggestions(
   input: ResourceSuggestorRequest,
 ): Promise<ResourceSuggestorResponse> {
@@ -73,5 +74,5 @@ export async function generateResourceSuggestions(
     temperature: 0.7,
   });
   if (!result.ok) throw new Error(result.error);
-  return { ...result.data, status: "success" };
+  return { ...result.data, status: "success", search_mode: "llm" };
 }

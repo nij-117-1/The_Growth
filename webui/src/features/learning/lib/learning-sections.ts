@@ -13,6 +13,8 @@ import { motivationTools } from "@/features/learning/lib/motivation-tools";
 import { planningTools } from "@/features/learning/lib/planning-tools";
 import { projectsTools } from "@/features/learning/lib/projects-tools";
 import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggestor-tools";
+import { trendsTools } from "@/features/learning/lib/trends-tools";
+import { arxivTools } from "@/features/learning/lib/arxiv-tools";
 import { adaptiveTutorTools } from "@/features/learning/lib/tutor-tools";
 import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 
@@ -128,6 +130,8 @@ export const learningSections: ToolSection[] = [
       nextTopicsTool,
       ...pick(planningTools, ["/learning/pareto-topics", "/learning/topic-of-the-day"]),
       ...resourceSuggestorTools,
+      ...trendsTools,
+      ...arxivTools,
     ],
   },
   {

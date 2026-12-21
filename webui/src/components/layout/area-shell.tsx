@@ -17,15 +17,14 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,
-  SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { AREAS, type AreaDefinition, type AreaId, type NavGroup, type NavItem } from "@/config/navigation-areas";
 
 function isRouteActive(pathname: string, href: string) {
@@ -107,32 +106,12 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   return (
     <SidebarProvider defaultOpen={true}>
       <Sidebar collapsible="icon" variant="sidebar" aria-label={`${area.title} navigation`}>
-        <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-            <div className="flex min-w-0 flex-1 items-center gap-2 group-data-[collapsible=icon]:flex-none">
-              {area.homeHref ? (
-                <Link
-                  href={area.homeHref}
-                  aria-label={`${area.title}: open all tools`}
-                  className="flex min-w-0 items-center gap-2 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <area.icon className="h-5 w-5 shrink-0 text-primary" />
-                  <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
-                    {area.title}
-                  </span>
-                </Link>
-              ) : (
-                <>
-                  <area.icon className="h-5 w-5 shrink-0 text-primary" />
-                  <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
-                    {area.title}
-                  </span>
-                </>
-              )}
-            </div>
-            <SidebarTrigger aria-label="Collapse or expand sidebar" />
-          </div>
-        </SidebarHeader>
+        <SidebarBrand
+          title={area.title}
+          icon={area.icon}
+          href={area.homeHref}
+          linkLabel={`${area.title}: open all tools`}
+        />
         <SidebarSeparator />
         <SidebarContent>
           {area.groups.map((group, index) => (

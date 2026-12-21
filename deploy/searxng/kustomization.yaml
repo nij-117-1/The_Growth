@@ -1,0 +1,12 @@
+# Deploy SearXNG (the shared self-hosted search used by the growth app). Full steps: README.md.
+#   kubectl apply -f deploy/searxng/namespace.yaml
+#   kubectl create secret generic searxng-secret -n searxng --from-literal=SEARXNG_SECRET="$(openssl rand -hex 32)"   # once
+#   kubectl apply -k deploy/searxng/
+# The secret is created outside git on purpose, so it is never committed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml

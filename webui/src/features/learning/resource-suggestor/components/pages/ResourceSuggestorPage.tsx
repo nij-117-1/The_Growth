@@ -9,6 +9,7 @@
 
 import { useCallback } from "react";
 import type { z } from "zod";
+import { useWatch } from "react-hook-form";
 import { BookMarked } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -21,10 +22,12 @@ import { CustomSelectField, InputField, TextareaField } from "@/features/learnin
 import { formatOptions } from "../../lib/options";
 import {
   ResourceSuggestorFormSchema,
+  SEARCH_MODES,
   type RefinementId,
   type ResourceSuggestorFormValues,
   type ResourceSuggestorResponse,
   type ResourceSuggestorRunInput,
+  type SearchMode,
 } from "../../types";
 import { resourceSuggestAction } from "../../actions/suggest";
 import { useSuggestHistory, type SuggestHistoryEntry } from "../../hooks/useSuggestHistory";
@@ -47,6 +50,12 @@ const DEFAULTS: ResourceSuggestorFormInput = {
   target_topic: "Machine Learning and Deep Learning",
   preferred_format: "any",
   additional_preferences: "",
+  search_mode: "web",
+};
+
+const MODE_NOTES: Record<SearchMode, string> = {
+  web: "Sends a search built from your topic to DuckDuckGo, then your background, topic, format and preferences to the AI model for your account. Failed runs keep your inputs.",
+  llm: "Sends your background, target topic, format and preferences to the AI model for your account. Nothing is searched. Failed runs keep your inputs.",
 };
 
 /** Module-level so the tool hook keeps a stable `run` function. */
@@ -93,6 +102,8 @@ export function ResourceSuggestorPage() {
   });
 
   const errors = persisted.form.formState.errors;
+  const searchMode = useWatch({ control: persisted.form.control, name: "search_mode" });
+  const activeMode = SEARCH_MODES.find((m) => m.value === searchMode) ?? SEARCH_MODES[0];
   // Single source of truth: saved/done edits must show at once, so read the persisted result.
   const result = persisted.result;
 
@@ -174,12 +185,37 @@ export function ResourceSuggestorPage() {
               error={errors.additional_preferences?.message}
             />
           </OptionalFields>
+          <div className="space-y-2">
+            <p id="search-mode-label" className="text-sm font-medium">
+              How to find resources
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby="search-mode-label">
+              {SEARCH_MODES.map((mode) => {
+                const selected = mode.value === searchMode;
+                return (
+                  <button
+                    key={mode.value}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={tool.isPending}
+                    onClick={() => persisted.form.setValue("search_mode", mode.value, { shouldDirty: true })}
+                    className={`min-h-11 rounded-md border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+                      selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"
+                    }`}
+                  >
+                    <span className="block font-medium">{mode.label}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{mode.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Suggest Resources"
-            submitPendingLabel="Finding resources…"
-            note="Sends your background, target topic, format and preferences to the AI model for your account. Failed runs keep your inputs."
+            submitLabel={activeMode.value === "web" ? "Search & Suggest" : "Suggest Resources"}
+            submitPendingLabel={activeMode.value === "web" ? "Searching the web…" : "Asking the model…"}
+            note={MODE_NOTES[activeMode.value]}
           />
         </form>
       }

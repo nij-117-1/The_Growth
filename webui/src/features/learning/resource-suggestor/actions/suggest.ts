@@ -15,12 +15,13 @@ import {
 } from "../types";
 import { REFINEMENTS } from "../lib/refinements";
 import { generateResourceSuggestions } from "../lib/generate";
+import { generateWebResourceSuggestions } from "../lib/web-generate";
 
 export async function resourceSuggestAction(
   input: ResourceSuggestorRunInput
 ): Promise<ResourceSuggestorResponse> {
   const { refinement, ...form } = input;
-  safeParse(ResourceSuggestorFormSchema, form, "Invalid resource suggest request");
+  const valid = safeParse(ResourceSuggestorFormSchema, form, "Invalid resource suggest request");
 
   const payload: ResourceSuggestorRequest = {
     background_subject: form.background_subject,
@@ -38,5 +39,7 @@ export async function resourceSuggestAction(
   };
   safeParse(ResourceSuggestorRequestSchema, payload, "Invalid resource suggest payload");
 
-  return generateResourceSuggestions(payload);
+  return valid.search_mode === "llm"
+    ? generateResourceSuggestions(payload)
+    : generateWebResourceSuggestions(payload);
 }

@@ -1,0 +1,35 @@
+# SearXNG settings. Mounted over /etc/searxng/settings.yml.
+# The secret key is NOT stored here; it comes from the searxng-secret Secret (SEARXNG_SECRET).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searxng-settings
+  namespace: searxng
+  labels:
+    app.kubernetes.io/name: searxng
+data:
+  settings.yml: |
+    # Keep the upstream defaults and override only what is listed here.
+    use_default_settings: true
+
+    general:
+      instance_name: "Growth Search"
+      debug: false
+
+    search:
+      safe_search: 1
+      autocomplete: ""
+      # The app calls /search?format=json. SearXNG returns 403 for json unless it is listed here.
+      formats:
+        - html
+        - json
+
+    server:
+      # Off: the app is the only client, and every request comes from one cluster IP.
+      # The bot limiter would block it after a few searches.
+      limiter: false
+      public_instance: false
+      image_proxy: false
+
+    ui:
+      static_use_hash: true

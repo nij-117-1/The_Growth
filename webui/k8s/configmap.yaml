@@ -16,6 +16,10 @@ data:
   # All JSON files and databases live under DATA_DIR (mounted from the PVC).
   DATA_DIR: "/app/data"
   NEXT_TELEMETRY_DISABLED: "1"
+  # Shared SearXNG (deploy/searxng). Same namespace-independent DNS name works from any namespace.
+  SEARXNG_API_URL: "http://searxng.searxng.svc.cluster.local:8080"
+  # searxng (default) or duckduckgo. DuckDuckGo often serves a bot challenge to servers.
+  RESOURCE_SEARCH_ENGINE: "searxng"
   # SSO header auth is off by default. Turn it on only when an auth proxy in front
   # of the app sets the identity headers, because the app trusts them:
   # SSO_HEADER_AUTH: "true"

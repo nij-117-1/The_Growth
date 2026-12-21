@@ -83,6 +83,11 @@ function ResourceCard({
           <Badge variant="secondary" className="ml-auto shrink-0 capitalize">
             {resource.type.replace(/_/g, " ")}
           </Badge>
+          {resource.url && (
+            <Badge variant={resource.verified ? "default" : "outline"} className="shrink-0">
+              {resource.verified ? "Verified link" : "Unverified"}
+            </Badge>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -102,6 +107,19 @@ function ResourceCard({
 
         {resource.description.trim() && (
           <p className="break-words text-sm text-muted-foreground">{resource.description.trim()}</p>
+        )}
+
+        {resource.url && (
+          <a
+            href={resource.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 max-w-full items-center gap-1.5 break-all rounded-md border border-border bg-card px-3 text-sm text-primary underline-offset-2 hover:bg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 break-all">{resource.url}</span>
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
         )}
 
         <div className="flex flex-wrap gap-2">
@@ -177,7 +195,7 @@ function toMarkdown(result: ResourceSuggestorResponse): string {
   const resources = result.recommended_resources
     .map(
       (r, i) =>
-        `### ${i + 1}. ${r.title}\n\n${r.type.replace(/_/g, " ")} · ${r.author_or_creator} · ${r.estimated_time} · ${r.difficulty_level}\n\n${r.description.trim()}\n\n**Why:** ${r.why_recommended}\n\n**Prerequisites:** ${r.prerequisite_knowledge}\n\n**Access:** ${r.access_info}\n`
+        `### ${i + 1}. ${r.title}\n\n${r.type.replace(/_/g, " ")} · ${r.author_or_creator} · ${r.estimated_time} · ${r.difficulty_level}\n\n${r.description.trim()}\n\n**Why:** ${r.why_recommended}\n\n**Prerequisites:** ${r.prerequisite_knowledge}\n\n**Access:** ${r.access_info}${r.url ? `\n\n**Link:** ${r.url}${r.verified ? " (from web search)" : " (not checked)"}` : ""}\n`
     )
     .join("\n");
   return [
@@ -207,6 +225,8 @@ export function ResourceSuggestorResult({
 }) {
   const total = result.recommended_resources.length;
   const doneCount = result.recommended_resources.filter((r) => r.done === true).length;
+  // The fallback to AI only sets search_mode to "llm", so this is true only for runs that searched.
+  const webVerified = result.search_mode === "web";
 
   return (
     <div className="space-y-4">
@@ -216,9 +236,44 @@ export function ResourceSuggestorResult({
         onRegenerate={onRegenerate}
         disabled={busy}
       />
-      <p role="note" className="text-xs text-muted-foreground">
-        AI-generated suggestions. Check that each title and link exists and fits your needs before you rely on it.
-      </p>
+      {webVerified ? (
+        <div className="space-y-2 text-xs text-muted-foreground">
+          <p role="note">
+            AI-generated, from web search. Each link was copied from a search result. Still check that the resource fits your needs.
+          </p>
+          {result.sources && result.sources.length > 0 && (
+            <details className="rounded-md border border-border bg-card p-3">
+              <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground sm:min-h-0">
+                Search results used ({result.sources.length})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {result.sources.map((source) => (
+                  <li key={source.url} className="break-words text-sm">
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                    >
+                      {source.title}
+                    </a>
+                    <span className="ml-2 text-muted-foreground">{source.host}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      ) : (
+        <p role="note" className="text-xs text-muted-foreground">
+          AI only. These suggestions come from the model&apos;s own knowledge and were not checked against the web. Check that each title and link exists and fits your needs before you rely on it.
+        </p>
+      )}
+      {result.search_note && (
+        <p role="status" className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          {result.search_note}
+        </p>
+      )}
       {result.learning_path_summary.trim() && (
         <ResultCallout icon={Route} title="Learning Path Summary" tone="info">
           <MarkdownContent content={result.learning_path_summary.trim()} />

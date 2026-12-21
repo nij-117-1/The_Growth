@@ -648,6 +648,22 @@ export const pages: Page[] = [
     tags: ["learning", "resources", "books", "courses", "education"]
   },
   {
+    id: "trends",
+    title: "Trends & Latest News",
+    description: "Search the latest news on any topic, in the time window you choose, with a summary and links to the stories.",
+    href: "/learning/trends",
+    category: "Education",
+    tags: ["learning", "news", "trends", "latest", "current events", "education"]
+  },
+  {
+    id: "arxiv",
+    title: "arXiv Papers",
+    description: "Find research papers on arXiv for your interest, read them, and ask questions about them.",
+    href: "/learning/arxiv",
+    category: "Education",
+    tags: ["learning", "research", "papers", "arxiv", "reading", "education"]
+  },
+  {
     id: "challenges",
     title: "Challenge Giver",
     description: "Get a challenge sized to what you are learning, then check your answer.",
