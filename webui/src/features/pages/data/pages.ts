@@ -376,6 +376,30 @@ export const pages: Page[] = [
     tags: ["practice", "interview", "mock", "career", "simulation", "education"]
   },
   {
+    id: "practice-log",
+    title: "Practice Log & Timer",
+    description: "Log practice sessions, run round-based timers, and see weekly minutes, streaks and an AI debrief.",
+    href: "/practice/practice-log",
+    category: "Practice",
+    tags: ["practice", "log", "timer", "rounds", "streak", "skills", "sport", "drawing", "music"]
+  },
+  {
+    id: "visual-feedback",
+    title: "Visual Feedback",
+    description: "Upload a photo of a drawing, stance or posture and get a rubric-based critique and a drill for next time.",
+    href: "/practice/visual-feedback",
+    category: "Practice",
+    tags: ["practice", "feedback", "vision", "photo", "critique", "drawing", "technique", "skills"]
+  },
+  {
+    id: "milestones",
+    title: "Milestones & Portfolio",
+    description: "Define observable level-up milestones for a skill, attach evidence, and keep a portfolio of what you can do.",
+    href: "/learning/milestones",
+    category: "Education",
+    tags: ["learning", "milestones", "progress", "portfolio", "evidence", "skills", "education"]
+  },
+  {
     id: "learning",
     title: "Learning",
     description: "AI-powered learning tools: quick explanations, course builder, key points, Feynman simplifications, and more.",

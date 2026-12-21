@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { BookMarked } from "lucide-react";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { buttonVariants } from "@/components/ui/button";
-import { getMemorySetAction } from "@/features/learning/memory-revision/actions/crud";
+import { getMemorySetAction, loadDueQueueAction } from "@/features/learning/memory-revision/actions/crud";
 import { RevisionDetail } from "@/features/learning/memory-revision/components/RevisionDetail";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ interface RevisionPageProps {
 
 export default async function MemoryRevisionDetailPage({ params }: RevisionPageProps) {
   const { id } = await params;
-  const { set, asOf } = await getMemorySetAction(id);
+  const [{ set, asOf }, queue] = await Promise.all([getMemorySetAction(id), loadDueQueueAction()]);
 
   if (!set) {
     return (
@@ -41,7 +41,8 @@ export default async function MemoryRevisionDetailPage({ params }: RevisionPageP
   return (
     <>
       <SetPageTitle title={set.title} />
-      <RevisionDetail initialSet={set} asOf={asOf} />
+      {/* The key resets the client state when the learner moves to the next due set. */}
+      <RevisionDetail key={set.id} initialSet={set} asOf={asOf} initialQueue={queue} />
     </>
   );
 }

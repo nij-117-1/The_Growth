@@ -34,6 +34,24 @@ export type UpdateMemorySetInput = z.infer<typeof UpdateMemorySetInputSchema>;
 export const SetProgressInputSchema = z.object({ completed_steps: CompletedStepsSchema });
 export type SetProgressInput = z.infer<typeof SetProgressInputSchema>;
 
+export const GradeSchema = z.enum(["again", "hard", "good", "easy"]);
+
+/** Scheduler fields. Absent on sets saved before the scheduler existed; created on the first graded review. */
+export const SchedulerStateSchema = z.object({
+  intervalDays: z.number().positive(),
+  ease: z.number(),
+  repetitions: z.number().int().min(0),
+  lapses: z.number().int().min(0),
+});
+
+/** One graded review. Absent on older sets. Capped to the most recent entries. */
+export const SetReviewLogEntrySchema = z.object({
+  at: z.string(),
+  grade: GradeSchema,
+  early: z.boolean(),
+});
+export type SetReviewLogEntry = z.infer<typeof SetReviewLogEntrySchema>;
+
 export const MemorySetSchema = z.object({
   id: z.string(),
   owner: z.string(),
@@ -55,6 +73,10 @@ export const MemorySetSchema = z.object({
   lastReviewedAt: z.string().nullable(),
   /** True when the latest review was taken before the set was due. Absent on older records (treated as on time). */
   lastReviewEarly: z.boolean().optional(),
+  /** Spaced-repetition state. Optional: older sets get it lazily (see lib/review-set.ts). dueAt stays the schedule's source of truth. */
+  sched: SchedulerStateSchema.optional(),
+  /** Recent graded reviews, newest last. Optional for older sets. */
+  reviewLog: z.array(SetReviewLogEntrySchema).optional(),
   /** Indexes of retention steps marked done. Absent on older sets (treated as none done). */
   completed_steps: CompletedStepsSchema.optional(),
   createdAt: z.string(),

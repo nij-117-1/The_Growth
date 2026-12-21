@@ -8,9 +8,11 @@
 import Link from "next/link";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { selectMasterSubject } from "../actions/master-subjects";
 import { useMasterSubjects } from "../hooks/use-master-subjects";
+import { KIND_INFO } from "./kind-info";
 import { notifyMasterSubjectChanged, type MasterSubjectsState } from "../types";
 
 export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsState | null }) {
@@ -49,7 +51,10 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
         <SelectContent align="end">
           {state.subjects.map((subject) => (
             <SelectItem key={subject.id} value={subject.id}>
-              {subject.name}
+              <span className="truncate">{subject.name}</span>
+              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+                {KIND_INFO[subject.kind].label}
+              </Badge>
             </SelectItem>
           ))}
         </SelectContent>

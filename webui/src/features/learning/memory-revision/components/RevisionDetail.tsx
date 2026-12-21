@@ -1,9 +1,9 @@
 // src/features/learning/memory-revision/components/RevisionDetail.tsx
 /**
  * One saved memory set: its cards, when it is due next, and the revision controls.
- * "Remembered" lengthens the gap before the next review. "Needs practice" brings
- * it back soon. A review before the set is due is early: it is recorded and marked,
- * and the schedule does not move on a "Remembered".
+ * Four grades (Again, Hard, Good, Easy; keys 1 to 4) schedule the next review with
+ * lib/scheduler.ts, and each button shows the gap it would give. A review before the set
+ * is due is early: it is recorded and marked, and only "Again" moves the schedule.
  * "Try recall first" hides the memory hooks until the learner reveals them.
  * The title and hooks can be edited in place.
  */
@@ -11,7 +11,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, Check, ChevronDown, Loader2, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { buildHooksMarkdown, explanationTitle } from "@/features/learning/memory-helper/components/results/MemoryProcessResult";
 import { RetentionPlanList } from "@/features/learning/memory-helper/components/results/RetentionPlanList";
 import { toRetentionSteps } from "@/features/learning/memory-helper/lib/plan";
-import { deleteMemorySetAction, reviewMemorySetAction, setMemorySetProgressAction, updateMemorySetAction } from "../actions/crud";
+import {
+  deleteMemorySetAction,
+  gradeMemorySetAction,
+  setMemorySetProgressAction,
+  updateMemorySetAction,
+  type DueQueueView,
+} from "../actions/crud";
+import { schedulerStateOf } from "../lib/review-set";
+import { formatInterval, GRADES, previewIntervals, type Grade } from "../lib/scheduler";
 import type { MemorySet } from "../types";
 
 const DAY_MS = 86_400_000;
@@ -39,17 +47,21 @@ function dueLabel(dueAt: string, asOf: number): string {
   return `Next revision ${new Date(dueAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
+const GRADE_META: Record<Grade, { label: string; key: string; variant: "outline" | "default" }> = {
+  again: { label: "Again", key: "1", variant: "outline" },
+  hard: { label: "Hard", key: "2", variant: "outline" },
+  good: { label: "Good", key: "3", variant: "default" },
+  easy: { label: "Easy", key: "4", variant: "outline" },
+};
+
 /** Describes a saved review. `now` is read in an event callback, never during render. */
-function reviewNotice(updated: MemorySet, remembered: boolean, now: number): string {
-  if (updated.lastReviewEarly) {
-    return remembered ? EARLY_NOTE : "Early review recorded. This set comes back for revision soon.";
-  }
-  if (!remembered) return "Recorded. This set comes back for revision soon.";
-  const days = Math.max(1, Math.round((Date.parse(updated.dueAt) - now) / DAY_MS));
-  return `Recorded. Next revision in ${days} ${days === 1 ? "day" : "days"}.`;
+function reviewNotice(updated: MemorySet, grade: Grade, now: number): string {
+  if (updated.lastReviewEarly && grade !== "again") return EARLY_NOTE;
+  const days = (Date.parse(updated.dueAt) - now) / DAY_MS;
+  return `Recorded. Next revision in ${formatInterval(days)}.`;
 }
 
-export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; asOf: number }) {
+export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet: MemorySet; asOf: number; initialQueue: DueQueueView }) {
   const router = useRouter();
   const [set, setSet] = useState<MemorySet>(initialSet);
   // The clock used for due labels. Moves forward after each saved change.
@@ -60,7 +72,9 @@ export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; as
   const [recallFirst, setRecallFirst] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [draft, setDraft] = useState<{ title: string; hooks: HookDraft[] } | null>(null);
+  const [queue, setQueue] = useState<DueQueueView>(initialQueue);
   const [isPending, startTransition] = useTransition();
+  const gradeRef = useRef<(grade: Grade) => void>(() => {});
   const technique = set.technique_used?.trim() || set.technique;
   const steps = toRetentionSteps(set.retention_plan);
   const isEarly = Date.parse(set.dueAt) > clock;
@@ -69,24 +83,49 @@ export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; as
   const titleMissing = draft !== null && draft.title.trim() === "";
   const hookIncomplete = draft !== null && draft.hooks.some((item) => !item.concept.trim() || !item.hook.trim());
 
-  function review(remembered: boolean) {
+  const previews = useMemo(() => previewIntervals(schedulerStateOf(set), new Date(clock)), [set, clock]);
+  const nextInQueue = queue.items.find((item) => item.id !== set.id) ?? null;
+
+  function review(grade: Grade) {
     setError(null);
     setNotice(null);
     setConfirmingDelete(false);
     startTransition(async () => {
       try {
-        const updated = await reviewMemorySetAction(set.id, remembered);
-        const now = Date.now();
+        const { set: updated, queue: nextQueue } = await gradeMemorySetAction(set.id, grade);
+        const now = nextQueue.asOf;
         setSet(updated);
+        setQueue(nextQueue);
         setClock(now);
         // In recall-first mode the next attempt starts with the hooks hidden again.
         setRevealed(false);
-        setNotice(reviewNotice(updated, remembered, now));
+        setNotice(reviewNotice(updated, grade, now));
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save your review. Please try again.");
       }
     });
   }
+
+  // Keyboard shortcuts 1 to 4 grade the set while the hooks are visible and no field has focus.
+  useEffect(() => {
+    gradeRef.current = review;
+  });
+  const shortcutsOn = !draft && !hideHooks;
+  useEffect(() => {
+    if (!shortcutsOn) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      const grade = GRADES.find((g) => GRADE_META[g].key === event.key);
+      if (grade) {
+        event.preventDefault();
+        gradeRef.current(grade);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcutsOn]);
 
   /** Marks one retention step done or not done. The saved set is updated before the list changes. */
   function toggleStep(index: number) {
@@ -310,22 +349,51 @@ export function RevisionDetail({ initialSet, asOf }: { initialSet: MemorySet; as
 
           {!hideHooks && (
             <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                <div className="space-y-1">
+              <CardContent className="space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium">How well did you remember these?</p>
-                  {isEarly && <p className="text-xs text-muted-foreground">{EARLY_NOTE}</p>}
-                  {isPending && <span role="status" className="sr-only">Saving your review</span>}
+                  <p className="text-xs text-muted-foreground">Keys 1 to 4 also work.</p>
                 </div>
-                <div className="grid gap-2 sm:flex">
-                  <Button type="button" variant="outline" className="h-11 gap-2" disabled={isPending} onClick={() => review(false)}>
-                    <X className="h-4 w-4" aria-hidden />
-                    Needs practice
-                  </Button>
-                  <Button type="button" className="h-11 gap-2" disabled={isPending} onClick={() => review(true)}>
-                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
-                    Remembered
-                  </Button>
+                {isEarly && <p className="text-xs text-muted-foreground">{EARLY_NOTE} Only “Again” changes it.</p>}
+                {isPending && <span role="status" className="sr-only">Saving your review</span>}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {GRADES.map((grade) => {
+                    const meta = GRADE_META[grade];
+                    const result = previews[grade];
+                    const gap = result.unchanged ? "no change" : formatInterval(result.state.intervalDays);
+                    return (
+                      <Button
+                        key={grade}
+                        type="button"
+                        variant={meta.variant}
+                        className="h-auto min-h-11 flex-col gap-0.5 py-2"
+                        disabled={isPending}
+                        aria-keyshortcuts={meta.key}
+                        aria-label={`${meta.label}, next review ${gap}`}
+                        onClick={() => review(grade)}
+                      >
+                        <span className="flex items-center gap-1.5">
+                          {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                          {meta.label}
+                        </span>
+                        <span className="text-xs font-normal opacity-80">{gap}</span>
+                      </Button>
+                    );
+                  })}
                 </div>
+                {(queue.count > 0 || nextInQueue) && (
+                  <p className="text-xs text-muted-foreground">
+                    Due today: {queue.count}
+                    {nextInQueue && (
+                      <>
+                        {" · "}
+                        <Link href={`/learning/memory-revision/${nextInQueue.id}`} className="font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          Next due: {nextInQueue.title}
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                )}
               </CardContent>
             </Card>
           )}

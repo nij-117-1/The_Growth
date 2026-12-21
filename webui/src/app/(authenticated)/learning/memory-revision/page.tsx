@@ -5,7 +5,8 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { loadMemorySetsAction } from "@/features/learning/memory-revision/actions/crud";
+import { DueBanner } from "@/features/learning/memory-revision/components/DueBanner";
+import { loadDueQueueAction, loadMemorySetsAction } from "@/features/learning/memory-revision/actions/crud";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function MemoryRevisionPage() {
-  const { sets, asOf } = await loadMemorySetsAction();
+  const [{ sets, asOf }, queue] = await Promise.all([loadMemorySetsAction(), loadDueQueueAction()]);
   const dueCount = sets.filter((set) => Date.parse(set.dueAt) <= asOf).length;
   // Due sets first (most overdue first), then the rest by next revision date.
   const ordered = [...sets].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
@@ -35,6 +36,8 @@ export default async function MemoryRevisionPage() {
           <Link href="/learning/memory-helper">Create a set</Link>
         </Button>
       </header>
+
+      <DueBanner queue={queue} totalSets={sets.length} />
 
       <p className="text-sm text-muted-foreground" role="status">
         {sets.length} saved · {dueCount} due for revision

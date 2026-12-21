@@ -1,18 +1,18 @@
 // src/features/learning/memory-revision/actions/crud.ts
 /**
  * Server Actions for saved memory sets. The owner always comes from the
- * authenticated session. Review timing reuses the question bank's Leitner rules.
+ * authenticated session. Review timing comes from lib/scheduler.ts.
  */
 "use server";
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { applyReview } from "@/features/learning/memory-questions/lib/review";
 import { safeParse } from "@/lib/validate";
 import {
   SaveMemorySetInputSchema,
   SetProgressInputSchema,
   UpdateMemorySetInputSchema,
+  GradeSchema,
   type MemorySet,
   type SaveMemorySetInput,
   type UpdateMemorySetInput,
@@ -22,10 +22,13 @@ import {
   getSet as dbGet,
   insertSet as dbInsert,
   listSets as dbList,
-  saveSet as dbSave,
+  updateSet as dbUpdate,
   updateSetContent as dbUpdateContent,
   updateSetProgress as dbUpdateProgress,
 } from "../lib/db";
+import { buildDueQueue, type DueQueue } from "../lib/queue";
+import { applyGrade, isNewSet } from "../lib/review-set";
+import type { Grade } from "../lib/scheduler";
 
 const TITLE_LENGTH = 60;
 const DAY_MS = 86_400_000;
@@ -80,38 +83,55 @@ export async function getMemorySetAction(id: string): Promise<{ set: MemorySet |
   return { set: await dbGet(id, identity.username, scope), asOf: Date.now() };
 }
 
-/**
- * Records a revision: "remembered" lengthens the gap, "needs practice" brings it back soon.
- * A review before the set is due is early: it is counted and marked, but a "remembered"
- * does not move the schedule (same rule as the question bank's early practice).
- */
-export async function reviewMemorySetAction(id: string, remembered: boolean): Promise<MemorySet> {
+/** Today's due queue for the active subject: ordered ids and titles, a count and the next due time. */
+export interface DueQueueView {
+  items: { id: string; title: string; isNew: boolean }[];
+  count: number;
+  newCount: number;
+  deferredNew: number;
+  nextDueAt: string | null;
+  asOf: number;
+}
+
+function toQueueView(queue: DueQueue, asOf: number): DueQueueView {
+  return {
+    items: queue.items.map((set) => ({ id: set.id, title: set.title, isNew: isNewSet(set) })),
+    count: queue.count,
+    newCount: queue.newCount,
+    deferredNew: queue.deferredNew,
+    nextDueAt: queue.nextDueAt,
+    asOf,
+  };
+}
+
+/** The "Due now" queue. Reads the clock here, on the server. */
+export async function loadDueQueueAction(): Promise<DueQueueView> {
   const identity = await validateIdentity();
   const scope = await getMasterSubjectScope(identity.username);
-  const current = await dbGet(id, identity.username, scope);
-  if (!current) throw new Error("That saved set no longer exists.");
+  const asOf = Date.now();
+  return toQueueView(buildDueQueue(await dbList(identity.username, scope), new Date(asOf)), asOf);
+}
 
+/**
+ * Records a graded review (Again, Hard, Good, Easy) and returns the updated set with the refreshed
+ * due queue. The change is applied to the stored record under the file lock. A review before the
+ * set is due is marked early, and only "Again" moves its schedule.
+ */
+export async function gradeMemorySetAction(id: string, grade: Grade): Promise<{ set: MemorySet; queue: DueQueueView }> {
+  const identity = await validateIdentity();
+  const scope = await getMasterSubjectScope(identity.username);
+  const parsed = GradeSchema.safeParse(grade);
+  if (!parsed.success) throw new Error("Choose Again, Hard, Good or Easy.");
   const now = new Date();
-  const early = Date.parse(current.dueAt) > now.getTime();
-  const review = applyReview(
-    { box: current.box, dueAt: current.dueAt, timesAsked: current.timesReviewed, timesCorrect: current.timesRemembered, lastAskedAt: current.lastReviewedAt },
-    remembered,
-    now,
-    early,
-  );
-  const next: MemorySet = {
-    ...current,
-    box: review.box,
-    dueAt: review.dueAt,
-    timesReviewed: review.timesAsked,
-    timesRemembered: review.timesCorrect,
-    lastReviewedAt: review.lastAskedAt,
-    lastReviewEarly: early,
-    updatedAt: now.toISOString(),
-  };
-  const saved = await dbSave(next, identity.username, scope);
-  if (!saved) throw new Error("Could not save your review. Please try again.");
-  return saved;
+  const saved = await dbUpdate(id, identity.username, scope, (current) => applyGrade(current, parsed.data, now));
+  if (!saved) throw new Error("That saved set no longer exists.");
+  const queue = buildDueQueue(await dbList(identity.username, scope), now);
+  return { set: saved, queue: toQueueView(queue, now.getTime()) };
+}
+
+/** Older two-button review: "remembered" is Good, "needs practice" is Again. */
+export async function reviewMemorySetAction(id: string, remembered: boolean): Promise<MemorySet> {
+  return (await gradeMemorySetAction(id, remembered ? "good" : "again")).set;
 }
 
 /** Renames a set and edits its memory hooks. The topic, schedule and review history are not changed. */

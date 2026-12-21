@@ -9,6 +9,7 @@ import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, 
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
+import { milestonesTools } from "@/features/learning/lib/milestones-tools";
 import { motivationTools } from "@/features/learning/lib/motivation-tools";
 import { planningTools } from "@/features/learning/lib/planning-tools";
 import { projectsTools } from "@/features/learning/lib/projects-tools";
@@ -114,7 +115,7 @@ export const learningSections: ToolSection[] = [
     id: "plan",
     label: "Plan",
     collapsible: true,
-    tools: [planTool, tasksTool, mapsTool],
+    tools: [planTool, tasksTool, mapsTool, ...milestonesTools],
   },
   {
     id: "learn",

@@ -5,39 +5,15 @@
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { normalizeFile, type MasterSubjectFile } from "./normalize";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 
-export interface StoredMasterSubject {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface MasterSubjectFile {
-  subjects: StoredMasterSubject[];
-  activeId: string | null;
-}
+export type { MasterSubjectFile, StoredMasterSubject } from "./normalize";
 
 const NAMESPACE = "master-subjects";
 
 function emptyFile(): MasterSubjectFile {
   return { subjects: [], activeId: null };
-}
-
-/** Tolerates a missing or partly written file. Subjects are kept oldest first. */
-function normalizeFile(value: unknown): MasterSubjectFile {
-  const record = (value ?? {}) as Partial<MasterSubjectFile>;
-  const subjects = Array.isArray(record.subjects)
-    ? record.subjects.filter(
-        (s): s is StoredMasterSubject =>
-          typeof s?.id === "string" && typeof s?.name === "string" && typeof s?.createdAt === "string",
-      )
-    : [];
-  subjects.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const activeId = typeof record.activeId === "string" && subjects.some((s) => s.id === record.activeId) ? record.activeId : null;
-  return { subjects, activeId };
 }
 
 export async function readMasterSubjectFile(username: string): Promise<MasterSubjectFile> {

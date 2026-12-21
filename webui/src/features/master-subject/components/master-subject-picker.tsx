@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { deleteMasterSubject, selectMasterSubject } from "../actions/master-subjects";
 import { useMasterSubjects } from "../hooks/use-master-subjects";
 import { notifyMasterSubjectChanged, MAX_MASTER_SUBJECTS, type MasterSubjectsState, type MasterSubjectView } from "../types";
+import { KIND_INFO } from "./kind-info";
 import { MasterSubjectFormDialog } from "./master-subject-form-dialog";
 
 export function MasterSubjectPicker({ initial }: { initial?: MasterSubjectsState | null }) {
@@ -117,6 +118,7 @@ export function MasterSubjectPicker({ initial }: { initial?: MasterSubjectsState
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="truncate font-semibold">{subject.name}</h3>
+                          <Badge variant="outline">{KIND_INFO[subject.kind].label}</Badge>
                           {isActive && (
                             <Badge variant="secondary" className="gap-1">
                               <Check className="size-3" aria-hidden="true" />
@@ -132,6 +134,7 @@ export function MasterSubjectPicker({ initial }: { initial?: MasterSubjectsState
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="size-11 md:size-8"
                           aria-label={`Edit ${subject.name}`}
                           onClick={() => openEdit(subject)}
                           disabled={pending}
@@ -141,6 +144,7 @@ export function MasterSubjectPicker({ initial }: { initial?: MasterSubjectsState
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="size-11 md:size-8"
                           aria-label={`Remove ${subject.name}`}
                           onClick={() => setPendingDelete(subject)}
                           disabled={pending}
@@ -151,7 +155,7 @@ export function MasterSubjectPicker({ initial }: { initial?: MasterSubjectsState
                     </div>
                     <div className="mt-auto">
                       <Button
-                        className="w-full sm:w-auto"
+                        className="h-11 w-full sm:w-auto md:h-8"
                         variant={isActive ? "outline" : "default"}
                         onClick={() => choose(subject)}
                         disabled={pending}

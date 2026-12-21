@@ -72,5 +72,6 @@ Reference code as `path/to/file.tsx:line` so findings are clickable.
 - **Protect user data.** Suggest changes that reduce, not increase, collected personal data, and flag anything that sends user content to an AI model without telling the user.
 
 ## Related skills
+- `user-centered-feature-design` for the human and expert side: what the feature should be able to do, how users feel, and which sub-features make their life easier
 - `ui-ux-design-review` for building or fixing the screens you recommend changing
 - `eu-compliance-review` for privacy, consent, and AI-transparency issues

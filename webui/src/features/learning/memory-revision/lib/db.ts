@@ -79,6 +79,27 @@ export function saveSet(next: MemorySet, owner: string, scope: MasterSubjectScop
 }
 
 /**
+ * Applies `change` to the stored set under the lock, so it sees the latest record. Owner, subject tag
+ * and id stay as stored. Returns null when the set is not found.
+ */
+export function updateSet(
+  id: string,
+  owner: string,
+  scope: MasterSubjectScope,
+  change: (current: MemorySet) => MemorySet,
+): Promise<MemorySet | null> {
+  return mutate(async () => {
+    const all = await readAll();
+    const index = all.findIndex((item) => item.id === id && item.owner === owner && inMasterSubjectScope(item, scope));
+    if (index === -1) return null;
+    const current = all[index];
+    all[index] = { ...change(current), id: current.id, owner, masterSubjectId: current.masterSubjectId };
+    await writeAll(all);
+    return all[index];
+  });
+}
+
+/**
  * Changes only the title and memory hooks, reading the stored record under the lock.
  * Review fields are kept as they are, so an edit cannot undo a review made at the same time.
  */

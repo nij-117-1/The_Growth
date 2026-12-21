@@ -8,9 +8,8 @@
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { newMasterSubjectId, readMasterSubjectFile, updateMasterSubjectFile, type StoredMasterSubject } from "../lib/store";
+import { validateSubjectInput } from "../lib/validate";
 import {
-  MASTER_SUBJECT_DESCRIPTION_MAX,
-  MASTER_SUBJECT_NAME_MAX,
   MAX_MASTER_SUBJECTS,
   type MasterSubjectInput,
   type MasterSubjectsState,
@@ -20,21 +19,18 @@ import {
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
 function toView(subject: StoredMasterSubject): MasterSubjectView {
-  return { id: subject.id, name: subject.name, description: subject.description, updatedAt: subject.updatedAt };
+  return {
+    id: subject.id,
+    name: subject.name,
+    description: subject.description,
+    kind: subject.kind,
+    profile: subject.profile,
+    updatedAt: subject.updatedAt,
+  };
 }
 
 function failure(error: unknown, fallback: string): { ok: false; error: string } {
   return { ok: false, error: error instanceof Error ? error.message : fallback };
-}
-
-function validate(input: MasterSubjectInput): string | null {
-  const name = input.name?.trim() ?? "";
-  if (!name) return "Name is required.";
-  if (name.length > MASTER_SUBJECT_NAME_MAX) return `Name must be ${MASTER_SUBJECT_NAME_MAX} characters or fewer.`;
-  if ((input.description ?? "").trim().length > MASTER_SUBJECT_DESCRIPTION_MAX) {
-    return `Description must be ${MASTER_SUBJECT_DESCRIPTION_MAX} characters or fewer.`;
-  }
-  return null;
 }
 
 async function currentUsername(): Promise<string> {
@@ -58,8 +54,9 @@ export async function listMasterSubjects(): Promise<ActionResult<MasterSubjectsS
 /** Creates a subject, or updates one when `id` is given. */
 export async function saveMasterSubject(input: MasterSubjectInput): Promise<ActionResult<MasterSubjectView>> {
   try {
-    const error = validate(input);
-    if (error) return { ok: false, error };
+    const checked = validateSubjectInput(input);
+    if (!checked.ok) return { ok: false, error: checked.error };
+    const { name, description } = checked.data;
     const username = await currentUsername();
     const current = await readMasterSubjectFile(username);
     const existing = input.id ? current.subjects.find((s) => s.id === input.id) : undefined;
@@ -69,19 +66,32 @@ export async function saveMasterSubject(input: MasterSubjectInput): Promise<Acti
     }
 
     const now = new Date().toISOString();
-    const name = input.name.trim();
-    const description = (input.description ?? "").trim();
     let saved: StoredMasterSubject | undefined;
 
     await updateMasterSubjectFile(username, (file) => {
       if (existing) {
         file.subjects = file.subjects.map((s) => {
           if (s.id !== existing.id) return s;
-          saved = { ...s, name, description, updatedAt: now };
+          saved = {
+            ...s,
+            name,
+            description,
+            kind: checked.data.kind ?? s.kind,
+            profile: checked.data.profile ?? s.profile,
+            updatedAt: now,
+          };
           return saved;
         });
       } else {
-        saved = { id: newMasterSubjectId(), name, description, createdAt: now, updatedAt: now };
+        saved = {
+          id: newMasterSubjectId(),
+          name,
+          description,
+          kind: checked.data.kind ?? "knowledge",
+          profile: checked.data.profile ?? {},
+          createdAt: now,
+          updatedAt: now,
+        };
         file.subjects.push(saved);
         // The first subject a learner creates becomes the one in use.
         if (!file.activeId) file.activeId = saved.id;
