@@ -23,6 +23,25 @@ export interface Challenge {
   done: boolean;
   /** Minutes the learner spent on it. Null when not recorded. */
   minutesSpent: number | null;
+  /** The type and level this challenge was made for. Older drafts have none: the form's values are shown. */
+  challengeType?: ChallengeType;
+  skillLevel?: ChallengeLevel;
+  /** What the learner wrote, and the latest check of it. */
+  answer: string;
+  feedback: AnswerCheck | null;
+}
+
+export interface CriterionCheck {
+  criterion: string;
+  met: boolean;
+  comment: string;
+}
+
+export interface AnswerCheck {
+  criteria: CriterionCheck[];
+  passed: boolean;
+  summary: string;
+  nextStep: string;
 }
 
 export interface ChallengeResult {

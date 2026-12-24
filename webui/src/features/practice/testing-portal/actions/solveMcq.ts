@@ -18,15 +18,18 @@ import { readImageInput } from "../lib/image";
 
 export async function solveMcqAction(input: SolverFormValues, image?: File | null): Promise<McqSolverResponse> {
   const form = safeParse(SolverFormSchema, input, "Invalid MCQ solver request");
-  const letters = optionLetters(form.option_count);
   const attached = await readImageInput(image);
+  if (form.has_image && !attached) throw new Error("Attach the screenshot again, or type the question and options.");
+  // With a screenshot only, the letters come from the image, so allow every label.
+  const typed = optionLetters(form.option_count).filter((letter) => form.options[letter].trim());
+  const letters = typed.length >= 2 ? optionLetters(form.option_count) : optionLetters(6);
 
   const data = await generateStructured({
     instructions: SOLVER_INSTRUCTIONS,
     sections: [
       { label: "Question", value: form.question },
       { label: "Context", value: form.context },
-      ...letters.map((letter) => ({ label: `Option ${letter}`, value: form.options[letter] })),
+      ...letters.map((letter) => ({ label: `Option ${letter}`, value: form.options[letter].trim() || undefined })),
     ],
     images: attached ? [attached] : undefined,
     schema: solverOutput(letters),

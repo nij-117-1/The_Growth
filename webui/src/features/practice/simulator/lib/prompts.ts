@@ -45,6 +45,17 @@ export function hintInstructions(sim: Simulator): string {
   ].join("\n\n");
 }
 
+/** For the debrief after a task: the same environment, now coaching instead of simulating. */
+export function debriefInstructions(sim: Simulator): string {
+  return [
+    sim.role,
+    `Environment rules:\n${sim.environmentRules}`,
+    `What the environment tracks:\n${sim.stateGuide}`,
+    "You are now an experienced coach debriefing the learner, not simulating. Be specific, honest, and brief. " +
+      "Refer only to what the learner really did. For safety-critical fields, stay inside the training scenario and do not give real-world dosing or dangerous instructions.",
+  ].join("\n\n");
+}
+
 export function simulatorLabel(sim: Pick<Simulator, "name" | "field">): string {
   return `${sim.name} (${sim.field})`;
 }
@@ -118,6 +129,24 @@ export function hintSections(run: RunContext): Section[] {
     {
       label: "Instruction",
       value: "Give one hint that points at the next thing to look at or try. Do not give the exact action or the fix.",
+    },
+  ];
+}
+
+/** Sections for the debrief: the task, the state, and the whole attempt. */
+export function debriefSections(run: RunContext): Section[] {
+  return [
+    { label: "Environment", value: simulatorLabel(run.simulator) },
+    { label: "Current task", value: taskText(run.task) },
+    { label: "Current state (JSON)", value: stateText(run.state) },
+    { label: "Attempt", value: formatRecentTranscript(run.transcript, CHECK_TRANSCRIPT_TAIL) || "No inputs were made." },
+    {
+      label: "Instruction",
+      value:
+        "Debrief this task in Markdown with exactly these three sections. " +
+        "'## What you did': two or three bullets on what worked and what was missed or wasteful. " +
+        "'## How an expert would do it': one '### Step 1: ...' item per step, in order, each with the exact action (commands in fenced code blocks) and one line on why. " +
+        "'## Take with you': one or two rules to reuse next time.",
     },
   ];
 }

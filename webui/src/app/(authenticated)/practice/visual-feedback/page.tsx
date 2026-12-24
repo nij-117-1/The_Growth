@@ -7,7 +7,7 @@ import { readEntries } from "@/features/practice/visual-feedback/lib/store";
 
 export const metadata: Metadata = {
   title: "Visual Feedback | Practice",
-  description: "Upload a photo of a drawing, stance or posture and get a rubric-based AI critique with a drill for next time.",
+  description: "Photograph your practice, get the next thing to fix and a drill, then retake it to check.",
 };
 
 export default async function VisualFeedbackRoutePage() {

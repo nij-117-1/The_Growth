@@ -38,7 +38,9 @@ import {
 } from "../actions/sessions";
 import {
   deviceStorage,
+  onLateSave,
   ServerSessionStorage,
+  sessionWritesSettled,
   type KeyValueStorage,
   type SaveState,
 } from "../lib/session-storage";
@@ -101,6 +103,8 @@ interface ToolSessionsProps {
    * session selector is not shown in the navbar in this mode.
    */
   picker?: boolean;
+  /** Picker mode: one line saying what the tool is for, shown above the session list. */
+  description?: string | null;
   /**
    * Session to open first, e.g. from the Sessions hub (?session=). When set, a picker page opens
    * on that session instead of the session list. An unknown id falls back to the newest session.
@@ -108,6 +112,9 @@ interface ToolSessionsProps {
   initialSessionId?: string;
   children: ReactNode;
 }
+
+/** Persistence hooks debounce their writes by 300ms. Wait that out before leaving a session. */
+const HOOK_SETTLE_MS = 350;
 
 const activeKey = (toolId: string) => `sessions.active.v2:${toolId}`;
 
@@ -136,6 +143,14 @@ export function isSessionWorkActive(toolId: string): boolean {
   return (runningWork.get(toolId) ?? 0) > 0;
 }
 
+/** How many ToolSessions are on screen per tool. */
+const mountedTools = new Map<string, number>();
+
+/** True while a tool that is on screen has a generation running. Leaving it now could lose the answer. */
+export function hasMountedSessionWork(): boolean {
+  return [...mountedTools].some(([toolId, count]) => count > 0 && isSessionWorkActive(toolId));
+}
+
 const WORK_NOTICE = "A step is still running. Wait for it to finish, then switch sessions.";
 
 /** Shows the notice and returns true when a session change must wait for running work. */
@@ -157,7 +172,7 @@ function toMeta(id: string): SessionMeta {
   return { id, name: "Session 1", createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", picker = false, initialSessionId, children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, description, initialSessionId, children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
   const [view, setView] = useState<"list" | "work">(picker && !initialSessionId ? "list" : "work");
@@ -174,6 +189,8 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
   const storageRef = useRef<ServerSessionStorage | null>(null);
   const stampRef = useRef("");
   const activeRef = useRef("main");
+  // Something was saved for this tool while the first load was still running.
+  const staleRef = useRef(false);
 
   const buildStorage = useCallback(
     (sessionId: string, data: Record<string, string>, updatedAt: string) => {
@@ -201,24 +218,59 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
     [toolId]
   );
 
+  /** Re-reads the active session, only when this page has nothing unsaved. */
+  const refresh = useCallback(async () => {
+    const current = storageRef.current;
+    if (!current || current.hasPending()) return;
+    try {
+      const fresh = await openSessionAction(toolId, activeRef.current);
+      if (!fresh || storageRef.current !== current || current.hasPending()) return;
+      setSessions(fresh.sessions);
+      if (fresh.updatedAt !== stampRef.current) {
+        buildStorage(activeRef.current, fresh.data, fresh.updatedAt);
+        setEpoch((value) => value + 1);
+      }
+    } catch {
+      // Offline: keep what is on screen.
+    }
+  }, [toolId, buildStorage]);
+
   const load = useCallback(async () => {
     try {
+      // Coming straight back to this tool: let the previous page finish saving first.
+      await sessionWritesSettled(toolId);
       const result = await openToolSessionsAction(toolId, initialRef.current ?? readPreferred(toolId));
       initialRef.current = undefined;
       setSessions(result.sessions);
       buildStorage(result.activeId, result.data, result.updatedAt);
       setStatus("ready");
+      if (staleRef.current) {
+        staleRef.current = false;
+        void refresh();
+      }
     } catch (error) {
       console.error(`[ToolSessions] Could not load "${toolId}":`, error);
       setSessions([toMeta("main")]);
       setActiveId("main");
       setStatus("offline");
     }
-  }, [toolId, buildStorage]);
+  }, [toolId, buildStorage, refresh]);
+
+  useEffect(() => {
+    mountedTools.set(toolId, (mountedTools.get(toolId) ?? 0) + 1);
+    // An answer that finished after its page was left is saved late: show it.
+    const unsubscribe = onLateSave(toolId, (sessionId) => {
+      if (!storageRef.current) staleRef.current = true;
+      else if (sessionId === activeRef.current) void refresh();
+    });
+    return () => {
+      mountedTools.set(toolId, (mountedTools.get(toolId) ?? 1) - 1);
+      unsubscribe();
+    };
+  }, [toolId, refresh]);
 
   useEffect(() => {
     // Initial load from the server after mount (client-only).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     return () => storageRef.current?.dispose();
   }, [load]);
@@ -226,25 +278,10 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
   // Save anything still queued when the tab is hidden or closed.
   useEffect(() => {
     const flush = () => void storageRef.current?.flush();
-    const onVisibility = async () => {
-      if (document.visibilityState === "hidden") {
-        flush();
-        return;
-      }
-      // Back in view: pick up edits made on another device, if we have none pending.
-      const current = storageRef.current;
-      if (!current || current.hasPending()) return;
-      try {
-        const fresh = await openSessionAction(toolId, activeRef.current);
-        if (!fresh || storageRef.current !== current || current.hasPending()) return;
-        setSessions(fresh.sessions);
-        if (fresh.updatedAt !== stampRef.current) {
-          buildStorage(activeRef.current, fresh.data, fresh.updatedAt);
-          setEpoch((value) => value + 1);
-        }
-      } catch {
-        // Offline: keep what is on screen.
-      }
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+      // Back in view: pick up edits made on another device.
+      else void refresh();
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", flush);
@@ -252,16 +289,17 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
     };
-  }, [toolId, buildStorage]);
+  }, [refresh]);
 
   const run = useCallback(async (task: () => Promise<void>) => {
     setBusy(true);
     try {
+      await new Promise((resolve) => setTimeout(resolve, HOOK_SETTLE_MS));
       await storageRef.current?.flush();
       await task();
     } catch (error) {
-      setSaveState("error");
-      setSaveError(error instanceof Error ? error.message : "Something went wrong.");
+      console.error("[ToolSessions] Session change failed:", error);
+      setNotice("That did not work. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -294,7 +332,12 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
     (name?: string) => {
       if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
-        const meta = await createSessionAction(toolId, name?.trim() ?? "");
+        const created = await createSessionAction(toolId, name?.trim() ?? "");
+        if (!created.ok) {
+          setNotice(created.error);
+          return;
+        }
+        const meta = created.data;
         setSessions((current) => [meta, ...current]);
         buildStorage(meta.id, {}, meta.updatedAt);
         setEpoch((value) => value + 1);
@@ -308,7 +351,12 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
     (id: string) => {
       if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
-        const copy = await duplicateSessionAction(toolId, id);
+        const result = await duplicateSessionAction(toolId, id);
+        if (!result.ok) {
+          setNotice(result.error);
+          return;
+        }
+        const copy = result.data;
         setSessions((current) => [copy.meta, ...current]);
         buildStorage(copy.meta.id, copy.data, copy.meta.updatedAt);
         setEpoch((value) => value + 1);
@@ -320,8 +368,9 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
 
   const showSessionList = useCallback(() => {
     if (blockedWhileWorking(toolId, setNotice)) return;
-    setView("list");
-  }, [toolId]);
+    // Through `run`, so the last keystrokes reach storage before the page unmounts.
+    void run(async () => setView("list"));
+  }, [toolId, run]);
 
   const rename = useCallback(
     (id: string, name: string) => {
@@ -340,6 +389,8 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
         const rest = await removeSessionAction(toolId, id);
         setSessions(rest);
         if (id === activeRef.current) {
+          // Anything still queued belongs to the deleted session.
+          storageRef.current?.discard();
           const next = rest[0];
           const opened = await openSessionAction(toolId, next.id);
           buildStorage(next.id, opened?.data ?? {}, opened?.updatedAt ?? next.updatedAt);
@@ -396,6 +447,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
         {showList ? (
           <SessionList
             label={label}
+            description={description}
             sessions={sessions}
             activeId={active.id}
             busy={busy}

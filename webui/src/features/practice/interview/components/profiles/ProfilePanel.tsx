@@ -1,11 +1,13 @@
 // src/features/practice/interview/components/profiles/ProfilePanel.tsx
 /**
- * Candidate profiles for this account. Pick one to fill the candidate details of the interview.
+ * Optional saved candidates, folded away. Picking one fills the background fields and keeps the score
+ * history on it; picking it again unselects it.
  * Editing opens the editor in place; delete uses the two-tap confirm and names the profile.
  */
 "use client";
 
-import { Pencil, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Pencil, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
@@ -96,16 +98,22 @@ export function ProfilePanel({
   onDelete,
 }: ProfilePanelProps) {
   const list = profiles ?? [];
+  const [open, setOpen] = useState(false);
+  const selectedName = list.find((profile) => profile.id === selectedId)?.name;
 
   return (
-    <section aria-labelledby="interview-profiles-heading" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2
-          id="interview-profiles-heading"
-          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Candidate profiles
-        </h2>
+    <details
+      className="group rounded-lg border border-border"
+      open={open || editor !== null || error !== null}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 truncate">
+          {selectedName ? `History: ${selectedName}` : `Saved candidates and scores${list.length ? ` (${list.length})` : ""}`}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-3 border-t border-border p-3">
         {!editor && (
           <Button
             type="button"
@@ -115,11 +123,10 @@ export function ProfilePanel({
             disabled={busy || profiles === null}
             className="h-11 gap-1.5 sm:h-8"
           >
-            <UserPlus className="h-4 w-4" />
+            <UserPlus className="h-4 w-4" aria-hidden />
             New profile
           </Button>
         )}
-      </div>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -146,8 +153,7 @@ export function ProfilePanel({
 
       {profiles !== null && list.length === 0 && !editor && (
         <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
-          No profiles yet. Create one with the candidate&apos;s name, experience, and skills. You pick a profile
-          before the interview starts.
+          Optional. Create a profile to keep your scores from one interview to the next.
         </p>
       )}
 
@@ -203,6 +209,7 @@ export function ProfilePanel({
           })}
         </ul>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

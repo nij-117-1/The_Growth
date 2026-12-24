@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { cn } from "@/lib/utils";
 import { useGenerateTasks, type DraftSaveStatus } from "../hooks/useGenerateTasks";
 import { CURRENT_LEVELS } from "../lib/options";
@@ -37,7 +38,7 @@ export function GenerateTasksPage() {
   return (
     <ExplainerPageShell
       title="Generate Tasks"
-      description="Describe a subject and your goal. Review the tasks it suggests, then add the ones you keep to your list. Unlike Task Guide, nothing is added until you choose."
+      description="Turn your goal into concrete tasks. Review the suggestions and keep only the ones you want on your list."
       headerAction={
         <>
           <DraftLine status={state.draftSave} onRetry={state.retryDraftSave} />
@@ -112,6 +113,8 @@ function Alerts({ state }: { state: State }) {
 function SetupSection({ state }: { state: State }) {
   const { form, busy, update } = state;
   const missingRequired = form.subject.trim() === "" || form.goal.trim() === "";
+  const { state: subjects, loaded: subjectsLoaded } = useMasterSubjects();
+  const activeSubject = subjects?.subjects.find((item) => item.id === subjects.activeId);
   return (
     <form
       onSubmit={(event) => {
@@ -121,6 +124,27 @@ function SetupSection({ state }: { state: State }) {
       className="space-y-4"
     >
       {state.batch ? null : <Alerts state={state} />}
+      {state.loadFailed ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            Could not load your saved draft.
+            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={state.retryLoad}>
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {subjectsLoaded && !activeSubject ? (
+        <Alert>
+          <AlertDescription>
+            <span>
+              Tasks are saved under a master subject.{" "}
+              <Link href="/learning" className="font-medium underline underline-offset-4">Choose one on the Learning page</Link>{" "}
+              before adding tasks.
+            </span>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <Card>
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
@@ -134,6 +158,11 @@ function SetupSection({ state }: { state: State }) {
               maxLength={200}
               onChange={(event) => update("subject", event.target.value)}
             />
+            {form.subject === "" && activeSubject ? (
+              <Button type="button" variant="link" className="h-11 justify-self-start px-0 text-xs sm:h-6" disabled={busy} onClick={() => update("subject", activeSubject.name)}>
+                Use my master subject: {activeSubject.name}
+              </Button>
+            ) : null}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="lt-goal">Your goal</Label>

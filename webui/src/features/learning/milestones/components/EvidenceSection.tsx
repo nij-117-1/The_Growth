@@ -26,6 +26,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const prefix = `ev-${milestone.id}`;
   const full = milestone.evidence.length >= LIMITS.maxEvidence;
@@ -39,6 +40,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
     }
     setSaving(true);
     setError(null);
+    setAdded(false);
     const failed = await onAdd(checked.value);
     setSaving(false);
     if (failed) {
@@ -47,6 +49,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
     }
     setText("");
     setUrl("");
+    setAdded(true);
   }
 
   const sorted = [...milestone.evidence].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -137,6 +140,9 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
           {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
           {saving ? "Adding…" : "Add evidence"}
         </Button>
+        <p role="status" className="text-xs text-muted-foreground">
+          {added ? "Evidence added." : ""}
+        </p>
       </div>
 
       <ConfirmDialog

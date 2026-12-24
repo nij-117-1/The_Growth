@@ -1,31 +1,26 @@
 // src/features/practice/interview/components/pages/InterviewPage.tsx
 /**
- * Interview Simulator page: setup form first, then the gated loop
- * (question → answer → review → progress) and finally the report.
- * Every AI step waits for an explicit Proceed / Edit / Regenerate.
+ * Interview Simulator page: setup first, then answer → review for each question, and finally the report.
  */
 "use client";
 
 import { useState } from "react";
 import { Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useInterviewSession } from "../../hooks/useInterviewSession";
 import { useInterviewProfiles } from "../../hooks/useInterviewProfiles";
-import { stageLabels } from "../../lib/options";
 import { useSetupDraft } from "../../lib/setup-form";
 import type { InterviewProfile } from "../../types/profile";
 import { ProfilePanel, type ProfileEditorState } from "../profiles/ProfilePanel";
 import { SetupForm } from "../setup/SetupForm";
 import { SessionHeader } from "../session/SessionHeader";
-import { QuestionStage } from "../session/QuestionStage";
 import { AnswerStage } from "../session/AnswerStage";
 import { ReviewStage } from "../session/ReviewStage";
-import { ProgressStage } from "../session/ProgressStage";
 import { StageShell } from "../session/StageShell";
 import { InterviewReport } from "../results/InterviewReport";
 
@@ -39,14 +34,13 @@ export function InterviewPage() {
   const profiles = useInterviewProfiles();
   const selected = usePersistedState<string | null>({ key: SELECTED_PROFILE_KEY, initialValue: null });
   const [editor, setEditor] = useState<ProfileEditorState>(null);
-  const [gateError, setGateError] = useState<string | null>(null);
   const [replaceArmed, setReplaceArmed] = useState(false);
   const selectedProfile = profiles.profiles?.find((item) => item.id === selected.value) ?? null;
   const watched = draft.form.watch(["candidate_name", "candidate_experience", "candidate_skills"]);
   // The candidate fields differ from the saved profile: the interview uses the edited values.
   const diverged =
     selectedProfile !== null &&
-    ((watched[0] ?? "").trim() !== selectedProfile.name ||
+    (((watched[0] ?? "").trim() !== "" && (watched[0] ?? "").trim() !== selectedProfile.name) ||
       (watched[1] ?? "").trim() !== selectedProfile.experience ||
       (watched[2] ?? "").trim() !== selectedProfile.skills);
 
@@ -61,7 +55,12 @@ export function InterviewPage() {
   const handleUse = (profile: InterviewProfile) => {
     selected.setValue(profile.id);
     fillCandidate(profile);
-    setGateError(null);
+  };
+
+  /** Picking the selected profile again unselects it. */
+  const handlePick = (profile: InterviewProfile) => {
+    if (profile.id === selected.value) selected.setValue(null);
+    else handleUse(profile);
   };
 
   const handleSaved = (saved: InterviewProfile) => {
@@ -81,18 +80,13 @@ export function InterviewPage() {
   };
 
   const handleStart = (values: Parameters<typeof interview.start>[0]) => {
-    if (!selectedProfile) {
-      setGateError("Pick a candidate profile first, or create one above.");
-      return;
-    }
     // A session in progress is replaced only after a second press.
-    if (state && !replaceArmed) {
+    if (state && state.stage !== "report" && !replaceArmed) {
       setReplaceArmed(true);
       return;
     }
-    setGateError(null);
     setReplaceArmed(false);
-    void interview.start(values, { profileId: selectedProfile.id });
+    void interview.start(values, { profileId: selectedProfile?.id ?? null });
   };
 
   /** Starts a new interview on the same candidate, leaning on the weak areas from the last one. */
@@ -101,39 +95,46 @@ export function InterviewPage() {
     void interview.start(state.setup, { profileId: state.profile_id ?? null, focus });
   };
 
+  /** Creates a profile from a finished interview's details, so its score is kept. */
+  const handleSaveHistory = async () => {
+    if (!state) return;
+    const { setup } = state;
+    const result = await profiles.save(null, {
+      name: (setup.candidate_name || setup.position_role).slice(0, 200),
+      experience: setup.candidate_experience,
+      skills: setup.candidate_skills,
+    });
+    if (!result.ok) {
+      profiles.setError(result.error);
+      return;
+    }
+    selected.setValue(result.data.id);
+    interview.attachProfile(result.data.id);
+  };
+
   /** Saves the edited candidate details back to the selected profile. */
   const handleUpdateProfile = async () => {
     if (!selectedProfile) return;
     const values = draft.form.getValues();
     const result = await profiles.save(selectedProfile.id, {
-      name: values.candidate_name.trim(),
+      name: values.candidate_name.trim() || selectedProfile.name,
       experience: values.candidate_experience.trim(),
       skills: values.candidate_skills.trim(),
     });
     if (!result.ok) profiles.setError(result.error);
   };
 
-  const handleResetAll = () => {
-    interview.reset();
-    draft.clearDraft();
-    setReplaceArmed(false);
-  };
-
-  const stageHint = state ? stageLabels[state.stage] : null;
   const busyLabel =
-    pending === "question"
-      ? "Planning the next question…"
-      : pending === "review"
-        ? "Scoring your answer…"
-        : undefined;
+    pending === "question" ? "Writing your next question…" : pending === "review" ? "Scoring your answer…" : undefined;
+  const inProgress = state !== null && state.stage !== "report";
 
   let result: React.ReactNode;
   if (!state) {
     result = (
       <EmptyResult
         icon={Briefcase}
-        title="No interview yet"
-        description="Fill in the setup, or keep the sample candidate and role, then press Start interview. Try a 60 min live technical round."
+        title="Your interview appears here"
+        description="1. Answer one question at a time. 2. See your score and a stronger answer. 3. Get a report of what to work on."
       />
     );
   } else if (state.stage === "report") {
@@ -143,175 +144,160 @@ export function InterviewPage() {
         onRestart={interview.reset}
         onPracticeWeak={handlePracticeWeak}
         onProfileUpdated={profiles.replace}
+        onSaveHistory={() => void handleSaveHistory()}
+        savingHistory={profiles.busy}
       />
     );
-  } else if (state.stage === "question" && state.current_question) {
-    result = (
-      <div className="space-y-4">
-        <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
-        <QuestionStage
-          question={state.current_question}
-          isPending={pending === "question"}
-          error={error}
-          onProceed={interview.proceedFromQuestion}
-          onRegenerate={interview.regenerateQuestion}
-        />
-      </div>
-    );
-  } else if (state.stage === "answer" && state.current_question) {
-    result = (
-      <div className="space-y-4">
-        <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
-        <AnswerStage
-          question={state.current_question}
-          isPending={pending === "review"}
-          error={error}
-          onSubmit={interview.submitAnswer}
-        />
-      </div>
-    );
-  } else if (state.stage === "review" && state.latest_review) {
-    result = (
-      <div className="space-y-4">
-        <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
+  } else {
+    let stage: React.ReactNode;
+    // "progress" is a step older saved sessions can be on: it shows the same review.
+    if ((state.stage === "review" || state.stage === "progress") && state.latest_review) {
+      stage = (
         <ReviewStage
+          key={state.current_question?.question}
+          question={state.current_question}
           review={state.latest_review}
           submittedAnswer={state.current_answer}
-          isPending={pending === "review"}
+          isPending={isPending}
           error={error}
-          onProceed={interview.proceedFromReview}
+          isLast={state.questions_asked + 1 >= state.setup.max_questions}
+          onNext={interview.nextQuestion}
           onReReview={interview.submitAnswer}
         />
-      </div>
-    );
-  } else if (state.stage === "progress") {
-    result = (
-      <div className="space-y-4">
-        <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
-        <ProgressStage
-          state={state}
-          isPending={false}
+      );
+    } else if (state.current_question) {
+      stage = (
+        <AnswerStage
+          key={state.current_question.question}
+          question={state.current_question}
+          answer={state.current_answer}
+          onAnswerChange={interview.setAnswer}
+          pending={pending}
           error={error}
-          onProceed={interview.proceedFromProgress}
-          onUndo={interview.undoProgress}
+          onSubmit={interview.submitAnswer}
+          onRegenerate={interview.regenerateQuestion}
         />
-      </div>
-    );
-  } else {
-    result = (
-      <div className="space-y-4">
-        <SessionHeader state={state} isPending={isPending} onEnd={interview.endInterview} />
+      );
+    } else {
+      stage = (
         <StageShell
-          step="Check"
-          label={stageHint ?? "Working"}
+          step="AI question"
+          label={isPending ? "Preparing your question" : "No question yet"}
           error={isPending ? null : error}
           actions={
-            !isPending ? (
-              <div className="flex items-center gap-4">
-                {state.stage === "question" && (
-                  <button
-                    type="button"
-                    onClick={() => interview.regenerateQuestion()}
-                    className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-foreground sm:min-h-0"
-                  >
-                    Try again
-                  </button>
-                )}
-                <TwoTapButton
-                  label="Start over"
-                  armedLabel="Tap again to discard this interview and clear the setup form"
-                  variant="ghost"
-                  onConfirm={handleResetAll}
-                  className="h-11 px-3 text-sm text-muted-foreground sm:h-8 sm:px-2"
-                />
-              </div>
-            ) : undefined
+            isPending ? undefined : (
+              <Button type="button" className="h-11 sm:h-9" onClick={() => interview.regenerateQuestion()}>
+                Try again
+              </Button>
+            )
           }
         >
           <p className="text-sm text-muted-foreground">
-            {state.stage === "question"
-              ? "The next question could not be planned. Your answers so far are kept. Try again, or start over."
-              : "This stage needs data from the previous step. Start over if it does not continue."}
+            {isPending
+              ? "This usually takes a few seconds."
+              : "The question could not be written. Your answers so far are kept."}
           </p>
         </StageShell>
+      );
+    }
+    result = (
+      <div className="space-y-4">
+        <SessionHeader state={state} onEnd={interview.endInterview} />
+        {stage}
       </div>
     );
   }
 
+  const setupForm = (
+    <SetupForm
+      persisted={draft}
+      isPending={isPending}
+      error={state ? null : error}
+      hasSession={inProgress}
+      replaceArmed={replaceArmed}
+      onStart={handleStart}
+    />
+  );
+
+  const setup = (
+    <div className="space-y-4">
+      <ProfilePanel
+        profiles={profiles.profiles}
+        error={profiles.error}
+        selectedId={selected.value}
+        busy={profiles.busy}
+        editor={editor}
+        onOpenNew={() => setEditor({ profile: null })}
+        onOpenEdit={(profile) => setEditor({ profile })}
+        onCloseEditor={() => setEditor(null)}
+        onSave={(input) => profiles.save(editor?.profile?.id ?? null, input)}
+        onSaved={handleSaved}
+        onUse={handlePick}
+        onDelete={(profile) => void handleDelete(profile)}
+      />
+      {diverged && selectedProfile ? (
+        <div role="status" className="space-y-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          <p>Your background differs from the saved profile “{selectedProfile.name}”.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 sm:h-8"
+              disabled={profiles.busy}
+              onClick={() => void handleUpdateProfile()}
+            >
+              Update profile
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-11 sm:h-8"
+              onClick={() => fillCandidate(selectedProfile)}
+            >
+              Undo my edits
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {setupForm}
+    </div>
+  );
+
   return (
     <ExplainerPageShell
       title="Interview Simulator"
-      description="Run a mock interview: the planner writes each question, you answer, and the review waits for your Proceed before the next question."
+      description="Practise for a real job interview: answer one question at a time, see your score and a stronger answer, then work on your weak spots."
       hasResult={Boolean(state)}
       busy={isPending}
       busyLabel={busyLabel}
       onStop={interview.cancel}
+      backLabel="Back to setup"
+      resultLabel={inProgress ? "Resume interview" : "View report"}
       headerAction={
         <DraftStatus
           status={draft.status}
-          onReset={() => {
-            interview.reset();
-            draft.resetDraft();
-          }}
-          onClear={handleResetAll}
+          onReset={draft.resetDraft}
+          onClear={draft.clearDraft}
           disabled={isPending}
           confirmReset
         />
       }
       form={
-        <div className="space-y-6">
-          <ProfilePanel
-            profiles={profiles.profiles}
-            error={profiles.error}
-            selectedId={selected.value}
-            busy={profiles.busy}
-            editor={editor}
-            onOpenNew={() => setEditor({ profile: null })}
-            onOpenEdit={(profile) => setEditor({ profile })}
-            onCloseEditor={() => setEditor(null)}
-            onSave={(input) => profiles.save(editor?.profile?.id ?? null, input)}
-            onSaved={handleSaved}
-            onUse={handleUse}
-            onDelete={(profile) => void handleDelete(profile)}
-          />
-          {diverged && selectedProfile ? (
-            <div role="status" className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-              <p>
-                These details differ from the saved profile “{selectedProfile.name}”. This interview uses the edited
-                details.
+        inProgress ? (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-border bg-card p-3 text-sm">
+              <p className="font-medium">Interview in progress</p>
+              <p className="break-words text-muted-foreground">
+                {state.setup.position_role} · {state.setup.position_level} · {state.setup.interview_type.replace(/_/g, " ")}
               </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-11 sm:h-8"
-                  disabled={profiles.busy}
-                  onClick={() => void handleUpdateProfile()}
-                >
-                  Save to profile
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-11 sm:h-8"
-                  onClick={() => fillCandidate(selectedProfile)}
-                >
-                  Revert to profile
-                </Button>
-              </div>
             </div>
-          ) : null}
-          <SetupForm
-            persisted={draft}
-            isPending={pending === "question"}
-            error={state ? null : (gateError ?? error)}
-            hasSession={Boolean(state)}
-            replaceArmed={replaceArmed}
-            onStart={handleStart}
-          />
-        </div>
+            <Disclosure title="Set up a different interview">{setup}</Disclosure>
+          </div>
+        ) : (
+          setup
+        )
       }
       result={result}
     />

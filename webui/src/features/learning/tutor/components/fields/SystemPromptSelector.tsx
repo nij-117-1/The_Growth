@@ -7,10 +7,13 @@
 
 import { useState } from "react";
 import { Label } from "@/components/ui/label";
+import { STARTER_PERSONAS } from "../../lib/personas";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -33,41 +36,49 @@ export function SystemPromptSelector({
 }: SystemPromptSelectorProps) {
   const [selected, setSelected] = useState("");
 
+  const options = [
+    ...STARTER_PERSONAS.map((p) => ({ value: `builtin:${p.name}`, label: p.label, content: p.content })),
+    ...(prompts ?? []).map((p) => ({ value: p.name, label: p.name, content: p.content })),
+  ];
   // Only show a selection that still exists. A renamed or deleted template must
   // not keep its old name on the trigger.
-  const shownValue = prompts?.some((prompt) => prompt.name === selected) ? selected : "";
+  const shownValue = options.some((o) => o.value === selected) ? selected : "";
 
-  const handleSelect = (name: string) => {
-    setSelected(name);
-    const template = prompts?.find((prompt) => prompt.name === name);
-    if (template) onApply(template.content);
+  const handleSelect = (value: string) => {
+    setSelected(value);
+    const option = options.find((o) => o.value === value);
+    if (option) onApply(option.content);
   };
 
   return (
     <div className="space-y-1.5">
       <Label htmlFor="prompt_template" className="text-sm font-medium">
-        System Prompt Template
+        Start from a persona
       </Label>
-      <Select value={shownValue} onValueChange={handleSelect} disabled={disabled || isLoading}>
+      <Select value={shownValue} onValueChange={handleSelect} disabled={disabled}>
         <SelectTrigger
           id="prompt_template"
           className="w-full text-base md:text-sm"
           aria-describedby={error ? "prompt_template_error" : undefined}
         >
           <SelectValue
-            placeholder={isLoading ? "Loading templates…" : "Choose a template to autofill"}
+            placeholder={isLoading ? "Loading templates…" : "Choose a persona"}
           />
         </SelectTrigger>
         <SelectContent>
-          {prompts?.map((prompt) => (
-            <SelectItem key={prompt.name} value={prompt.name}>
-              {prompt.name}
-            </SelectItem>
-          ))}
-          {prompts && prompts.length === 0 && (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">
-              No templates saved yet. Create one in the Prompt Templates tab.
-            </div>
+          <SelectGroup>
+            <SelectLabel>Built-in</SelectLabel>
+            {options.slice(0, STARTER_PERSONAS.length).map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectGroup>
+          {options.length > STARTER_PERSONAS.length && (
+            <SelectGroup>
+              <SelectLabel>Saved templates</SelectLabel>
+              {options.slice(STARTER_PERSONAS.length).map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectGroup>
           )}
         </SelectContent>
       </Select>

@@ -9,6 +9,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
 import { Loader2, Sparkles } from "lucide-react";
@@ -102,17 +103,16 @@ export function TheoreticalQuestionCard({
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             <MarkdownContent content={question.question_text} className="!prose-sm" />
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium">
-                {question.focus_area}
-              </span>
-              <div className="w-full text-xs text-muted-foreground">
-                <p className="font-medium">Great answers cover:</p>
-                <MarkdownContent content={question.evaluation_criteria} listen={false} className="text-xs text-muted-foreground" />
-              </div>
-            </div>
+            <span className="inline-block rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium">
+              {question.focus_area}
+            </span>
           </div>
         </div>
+
+        {/* Folded, so the marking points do not give the answer away. */}
+        <Disclosure title="Hint: what a great answer covers">
+          <MarkdownContent content={question.evaluation_criteria} listen={false} className="text-sm" />
+        </Disclosure>
 
         <div className="space-y-2 border-t border-border pt-3">
           <label htmlFor={`theo_answer_${index}`} className="text-sm font-medium">
@@ -131,21 +131,19 @@ export function TheoreticalQuestionCard({
               if (event.target.value.trim()) setAnswerError(null);
             }}
           />
-          <FileUploadField
-            label="Answer image (optional)"
-            htmlFor={`theo_answer_image_${index}`}
-            value={file}
-            onChange={(next) => {
-              setFile(next);
-              if (next) setAnswerError(null);
-            }}
-            hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot. Not saved between visits."
-            disabled={gradeTool.isPending}
-          />
-          <AiDataNote>
-            Your answer text and any image are sent to an AI model to grade it against the objective. Leave out personal
-            information.
-          </AiDataNote>
+          <Disclosure title={file ? `Image attached: ${file.name}` : "Attach an image (optional)"}>
+            <FileUploadField
+              label="Answer image (optional)"
+              htmlFor={`theo_answer_image_${index}`}
+              value={file}
+              onChange={(next) => {
+                setFile(next);
+                if (next) setAnswerError(null);
+              }}
+              hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot. Not saved between visits."
+              disabled={gradeTool.isPending}
+            />
+          </Disclosure>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               ref={gradeButton}
@@ -178,7 +176,31 @@ export function TheoreticalQuestionCard({
                 Stop waiting
               </Button>
             )}
+            <Button
+              ref={aiButton}
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              aria-disabled={aiTool.isPending || undefined}
+              onClick={askAI}
+            >
+              {aiTool.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Sparkles className="h-4 w-4" aria-hidden />
+              )}
+              {aiTool.isPending ? "Writing model answer…" : "Show a model answer"}
+            </Button>
+            {aiTool.isPending && (
+              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopAI}>
+                Stop waiting
+              </Button>
+            )}
           </div>
+          <AiDataNote>
+            Grading sends the question and your answer or image to an AI model. Leave out personal information.
+          </AiDataNote>
           {answerError && (
             <p
               id={`theo_answer_error_${index}`}
@@ -200,34 +222,7 @@ export function TheoreticalQuestionCard({
           {grade && <GraderFeedback result={grade} />}
         </div>
 
-        <div className="space-y-2 border-t border-border pt-3">
-          <AiDataNote>
-            The question, context setting and difficulty are sent to an AI model to write an expert answer. Leave out
-            personal information.
-          </AiDataNote>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              ref={aiButton}
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              aria-disabled={aiTool.isPending || undefined}
-              onClick={askAI}
-            >
-              {aiTool.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Sparkles className="h-4 w-4" aria-hidden />
-              )}
-              {aiTool.isPending ? "Generating expert answer…" : "Answer with AI"}
-            </Button>
-            {aiTool.isPending && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopAI}>
-                Stop waiting
-              </Button>
-            )}
-          </div>
+        <div className="space-y-2 empty:hidden">
           <p role="status" className="sr-only">
             {expertAnswer ? "Expert answer ready." : ""}
           </p>

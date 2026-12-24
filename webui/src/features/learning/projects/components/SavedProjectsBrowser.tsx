@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { cn } from "@/lib/utils";
+import { ErrorNote } from "./ErrorNote";
 import { SavedProjectCard, type Run } from "./SavedProjectCard";
 import { restoreSavedProjectAction } from "../actions/saved";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus, type SavedProject } from "../types";
@@ -131,10 +132,13 @@ export function SavedProjectsBrowser({
   projects,
   run,
   busy,
+  error,
 }: {
   projects: SavedProject[];
   run: Run;
   busy: boolean;
+  /** Shown inside the detail sheet, which covers the page's own error line. */
+  error?: string | null;
 }) {
   const [view, setView] = useState<View>("card");
   const [query, setQuery] = useState("");
@@ -437,6 +441,7 @@ export function SavedProjectsBrowser({
                 </SheetDescription>
               </SheetHeader>
               <div className="space-y-4 px-4 pb-6">
+                <ErrorNote error={error ?? null} />
                 <section aria-label="Latest comment" className="rounded-lg border bg-muted/40 p-3">
                   <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Last comment</h3>
                   {latestComment ? (

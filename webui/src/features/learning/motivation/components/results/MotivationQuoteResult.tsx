@@ -28,7 +28,7 @@ export function MotivationQuoteResult({ result, onRegenerate }: { result: Motiva
     if (result.author_persona.trim()) attribution.push(`— **${result.author_persona}**`);
     if (isAi && result.current_date?.trim()) attribution.push(`*${result.current_date}*`);
     const attributionLine = attribution.length ? `\n\n${attribution.join("  \n")}` : "";
-    sections.push(`## Your Quote\n\n> ${result.quote}${attributionLine}`);
+    sections.push(`## Your Quote\n\n> ${result.quote.replace(/\n+/g, "\n> ")}${attributionLine}`);
   }
   if (result.actionable_insight.trim()) {
     sections.push(`## Actionable Insight\n\n${result.actionable_insight}`);
@@ -43,7 +43,7 @@ export function MotivationQuoteResult({ result, onRegenerate }: { result: Motiva
         {isAi ? (
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">
-              AI-generated from the mood and preferences you entered. Regenerate for another take.
+              AI-written for your mood. The name under it is an invented voice, not a real quotation.
             </p>
             {usedLine && <p className="text-xs text-muted-foreground">{usedLine}</p>}
           </div>

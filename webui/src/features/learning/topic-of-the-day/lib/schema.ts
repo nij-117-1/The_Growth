@@ -13,6 +13,7 @@ Inputs:
 - Focus: the sub-category or sub-topic to focus on. Empty means any part of the broader topic.
 - Level: the learner's level. Explain at this depth. Preset options: Beginner, Intermediate, Advanced, Professional, Expert. Any other level is also accepted.
 - Context: why the learner is studying, or what they already know.
+- Already covered: titles of earlier topics. Pick something new that builds on them; never repeat one.
 - Seed: a random number. A different seed should give a different topic.
 - Custom instructions: extra guidance from the learner, such as the angle to take or the format to use.`;
 

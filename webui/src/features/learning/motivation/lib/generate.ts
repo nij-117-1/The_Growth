@@ -20,7 +20,7 @@ const QUOTE_INSTRUCTIONS = `You are a world-class motivational coach and philoso
 
 Write each field:
 - quote: the generated motivational quote, in the requested quote style.
-- author_persona: the persona or name attributed to the quote (for example "The Stoic Path" or "The Modern Hustler").
+- author_persona: an invented voice for the quote (for example "The Stoic Path" or "The Modern Hustler"). Write the quote yourself. Never name a real or historical person and never present the words as something someone said.
 - actionable_insight: one sentence with a micro-habit or action the user can take right now.`;
 
 const quoteSchema = z.object({

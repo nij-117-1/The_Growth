@@ -8,12 +8,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Loader2, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { cn } from "@/lib/utils";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import {
   MAX_VERSIONS,
   PLAN_SECTIONS,
@@ -38,7 +38,10 @@ export interface PlanProposal extends RevisionProposal {
 interface PlanPanelProps {
   versions: PlanVersion[];
   busy: PlanBusy;
+  error: string | null;
+  fileName: string;
   proposal: PlanProposal | null;
+  onStop: () => void;
   onBuild: () => void;
   onSave: PlanSave;
   onPropose: (request: string) => Promise<boolean>;
@@ -61,7 +64,10 @@ function Stamp({ iso }: { iso: string }) {
 export function PlanPanel({
   versions,
   busy,
+  error,
+  fileName,
   proposal,
+  onStop,
   onBuild,
   onSave,
   onPropose,
@@ -71,6 +77,7 @@ export function PlanPanel({
   const plan = currentPlan(versions);
   const [editing, setEditing] = useState<{ id: PlanSectionId; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [openIds, setOpenIds] = useState<readonly PlanSectionId[]>(OPEN_SECTIONS);
 
   if (!plan) {
     return (
@@ -83,6 +90,7 @@ export function PlanPanel({
               a 4-week plan, and a daily action. You can edit any part, or ask the coach to change it.
             </p>
           </div>
+          {error && <PlanError message={error} />}
           <Button onClick={onBuild} disabled={busy !== null} className="min-h-11">
             {busy === "plan" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
             {busy === "plan" ? "Building your plan" : "Build my plan"}
@@ -91,6 +99,11 @@ export function PlanPanel({
             <p role="status" className="text-sm text-muted-foreground">
               Mapping what top practitioners do, then writing your 4-week plan. Your chat is still open.
             </p>
+          )}
+          {busy === "plan" && (
+            <Button variant="ghost" size="sm" onClick={onStop} className="min-h-11">
+              Stop waiting
+            </Button>
           )}
         </CardContent>
       </Card>
@@ -109,6 +122,22 @@ export function PlanPanel({
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">AI-generated plan. Check advice that affects your health or money.</p>
+        <ResultActions getText={() => planMarkdown(plan)} filename={fileName} />
+      </div>
+
+      {error && <PlanError message={error} />}
+      {(busy === "plan" || busy === "revise") && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          {busy === "plan" ? "Rewriting your plan…" : "The coach is working on your change…"}
+          <Button variant="ghost" size="sm" onClick={onStop} className="min-h-11">
+            Stop waiting
+          </Button>
+        </div>
+      )}
+
       {proposal && (
         <ProposalReview
           key={proposal.key}
@@ -124,9 +153,18 @@ export function PlanPanel({
         {PLAN_SECTIONS.map((section) => {
           const isEditing = editing?.id === section.id;
           return (
-            <details key={section.id} open className="group rounded-xl border border-border bg-card">
+            <details
+              key={section.id}
+              open={openIds.includes(section.id)}
+              onToggle={(event) => {
+                const open = event.currentTarget.open;
+                setOpenIds((ids) => (open === ids.includes(section.id) ? ids : open ? [...ids, section.id] : ids.filter((id) => id !== section.id)));
+              }}
+              className="group rounded-xl border border-border bg-card"
+            >
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-3 font-medium">
                 {section.title}
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
               </summary>
               <div className="space-y-3 border-t border-border px-4 py-4">
                 {isEditing ? (
@@ -186,6 +224,21 @@ export function PlanPanel({
   );
 }
 
+/** The sections to act on start open; the rest are one tap away. */
+const OPEN_SECTIONS: readonly PlanSectionId[] = ["four_week_plan", "daily_action"];
+
+function planMarkdown(plan: PlanBody): string {
+  return PLAN_SECTIONS.map((section) => `## ${section.title}\n\n${plan[section.id]}`).join("\n\n") + "\n";
+}
+
+function PlanError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
 function AskCoach({
   busy,
   disabled,
@@ -220,7 +273,9 @@ function AskCoach({
           disabled={disabled}
         />
         <p className="text-xs text-muted-foreground">
-          The coach proposes changes. Nothing changes until you accept them.
+          {disabled && !busy
+            ? "Finish the current step or review the proposal above first."
+            : "The coach proposes changes. Nothing changes until you accept them."}
         </p>
         <Button onClick={() => void ask()} disabled={disabled || busy || request.trim().length === 0} className="min-h-11">
           {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
@@ -377,9 +432,7 @@ function VersionHistory({
         {versions.map((version, index) => (
           <li
             key={version.id}
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm",
-            )}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
           >
             <span className="min-w-0">
               <Stamp iso={version.createdAt} /> · {SOURCE_LABEL[version.source]}

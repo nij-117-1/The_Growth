@@ -10,7 +10,7 @@ export const negotiationTools: LearningTool[] = [
     id: "negotiation",
     title: "Negotiation Practice",
     shortTitle: "Negotiation",
-    description: "Bargain with an AI opponent, and get a coach to review your drafts before you send them.",
+    description: "Rehearse a money or terms conversation before the real one, with a coach at your side.",
     href: "/practice/negotiation",
     icon: Handshake,
     accent: "from-green-500/15 to-emerald-500/15 text-green-500",

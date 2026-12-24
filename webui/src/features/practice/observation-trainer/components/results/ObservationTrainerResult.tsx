@@ -1,34 +1,24 @@
 // src/features/practice/observation-trainer/components/results/ObservationTrainerResult.tsx
 /**
- * Displays the observation training report: evaluation, ground-truth image
- * analysis, and (when requested) the missed details.
+ * Training report, ordered by what helps the learner most: the score, the one thing to try next, the details
+ * they missed, then the full assessment and the image description on demand.
  */
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import {
-  AlertTriangle,
-  Check,
-  Eye,
-  Lightbulb,
-  Search,
-  Sparkles,
-  Target,
-} from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import type { TrainResponse } from "../../types";
 
-function Section({ icon: Icon, title, content }: { icon: typeof Check; title: string; content: string }) {
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
+
+function Block({ title, content }: { title: string; content: string }) {
   return (
-    <div className="space-y-1.5">
-      <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-        <Icon className="h-4 w-4 text-primary" />
-        {title}
-      </h2>
-      <MarkdownContent content={content} className="text-sm" />
+    <div className="space-y-1">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <MarkdownContent content={content} listen={false} layout="prose" size="compact" className="text-sm" />
     </div>
   );
 }
@@ -37,14 +27,36 @@ function ListBlock({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="space-y-1">
-      <p className="text-sm font-semibold">{title}</p>
+      <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm">
-        {items.map((item) => (
-          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
+        {items.map((item, index) => (
+          <li key={index}>
+            <MarkdownContent content={item} listen={false} layout="prose" size="compact" className="text-sm" />
+          </li>
         ))}
       </ul>
     </div>
   );
+}
+
+const bullets = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
+
+function toMarkdown({ evaluation, image_analysis, hidden_details }: TrainResponse): string {
+  return [
+    `# Observation report: ${evaluation.score}/10 (${evaluation.rating})`,
+    hidden_details ? `## Try this next time\n${hidden_details.training_tip}\n\n${hidden_details.practice_exercise}` : "",
+    hidden_details?.missed_items.length
+      ? `## Details you missed\n${bullets(hidden_details.missed_items.map((m) => `[${m.category}] ${m.detail}: ${m.significance}`))}`
+      : "",
+    `## Feedback\n${evaluation.feedback}`,
+    `### Accuracy\n${evaluation.accuracy_assessment}`,
+    `### Scenario relevance\n${evaluation.scenario_relevance}`,
+    `### Strengths\n${bullets(evaluation.strengths)}`,
+    `### To work on\n${bullets(evaluation.areas_for_improvement)}`,
+    `## What is actually there\n${image_analysis.ground_truth_description}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 interface ObservationTrainerResultProps {
@@ -56,181 +68,98 @@ interface ObservationTrainerResultProps {
 
 export function ObservationTrainerResult({ result, onRegenerate, regenerating = false }: ObservationTrainerResultProps) {
   const { evaluation, image_analysis, hidden_details } = result;
-  // Theme tokens only. The middle tier uses neutral tokens because the theme has no warning colour.
-  const tier =
-    evaluation.score >= 7
-      ? { badge: "border-success/30 bg-success/10 text-success", bar: "bg-success" }
-      : evaluation.score >= 4
-        ? { badge: "border-border bg-muted text-foreground", bar: "bg-muted-foreground" }
-        : { badge: "border-destructive/30 bg-destructive/10 text-destructive", bar: "bg-destructive" };
+  const history = result.history ?? [];
+  const change = history.length > 1 ? evaluation.score - history[history.length - 2] : null;
+  const missed = [...(hidden_details?.missed_items ?? [])].sort(
+    (a, b) => PRIORITY_ORDER[a.scenario_priority] - PRIORITY_ORDER[b.scenario_priority]
+  );
 
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="space-y-4 p-4 sm:space-y-5 sm:p-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold tabular-nums">{evaluation.score}</span>
-              <span className="text-sm text-muted-foreground">/ 10</span>
-            </div>
-            <div className="min-w-24 flex-1">
-              <div
-                role="meter"
-                aria-label="Observation score"
-                aria-valuemin={0}
-                aria-valuemax={10}
-                aria-valuenow={evaluation.score}
-                className="h-2.5 overflow-hidden rounded-full bg-muted"
-              >
-                <div className={cn("h-full rounded-full", tier.bar)} style={{ width: `${evaluation.score * 10}%` }} />
-              </div>
-            </div>
-            <span className={cn("inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium", tier.badge)}>
+        <CardContent className="space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p>
+              <span className="text-4xl font-bold tabular-nums">{evaluation.score}</span>
+              <span className="text-sm text-muted-foreground"> / 10</span>
+            </p>
+            <span className="rounded-full border border-border bg-muted px-3 py-0.5 text-sm font-medium">
               {evaluation.rating}
             </span>
+            {change !== null ? (
+              <span className={cn("text-sm font-medium", change > 0 ? "text-success" : "text-muted-foreground")}>
+                {change > 0 ? `Up ${change}` : change < 0 ? `Down ${-change}` : "Same"} from last try
+              </span>
+            ) : null}
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Target className="h-4 w-4 text-success" /> Accuracy
-              </p>
-              <MarkdownContent content={evaluation.accuracy_assessment} listen={false} className="text-sm text-muted-foreground" />
-            </div>
-            <div className="space-y-1">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Target className="h-4 w-4 text-primary" /> Scenario relevance
-              </p>
-              <MarkdownContent content={evaluation.scenario_relevance} listen={false} className="text-sm text-muted-foreground" />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2 rounded-lg border border-success/20 bg-success/5 p-3">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Check className="h-4 w-4 text-success" /> Strengths
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {evaluation.strengths.map((item) => (
-                  <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <AlertTriangle className="h-4 w-4 text-destructive" /> To work on
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {evaluation.areas_for_improvement.map((item) => (
-                  <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <Section icon={Search} title="Scenario feedback" content={evaluation.scenario_feedback} />
-          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <MarkdownContent content={evaluation.feedback} listen={false} className="min-w-0 flex-1 text-sm" />
-          </div>
-          <p className="text-sm text-muted-foreground sm:text-xs">
-            AI-generated estimate. Check it against the image before you rely on it.
-          </p>
+          {history.length > 1 ? (
+            <p className="text-xs text-muted-foreground tabular-nums">Recent scores: {history.join(" → ")}</p>
+          ) : null}
+          <MarkdownContent content={evaluation.feedback} listen={false} layout="prose" size="compact" className="text-sm" />
+          <p className="text-xs text-muted-foreground">AI-generated estimate. Check it against the image.</p>
         </CardContent>
       </Card>
 
-      <Disclosure
-        title={
-          <span className="flex items-center gap-1.5">
-            <Eye className="h-4 w-4 text-primary" />
-            Ground-truth analysis
-          </span>
-        }
-      >
-          <Section icon={Check} title="What is actually there" content={image_analysis.ground_truth_description} />
-          <ListBlock title="Key elements" items={image_analysis.key_elements} />
-          <ListBlock title="Subtle details" items={image_analysis.subtle_details} />
+      {hidden_details ? (
+        <>
+          <div className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <h2 className="text-sm font-semibold">Try this next time</h2>
+            <MarkdownContent content={hidden_details.training_tip} listen={false} layout="prose" size="compact" className="text-sm" />
+          </div>
+
+          <section className="space-y-2" aria-labelledby="obs-missed-heading">
+            <h2 id="obs-missed-heading" className="text-base font-semibold">
+              Details you missed ({missed.length})
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {missed.length === 0
+                ? "The reveal found nothing you missed."
+                : `Find each one in the image. Notice them all and you could reach ${hidden_details.potential_score}/10.`}
+            </p>
+            <ul className="space-y-2">
+              {missed.map((item, index) => (
+                <li key={index} className="space-y-1 rounded-lg border border-border bg-card p-3">
+                  <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground capitalize">
+                    <span className={cn(item.scenario_priority === "high" && "font-semibold text-destructive")}>
+                      {item.scenario_priority} priority
+                    </span>
+                    <span>· {item.category}</span>
+                  </p>
+                  <MarkdownContent content={item.detail} listen={false} layout="prose" size="compact" className="text-sm font-medium" />
+                  <MarkdownContent content={item.significance} listen={false} layout="prose" size="compact" className="text-sm text-muted-foreground" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
+
+      <Disclosure title="Full assessment" defaultOpen={!hidden_details}>
+        <ListBlock title="Strengths" items={evaluation.strengths} />
+        <ListBlock title="To work on" items={evaluation.areas_for_improvement} />
+        <Block title="Accuracy" content={evaluation.accuracy_assessment} />
+        <Block title="Scenario relevance" content={evaluation.scenario_relevance} />
+        <Block title="For this scenario" content={evaluation.scenario_feedback} />
+        {hidden_details ? (
+          <>
+            <Block title="Skill gap" content={hidden_details.skill_gap} />
+            <Block title="Practice exercise" content={hidden_details.practice_exercise} />
+            <MarkdownContent content={hidden_details.encouragement} listen={false} layout="prose" size="compact" className="text-sm text-muted-foreground" />
+          </>
+        ) : null}
       </Disclosure>
 
-      {hidden_details && (
-        <Disclosure
-          defaultOpen
-          title={
-            <span className="flex items-center gap-1.5">
-              <Lightbulb className="h-4 w-4 text-primary" />
-              Details you missed
-            </span>
-          }
-        >
-            <div className="space-y-2">
-              {hidden_details.missed_items.length === 0 ? (
-                <p className="text-sm text-muted-foreground">The reveal found no details you missed in this image.</p>
-              ) : null}
-              {hidden_details.missed_items.map((item, index) => (
-                <div key={index} className="rounded-lg border border-border bg-muted/40 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <div className="text-sm font-medium">
-                      <span className="block capitalize text-muted-foreground">[{item.category}]</span>
-                      <MarkdownContent content={item.detail} listen={false} className="text-sm font-medium" />
-                    </div>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
-                        item.scenario_priority === "high"
-                          ? "border-destructive/30 bg-destructive/10 text-destructive"
-                          : item.scenario_priority === "medium"
-                            ? "border-border bg-muted text-foreground"
-                            : "border-border bg-background text-muted-foreground"
-                      )}
-                    >
-                      {item.scenario_priority}
-                    </span>
-                  </div>
-                  <MarkdownContent content={item.significance} listen={false} className="mt-1 text-sm text-muted-foreground" />
-                </div>
-              ))}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
-                <p className="text-sm font-semibold">Potential score</p>
-                <p className="text-sm">
-                  {hidden_details.potential_score}/10 if you notice these —
-                </p>
-                <MarkdownContent content={hidden_details.skill_gap} listen={false} className="text-sm text-muted-foreground" />
-              </div>
-              <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
-                <p className="text-sm font-semibold">Training tip</p>
-                <MarkdownContent content={hidden_details.training_tip} listen={false} className="text-sm" />
-              </div>
-            </div>
-            <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
-              <p className="text-sm font-semibold">Practice exercise</p>
-              <MarkdownContent content={hidden_details.practice_exercise} listen={false} className="text-sm" />
-            </div>
-            <MarkdownContent content={hidden_details.encouragement} listen={false} className="italic text-muted-foreground" />
-        </Disclosure>
-      )}
+      <Disclosure title="What is actually in the image">
+        <MarkdownContent content={image_analysis.ground_truth_description} layout="prose" size="compact" className="text-sm" />
+        <ListBlock title="Key elements" items={image_analysis.key_elements} />
+        <ListBlock title="Subtle details" items={image_analysis.subtle_details} />
+      </Disclosure>
 
       <ResultActions
         filename="observation-report"
         onRegenerate={onRegenerate}
         regenerateDisabled={regenerating}
-        getText={() =>
-          [
-            `# Observation report — ${evaluation.score}/10 (${evaluation.rating})`,
-            `**Accuracy:** ${evaluation.accuracy_assessment}`,
-            `**Scenario relevance:** ${evaluation.scenario_relevance}`,
-            `**Strengths:**\n${evaluation.strengths.map((i) => `- ${i}`).join("\n")}`,
-            `**To work on:**\n${evaluation.areas_for_improvement.map((i) => `- ${i}`).join("\n")}`,
-            `**Feedback:** ${evaluation.feedback}`,
-            `## What is actually there\n${image_analysis.ground_truth_description}`,
-            hidden_details
-              ? `## Details you missed\n${hidden_details.missed_items.map((m) => `- [${m.category}] ${m.detail} — ${m.significance}`).join("\n")}\n\n**Tip:** ${hidden_details.training_tip}`
-              : "",
-          ]
-            .filter(Boolean)
-            .join("\n\n")
-        }
+        getText={() => toMarkdown(result)}
       />
     </div>
   );

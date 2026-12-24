@@ -5,9 +5,11 @@
  * runExplainerStep makes one forced-tool call through the shared runStructured helper.
  */
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { ResolvedAi } from "@/features/ai/lib/llm";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
+import type { ActionResult } from "./result";
 
 const EXPLAINER_TEMPERATURE = 0.4;
 
@@ -45,4 +47,15 @@ export async function runExplainerStep<S extends z.ZodType>(
   });
   if (!result.ok) throw new Error(result.error);
   return result.data;
+}
+
+/** Runs an action body and returns its error as a plain message. Redirects still pass through. */
+export async function toActionResult<T>(body: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await body() };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[explainer] action failed:", error);
+    return { ok: false, error: error instanceof Error ? error.message : "Something went wrong. Please try again." };
+  }
 }

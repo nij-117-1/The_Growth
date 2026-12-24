@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { MAX_MINUTES_SPENT, toMinutesSpent } from "../lib/kept";
 import { copyText, downloadMarkdown, keptFileName, keptToMarkdown, type KeptEntry } from "../lib/export";
@@ -142,7 +143,16 @@ function KeptItem({
             </Badge>
           ) : null}
 
-          {prompt !== "" ? <p className="text-sm">{prompt}</p> : null}
+          {prompt !== "" ? (
+            <div className="text-sm">
+              <MarkdownContent content={prompt} listen={false} />
+            </div>
+          ) : null}
+          {challenge.feedback ? (
+            <p className="text-sm text-muted-foreground">
+              Last answer check: {challenge.feedback.passed ? "passed" : "not there yet"}
+            </p>
+          ) : null}
 
           <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-end sm:gap-6">
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">

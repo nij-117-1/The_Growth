@@ -3,6 +3,8 @@
 
 export const STORAGE_KEY = "practice.debate.form.v1";
 export const SESSION_KEY = "practice.debate.session.v2";
+/** Verdicts of replaced or cleared debates, stored beside the session. */
+export const PAST_KEY = "practice.debate.past.v1";
 /** Keep this id: saved debate sessions are stored under it. */
 export const DEBATE_TOOL_ID = "practice.debate";
 

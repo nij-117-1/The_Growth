@@ -11,8 +11,10 @@ import { ArrowDown, ArrowUp, CheckCircle2, Circle, Link2, PlayCircle, Trash2, Un
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
+  LIMITS,
   STATUS_LABELS,
   VERIFICATION_LABELS,
   type EvidenceDraft,
@@ -21,7 +23,7 @@ import {
   type TreeOption,
 } from "../types";
 import { describeLink } from "../lib/tree-link";
-import { ConfirmDialog } from "./bits";
+import { ConfirmDialog, Field } from "./bits";
 import { EvidenceSection } from "./EvidenceSection";
 
 interface MilestoneCardProps {
@@ -30,7 +32,9 @@ interface MilestoneCardProps {
   total: number;
   trees: readonly TreeOption[];
   busy: boolean;
-  onStatus: (status: MilestoneStatus) => void;
+  /** The first unachieved milestone on the ladder: the one to work on now. */
+  isNext: boolean;
+  onStatus: (status: MilestoneStatus, reflection?: string) => void;
   onMove: (direction: -1 | 1) => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -40,15 +44,17 @@ interface MilestoneCardProps {
 
 const STATUS_ICON = { not_started: Circle, working: PlayCircle, achieved: CheckCircle2 } as const;
 
-export function MilestoneCard({ milestone, index, total, trees, busy, onStatus, onMove, onEdit, onDelete, onAddEvidence, onRemoveEvidence }: MilestoneCardProps) {
+export function MilestoneCard({ milestone, index, total, trees, busy, isNext, onStatus, onMove, onEdit, onDelete, onAddEvidence, onRemoveEvidence }: MilestoneCardProps) {
   const [confirming, setConfirming] = useState<"achieve" | "delete" | null>(null);
+  // Kept after a cancel or a failed save, so the words are not lost.
+  const [reflection, setReflection] = useState("");
   const Icon = STATUS_ICON[milestone.status];
   const done = milestone.status === "achieved";
   const link = describeLink(milestone, trees);
   const evidenceCount = milestone.evidence.length;
 
   return (
-    <Card className={cn(done && "border-success/40")}>
+    <Card className={cn(done && "border-success/40", isNext && "border-primary/60")}>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-start gap-3">
           <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", done ? "text-success" : "text-muted-foreground")} aria-hidden />
@@ -59,6 +65,7 @@ export function MilestoneCard({ milestone, index, total, trees, busy, onStatus, 
             </h3>
             <p className="text-sm">{milestone.criterion}</p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
+              {isNext ? <Badge>Next up</Badge> : null}
               <Badge variant={done ? "default" : "secondary"}>{STATUS_LABELS[milestone.status]}</Badge>
               <Badge variant="outline">{VERIFICATION_LABELS[milestone.verification]}</Badge>
               {milestone.skill ? <span className="text-xs text-muted-foreground">{milestone.skill}</span> : null}
@@ -136,9 +143,20 @@ export function MilestoneCard({ milestone, index, total, trees, busy, onStatus, 
           confirmLabel="Mark achieved"
           onConfirm={() => {
             setConfirming(null);
-            onStatus("achieved");
+            onStatus("achieved", reflection);
           }}
-        />
+        >
+          <Field label="How did you show it? (optional)" htmlFor={`reflect-${milestone.id}`} hint="Saved as a reflection in your portfolio.">
+            <Textarea
+              id={`reflect-${milestone.id}`}
+              rows={3}
+              value={reflection}
+              maxLength={LIMITS.evidenceText}
+              disabled={evidenceCount >= LIMITS.maxEvidence}
+              onChange={(e) => setReflection(e.target.value)}
+            />
+          </Field>
+        </ConfirmDialog>
         <ConfirmDialog
           open={confirming === "delete"}
           onOpenChange={(open) => (open ? undefined : setConfirming(null))}

@@ -67,10 +67,14 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
     setDeleteError(null);
     startDelete(async () => {
       try {
-        await deleteRoadmapAction(pendingDelete.id);
+        const response = await deleteRoadmapAction(pendingDelete.id);
+        if (!response.ok) {
+          setDeleteError(response.error);
+          return;
+        }
         setRoadmaps((current) => current.filter((roadmap) => roadmap.id !== pendingDelete.id));
-      } catch (error) {
-        setDeleteError(error instanceof Error ? error.message : "Failed to delete the roadmap.");
+      } catch {
+        setDeleteError("Could not delete the roadmap. Try again.");
       } finally {
         setPendingDelete(null);
       }
@@ -83,11 +87,11 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learning Roadmap</h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Plan a subject from where you are to where you want to be, then track
-            your progress point by point.
+            Turn a goal into an ordered path from where you are to where you want
+            to be, and always know the next step.
           </p>
         </div>
-        <CreateRoadmapForm />
+        {loaded && activeId === null ? null : <CreateRoadmapForm />}
       </header>
 
       {(loadError ?? deleteError) && (

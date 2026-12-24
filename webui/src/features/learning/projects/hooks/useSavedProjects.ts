@@ -22,10 +22,13 @@ export function useSavedProjects(initial: SavedProject[]) {
     setError(null);
     startSaved(async () => {
       try {
-        setSaved(await action());
+        const result = await action();
+        if (!result.ok) return setError(result.error);
+        setSaved(result.data);
         onDone?.();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not save. Please try again.");
+        console.error("[useSavedProjects]", err);
+        setError("Could not save. Check your connection and try again.");
       }
     });
   };

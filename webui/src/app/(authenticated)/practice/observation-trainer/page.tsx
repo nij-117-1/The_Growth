@@ -5,14 +5,14 @@ import { ObservationTrainerPage } from "@/features/practice/observation-trainer/
 
 export const metadata: Metadata = {
   title: "Observation Trainer | Practice",
-  description: "Sharpen your attention to detail by spotting differences an expert would never miss.",
+  description: "Train your eye: look at a picture, write what you noticed, then see what you missed.",
 };
 
 export default function ObservationTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Observation Trainer" />
-      <ToolSessions toolId="practice.observation-trainer" label="exercise" picker>
+      <ToolSessions toolId="practice.observation-trainer" label="exercise" picker description={metadata.description}>
         <ObservationTrainerPage />
       </ToolSessions>
     </>

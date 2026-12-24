@@ -98,6 +98,17 @@ export function moveEntry(entries: CourseEntry[], index: number, direction: -1 |
   return next;
 }
 
+/** Longest outline the chapter request accepts. */
+export const OUTLINE_MAX = 12;
+
+/** Appends the learner's own chapter. A blank, repeated or over-limit title changes nothing. */
+export function addEntry(entries: CourseEntry[], title: string): CourseEntry[] {
+  const clean = title.trim();
+  if (!clean || clean.length > TITLE_MAX || entries.length >= OUTLINE_MAX) return entries;
+  if (entries.some((entry) => entry.title.toLowerCase() === clean.toLowerCase())) return entries;
+  return [...entries, { title: clean, status: "pending" }];
+}
+
 /** Removes an unread entry. The outline always keeps at least one entry. */
 export function removeEntry(entries: CourseEntry[], index: number): CourseEntry[] {
   const entry = entries[index];

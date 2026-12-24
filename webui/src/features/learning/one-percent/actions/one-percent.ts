@@ -10,6 +10,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -18,6 +19,7 @@ import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import {
   CoachFormSchema,
+  PracticeDaySchema,
   CoachReplyOutputSchema,
   MessageInputSchema,
   PLAN_SECTIONS,
@@ -25,6 +27,7 @@ import {
   PlanChangesSchema,
   RevisionOutputSchema,
   RevisionRequestSchema,
+  type ActionResult,
   type CoachForm,
   type CoachMessage,
   type CoachReply,
@@ -35,7 +38,7 @@ import {
   type RevisionProposal,
   type SessionList,
 } from "../types";
-import { SESSION_MISSING, createSession, listSessions, readSession, updateSession } from "../lib/store";
+import { SESSION_MISSING, createSession, deleteSession, listSessions, readSession, updateSession } from "../lib/store";
 import { COACH_INSTRUCTIONS, PLAN_INSTRUCTIONS, REVISE_INSTRUCTIONS } from "../lib/prompts";
 import {
   addVersion,
@@ -45,6 +48,7 @@ import {
   makeVersion,
   mergeSections,
 } from "../lib/versions";
+import { isPlausibleToday, setPracticeDay } from "../lib/practice";
 
 /** Recent messages sent to the model. Older ones are counted, not sent. */
 const HISTORY_WINDOW = 20;
@@ -52,6 +56,19 @@ const COACH_TEMPERATURE = 0.4;
 const PLAN_TEMPERATURE = 0.5;
 
 type Section = { label: string; value: string | null | undefined };
+
+/** Turns a thrown failure into a value, so its message reaches the learner in production too. */
+async function attempt<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await work() };
+  } catch (error) {
+    unstable_rethrow(error);
+    const message = error instanceof Error ? error.message : "";
+    // File-system errors carry server paths: never show them.
+    const safe = message && !(error && typeof error === "object" && "code" in error);
+    return { ok: false, error: safe ? message : "Something went wrong. Nothing was changed." };
+  }
+}
 
 async function ownerOf(): Promise<string> {
   const identity = await validateIdentity();
@@ -118,42 +135,45 @@ async function callCoach(sections: Section[]): Promise<CoachReply> {
 }
 
 /** Starts a path: saves the form, then the coach opens the conversation with it. */
-export async function startOnePercentAction(input: unknown): Promise<OnePercentSessionView> {
-  const form = parseWith(CoachFormSchema, input, "Check your answers");
-  const owner = await ownerOf();
-  const scope = await getMasterSubjectScope(owner);
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+export async function startOnePercentAction(input: unknown): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const form = parseWith(CoachFormSchema, input, "Check your answers");
+    const owner = await ownerOf();
+    const scope = await getMasterSubjectScope(owner);
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
 
-  const reply = await callCoach([
-    ...formSections(form),
-    {
-      label: "Task",
-      value: "Open the conversation. Reflect the answers in two or three sentences and say what happens next.",
-    },
-  ]);
+    const reply = await callCoach([
+      ...formSections(form),
+      {
+        label: "Task",
+        value: "Open the conversation. Reflect the answers in two or three sentences and say what happens next.",
+      },
+    ]);
 
-  const now = new Date().toISOString();
-  const session: OnePercentSession = {
-    id: randomUUID(),
-    owner,
-    masterSubjectId: scope.activeId,
-    title: form.field,
-    form,
-    messages: [{ id: randomUUID(), role: "assistant", content: reply.reply, createdAt: now }],
-    coachSuggestsPlan: reply.ready_for_plan,
-    versions: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-  await createSession(session);
-  return toView(session);
+    const now = new Date().toISOString();
+    const session: OnePercentSession = {
+      id: randomUUID(),
+      owner,
+      masterSubjectId: scope.activeId,
+      title: form.field,
+      form,
+      messages: [{ id: randomUUID(), role: "assistant", content: reply.reply, createdAt: now }],
+      coachSuggestsPlan: reply.ready_for_plan,
+      versions: [],
+      practiceDays: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await createSession(session);
+    return toView(session);
+  });
 }
 
 /** Lists the paths under the active master subject. */
 export async function listOnePercentSessionsAction(): Promise<SessionList> {
   const owner = await ownerOf();
   const scope = await getMasterSubjectScope(owner);
-  if (!scope.activeId) return { activeSubjectId: null, sessions: [] };
+  if (!scope.activeId) return { activeSubjectId: null, activeSubjectName: null, sessions: [] };
 
   const sessions = (await listSessions(owner))
     .filter((session) => inMasterSubjectScope({ masterSubjectId: session.masterSubjectId }, scope))
@@ -163,7 +183,7 @@ export async function listOnePercentSessionsAction(): Promise<SessionList> {
       updatedAt: session.updatedAt,
       hasPlan: session.versions.length > 0,
     }));
-  return { activeSubjectId: scope.activeId, sessions };
+  return { activeSubjectId: scope.activeId, activeSubjectName: scope.subject?.name ?? null, sessions };
 }
 
 export async function getOnePercentSessionAction(id: string): Promise<OnePercentSessionView | null> {
@@ -173,116 +193,124 @@ export async function getOnePercentSessionAction(id: string): Promise<OnePercent
 }
 
 /** One coach turn. Saves the learner's message and the reply together. */
-export async function sendOnePercentMessageAction(id: string, input: unknown): Promise<OnePercentSessionView> {
-  const { text } = parseWith(MessageInputSchema, input, "Check your message");
-  const owner = await ownerOf();
-  const session = await requireSession(id, owner);
+export async function sendOnePercentMessageAction(id: string, input: unknown): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const { text } = parseWith(MessageInputSchema, input, "Check your message");
+    const owner = await ownerOf();
+    const session = await requireSession(id, owner);
 
-  const reply = await callCoach([
-    ...formSections(session.form),
-    { label: "Conversation so far", value: transcript(session.messages) },
-    { label: "Learner's new message", value: text },
-  ]);
+    const reply = await callCoach([
+      ...formSections(session.form),
+      { label: "Conversation so far", value: transcript(session.messages) },
+      { label: "Learner's new message", value: text },
+    ]);
 
-  const now = new Date().toISOString();
-  const updated = await updateSession(id, owner, (current) => ({
-    ...current,
-    messages: [
-      ...current.messages,
-      { id: randomUUID(), role: "user", content: text, createdAt: now },
-      { id: randomUUID(), role: "assistant", content: reply.reply, createdAt: now },
-    ],
-    coachSuggestsPlan: reply.ready_for_plan,
-    updatedAt: now,
-  }));
-  return toView(updated);
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => ({
+      ...current,
+      messages: [
+        ...current.messages,
+        { id: randomUUID(), role: "user", content: text, createdAt: now },
+        { id: randomUUID(), role: "assistant", content: reply.reply, createdAt: now },
+      ],
+      coachSuggestsPlan: reply.ready_for_plan,
+      updatedAt: now,
+    }));
+    return toView(updated);
+  });
 }
 
 /** Saves changed answers and notes it in the chat. No model call, so the plan is not rewritten. */
-export async function updateOnePercentFormAction(id: string, input: unknown): Promise<OnePercentSessionView> {
-  const form = parseWith(CoachFormSchema, input, "Check your answers");
-  const owner = await ownerOf();
-  await requireSession(id, owner);
+export async function updateOnePercentFormAction(id: string, input: unknown): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const form = parseWith(CoachFormSchema, input, "Check your answers");
+    const owner = await ownerOf();
+    await requireSession(id, owner);
 
-  const now = new Date().toISOString();
-  const updated = await updateSession(id, owner, (current) => ({
-    ...current,
-    title: form.field,
-    form,
-    messages: [
-      ...current.messages,
-      {
-        id: randomUUID(),
-        role: "note",
-        content: `Answers updated: ${form.current_level}, ${form.hours_per_week} hours a week.`,
-        createdAt: now,
-      },
-    ],
-    updatedAt: now,
-  }));
-  return toView(updated);
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => ({
+      ...current,
+      title: form.field,
+      form,
+      messages: [
+        ...current.messages,
+        {
+          id: randomUUID(),
+          role: "note",
+          content: `Answers updated: ${form.current_level}, ${form.hours_per_week} hours a week.`,
+          createdAt: now,
+        },
+      ],
+      updatedAt: now,
+    }));
+    return toView(updated);
+  });
 }
 
 /** Builds the first plan from the answers and the conversation, and saves it as a version. */
-export async function buildOnePercentPlanAction(id: string): Promise<OnePercentSessionView> {
-  const owner = await ownerOf();
-  const session = await requireSession(id, owner);
+export async function buildOnePercentPlanAction(id: string): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const owner = await ownerOf();
+    const session = await requireSession(id, owner);
 
-  const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({
-    client,
-    modelName,
-    instructions: PLAN_INSTRUCTIONS,
-    sections: [
-      ...formSections(session.form),
-      { label: "Conversation so far", value: transcript(session.messages) },
-    ],
-    schema: PlanBodySchema,
-    toolName: "create_plan",
-    toolDescription: "Return the learner's plan, one Markdown text for each section id.",
-    temperature: PLAN_TEMPERATURE,
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: PLAN_INSTRUCTIONS,
+      sections: [
+        ...formSections(session.form),
+        { label: "Conversation so far", value: transcript(session.messages) },
+      ],
+      schema: PlanBodySchema,
+      toolName: "create_plan",
+      toolDescription: "Return the learner's plan, one Markdown text for each section id.",
+      temperature: PLAN_TEMPERATURE,
+    });
+    if (!result.ok) throw new Error(result.error);
+    const sections = result.data;
+
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => ({
+      ...current,
+      versions: addVersion(current.versions, makeVersion(randomUUID(), sections, "generated", now)),
+      updatedAt: now,
+    }));
+    return toView(updated);
   });
-  if (!result.ok) throw new Error(result.error);
-  const sections = result.data;
-
-  const now = new Date().toISOString();
-  const updated = await updateSession(id, owner, (current) => ({
-    ...current,
-    versions: addVersion(current.versions, makeVersion(randomUUID(), sections, "generated", now)),
-    updatedAt: now,
-  }));
-  return toView(updated);
 }
 
 /** Asks the coach to change the current plan. Returns a proposal only; nothing is saved. */
-export async function proposeOnePercentRevisionAction(id: string, input: unknown): Promise<RevisionProposal> {
-  const { request } = parseWith(RevisionRequestSchema, input, "Check your request");
-  const owner = await ownerOf();
-  const session = await requireSession(id, owner);
+export async function proposeOnePercentRevisionAction(id: string, input: unknown): Promise<ActionResult<RevisionProposal>> {
+  return attempt(async () => {
+    const { request } = parseWith(RevisionRequestSchema, input, "Check your request");
+    const owner = await ownerOf();
+    const session = await requireSession(id, owner);
 
-  const plan = currentPlan(session.versions);
-  if (!plan) throw new Error("Build a plan first, then ask the coach to change it.");
+    const plan = currentPlan(session.versions);
+    if (!plan) throw new Error("Build a plan first, then ask the coach to change it.");
 
-  const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({
-    client,
-    modelName,
-    instructions: REVISE_INSTRUCTIONS,
-    sections: [
-      ...formSections(session.form),
-      { label: "Current plan", value: planText(plan) },
-      { label: "Learner's change request", value: request },
-    ],
-    schema: RevisionOutputSchema,
-    toolName: "revise_plan",
-    toolDescription: "Return a one-sentence summary and only the sections that change, with their full new text.",
-    temperature: PLAN_TEMPERATURE,
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: REVISE_INSTRUCTIONS,
+      sections: [
+        ...formSections(session.form),
+        { label: "Current plan", value: planText(plan) },
+        { label: "Learner's change request", value: request },
+      ],
+      schema: RevisionOutputSchema,
+      toolName: "revise_plan",
+      toolDescription: "Return a one-sentence summary and only the sections that change, with their full new text.",
+      temperature: PLAN_TEMPERATURE,
+    });
+    if (!result.ok) throw new Error(result.error);
+
+    const changes: Partial<PlanBody> = {};
+    for (const change of result.data.changes) changes[change.id] = change.body;
+    return { summary: result.data.summary, changes };
   });
-  if (!result.ok) throw new Error(result.error);
-
-  const changes: Partial<PlanBody> = {};
-  for (const change of result.data.changes) changes[change.id] = change.body;
-  return { summary: result.data.summary, changes };
 }
 
 /**
@@ -294,41 +322,77 @@ export async function saveOnePercentPlanAction(
   id: string,
   changes: unknown,
   source: Extract<PlanSource, "edited" | "revised">,
-): Promise<OnePercentSessionView> {
-  const parsed = PlanChangesSchema.safeParse(changes);
-  if (!parsed.success) throw new Error("Those changes are not valid. Nothing was saved.");
-  const owner = await ownerOf();
-  await requireSession(id, owner);
+): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const parsed = PlanChangesSchema.safeParse(changes);
+    if (source !== "edited" && source !== "revised") throw new Error("Those changes are not valid. Nothing was saved.");
+    if (!parsed.success) throw new Error("Those changes are not valid. Nothing was saved.");
+    const owner = await ownerOf();
+    await requireSession(id, owner);
 
-  const now = new Date().toISOString();
-  const updated = await updateSession(id, owner, (current) => {
-    const base = currentPlan(current.versions);
-    if (!base) throw new Error("Build a plan first, then make changes.");
-    const next = mergeSections(base, parsed.data);
-    if (changedSections(base, next).length === 0) return current;
-    return {
-      ...current,
-      versions: addVersion(current.versions, makeVersion(randomUUID(), next, source, now)),
-      updatedAt: now,
-    };
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => {
+      const base = currentPlan(current.versions);
+      if (!base) throw new Error("Build a plan first, then make changes.");
+      const next = mergeSections(base, parsed.data);
+      if (changedSections(base, next).length === 0) return current;
+      return {
+        ...current,
+        versions: addVersion(current.versions, makeVersion(randomUUID(), next, source, now)),
+        updatedAt: now,
+      };
+    });
+    return toView(updated);
   });
-  return toView(updated);
 }
 
 /** Makes an earlier version current. The restore is itself saved as a new version. */
-export async function restoreOnePercentVersionAction(id: string, versionId: string): Promise<OnePercentSessionView> {
-  const owner = await ownerOf();
-  await requireSession(id, owner);
+export async function restoreOnePercentVersionAction(id: string, versionId: string): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const owner = await ownerOf();
+    await requireSession(id, owner);
 
-  const now = new Date().toISOString();
-  const updated = await updateSession(id, owner, (current) => {
-    const version = findVersion(current.versions, versionId);
-    if (!version) throw new Error("That version is no longer in the history.");
-    return {
-      ...current,
-      versions: addVersion(current.versions, makeVersion(randomUUID(), version.sections, "restored", now)),
-      updatedAt: now,
-    };
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => {
+      const version = findVersion(current.versions, versionId);
+      if (!version) throw new Error("That version is no longer in the history.");
+      return {
+        ...current,
+        versions: addVersion(current.versions, makeVersion(randomUUID(), version.sections, "restored", now)),
+        updatedAt: now,
+      };
+    });
+    return toView(updated);
   });
-  return toView(updated);
+}
+
+/** Marks or unmarks the daily action for the learner's "today". */
+export async function setOnePercentPracticeAction(
+  id: string,
+  day: string,
+  done: boolean,
+): Promise<ActionResult<OnePercentSessionView>> {
+  return attempt(async () => {
+    const parsed = PracticeDaySchema.safeParse(day);
+    if (!parsed.success || !isPlausibleToday(parsed.data, new Date())) {
+      throw new Error("Check the date on this device, then try again.");
+    }
+    const owner = await ownerOf();
+    await requireSession(id, owner);
+    const now = new Date().toISOString();
+    const updated = await updateSession(id, owner, (current) => ({
+      ...current,
+      practiceDays: setPracticeDay(current.practiceDays, parsed.data, done === true),
+      updatedAt: now,
+    }));
+    return toView(updated);
+  });
+}
+
+/** Deletes one path with its chat, plan history, and practice days. */
+export async function deleteOnePercentSessionAction(id: string): Promise<ActionResult<null>> {
+  return attempt(async () => {
+    await deleteSession(id, await ownerOf());
+    return null;
+  });
 }

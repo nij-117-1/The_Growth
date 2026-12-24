@@ -5,35 +5,32 @@
  */
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { ExternalLink, ArrowLeft } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { getPaperAction } from "../../actions/arxiv";
-import type { Paper, PaperChat } from "../../types";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { getPaperAction, type LoadedPaper } from "../../actions/arxiv";
 import { PaperChatPanel } from "../chat/PaperChatPanel";
-
-interface LoadedPaper {
-  paper: Paper | null;
-  text_available: boolean;
-  chat: PaperChat | null;
-}
 
 export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
   const [loaded, setLoaded] = useState<LoadedPaper | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, startLoading] = useTransition();
 
-  useEffect(() => {
+  const load = useCallback(() => {
     startLoading(async () => {
       try {
         setError(null);
-        setLoaded(await getPaperAction({ paper: paperRef }));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "The paper could not be loaded.");
+        const outcome = await getPaperAction({ paper: paperRef });
+        if (outcome.ok) setLoaded(outcome.data);
+        else setError(outcome.error);
+      } catch {
+        setError("The paper could not be loaded. Check your connection and try again.");
       }
     });
   }, [paperRef]);
+
+  useEffect(() => load(), [load]);
 
   if (isLoading && !loaded) {
     return <p role="status" className="text-sm text-muted-foreground">Loading the paper…</p>;
@@ -42,6 +39,9 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
     return (
       <div className="space-y-3">
         <p role="alert" className="text-sm text-destructive">{error}</p>
+        <Button type="button" onClick={load} disabled={isLoading} className="mr-2">
+          {isLoading ? "Trying again…" : "Try again"}
+        </Button>
         <Link href="/learning/arxiv" className={buttonVariants({ variant: "outline" })}>
           <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
           Back to suggestions
@@ -60,7 +60,7 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
     );
   }
 
-  const { paper, text_available, chat } = loaded;
+  const { paper, text_status, chat } = loaded;
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -81,35 +81,49 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
             <ExternalLink aria-hidden="true" className="ml-1 h-3 w-3" />
           </a>
           <a href={paper.pdf_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Download PDF
+            Open PDF
           </a>
         </div>
       </div>
 
-      <section aria-labelledby="abstract-heading" className="space-y-2">
-        <h2 id="abstract-heading" className="text-sm font-semibold">Abstract</h2>
-        <p className="text-sm leading-relaxed">{paper.abstract}</p>
-      </section>
+      {/* Desktop: paper on the left, chat beside it. Phones: abstract, chat, then the PDF on request. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          <section aria-labelledby="abstract-heading" className="space-y-2">
+            <h2 id="abstract-heading" className="text-sm font-semibold">Abstract</h2>
+            <p className="max-w-prose text-sm leading-relaxed">{paper.abstract}</p>
+          </section>
 
-      <section aria-labelledby="reader-heading" className="space-y-2">
-        <h2 id="reader-heading" className="text-sm font-semibold">Read</h2>
-        <iframe
-          src={paper.pdf_url}
-          title={`PDF of ${paper.title}`}
-          className="h-[70vh] w-full rounded-md border border-border bg-card"
-        />
-      </section>
+          <section aria-labelledby="reader-heading" className="hidden space-y-2 lg:block">
+            <h2 id="reader-heading" className="text-sm font-semibold">Read</h2>
+            <p className="text-xs text-muted-foreground">If the PDF does not appear here, use &quot;Open PDF&quot; above.</p>
+            <iframe
+              src={paper.pdf_url}
+              title={`PDF of ${paper.title}`}
+              loading="lazy"
+              className="h-[75vh] w-full rounded-md border border-border bg-card"
+            />
+          </section>
+        </div>
 
-      <section aria-labelledby="chat-heading" className="space-y-2">
-        <h2 id="chat-heading" className="text-sm font-semibold">Ask about this paper</h2>
-        {text_available ? (
-          <PaperChatPanel paperRef={paper.id} paperTitle={paper.title} initialChat={chat} />
-        ) : (
-          <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-            Chat is not available for this paper, because arXiv has no HTML version of its full text. You can still read the PDF above.
-          </p>
-        )}
-      </section>
+        <section aria-labelledby="chat-heading" className="min-w-0 space-y-2 lg:sticky lg:top-[calc(var(--navbar-height,4rem)_+_1rem)] lg:max-h-[calc(100vh_-_var(--navbar-height,4rem)_-_2rem)] lg:overflow-y-auto lg:pr-1">
+          <h2 id="chat-heading" className="text-sm font-semibold">Ask about this paper</h2>
+          {text_status === "available" ? (
+            <PaperChatPanel paperRef={paper.id} paperTitle={paper.title} initialChat={chat} />
+          ) : text_status === "failed" ? (
+            <div role="alert" className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+              <p>arXiv did not send the paper&apos;s text just now, so chat is not ready.</p>
+              <Button type="button" variant="outline" onClick={load} disabled={isLoading}>
+                {isLoading ? "Trying again…" : "Try again"}
+              </Button>
+            </div>
+          ) : (
+            <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+              Chat is not available for this paper, because its full text could not be read from arXiv&apos;s HTML version. You can still read the PDF.
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

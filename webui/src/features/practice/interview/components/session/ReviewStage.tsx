@@ -1,39 +1,36 @@
 // src/features/practice/interview/components/session/ReviewStage.tsx
 /**
- * Stage ④ — Answer reviewer output: five score bars, strengths/weaknesses,
- * missed keywords and the ideal answer. Gate: Proceed (track progress) or
- * Re-review (edit the answer and score it again).
+ * The review of one answer: the score, what to fix, what worked, and a stronger answer. The score
+ * breakdown and what the interviewer looked for are folded. The candidate can answer again.
  */
 "use client";
 
 import { useState } from "react";
+import { Loader2, Pencil, RotateCcw, StepForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { Pencil, RotateCcw, StepForward } from "lucide-react";
-import { StageShell, StageBadge } from "./StageShell";
-import { useSyncedDraft } from "../../hooks/useSyncedDraft";
-import { recommendationLabels } from "../../lib/options";
-import type { AnswerReviewResponse } from "../../types";
+import { Disclosure } from "@/features/practice/components/Disclosure";
+import { ListenButton, VoiceTextarea } from "@/features/voice";
+import { StageShell } from "./StageShell";
+import type { AnswerReviewResponse, QuestionGenerateResponse } from "../../types";
 
-const SCORE_ROWS: Array<{ key: keyof AnswerReviewResponse; label: string }> = [
-  { key: "overall_score", label: "Overall" },
+const SCORE_ROWS = [
   { key: "technical_accuracy", label: "Technical accuracy" },
   { key: "completeness", label: "Completeness" },
   { key: "clarity_score", label: "Clarity" },
   { key: "depth_score", label: "Depth" },
-];
+] as const;
 
-function BulletList({ title, items, tone }: { title: string; items: string[]; tone: "good" | "bad" }) {
+function BulletList({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <p className="mb-1 text-sm font-medium">{title}</p>
-      <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-        {items.map((item) => (
-          <li key={item} className={tone === "bad" ? "text-amber-600 dark:text-amber-500" : undefined}>
-            <MarkdownContent content={item} listen={false} className="text-sm" />
+      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
+      <ul className="list-outside list-disc space-y-1 pl-5 text-sm">
+        {items.map((item, index) => (
+          <li key={`${index}-${item}`}>
+            <MarkdownContent content={item} listen={false} size="compact" />
           </li>
         ))}
       </ul>
@@ -42,118 +39,131 @@ function BulletList({ title, items, tone }: { title: string; items: string[]; to
 }
 
 interface ReviewStageProps {
+  question: QuestionGenerateResponse | null;
   review: AnswerReviewResponse;
   submittedAnswer: string;
   isPending: boolean;
   error: string | null;
-  onProceed: () => void;
+  /** True when this was the last question, so the next step is the report. */
+  isLast: boolean;
+  onNext: () => void;
   onReReview: (answer: string) => void;
 }
 
 export function ReviewStage({
+  question,
   review,
   submittedAnswer,
   isPending,
   error,
-  onProceed,
+  isLast,
+  onNext,
   onReReview,
 }: ReviewStageProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useSyncedDraft(submittedAnswer);
+  // null while not editing.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [previous, setPrevious] = useState<number | null>(null);
+  const editing = draft !== null;
 
   return (
     <StageShell
-      step="Step 3"
-      label="Reviewer feedback"
-      hint={`AI-generated scores. Suggested next step: ${recommendationLabels[review.recommendation] ?? review.recommendation}`}
+      step="AI feedback"
+      label={question?.topic || "Your answer"}
       error={error}
       actions={
         editing ? (
           <>
-            <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={isPending}>
+            <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setDraft(null)} disabled={isPending}>
               Cancel
             </Button>
             <Button
               type="button"
-              onClick={() => {
-                onReReview(draft.trim() || submittedAnswer);
-                setEditing(false);
-              }}
+              className="h-11 gap-1.5 sm:h-9"
               disabled={isPending || !draft.trim()}
-              className="gap-1.5"
+              onClick={() => {
+                setPrevious(review.overall_score);
+                onReReview(draft.trim());
+                setDraft(null);
+              }}
             >
-              <RotateCcw className="h-4 w-4" />
-              Re-review
+              <RotateCcw className="h-4 w-4" aria-hidden />
+              Score again
             </Button>
           </>
         ) : (
           <>
-            <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={isPending} className="gap-1.5 max-sm:size-11 max-sm:px-0" aria-label="Edit answer" title="Edit answer">
-              <Pencil className="h-4 w-4" />
-              <span className="max-sm:sr-only">Edit answer</span>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-1.5 sm:h-9"
+              disabled={isPending}
+              onClick={() => setDraft(submittedAnswer)}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+              Answer again
             </Button>
-            <Button type="button" onClick={onProceed} disabled={isPending} className="gap-1.5">
-              <StepForward className="h-4 w-4" />
-              Track progress
+            <Button type="button" className="h-11 gap-1.5 sm:h-9" onClick={onNext} disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
+              ) : (
+                <StepForward className="h-4 w-4" aria-hidden />
+              )}
+              {isLast ? "See my report" : "Next question"}
             </Button>
           </>
         )
       }
     >
-      <div className="space-y-2">
-        {SCORE_ROWS.map(({ key, label }) => {
-          const value = review[key];
-          const numeric = typeof value === "number" ? value : 0;
-          const isOverall = key === "overall_score";
-          return (
-            <div key={key} className={isOverall ? "flex items-center gap-3" : "space-y-1"}>
-              <div className="flex w-full items-center justify-between text-sm">
-                <span className={isOverall ? "font-semibold" : "text-muted-foreground"}>{label}</span>
-                <span className={isOverall ? "text-xl font-bold tabular-nums" : "font-semibold tabular-nums"}>
-                  {numeric.toFixed(1)}
-                  <span className="text-xs font-normal text-muted-foreground">/10</span>
-                </span>
-              </div>
-              {!isOverall ? (
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${Math.min(100, (numeric / 10) * 100)}%` }}
-                  />
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <BulletList title="Strengths" items={review.strengths} tone="good" />
-        <BulletList title="Weaknesses" items={review.weaknesses} tone="bad" />
-        <BulletList title="Missed keywords" items={review.missed_keywords} tone="bad" />
-      </div>
-
-      {review.follow_up_suggestion ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <StageBadge className="border-primary/30 bg-primary/10 text-primary">follow-up</StageBadge>
-          <MarkdownContent content={review.follow_up_suggestion} listen={false} className="min-w-0 flex-1 text-sm" />
-        </div>
+      <p role="status" className="flex flex-wrap items-baseline gap-2">
+        <span className="text-3xl font-bold tabular-nums">{review.overall_score.toFixed(1)}</span>
+        <span className="text-sm text-muted-foreground">out of 10</span>
+        {previous !== null && !isPending ? (
+          <span className="text-sm text-muted-foreground">(last try {previous.toFixed(1)})</span>
+        ) : null}
+      </p>
+      {question ? (
+        <Disclosure title="The question">
+          <MarkdownContent content={question.question} listen={false} size="compact" />
+        </Disclosure>
       ) : null}
+
+      <BulletList title="Fix this" items={review.weaknesses} />
+      <BulletList title="Keep doing this" items={review.strengths} />
 
       {review.improved_answer ? (
-        <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm leading-relaxed">
-          <p className="mb-1 font-medium text-success">How an ideal answer looks</p>
-          <MarkdownContent content={review.improved_answer} listen={false} className="text-foreground/85" />
-          <ListenButton text={review.improved_answer} label="ideal answer" />
+        <div className="rounded-lg border border-success/30 bg-success/10 p-3">
+          <h3 className="mb-1 text-sm font-semibold">A stronger answer</h3>
+          <MarkdownContent content={review.improved_answer} listen={false} size="compact" />
+          <ListenButton text={review.improved_answer} label="stronger answer" />
         </div>
       ) : null}
+
+      <Disclosure title="Score breakdown and what they looked for">
+        {SCORE_ROWS.map(({ key, label }) => (
+          <div key={key} className="space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">{label}</span>
+              <span className="font-semibold tabular-nums">{review[key].toFixed(1)}/10</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, review[key] * 10)}%` }} />
+            </div>
+          </div>
+        ))}
+        {review.missed_keywords.length > 0 ? <p>Not mentioned: {review.missed_keywords.join(", ")}</p> : null}
+        {question?.evaluation_criteria ? (
+          <MarkdownContent content={question.evaluation_criteria} listen={false} size="compact" />
+        ) : null}
+      </Disclosure>
 
       {editing ? (
         <div className="space-y-1.5 border-t pt-3">
-          <Label htmlFor="review_answer_edit">Your answer</Label>
+          <Label htmlFor="review_answer_edit">Your new answer</Label>
           <VoiceTextarea
             id="review_answer_edit"
+            autoFocus
             className="min-h-32 resize-y bg-transparent"
+            maxLength={10000}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />

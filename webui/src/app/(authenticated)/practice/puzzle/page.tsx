@@ -5,14 +5,14 @@ import { PuzzlePage } from "@/features/practice/puzzle/components/pages/PuzzlePa
 
 export const metadata: Metadata = {
   title: "Puzzle Generator | Practice",
-  description: "Train your logical thinking with personalised puzzles, hints, and an evaluation of your reasoning.",
+  description: "Sharpen your reasoning with a fresh puzzle, hints when you are stuck, and feedback on your logic.",
 };
 
 export default function PuzzleRoutePage() {
   return (
     <>
       <SetPageTitle title="Puzzle Generator" />
-      <ToolSessions toolId="practice.puzzle" label="puzzle" picker>
+      <ToolSessions toolId="practice.puzzle" label="puzzle" picker description={metadata.description}>
         <PuzzlePage />
       </ToolSessions>
     </>

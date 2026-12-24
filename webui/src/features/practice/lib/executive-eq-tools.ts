@@ -10,7 +10,7 @@ export const executiveEqTools: LearningTool[] = [
     id: "executive-eq",
     title: "Executive EQ Simulator",
     shortTitle: "Executive EQ",
-    description: "Reply with subtext to a senior counterpart in a high-stakes meeting, then get coach feedback on your EQ.",
+    description: "Practise saying hard things tactfully in a simulated senior meeting, with private coaching.",
     href: "/practice/executive-eq",
     icon: Briefcase,
     accent: "from-indigo-500/15 to-blue-500/15 text-indigo-500",

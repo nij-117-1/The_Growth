@@ -7,11 +7,19 @@ export const metadata: Metadata = {
   description: "Quiz yourself on your memory questions, chosen at random from the ones due for review.",
 };
 
-export default function MemoryQuizRoutePage() {
+export default async function MemoryQuizRoutePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
+  const { topic } = await searchParams;
+  const label = typeof topic === "string" && topic.length <= 80 ? topic : undefined;
+
   return (
     <>
       <SetPageTitle title="Memory Quiz" />
-      <QuizPage />
+      {/* The key restarts the quiz when the topic changes. */}
+      <QuizPage key={label ?? ""} topic={label} />
     </>
   );
 }

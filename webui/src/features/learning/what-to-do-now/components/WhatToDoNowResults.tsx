@@ -1,9 +1,8 @@
 // src/features/learning/what-to-do-now/components/WhatToDoNowResults.tsx
-/** The result: a checklist of next actions, then the time check, things to avoid, and the checkpoint. */
+/** The result: a checklist of next actions, each with its reason, then the time check, things to avoid, and the checkpoint. */
 "use client";
 
-import { useState } from "react";
-import { Ban, Check, ChevronDown, ChevronUp, Clock, Compass, Copy, Flag, Lightbulb, ListChecks } from "lucide-react";
+import { Ban, Check, Clock, Compass, Copy, Flag, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,14 +16,15 @@ export function WhatToDoNowResults({
   result,
   stale = false,
   onToggle,
+  onNext,
 }: {
   result: WhatToDoNowResult | null;
   /** True when the form has changed since this plan was generated. */
   stale?: boolean;
   onToggle: (index: number) => void;
+  /** Asks for the plan that follows the finished one. Absent while a run cannot start. */
+  onNext?: () => void;
 }) {
-  const [whyOpen, setWhyOpen] = useState(false);
-
   if (!result) {
     return (
       <Card>
@@ -42,7 +42,7 @@ export function WhatToDoNowResults({
     );
   }
 
-  const hasReasons = result.doNow.some((item) => item.goal.trim() !== "" || item.reason.trim() !== "");
+  const allDone = result.doNow.length > 0 && result.doNow.every((item) => item.done);
 
   return (
     <div className="space-y-4">
@@ -59,7 +59,7 @@ export function WhatToDoNowResults({
 
       {result.generatedAt ? (
         <div className="space-y-1" role="status">
-          <p className="text-xs text-muted-foreground">Generated at {formatGeneratedAt(result.generatedAt)}</p>
+          <p className="text-xs text-muted-foreground">AI-generated · {formatGeneratedAt(result.generatedAt)}</p>
           {stale ? (
             <p className="text-xs font-medium">Inputs changed since this plan. Run Get next actions again to refresh it.</p>
           ) : null}
@@ -67,7 +67,7 @@ export function WhatToDoNowResults({
       ) : null}
 
       {result.doNow.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No actions came back. Start a new plan to try again.</p>
+        <p className="text-sm text-muted-foreground">No actions in this plan. Run Get next actions again.</p>
       ) : (
         <Card className="divide-y overflow-hidden p-0">
           {result.doNow.map((item, index) => (
@@ -76,39 +76,13 @@ export function WhatToDoNowResults({
         </Card>
       )}
 
-      {hasReasons ? (
-        <Card>
-          <CardContent className="space-y-3">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-auto min-h-11 justify-between px-0 hover:bg-transparent"
-              aria-expanded={whyOpen}
-              aria-controls="wtdn-why-panel"
-              onClick={() => setWhyOpen((open) => !open)}
-            >
-              <span className="flex items-center gap-2 text-sm font-semibold">
-                <Lightbulb className="size-4" />
-                Why these steps
-              </span>
-              {whyOpen ? <ChevronUp /> : <ChevronDown />}
-            </Button>
-            {whyOpen ? (
-              <div id="wtdn-why-panel" className="space-y-4">
-                {result.doNow.map((item, index) => (
-                  <div key={`why-${item.action}-${index}`} className="space-y-1">
-                    <p className="text-sm font-semibold">
-                      {index + 1}. {item.goal.trim() || item.action}
-                    </p>
-                    {item.reason.trim() !== "" ? (
-                      <MarkdownContent content={item.reason} listen={false} className="text-sm text-muted-foreground" />
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+      {allDone && onNext ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <p role="status" className="min-w-0 flex-1 text-sm font-medium">All done. Nice work.</p>
+          <Button type="button" className="h-11 sm:h-8" onClick={onNext}>
+            What&apos;s next?
+          </Button>
+        </div>
       ) : null}
 
       {result.timeContext.trim() !== "" ? (
@@ -138,7 +112,9 @@ export function WhatToDoNowResults({
 
 function ActionRow({ item, index, onToggle }: { item: NextAction; index: number; onToggle: () => void }) {
   const label = `${index + 1}. ${item.action}`;
+  const why = [item.reason.trim(), item.goal.trim() ? `Goal: ${item.goal.trim()}` : ""].filter(Boolean);
   return (
+    <div>
     <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
       <input
         type="checkbox"
@@ -168,6 +144,19 @@ function ActionRow({ item, index, onToggle }: { item: NextAction; index: number;
         ) : null}
       </span>
     </label>
+    {why.length > 0 ? (
+      <details className="px-4 pb-2 pl-13">
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs text-muted-foreground hover:text-foreground sm:min-h-6">
+          Why this
+        </summary>
+        <div className="space-y-1 pb-1 text-sm text-muted-foreground">
+          {why.map((line) => (
+            <MarkdownContent key={line} content={line} listen={false} className="text-sm text-muted-foreground" />
+          ))}
+        </div>
+      </details>
+    ) : null}
+    </div>
   );
 }
 

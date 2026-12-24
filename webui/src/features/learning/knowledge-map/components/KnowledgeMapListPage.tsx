@@ -20,8 +20,10 @@ interface Props {
   initialMaps: KnowledgeMapSummary[];
 }
 
+const EXAMPLES = ["Photosynthesis", "How the internet works", "Personal finance"];
+
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium" });
+  return new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 }
 
 export function KnowledgeMapListPage({ initialMaps }: Props) {
@@ -103,9 +105,26 @@ export function KnowledgeMapListPage({ initialMaps }: Props) {
       </Card>
 
       {maps.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          No knowledge maps yet. Create one above, for example &ldquo;Photosynthesis&rdquo; or &ldquo;Cell division&rdquo;.
-        </p>
+        <div className="space-y-3 py-8 text-center">
+          <p className="text-sm text-muted-foreground">No knowledge maps yet. Start with a topic, or try one of these:</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example}
+                type="button"
+                variant="outline"
+                className="h-11 sm:h-9"
+                disabled={creating}
+                onClick={() => {
+                  setSubject(example);
+                  document.getElementById("new-map-subject")?.focus();
+                }}
+              >
+                {example}
+              </Button>
+            ))}
+          </div>
+        </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {maps.map((map) => (

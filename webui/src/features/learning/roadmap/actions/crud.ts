@@ -7,10 +7,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
+import { failure } from "../lib/result";
 import {
+  ActionResult,
   CreateRoadmapInput,
   CreateRoadmapInputSchema,
   Roadmap,
@@ -38,10 +41,11 @@ export async function getRoadmapAction(id: string): Promise<Roadmap | null> {
 
 export async function createRoadmapAction(
   input: CreateRoadmapInput
-): Promise<Roadmap> {
+): Promise<ActionResult<Roadmap>> {
   const identity = await validateIdentity();
+  try {
   const scope = await getMasterSubjectScope(identity.username);
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) return { ok: false, error: "Choose a master subject first from the Learning page." };
   const payload = safeParse(CreateRoadmapInputSchema, input, "Invalid roadmap");
 
   const now = new Date().toISOString();
@@ -70,7 +74,10 @@ export async function createRoadmapAction(
   await dbInsert(validated);
 
   revalidatePath("/learning/roadmap");
-  return validated;
+  return { ok: true, data: validated };
+  } catch (error) {
+    return failure(error, "Could not create the roadmap. Try again.");
+  }
 }
 
 export async function saveRoadmapAction(roadmap: Roadmap): Promise<Roadmap> {
@@ -89,9 +96,14 @@ export async function saveRoadmapAction(roadmap: Roadmap): Promise<Roadmap> {
   return saved;
 }
 
-export async function deleteRoadmapAction(id: string): Promise<void> {
+export async function deleteRoadmapAction(id: string): Promise<ActionResult<null>> {
   const identity = await validateIdentity();
-  const scope = await getMasterSubjectScope(identity.username);
-  await dbDelete(id, identity.username, scope);
-  revalidatePath("/learning/roadmap");
+  try {
+    const scope = await getMasterSubjectScope(identity.username);
+    await dbDelete(safeParse(z.string().min(1), id, "Invalid roadmap"), identity.username, scope);
+    revalidatePath("/learning/roadmap");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(error, "Could not delete the roadmap. Try again.");
+  }
 }

@@ -13,6 +13,10 @@ export const turnModes = ["type", "ai"] as const;
 /** "auto" lets the model pick a length that fits the point. The rest are fixed targets. */
 export const statementLengths = ["auto", "very-short", "short", "medium", "long"] as const;
 
+/** Which side the user argues. "both" lets the user write or generate every statement. */
+export const userSides = ["pro", "con", "both"] as const;
+export type UserSide = (typeof userSides)[number];
+
 export const DebateSideSchema = z.enum(debateSides);
 export const TurnStrategySchema = z.enum(turnStrategies);
 export const RhetoricalStanceSchema = z.enum(rhetoricalStances);
@@ -29,8 +33,10 @@ export const PersonaFormSchema = z.object({
   style: z.string().trim().min(1, "Describe the speech style").max(300),
   intensity: z.number().int().min(1).max(10).default(7),
   influences: z.string().trim().min(1, "List some influences").max(500),
-  topic: z.string().trim().min(1, "What are you debating?").max(300),
+  topic: z.string().trim().min(1, "Type a topic, or press Surprise me.").max(300, "Keep the topic under 300 characters."),
   side: DebateSideSchema.default("con"),
+  /** Optional so drafts saved before this field still load. Missing means "pro". */
+  mySide: z.enum(userSides).optional(),
   custom_constraints: z.string().trim().max(500).optional(),
 });
 export type PersonaFormValues = z.infer<typeof PersonaFormSchema>;
@@ -158,6 +164,8 @@ export interface DebateSession {
   verdict: JudgeResponse | null;
   /** Every spoken statement with its origin. Optional so sessions saved before this field still load. */
   statements?: DebateStatement[];
+  /** Optional: sessions saved before this field behave as "both". */
+  userSide?: UserSide;
 }
 
 /** Feedback on one typed statement. Reasoning fields come before the rating, as in the other generators. */
@@ -200,6 +208,7 @@ export const DebateRecordEntrySchema = z.object({
   winner: z.enum(["pro", "con", "tie"]),
   proScore: z.number().int(),
   conScore: z.number().int(),
+  userSide: z.enum(userSides).optional(),
 });
 export type DebateRecordEntry = z.infer<typeof DebateRecordEntrySchema>;
 
@@ -211,6 +220,20 @@ export const DebateRecordSchema = z.object({
     proWins: z.number().int(),
     conWins: z.number().int(),
     ties: z.number().int(),
+    /** Debates where the user argued one side. */
+    won: z.number().int(),
+    lost: z.number().int(),
   }),
 });
 export type DebateRecord = z.infer<typeof DebateRecordSchema>;
+
+/** A judged debate that was replaced or cleared, kept so it stays in the record. */
+export const PastVerdictSchema = z.object({
+  topic: z.string(),
+  userSide: z.enum(userSides).optional(),
+  winner: z.enum(["pro", "con", "tie"]),
+  pro_score: z.number().int(),
+  con_score: z.number().int(),
+  at: z.string(),
+});
+export type PastVerdict = z.infer<typeof PastVerdictSchema>;

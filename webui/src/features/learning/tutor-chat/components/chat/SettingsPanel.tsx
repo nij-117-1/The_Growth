@@ -1,18 +1,13 @@
 // src/features/learning/tutor-chat/components/chat/SettingsPanel.tsx
 /**
- * Left-hand settings column for a live session: the session name (renamable),
- * the master topic and additional context. The topic and context are autosaved
- * to the server (debounced) and saved again before any turn is sent. Also hosts
- * the back-to-list action. New sessions are created from the list only.
+ * The topic and background of a session, folded away above the chat. Edits are
+ * autosaved (debounced) and saved again before any turn is sent.
  */
 "use client";
 
-import { useState } from "react";
-import { Check, Loader2, ListRestart, Pencil, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown } from "lucide-react";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import type { SettingsStatus, TutorSettings } from "../../hooks/useTutorChat";
-import { RenameSessionDialog } from "./RenameSessionDialog";
 
 interface SettingsPanelProps {
   settings: TutorSettings;
@@ -20,115 +15,55 @@ interface SettingsPanelProps {
   status: SettingsStatus;
   error: string | null;
   disabled?: boolean;
-  onBackToList: () => void;
-  /** The user's custom session name, or empty when none is set. */
-  customName: string;
-  onRename: (title: string, onDone: () => void) => void;
-  /** Last failed server action, shown inside the rename dialog if open. */
-  actionError: string | null;
 }
 
-export function SettingsPanel({
-  settings,
-  onUpdate,
-  status,
-  error,
-  disabled,
-  onBackToList,
-  customName,
-  onRename,
-  actionError,
-}: SettingsPanelProps) {
-  const [renameOpen, setRenameOpen] = useState(false);
-  const displayName = customName || settings.master_topic || "Untitled session";
+const STATUS_TEXT: Record<SettingsStatus, string> = {
+  idle: "Edits save by themselves.",
+  saving: "Saving…",
+  saved: "Saved",
+  error: "Save failed",
+};
+
+export function SettingsPanel({ settings, onUpdate, status, error, disabled }: SettingsPanelProps) {
+  const topicMissing = settings.master_topic.trim().length < 2;
 
   return (
-    <div className="space-y-4">
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-11 gap-1.5 sm:h-7"
-        onClick={onBackToList}
-        disabled={disabled}
-      >
-        <ListRestart className="h-3.5 w-3.5" />
-        All Sessions
-      </Button>
-
-      <div className="flex min-w-0 items-start justify-between gap-2 rounded-lg border bg-card p-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">Session</p>
-          <p className="truncate text-sm font-semibold" title={displayName}>
-            {displayName}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-11 shrink-0 gap-1.5 sm:h-7"
-          onClick={() => setRenameOpen(true)}
+    <details className="group rounded-lg border border-border bg-card">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm select-none focus-visible:ring-2 focus-visible:ring-ring">
+        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+        <span className="shrink-0 font-medium">Topic and background</span>
+        <span className="min-w-0 truncate text-muted-foreground">
+          {error ? "Not saved" : settings.master_topic}
+        </span>
+      </summary>
+      <div className="space-y-3 border-t border-border p-3">
+        <InputField
+          label="Topic"
+          htmlFor="master_topic"
+          placeholder="e.g. Quantum Physics"
+          value={settings.master_topic}
+          maxLength={300}
+          error={topicMissing ? "Enter a topic of at least 2 characters." : undefined}
+          onChange={(event) => onUpdate({ master_topic: event.target.value })}
           disabled={disabled}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-          Rename
-        </Button>
-      </div>
-
-      {renameOpen && (
-        <RenameSessionDialog
-          currentName={customName}
-          masterTopic={settings.master_topic}
-          busy={disabled ?? false}
-          error={actionError}
-          onOpenChange={setRenameOpen}
-          onSave={(title) => onRename(title, () => setRenameOpen(false))}
         />
-      )}
-
-      <InputField
-        label="Master Topic"
-        htmlFor="master_topic"
-        placeholder="e.g. Quantum Physics"
-        value={settings.master_topic}
-        onChange={(event) => onUpdate({ master_topic: event.target.value })}
-        disabled={disabled}
-      />
-      <TextareaField
-        label="Your Background & Context"
-        htmlFor="additional_context"
-        placeholder="Optional — background, goals, or learning style…"
-        hint="Saved with your session and included with every turn."
-        value={settings.additional_context}
-        onChange={(event) => onUpdate({ additional_context: event.target.value })}
-        disabled={disabled}
-      />
-
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-        {status === "saving" ? (
-          <>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Saving…</span>
-          </>
-        ) : status === "saved" ? (
-          <>
-            <Check className="h-3.5 w-3.5 text-success" />
-            <span>Saved</span>
-          </>
-        ) : status === "error" ? (
-          <>
-            <Save className="h-3.5 w-3.5 text-destructive" />
-            <span>Save failed</span>
-          </>
-        ) : (
-          <span>Edits autosave</span>
+        <TextareaField
+          label="Your background and goals (optional)"
+          htmlFor="additional_context"
+          placeholder="e.g. I know basic algebra and have an exam on Friday"
+          hint="Sent to the AI model with every message."
+          value={settings.additional_context}
+          maxLength={2000}
+          onChange={(event) => onUpdate({ additional_context: event.target.value })}
+          disabled={disabled}
+        />
+        <p role="status" className="text-xs text-muted-foreground">{STATUS_TEXT[status]}</p>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
         )}
       </div>
-
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    </details>
   );
 }

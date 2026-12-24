@@ -11,6 +11,7 @@ export const INPUT_RULES = `Input rules:
 - Actions: apply their real effect in this environment and reply the way the environment would, in its real format. Change the state only when the input actually does something.
 - Questions, plans, or explanations addressed to a person or system in the environment: answer in character, briefly. Do not change the state.
 - Pasted files, forms, or data: use them only if the learner asks you to apply, file, submit, or save them. Otherwise say what you see.
+- Format: put command output, logs, tables, forms, records, and file contents inside a fenced code block so columns and line breaks survive. Write what people say as ordinary text outside code blocks. Do not use Markdown headings.
 - Stay inside the environment. Do not explain the field in general unless the learner asks, and do not reveal the fix or the success criteria.
 - Never mark the goal as met. That is a separate check the learner asks for.`;
 

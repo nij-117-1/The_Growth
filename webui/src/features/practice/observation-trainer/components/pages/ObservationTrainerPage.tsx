@@ -1,82 +1,97 @@
 // src/features/practice/observation-trainer/components/pages/ObservationTrainerPage.tsx
 /**
- * Observation Trainer page. Two modes share one image step:
- * - Score my report: write your observations once and get a scored evaluation plus the details you missed.
+ * Observation Trainer page. The image stays large beside the work (above it on phones). Two modes:
+ * - Score my report: look (optionally timed), write what you noticed, get a score and the details you missed.
  * - Coach chat: chat with a coach that hints as you go, then ask for a score from the whole conversation.
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Eye } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useWatch } from "react-hook-form";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { FileUploadField } from "@/features/tools/components/FileUploadField";
-import { cn } from "@/lib/utils";
+import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { startCoachAction } from "../../actions/coach";
 import { trainObservationAction } from "../../actions/train";
-import {
-  TrainFormSchema,
-  type ImageSearchResult,
-  type TrainFormValues,
-  type TrainResponse,
-} from "../../types";
+import { imageToDataUrl } from "../../lib/image";
+import type { PickedImage } from "../../lib/load-image";
+import { TrainFormSchema, type ImageSearchResult, type TrainFormValues, type TrainResponse } from "../../types";
+import { Choices } from "../Choices";
 import { CoachPanel, type CoachSession } from "../CoachPanel";
 import { ImageLightbox } from "../ImageLightbox";
-import { ImageSearchPanel } from "../ImageSearchPanel";
+import { ImagePicker } from "../ImagePicker";
+import { ImageStage } from "../ImageStage";
 import { ObservationTrainerResult } from "../results/ObservationTrainerResult";
 
 const STORAGE_KEY = "practice.observation-trainer.form.v1";
+const HISTORY_LIMIT = 10;
 
 type Mode = "score" | "coach";
 
-const MODE_OPTIONS: { value: Mode; label: string; hint: string }[] = [
-  {
-    value: "score",
-    label: "Score my report",
-    hint: "Write what you observed once and get a scored result with the details you missed.",
-  },
-  {
-    value: "coach",
-    label: "Coach chat",
-    hint: "Chat with a coach. Send observations as you go, get hints, then ask for a score.",
-  },
+const MODES = [
+  { value: "score", label: "Score my report" },
+  { value: "coach", label: "Coach chat" },
+] as const;
+
+const LOOK_TIMES = [
+  { value: 0, label: "Keep visible" },
+  { value: 15, label: "15s" },
+  { value: 30, label: "30s" },
+  { value: 60, label: "60s" },
 ];
 
+const SCENARIOS = [
+  "Everyday awareness",
+  "Crime scene investigation",
+  "Safety inspection",
+  "Art appreciation",
+  "Medical imaging",
+].map((name) => ({ value: name, label: name }));
+
 const DEFAULTS: TrainFormValues = {
-  training_scenario: "Crime scene investigation",
+  training_scenario: "Everyday awareness",
   user_observations: "",
   context_category: "",
   training_focus: "",
   reveal_hidden: true,
+  look_seconds: 0,
 };
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("Could not read the selected image."));
-    reader.readAsDataURL(file);
-  });
+interface ScoreInput {
+  values: TrainFormValues;
+  image: string;
+  /** A re-score of the same report replaces the last history entry instead of adding one. */
+  rescore?: boolean;
 }
 
 export function ObservationTrainerPage() {
+  const sessions = useSessions();
   const persisted = usePersistedForm<TrainFormValues, TrainResponse>({
     schema: TrainFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
+  });
+  const { control, setValue, register, getValues, formState, handleSubmit, setError } = persisted.form;
+  const [scenario, lookSeconds, revealHidden, observations] = useWatch({
+    control,
+    name: ["training_scenario", "look_seconds", "reveal_hidden", "user_observations"],
   });
   const [mode, setMode] = useState<Mode>("score");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [imageSource, setImageSource] = useState<ImageSearchResult | null>(null);
   const [coachSession, setCoachSession] = useState<CoachSession | null>(null);
+  /** True while writing a new or edited report, even though an earlier result exists. */
+  const [composing, setComposing] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const workRef = useRef<HTMLDivElement>(null);
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => {
@@ -85,29 +100,34 @@ export function ObservationTrainerPage() {
     };
   }, [previewUrl]);
 
-  const tool = useToolRequest<{ values: TrainFormValues; image: string }, TrainResponse>({
-    run: async ({ values, image }) => {
-      const payload = {
+  const tool = useToolRequest<ScoreInput, TrainResponse>({
+    run: async ({ values, image }) =>
+      trainObservationAction({
         image,
         user_observations: values.user_observations.trim(),
         training_scenario: values.training_scenario.trim(),
         reveal_hidden: values.reveal_hidden,
         context_category: values.context_category.trim() || undefined,
         training_focus: values.training_focus.trim() || undefined,
-      };
-      return trainObservationAction(payload);
+      }),
+    onSuccess: (next, input) => {
+      persisted.setResult((previous) => {
+        const past = previous?.history ?? (previous ? [previous.evaluation.score] : []);
+        const kept = input.rescore ? past.slice(0, -1) : past;
+        return { ...next, history: [...kept, next.evaluation.score].slice(-HISTORY_LIMIT) };
+      });
+      setComposing(false);
     },
-    onSuccess: persisted.setResult,
   });
 
-  const startCoach = useToolRequest<{ values: TrainFormValues; image: string }, CoachSession>({
+  const startCoach = useToolRequest<ScoreInput, CoachSession>({
     run: async ({ values, image }) => {
-      const scenario = values.training_scenario.trim();
+      const training_scenario = values.training_scenario.trim();
       const focus = values.training_focus.trim();
       const context = values.context_category.trim();
       const { ground_truth } = await startCoachAction({
         image,
-        training_scenario: scenario,
+        training_scenario,
         context_category: context || undefined,
         training_focus: focus || undefined,
       });
@@ -115,7 +135,7 @@ export function ObservationTrainerPage() {
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         imageSrc: image,
         groundTruth: ground_truth,
-        scenario,
+        scenario: training_scenario,
         focus,
         context,
       };
@@ -127,11 +147,19 @@ export function ObservationTrainerPage() {
     },
   });
 
-  const errors = persisted.form.formState.errors;
+  const errors = formState.errors;
   const busy = tool.isPending || startCoach.isPending;
-  /** Busy state of the current mode, including scoring a coach chat. The status bar and Stop follow this. */
-  const modeBusy = mode === "coach" ? startCoach.isPending || tool.isPending : tool.isPending;
-  const result = tool.data ?? persisted.result;
+  const result = persisted.result;
+  const coaching = mode === "coach" && coachSession !== null;
+  const showResult = mode === "score" && result !== null && !composing && !tool.isPending;
+  const tip = result?.hidden_details?.training_tip;
+
+  // Phones: the work column is below the image, so bring the status or the new result into view.
+  useEffect(() => {
+    if ((busy || showResult) && file && window.matchMedia("(max-width: 1023.98px)").matches) {
+      workRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [busy, showResult, file]);
 
   /** Stops waiting for any run in flight, so a late reply cannot land on a different image or draft. */
   const dropInFlight = () => {
@@ -139,254 +167,329 @@ export function ObservationTrainerPage() {
     startCoach.cancel();
   };
 
-  /** Scores the whole coach conversation, using the session's own scenario and image. */
-  const scoreCoachChat = (observations: string) => {
-    if (!coachSession) return;
-    const values: TrainFormValues = {
-      ...persisted.form.getValues(),
-      training_scenario: coachSession.scenario,
-      training_focus: coachSession.focus,
-      context_category: coachSession.context,
-      user_observations: observations,
-    };
-    tool.execute({ values, image: coachSession.imageSrc });
+  const changeImage = (next: File | null, source: ImageSearchResult | null = null) => {
+    dropInFlight();
+    setFile(next);
+    setImageSource(source);
+    setFileError(null);
   };
 
-  /** Scores the current image and inputs again. Only offered when the image is still loaded in this session. */
-  const regenerate = async () => {
-    if (!file) return;
-    const values = persisted.form.getValues();
-    if (!values.user_observations.trim()) return;
-    const image = await fileToDataUrl(file);
-    tool.execute({ values, image });
+  const prepareImage = async (picked: File) => {
+    try {
+      return await imageToDataUrl(picked);
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : "Could not read the selected image.");
+      return null;
+    }
+  };
+
+  const submit = handleSubmit(async (values) => {
+    setStopped(false);
+    if (!file) {
+      setFileError("Choose an image to observe first.");
+      return;
+    }
+    if (mode === "score" && !values.user_observations) {
+      setError("user_observations", { message: "Write at least one thing you noticed." }, { shouldFocus: true });
+      return;
+    }
+    setFileError(null);
+    const image = await prepareImage(file);
+    if (!image) return;
+    if (mode === "coach") startCoach.execute({ values, image });
+    else tool.execute({ values, image });
+  });
+
+  /** Scores the whole coach conversation, using the session's own scenario and image. */
+  const scoreCoachChat = (chat: string) => {
+    if (!coachSession) return;
+    tool.execute({
+      values: {
+        ...getValues(),
+        training_scenario: coachSession.scenario,
+        training_focus: coachSession.focus,
+        context_category: coachSession.context,
+        user_observations: chat.slice(0, 5000),
+      },
+      image: coachSession.imageSrc,
+    });
+  };
+
+  /** Scores the current image and report again. Only offered while the image is loaded. */
+  const rescore = async () => {
+    if (!file || !getValues("user_observations").trim()) return;
+    const image = await prepareImage(file);
+    if (image) tool.execute({ values: getValues(), image, rescore: true });
+  };
+
+  const nextImage = () => {
+    changeImage(null);
+    setValue("user_observations", "", { shouldDirty: true });
+    tool.reset();
+    setComposing(true);
   };
 
   const reset = () => {
     dropInFlight();
     tool.reset();
     persisted.resetDraft();
-    setFile(null);
-    setFileError(null);
-    setImageSource(null);
+    changeImage(null);
     setCoachSession(null);
+    setComposing(false);
   };
 
   return (
-    <ExplainerPageShell
-      title="Observation Trainer"
-      description="Upload an image or search the web for one. Report what you notice, or chat with a coach who helps you look closer — and get scored on accuracy and relevance."
-      hasResult={mode === "coach" ? coachSession !== null : Boolean(result)}
-      busy={modeBusy}
-      busyLabel={
-        mode === "coach"
-          ? startCoach.isPending
-            ? "Describing the image…"
-            : "Scoring your coach chat…"
-          : "Describing the image, then scoring your observations…"
-      }
-      onStop={dropInFlight}
-      headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={reset}
-          onClear={reset}
-          confirmReset
-          disabled={busy}
-        />
-      }
-      form={
-        <form
-          onSubmit={persisted.form.handleSubmit(async (values) => {
-            if (!file) {
-              setFileError("Choose an image to observe.");
-              return;
-            }
-            setFileError(null);
-            const image = await fileToDataUrl(file);
-            if (mode === "coach") {
-              startCoach.execute({ values, image });
-              return;
-            }
-            if (!values.user_observations) {
-              persisted.form.setError("user_observations", { message: "Describe what you observed in the image." });
-              return;
-            }
-            tool.execute({ values, image });
-          })}
-          className="space-y-4"
-        >
-          <div role="group" aria-label="Training mode" className="grid grid-cols-2 gap-2 rounded-lg border border-border p-1">
-            {MODE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={mode === option.value}
-                disabled={busy}
-                onClick={() => setMode(option.value)}
-                className={cn(
-                  "min-h-11 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:min-h-9",
-                  mode === option.value
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-muted-foreground sm:text-xs">{MODE_OPTIONS.find((option) => option.value === mode)?.hint}</p>
+    <div className="mx-auto w-full max-w-7xl space-y-4">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Observation Trainer</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Train your eye: look at a picture, write what you noticed, then see what you missed.
+        </p>
+      </header>
+      <DraftStatus status={persisted.status} onReset={reset} onClear={reset} confirmReset disabled={busy} />
 
-          <FileUploadField
-            label="Image to Observe"
-            htmlFor="obs_image"
-            value={file}
-            onChange={(next) => {
-              dropInFlight();
-              setFile(next);
-              setImageSource(null);
-              if (next) setFileError(null);
-            }}
-            error={fileError ?? undefined}
-            hint="PNG, JPG, or WEBP — a photograph, diagram, or scan."
+      {sessions?.offline ? (
+        <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+          Can&apos;t reach the server, so this work is saved on this device only.
+        </p>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-2 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start">
+          {coaching ? (
+            <ImageLightbox src={coachSession.imageSrc} alt="Image being coached" />
+          ) : previewUrl ? (
+            <>
+              <ImageStage
+                key={`${previewUrl}:${mode}:${lookSeconds}`}
+                src={previewUrl}
+                lookSeconds={mode === "score" && !showResult ? lookSeconds : 0}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 text-xs text-muted-foreground">
+                  {imageSource ? (
+                    <>
+                      Openverse · {imageSource.license}
+                      {imageSource.creator ? ` · by ${imageSource.creator}` : ""} ·{" "}
+                      <a
+                        href={imageSource.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center underline underline-offset-2 sm:min-h-8"
+                      >
+                        source
+                      </a>
+                    </>
+                  ) : (
+                    <span className="break-all">{file?.name}</span>
+                  )}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 sm:min-h-8"
+                  disabled={busy}
+                  onClick={() => (showResult ? nextImage() : changeImage(null))}
+                >
+                  Change image
+                </Button>
+              </div>
+            </>
+          ) : (
+            <ImagePicker
+              disabled={busy}
+              error={fileError ?? undefined}
+              onUpload={(next) => changeImage(next)}
+              onPick={({ file: picked, source }: PickedImage) => changeImage(picked, source)}
+            />
+          )}
+        </div>
+
+        <div ref={workRef} className="min-w-0 scroll-mt-20 space-y-4">
+          <Choices
+            label="Training mode"
+            options={MODES}
+            value={mode}
             disabled={busy}
+            onChange={(next: Mode) => {
+              setMode(next);
+              setStopped(false);
+            }}
           />
-          {previewUrl ? <ImageLightbox src={previewUrl} alt="Image to observe" /> : null}
-          {imageSource ? (
-            <p className="text-sm text-muted-foreground sm:text-xs">
-              Image from Openverse · {imageSource.license}
-              {imageSource.creator ? ` · by ${imageSource.creator}` : ""} ·{" "}
-              <a
-                href={imageSource.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center underline underline-offset-2 sm:min-h-8"
+
+          {busy ? (
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium">
+              <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />
+              <span className="min-w-0 flex-1">
+                {startCoach.isPending ? "The coach is studying the image…" : "Studying the image and scoring your report…"}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 sm:min-h-8"
+                onClick={() => {
+                  dropInFlight();
+                  setStopped(true);
+                }}
               >
-                view source
-              </a>
+                Stop waiting
+              </Button>
+            </div>
+          ) : stopped ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Stopped. Your report is kept, so you can run it again.
             </p>
           ) : null}
-          <details className="group rounded-lg border border-border p-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Or search the web for an image
-            </summary>
-            <div className="mt-3">
-              <ImageSearchPanel
-                disabled={busy}
-                onPick={({ file: picked, source }) => {
-                  dropInFlight();
-                  setFile(picked);
-                  setImageSource(source);
-                  setFileError(null);
-                }}
-              />
-            </div>
-          </details>
 
-          <InputField
-            label="Training Scenario"
-            htmlFor="obs_scenario"
-            placeholder="e.g. Crime scene investigation"
-            disabled={busy}
-            {...persisted.form.register("training_scenario")}
-            error={errors.training_scenario?.message}
-          />
-          {mode === "score" ? (
-            <TextareaField
-              label="What did you observe?"
-              htmlFor="obs_observations"
-              placeholder="Describe every detail you noticed in the image."
-              disabled={busy}
-              {...persisted.form.register("user_observations")}
-              error={errors.user_observations?.message}
-            />
-          ) : null}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <InputField
-              label="Context Category (optional)"
-              htmlFor="obs_category"
-              placeholder="e.g. portrait, x-ray, landscape"
-              disabled={busy}
-              {...persisted.form.register("context_category")}
-              error={errors.context_category?.message}
-            />
-            <InputField
-              label="Training Focus (optional)"
-              htmlFor="obs_focus"
-              placeholder="e.g. body language, lighting, text"
-              disabled={busy}
-              {...persisted.form.register("training_focus")}
-              error={errors.training_focus?.message}
-            />
-          </div>
-          {mode === "score" ? (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="obs_reveal"
-                checked={persisted.form.watch("reveal_hidden")}
-                disabled={busy}
-                className="scroll-mb-[var(--form-bar-clearance,6rem)]"
-                onCheckedChange={(checked) =>
-                  persisted.form.setValue("reveal_hidden", checked === true, { shouldDirty: true })
-                }
-              />
-              {/* The whole label row is the tap target, not the 16 px box. */}
-              <Label htmlFor="obs_reveal" className="flex min-h-11 flex-1 items-center text-sm font-medium">
-                Reveal details I missed
-              </Label>
-            </div>
-          ) : null}
-          <FormActions
-            isPending={busy}
-            error={mode === "coach" ? startCoach.error : tool.error}
-            submitLabel={mode === "coach" ? "Start coaching chat" : "Score my report"}
-            submitPendingLabel={mode === "coach" ? "Looking at the image…" : "Analyzing the image…"}
-            note={
-              mode === "coach"
-                ? "Sends the image to your AI model to describe it. Each message you send in the chat goes to the model too."
-                : "Sends the image and your observations to your AI model. The score and feedback are AI-generated."
-            }
-          />
-        </form>
-      }
-      result={
-        mode === "coach" ? (
-          coachSession ? (
-            <div className="space-y-6">
+          {coaching ? (
+            <>
               <CoachPanel
                 key={coachSession.id}
                 session={coachSession}
                 onScore={scoreCoachChat}
                 scoring={tool.isPending}
-                onClear={() => setCoachSession(null)}
+                onClear={() => {
+                  setCoachSession(null);
+                  tool.reset();
+                }}
               />
               {tool.error ? (
                 <p role="alert" className="text-sm text-destructive sm:text-xs">
                   {tool.error}
                 </p>
               ) : null}
-              {tool.data ? <ObservationTrainerResult result={tool.data} /> : null}
-            </div>
+              {tool.data && result ? <ObservationTrainerResult result={result} /> : null}
+            </>
+          ) : showResult ? (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" className="min-h-11 gap-2 sm:min-h-9" onClick={nextImage}>
+                  Next image
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => setComposing(true)}>
+                  Edit my report
+                </Button>
+              </div>
+              {tool.error ? (
+                <p role="alert" className="text-sm text-destructive sm:text-xs">
+                  {tool.error}
+                </p>
+              ) : null}
+              <ObservationTrainerResult result={result} onRegenerate={file ? rescore : undefined} regenerating={busy} />
+            </>
           ) : (
-            <EmptyResult
-              icon={Eye}
-              title="No coaching chat yet"
-              description="Choose an image, then start a coaching chat. The coach looks at the image and replies to each of your observations."
-            />
-          )
-        ) : result ? (
-          <ObservationTrainerResult
-            result={result}
-            onRegenerate={file ? regenerate : undefined}
-            regenerating={busy}
-          />
-        ) : (
-          <EmptyResult
-            icon={Eye}
-            title="No training yet"
-            description="Upload an image, describe what you see, and the trainer will score your observation skills. Example: start with the overall scene, then list small details such as signs, faces, or objects in the background."
-          />
-        )
-      }
-    />
+            <form onSubmit={submit} noValidate className="space-y-4">
+              {result && mode === "score" && !busy ? (
+                <Button type="button" variant="link" className="h-auto min-h-11 px-0 sm:min-h-8" onClick={() => setComposing(false)}>
+                  Back to last result ({result.evaluation.score}/10)
+                </Button>
+              ) : null}
+              {tip && mode === "score" ? (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-sm font-semibold">Focus for this round</p>
+                  <p className="text-sm text-muted-foreground">{tip}</p>
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
+                <p className="text-sm font-medium">What are you training for?</p>
+                <Choices
+                  label="Common training scenarios"
+                  options={SCENARIOS}
+                  value={scenario}
+                  disabled={busy}
+                  onChange={(next: string) => setValue("training_scenario", next, { shouldDirty: true, shouldValidate: true })}
+                />
+                <InputField
+                  label="Or type your own"
+                  htmlFor="obs_scenario"
+                  disabled={busy}
+                  {...register("training_scenario")}
+                  error={errors.training_scenario?.message}
+                />
+              </div>
+
+              {mode === "score" ? (
+                <>
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Look time</p>
+                    <Choices
+                      label="Look time"
+                      options={LOOK_TIMES}
+                      value={lookSeconds}
+                      disabled={busy}
+                      onChange={(next: number) => setValue("look_seconds", next, { shouldDirty: true })}
+                    />
+                  </div>
+                  <TextareaField
+                    label="What did you notice?"
+                    htmlFor="obs_observations"
+                    placeholder="Start with the whole scene, then details: people, objects, text, light, anything odd."
+                    disabled={busy}
+                    {...register("user_observations")}
+                    error={observations.trim() ? undefined : errors.user_observations?.message}
+                  />
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Send what you see a bit at a time. The coach gives hints without giving the answers away.
+                </p>
+              )}
+
+              <details className="rounded-lg border border-border px-3">
+                <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  More options
+                </summary>
+                <div className="space-y-4 pb-3">
+                  <InputField
+                    label="Kind of image (optional)"
+                    htmlFor="obs_category"
+                    placeholder="e.g. portrait, x-ray, landscape"
+                    disabled={busy}
+                    {...register("context_category")}
+                    error={errors.context_category?.message}
+                  />
+                  <InputField
+                    label="Focus on (optional)"
+                    htmlFor="obs_focus"
+                    placeholder="e.g. body language, lighting, text"
+                    disabled={busy}
+                    {...register("training_focus")}
+                    error={errors.training_focus?.message}
+                  />
+                  {mode === "score" ? (
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="obs_reveal"
+                        checked={revealHidden}
+                        disabled={busy}
+                        onCheckedChange={(checked) => setValue("reveal_hidden", checked === true, { shouldDirty: true })}
+                      />
+                      {/* The whole label row is the tap target, not the 16 px box. */}
+                      <Label htmlFor="obs_reveal" className="flex min-h-11 flex-1 items-center text-sm font-medium">
+                        Show me the details I missed
+                      </Label>
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+
+              <FormActions
+                isPending={busy}
+                error={(previewUrl ? fileError : fileError && "Choose an image to observe first.") || (mode === "coach" ? startCoach.error : tool.error)}
+                submitLabel={mode === "coach" ? "Start coaching chat" : "Score my report"}
+                submitPendingLabel={mode === "coach" ? "Looking at the image…" : "Scoring…"}
+                note={
+                  mode === "coach"
+                    ? "The image and your chat messages are sent to your AI model."
+                    : "The image and your report are sent to your AI model. The score is AI-generated."
+                }
+              />
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

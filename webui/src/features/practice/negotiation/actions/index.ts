@@ -13,6 +13,7 @@ import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
 import { EVALUATOR_INSTRUCTIONS, REVIEW_INSTRUCTIONS, SCENARIO_INSTRUCTIONS } from "../lib/prompts";
+import { coachBrief } from "../lib/brief";
 import { evaluationOrder, evaluationOutput, reviewOrder, reviewOutput, scenarioOutput } from "../lib/schema";
 import { formatTranscript, opponentReply } from "../lib/opponent";
 import {
@@ -74,7 +75,7 @@ export async function generateScenarioAction(input: ScenarioFormValues): Promise
         { label: "Stakes", value: settingValue(form.stakes, "Random: choose low, medium or high") },
         { label: "Domain", value: settingValue(form.domain, "Random: choose any negotiation domain") },
         { label: "Opponent style", value: settingValue(form.opponent_style, "Random: choose a style that creates tension") },
-        { label: "Your role or background", value: form.user_context || "Not given: choose any" },
+        { label: "The trainee's own situation", value: form.user_context || "Not given: invent one" },
       ],
       schema: scenarioOutput,
       toolName: "write_negotiation_scenario",
@@ -118,7 +119,7 @@ export async function reviewDraftAction(input: ReviewRequest): Promise<DraftRevi
   const output = await runModel({
     instructions: REVIEW_INSTRUCTIONS,
     sections: [
-      { label: "Scenario (JSON)", value: JSON.stringify(data.scenario, null, 2) },
+      { label: "Scenario (JSON)", value: JSON.stringify(coachBrief(data.scenario), null, 2) },
       {
         label: "Conversation so far",
         value: formatTranscript(data.conversation_history) || "No messages yet. The opponent has not replied.",

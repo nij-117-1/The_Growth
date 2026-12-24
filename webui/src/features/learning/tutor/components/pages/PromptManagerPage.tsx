@@ -1,8 +1,7 @@
 // src/features/learning/tutor/components/pages/PromptManagerPage.tsx
 /**
- * Prompt template manager for the Adaptive Tutor. Lists stored prompt
- * templates, lets you create/update one, and delete others. Wired to the
- * tutor prompt CRUD Server Actions.
+ * Persona template library for the Adaptive Tutor: create, edit (changing the
+ * name renames), duplicate, and delete. Unsaved edits are never dropped silently.
  */
 "use client";
 
@@ -15,7 +14,6 @@ import {
   Pencil,
   Plus,
   Save,
-  TextCursorInput,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,17 +21,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PromptSaveSchema, type PromptSaveValues } from "../../types";
+import { PromptSaveSchema, type PromptResponse, type PromptSaveValues } from "../../types";
+import { STARTER_PERSONAS } from "../../lib/personas";
 import {
   deletePromptAction,
   duplicatePromptAction,
-  getPromptAction,
-  listPromptsAction,
+  getAllPromptsAction,
   renamePromptAction,
   savePromptAction,
 } from "../../actions/prompts";
 
 const EMPTY_FORM: PromptSaveValues = { name: "", content: "" };
+
+// Keeps unsaved editor text while the user is on the other tab. Only written in the
+// browser (from an effect), so it is never shared between server requests.
+let editorDraft: { form: PromptSaveValues; baseline: PromptSaveValues; loadedName: string | null } | null = null;
 
 // On small screens the editor sits above the list, so bring it into view after a
 // template loads. On desktop the editor is already beside the list.
@@ -43,55 +45,71 @@ const scrollEditorIntoView = () => {
   }
 };
 
+type FieldErrors = Partial<Record<keyof PromptSaveValues, string>>;
+
 export function PromptManagerPage() {
-  const [names, setNames] = useState<string[] | null>(null);
+  const [prompts, setPrompts] = useState<PromptResponse[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const [form, setForm] = useState<PromptSaveValues>(EMPTY_FORM);
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [form, setForm] = useState<PromptSaveValues>(() => editorDraft?.form ?? EMPTY_FORM);
+  // What the form held when it was last loaded or saved, to detect unsaved edits.
+  const [baseline, setBaseline] = useState<PromptSaveValues>(() => editorDraft?.baseline ?? EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [pending, setPending] = useState<
-    "list" | "save" | "get" | "delete" | "duplicate" | null
-  >(null);
+  const [pending, setPending] = useState<"save" | "delete" | "duplicate" | null>(null);
   const [activeName, setActiveName] = useState<string | null>(null);
   // The stored template currently loaded into the form (null = new, unsaved draft).
-  const [loadedName, setLoadedName] = useState<string | null>(null);
+  const [loadedName, setLoadedName] = useState<string | null>(() => editorDraft?.loadedName ?? null);
 
-  const loadNames = useCallback(async () => {
-    setPending("list");
+  useEffect(() => {
+    editorDraft = { form, baseline, loadedName };
+  }, [form, baseline, loadedName]);
+
+  const load = useCallback(async () => {
     setListError(null);
     try {
-      setNames(await listPromptsAction());
-    } catch (error) {
-      setListError(error instanceof Error ? error.message : "Failed to load prompts.");
-    } finally {
-      setPending(null);
+      const result = await getAllPromptsAction();
+      if (result.ok) setPrompts(result.data);
+      else setListError(result.error);
+    } catch {
+      setListError("The templates could not be loaded.");
     }
   }, []);
 
   useEffect(() => {
-    // Initial prompt list load; the pending flag is intentional mount feedback.
+    // Initial list load; the null list is the intended loading feedback.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadNames();
-  }, [loadNames]);
+    void load();
+  }, [load]);
 
-  const handleLoad = async (name: string) => {
-    setPending("get");
-    setActiveName(name);
+  const isDirty = form.name !== baseline.name || form.content !== baseline.content;
+  const confirmDiscard = () => !isDirty || window.confirm("Discard your unsaved changes?");
+
+  const openInEditor = (next: PromptSaveValues, storedName: string | null) => {
+    setForm(next);
+    setBaseline(next);
+    setLoadedName(storedName);
+    setFieldErrors({});
+  };
+
+  const clearMessages = () => {
     setActionError(null);
     setSuccess(null);
-    try {
-      const prompt = await getPromptAction(name);
-      setForm({ name: prompt.name, content: prompt.content });
-      setLoadedName(prompt.name);
-      setFieldError(null);
-      scrollEditorIntoView();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Failed to load prompt.");
-    } finally {
-      setPending(null);
-      setActiveName(null);
-    }
+  };
+
+  const handleEdit = (prompt: PromptResponse) => {
+    if (!confirmDiscard()) return;
+    clearMessages();
+    openInEditor({ name: prompt.name, content: prompt.content }, prompt.name);
+    scrollEditorIntoView();
+  };
+
+  const handleStarter = (name: string, content: string) => {
+    if (!confirmDiscard()) return;
+    clearMessages();
+    openInEditor(EMPTY_FORM, null);
+    setForm({ name, content });
+    scrollEditorIntoView();
   };
 
   // A loaded template whose name was changed is renamed in place (no copy left behind).
@@ -100,96 +118,79 @@ export function PromptManagerPage() {
       ? loadedName
       : null;
 
-  const handleSave = async () => {
+  const exists = (name: string) => prompts?.some((prompt) => prompt.name === name) ?? false;
+
+  /** Runs one library change and reports failures. */
+  const mutate = async (kind: "save" | "delete" | "duplicate", name: string | null, task: () => Promise<void>) => {
+    clearMessages();
+    setPending(kind);
+    setActiveName(name);
+    try {
+      await task();
+      await load();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+    } finally {
+      setPending(null);
+      setActiveName(null);
+    }
+  };
+
+  const handleSave = () => {
     const parsed = PromptSaveSchema.safeParse(form);
     if (!parsed.success) {
-      setFieldError(parsed.error.issues.map((issue) => issue.message).join(", "));
+      const errors: FieldErrors = {};
+      for (const issue of parsed.error.issues) errors[issue.path[0] as keyof PromptSaveValues] ??= issue.message;
+      setFieldErrors(errors);
+      document.getElementById(errors.name ? "prompt-name" : "prompt-content")?.focus();
       return;
     }
-    const targetName = parsed.data.name;
-    if (renameFrom !== null) {
-      if (names?.includes(targetName)) {
-        setFieldError(`A template named "${targetName}" already exists. Choose another name.`);
-        return;
-      }
-    } else if (targetName !== loadedName && names?.includes(targetName)) {
-      // Creating under an existing name replaces that template, so ask first.
-      // Re-saving the loaded template under its own name is an update and needs no prompt.
-      if (!window.confirm(`A template named "${targetName}" already exists. Replace it?`)) return;
+    const target = parsed.data.name;
+    if (renameFrom !== null && exists(target)) {
+      setFieldErrors({ name: `A template named "${target}" already exists. Choose another name.` });
+      return;
     }
-    setFieldError(null);
-    setActionError(null);
-    setSuccess(null);
-    setPending("save");
-    try {
-      const response =
+    // Templates are shared, so replacing an existing one asks first.
+    if (renameFrom === null && target !== loadedName && exists(target)) {
+      if (!window.confirm(`A template named "${target}" already exists. Replace it?`)) return;
+    }
+    setFieldErrors({});
+    void mutate("save", target, async () => {
+      const result =
         renameFrom !== null
           ? await renamePromptAction(renameFrom, parsed.data)
           : await savePromptAction(parsed.data);
-      setSuccess(response.message);
-      setLoadedName(targetName);
-      await loadNames();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Failed to save prompt.");
-    } finally {
-      setPending(null);
-    }
+      if (!result.ok) throw new Error(result.error);
+      openInEditor({ name: result.data.name, content: result.data.content }, result.data.name);
+      setSuccess(`Saved "${result.data.name}". Pick it under More options in the tutor.`);
+    });
   };
 
-  const handleRename = async (name: string) => {
-    await handleLoad(name);
-    document.getElementById("prompt-name")?.focus();
-  };
-
-  const handleDuplicate = async (name: string) => {
-    setActionError(null);
-    setSuccess(null);
-    setPending("duplicate");
-    setActiveName(name);
-    try {
-      const copy = await duplicatePromptAction(name);
+  const handleDuplicate = (name: string) => {
+    if (!confirmDiscard()) return;
+    void mutate("duplicate", name, async () => {
+      const result = await duplicatePromptAction(name);
+      if (!result.ok) throw new Error(result.error);
       // Open the copy in the editor so it can be renamed or changed right away.
-      setForm({ name: copy.name, content: copy.content });
-      setLoadedName(copy.name);
-      setFieldError(null);
-      setSuccess(`Duplicated "${name}" as "${copy.name}".`);
-      await loadNames();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Failed to duplicate prompt.");
-    } finally {
-      setPending(null);
-      setActiveName(null);
-    }
+      openInEditor({ name: result.data.name, content: result.data.content }, result.data.name);
+      setSuccess(`Duplicated "${name}" as "${result.data.name}".`);
+    });
   };
 
-  const handleDelete = async (name: string) => {
-    if (!window.confirm(`Delete prompt template "${name}"?`)) return;
-    setActionError(null);
-    setSuccess(null);
-    setPending("delete");
-    setActiveName(name);
-    try {
-      await deletePromptAction(name);
-      setSuccess(`Deleted prompt "${name}".`);
-      setNames((current) => (current ? current.filter((n) => n !== name) : current));
-      if (loadedName === name) {
-        setForm(EMPTY_FORM);
-        setLoadedName(null);
-      }
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Failed to delete prompt.");
-    } finally {
-      setPending(null);
-      setActiveName(null);
-    }
+  const handleDelete = (name: string) => {
+    if (!window.confirm(`Delete template "${name}"? Templates are shared, so it is removed for everyone.`)) return;
+    void mutate("delete", name, async () => {
+      const result = await deletePromptAction(name);
+      if (!result.ok) throw new Error(result.error);
+      setSuccess(`Deleted "${name}".`);
+      if (loadedName === name) openInEditor(EMPTY_FORM, null);
+    });
   };
 
   const handleNew = () => {
-    setForm(EMPTY_FORM);
-    setLoadedName(null);
-    setFieldError(null);
-    setActionError(null);
-    setSuccess(null);
+    if (!confirmDiscard()) return;
+    clearMessages();
+    openInEditor(EMPTY_FORM, null);
   };
 
   const hasDraft = loadedName !== null || form.name.trim() !== "" || form.content.trim() !== "";
@@ -199,8 +200,8 @@ export function PromptManagerPage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Prompt Templates</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Manage the persona system prompts stored by the Adaptive Tutor service. Create,
-          edit, load, or delete templates.
+          Save the teaching styles you like and reuse them in the Adaptive Tutor. Templates are
+          shared with everyone who uses this app.
         </p>
       </header>
 
@@ -213,83 +214,113 @@ export function PromptManagerPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 {loadedName ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {loadedName ? `Editing "${loadedName}"` : "New Prompt"}
+                {loadedName ? `Editing "${loadedName}"` : "New template"}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="prompt-name" className="text-sm font-medium">
-                  Name
-                </Label>
-                <Input
-                  id="prompt-name"
-                  className="h-11 bg-transparent sm:h-8"
-                  value={form.name}
-                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  placeholder="e.g. socratic_tutor"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="prompt-content" className="text-sm font-medium">
-                  Content
-                </Label>
-                <Textarea
-                  id="prompt-content"
-                  className="min-h-40 resize-none bg-transparent"
-                  value={form.content}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, content: event.target.value }))
-                  }
-                  placeholder="The system prompt text…"
-                />
-              </div>
-              {fieldError && (
-                <p role="alert" className="text-xs text-destructive">{fieldError}</p>
-              )}
-              {actionError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{actionError}</span>
-                </div>
-              )}
-              {success && (
-                <p role="status" aria-live="polite" className="text-xs text-success">{success}</p>
-              )}
-              <Button
-                onClick={() => void handleSave()}
-                disabled={pending !== null}
-                className="h-11 w-full gap-2 sm:h-9"
+            <CardContent>
+              <form
+                noValidate
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (pending === null) handleSave();
+                }}
               >
-                {pending === "save" ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Saving…
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" />
-                    {renameFrom !== null
-                      ? "Rename & Save"
-                      : loadedName
-                        ? "Update Prompt"
-                        : "Create Prompt"}
-                  </>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prompt-name" className="text-sm font-medium">
+                    Name
+                  </Label>
+                  <Input
+                    id="prompt-name"
+                    className="h-11 bg-transparent sm:h-8"
+                    value={form.name}
+                    maxLength={200}
+                    aria-invalid={!!fieldErrors.name}
+                    aria-describedby="prompt-name-help"
+                    onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                    placeholder="e.g. socratic_tutor"
+                  />
+                  <p id="prompt-name-help" role={fieldErrors.name ? "alert" : undefined} className={fieldErrors.name ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                    {fieldErrors.name ?? "Letters, numbers, dashes, dots and underscores. No spaces."}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prompt-content" className="text-sm font-medium">
+                    How the tutor should teach
+                  </Label>
+                  <Textarea
+                    id="prompt-content"
+                    className="max-h-[40dvh] min-h-40 resize-y bg-transparent"
+                    value={form.content}
+                    aria-invalid={!!fieldErrors.content}
+                    aria-describedby={fieldErrors.content ? "prompt-content-error" : undefined}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, content: event.target.value }))
+                    }
+                    placeholder="e.g. You are a patient tutor who…"
+                  />
+                  {fieldErrors.content && (
+                    <p id="prompt-content-error" role="alert" className="text-xs text-destructive">{fieldErrors.content}</p>
+                  )}
+                </div>
+                {actionError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{actionError}</span>
+                  </div>
                 )}
-              </Button>
-              {hasDraft && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleNew}
-                  disabled={pending !== null}
-                  className="h-11 w-full gap-2 sm:h-9"
-                >
-                  <Plus className="h-4 w-4" />
-                  New prompt
+                <p role="status" className="text-xs text-success empty:hidden">{success}</p>
+                <Button type="submit" disabled={pending !== null} className="h-11 w-full gap-2 sm:h-9">
+                  {pending === "save" ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving…
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      {renameFrom !== null
+                        ? "Rename and save"
+                        : loadedName
+                          ? "Save changes"
+                          : "Create template"}
+                    </>
+                  )}
                 </Button>
+                {hasDraft && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleNew}
+                    disabled={pending !== null}
+                    className="h-11 w-full gap-2 sm:h-9"
+                  >
+                    <Plus className="h-4 w-4" />
+                    New template
+                  </Button>
+                )}
+              </form>
+              {!loadedName && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">Start from an example</p>
+                  <div className="flex flex-wrap gap-2">
+                    {STARTER_PERSONAS.map((starter) => (
+                      <Button
+                        key={starter.name}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-11 sm:h-7"
+                        onClick={() => handleStarter(starter.name, starter.content)}
+                      >
+                        {starter.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -304,12 +335,7 @@ export function PromptManagerPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {pending === "list" && names === null ? (
-                <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading prompts…
-                </div>
-              ) : listError ? (
+              {listError ? (
                 <div className="space-y-3 py-4">
                   <div
                     role="alert"
@@ -318,56 +344,47 @@ export function PromptManagerPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{listError}</span>
                   </div>
-                  <Button variant="outline" className="h-11 sm:h-8" onClick={() => void loadNames()} disabled={pending !== null}>
+                  <Button variant="outline" className="h-11 sm:h-8" onClick={() => void load()}>
                     Retry
                   </Button>
                 </div>
-              ) : names && names.length > 0 ? (
+              ) : prompts === null ? (
+                <div role="status" className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading templates…
+                </div>
+              ) : prompts.length > 0 ? (
                 <ul className="divide-y">
-                  {names.map((name) => (
+                  {prompts.map((prompt) => (
                     <li
-                      key={name}
+                      key={prompt.name}
                       className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
                     >
-                      <span className="min-w-0 basis-full truncate font-mono text-sm sm:flex-1 sm:basis-0">{name}</span>
+                      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                        <p className="truncate font-mono text-sm">{prompt.name}</p>
+                        <p className="line-clamp-2 break-words text-xs text-muted-foreground">{prompt.content}</p>
+                      </div>
                       <div className="flex shrink-0 gap-2">
                         <Button
                           variant="outline"
                           size="sm"
+                          aria-label={`Edit ${prompt.name}`}
                           className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
-                          onClick={() => void handleLoad(name)}
+                          onClick={() => handleEdit(prompt)}
                           disabled={pending !== null}
                         >
-                          {pending === "get" && activeName === name ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Pencil className="h-3.5 w-3.5" />
-                          )}
+                          <Pencil className="h-3.5 w-3.5" />
                           <span className="max-sm:sr-only">Edit</span>
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          aria-label={`Rename ${name}`}
+                          aria-label={`Duplicate ${prompt.name}`}
                           className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
-                          onClick={() => void handleRename(name)}
+                          onClick={() => handleDuplicate(prompt.name)}
                           disabled={pending !== null}
                         >
-                          {pending === "get" && activeName === name ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <TextCursorInput className="h-3.5 w-3.5" />
-                          )}
-                          <span className="max-sm:sr-only">Rename</span>
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
-                          onClick={() => void handleDuplicate(name)}
-                          disabled={pending !== null}
-                        >
-                          {pending === "duplicate" && activeName === name ? (
+                          {pending === "duplicate" && activeName === prompt.name ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
@@ -377,11 +394,12 @@ export function PromptManagerPage() {
                         <Button
                           variant="destructive"
                           size="sm"
+                          aria-label={`Delete ${prompt.name}`}
                           className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
-                          onClick={() => void handleDelete(name)}
+                          onClick={() => handleDelete(prompt.name)}
                           disabled={pending !== null}
                         >
-                          {pending === "delete" && activeName === name ? (
+                          {pending === "delete" && activeName === prompt.name ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <Trash2 className="h-3.5 w-3.5" />
@@ -394,7 +412,7 @@ export function PromptManagerPage() {
                 </ul>
               ) : (
                 <p className="py-8 text-center text-sm text-muted-foreground">
-                  No prompt templates saved yet. Use the form to create one, for example a socratic_tutor persona.
+                  No saved templates yet. Start from an example, or write your own.
                 </p>
               )}
             </CardContent>

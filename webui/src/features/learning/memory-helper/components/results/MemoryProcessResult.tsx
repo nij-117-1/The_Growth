@@ -15,6 +15,11 @@ import { toRetentionSteps } from "../../lib/plan";
 import { CalendarExport } from "./CalendarExport";
 import { RetentionPlanList } from "./RetentionPlanList";
 
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Keeps a hook inside its own card: heading marks and "---" lines would split it. */
+const plainBlock = (text: string) => text.replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/^[ \t]*---+[ \t]*$/gm, "");
+
 export function explanationTitle(result: MemoryResponse): string {
   const technique = result.technique_used?.trim();
   return technique ? `Why ${technique} works` : "Why this technique works";
@@ -23,7 +28,7 @@ export function explanationTitle(result: MemoryResponse): string {
 /** The hooks as a Markdown section: one "###" item per concept, so each becomes a collapsible card. */
 export function buildHooksMarkdown(result: MemoryResponse): string {
   const items = result.memory_hooks
-    .map((hook, index) => `### ${index + 1}. ${hook.concept}\n\n${hook.hook}`)
+    .map((hook, index) => `### ${index + 1}. ${oneLine(hook.concept)}\n\n${plainBlock(hook.hook)}`)
     .join("\n\n");
   return items ? `## Memory Hooks\n\n${items}` : "## Memory Hooks\n\n_No memory hooks returned._";
 }
@@ -59,8 +64,9 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
   const markdown = buildMemoryMarkdown(result);
   const steps = toRetentionSteps(result.retention_plan);
   const completed = useMemo(() => new Set(result.completed_steps ?? []), [result.completed_steps]);
-  // Changing the key remounts the hook cards, so their native <details> pick up the new defaultOpen.
-  const [hooksExpanded, setHooksExpanded] = useState(false);
+  // Hooks start open: they are the point of the result. Changing the key remounts the
+  // cards, so their native <details> pick up the new defaultOpen.
+  const [hooksExpanded, setHooksExpanded] = useState(true);
   const [hooksKey, setHooksKey] = useState(0);
   const setHooksOpen = (open: boolean) => {
     setHooksExpanded(open);
@@ -72,15 +78,6 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
     <div className="min-w-0 space-y-4">
       <ResultActions getText={() => markdown} filename="memory-hooks" onRegenerate={onRegenerate} disabled={busy} />
 
-      {result.explanation.trim() && (
-        <Card>
-          <CardContent className="min-w-0 space-y-3 p-4 sm:p-5">
-            <h3 className="text-base font-semibold tracking-tight">{explanationTitle(result)}</h3>
-            <MarkdownContent content={result.explanation} listen={false} />
-          </CardContent>
-        </Card>
-      )}
-
       {result.memory_hooks.length > 0 && (
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => setHooksOpen(!hooksExpanded)} aria-expanded={hooksExpanded}>
@@ -91,6 +88,17 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
 
       {/* The "## Memory Hooks" section heading becomes the card title, so no separate label is needed. */}
       <MarkdownContent key={hooksKey} content={buildHooksMarkdown(result)} layout="cards" defaultOpen={hooksExpanded} />
+
+      {result.explanation.trim() && (
+        <details className="rounded-xl border border-border bg-card">
+          <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {explanationTitle(result)}
+          </summary>
+          <div className="min-w-0 px-4 pb-4">
+            <MarkdownContent content={result.explanation} listen={false} />
+          </div>
+        </details>
+      )}
 
       {steps.length > 0 && (
         <Card>

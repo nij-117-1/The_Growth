@@ -37,6 +37,10 @@ export const ExplainRequestSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required").max(200),
   expertise_level: ExpertiseLevelSchema.default("intermediate"),
   context: z.string().trim().max(2000).optional().default(""),
+  /** A follow-up about an earlier answer. */
+  follow_up: z.string().trim().max(500).optional(),
+  /** The earlier answer the follow-up is about. Sent to the model, not stored in the thread. */
+  previous: z.string().max(6000).optional(),
 });
 
 export const TutorialRequestSchema = z.object({
@@ -87,7 +91,7 @@ export const OrchestratorRequestSchema = z.object({
 
 export const SocraticRequestSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required").max(200),
-  context: z.string().trim().min(1, "Context / background material is required").max(5000),
+  context: z.string().trim().max(5000).optional().default(""),
   user_instructions: z.string().trim().max(1000).optional().default(""),
   level: ExpertiseLevelSchema.default("intermediate"),
   question_category: QuestionCategorySchema,
@@ -101,6 +105,17 @@ export const CurriculumRequestSchema = z.object({
   user_level: UserLevelSchema,
   user_hopes: z.string().trim().min(1, "What you want to achieve is required").max(1000),
   additional_instructions: z.string().trim().max(1000).optional().default(""),
+});
+
+/** "Check my answer": the learner's own words, judged against a reference. */
+export const answerCheckKinds = ["socratic", "teach-back", "bridge"] as const;
+
+export const AnswerCheckRequestSchema = z.object({
+  kind: z.enum(answerCheckKinds),
+  topic: z.string().trim().min(1).max(500),
+  prompt: z.string().trim().min(1).max(2000),
+  reference: z.string().max(8000).default(""),
+  answer: z.string().trim().min(1, "Write your answer first").max(4000),
 });
 
 // ---------------------------------------------------------------------------
@@ -257,10 +272,26 @@ export interface RoadmapState {
   knowledge_roadmap: RoadmapPoint[];
 }
 
+export type AnswerCheckRequest = z.input<typeof AnswerCheckRequestSchema>;
+
+export interface AnswerFeedback {
+  what_works: string;
+  what_is_missing: string;
+  next_question: string;
+}
+
+/** The learner's answer and the feedback on it, saved with the result. */
+export interface LearnerReply {
+  answer: string;
+  feedback?: AnswerFeedback;
+}
+
 export interface FeynmanResponse {
   explanation: string;
   key_metaphors: string[];
   fun_analogy: string;
+  /** The learner's own explanation (additive, absent on older results). */
+  teach_back?: LearnerReply;
 }
 
 export interface SocraticQuestion {
@@ -273,6 +304,8 @@ export interface SocraticResponse {
   pedagogical_goal: string;
   question_category: string;
   questions_for_discovery: SocraticQuestion[];
+  /** The learner's answers, keyed by question index (additive). */
+  replies?: Record<string, LearnerReply>;
 }
 
 export interface RoadmapPhase {

@@ -61,6 +61,15 @@ export async function listSessions(owner: string): Promise<OnePercentSession[]> 
   return sessions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/** Removes one path. Throws SESSION_MISSING when it is not the owner's. */
+export async function deleteSession(id: string, owner: string): Promise<void> {
+  const file = fileFor(id);
+  await withFileLock(file, async () => {
+    if (!(await readSession(id, owner))) throw new Error(SESSION_MISSING);
+    await fs.unlink(file);
+  });
+}
+
 export async function createSession(session: OnePercentSession): Promise<void> {
   const file = fileFor(session.id);
   await withFileLock(file, () => writeJsonAtomic(file, session));

@@ -31,9 +31,9 @@ interface RegenerateTreeDialogProps {
 
 export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDialogProps) {
   const [open, setOpen] = useState(false);
-  const [proficiency, setProficiency] = useState("");
-  const [target, setTarget] = useState("");
-  const [constraints, setConstraints] = useState("");
+  const [proficiency, setProficiency] = useState(tree.inputs?.current_proficiency ?? "");
+  const [target, setTarget] = useState(tree.inputs?.target_mastery_level ?? "");
+  const [constraints, setConstraints] = useState(tree.inputs?.learning_constraints ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isRunning, startRun] = useTransition();
 
@@ -62,7 +62,7 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
           Regenerate tree
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Regenerate this skill tree?</DialogTitle>
           <DialogDescription>
@@ -84,6 +84,9 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
             <Label htmlFor="regen-proficiency">Current proficiency</Label>
             <Textarea
               id="regen-proficiency"
+              required
+              minLength={3}
+              maxLength={500}
               value={proficiency}
               onChange={(event) => setProficiency(event.target.value)}
               placeholder="Where you are today, e.g. self-taught, intermediate."
@@ -95,6 +98,9 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
             <Label htmlFor="regen-target">Target mastery level</Label>
             <Input
               id="regen-target"
+              required
+              minLength={3}
+              maxLength={200}
               value={target}
               onChange={(event) => setTarget(event.target.value)}
               placeholder="e.g. Competent professional, Expert"
@@ -105,6 +111,7 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
             <Label htmlFor="regen-constraints">Learning constraints (optional)</Label>
             <Textarea
               id="regen-constraints"
+              maxLength={1000}
               value={constraints}
               onChange={(event) => setConstraints(event.target.value)}
               placeholder="e.g. 5 hours a week"
@@ -125,10 +132,10 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isRunning} onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={isRunning} onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isRunning}>
+            <Button type="submit" className="h-11 sm:h-9" disabled={isRunning}>
               {isRunning ? "Regenerating…" : "Regenerate and keep progress"}
             </Button>
           </DialogFooter>

@@ -1,14 +1,16 @@
 // src/features/practice/puzzle/components/pages/PuzzlePage.tsx
 /**
  * Puzzle Generator page: generate a personalized cognitive puzzle, answer it,
- * ask for hints as needed, reveal the solution when you choose, and track past puzzles.
+ * ask for hints as needed, reveal the solution when you choose, and reopen past puzzles.
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef } from "react";
+import { useWatch } from "react-hook-form";
 import { Puzzle } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
@@ -25,6 +27,7 @@ import {
 import {
   PuzzleFormSchema,
   RANDOM_CHOICE,
+  type DifficultyLevel,
   type PuzzleEvaluationRequest,
   type PuzzleEvaluationResponse,
   type PuzzleFormValues,
@@ -35,7 +38,7 @@ import {
   type PuzzleRevealResponse,
   type PuzzleRound,
 } from "../../types";
-import { isSolved, upsertRound } from "../../lib/history";
+import { upsertRound } from "../../lib/history";
 import { cognitiveDomainOptions, difficultyLevelOptions, puzzleTypeOptions } from "../../lib/options";
 import { PuzzleResult } from "../results/PuzzleResult";
 import { PuzzleHistory } from "../results/PuzzleHistory";
@@ -44,14 +47,12 @@ const STORAGE_KEY = "practice.puzzle.form.v1";
 // v3: the solution is sealed on the server, so older rounds (which held it in plain text) are ignored.
 const ROUND_KEY = "practice.puzzle.round.v3";
 const HISTORY_KEY = "practice.puzzle.history.v1";
-/** How long the "tap again to replace" prompt waits for the second tap. */
-const CONFIRM_WINDOW_MS = 4000;
 
 const DEFAULTS: PuzzleFormValues = {
   field_of_interest: "",
   puzzle_type: RANDOM_CHOICE,
   target_domain: RANDOM_CHOICE,
-  difficulty_level: RANDOM_CHOICE,
+  difficulty_level: "intermediate",
 };
 
 /** Result of a hint or reveal request, tagged with the round it belongs to. */
@@ -140,12 +141,21 @@ export function PuzzlePage() {
     onSuccess: (result) => {
       round.setValue((current) => {
         if (!current || current.id !== result.roundId) return current;
-        return { ...current, revealedSolution: result.solution };
+        return {
+          ...current,
+          revealedSolution: result.solution,
+          gaveUp: current.gaveUp || !current.attempts.some((attempt) => attempt.evaluation.is_correct),
+        };
       });
     },
   });
 
+  const resultTop = useRef<HTMLDivElement>(null);
   const errors = persisted.form.formState.errors;
+  const [chosenType, chosenDomain] = useWatch({ control: persisted.form.control, name: ["puzzle_type", "target_domain"] });
+  const moreSummary = [chosenType, chosenDomain]
+    .map((value, index) => (value === RANDOM_CHOICE ? `Any ${index === 0 ? "type" : "skill"}` : value || "Custom"))
+    .join(" · ");
   const current = round.value;
 
   const busy = generate.isPending || evaluate.isPending || hint.isPending || reveal.isPending;
@@ -163,29 +173,6 @@ export function PuzzlePage() {
     evaluate.cancel();
     hint.cancel();
     reveal.cancel();
-  };
-
-  // A new puzzle replaces the open one. Unsolved work is archived to history, but it cannot be reopened,
-  // so the first tap asks for a second one.
-  const [confirmingReplace, setConfirmingReplace] = useState(false);
-  const replacesOpenPuzzle =
-    current !== null &&
-    !isSolved(current) &&
-    (current.attempts.length > 0 || current.hints.length > 0 || current.userAnswer.trim() !== "");
-
-  useEffect(() => {
-    if (!confirmingReplace) return;
-    const timer = setTimeout(() => setConfirmingReplace(false), CONFIRM_WINDOW_MS);
-    return () => clearTimeout(timer);
-  }, [confirmingReplace]);
-
-  const submitGenerate = (values: PuzzleFormValues) => {
-    if (replacesOpenPuzzle && !confirmingReplace) {
-      setConfirmingReplace(true);
-      return;
-    }
-    setConfirmingReplace(false);
-    generate.execute(values);
   };
 
   const handleEvaluate = (answer: string) => {
@@ -227,25 +214,40 @@ export function PuzzlePage() {
     persisted.resetDraft();
   };
 
-  /** Generates again with the current form settings. The finished round goes to history. */
-  const handleNextPuzzle = () => {
+  /** Generates again with the current form settings, optionally at another level. */
+  const handleNextPuzzle = (level?: DifficultyLevel) => {
+    if (level) persisted.form.setValue("difficulty_level", level);
     void persisted.form.handleSubmit(generate.execute)();
+  };
+
+  /** Brings a past puzzle back. The open one moves to the history, so nothing is lost. */
+  const handleResume = (id: string) => {
+    const past = history.value.find((item) => item.id === id);
+    if (!past || busy) return;
+    evaluate.reset();
+    hint.reset();
+    reveal.reset();
+    history.setValue((list) => {
+      const rest = list.filter((item) => item.id !== id);
+      return current ? upsertRound(rest, current) : rest;
+    });
+    round.setValue(past);
+    resultTop.current?.scrollIntoView({ block: "nearest" });
   };
 
   const handleAnswerChange = (answer: string) => {
     if (current) round.setValue({ ...current, userAnswer: answer });
   };
 
-  // Show the current round first, then past rounds without a duplicate of the current one.
-  const historyRounds = current
-    ? [current, ...history.value.filter((item) => item.id !== current.id)]
-    : history.value;
+  const pastRounds = history.value.filter((item) => item.id !== current?.id);
 
   return (
     <ExplainerPageShell
       title="Puzzle Generator"
-      description="Generate a personalized cognitive puzzle — riddle, logic grid, sequence, wordplay, cipher, or your own type — then keep guessing until you crack it, using hints when you need them."
-      hasResult={Boolean(current)}
+      description="Sharpen your reasoning: solve a fresh puzzle, take a hint only when stuck, and see where your logic slipped."
+      hasResult={Boolean(current) || pastRounds.length > 0}
+      resultLabel={current ? "Back to your puzzle" : "Past puzzles"}
+      backLabel="Change settings"
       busy={busy}
       busyLabel={busyLabel}
       onStop={stopWaiting}
@@ -259,29 +261,48 @@ export function PuzzlePage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(submitGenerate)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(generate.execute)} className="space-y-4">
           <InputField
-            label="Field of Interest (optional)"
+            label="Theme (optional)"
             htmlFor="puzzle_topic"
-            placeholder="e.g. Cyberpunk, Ancient Egypt, Quantum Physics — or leave blank"
+            placeholder="e.g. Ancient Egypt, space travel"
             disabled={generate.isPending}
-            hint="Leave blank to let the puzzle come from any theme."
+            hint="Leave blank for a surprise."
             {...persisted.form.register("field_of_interest")}
             error={errors.field_of_interest?.message}
           />
-          <CustomSelectField
-            label="Puzzle Type"
-            name="puzzle_type"
-            htmlFor="puzzle_type"
+          <SelectField
+            label="Difficulty"
+            name="difficulty_level"
+            htmlFor="puzzle_difficulty"
             control={persisted.form.control}
-            options={puzzleTypeOptions}
+            options={difficultyLevelOptions}
             disabled={generate.isPending}
-            customPlaceholder="e.g. Crossword, Nonogram, Riddle in rhyme"
-            error={errors.puzzle_type?.message}
+            error={errors.difficulty_level?.message}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Disclosure
+            title={
+              <span>
+                More options
+                <span className="ml-2 text-xs font-normal capitalize text-muted-foreground">
+                  {moreSummary}
+                </span>
+              </span>
+            }
+            defaultOpen={Boolean(errors.puzzle_type || errors.target_domain)}
+          >
             <CustomSelectField
-              label="Cognitive Domain"
+              label="Puzzle Type"
+              name="puzzle_type"
+              htmlFor="puzzle_type"
+              control={persisted.form.control}
+              options={puzzleTypeOptions}
+              disabled={generate.isPending}
+              customPlaceholder="e.g. Crossword, Nonogram, Riddle in rhyme"
+              error={errors.puzzle_type?.message}
+            />
+            <CustomSelectField
+              label="Thinking skill"
               name="target_domain"
               htmlFor="puzzle_domain"
               control={persisted.form.control}
@@ -290,31 +311,18 @@ export function PuzzlePage() {
               customPlaceholder="e.g. Memory, Pattern recognition"
               error={errors.target_domain?.message}
             />
-            <SelectField
-              label="Difficulty"
-              name="difficulty_level"
-              htmlFor="puzzle_difficulty"
-              control={persisted.form.control}
-              options={difficultyLevelOptions}
-              disabled={generate.isPending}
-              error={errors.difficulty_level?.message}
-            />
-          </div>
+          </Disclosure>
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
-            submitLabel={confirmingReplace ? "Tap again to replace this puzzle" : "Generate puzzle"}
+            submitLabel="New puzzle"
             submitPendingLabel="Crafting the puzzle…"
-            note={
-              confirmingReplace
-                ? "Your open puzzle moves to Your puzzles, but you cannot continue it from there."
-                : "Your topic and settings are sent to your AI model to write the puzzle."
-            }
+            note="AI writes and checks each puzzle. Your theme, choices, and answers are sent to your AI model."
           />
         </form>
       }
       result={
-        <div className="space-y-4">
+        <div ref={resultTop} className="space-y-4">
           {current ? (
             <PuzzleResult
               key={current.id}
@@ -323,6 +331,7 @@ export function PuzzlePage() {
               userAnswer={current.userAnswer}
               hints={current.hints}
               revealedSolution={current.revealedSolution}
+              gaveUp={Boolean(current.gaveUp)}
               isPending={evaluate.isPending}
               error={evaluate.error}
               isHintPending={hint.isPending}
@@ -340,10 +349,15 @@ export function PuzzlePage() {
             <EmptyResult
               icon={Puzzle}
               title="No puzzle yet"
-              description="Try “Ancient Egypt” as a logic grid, “Quantum Physics” as a cipher at expert level, or leave everything on Random. Then generate your first puzzle."
+              description="Press New puzzle to start. Add a theme like “Ancient Egypt” if you want one."
             />
           )}
-          <PuzzleHistory rounds={historyRounds} currentId={current?.id ?? null} />
+          <PuzzleHistory
+            past={pastRounds}
+            current={current}
+            disabled={busy}
+            onResume={handleResume}
+          />
         </div>
       }
     />

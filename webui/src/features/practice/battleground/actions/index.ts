@@ -4,6 +4,7 @@
  *  - setupBattleAction: settings, profile, opponent and scenario (one model call).
  *  - openingChallengeAction: the first challenge (one model call).
  *  - resolveRoundAction: judges the user's move and sets the next challenge (one model call).
+ *  - debriefAction: the after-action review of a finished battle (one model call).
  *
  * Each action returns { ok, data } or { ok: false, error } instead of throwing. Next.js replaces a
  * thrown server error with a generic message in production, so a readable message has to be
@@ -11,12 +12,19 @@
  */
 "use server";
 
-import { generateBattleRound, generateBattleSetup, generateOpeningChallenge } from "../lib/generate";
 import {
+  generateBattleDebrief,
+  generateBattleRound,
+  generateBattleSetup,
+  generateOpeningChallenge,
+} from "../lib/generate";
+import {
+  BattleDebriefRequestSchema,
   BattleOpeningRequestSchema,
   BattleRoundRequestSchema,
   BattleStartFormSchema,
   type ActionResult,
+  type BattleDebriefRequest,
   type BattleOpeningRequest,
   type BattleOpeningResponse,
   type BattleRoundRequest,
@@ -63,5 +71,13 @@ export async function resolveRoundAction(input: BattleRoundRequest): Promise<Act
   if (!request.success) return { ok: false, error: issuesText(request.error.issues) };
   return attempt("The opponent could not answer this move. Your move is kept, so try again.", () =>
     generateBattleRound(request.data),
+  );
+}
+
+export async function debriefAction(input: BattleDebriefRequest): Promise<ActionResult<string>> {
+  const request = BattleDebriefRequestSchema.safeParse(input);
+  if (!request.success) return { ok: false, error: issuesText(request.error.issues) };
+  return attempt("The review could not be written. Your battle is kept, so try again.", () =>
+    generateBattleDebrief(request.data),
   );
 }

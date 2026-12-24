@@ -8,10 +8,8 @@ import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
-import { KnowledgeMapSchema, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
+import { KnowledgeMapSchema, MAX_MAP_NODES, SUBJECT_MAX, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
 import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
-
-const SUBJECT_MAX = 120;
 
 function cleanSubject(raw: string): string {
   const subject = raw.trim();

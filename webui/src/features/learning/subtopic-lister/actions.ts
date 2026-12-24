@@ -1,6 +1,7 @@
 // src/features/learning/subtopic-lister/actions.ts
 "use server";
 
+import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
@@ -10,11 +11,19 @@ import type { ActionResult, LearnedTopic, SubtopicFormValues, SubtopicResult } f
 import { formatLearned, summarizeLearned } from "./lib/learned";
 import { toSubtopicResult } from "./lib/normalise";
 import { subtopicListerInstructions, subtopicListerSchema } from "./lib/schema";
+import { INSTRUCTIONS_MAX, TOPIC_MAX } from "./options";
 
 const TEMPERATURE = 0.7;
 const NO_TOPIC = "Not chosen";
 const NO_INSTRUCTIONS = "None";
 const NOTHING_LEARNED = "Nothing yet";
+
+const inputSchema = z.object({
+  topic: z.string().max(TOPIC_MAX),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  instructions: z.string().max(INSTRUCTIONS_MAX),
+  shown: z.array(z.string().max(300)).max(60),
+});
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -29,8 +38,14 @@ export async function listLearnedAction(): Promise<LearnedTopic[]> {
 }
 
 /** Suggests the next subtopics from what the signed-in user has finished in their roadmaps. */
-export async function suggestSubtopicsAction(values: SubtopicFormValues): Promise<ActionResult<SubtopicResult>> {
+export async function suggestSubtopicsAction(
+  values: SubtopicFormValues,
+  shown: string[] = [],
+): Promise<ActionResult<SubtopicResult>> {
   try {
+    const parsed = inputSchema.safeParse({ ...values, shown });
+    if (!parsed.success) return { ok: false, error: "Check the form and try again." };
+    const input = parsed.data;
     const learned = await listLearnedAction();
     const { client, modelName } = await getLlmForCurrentUser();
     const result = await runStructured({
@@ -39,10 +54,11 @@ export async function suggestSubtopicsAction(values: SubtopicFormValues): Promis
       instructions: subtopicListerInstructions,
       sections: [
         { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("subtopics") },
-        { label: "Subject", value: values.topic.trim() || NO_TOPIC },
-        { label: "Level", value: values.level },
+        { label: "Subject", value: input.topic.trim() || NO_TOPIC },
+        { label: "Level", value: input.level },
         { label: "Completed so far", value: formatLearned(learned) || NOTHING_LEARNED },
-        { label: "Instructions", value: values.instructions.trim() || NO_INSTRUCTIONS },
+        { label: "Already suggested", value: input.shown.join("\n") || NO_INSTRUCTIONS },
+        { label: "Instructions", value: input.instructions.trim() || NO_INSTRUCTIONS },
       ],
       schema: subtopicListerSchema,
       toolName: "suggest_subtopics",

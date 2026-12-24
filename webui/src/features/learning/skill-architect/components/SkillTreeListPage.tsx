@@ -51,21 +51,17 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Skill Architect</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Deconstruct any domain into its root skills and a level-wise progression
-            tree.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Know what to learn next: a topic broken into its core skills, level by level, with a way to prove each one.
+        </p>
         <Button asChild className="h-11 gap-2 sm:h-8">
           <Link href="/learning/skill-architect/new">
             <span className="text-lg leading-none">+</span>
-            Create new skill
+            New skill tree
           </Link>
         </Button>
-      </header>
+      </div>
 
       {deleteError && (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -80,14 +76,6 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
             title="No skill trees yet"
             description="Create your first skill tree for any topic, such as Docker, React, or Public Speaking, to see the level-by-level breakdown."
           />
-          <div className="flex justify-center">
-            <Button asChild className="h-11 gap-2 sm:h-8">
-              <Link href="/learning/skill-architect/new">
-                <span className="text-lg leading-none">+</span>
-                Create your first skill tree
-              </Link>
-            </Button>
-          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -1,12 +1,15 @@
 // src/features/practice/grader/components/pages/GraderPage.tsx
 /**
- * Performance Grader page. Describes the task, expected level and the user's
- * answer (text and/or image) and grades it against the target objective.
+ * Performance Grader page. The user gives a question and their answer (text and/or image) and gets a
+ * score, the one thing to fix first, and a stronger answer. Goal, situation and level are optional.
  */
 "use client";
 
 import { useState } from "react";
+import { useWatch } from "react-hook-form";
 import { Gauge } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -37,37 +40,60 @@ const expectedLevelOptions: FieldOption[] = [
 ];
 
 const DEFAULTS: GraderFormValues = {
-  scenario: "Handle a difficult customer complaint",
+  scenario: "",
+  question_asked: "",
+  target_objective: "",
+  expected_level: "intermediate",
+  user_answer_text: "",
+};
+
+const EXAMPLE: GraderFormValues = {
+  scenario: "A customer is angry that their order arrived late.",
   question_asked: "How would you de-escalate this situation?",
   target_objective: "Calm the customer and offer a resolution",
   expected_level: "intermediate",
-  user_answer_text: "I would listen actively and offer a refund.",
+  user_answer_text: "I would listen and offer a refund.",
 };
 
+/** What is kept in the draft: the grade, plus what is needed to compare the next attempt with it. */
+type SavedGrade = GradingResponse & { graded_question?: string; previous_score?: number };
+
 export function GraderPage() {
-  const persisted = usePersistedForm<GraderFormValues, GradingResponse>({
+  const persisted = usePersistedForm<GraderFormValues, SavedGrade>({
     schema: GraderFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  // Form-level error ("nothing to grade"). Shown next to the submit button, where the user is looking.
+  // "Nothing to grade". Shown on the answer box.
   const [inputError, setInputError] = useState<string | null>(null);
 
   const tool = useToolRequest<{ values: GraderFormValues; file: File | null }, GradingResponse>({
     run: ({ values, file: image }) =>
       evaluateSubmissionAction({ ...values, image }),
-    onSuccess: persisted.setResult,
+    onSuccess: (grade, { values }) =>
+      persisted.setResult((previous) => ({
+        ...grade,
+        graded_question: values.question_asked,
+        previous_score: previous?.graded_question === values.question_asked ? previous.score : undefined,
+      })),
   });
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const result = persisted.result;
+  const [question, answer, level, goal, situation] = useWatch({
+    control: persisted.form.control,
+    name: ["question_asked", "user_answer_text", "expected_level", "target_objective", "scenario"],
+  });
+  const blank = !question && !answer && !goal && !situation;
+  const hasOptionError = Boolean(errors.scenario || errors.target_objective || errors.expected_level);
 
   // Used by the form submit and by "Regenerate" on the result. Regenerate grades the current inputs.
   const grade = persisted.form.handleSubmit((values) => {
     if (!values.user_answer_text.trim() && !file) {
-      setInputError("Add an answer in the text box, or attach an image, to grade.");
+      setInputError("Type your answer, or attach a photo of it below.");
+      persisted.form.setFocus("user_answer_text");
       return;
     }
     setInputError(null);
@@ -81,11 +107,20 @@ export function GraderPage() {
     setInputError(null);
   };
 
+  const fillExample = () => {
+    for (const [key, value] of Object.entries(EXAMPLE)) {
+      persisted.form.setValue(key as keyof GraderFormValues, value, { shouldDirty: true });
+    }
+    persisted.form.clearErrors();
+    setInputError(null);
+  };
+
   return (
     <ExplainerPageShell
       title="Performance Grader"
-      description="Grade your answer — text, image, or both — against a target objective and see where you stand."
+      description="Find out how good your answer is, what to fix first, and what a stronger one looks like."
       hasResult={Boolean(result)}
+      backLabel="Improve my answer"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -99,92 +134,107 @@ export function GraderPage() {
       busyLabel="Grading your answer…"
       onStop={tool.cancel}
       form={
-        <form onSubmit={grade} className="space-y-4">
-          <InputField
-            label="Scenario"
-            htmlFor="grader_scenario"
-            placeholder="e.g. Handle a difficult customer complaint"
-            disabled={tool.isPending}
-            {...persisted.form.register("scenario")}
-            error={errors.scenario?.message}
-          />
+        <form onSubmit={grade} className="space-y-4" noValidate>
+          {blank && (
+            <Button type="button" variant="outline" className="h-11 w-full sm:h-9" onClick={fillExample}>
+              Fill in an example
+            </Button>
+          )}
           <TextareaField
-            label="Question Asked"
+            label="Question or task"
             htmlFor="grader_question"
-            placeholder="The exact question the user is answering."
+            placeholder="What were you asked? e.g. How would you de-escalate an angry customer?"
             disabled={tool.isPending}
             {...persisted.form.register("question_asked")}
             error={errors.question_asked?.message}
           />
-          <InputField
-            label="Target Objective"
-            htmlFor="grader_objective"
-            placeholder="e.g. Calm the customer and offer a resolution"
-            disabled={tool.isPending}
-            {...persisted.form.register("target_objective")}
-            error={errors.target_objective?.message}
-          />
-          <CustomSelectField
-            label="Expected Level"
-            name="expected_level"
-            htmlFor="grader_level"
-            control={persisted.form.control}
-            options={expectedLevelOptions}
-            disabled={tool.isPending}
-            error={errors.expected_level?.message}
-            customPlaceholder="e.g. master-level"
-          />
           <TextareaField
-            label="Your Answer (optional if you attach an image)"
+            label="Your answer"
             htmlFor="grader_answer"
-            placeholder="Paste your written answer here."
+            placeholder="Type or paste your answer."
+            className="min-h-32"
             disabled={tool.isPending}
-            {...persisted.form.register("user_answer_text")}
-            error={errors.user_answer_text?.message}
+            {...persisted.form.register("user_answer_text", { onChange: () => setInputError(null) })}
+            error={errors.user_answer_text?.message ?? inputError ?? undefined}
           />
-          <FileUploadField
-            label="Answer Image (optional)"
-            htmlFor="grader_image"
-            value={file}
-            onChange={(next) => {
-              const problem = next ? imageProblem(next) : null;
-              if (problem) {
+          <Disclosure
+            title={file ? `Photo attached: ${file.name}` : "Attach a photo of your answer (optional)"}
+            defaultOpen={Boolean(fileError)}
+          >
+            <FileUploadField
+              label="Answer image"
+              htmlFor="grader_image"
+              value={file}
+              onChange={(next) => {
+                const problem = next ? imageProblem(next) : null;
                 setFileError(problem);
-                return;
-              }
-              setFile(next);
-              if (next) setFileError(null);
-            }}
-            error={fileError ?? undefined}
-            hint="PNG, JPG, or WEBP — a handwritten answer, diagram, or screenshot."
-            disabled={tool.isPending}
-          />
+                if (problem) return;
+                setFile(next);
+                if (next) setInputError(null);
+              }}
+              error={fileError ?? undefined}
+              hint="PNG, JPG, or WEBP up to 8 MB: handwriting, a diagram, or a screenshot. Not saved between visits."
+              disabled={tool.isPending}
+            />
+          </Disclosure>
+          <Disclosure
+            title={
+              <>
+                Goal, situation and level
+                <span className="font-normal text-muted-foreground"> · {level || "intermediate"}</span>
+              </>
+            }
+            defaultOpen={hasOptionError}
+          >
+            <InputField
+              label="What a good answer must achieve (optional)"
+              htmlFor="grader_objective"
+              placeholder="e.g. Calm the customer and offer a resolution"
+              disabled={tool.isPending}
+              {...persisted.form.register("target_objective")}
+              error={errors.target_objective?.message}
+            />
+            <InputField
+              label="Situation (optional)"
+              htmlFor="grader_scenario"
+              placeholder="e.g. A customer's order arrived late"
+              disabled={tool.isPending}
+              {...persisted.form.register("scenario")}
+              error={errors.scenario?.message}
+            />
+            <CustomSelectField
+              label="Expected level"
+              name="expected_level"
+              htmlFor="grader_level"
+              control={persisted.form.control}
+              options={expectedLevelOptions}
+              disabled={tool.isPending}
+              error={errors.expected_level?.message}
+              customPlaceholder="e.g. master-level"
+            />
+          </Disclosure>
           <FormActions
             isPending={tool.isPending}
-            error={inputError ?? tool.error}
+            error={tool.error}
             submitLabel="Grade my answer"
             submitPendingLabel="Grading…"
-            note="AI-generated. Your scenario, question, objective, written answer, and any image are sent to the AI model configured for your account."
+            note="Your text and any photo are sent to the AI model set for your account."
           />
         </form>
       }
       result={
         result ? (
-          <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              AI-generated. Check the grade against the objective before you rely on it.
-            </p>
-            <GraderFeedback
-              result={result}
-              onRegenerate={() => void grade()}
-              regenerateDisabled={tool.isPending}
-            />
-          </div>
+          <GraderFeedback
+            result={result}
+            previousScore={result.previous_score}
+            onRegenerate={() => void grade()}
+            regenerateDisabled={tool.isPending}
+          />
         ) : (
           <EmptyResult
             icon={Gauge}
             title="No grade yet"
-            description="Describe the task, add your answer, and the grader will score it out of 10."
+            description="Enter a question and your answer. You get a score out of 10, the one thing to fix first, and a stronger answer to compare with."
           />
         )
       }

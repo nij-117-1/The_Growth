@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { SkillArchitectResponse, SkillTreeLevel } from "../../types";
 
-function LevelCard({ level, index }: { level: SkillTreeLevel; index: number }) {
+function LevelCard({ level, index, open }: { level: SkillTreeLevel; index: number; open: boolean }) {
   return (
     <Card>
       <CardHeader>
@@ -38,7 +38,7 @@ function LevelCard({ level, index }: { level: SkillTreeLevel; index: number }) {
       </CardHeader>
       <CardContent>
         {/* Root skills are listed and edited in SkillProgressPanel only, so they are not repeated here. */}
-        <Accordion type="multiple" defaultValue={["how-it-works"]} className="w-full">
+        <Accordion type="multiple" defaultValue={open ? ["how-it-works"] : []} className="w-full">
           {level.how_it_works.trim() && (
             <AccordionItem value="how-it-works">
               <AccordionTrigger className="text-base">
@@ -86,7 +86,14 @@ function LevelCard({ level, index }: { level: SkillTreeLevel; index: number }) {
   );
 }
 
-export function SkillArchitectResult({ result }: { result: SkillArchitectResponse }) {
+export function SkillArchitectResult({
+  result,
+  openLevel = 0,
+}: {
+  result: SkillArchitectResponse;
+  /** The level whose explanation starts open. */
+  openLevel?: number;
+}) {
   return (
     <div className="space-y-4">
       {result.core_philosophy.trim() && (
@@ -96,11 +103,13 @@ export function SkillArchitectResult({ result }: { result: SkillArchitectRespons
       )}
 
       <div className="space-y-4">
+        <h2 className="text-lg font-semibold">Level guide</h2>
+        <p className="text-xs text-muted-foreground">AI-generated. Check anything important against a trusted source.</p>
         {result.skill_tree_levels.length === 0 ? (
           <p className="text-sm text-muted-foreground">No skill tree levels returned.</p>
         ) : (
           result.skill_tree_levels.map((level, index) => (
-            <LevelCard key={`${level.level_name}-${index}`} level={level} index={index} />
+            <LevelCard key={`${level.level_name}-${index}`} level={level} index={index} open={index === openLevel} />
           ))
         )}
       </div>

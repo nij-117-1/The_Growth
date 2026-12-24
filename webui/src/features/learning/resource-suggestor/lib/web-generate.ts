@@ -15,7 +15,7 @@ import { newSeed } from "@/lib/seed";
 import type { ResourceSuggestorRequest, ResourceSuggestorResponse } from "../types";
 import { generateResourceSuggestions } from "./generate";
 import { searchCandidates } from "./web-context";
-import { keepListedResources, type SourceCandidate } from "./sources";
+import { keepListedResources, stripUnlistedLinks, type SourceCandidate } from "./sources";
 
 const MIN_RESOURCES = 3;
 const FALLBACK_NOTE =
@@ -137,10 +137,17 @@ export async function generateWebResourceSuggestions(
   }
 
   const dropped = selected.data.recommended_resources.length - resources.length;
+  const clean = (text: string) => stripUnlistedLinks(text, candidates.map((c) => c.url));
   return {
-    learning_path_summary: selected.data.learning_path_summary,
-    recommended_resources: resources,
-    next_steps: selected.data.next_steps,
+    learning_path_summary: clean(selected.data.learning_path_summary),
+    recommended_resources: resources.map((r) => ({
+      ...r,
+      description: clean(r.description),
+      why_recommended: clean(r.why_recommended),
+      prerequisite_knowledge: clean(r.prerequisite_knowledge),
+      access_info: clean(r.access_info),
+    })),
+    next_steps: clean(selected.data.next_steps),
     status: "success",
     search_mode: "web",
     sources: candidates.map((c) => ({ title: c.title, url: c.url, host: c.host })),

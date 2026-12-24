@@ -9,17 +9,17 @@ export const SkillArchitectFormSchema = z.object({
   domain_or_skill: z
     .string()
     .trim()
-    .min(3, "Domain or skill is required")
+    .min(3, "Enter a topic of at least 3 characters")
     .max(200),
   current_proficiency: z
     .string()
     .trim()
-    .min(3, "Current proficiency is required")
+    .min(3, "Say where you are now (at least 3 characters)")
     .max(500),
   target_mastery_level: z
     .string()
     .trim()
-    .min(3, "Target mastery level is required")
+    .min(3, "Say where you want to be (at least 3 characters)")
     .max(200),
   learning_constraints: z.string().trim().max(1000).default(""),
 });
@@ -69,6 +69,14 @@ export type SkillArchitectResponse = z.infer<typeof SkillArchitectResponseSchema
  * A full skill tree persisted server-side: the topic it was generated for plus
  * the complete generated response document.
  */
+/** Inputs for regenerating a tree for the same topic. The topic itself is kept from the saved tree. */
+export const RegenerateTreeInputSchema = z.object({
+  current_proficiency: z.string().trim().min(3, "Current proficiency is required").max(500),
+  target_mastery_level: z.string().trim().min(3, "Target mastery level is required").max(200),
+  learning_constraints: z.string().trim().max(1000).default(""),
+});
+export type RegenerateTreeInput = z.infer<typeof RegenerateTreeInputSchema>;
+
 /** The most recent AI progress update, kept on the tree so the learner sees it again. */
 export const TreeUpdateSchema = z.object({
   progress_note: z.string(),
@@ -88,6 +96,8 @@ export const SkillArchitectTreeSchema = z.object({
   /** Root skills the learner has finished. Defaults to none for trees saved before progress tracking. */
   completed_skills: z.array(z.string()).default([]),
   last_update: TreeUpdateSchema.optional(),
+  /** The answers the tree was built from, so regenerating does not ask for them again. */
+  inputs: RegenerateTreeInputSchema.optional().catch(undefined),
 });
 export type SkillArchitectTree = z.infer<typeof SkillArchitectTreeSchema>;
 
@@ -111,14 +121,6 @@ export const SkillNameSchema = z
   .min(1, "Skill name is required")
   .max(SKILL_NAME_MAX, `Skill name must be ${SKILL_NAME_MAX} characters or fewer`);
 
-/** Inputs for regenerating a tree for the same topic. The topic itself is kept from the saved tree. */
-export const RegenerateTreeInputSchema = z.object({
-  current_proficiency: z.string().trim().min(3, "Current proficiency is required").max(500),
-  target_mastery_level: z.string().trim().min(3, "Target mastery level is required").max(200),
-  learning_constraints: z.string().trim().max(1000).default(""),
-});
-export type RegenerateTreeInput = z.infer<typeof RegenerateTreeInputSchema>;
-
 /** Lightweight row for the saved-trees library list. */
 export const SkillArchitectTreeSummarySchema = z.object({
   id: z.string(),
@@ -127,6 +129,7 @@ export const SkillArchitectTreeSummarySchema = z.object({
   updated_at: z.string(),
   level_count: z.number(),
   root_skill_count: z.number(),
+  done_count: z.number().optional(),
 });
 export type SkillArchitectTreeSummary = z.infer<typeof SkillArchitectTreeSummarySchema>;
 
@@ -134,5 +137,6 @@ export type SkillArchitectTreeSummary = z.infer<typeof SkillArchitectTreeSummary
 export const SaveTreeInputSchema = z.object({
   topic: z.string().trim().min(3, "Topic is required").max(200),
   response: SkillArchitectResponseSchema,
+  inputs: RegenerateTreeInputSchema.optional().catch(undefined),
 });
 export type SaveTreeInput = z.infer<typeof SaveTreeInputSchema>;

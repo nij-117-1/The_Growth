@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ToolsDirectory } from "@/features/learning/components/ToolsDirectory";
-import { practiceSections } from "@/features/practice/lib/practice-sections";
+import { PracticePicker } from "@/features/practice/hub/PracticePicker";
 
 export const metadata: Metadata = {
   title: "Practice",
@@ -10,18 +9,17 @@ export const metadata: Metadata = {
 
 export default function PracticePage() {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-7xl space-y-5">
       <SetPageTitle title="Practice" />
 
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Practice</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Test yourself with generated questions, get subject-matter-expert answers, and train your
-          reasoning, communication, and strategic thinking with AI-powered simulations.
+          Rehearse before it counts. Pick what you want to get better at and get AI feedback on your attempt.
         </p>
       </header>
 
-      <ToolsDirectory sections={practiceSections} />
+      <PracticePicker />
     </div>
   );
 }

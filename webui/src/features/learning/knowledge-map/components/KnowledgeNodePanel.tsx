@@ -6,7 +6,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ChevronRight, Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
@@ -14,10 +14,13 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { AddPointForm } from "@/features/learning/roadmap/components/AddPointForm";
 import { InlineEditForm } from "@/features/learning/roadmap/components/InlineEditForm";
 import { flattenNodes, type NodeOps } from "@/features/learning/roadmap/lib/tree";
-import type { KnowledgeNode } from "../types";
+import { NOTES_MAX, type KnowledgeNode } from "../types";
 
-/** Longest notes a node can hold. Matches the schema. */
-const NOTES_MAX = 20000;
+/** The outcome of the last branch request for a node. */
+export interface NodeFeedback {
+  tone: "info" | "error";
+  message: string;
+}
 
 interface KnowledgeNodePanelProps {
   node: KnowledgeNode | null;
@@ -28,7 +31,15 @@ interface KnowledgeNodePanelProps {
   generating: boolean;
   disabled: boolean;
   limitReached: boolean;
-  onGenerate: (path: string[], text: string) => Promise<boolean>;
+  onGenerate: (path: string[], text: string) => Promise<void>;
+  /** What the learner has typed for this node but not sent. */
+  text: string;
+  onTextChange: (value: string) => void;
+  /** Unsaved notes edit, or null when not editing. */
+  notesDraft: string | null;
+  onNotesDraftChange: (value: string | null) => void;
+  feedback: NodeFeedback | null;
+  onSelectPath: (path: string[]) => void;
   /** Replaces the learner's notes on the node at path. */
   onSaveNotes: (path: string[], notes: string) => void;
   onClose: () => void;
@@ -46,21 +57,20 @@ export function KnowledgeNodePanel({
   onGenerate,
   onSaveNotes,
   onClose,
+  text,
+  onTextChange,
+  notesDraft,
+  onNotesDraftChange,
+  feedback,
+  onSelectPath,
 }: KnowledgeNodePanelProps) {
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState("");
-  const [editingNotes, setEditingNotes] = useState(false);
-  const [notesDraft, setNotesDraft] = useState("");
-  const [generateFailed, setGenerateFailed] = useState(false);
+  const editingNotes = notesDraft !== null;
 
   const canGenerate = text.trim().length > 0 && !generating && !disabled && !limitReached;
 
-  async function submit() {
-    if (!canGenerate) return;
-    setGenerateFailed(false);
-    const ok = await onGenerate(path, text.trim());
-    setGenerateFailed(!ok);
-    if (ok) setText("");
+  function submit() {
+    if (canGenerate) void onGenerate(path, text.trim());
   }
 
   return (
@@ -117,7 +127,13 @@ export function KnowledgeNodePanel({
                 <VoiceTextarea
                   id="knowledge-text"
                   value={text}
-                  onChange={(event) => setText(event.target.value)}
+                  onChange={(event) => onTextChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
                   rows={5}
                   maxLength={4000}
                   placeholder="For example: it is how a function gets its input and returns output…"
@@ -129,9 +145,12 @@ export function KnowledgeNodePanel({
                     Adding branches under &ldquo;{node.title}&rdquo;. Your text stays here until they are added.
                   </p>
                 )}
-                {generateFailed && !generating && (
-                  <p role="alert" className="text-xs text-destructive">
-                    Branches were not added. Your text is still here, so you can try again.
+                {feedback && !generating && (
+                  <p
+                    role={feedback.tone === "error" ? "alert" : "status"}
+                    className={feedback.tone === "error" ? "text-sm text-destructive" : "text-sm text-foreground"}
+                  >
+                    {feedback.message}
                   </p>
                 )}
                 {limitReached && (
@@ -143,7 +162,7 @@ export function KnowledgeNodePanel({
                   type="button"
                   className="h-11 w-full gap-2 sm:h-9"
                   disabled={!canGenerate}
-                  onClick={() => void submit()}
+                  onClick={submit}
                 >
                   {generating ? (
                     <>
@@ -157,6 +176,27 @@ export function KnowledgeNodePanel({
                 </Button>
               </section>
 
+              {node.subtopics.length > 0 && (
+                <section className="space-y-2">
+                  <h3 className="text-sm font-semibold">Branches ({node.subtopics.length})</h3>
+                  <ul className="space-y-1">
+                    {node.subtopics.map((child) => (
+                      <li key={child.id}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-auto min-h-11 w-full justify-between gap-2 whitespace-normal text-left sm:min-h-9"
+                          onClick={() => onSelectPath([...path, child.id])}
+                        >
+                          <span className="min-w-0 break-words">{child.title}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">Your notes</h3>
@@ -167,10 +207,7 @@ export function KnowledgeNodePanel({
                       size="sm"
                       className="h-11 gap-2 sm:h-8"
                       disabled={disabled || generating}
-                      onClick={() => {
-                        setNotesDraft(node.notes);
-                        setEditingNotes(true);
-                      }}
+                      onClick={() => onNotesDraftChange(node.notes)}
                     >
                       <Pencil className="h-3.5 w-3.5" /> Edit notes
                     </Button>
@@ -183,8 +220,8 @@ export function KnowledgeNodePanel({
                     </Label>
                     <VoiceTextarea
                       id="knowledge-notes"
-                      value={notesDraft}
-                      onChange={(event) => setNotesDraft(event.target.value)}
+                      value={notesDraft ?? ""}
+                      onChange={(event) => onNotesDraftChange(event.target.value)}
                       rows={6}
                       maxLength={NOTES_MAX}
                       disabled={disabled}
@@ -195,8 +232,8 @@ export function KnowledgeNodePanel({
                         className="h-11 sm:h-8"
                         disabled={disabled}
                         onClick={() => {
-                          onSaveNotes(path, notesDraft.trim());
-                          setEditingNotes(false);
+                          onSaveNotes(path, (notesDraft ?? "").trim());
+                          onNotesDraftChange(null);
                         }}
                       >
                         Save notes
@@ -205,7 +242,7 @@ export function KnowledgeNodePanel({
                         type="button"
                         variant="outline"
                         className="h-11 sm:h-8"
-                        onClick={() => setEditingNotes(false)}
+                        onClick={() => onNotesDraftChange(null)}
                       >
                         Cancel
                       </Button>
@@ -241,11 +278,9 @@ export function KnowledgeNodePanel({
                     disabled={disabled || generating}
                     onClick={() => {
                       const below = flattenNodes(node.subtopics).length;
-                      const message =
-                        below > 0
-                          ? `Delete "${node.title}" and its ${below} ${below === 1 ? "branch" : "branches"}?`
-                          : `Delete "${node.title}"?`;
-                      if (window.confirm(message)) {
+                      const message = `Delete "${node.title}" and its ${below} ${below === 1 ? "branch" : "branches"}?`;
+                      // A single point has the undo toast; a whole subtree also asks first.
+                      if (below === 0 || window.confirm(message)) {
                         ops.remove(path);
                         onClose();
                       }

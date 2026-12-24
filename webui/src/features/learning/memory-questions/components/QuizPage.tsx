@@ -15,6 +15,7 @@
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Brain, Check, Eye, Loader2, X } from "lucide-react";
@@ -36,8 +37,6 @@ type RetryStep =
 const TEXT_ENTRY_SELECTOR =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox'], [role='searchbox']";
 
-const DUE_START: QuizPickParams = { mode: "due", excludeId: null, skipIds: [] };
-
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
@@ -48,7 +47,7 @@ function newAttemptId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export function QuizPage() {
+export function QuizPage({ topic }: { topic?: string }) {
   const [pick, setPick] = useState<QuizPick | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -86,16 +85,16 @@ export function QuizPage() {
   const execute = useCallback(async (step: RetryStep) => {
     try {
       if (step.kind === "answer") {
-        const next = await answerAndPickNextAction({
+        const next = unwrap(await answerAndPickNextAction({
           attemptId: step.attemptId,
           id: step.question.id,
           correct: step.correct,
           next: step.next,
-        });
+        }));
         setSession(bumpQuizSession(step.correct ? "knew" : "missed"));
         setPick(next);
       } else {
-        const next = await pickQuizQuestionAction(step.next);
+        const next = unwrap(await pickQuizQuestionAction(step.next));
         if (step.countSkip) setSession(bumpQuizSession("skipped"));
         setPick(next);
       }
@@ -132,7 +131,7 @@ export function QuizPage() {
   const runLoad = useCallback(() => {
     startTransition(async () => {
       try {
-        const next = await pickQuizQuestionAction(DUE_START);
+        const next = unwrap(await pickQuizQuestionAction({ mode: "due", excludeId: null, skipIds: [], label: topic }));
         setSession(readQuizSession());
         setPick(next);
       } catch (err) {
@@ -141,7 +140,7 @@ export function QuizPage() {
         setLoaded(true);
       }
     });
-  }, []);
+  }, [topic]);
 
   useEffect(() => {
     runLoad();
@@ -161,7 +160,7 @@ export function QuizPage() {
     setEarlySeen([]);
     setPick(null);
     setRevealed(false);
-    run({ kind: "pick", countSkip: false, next: { mode: "early", excludeId: null, skipIds: [] } });
+    run({ kind: "pick", countSkip: false, next: { mode: "early", excludeId: null, skipIds: [], label: topic } });
   }
 
   function backToDue() {
@@ -170,7 +169,7 @@ export function QuizPage() {
     setEarlySeen([]);
     setPick(null);
     setRevealed(false);
-    run({ kind: "pick", countSkip: false, next: DUE_START });
+    run({ kind: "pick", countSkip: false, next: { mode: "due", excludeId: null, skipIds: [], label: topic } });
   }
 
   const answer = useCallback(
@@ -188,10 +187,10 @@ export function QuizPage() {
         question: asked,
         correct,
         attemptId: newAttemptId(),
-        next: { mode, excludeId: asked.id, skipIds: seen },
+        next: { mode, excludeId: asked.id, skipIds: seen, label: topic },
       });
     },
-    [current, mode, earlySeen, run],
+    [current, mode, earlySeen, run, topic],
   );
 
   function skip() {
@@ -202,7 +201,7 @@ export function QuizPage() {
     setPick(null);
     setRevealed(false);
     focusQuestionNext.current = true;
-    run({ kind: "pick", countSkip: true, next: { mode, excludeId: asked.id, skipIds: seen } });
+    run({ kind: "pick", countSkip: true, next: { mode, excludeId: asked.id, skipIds: seen, label: topic } });
   }
 
   function retryLast() {
@@ -284,21 +283,25 @@ export function QuizPage() {
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Quiz</h1>
           <p className="text-sm text-muted-foreground">Recall the answer in your head first, then reveal it to check.</p>
+          {topic && (
+            <p className="text-sm">
+              Topic: <span className="font-medium">{topic}</span>.{" "}
+              <Link href="/learning/memory-quiz" className="text-primary underline underline-offset-2">
+                Quiz all topics
+              </Link>
+            </p>
+          )}
         </div>
         <Button asChild variant="outline" className="h-11 sm:h-9">
           <Link href="/learning/memory-questions">Question Bank</Link>
         </Button>
       </header>
 
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          This session: {session.knew} knew, {session.missed} missed, {session.skipped} skipped
-          {answered > 0 && ` (${score}% recalled)`}
-        </p>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none" style={{ width: `${score}%` }} />
-        </div>
-      </div>
+      <p className="text-sm text-muted-foreground" role="status">
+        {pick?.kind === "question" && !practising && <span className="font-medium text-foreground">{pick.dueLeft} due. </span>}
+        This session: {session.knew} knew, {session.missed} missed, {session.skipped} skipped
+        {answered > 0 && ` (${score}% recalled)`}
+      </p>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -339,6 +342,17 @@ export function QuizPage() {
             <Button type="button" className="h-11 sm:h-9" disabled={isPending} onClick={retryLast}>
               {retry.kind === "answer" ? "Save answer again" : "Load next question"}
             </Button>
+            {retry.kind === "answer" && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 sm:h-9"
+                disabled={isPending}
+                onClick={() => run({ kind: "pick", countSkip: false, next: retry.next })}
+              >
+                Continue without saving
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : !current ? (

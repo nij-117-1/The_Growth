@@ -152,6 +152,8 @@ export type AnswerRequest = z.infer<typeof AnswerRequestSchema>;
 export const AnswerResponseSchema = z.object({
   answer_text: z.string(),
   key_concepts_covered: z.array(z.string()),
+  /** Absent in answers saved before follow-ups existed. */
+  follow_up_questions: z.array(z.string()).default([]),
   status: z.string().default("success"),
 });
 export type AnswerResponse = z.infer<typeof AnswerResponseSchema>;
@@ -173,7 +175,7 @@ const optionText = z.string().max(500, tooLong(500));
 
 export const SolverFormSchema = z
   .object({
-    question: z.string().trim().min(1, "Question is required").max(2000, tooLong(2000)),
+    question: z.string().trim().max(2000, tooLong(2000)),
     context: z.string().trim().max(500, tooLong(500)).default(""),
     option_count: z.number().int().min(2).max(6).default(4),
     options: z.object({
@@ -186,8 +188,14 @@ export const SolverFormSchema = z
     }),
     /** The option the user picked, when they want to check their own answer. Empty if none. */
     user_choice: z.string().default(""),
+    /** A screenshot is attached, so the question and options can be read from it. */
+    has_image: z.boolean().default(false),
   })
   .superRefine((value, ctx) => {
+    if (value.has_image) return;
+    if (!value.question) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["question"], message: "Paste or type the question" });
+    }
     const letters = optionLetters(value.option_count);
     for (const letter of letters) {
       if (!value.options[letter].trim()) {

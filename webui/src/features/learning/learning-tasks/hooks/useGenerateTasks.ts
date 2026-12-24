@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addGeneratedTasks, generateLearningTasks, loadLearningTaskDraft, saveLearningTaskDraft } from "../actions";
 import { pickTasks, TASK_FORM_DEFAULTS } from "../lib/learning-tasks";
 import type { GenerateDraft, GuideTaskResult, TaskFormValues } from "../types";
@@ -38,31 +38,51 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
     }
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  /** A change the user made that is not saved yet. Loading alone never writes the draft. */
+  const unsaved = useRef<GenerateDraft | null>(null);
+  const dirty = useRef(false);
+
   useEffect(() => {
     let active = true;
-    loadLearningTaskDraft().then((result) => {
-      if (!active) return;
-      if (result.ok) {
+    loadLearningTaskDraft()
+      .catch(() => ({ ok: false as const }))
+      .then((result) => {
+        if (!active) return;
+        // After a failed load the form stays locked, so an empty form cannot replace the saved draft.
+        setLoadFailed(!result.ok);
+        if (!result.ok) return;
         setForm(result.data.form);
         setBatch(result.data.batch);
         setSelected(result.data.batch ? result.data.batch.tasks.map(() => true) : []);
-      }
-      setReady(true);
-    });
+        setReady(true);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAttempt]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !dirty.current) return;
+    unsaved.current = { form, batch };
     const timer = window.setTimeout(() => {
+      unsaved.current = null;
       void saveDraft({ form, batch });
     }, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [ready, form, batch, saveDraft]);
 
+  // Leaving the page inside the save delay must not drop the last edit.
+  useEffect(
+    () => () => {
+      if (unsaved.current) void saveLearningTaskDraft(unsaved.current);
+    },
+    [],
+  );
+
   function update<K extends keyof TaskFormValues>(key: K, value: TaskFormValues[K]) {
+    dirty.current = true;
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -70,18 +90,24 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
     setNotice(null);
     setError(null);
     setBusy(true);
-    const result = await generateLearningTasks(form);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      const result = await generateLearningTasks(form);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      if (result.data.tasks.length === 0) {
+        setNotice("No tasks came back. Try again.");
+        return;
+      }
+      dirty.current = true;
+      setBatch(result.data);
+      setSelected(result.data.tasks.map(() => true));
+    } catch {
+      setError("Could not generate tasks. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    if (result.data.tasks.length === 0) {
-      setNotice("No tasks came back. Try again.");
-      return;
-    }
-    setBatch(result.data);
-    setSelected(result.data.tasks.map(() => true));
   }
 
   function toggleSelected(index: number) {
@@ -98,24 +124,34 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
     if (picks.length === 0) return;
     setAdding(true);
     setNotice(null);
-    const result = await addGeneratedTasks(picks);
-    setAdding(false);
-    if (!result.ok) {
-      setNotice(result.error);
-      return;
+    try {
+      const result = await addGeneratedTasks(picks);
+      if (!result.ok) {
+        setNotice(result.error);
+        return;
+      }
+      setBatch(null);
+      setSelected([]);
+      // Clear the saved batch before leaving, or it comes back on the next visit.
+      unsaved.current = null;
+      await saveDraft({ form, batch: null });
+      onAdded(result.data.message);
+    } catch {
+      setNotice("Could not add the tasks. Check your connection and try again.");
+    } finally {
+      setAdding(false);
     }
-    setBatch(null);
-    setSelected([]);
-    onAdded(result.data.message);
   }
 
   function discardBatch() {
+    dirty.current = true;
     setBatch(null);
     setSelected([]);
     setNotice(null);
   }
 
   function reset() {
+    dirty.current = true;
     setForm(TASK_FORM_DEFAULTS);
     setError(null);
     discardBatch();
@@ -123,6 +159,11 @@ export function useGenerateTasks(onAdded: (message: string) => void) {
 
   return {
     ready,
+    loadFailed,
+    retryLoad: () => {
+      setLoadFailed(false);
+      setLoadAttempt((n) => n + 1);
+    },
     form,
     batch,
     selected,

@@ -6,7 +6,10 @@
  */
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
+import type { ActionOutcome } from "../lib/outcome";
 import { resolveChoice } from "@/lib/random-choice";
 import { requestZenQuote } from "@/features/dashboard/lib/quote-api";
 import {
@@ -19,9 +22,17 @@ import {
 import { quoteTypeOptions, seedTopicOptions } from "../lib/options";
 import { generateQuote } from "../lib/generate";
 
-export async function motivationQuoteAction(
-  input: MotivationQuoteFormValues
-): Promise<MotivationResponse> {
+export async function motivationQuoteAction(input: MotivationQuoteFormValues): Promise<ActionOutcome<MotivationResponse>> {
+  await validateIdentity();
+  try {
+    return { ok: true, data: await makeQuote(input) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: error instanceof Error ? error.message : "No quote could be made. Please try again." };
+  }
+}
+
+async function makeQuote(input: MotivationQuoteFormValues): Promise<MotivationResponse> {
   const form = safeParse(MotivationQuoteFormSchema, input, "Invalid motivation request");
 
   if (form.quote_source === "api") {

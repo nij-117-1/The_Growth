@@ -12,12 +12,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { loadLearningTaskList, saveLearningTaskList } from "../actions";
-import { moveTask, removeTask, renameTask, toggleTask } from "../lib/learning-tasks";
+import { addGeneratedTasks, loadLearningTaskList, saveLearningTaskList } from "../actions";
+import { moveTask, removeTask, renameTask, toggleTask, validateTaskTitle } from "../lib/learning-tasks";
 import type { LearningTask } from "../types";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 
 const UNDO_MS = 5000;
+const undoToastId = (taskId: string) => `learning-task-delete-${taskId}`;
 
 export function useLearningTaskList() {
   const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
@@ -111,7 +112,15 @@ export function useLearningTaskList() {
     setPending(null);
   }, []);
 
-  useEffect(() => () => commitIfPending(), [commitIfPending]);
+  useEffect(
+    () => () => {
+      const id = pendingRef.current?.id;
+      commitIfPending();
+      // Undo can no longer work once the page is gone.
+      if (id) toast.dismiss(undoToastId(id));
+    },
+    [commitIfPending],
+  );
 
   const remove = useCallback(
     (id: string) => {
@@ -121,6 +130,7 @@ export function useLearningTaskList() {
       pendingRef.current = task;
       setPending(task);
       toast(`Deleted task ${task.title}`, {
+        id: undoToastId(task.id),
         duration: UNDO_MS,
         action: { label: "Undo", onClick: undo },
         onAutoClose: () => commitIfPending(task.id),
@@ -142,7 +152,25 @@ export function useLearningTaskList() {
   /** Saves a new title for a task. Resolves to true when saved. On failure the caller keeps its draft text. */
   const rename = useCallback((id: string, title: string) => save(renameTask(latest.current, id, title)), [save]);
 
+  /** Adds a task the user typed. Resolves to a message when it was not added, else null. */
+  const add = useCallback(async (title: string): Promise<string | null> => {
+    const problem = validateTaskTitle(title, latest.current, "");
+    if (problem) return problem;
+    try {
+      const result = await addGeneratedTasks([
+        { title: title.trim(), description: "", difficulty: "", learningOutcomes: [], estimatedHours: null },
+      ]);
+      if (!result.ok) return result.error;
+      latest.current = result.data.tasks;
+      setTasks(result.data.tasks);
+      return null;
+    } catch {
+      return "Could not add the task. Check your connection and try again.";
+    }
+  }, []);
+
   return {
+    add,
     tasks: pending ? tasks.filter((task) => task.id !== pending.id) : tasks,
     loaded,
     noSubject: subjectsLoaded && activeId === null,

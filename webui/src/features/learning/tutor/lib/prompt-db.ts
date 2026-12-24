@@ -61,10 +61,6 @@ export async function listPromptFiles(): Promise<PromptResponse[]> {
   return prompts.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function getPromptFromStore(name: string): Promise<PromptResponse | null> {
-  return readPromptFile(name);
-}
-
 export async function savePromptToStore(
   name: string,
   content: string
@@ -109,8 +105,7 @@ export async function renamePromptInStore(
     created_at: existing.created_at ?? now,
     updated_at: now,
   });
-  await fs.mkdir(PROMPTS_DIR, { recursive: true });
-  await fs.writeFile(promptFile(newName), JSON.stringify(renamed, null, 2), "utf8");
+  await writeJsonAtomic(promptFile(newName), renamed);
   if (newName !== oldName) await fs.unlink(promptFile(oldName));
   return renamed;
 }
@@ -136,8 +131,7 @@ export async function duplicatePromptInStore(name: string): Promise<PromptRespon
     created_at: now,
     updated_at: now,
   });
-  await fs.mkdir(PROMPTS_DIR, { recursive: true });
-  await fs.writeFile(promptFile(candidate), JSON.stringify(copy, null, 2), "utf8");
+  await writeJsonAtomic(promptFile(candidate), copy);
   return copy;
 }
 

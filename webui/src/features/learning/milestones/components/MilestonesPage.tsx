@@ -27,8 +27,9 @@ import {
   setMilestoneStatusAction,
   updateMilestoneAction,
 } from "../actions";
-import type { ActionResult, Milestone, MilestoneDraft, MilestoneStatus, MilestonesData } from "../types";
+import type { ActionResult, Milestone, MilestoneDraft, MilestoneStatus, MilestonesData, TreeOption } from "../types";
 import { nextMilestone, progressPercent, sortMilestones } from "../lib/milestones";
+import { describeLink } from "../lib/tree-link";
 import { EMPTY_DRAFT } from "./DraftFields";
 import { MilestoneCard } from "./MilestoneCard";
 import { MilestoneFormDialog } from "./MilestoneFormDialog";
@@ -39,7 +40,16 @@ interface MilestonesPageProps {
   initial: ActionResult<MilestonesData>;
 }
 
+const OFFLINE = "Could not reach the server. Check your connection and try again.";
+
 type FormTarget = { mode: "add"; key: number } | { mode: "edit"; milestone: Milestone };
+
+/** The saved tree link, without a tree or skill that has since been deleted. */
+function liveLink(milestone: Milestone, trees: readonly TreeOption[]): { treeId?: string; nodeId?: string } {
+  const link = describeLink(milestone, trees);
+  if (!link?.broken) return { treeId: milestone.treeId, nodeId: milestone.nodeId };
+  return link.topic ? { treeId: milestone.treeId } : {};
+}
 
 export function MilestonesPage({ initial }: MilestonesPageProps) {
   const [data, setData] = useState<MilestonesData | null>(initial.ok ? initial.data : null);
@@ -51,6 +61,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
   const [notice, setNotice] = useState<{ text: string; undoId?: string } | null>(null);
   const [form, setForm] = useState<FormTarget | null>(null);
   const [tab, setTab] = useState("ladder");
+  const [addDraft, setAddDraft] = useState<MilestoneDraft | null>(null);
 
   const subject = data?.subject ?? null;
   const trees = data?.trees ?? [];
@@ -58,7 +69,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
 
   const reload = useCallback(async () => {
     setLoading(true);
-    const result = await loadMilestonesAction();
+    const result = await loadMilestonesAction().catch(() => ({ ok: false as const, error: OFFLINE }));
     setLoading(false);
     if (result.ok) {
       setData(result.data);
@@ -66,6 +77,8 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
       setLoadError(null);
       setError(null);
       setNotice(null);
+      setForm(null);
+      setAddDraft(null);
     } else {
       setLoadError(result.error);
     }
@@ -85,7 +98,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
       setSaving(true);
       setError(null);
       setNotice(null);
-      const result = await change(subject.id);
+      const result = await change(subject.id).catch(() => ({ ok: false as const, error: OFFLINE }));
       setSaving(false);
       if (!result.ok) {
         if (!local) setError(result.error);
@@ -97,8 +110,8 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
     [subject],
   );
 
-  async function setStatus(m: Milestone, status: MilestoneStatus) {
-    const failed = await apply((id) => setMilestoneStatusAction(id, m.id, status));
+  async function setStatus(m: Milestone, status: MilestoneStatus, reflection?: string) {
+    const failed = await apply((id) => setMilestoneStatusAction(id, m.id, status, reflection));
     if (failed) return;
     if (status === "achieved") setNotice({ text: `“${m.title}” marked achieved.`, undoId: m.id });
     else if (m.status === "achieved") setNotice({ text: `“${m.title}” is back to “working on it”.` });
@@ -129,7 +142,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Milestones & Portfolio</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Define level-ups you can show, not just tick. Each milestone is something observable, with the evidence to back it.
+            Prove you are levelling up. Set things you can be seen to do, work on the next one, and keep the evidence as your portfolio.
             {subject ? <> Subject: <span className="font-medium text-foreground">{subject.name}</span>.</> : null}
           </p>
         </div>
@@ -214,7 +227,8 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
                           total={milestones.length}
                           trees={trees}
                           busy={busy}
-                          onStatus={(status) => void setStatus(m, status)}
+                          isNext={next?.id === m.id}
+                          onStatus={(status, reflection) => void setStatus(m, status, reflection)}
                           onMove={(direction) => void apply((id) => moveMilestoneAction(id, m.id, direction))}
                           onEdit={() => setForm({ mode: "edit", milestone: m })}
                           onDelete={() => void apply((id) => deleteMilestoneAction(id, m.id))}
@@ -228,6 +242,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
               </div>
               <div className={`${suggestFirst} lg:sticky lg:top-4`}>
                 <SuggestPanel
+                  key={subject.id}
                   subject={subject}
                   trees={trees}
                   disabled={busy}
@@ -256,18 +271,20 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
                   skill: form.milestone.skill,
                   criterion: form.milestone.criterion,
                   verification: form.milestone.verification,
-                  treeId: form.milestone.treeId,
-                  nodeId: form.milestone.nodeId,
+                  ...liveLink(form.milestone, trees),
                 }
-              : { ...EMPTY_DRAFT, skill: subject.name }
+              : (addDraft ?? { ...EMPTY_DRAFT, skill: subject.name })
           }
           trees={trees}
-          onSave={(draft: MilestoneDraft) =>
-            apply(
+          onDraftChange={form.mode === "add" ? setAddDraft : undefined}
+          onSave={async (draft: MilestoneDraft) => {
+            const failed = await apply(
               (id) => (form.mode === "edit" ? updateMilestoneAction(id, form.milestone.id, draft) : addMilestonesAction(id, [draft])),
               true,
-            )
-          }
+            );
+            if (!failed && form.mode === "add") setAddDraft(null);
+            return failed;
+          }}
         />
       ) : null}
 

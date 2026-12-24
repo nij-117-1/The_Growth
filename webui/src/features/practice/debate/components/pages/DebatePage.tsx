@@ -1,17 +1,17 @@
 // src/features/practice/debate/components/pages/DebatePage.tsx
 /**
- * Debate Engine page: build a persona, debate it turn by turn, and get the
- * judge's verdict.
+ * Debate Engine page: pick a topic and a side, argue it against an AI opponent turn by turn,
+ * and get a judge's verdict.
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Swords } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { FormSection } from "@/components/ui/form-layout";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
   InputField,
   SliderField,
@@ -30,13 +30,14 @@ import {
   ARCHETYPE_PRESETS,
   DEBATE_TOPIC_PRESETS,
   INFLUENCE_PRESETS,
+  SIDE_NAME,
   STYLE_PRESETS,
   archetypeOptions,
   influenceOptions,
   resolvePreset,
   styleOptions,
 } from "../../lib/options";
-import { SESSION_KEY, STORAGE_KEY, newId } from "../../lib/constants";
+import { PAST_KEY, SESSION_KEY, STORAGE_KEY, newId } from "../../lib/constants";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import {
   PersonaFormSchema,
@@ -45,6 +46,7 @@ import {
   type DebateRecord as DebateRecordData,
   type DebateSession,
   type DebateSide,
+  type PastVerdict,
   type PersonaFormValues,
   type PersonaProfile,
   type PersonaResponse,
@@ -55,6 +57,7 @@ import {
 import { DebateBoard } from "../results/DebateBoard";
 import { DebateRecord as DebateRecordCard } from "../results/DebateRecord";
 import { DebateTopicField } from "../fields/DebateTopicField";
+import { SideField } from "../fields/SideField";
 
 const DEFAULTS: PersonaFormValues = {
   archetype: "Cynical Academic",
@@ -63,7 +66,14 @@ const DEFAULTS: PersonaFormValues = {
   influences: "Keynes, Behavioral Economics",
   topic: "Universal Basic Income",
   side: "con",
+  mySide: "pro",
 };
+
+const HOW_IT_WORKS = [
+  "Pick a topic and the side you want to defend.",
+  "Argue it. The AI opponent answers every point, and a coach can rate yours.",
+  "End the debate. A judge scores both sides and tells you what to do next time.",
+];
 
 export function DebatePage() {
   const persisted = usePersistedForm<PersonaFormValues, PersonaResponse>({
@@ -76,47 +86,75 @@ export function DebatePage() {
     initialValue: null,
   });
 
+  const past = usePersistedState<PastVerdict[]>({ key: PAST_KEY, initialValue: [] });
+
   const hasSession = Boolean(session.value);
   const [record, setRecord] = useState<DebateRecordData | null>(null);
 
-  // The record is shown on the empty view. Reload it whenever that view appears, so a debate
-  // judged a moment ago is included once the user leaves it.
+  // The record is shown while no debate is open. The short delay lets a just-cleared debate
+  // finish saving first.
   useEffect(() => {
     if (hasSession) return;
     let active = true;
-    getDebateRecordAction()
-      .then((data) => {
-        if (active) setRecord(data);
-      })
-      .catch(() => {
-        if (active) setRecord(null);
-      });
+    const timer = setTimeout(() => {
+      getDebateRecordAction()
+        .then((data) => {
+          if (active) setRecord(data);
+        })
+        .catch(() => {
+          if (active) setRecord(null);
+        });
+    }, 1000);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [hasSession]);
 
+  /** Keeps a judged debate in the record before it leaves the screen. */
+  const archiveVerdict = () => {
+    const current = session.value;
+    if (!current?.verdict) return;
+    const { winner, pro_score, con_score } = current.verdict;
+    const item: PastVerdict = {
+      topic: current.topic,
+      userSide: current.userSide,
+      winner,
+      pro_score,
+      con_score,
+      at: new Date().toISOString(),
+    };
+    past.setValue((prev) => [item, ...prev].slice(0, 50));
+  };
+
   const start = useToolRequest<
     PersonaFormValues,
-    { pro: PersonaProfile; con: PersonaProfile; topic: string }
+    { pro: PersonaProfile; con: PersonaProfile }
   >({
     run: async (values) => {
       const [pro, con] = await Promise.all([
         createPersonaAction({ ...values, side: "pro" }),
         createPersonaAction({ ...values, side: "con" }),
       ]);
-      return { pro: pro.persona, con: con.persona, topic: values.topic };
+      return { pro: pro.persona, con: con.persona };
     },
-    onSuccess: (result) => {
+    onSuccess: ({ pro, con }, values) => {
+      const userSide = values.mySide ?? "pro";
+      const opponent = userSide === "pro" ? con : pro;
+      archiveVerdict();
       session.setValue({
-        topic: result.topic,
-        proPersona: result.pro,
-        conPersona: result.con,
+        topic: values.topic,
+        userSide,
+        proPersona: pro,
+        conPersona: con,
         history: [],
         log: [
           {
             role: "assistant",
-            content: `**${result.pro.persona_name}** (for) and **${result.con.persona_name}** (against) are ready on "${result.topic}". Each turn, pick a side and either type the argument yourself or generate it with AI.`,
+            content:
+              userSide === "both"
+                ? `**${pro.persona_name}** (For) and **${con.persona_name}** (Against) are ready. Pick a side and add the opening statement.`
+                : `I'm **${opponent.persona_name}**, and I'll argue ${userSide === "pro" ? "against" : "for"} this. You argue **${SIDE_NAME[userSide]}**. Make your opening argument, or let me open.`,
           },
         ],
         lastTurn: null,
@@ -142,15 +180,20 @@ export function DebatePage() {
     source: "typed" | "ai"
   ): DebateSession => {
     const persona = side === "pro" ? prev.proPersona : prev.conPersona;
-    const sideLabel = side.toUpperCase();
-    const origin = source === "ai" ? "AI-generated" : "You typed";
+    const userSide = prev.userSide ?? "both";
+    const speaker =
+      userSide === "both"
+        ? `${SIDE_NAME[side]} · ${persona.persona_name} · ${source === "ai" ? "AI-generated" : "You typed"}`
+        : side === userSide
+          ? `You · ${SIDE_NAME[side]}${source === "ai" ? " · written by AI" : ""}`
+          : `${persona.persona_name} · ${SIDE_NAME[side]}`;
     return {
       ...prev,
       // The side is part of the content, so the model can tell its own statements from the opponent's.
-      history: [...prev.history, { role: "user", content: `${sideLabel}: ${statement}` }],
+      history: [...prev.history, { role: "user", content: `${side.toUpperCase()}: ${statement}` }],
       log: [
         ...prev.log,
-        { role: "assistant", content: `**${sideLabel} (${persona.persona_name})** · *${origin}*: ${statement}` },
+        { role: "assistant", content: `**${speaker}**\n\n${statement}` },
       ],
       statements: [
         ...(prev.statements ?? []),
@@ -162,45 +205,48 @@ export function DebatePage() {
     };
   };
 
-  const turn = useToolRequest<TurnPayload, { response: DebateTurnResponse; side: DebateSide }>({
-    run: async ({ side, text, strategy, evidence, length }) => {
-      const current = session.value;
-      if (!current) throw new Error("No active debate session.");
-      const persona = side === "pro" ? current.proPersona : current.conPersona;
-      const response = await debateTurnAction({
-        system_prompt: persona.system_prompt,
-        topic: current.topic,
-        history: current.history,
+  // The request carries the session it was made from, so a reply can follow a statement that was
+  // added in the same click.
+  const turn = useToolRequest<TurnPayload & { from: DebateSession }, DebateTurnResponse>({
+    run: ({ from, side, text, strategy, evidence, length }) =>
+      debateTurnAction({
+        system_prompt: (side === "pro" ? from.proPersona : from.conPersona).system_prompt,
+        topic: from.topic,
+        history: from.history,
         strategy,
         evidence: evidence || undefined,
         instructions: text || undefined,
         length,
+      }),
+    onSuccess: (response, { side }) => {
+      session.setValue((prev) => {
+        if (!prev) return prev;
+        // Only the opponent's notes and question are shown to the user.
+        const notes = side === prev.userSide ? null : response;
+        return appendStatement(prev, side, response.spoken_argument, notes, "ai");
       });
-      return { response, side };
-    },
-    onSuccess: ({ response, side }) => {
-      const current = session.value;
-      if (!current) return;
-      session.setValue((prev) =>
-        prev ? appendStatement(prev, side, response.spoken_argument, response, "ai") : prev
-      );
     },
   });
 
-  const regenSideRef = useRef<DebateSide>("pro");
-  const regen = useToolRequest<DebateSide, PersonaResponse>({
-    run: (side) => {
+  const regen = useToolRequest<{ side: DebateSide; topic: string }, PersonaResponse>({
+    run: ({ side, topic }) => {
       const values = persisted.form.getValues();
-      return createPersonaAction({ ...values, side });
+      return createPersonaAction({
+        ...values,
+        topic,
+        side,
+        archetype: resolvePreset(values.archetype, ARCHETYPE_PRESETS),
+        style: resolvePreset(values.style, STYLE_PRESETS),
+        influences: resolvePreset(values.influences, INFLUENCE_PRESETS),
+      });
     },
-    onSuccess: (result) => {
-      const side = regenSideRef.current;
+    onSuccess: (result, { side }) => {
       session.setValue((prev) => {
         if (!prev) return prev;
         // Earlier statements keep the old name, so say when the persona changed.
         const note = {
           role: "assistant" as const,
-          content: `**${side.toUpperCase()}** persona regenerated. Earlier statements keep the previous persona's name.`,
+          content: `The **${SIDE_NAME[side]}** debater is now **${result.persona.persona_name}**.`,
         };
         return side === "pro"
           ? { ...prev, proPersona: result.persona, log: [...prev.log, note] }
@@ -245,39 +291,35 @@ export function DebatePage() {
         con_transcript: current.conTranscript,
       }),
     onSuccess: (result) => {
-      const current = session.value;
-      if (!current) return;
-      session.setValue({ ...current, complete: true, verdict: result });
+      session.setValue((prev) => (prev ? { ...prev, complete: true, verdict: result } : prev));
     },
   });
 
   const errors = persisted.form.formState.errors;
   const isPending = start.isPending || turn.isPending || judge.isPending || regen.isPending;
 
-  // Shown in the result panel while a run is in flight, with a way to stop waiting.
+  // Turns report their own progress beside the composer, so the phone view does not jump.
+  const shellBusy = start.isPending || judge.isPending || regen.isPending;
   const busyLabel = start.isPending
-    ? "Building the Pro and Con personas…"
+    ? "Preparing your opponent…"
     : regen.isPending
-      ? "Regenerating the persona…"
-      : turn.isPending
-        ? "Writing the statement…"
-        : judge.isPending
-          ? "The judge is weighing both sides…"
-          : undefined;
+      ? "Rewriting the debater…"
+      : judge.isPending
+        ? "The judge is weighing both sides…"
+        : undefined;
 
   const stopWaiting = () => {
     start.cancel();
-    turn.cancel();
     regen.cancel();
     judge.cancel();
   };
 
   const handleSubmitPersona = persisted.form.handleSubmit((values) => {
-    // A new persona replaces the debate on screen, so confirm first. The topic names what is lost.
+    // A new debate replaces the one on screen, so confirm first. The topic names what is lost.
     if (
-      session.value &&
+      session.value?.statements?.length &&
       !window.confirm(
-        `Replace the debate on "${session.value.topic}" with a new persona? Its statements on screen will be lost.`
+        `Replace the debate on "${session.value.topic}"? Its arguments will be removed. A verdict stays in your record.`
       )
     ) {
       return;
@@ -295,12 +337,8 @@ export function DebatePage() {
     start.execute({ ...values, ...resolved });
   });
 
-  const handleFinalizeTopic = (topic: string, build: boolean) => {
-    persisted.form.setValue("topic", topic, { shouldDirty: true, shouldValidate: true });
-    if (build) void handleSubmitPersona();
-  };
-
   const handleNewDebate = () => {
+    archiveVerdict();
     session.setValue(null);
     persisted.resetDraft();
   };
@@ -308,12 +346,22 @@ export function DebatePage() {
   const handleTurn = (payload: TurnPayload) => {
     const current = session.value;
     if (!current) return;
-    if (payload.mode === "type") {
-      session.setValue((prev) =>
-        prev ? appendStatement(prev, payload.side, payload.text.trim(), null, "typed") : prev
-      );
-    } else {
-      turn.execute(payload);
+    if (payload.mode === "ai") {
+      turn.execute({ ...payload, from: current });
+      return;
+    }
+    const next = appendStatement(current, payload.side, payload.text.trim(), null, "typed");
+    session.setValue(next);
+    // The opponent answers straight away. The typed text is not a direction for its reply.
+    if (current.userSide && current.userSide !== "both") {
+      turn.execute({
+        ...payload,
+        side: payload.side === "pro" ? "con" : "pro",
+        mode: "ai",
+        text: "",
+        evidence: "",
+        from: next,
+      });
     }
   };
 
@@ -350,23 +398,20 @@ export function DebatePage() {
   };
 
   const handleRegenerate = (side: DebateSide) => {
-    regenSideRef.current = side;
-    regen.execute(side);
+    if (session.value) regen.execute({ side, topic: session.value.topic });
   };
 
   return (
     <ExplainerPageShell
       title="Debate Engine"
-      description="Generate opposing Pro and Con personas, play both sides turn by turn — typing statements yourself or generating them with AI — and get a judge's verdict. Edit either persona anytime."
+      description="Practise defending a position. You argue one side, an AI opponent pushes back, and a judge tells you who won and what to fix."
       hasResult={Boolean(session.value)}
-      busy={isPending}
+      busy={shellBusy}
       busyLabel={busyLabel}
       onStop={stopWaiting}
       backLabel="Back to setup"
-      resultLabel="View debate"
+      resultLabel="Back to the debate"
       headerAction={
-        // Reset only touches the form, so the debate on screen is kept. Clear also ends the
-        // debate, so it keeps its two-tap confirm; reset gets one too, since it replaces typed input.
         <DraftStatus
           status={persisted.status}
           onReset={persisted.resetDraft}
@@ -376,8 +421,18 @@ export function DebatePage() {
         />
       }
       form={
-        <form onSubmit={handleSubmitPersona} className="space-y-6">
-          <FormSection title="Persona" description="Who the debater is and how they speak.">
+        <form onSubmit={handleSubmitPersona} className="space-y-5">
+          <DebateTopicField control={persisted.form.control} disabled={start.isPending} />
+          <SideField control={persisted.form.control} disabled={start.isPending} />
+
+          <FormSection
+            title="Choose your opponent's style (optional)"
+            collapsible
+            defaultOpen={false}
+            forceOpen={Boolean(
+              errors.archetype || errors.style || errors.influences || errors.intensity || errors.custom_constraints
+            )}
+          >
             <CustomSelectField
               label="Archetype"
               name="archetype"
@@ -390,7 +445,7 @@ export function DebatePage() {
               customPlaceholder="e.g. Ruthless Venture Capitalist"
             />
             <CustomSelectField
-              label="Speech Style"
+              label="Speech style"
               name="style"
               htmlFor="debate_style"
               control={persisted.form.control}
@@ -411,26 +466,8 @@ export function DebatePage() {
               placeholder="Choose influences"
               customPlaceholder="Comma-separated, e.g. Sartre, Game Theory"
             />
-          </FormSection>
-
-          <FormSection title="Topic" description="The motion the two personas will argue.">
-            <DebateTopicField
-              control={persisted.form.control}
-              error={errors.topic?.message}
-              disabled={start.isPending}
-              onFinalize={handleFinalizeTopic}
-            />
-          </FormSection>
-
-          <FormSection
-            title="More options"
-            description="Intensity and constraints."
-            collapsible
-            defaultOpen={false}
-            forceOpen={Boolean(errors.intensity || errors.custom_constraints)}
-          >
             <SliderField
-              label="Rhetorical Intensity"
+              label="Intensity"
               name="intensity"
               htmlFor="debate_intensity"
               control={persisted.form.control}
@@ -440,9 +477,9 @@ export function DebatePage() {
               disabled={start.isPending}
             />
             <InputField
-              label="Custom Constraints (optional)"
+              label="Extra rules (optional)"
               htmlFor="debate_constraints"
-              placeholder="e.g. Never uses emojis"
+              placeholder="e.g. Use plain English"
               disabled={start.isPending}
               {...persisted.form.register("custom_constraints")}
               error={errors.custom_constraints?.message}
@@ -450,20 +487,25 @@ export function DebatePage() {
           </FormSection>
           <FormActions
             isPending={start.isPending}
+            disabled={isPending}
             error={start.error}
-            submitLabel={session.value ? "Build a new persona" : "Build persona"}
-            submitPendingLabel="Crafting the persona…"
-            note="Sends the topic, archetype, style, and influences to the AI model to write both personas."
+            submitLabel={session.value ? "Start a new debate" : "Start debate"}
+            submitPendingLabel="Preparing your opponent…"
+            note="Your topic and opponent settings are sent to the AI model."
           />
         </form>
       }
+      history={session.value ? undefined : <DebateRecordCard record={record} />}
       result={
         session.value ? (
           <DebateBoard
+            key={`${session.value.topic}-${session.value.userSide}`}
             session={session.value}
             isPending={isPending}
+            turnPending={turn.isPending}
             error={turn.error ?? judge.error ?? regen.error}
             onTurn={handleTurn}
+            onStopTurn={turn.cancel}
             onJudge={handleJudge}
             onUpdatePersona={handleUpdatePersona}
             onRegenerate={handleRegenerate}
@@ -473,14 +515,17 @@ export function DebatePage() {
             coachError={coach.error}
           />
         ) : (
-          <div className="space-y-4">
-            <DebateRecordCard record={record} />
-            <EmptyResult
-              icon={Swords}
-              title="No persona yet"
-              description={'Define an archetype, style, and topic, then face your opponent. Try "Cynical Academic" on "Universal Basic Income", or pick a topic with Suggest topics.'}
-            />
-          </div>
+          <Card className="border-dashed">
+            <CardContent className="space-y-4 p-6">
+              <Swords className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+              <h2 className="text-sm font-semibold">How it works</h2>
+              <ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground">
+                {HOW_IT_WORKS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
         )
       }
     />

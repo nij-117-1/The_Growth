@@ -7,7 +7,13 @@
 export function ClaritySample() {
   return (
     <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-      <p className="font-semibold">Example</p>
+      <div className="space-y-1">
+        <p className="font-semibold">Say the point first. Then stop.</p>
+        <p className="text-muted-foreground">
+          1. Get a situation. 2. Answer it by typing or speaking. 3. See what to cut and try again.
+        </p>
+      </div>
+      <p className="border-t border-border pt-3 font-medium">Example</p>
       <p className="text-muted-foreground">
         Your manager asks why the release slipped by a week, and the client wants an answer today.
       </p>

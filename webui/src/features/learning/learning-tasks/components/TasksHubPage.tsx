@@ -17,7 +17,7 @@ export function TasksHubPage() {
           content: (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Task Guide gives feedback and task ideas but adds nothing to My Tasks. To keep tasks, use Generate tasks.
+                Task Guide gives mentor feedback on your progress with task ideas. Nothing reaches My Tasks unless you add it.
               </p>
               <GuideTaskPage />
             </div>

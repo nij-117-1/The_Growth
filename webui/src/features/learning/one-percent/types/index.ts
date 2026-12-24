@@ -81,6 +81,15 @@ export const PlanVersionSchema = z.object({
 });
 export type PlanVersion = z.output<typeof PlanVersionSchema>;
 
+/** Newest practice days kept on a path. */
+export const MAX_PRACTICE_DAYS = 400;
+
+/** A calendar day in the learner's own time zone, "YYYY-MM-DD". */
+export const PracticeDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Failures are returned, not thrown: production hides the message of a thrown action error. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
 /** A stored path. `owner` is the signed-in user and is never sent to the browser. */
 export const OnePercentSessionSchema = z.object({
   id: z.string().min(1),
@@ -92,6 +101,8 @@ export const OnePercentSessionSchema = z.object({
   coachSuggestsPlan: z.boolean(),
   /** Newest first. The first entry is the current plan. */
   versions: z.array(PlanVersionSchema),
+  /** Days the learner marked the daily action as done. Paths saved earlier have none. */
+  practiceDays: z.array(PracticeDaySchema).default([]),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -108,6 +119,7 @@ export interface SessionSummary {
 export interface SessionList {
   /** The master subject the paths belong to. Null when none is chosen. */
   activeSubjectId: string | null;
+  activeSubjectName: string | null;
   sessions: SessionSummary[];
 }
 

@@ -103,3 +103,32 @@ export function skillsWithTrend(entries: readonly VisualFeedbackEntry[]): { skil
   }
   return [...counts.values()].filter((item) => item.count >= 2).sort((a, b) => b.count - a.count);
 }
+
+/** The newest critique of the same skill and rubric made before `before` (ISO time), or null. */
+export function previousAttempt(
+  entries: readonly VisualFeedbackEntry[],
+  skill: string,
+  rubricId: string,
+  before?: string,
+): VisualFeedbackEntry | null {
+  const wanted = normaliseSkill(skill);
+  return (
+    newestFirst(entries).find(
+      (entry) =>
+        normaliseSkill(entry.skill) === wanted &&
+        entry.rubricId === rubricId &&
+        (!before || Date.parse(entry.createdAt) < Date.parse(before)),
+    ) ?? null
+  );
+}
+
+/** The most recently used skill names, newest first, one per skill. */
+export function recentSkills(entries: readonly VisualFeedbackEntry[], limit = 4): { skill: string; rubricId: string }[] {
+  const seen = new Map<string, { skill: string; rubricId: string }>();
+  for (const entry of newestFirst(entries)) {
+    const key = normaliseSkill(entry.skill);
+    if (key && !seen.has(key)) seen.set(key, { skill: entry.skill, rubricId: entry.rubricId });
+    if (seen.size >= limit) break;
+  }
+  return [...seen.values()];
+}

@@ -33,7 +33,7 @@ export function ConfirmDeleteDialog({ open, onOpenChange, title, scope = "and it
         <AlertDialogHeader>
           <AlertDialogTitle>Delete &ldquo;{title}&rdquo;?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes the point {scope}. It cannot be undone.
+            This removes the point {scope}. You can undo it for a few seconds afterwards.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

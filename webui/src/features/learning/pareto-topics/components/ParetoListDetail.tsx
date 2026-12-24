@@ -23,6 +23,7 @@ import { coverageOf } from "../lib/coverage";
 import { keptCount } from "../lib/kept";
 import { formSummary } from "../options";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoTopic } from "../types";
+import { TopicHandoffs } from "@/features/learning/topic-suggestions/components/TopicHandoffs";
 import { KeptExport } from "./KeptExport";
 import { ParetoEditForm } from "./ParetoEditForm";
 
@@ -71,7 +72,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
     setError(null);
     const knownKeys = new Set(topics.map((topic) => topic.title.trim().toLowerCase()));
     startFind(async () => {
-      const result = await findMoreParetoTopicsAction(list.id);
+      const result = await findMoreParetoTopicsAction(list.id).catch((): ActionResult<ParetoList> => ({ ok: false, error: NETWORK_ERROR }));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -137,9 +138,9 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
 
   function remove() {
     startDelete(async () => {
-      const result = await deleteParetoListAction(list.id);
-      if (!result.ok) {
-        setError(result.error);
+      const result = await deleteParetoListAction(list.id).catch(() => null);
+      if (!result?.ok) {
+        setError(result?.error ?? NETWORK_ERROR);
         return;
       }
       toast.success("Topic list deleted.");
@@ -329,7 +330,8 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
         </div>
       ) : null}
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TopicHandoffs topic={topic.title} targets={["breakDown", "daily"]} />
         <CopyButton text={copyText} label={`Copy ${name}`} />
       </div>
 

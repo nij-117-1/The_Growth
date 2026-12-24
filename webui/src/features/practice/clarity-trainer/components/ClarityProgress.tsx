@@ -5,9 +5,9 @@
  */
 "use client";
 
-import { BarChart3, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import type { ClarityHistoryEntry } from "../types";
 import { overallStats, topFillers } from "../lib/progress";
 
@@ -24,21 +24,12 @@ export function ClarityProgress({ history, onClear }: ClarityProgressProps) {
   const recent = history.slice(0, 5);
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <BarChart3 className="h-4 w-4 text-primary" />
-            Your progress in this session
-          </p>
-          <Button type="button" variant="ghost" className="h-11 gap-1.5 sm:h-8" onClick={onClear}>
-            <Trash2 className="h-4 w-4" />
-            Clear progress
-          </Button>
-        </div>
+    <Disclosure
+      title={`Your progress: average ${stats.averageScore.toFixed(1)} / 10 over ${stats.attempts} attempt${stats.attempts === 1 ? "" : "s"}`}
+    >
         <p className="text-sm text-muted-foreground tabular-nums">
           {stats.rounds} scenario{stats.rounds === 1 ? "" : "s"} · {stats.attempts} attempt
-          {stats.attempts === 1 ? "" : "s"} · average score {stats.averageScore.toFixed(1)} / 10
+          {stats.attempts === 1 ? "" : "s"}
         </p>
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Scores by scenario (newest first)</p>
@@ -57,7 +48,10 @@ export function ClarityProgress({ history, onClear }: ClarityProgressProps) {
             {fillers.map((item) => `${item.word} (${item.count})`).join(", ")}
           </p>
         )}
-      </CardContent>
-    </Card>
+        <Button type="button" variant="ghost" className="h-11 gap-1.5 sm:h-8" onClick={onClear}>
+          <Trash2 className="h-4 w-4" />
+          Clear progress
+        </Button>
+    </Disclosure>
   );
 }

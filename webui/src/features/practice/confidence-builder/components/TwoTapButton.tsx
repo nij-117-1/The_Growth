@@ -7,6 +7,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const ARM_MS = 4000;
 
@@ -33,7 +34,7 @@ export function TwoTapButton({ idleLabel, confirmLabel, onConfirm, disabled = fa
       type="button"
       variant={armed ? "destructive" : "outline"}
       disabled={disabled}
-      className={className}
+      className={cn("max-w-full whitespace-normal text-left", className)}
       onClick={() => {
         if (!armed) {
           setArmed(true);

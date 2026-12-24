@@ -7,7 +7,9 @@ import type { PuzzleRound } from "../types";
 /** How many finished or abandoned rounds to keep in the browser. */
 export const HISTORY_LIMIT = 30;
 
+/** Solved without first opening the solution. */
 export function isSolved(round: PuzzleRound): boolean {
+  if (round.gaveUp) return false;
   return round.attempts.some((attempt) => attempt.evaluation.is_correct);
 }
 

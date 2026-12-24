@@ -11,7 +11,8 @@ import { resolveChoice } from "@/lib/random-choice";
 import { roadmapStyleOptions } from "@/features/learning/explainer/lib/options";
 import { ATOZ_ROADMAP_DETAIL_INSTRUCTIONS, ATOZ_ROADMAP_POINTS_INSTRUCTIONS } from "@/features/learning/explainer/lib/prompts";
 import { roadmapDetailOutput, roadmapPointsOutput } from "@/features/learning/explainer/lib/schemas";
-import { parseInput, runExplainerStep } from "@/features/learning/explainer/lib/run";
+import { parseInput, runExplainerStep, toActionResult } from "@/features/learning/explainer/lib/run";
+import type { ActionResult } from "@/features/learning/explainer/lib/result";
 import {
   AtoZRequest,
   AtoZRequestSchema,
@@ -21,7 +22,15 @@ import {
   RoadmapPointsResponse,
 } from "@/features/learning/explainer/types";
 
-export async function keyPointsAction(input: AtoZRequest): Promise<RoadmapPointsResponse> {
+export async function keyPointsAction(input: AtoZRequest): Promise<ActionResult<RoadmapPointsResponse>> {
+  return toActionResult(() => mapPoints(input));
+}
+
+export async function keyPointsDetailAction(input: RoadmapDetailRequest): Promise<ActionResult<RoadmapDetail>> {
+  return toActionResult(() => explainPoint(input));
+}
+
+async function mapPoints(input: AtoZRequest): Promise<RoadmapPointsResponse> {
   const parsed = parseInput(AtoZRequestSchema, input, "Invalid roadmap request");
   const style = resolveChoice(parsed.explanation_style, roadmapStyleOptions);
   const llm = await getLlmForCurrentUser();
@@ -39,7 +48,7 @@ export async function keyPointsAction(input: AtoZRequest): Promise<RoadmapPoints
   return { ...points, explanation_style: style };
 }
 
-export async function keyPointsDetailAction(input: RoadmapDetailRequest): Promise<RoadmapDetail> {
+async function explainPoint(input: RoadmapDetailRequest): Promise<RoadmapDetail> {
   const parsed = parseInput(RoadmapDetailRequestSchema, input, "Invalid concept request");
   const llm = await getLlmForCurrentUser();
   return runExplainerStep(llm, {

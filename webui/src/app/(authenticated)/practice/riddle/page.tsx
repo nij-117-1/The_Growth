@@ -5,14 +5,14 @@ import { RiddlePage } from "@/features/practice/riddle/components/pages/RiddlePa
 
 export const metadata: Metadata = {
   title: "Riddle Generator | Practice",
-  description: "Hone lateral thinking with riddles and get evaluated on how you crack them.",
+  description: "Practise thinking sideways with riddles, hints when you are stuck, and feedback on every guess.",
 };
 
 export default function RiddleRoutePage() {
   return (
     <>
       <SetPageTitle title="Riddle Generator" />
-      <ToolSessions toolId="practice.riddle" label="riddle" picker>
+      <ToolSessions toolId="practice.riddle" label="riddle" picker description={metadata.description}>
         <RiddlePage />
       </ToolSessions>
     </>

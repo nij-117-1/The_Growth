@@ -16,11 +16,14 @@ interface FeedbackResultProps {
   saved: boolean;
   onRegenerate?: () => void;
   disabled?: boolean;
+  /** The earlier attempt at the same skill, to show how the average moved. */
+  previous?: VisualFeedbackEntry | null;
 }
 
-export function FeedbackResult({ entry, saved, onRegenerate, disabled }: FeedbackResultProps) {
+export function FeedbackResult({ entry, saved, onRegenerate, disabled, previous }: FeedbackResultProps) {
   const overall = overallRating(entry);
   const rubric = rubricById(entry.rubricId);
+  const before = previous ? overallRating(previous) : null;
   return (
     <div className="space-y-4">
       <ResultActions
@@ -39,6 +42,7 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled }: Feedbac
           <p className="text-xs text-muted-foreground">
             {rubric.title} rubric
             {overall !== null ? ` · average ${overall.toFixed(1)}/5` : ""}
+            {before !== null ? ` (last time ${before.toFixed(1)})` : ""}
           </p>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">
@@ -51,7 +55,13 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled }: Feedbac
           Not saved: choose a master subject on the Learning page to keep critiques and compare sessions.
         </p>
       )}
-      <MarkdownContent content={entryToMarkdown(entry)} layout="cards" defaultOpen />
+      <MarkdownContent content={entryToMarkdown(entry)} layout="cards" />
+      {saved && (
+        <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          <span className="font-medium">Next:</span> practise the drill, then add a new photo and name it &ldquo;{entry.skill}
+          &rdquo; again. The critique will check whether these fixes show.
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         This is an AI opinion from one photo, not an expert verdict. Ratings are for your stated level
         {rubric.id === "physical" ? ". It does not check your movement, timing or power, and it cannot replace a qualified coach." : "."}

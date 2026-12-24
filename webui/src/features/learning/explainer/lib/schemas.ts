@@ -47,6 +47,12 @@ export function socraticOutput(count: number) {
   });
 }
 
+export const answerCheckOutput = z.object({
+  what_works: text,
+  what_is_missing: text,
+  next_question: text,
+});
+
 export const curriculumOutput = z.object({
   rationale: text,
   the_crux: text,

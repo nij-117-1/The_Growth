@@ -1,10 +1,9 @@
 "use client";
 // The round in progress. Three stages: rate your confidence, do the task, then rate again and save.
-// The user can set a day to try it, and drop the task with a second tap. Ported from the RN ActiveRound component.
+// In the second stage the user can set a day to try it. Drop needs a second tap. Ported from the RN ActiveRound component.
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import { CircleCheck, Flag } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +13,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ConfidenceLogState } from "../hooks/useConfidenceLog";
 import { ratingOptions } from "../options";
 import { REFLECTION_MAX } from "../lib/validate";
-import type { ActiveRound as Round, Rating } from "../types";
+import type { ActiveRound as Round, ConfidenceEntry, Rating } from "../types";
 import { TwoTapButton } from "./TwoTapButton";
 
 export type RoundStage = "before" | "doing" | "reflect";
@@ -36,7 +35,24 @@ function formatDay(day: string): string {
   return new Date(`${day}T00:00:00`).toLocaleDateString();
 }
 
-export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; round: Round }) {
+/** What the home page needs to celebrate a saved round. */
+export type SavedRound = Pick<ConfidenceEntry, "title" | "focus" | "before" | "after">;
+
+const STAGE_TITLE: Record<RoundStage, string> = {
+  before: "Step 1 of 3: rate how you feel",
+  doing: "Step 2 of 3: try it",
+  reflect: "Step 3 of 3: rate again and save",
+};
+
+export function ActiveRoundCard({
+  state,
+  round,
+  onSaved,
+}: {
+  state: ConfidenceLogState;
+  round: Round;
+  onSaved: (saved: SavedRound) => void;
+}) {
   const stage = roundStage(round);
   const [reflection, setReflection] = useState(round.reflection);
   const [planned, setPlanned] = useState(round.plannedFor ?? "");
@@ -50,19 +66,27 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
   }
 
   async function saveToHistory() {
+    const { before, after } = round;
     const ok = await state.saveRound(reflection);
-    if (ok) toast.success("Saved to your history");
+    if (ok && before !== null && after !== null) onSaved({ title: round.task.title, focus: round.focus, before, after });
     return ok;
   }
 
   const today = todayLocal();
   const overdue = stage === "doing" && round.plannedFor !== null && round.plannedFor < today;
 
+  function changePlanned(value: string) {
+    setPlanned(value);
+    // A date field reports partly typed years (0002-…), so only a real upcoming day or a cleared field is saved.
+    if (value === "" || value >= today) void state.plan(value === "" ? null : value);
+  }
+
   return (
-    <Card>
+    <Card className="ring-primary/40">
       <CardHeader>
+        <p className="text-xs font-medium text-primary">{STAGE_TITLE[stage]}</p>
         <CardTitle className="text-lg">{round.task.title}</CardTitle>
-        {round.task.why !== "" ? <CardDescription><MarkdownContent content={round.task.why} listen={false} className="text-sm" /></CardDescription> : null}
+        {round.task.why !== "" ? <CardDescription>{round.task.why}</CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {stage === "before" ? (
@@ -76,24 +100,12 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
 
         {stage === "doing" ? (
           <>
-            <div className="flex items-center gap-2 font-medium">
-              <Flag className="size-4" />
-              Steps
-            </div>
             <NumberedSteps items={round.task.steps} />
-            {round.task.successSign !== "" ? (
-              <div className="text-sm text-muted-foreground">
-              <p className="font-medium">You will know it worked when:</p>
-              <MarkdownContent content={round.task.successSign} listen={false} className="text-sm text-muted-foreground" />
-            </div>
-            ) : null}
-            <p className="text-sm text-muted-foreground">
-              You started at confidence {round.before}. Tap I did it when you finish.
-            </p>
+            {round.task.successSign !== "" ? <SuccessSign text={round.task.successSign} /> : null}
             {overdue ? (
               <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
-                You planned this for {formatDay(round.plannedFor ?? today)}. Still want to try it? Tap I did it when you
-                finish, or drop it if it no longer fits.
+                You planned this for {formatDay(round.plannedFor ?? today)}. Still want to try it? Pick a new day, or drop
+                it if it no longer fits.
               </p>
             ) : null}
           </>
@@ -101,9 +113,8 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
 
         {stage === "reflect" ? (
           <>
-            <p className="text-sm text-muted-foreground">Before: confidence {round.before} of 5</p>
             <RatingField
-              label="How confident do you feel now?"
+              label={`How confident do you feel now? (before: ${round.before} of 5)`}
               value={round.after}
               disabled={busy}
               onChange={(rating) => void run(() => state.rate(rating))}
@@ -122,22 +133,21 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           </>
         ) : null}
 
-        {stage !== "reflect" ? (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="cb-planned">When will you try it? (optional)</Label>
+        {stage === "doing" ? (
+          <details className="text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium sm:min-h-9">
+              {round.plannedFor ? `Planned for ${formatDay(round.plannedFor)}` : "Plan a day (optional)"}
+            </summary>
             <Input
               id="cb-planned"
               type="date"
+              aria-label="Day you will try it"
               min={today}
-              className="h-11 w-full sm:h-9 sm:w-auto"
+              className="mt-2 h-11 w-full sm:h-9 sm:w-auto"
               value={planned}
-              disabled={busy}
-              onChange={(event) => {
-                setPlanned(event.target.value);
-                void run(() => state.plan(event.target.value === "" ? null : event.target.value));
-              }}
+              onChange={(event) => changePlanned(event.target.value)}
             />
-          </div>
+          </details>
         ) : null}
 
         {state.error ? (
@@ -146,9 +156,9 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {stage === "doing" ? (
-            <Button type="button" className="h-11 sm:h-9" disabled={busy} onClick={() => void run(() => state.markTaskDone())}>
+            <Button type="button" className="h-11 w-full sm:h-9 sm:w-auto" disabled={busy} onClick={() => void run(() => state.markTaskDone())}>
               <CircleCheck />
               I did it
             </Button>
@@ -156,7 +166,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           {stage === "reflect" ? (
             <Button
               type="button"
-              className="h-11 sm:h-9"
+              className="h-11 w-full sm:h-9 sm:w-auto"
               disabled={busy || round.after === null}
               onClick={() => void run(saveToHistory)}
             >
@@ -166,20 +176,27 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
           ) : null}
           <TwoTapButton
             idleLabel="Drop this task"
-            confirmLabel={`Tap again to drop "${round.task.title}"`}
+            confirmLabel="Tap again to drop it and its rating"
             disabled={busy}
             className="h-11 w-full sm:ml-auto sm:h-9 sm:w-auto"
             onConfirm={() => void run(() => state.dropTask())}
           />
         </div>
-        {stage !== "before" ? (
-          <p className="text-xs text-muted-foreground">Dropping removes this round, including your before rating.</p>
-        ) : null}
       </CardContent>
     </Card>
   );
 }
 
+export function SuccessSign({ text }: { text: string }) {
+  return (
+    <div className="rounded-lg bg-muted/40 p-3 text-sm">
+      <p className="font-medium">You will know it worked when:</p>
+      <MarkdownContent content={text} layout="prose" size="compact" listen={false} />
+    </div>
+  );
+}
+
+// Plain toggle buttons, not a radio group: a rating saves at once, so arrow keys must not pick a value.
 function RatingField({
   label,
   value,
@@ -191,45 +208,29 @@ function RatingField({
   disabled?: boolean;
   onChange: (rating: Rating) => void;
 }) {
-  const groupRef = useRef<HTMLDivElement>(null);
-  // Roving focus: only the selected value (or the first, when none is set) is in the tab order.
-  const tabStop = value ?? ratingOptions[0].value;
-
-  function moveWithArrows(event: KeyboardEvent<HTMLDivElement>) {
-    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
-    if (step === 0 || disabled) return;
-    event.preventDefault();
-    const current = ratingOptions.findIndex((option) => option.value === tabStop);
-    const next = Math.min(ratingOptions.length - 1, Math.max(0, current + step));
-    onChange(ratingOptions[next].value);
-    groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
-  }
-
   return (
-    <div className="flex flex-col gap-2">
-      <Label>{label}</Label>
-      <div ref={groupRef} className="flex gap-1 sm:gap-2" role="radiogroup" aria-label={label} onKeyDown={moveWithArrows}>
-        {ratingOptions.map((option) => {
-          const selected = option.value === value;
-          return (
-            <Button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={`Confidence ${option.value} of 5`}
-              tabIndex={option.value === tabStop ? 0 : -1}
-              variant={selected ? "default" : "outline"}
-              className="h-11 flex-1 rounded-full sm:h-10"
-              disabled={disabled}
-              onClick={() => onChange(option.value)}
-            >
-              {option.label}
-            </Button>
-          );
-        })}
+    <div className="flex flex-col gap-2" role="group" aria-label={label}>
+      <p className="text-sm font-medium">{label}</p>
+      <div className="flex gap-1 sm:gap-2">
+        {ratingOptions.map((option) => (
+          <Button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            aria-label={`Confidence ${option.value} of 5`}
+            variant={option.value === value ? "default" : "outline"}
+            className="h-11 flex-1 rounded-full sm:h-10"
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
       </div>
-      <p className="text-xs text-muted-foreground">1 is not confident, 5 is very confident. Use the arrow keys to move.</p>
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>1: not confident</span>
+        <span>5: very confident</span>
+      </div>
     </div>
   );
 }
@@ -239,8 +240,8 @@ export function NumberedSteps({ items }: { items: string[] }) {
     <ol className="flex list-none flex-col gap-2 text-sm">
       {items.map((item, index) => (
         <li key={`${item}-${index}`} className="flex gap-2">
-          <span className="text-muted-foreground">{index + 1}.</span>
-          <MarkdownContent content={item} listen={false} className="min-w-0 flex-1 text-sm" />
+          <span aria-hidden className="pt-0.5 text-muted-foreground">{index + 1}.</span>
+          <MarkdownContent content={item} layout="prose" size="compact" listen={false} className="flex-1" />
         </li>
       ))}
     </ol>

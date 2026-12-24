@@ -5,14 +5,14 @@ import { DebatePage } from "@/features/practice/debate/components/pages/DebatePa
 
 export const metadata: Metadata = {
   title: "Debate Engine | Practice",
-  description: "Build a character-driven persona and go head-to-head, then get a judge's verdict.",
+  description: "Practise defending a position against an AI opponent and get a judge's verdict.",
 };
 
 export default function DebateRoutePage() {
   return (
     <>
       <SetPageTitle title="Debate Engine" />
-      <ToolSessions toolId="practice.debate" label="debate" picker>
+      <ToolSessions toolId="practice.debate" label="debate" picker description={metadata.description}>
         <DebatePage />
       </ToolSessions>
     </>

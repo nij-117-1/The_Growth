@@ -189,20 +189,20 @@ export function computeSummary(list: readonly Milestone[]): MilestonesSummary {
 
 // ---------------------------------------------------------------- validation
 
-export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Validation<T> = { ok: true; value: T } | { ok: false; error: string; field?: keyof MilestoneDraft };
 
 /** Checks a milestone the learner typed or accepted. Trims and bounds every field. */
 export function validateDraft(input: Partial<MilestoneDraft> | null | undefined): Validation<MilestoneDraft> {
   const title = text(input?.title, 1000);
   const skill = text(input?.skill, 1000);
   const criterion = text(input?.criterion, 5000);
-  if (!title) return { ok: false, error: "Give the milestone a title." };
-  if (title.length > LIMITS.title) return { ok: false, error: `Keep the title under ${LIMITS.title} characters.` };
-  if (skill.length > LIMITS.skill) return { ok: false, error: `Keep the skill under ${LIMITS.skill} characters.` };
-  if (criterion.length < 10) return { ok: false, error: 'Describe what you can do, for example "Can hold a 3-round pad session with correct guard".' };
-  if (criterion.length > LIMITS.criterion) return { ok: false, error: `Keep the criterion under ${LIMITS.criterion} characters.` };
+  if (!title) return { ok: false, error: "Give the milestone a title.", field: "title" };
+  if (title.length > LIMITS.title) return { ok: false, error: `Keep the title under ${LIMITS.title} characters.`, field: "title" };
+  if (skill.length > LIMITS.skill) return { ok: false, error: `Keep the skill under ${LIMITS.skill} characters.`, field: "skill" };
+  if (criterion.length < 10) return { ok: false, error: 'Describe what you can do, for example "Can hold a 3-round pad session with correct guard".', field: "criterion" };
+  if (criterion.length > LIMITS.criterion) return { ok: false, error: `Keep the criterion under ${LIMITS.criterion} characters.`, field: "criterion" };
   if (!(VERIFICATION_METHODS as readonly string[]).includes(input?.verification ?? "")) {
-    return { ok: false, error: "Choose how this will be verified." };
+    return { ok: false, error: "Choose how this will be verified.", field: "verification" };
   }
   const treeId = text(input?.treeId, 100);
   const nodeId = text(input?.nodeId, 100);

@@ -22,6 +22,11 @@ export interface NodeOps {
   add: (parentPath: NodePath, title: string) => void;
 }
 
+/** Gives every node a `subtopics` array, at any depth. For records saved before subpoints could nest. */
+export function fillMissingChildren<T extends TreeNode>(nodes: T[]): T[] {
+  return nodes.map((node) => ({ ...node, subtopics: fillMissingChildren(node.subtopics ?? []) }));
+}
+
 /** DOM id of a row in the list view. Used to scroll to and highlight a point. */
 export function nodeDomId(id: string): string {
   return `roadmap-node-${id}`;

@@ -7,27 +7,29 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, BookOpen, ChevronDown, ChevronUp, Lightbulb, Loader2, ListTree } from "lucide-react";
+import { AlertTriangle, BookOpen, Check, ChevronDown, ChevronUp, Lightbulb, Loader2, ListTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import type { RoadmapState } from "@/features/learning/explainer/types";
+import type { KeyPointsState } from "../types";
 
 interface KeyPointsResultProps {
-  state: RoadmapState;
+  state: KeyPointsState;
   /** Indexes of concepts whose detail is being generated right now. */
   expanding: number[];
-  error: string | null;
+  /** Why a point could not be explained, by index. */
+  errors: Record<number, string>;
   onExpand: (index: number) => void;
+  onToggleUnderstood: (index: number) => void;
   /** True while any run is in progress. Disables the result actions. */
   busy: boolean;
   onRegenerate: () => void;
 }
 
 /** Plain-text copy of the roadmap, including any details the learner has opened. */
-function roadmapToMarkdown(state: RoadmapState): string {
+function roadmapToMarkdown(state: KeyPointsState): string {
   const points = state.knowledge_roadmap
     .map((point, i) => {
       const lines = [`### ${i + 1}. ${point.concept}`, "", point.main_point];
@@ -40,7 +42,7 @@ function roadmapToMarkdown(state: RoadmapState): string {
   return `## Summary\n\n${state.summary}\n\n## Main points\n\n${points}\n`;
 }
 
-export function KeyPointsResult({ state, expanding, error, onExpand, busy, onRegenerate }: KeyPointsResultProps) {
+export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUnderstood, busy, onRegenerate }: KeyPointsResultProps) {
   // Concepts the learner has opened. Opened ones keep their detail once it exists.
   const [open, setOpen] = useState<number[]>(() =>
     state.knowledge_roadmap.flatMap((point, i) => (point.detail ? [i] : [])),
@@ -54,6 +56,8 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
     setOpen((list) => [...list, index]);
     if (!state.knowledge_roadmap[index].detail && !expanding.includes(index)) onExpand(index);
   }
+
+  const understood = state.knowledge_roadmap.filter((point) => point.understood).length;
 
   return (
     <div className="space-y-4">
@@ -72,9 +76,12 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
           <CardTitle className="flex items-center gap-2">
             <ListTree className="h-4 w-4 text-primary" />
             Main points
+            <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">
+              {understood} of {state.knowledge_roadmap.length} understood
+            </span>
           </CardTitle>
           <p className="text-xs text-muted-foreground">
-            AI-generated. Your topic and settings are sent to the model. Expanding a point sends that point to the model for its details.
+            AI-generated, so check anything important. Explain sends that point to the model.
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -94,6 +101,18 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{point.concept}</p>
                       <MarkdownContent content={point.main_point} listen={false} className="text-sm text-muted-foreground" />
+                      <Button
+                        type="button"
+                        variant={point.understood ? "secondary" : "ghost"}
+                        size="sm"
+                        aria-pressed={Boolean(point.understood)}
+                        aria-label={`I understand ${point.concept}`}
+                        onClick={() => onToggleUnderstood(index)}
+                        className="mt-1 min-h-11 gap-1 text-xs sm:min-h-7"
+                      >
+                        <Check className={point.understood ? "h-3.5 w-3.5 text-success" : "h-3.5 w-3.5"} aria-hidden />
+                        {point.understood ? "Understood" : "I get this"}
+                      </Button>
                     </div>
                     <Button
                       variant="outline"
@@ -115,6 +134,12 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
                         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           Explaining {point.concept}…
+                        </p>
+                      )}
+                      {!isLoading && errors[index] && (
+                        <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                          {errors[index]}
                         </p>
                       )}
                       {!isLoading && !detail && (
@@ -147,12 +172,6 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
         </CardContent>
       </Card>
 
-      {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
     </div>
   );
 }

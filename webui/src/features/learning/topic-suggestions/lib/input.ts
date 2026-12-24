@@ -39,8 +39,8 @@ function optionalLines(value: string, label: string, max: number): string | unde
 export function buildTopicInput(values: TopicFormValues, previousTopics: string, seedUuid: string) {
   return {
     broaderTopic: requireText(values.broaderTopic, "Broader topic", TOPIC_LIMITS.broaderTopic),
-    specificInterest: requireText(values.specificInterest, "Specific interest", TOPIC_LIMITS.specificInterest),
-    learnedBefore: requireText(values.learnedBefore, "Background knowledge", TOPIC_LIMITS.learnedBefore),
+    specificInterest: optionalText(values.specificInterest, "Specific interest", TOPIC_LIMITS.specificInterest),
+    learnedBefore: optionalText(values.learnedBefore, "Background knowledge", TOPIC_LIMITS.learnedBefore),
     previousSuggestions: optionalLines(previousTopics, "Topics already on your list", HISTORY_LIMIT),
     customUserInput: optionalText(values.customUserInput, "Custom input", TOPIC_LIMITS.customUserInput),
     topicLevel: requireLevel(values.topicLevel),

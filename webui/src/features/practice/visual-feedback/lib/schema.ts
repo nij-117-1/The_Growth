@@ -22,6 +22,9 @@ export const feedbackSchema = z.object({
   fixes: z.array(z.string()).describe("The top 2 fixes, most important first, each specific and doable."),
   drill: z.string().describe("One concrete drill for the next session, with how long and what to look for."),
   cannot_tell: z.string().describe("What cannot be judged from a photo of this skill, in plain words."),
+  since_last: z
+    .string()
+    .describe("Only when a previous attempt is given: for each earlier fix, say whether this photo shows it addressed. Otherwise an empty string."),
 });
 
 export type FeedbackModelOutput = z.infer<typeof feedbackSchema>;

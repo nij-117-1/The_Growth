@@ -34,6 +34,7 @@ export function ResultActions({
   regenerateDisabled,
 }: ResultActionsProps) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -44,9 +45,10 @@ export function ResultActions({
   async function copy() {
     try {
       await navigator.clipboard.writeText(getText());
+      setCopyFailed(false);
       setCopied(true);
     } catch {
-      // Clipboard blocked (non-secure context): download is still available.
+      setCopyFailed(true); // Clipboard blocked (non-secure context): point at Download instead.
     }
   }
 
@@ -79,6 +81,11 @@ export function ResultActions({
       <span className="sr-only" role="status" aria-live="polite">
         {copied ? "Copied to clipboard" : ""}
       </span>
+      {copyFailed && (
+        <p role="alert" className="w-full text-xs text-destructive">
+          Could not copy. Use Download instead.
+        </p>
+      )}
     </div>
   );
 }

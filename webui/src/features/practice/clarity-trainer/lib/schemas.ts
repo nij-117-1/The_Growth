@@ -30,13 +30,15 @@ export const scenarioOutput = z.object({
 });
 
 export const analyzerOutput = z.object({
-  filler_words: z.array(z.string()).describe("Filler or weak words detected."),
+  filler_words: z
+    .array(z.string())
+    .describe("Filler or weak words, copied exactly from the response. Empty if there are none."),
   redundant_phrases: z.array(z.string()).describe("Repeated ideas or phrases."),
   core_message: z.string().describe("The single most important point in the response."),
   scenario_fit_note: z
     .string()
     .describe("One sentence on whether the response fits the scenario context."),
-  word_count: z.number().describe("Total word count."),
+  point_first: z.boolean().describe("True only if the first sentence states the main point, ask or answer."),
   verbosity_level: z.enum(verbosityLevels).describe("How verbose the response is."),
   clarity_score: z.enum(clarityScores).describe("How clear and direct it is."),
   goal_achievement: z.number().describe("How well the response achieves the stated goal (0 to 1)."),
@@ -56,9 +58,6 @@ export const criticOutput = z.object({
 export const rewriterOutput = z.object({
   rewritten_response: z.string().describe("The improved, concise version."),
   why_better: z.array(z.string()).describe("2-3 reasons why this version is more effective."),
-  original_words: z.number().describe("Word count of original."),
-  new_words: z.number().describe("Word count of rewrite."),
-  percent_cut: z.number().describe("Percentage of words removed."),
 });
 
 export const idealOutput = z.object({
@@ -67,6 +66,4 @@ export const idealOutput = z.object({
     .string()
     .describe("The full ideal response (what would actually be said)."),
   why_ideal: z.array(z.string()).describe("3 reasons this response is ideal."),
-  word_count: z.number().describe("Word count of the ideal response."),
-  estimated_seconds: z.number().describe("How long this takes to speak (seconds)."),
 });

@@ -6,7 +6,7 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, Eye, Trash2 } from "lucide-react";
+import { BarChart3, Eye, Target, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,9 +18,10 @@ import type { ForesightHistoryEntry } from "../types";
 interface ForesightProgressProps {
   history: ForesightHistoryEntry[];
   onClear: () => void;
+  onPractiseFocus: (focus: string) => void;
 }
 
-export function ForesightProgress({ history, onClear }: ForesightProgressProps) {
+export function ForesightProgress({ history, onClear, onPractiseFocus }: ForesightProgressProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   if (history.length === 0) return null;
 
@@ -34,7 +35,7 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <BarChart3 className="h-4 w-4 text-primary" />
-            Your progress
+            Your progress in this session
           </p>
           <Button
             type="button"
@@ -62,6 +63,23 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
             </p>
           </div>
         </div>
+
+        {history[0].focus && (
+          <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+            <p className="text-xs font-semibold">Work on next</p>
+            <MarkdownContent content={history[0].focus} layout="prose" size="compact" listen={false} />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 gap-1.5 sm:h-8"
+              onClick={() => onPractiseFocus(history[0].focus ?? "")}
+            >
+              <Target className="h-3.5 w-3.5" />
+              Practise this
+            </Button>
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-muted-foreground">Recent</p>
@@ -101,7 +119,7 @@ export function ForesightProgress({ history, onClear }: ForesightProgressProps) 
               {opened ? `${opened.average.toFixed(1)}/10 overall · ${opened.archetype}` : ""}
             </DialogDescription>
           </DialogHeader>
-          {opened?.transcript && <MarkdownContent content={opened.transcript} />}
+          {opened?.transcript && <MarkdownContent content={opened.transcript} layout="cards" listen={false} />}
           {opened?.transcript && (
             <ResultActions filename={`foresight-${opened.title}`} getText={() => opened.transcript ?? ""} />
           )}

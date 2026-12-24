@@ -10,7 +10,7 @@ export const guessGameTools: LearningTool[] = [
     id: "guess-game",
     title: "Guess Game",
     shortTitle: "Guess Game",
-    description: "Guess a hidden mystery item using increasingly revealing hints, with an AI coach on your side.",
+    description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
     href: "/practice/guess-game",
     icon: Gamepad2,
     accent: "from-fuchsia-500/15 to-pink-500/15 text-fuchsia-500",

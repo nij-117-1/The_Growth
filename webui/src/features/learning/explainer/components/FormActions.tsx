@@ -53,7 +53,7 @@ export function FormActions({
         )}
       </Button>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      <p className="hidden text-center text-xs text-muted-foreground lg:block">
+      <p className="hidden text-center text-xs text-muted-foreground lg:[form:has(textarea)_&]:block">
         In a multi-line field, press <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd>/
         <kbd className="rounded border bg-muted px-1 font-sans">⌘</kbd> +{" "}
         <kbd className="rounded border bg-muted px-1 font-sans">Enter</kbd> to run

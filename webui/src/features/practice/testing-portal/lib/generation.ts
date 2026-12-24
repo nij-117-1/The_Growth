@@ -63,6 +63,7 @@ export function theoreticalOutput(count: number) {
 export const answerOutput = z.object({
   answer_text: z.string().min(40),
   key_concepts_covered: z.array(z.string().min(2)).min(1).max(12),
+  follow_up_questions: z.array(z.string().min(5).max(300)).max(6).default([]),
 });
 
 /**
@@ -71,7 +72,7 @@ export const answerOutput = z.object({
  */
 export function solverOutput(letters: readonly string[]) {
   return z.object({
-    reasoning: z.string().min(40).max(2000),
+    reasoning: z.string().min(40).max(3000),
     correct_option: z.enum(letters as [string, ...string[]]),
   });
 }
@@ -81,7 +82,8 @@ export const SOLVER_ORDER_RULE: OrderRule = { reasoning: ["reasoning"], numeric:
 export const MCQ_INSTRUCTIONS = `You write multiple choice exam questions for the topic and context in the request.
 - Write exactly the number of questions requested in "Number of questions".
 - Each question has four options labelled A, B, C, and D. Exactly one is correct. Make the wrong options plausible.
-- For each question write an "explanation": two or three sentences on why the correct option is right and why the most tempting wrong option is not.
+- For each question write an "explanation": two or three sentences on why the correct option is right and why the most tempting wrong option is not. Do not refer to options by letter, because their order is changed afterwards. Do not use "all of the above" or "none of the above".
+- Put code, commands and identifiers in \`backticks\`.
 - Set the difficulty to "Difficulty level" and the style to "Question type".
 - Write for the "Context setting" (for example, an interview or a course).
 - Do not repeat or closely paraphrase the questions in "Past questions to avoid".
@@ -90,7 +92,7 @@ export const MCQ_INSTRUCTIONS = `You write multiple choice exam questions for th
 export const THEORETICAL_INSTRUCTIONS = `You write open-ended theoretical and scenario-based questions for the request.
 - Write exactly the number of questions requested in "Number of questions".
 - Each question asks for reasoning, design, or explanation, not a single fact.
-- For each question give the focus area and the evaluation criteria a strong answer must meet.
+- For each question give a short focus area, and the evaluation criteria a strong answer must meet as a Markdown bulleted list of three to six short points.
 - Use "Source context" as material to base the questions on, if it is provided.
 - Match "Difficulty level", "Question type", and "Context setting".
 - Do not repeat or closely paraphrase the questions in "Past questions to avoid".
@@ -99,13 +101,18 @@ export const THEORETICAL_INSTRUCTIONS = `You write open-ended theoretical and sc
 export const ANSWER_INSTRUCTIONS = `You are a subject matter expert. Answer the question in the request.
 - Shape the answer to the "Response format": bullet points, a paragraph, step by step, or a technical whitepaper.
 - Pitch it to the "Difficulty" and the "Context".
+- Open with the direct answer in two or three sentences, before any heading, so it can be said aloud.
+- For bullet points, step by step, and technical whitepaper: then split the rest into two to five "## " sections with short titles. Use numbered steps for step by step. Do not use "#" headings.
+- For a paragraph: write plain paragraphs with no headings.
+- In "follow_up_questions" give three questions an interviewer or teacher would likely ask next.
 - List the main concepts the answer covers in "key_concepts_covered".
 - Follow "Custom instructions" where they do not conflict with the rules above.`;
 
 export const SOLVER_INSTRUCTIONS = `You solve a multiple choice question.
 - Read the question, the context, and every option before you decide. If an image is attached, it shows the question, its options, or a diagram the question refers to. Use it.
-- Write your reasoning first: why each option is right or wrong, citing the question's facts.
-- Then choose the single correct option (A, B, C, or D). Choose it only after the reasoning.`;
+- Write your reasoning first, as one Markdown string (not a JSON array) holding a list with one item per option: the bold letter, "right" or "wrong", and the reason in one or two sentences, citing the question's facts.
+- Then choose the single correct option from the listed letters. Choose it only after the reasoning.
+- If only an image is attached, read the question and its options from the image.`;
 
 /** Turns a list of past questions into a labelled, numbered section value. */
 export function pastQuestionsSection(list: string[]): string | undefined {

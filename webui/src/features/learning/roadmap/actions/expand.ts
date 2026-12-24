@@ -10,7 +10,9 @@
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { failure } from "../lib/result";
 import {
+  ActionResult,
   ExpandTopicRequestSchema,
   RoadmapMainPoint,
 } from "../types";
@@ -21,10 +23,18 @@ import { changeRoadmap, getRoadmap } from "../lib/db";
 export async function expandTopicAction(
   roadmapId: string,
   mainPointId: string
-): Promise<RoadmapMainPoint> {
+): Promise<ActionResult<RoadmapMainPoint>> {
   const identity = await validateIdentity();
-  const scope = await getMasterSubjectScope(identity.username);
-  const roadmap = await getRoadmap(roadmapId, identity.username, scope);
+  try {
+    return { ok: true, data: await expandTopic(identity.username, roadmapId, mainPointId) };
+  } catch (error) {
+    return failure(error, "Could not generate subpoints. Try again.");
+  }
+}
+
+async function expandTopic(username: string, roadmapId: string, mainPointId: string): Promise<RoadmapMainPoint> {
+  const scope = await getMasterSubjectScope(username);
+  const roadmap = await getRoadmap(roadmapId, username, scope);
   if (!roadmap) throw new Error("Roadmap not found.");
 
   const point = roadmap.main_topics.find((topic) => topic.id === mainPointId);
@@ -33,7 +43,10 @@ export async function expandTopicAction(
   const payload = safeParse(
     ExpandTopicRequestSchema,
     {
-      persona: roadmap.persona,
+      // Roadmaps built by hand have no generated persona.
+      persona: roadmap.persona || `An experienced ${roadmap.persona_style || "industry expert"} in ${roadmap.subject}.`,
+      start_level: roadmap.start_level,
+      user_instructions: roadmap.user_instructions ?? "",
       subject: roadmap.subject,
       target_level: roadmap.target_level,
       full_topic_list: roadmap.main_topics.map((topic) => topic.title),
@@ -48,7 +61,7 @@ export async function expandTopicAction(
   // The model call ran without the lock. Re-read the stored roadmap under the lock and replace only
   // this point's subpoints and milestone. The point's own id, title and done state come from the stored copy,
   // so checkboxes saved while the model ran are kept.
-  const saved = await changeRoadmap(roadmap.id, identity.username, scope, (current) => {
+  const saved = await changeRoadmap(roadmap.id, username, scope, (current) => {
     const currentPoint = current.main_topics.find((topic) => topic.id === mainPointId);
     if (!currentPoint) throw new Error("Main point not found.");
 

@@ -1,17 +1,14 @@
 // src/features/practice/confidence-builder/components/ChoiceSelect.tsx
 /**
- * One dropdown for a Confidence Builder choice. With allowCustom it adds "Other / Custom", which
- * reveals a text box. Controlled by value and onChange, so it fits the page's plain form state.
+ * One choice shown as a row of tappable options (native radios, so arrow keys work). With allowCustom it adds
+ * "Something else", which reveals a text box. Controlled by value and onChange.
  */
 "use client";
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { ChoiceItem } from "../options";
-
-const CUSTOM = "__custom__";
 
 interface ChoiceSelectProps {
   id: string;
@@ -23,10 +20,13 @@ interface ChoiceSelectProps {
   customPlaceholder?: string;
   maxLength?: number;
   disabled?: boolean;
-  /** Marks the field as invalid, and links the error text (by id) to it for screen readers. */
+  /** Marks the custom text box as invalid, and links the error text (by id) to it for screen readers. */
   invalid?: boolean;
   describedBy?: string;
 }
+
+const CHIP =
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:font-medium has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-50 sm:min-h-9";
 
 export function ChoiceSelect({
   id,
@@ -43,54 +43,60 @@ export function ChoiceSelect({
 }: ChoiceSelectProps) {
   const [pickedCustom, setPickedCustom] = useState(false);
   const isPreset = options.some((option) => option.value === value);
-  // Custom is shown when the user picked Other, or when a saved value is not one of the presets.
-  const isCustom = allowCustom && (pickedCustom || (value !== "" && !isPreset));
+  // Custom is shown when the user picked it, or when a saved value is not one of the presets.
+  const isCustom = allowCustom && (pickedCustom || !isPreset);
   const hint = options.find((option) => option.value === value)?.hint;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Select
-        value={isCustom ? CUSTOM : value}
-        disabled={disabled}
-        onValueChange={(next) => {
-          if (next === CUSTOM) {
-            setPickedCustom(true);
-            onChange("");
-          } else {
-            setPickedCustom(false);
-            onChange(next);
-          }
-        }}
-      >
-        <SelectTrigger id={id} className="h-11 w-full sm:h-9" aria-invalid={invalid || undefined} aria-describedby={describedBy}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-          {allowCustom ? <SelectItem value={CUSTOM}>Other / Custom</SelectItem> : null}
-        </SelectContent>
-      </Select>
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <label key={option.value} className={CHIP}>
+            <input
+              type="radio"
+              name={id}
+              className="sr-only"
+              checked={!isCustom && value === option.value}
+              onChange={() => {
+                setPickedCustom(false);
+                onChange(option.value);
+              }}
+            />
+            {option.label}
+          </label>
+        ))}
+        {allowCustom ? (
+          <label className={CHIP}>
+            <input
+              type="radio"
+              name={id}
+              className="sr-only"
+              checked={isCustom}
+              onChange={() => {
+                setPickedCustom(true);
+                onChange("");
+              }}
+            />
+            Something else
+          </label>
+        ) : null}
+      </div>
       {isCustom ? (
         <Input
           id={`${id}-custom`}
           aria-label={`${label}, your own answer`}
-          className="h-11 bg-transparent sm:h-9"
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
+          className={cn("h-11 bg-transparent sm:h-9")}
           placeholder={customPlaceholder}
           value={value}
           maxLength={maxLength}
-          disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />
       ) : hint ? (
         <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
-    </div>
+    </fieldset>
   );
 }

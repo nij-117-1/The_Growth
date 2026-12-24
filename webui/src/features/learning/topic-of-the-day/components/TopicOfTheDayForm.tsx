@@ -76,7 +76,11 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
     event.preventDefault();
     setError(null);
     setNotice(null);
-    const outcome = await run(() => generateTopicOfTheDayAction(broadId, form));
+    const outcome = await run(() => generateTopicOfTheDayAction(broadId, form)).catch(() => null);
+    if (!outcome) {
+      setError("Could not reach the server. Try again.");
+      return;
+    }
     if (outcome.status === "cancelled") {
       setNotice(CANCELLED_NOTICE);
       return;
@@ -175,7 +179,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
       </OptionalFields>
 
       <p className="text-xs text-muted-foreground">
-        AI-generated. Your broader topic, level, focus, context, and instructions are sent to an AI model to write this topic.
+        AI-generated. Your broader topic, its earlier topic titles, level, focus, context, and instructions are sent to an AI model to write this topic.
       </p>
 
       <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">

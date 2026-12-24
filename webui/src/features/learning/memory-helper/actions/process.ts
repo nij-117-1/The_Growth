@@ -5,10 +5,11 @@
  */
 "use server";
 
+import { asResult, type ActionResult } from "@/features/learning/memory-helper/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import {
   MemoryRequestFormSchema,
-  MemoryRequestSchema,
   type MemoryRequest,
   type MemoryRequestFormValues,
   type MemoryResponse,
@@ -17,14 +18,12 @@ import { generateMemoryHooks } from "../lib/generate";
 
 export async function memoryProcessAction(
   input: MemoryRequestFormValues
-): Promise<MemoryResponse> {
-  safeParse(MemoryRequestFormSchema, input, "Invalid memory request");
+): Promise<ActionResult<MemoryResponse>> {
+  return asResult(async () => {
+    await validateIdentity();
+    const { topic, technique } = safeParse(MemoryRequestFormSchema, input, "Invalid memory request");
+    const payload: MemoryRequest = { topic, technique };
 
-  const payload: MemoryRequest = {
-    topic: input.topic,
-    technique: input.technique,
-  };
-  safeParse(MemoryRequestSchema, payload, "Invalid memory payload");
-
-  return generateMemoryHooks(payload);
+    return generateMemoryHooks(payload);
+  });
 }

@@ -27,8 +27,8 @@ export function archiveRound(
 
 /** Status word for a history row: solved, solution revealed, or not solved. */
 export function roundStatus(round: RiddleRound): "Solved" | "Solution revealed" | "Not solved" {
-  if (isRoundSolved(round)) return "Solved";
   if (round.gaveUp) return "Solution revealed";
+  if (isRoundSolved(round)) return "Solved";
   return "Not solved";
 }
 

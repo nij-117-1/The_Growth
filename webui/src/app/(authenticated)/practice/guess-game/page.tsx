@@ -5,14 +5,14 @@ import { GuessGamePage } from "@/features/practice/guess-game/components/pages/G
 
 export const metadata: Metadata = {
   title: "Guess Game | Practice",
-  description: "Decode a mystery item through clever questions, hints, and coaching.",
+  description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
 };
 
 export default function GuessGameRoutePage() {
   return (
     <>
       <SetPageTitle title="Guess Game" />
-      <ToolSessions toolId="practice.guess-game" label="game" picker>
+      <ToolSessions toolId="practice.guess-game" label="game" picker description={metadata.description}>
         <GuessGamePage />
       </ToolSessions>
     </>

@@ -54,15 +54,16 @@ const DEFAULTS: ResourceSuggestorFormInput = {
 };
 
 const MODE_NOTES: Record<SearchMode, string> = {
-  web: "Sends a search built from your topic to DuckDuckGo, then your background, topic, format and preferences to the AI model for your account. Failed runs keep your inputs.",
+  web: "Sends searches built from your topic and level to a web search engine, then your background, topic, format and preferences to the AI model for your account. Failed runs keep your inputs.",
   llm: "Sends your background, target topic, format and preferences to the AI model for your account. Nothing is searched. Failed runs keep your inputs.",
 };
 
 /** Module-level so the tool hook keeps a stable `run` function. */
 async function runSuggest(input: ResourceSuggestorRunInput): Promise<SuggestRunOutput> {
   const { refinement, ...form } = input;
-  const result = await resourceSuggestAction(input);
-  return { form, refinement, result };
+  const outcome = await resourceSuggestAction(input);
+  if (!outcome.ok) throw new Error(outcome.error);
+  return { form, refinement, result: outcome.data };
 }
 
 /** Short random id for a run. Avoids crypto.randomUUID, which is missing on http LAN origins. */
@@ -132,7 +133,7 @@ export function ResourceSuggestorPage() {
   return (
     <ExplainerPageShell
       title="Resource Suggestor"
-      description="Get personalized learning resources, a path summary, and next steps based on your background and goals."
+      description="Skip the hunt for good material: say what you know and what you want to learn, and get a short ordered list of where to start."
       hasResult={Boolean(result)}
       busy={tool.isPending}
       busyLabel="Finding resources… this can take a while. You can keep this page open."
@@ -147,19 +148,17 @@ export function ResourceSuggestorPage() {
       form={
         <form onSubmit={submit} className="space-y-4">
           <InputField
-            label="Background Subject"
+            label="What you already know"
             htmlFor="background_subject"
             placeholder="e.g. Python programming and basic statistics"
-            hint="What you currently know or study"
             disabled={tool.isPending}
             {...persisted.form.register("background_subject")}
             error={errors.background_subject?.message}
           />
           <InputField
-            label="Target Topic"
+            label="What you want to learn"
             htmlFor="target_topic"
             placeholder="e.g. Machine Learning and Deep Learning"
-            hint="What you want to learn"
             disabled={tool.isPending}
             {...persisted.form.register("target_topic")}
             error={errors.target_topic?.message}

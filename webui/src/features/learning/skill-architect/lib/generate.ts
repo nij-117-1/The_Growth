@@ -21,11 +21,18 @@ Then write skill_tree_levels: a level-wise progression tree (for example Level 1
 - proof_of_mastery: a specific milestone, project, or test that proves mastery of this level.
 - unlock_condition: the exact prerequisite needed to move to the next level.
 Then write critical_bottleneck: the single most important root skill or concept most people fail to grasp, which causes plateaus.
-Last, write strategic_navigation: actionable advice on how to practise effectively, avoid common learning traps, and accelerate.`;
+Last, write strategic_navigation: actionable advice on how to practise effectively, avoid common learning traps, and accelerate.
+
+Quality rules:
+- Three to five levels, each with three to six root skills. A root skill is a short name (at most 10 words) that the learner can tick off, never a paragraph, and no name appears twice.
+- Start level 1 at the learner's current proficiency and end at the target. Do not spend levels on what they already know.
+- Fit the learning constraints: every proof of mastery must be doable with that time and those resources, and checkable by the learner alone.
+- Write how_it_works as a short paragraph or a few bullet points, without headings.
+- Use the language of the learner's answers.`;
 
 const levelSchema = z.object({
   level_name: z.string(),
-  root_skills: z.array(z.string()),
+  root_skills: z.array(z.string().trim().min(1).max(200)).min(1),
   how_it_works: z.string(),
   proof_of_mastery: z.string(),
   unlock_condition: z.string(),
@@ -33,7 +40,7 @@ const levelSchema = z.object({
 
 const skillTreeSchema = z.object({
   core_philosophy: z.string(),
-  skill_tree_levels: z.array(levelSchema),
+  skill_tree_levels: z.array(levelSchema).min(1),
   critical_bottleneck: z.string(),
   strategic_navigation: z.string(),
 });

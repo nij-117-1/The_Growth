@@ -15,7 +15,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField, SliderField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { Disclosure } from "@/features/practice/components/Disclosure";
@@ -31,14 +31,15 @@ import {
 import { parseMcqText } from "../../lib/parseMcq";
 import { SolverResult } from "../results/SolverResult";
 import { AiDataNote } from "../AiNotice";
+import { MoreOptions } from "./MoreOptions";
 
 const STORAGE_KEY = "practice.testing-portal.solver.v1";
 
-/** Shown as text only. They are not filled in, so the form and saved draft stay as the user left them. */
+/** One click fills the form with these, ready to solve. */
 const SOLVER_EXAMPLES = [
-  "What is the primary function of the mitochondria? A) Protein synthesis B) ATP production C) Storage D) Waste",
-  "Which HTTP method is safe and idempotent for reading data? A) POST B) GET C) PATCH D) CONNECT",
-  "Which sorting algorithm has an average time of O(n log n)? A) Bubble B) Insertion C) Merge D) Selection",
+  "What is the primary function of the mitochondria?\nA) Protein synthesis\nB) ATP production\nC) Storage\nD) Waste",
+  "Which HTTP method is safe and idempotent for reading data?\nA) POST\nB) GET\nC) PATCH\nD) CONNECT",
+  "Which sorting algorithm has an average time of O(n log n)?\nA) Bubble\nB) Insertion\nC) Merge\nD) Selection",
 ] as const;
 
 const DEFAULTS: SolverFormValues = {
@@ -47,6 +48,7 @@ const DEFAULTS: SolverFormValues = {
   option_count: 4,
   options: { A: "", B: "", C: "", D: "", E: "", F: "" },
   user_choice: "",
+  has_image: false,
 };
 
 interface SolveRequest {
@@ -66,41 +68,49 @@ export function SolverForm() {
   });
 
   const [file, setFile] = useState<File | null>(null);
-  const [pasteText, setPasteText] = useState("");
-  const [pasteError, setPasteError] = useState<string | null>(null);
 
   const errors = persisted.form.formState.errors;
   // The persisted result holds the latest successful run, so a reset or clear also clears the answer.
   const result = persisted.result;
-  const submit = (values: SolverFormValues) => tool.execute({ values, file });
-  const count = useWatch({ control: persisted.form.control, name: "option_count" }) ?? 4;
-  const options = useWatch({ control: persisted.form.control, name: "options" });
+  // The file is not saved between visits, so only report one that is really attached.
+  const submit = (values: SolverFormValues) => tool.execute({ values: { ...values, has_image: Boolean(file) }, file });
+  const [count, options, context, userChoice] = useWatch({
+    control: persisted.form.control,
+    name: ["option_count", "options", "context", "user_choice"],
+  });
   const letters = optionLetters(count);
-  const letterOptions = letters.map((letter) => ({ value: letter, label: `Option ${letter}` }));
 
-  function fillFromPaste() {
-    const parsed = parseMcqText(pasteText);
-    if (!parsed) {
-      setPasteError("Could not find at least two options labelled A, B, C and so on. Check the labels, or fill the fields below.");
-      return;
-    }
-    if (!parsed.question) {
-      setPasteError("No question text found above the options. Add the question, then try again.");
-      return;
-    }
-    setPasteError(null);
+  function attach(next: File | null) {
+    setFile(next);
+    persisted.form.setValue("has_image", Boolean(next));
+    if (next) persisted.form.clearErrors(["question", "options"]);
+  }
+
+  /** Splits a whole question into the fields. False when the text is not one. */
+  function fillFrom(text: string): boolean {
+    const parsed = parseMcqText(text);
+    if (!parsed?.question) return false;
     persisted.form.setValue("question", parsed.question);
     persisted.form.setValue("option_count", parsed.count);
     for (const letter of OPTION_LETTERS) {
       persisted.form.setValue(`options.${letter}`, parsed.options[letter] ?? "");
     }
     persisted.form.setValue("user_choice", "");
+    persisted.form.clearErrors();
+    return true;
+  }
+
+  function setCount(next: number) {
+    persisted.form.setValue("option_count", next);
+    if (userChoice && !optionLetters(next).includes(userChoice as (typeof OPTION_LETTERS)[number])) {
+      persisted.form.setValue("user_choice", "");
+    }
   }
 
   return (
     <ExplainerPageShell
       title="Solve an MCQ"
-      description="Paste an existing multiple-choice question and get the correct option with the reasoning. You can also check your own pick."
+      description="Stuck on a question? Paste it, guess if you like, and learn which option is right and why the others are not."
       hasResult={Boolean(result)}
       busy={tool.isPending}
       busyLabel="Analyzing the options. This can take a few seconds. Your question is kept."
@@ -116,96 +126,98 @@ export function SolverForm() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(submit)} className="space-y-4">
-          <Disclosure title="Paste a whole question" defaultOpen={Boolean(pasteError)} className="bg-muted/30">
-            <TextareaField
-              label="Paste the whole question (optional)"
-              htmlFor="solver_paste"
-              placeholder={"What is the primary function of the mitochondria?\nA) Protein synthesis\nB) ATP production\nC) Storage\nD) Waste"}
-              disabled={tool.isPending}
-              value={pasteText}
-              onChange={(event) => setPasteText(event.target.value)}
-              onKeyDown={(event) => {
-                // Ctrl/Cmd+Enter fills the fields from this text. It never submits the form,
-                // so the question fields are not solved before the user has checked them.
-                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-                  event.preventDefault();
-                  if (!tool.isPending && pasteText.trim()) fillFromPaste();
-                }
-              }}
-              error={pasteError ?? undefined}
-              hint="Put the question first, then one option per line starting with its letter. Press Ctrl+Enter, or the button, to fill the fields."
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-11 sm:h-8"
-              disabled={tool.isPending || !pasteText.trim()}
-              onClick={fillFromPaste}
-            >
-              Fill the fields from this text
-            </Button>
-          </Disclosure>
-
           <TextareaField
             label="Question"
             htmlFor="solver_question"
-            placeholder="Paste the question text."
+            placeholder={"Paste the whole thing here:\nWhich method is safe?\nA) POST\nB) GET"}
+            hint="Paste the question with its A) B) C) options and the fields below fill themselves."
             disabled={tool.isPending}
+            onPaste={(event) => {
+              if (fillFrom(event.clipboardData.getData("text"))) event.preventDefault();
+            }}
             {...persisted.form.register("question")}
             error={errors.question?.message}
           />
-          <InputField
-            label="Context (optional)"
-            htmlFor="solver_context"
-            placeholder="e.g. High School Biology Quiz"
-            disabled={tool.isPending}
-            {...persisted.form.register("context")}
-            error={errors.context?.message}
-          />
-          <SliderField
-            label="Number of options"
-            name="option_count"
-            htmlFor="solver_option_count"
-            control={persisted.form.control}
-            min={2}
-            max={6}
-            formatValue={(value) => `${value} options`}
-            disabled={tool.isPending}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
             {letters.map((letter) => (
-              <TextareaField
+              <InputField
                 key={letter}
                 label={`Option ${letter}`}
                 htmlFor={`solver_option_${letter.toLowerCase()}`}
-                placeholder={`Text for option ${letter}`}
                 disabled={tool.isPending}
+                voice={false}
                 {...persisted.form.register(`options.${letter}`)}
                 error={errors.options?.[letter]?.message}
               />
             ))}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11 sm:h-8"
+                disabled={tool.isPending || count >= 6}
+                onClick={() => setCount(count + 1)}
+              >
+                Add option
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11 sm:h-8"
+                disabled={tool.isPending || count <= 2}
+                onClick={() => {
+                  persisted.form.setValue(`options.${letters[count - 1]}`, "");
+                  setCount(count - 1);
+                }}
+              >
+                Remove option {letters[count - 1]}
+              </Button>
+            </div>
           </div>
-          <SelectField
-            label="Your answer (optional)"
-            name="user_choice"
-            htmlFor="solver_user_choice"
-            control={persisted.form.control}
-            options={letterOptions}
-            disabled={tool.isPending}
-            placeholder="Pick the option you would choose"
-            hint="Choose one to find out whether you were right."
-            error={errors.user_choice?.message}
-          />
-          <FileUploadField
-            label="Screenshot (optional)"
-            htmlFor="solver_image"
-            value={file}
-            onChange={setFile}
-            accept="image/png,image/jpeg,image/webp"
-            hint="Add it if the question has a diagram, table or image. Not saved between visits."
-            disabled={tool.isPending}
-          />
+          <fieldset className="space-y-1.5" disabled={tool.isPending}>
+            <legend className="mb-1.5 text-sm font-medium">Your guess (optional)</legend>
+            <div className="flex flex-wrap gap-2">
+              {letters.map((letter) => (
+                <Button
+                  key={letter}
+                  type="button"
+                  variant={userChoice === letter ? "default" : "outline"}
+                  aria-pressed={userChoice === letter}
+                  className="size-11 sm:size-9"
+                  onClick={() => persisted.form.setValue("user_choice", userChoice === letter ? "" : letter)}
+                >
+                  {letter}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Guess first to find out whether you were right.</p>
+          </fieldset>
+          <Disclosure
+            title={file ? `Screenshot attached: ${file.name}` : "Or use a screenshot or photo"}
+            className="bg-muted/30"
+          >
+            <FileUploadField
+              label="Screenshot (optional)"
+              htmlFor="solver_image"
+              value={file}
+              onChange={attach}
+              accept="image/png,image/jpeg,image/webp"
+              hint="With an image you can leave the fields empty. Not saved between visits."
+              disabled={tool.isPending}
+            />
+          </Disclosure>
+          <MoreOptions summary={[context || "no context"]} hasError={Boolean(errors.context)}>
+            <InputField
+              label="Context (optional)"
+              htmlFor="solver_context"
+              placeholder="e.g. High School Biology Quiz"
+              disabled={tool.isPending}
+              {...persisted.form.register("context")}
+              error={errors.context?.message}
+            />
+          </MoreOptions>
           <AiDataNote />
           <FormActions
             isPending={tool.isPending}
@@ -231,12 +243,21 @@ export function SolverForm() {
               description="Paste a question with its options to see the correct answer and reasoning."
             />
             <div className="space-y-2 rounded-lg border border-border/60 bg-card p-4">
-              <p className="text-sm font-medium">Examples of questions to paste</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              <p className="text-sm font-medium">Try an example</p>
+              <div className="flex flex-col items-start gap-2">
                 {SOLVER_EXAMPLES.map((example) => (
-                  <li key={example}>{example}</li>
+                  <Button
+                    key={example}
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left sm:h-auto sm:min-h-8"
+                    disabled={tool.isPending}
+                    onClick={() => fillFrom(example)}
+                  >
+                    {example.split("\n")[0]}
+                  </Button>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
         )

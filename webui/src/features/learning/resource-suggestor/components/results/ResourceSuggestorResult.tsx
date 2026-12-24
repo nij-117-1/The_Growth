@@ -6,12 +6,6 @@
  */
 "use client";
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
@@ -19,44 +13,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
 import {
-  BookMarked,
   Bookmark,
   CheckCircle2,
   Clock,
   ExternalLink,
   Lightbulb,
   Route,
-  Target,
+  Search,
   User,
 } from "lucide-react";
 import type { RefinementId, ResourceItem, ResourceSuggestorResponse } from "../../types";
 import { REFINEMENTS } from "../../lib/refinements";
 
-const URL_PATTERN = /(https?:\/\/[^\s)]+)/;
 const REFINE_IDS = Object.keys(REFINEMENTS) as RefinementId[];
 
-/** Renders access info as text, turning any http(s) URL into a link the user can open. */
-function AccessInfo({ text }: { text: string }) {
-  const parts = text.split(URL_PATTERN);
-  return (
-    <>
-      {parts.map((part, i) =>
-        URL_PATTERN.test(part) ? (
-          <a
-            key={i}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-all text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-          >
-            {part}
-          </a>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
+/** A search for the resource, for suggestions that have no checked link. */
+function searchUrl(resource: ResourceItem): string {
+  const author = /^unknown$/i.test(resource.author_or_creator) ? "" : resource.author_or_creator;
+  return `https://duckduckgo.com/?q=${encodeURIComponent(`${resource.title} ${author}`.trim())}`;
 }
 
 export type ResourceProgressPatch = Partial<Pick<ResourceItem, "saved" | "done">>;
@@ -64,18 +38,22 @@ export type ResourceProgressPatch = Partial<Pick<ResourceItem, "saved" | "done">
 function ResourceCard({
   resource,
   index,
+  startHere,
   onProgress,
 }: {
   resource: ResourceItem;
   index: number;
+  /** True for the first resource not yet done. */
+  startHere: boolean;
   onProgress: (patch: ResourceProgressPatch) => void;
 }) {
   const saved = resource.saved === true;
   const done = resource.done === true;
   return (
-    <Card>
+    <Card className={startHere ? "border-primary/60" : undefined}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        {startHere && <p className="text-xs font-semibold text-primary">Start here</p>}
+        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
             {index + 1}
           </span>
@@ -85,7 +63,7 @@ function ResourceCard({
           </Badge>
           {resource.url && (
             <Badge variant={resource.verified ? "default" : "outline"} className="shrink-0">
-              {resource.verified ? "Verified link" : "Unverified"}
+              {resource.verified ? "From web search" : "Unchecked link"}
             </Badge>
           )}
         </CardTitle>
@@ -109,6 +87,11 @@ function ResourceCard({
           <MarkdownContent content={resource.description.trim()} listen={false} className="text-sm text-muted-foreground" />
         )}
 
+        <div>
+          <p className="text-xs font-semibold">Why this one</p>
+          <MarkdownContent content={resource.why_recommended} listen={false} className="text-sm text-muted-foreground" />
+        </div>
+
         {resource.url && (
           <a
             href={resource.url}
@@ -119,6 +102,19 @@ function ResourceCard({
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-all">{resource.url}</span>
             <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
+
+        {!resource.url && (
+          <a
+            href={searchUrl(resource)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden />
+            Search for it
+            <span className="sr-only">(opens a web search in a new tab)</span>
           </a>
         )}
 
@@ -147,45 +143,18 @@ function ResourceCard({
           </Button>
         </div>
 
-        <Accordion type="single" collapsible defaultValue="details" className="w-full">
-          <AccordionItem value="details">
-            <AccordionTrigger className="min-h-11 text-sm">
-              <span className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-primary" />
-                Why this is recommended
-              </span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <MarkdownContent content={resource.why_recommended} listen={false} className="text-sm text-muted-foreground" />
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="prerequisites">
-            <AccordionTrigger className="min-h-11 text-sm">
-              <span className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-primary" />
-                Prerequisite knowledge
-              </span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <MarkdownContent content={resource.prerequisite_knowledge} listen={false} className="text-sm text-muted-foreground" />
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="access">
-            <AccordionTrigger className="min-h-11 text-sm">
-              <span className="flex items-center gap-2">
-                <ExternalLink className="h-4 w-4 text-primary" />
-                How to access
-              </span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <p className="break-words text-sm text-muted-foreground">
-                <AccessInfo text={resource.access_info} />
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        <details className="text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground sm:min-h-8">
+            Prerequisites and how to get it
+          </summary>
+          <div className="space-y-2 pb-1">
+            <p className="text-xs font-semibold">Before you start</p>
+            <MarkdownContent content={resource.prerequisite_knowledge} listen={false} className="text-sm text-muted-foreground" />
+            <p className="text-xs font-semibold">How to get it</p>
+            {/* Plain text on purpose: an address written by the model is not a checked link. */}
+            <p className="break-words text-sm text-muted-foreground">{resource.access_info}</p>
+          </div>
+        </details>
       </CardContent>
     </Card>
   );
@@ -226,6 +195,7 @@ export function ResourceSuggestorResult({
   const total = result.recommended_resources.length;
   const doneCount = result.recommended_resources.filter((r) => r.done === true).length;
   // The fallback to AI only sets search_mode to "llm", so this is true only for runs that searched.
+  const startIndex = result.recommended_resources.findIndex((r) => r.done !== true);
   const webVerified = result.search_mode === "web";
 
   return (
@@ -319,6 +289,7 @@ export function ResourceSuggestorResult({
               key={`${resource.title}-${index}`}
               resource={resource}
               index={index}
+              startHere={index === startIndex}
               onProgress={(patch) => onProgress?.(index, patch)}
             />
           ))

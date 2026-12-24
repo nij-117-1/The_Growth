@@ -40,6 +40,8 @@ export const learningFocuses = [
   "project-based",
 ] as const;
 
+export const dailyMinutes = ["30", "60", "120", "240"] as const;
+
 export const CurrentLevelSchema = z.enum(currentLevels);
 export const DailyPlanLevelSchema = z.enum(dailyPlanLevels);
 export const TargetMasterySchema = z.enum(targetMasteryLevels);
@@ -96,6 +98,7 @@ export const DailyPlannerFormSchema = z.object({
   existing_knowledge: z.string().trim().max(2000).default(""),
   learning_focus: orRandom(LearningFocusSchema),
   history: z.string().trim().max(2000).default(""),
+  minutes_available: z.enum(dailyMinutes).default("60"),
 });
 export type DailyPlannerFormValues = z.infer<typeof DailyPlannerFormSchema>;
 
@@ -107,6 +110,7 @@ export const DailyPlannerRequestSchema = z.object({
   existing_knowledge: z.string().trim().optional(),
   learning_focus: LearningFocusSchema,
   history: z.string().trim().optional(),
+  minutes_available: z.enum(dailyMinutes),
 });
 export type DailyPlannerRequest = z.infer<typeof DailyPlannerRequestSchema>;
 
@@ -149,38 +153,3 @@ export const ProjectArchitectResponseSchema = z.object({
   random_seed: z.string().optional(),
 });
 export type ProjectArchitectResponse = z.infer<typeof ProjectArchitectResponseSchema>;
-
-// ---------------------------------------------------------------------------
-// Suggest Projects (POST /learning/guides/suggest-projects)
-// ---------------------------------------------------------------------------
-
-export const SuggestProjectsFormSchema = z.object({
-  topic: z.string().trim().min(1, "Topic is required").max(200),
-  industry: z.string().trim().min(1, "Industry is required").max(200),
-  num_use_cases: z.number().int().min(1).max(10).default(3),
-  user_instructions: z.string().trim().max(1000).default(""),
-  existing_suggestions: z.string().trim().max(2000).default(""),
-});
-export type SuggestProjectsFormValues = z.infer<typeof SuggestProjectsFormSchema>;
-
-export const ProjectSuggestorRequestSchema = z.object({
-  topic: z.string().trim().min(1),
-  industry: z.string().trim().min(1),
-  num_use_cases: z.number().int().min(1).max(10).optional(),
-  user_instructions: z.string().trim().optional(),
-  existing_suggestions: z.array(z.string()).optional(),
-});
-export type ProjectSuggestorRequest = z.infer<typeof ProjectSuggestorRequestSchema>;
-
-export const ProjectUseCaseSchema = z.object({
-  title: z.string(),
-  problem: z.string(),
-  key_features: z.array(z.string()).default([]),
-});
-export type ProjectUseCase = z.infer<typeof ProjectUseCaseSchema>;
-
-export const ProjectSuggestorResponseSchema = z.object({
-  brief_strategy: z.string(),
-  projects: z.array(ProjectUseCaseSchema).default([]),
-});
-export type ProjectSuggestorResponse = z.infer<typeof ProjectSuggestorResponseSchema>;

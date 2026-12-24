@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { ArrowRight, Layers, Trash2 } from "lucide-react";
 import type { SkillArchitectTreeSummary } from "../types";
 
@@ -41,6 +42,13 @@ export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
             {tree.level_count} level{tree.level_count === 1 ? "" : "s"} ·{" "}
             {tree.root_skill_count} root skill{tree.root_skill_count === 1 ? "" : "s"}
           </p>
+          <p className="text-xs font-medium">
+            {tree.done_count ?? 0} of {tree.root_skill_count} done
+          </p>
+          <Progress
+            value={tree.root_skill_count ? Math.round(((tree.done_count ?? 0) / tree.root_skill_count) * 100) : 0}
+            aria-label={`Progress on ${tree.topic}`}
+          />
         </div>
 
         <p className="mt-auto text-xs text-muted-foreground">

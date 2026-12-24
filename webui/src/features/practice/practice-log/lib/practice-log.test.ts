@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addDays, dayNumber, isValidDay, localDay, weekStartOf } from "./dates";
 import { computeInsights, overloadNote, streaks, weeklySeries } from "./insights";
-import { normalizeSession, validateSessionInput } from "./sessions";
+import { carryOver, normalizeSession, validateSessionInput } from "./sessions";
 import { buildPracticeSummary } from "./summary-calc";
 import {
   createTimer,
@@ -200,4 +200,14 @@ test("timer: config clamping and labels", () => {
   assert.equal(displaySeconds(0), 0);
   assert.equal(minutesForLog(10_000), 1);
   assert.equal(minutesForLog(5 * 60_000 + 40_000), 6);
+});
+
+test("next-time note: optional on old records, carried over from the newest session that has one", () => {
+  const old = normalizeSession({ id: "a", date: "2026-12-01", minutes: 20 })!;
+  assert.equal("next" in old, false);
+  assert.equal(normalizeSession({ ...old, next: " Keep hands up " })!.next, "Keep hands up");
+  assert.equal(carryOver([old]), null);
+  const ai = { ...session("2026-12-19"), debrief: { reflection: "", keep: "", adjust: "Slow down", generatedAt: "" } };
+  assert.deepEqual(carryOver([session("2026-12-20"), ai]), { text: "Slow down", date: "2026-12-19", fromAi: true });
+  assert.deepEqual(carryOver([{ ...ai, next: "Own note" }]), { text: "Own note", date: "2026-12-19", fromAi: false });
 });

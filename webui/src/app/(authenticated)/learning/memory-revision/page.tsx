@@ -29,7 +29,7 @@ export default async function MemoryRevisionPage() {
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Revision</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Your saved mnemonic sets. Revisit them on schedule so what you learned stays fresh.
+            Test yourself on your saved mnemonic sets just before you would forget them.
           </p>
         </div>
         <Button asChild className="h-11 sm:h-9">
@@ -67,7 +67,13 @@ export default async function MemoryRevisionPage() {
                     <CardContent className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="min-w-0 break-words font-semibold leading-snug">{set.title}</h2>
-                        {due ? <Badge>Due</Badge> : <Badge variant="secondary">Scheduled</Badge>}
+                        {due ? (
+                          <Badge>Due</Badge>
+                        ) : (
+                          <Badge variant="secondary">
+                            {new Date(set.dueAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {(set.technique_used?.trim() || set.technique) || "Best Fit"} · {set.memory_hooks.length} hooks ·{" "}

@@ -24,7 +24,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { roadmapAsMarkdown } from "../lib/export";
+import { ArrowLeft, ArrowRight, Copy, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
 import type { Roadmap, RoadmapMainPoint, RoadmapSubtopic } from "../types";
 import { deleteRoadmapAction, saveRoadmapAction } from "../actions/crud";
 import { expandTopicAction } from "../actions/expand";
@@ -350,7 +353,12 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     setGeneratingId(pointId);
     enqueue("gen", async () => {
       try {
-        const updatedPoint = await expandTopicAction(roadmapId, pointId);
+        const response = await expandTopicAction(roadmapId, pointId);
+        if (!response.ok) {
+          setError(response.error);
+          return null;
+        }
+        const updatedPoint = response.data;
         // Take only the generated parts. The point's title and done state stay as the user has them now.
         const current = displayRef.current;
         setDisplay({
@@ -362,8 +370,8 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           ),
         });
         setExpandedIds((expanded) => new Set(expanded).add(pointId));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
+      } catch {
+        setError("Could not reach the server to generate subpoints. Try again.");
       } finally {
         setGeneratingId(null);
       }
@@ -379,14 +387,19 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     setGeneratingKey(key);
     enqueue("gen", async () => {
       try {
-        const subtopics = await expandNodeAction(roadmapId, path, count, focusText);
+        const response = await expandNodeAction(roadmapId, path, count, focusText);
+        if (!response.ok) {
+          setError(response.error);
+          return null;
+        }
+        const subtopics = response.data;
         const current = displayRef.current;
         setDisplay({
           ...current,
           main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, subtopics })),
         });
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to generate subpoints.");
+      } catch {
+        setError("Could not reach the server to generate subpoints. Try again.");
       } finally {
         setGeneratingKey(null);
       }
@@ -405,15 +418,27 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     setFocus({ id: path[path.length - 1] });
   };
 
+  const copyMarkdown = () => {
+    navigator.clipboard
+      .writeText(roadmapAsMarkdown(displayRef.current))
+      .then(() => toast.success("Copied the roadmap"))
+      .catch(() => toast.error("Could not copy. Check the browser's clipboard permission."));
+  };
+
   const handleDeleteRoadmap = () => {
     dropPendingRemoval();
     startDelete(async () => {
       try {
-        await deleteRoadmapAction(roadmapId);
+        const response = await deleteRoadmapAction(roadmapId);
+        if (!response.ok) {
+          setError(response.error);
+          setConfirmDelete(false);
+          return;
+        }
         router.push("/learning/roadmap");
         router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to delete the roadmap.");
+      } catch {
+        setError("Could not delete the roadmap. Try again.");
         setConfirmDelete(false);
       }
     });
@@ -432,7 +457,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{roadmap.subject}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">{roadmap.start_level}</Badge>
@@ -444,15 +469,22 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                 )}
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-11 gap-2 sm:h-7"
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete roadmap
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" className="h-11 gap-2 sm:h-7" onClick={copyMarkdown}>
+                <Copy className="h-4 w-4" aria-hidden />
+                Copy as Markdown
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11 gap-2 sm:h-7"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Delete roadmap
+              </Button>
+            </div>
           </div>
 
           {roadmap.user_instructions && (
@@ -468,9 +500,9 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                 <ScrollText className="h-4 w-4" />
                 How the AI was asked to write this roadmap
               </summary>
-              <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                {roadmap.persona}
-              </pre>
+              <div className="mt-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                <MarkdownContent content={roadmap.persona} listen={false} />
+              </div>
             </details>
           )}
 
@@ -570,7 +602,6 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           <AddPointForm
             placeholder="Add a main point manually…"
             submitLabel="Add main point"
-            disabled={isSaving}
             onSubmit={addMainPoint}
           />
 
@@ -589,7 +620,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                     index={index}
                     expanded={expandedIds.has(point.id)}
                     generating={generatingId === point.id}
-                    disabled={isSaving}
+                    generateBlocked={generatingId !== null}
                     ops={ops}
                     highlightId={focus?.id ?? null}
                     onToggleExpand={() => toggleExpand(point.id)}
@@ -605,7 +636,6 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           <AddPointForm
             placeholder="Add a main point manually…"
             submitLabel="Add main point"
-            disabled={isSaving}
             onSubmit={addMainPoint}
           />
           <EmptyResult
@@ -620,7 +650,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           mainTopics={roadmap.main_topics}
           ops={ops}
           generatingKey={generatingKey}
-          disabled={isSaving}
+          disabled={false}
           error={error}
           onGenerate={expandNode}
         />

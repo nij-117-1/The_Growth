@@ -1,386 +1,217 @@
 "use client";
 // src/features/learning/topic-suggestions/components/GenerateTopicsView.tsx
 /**
- * Suggest page. The form comes first. Once suggestions are back, they show as a checklist, with
- * Find more and Keep N topics. Only the kept topics join the saved list. The form and the batch stay in this browser.
+ * The suggest panel above the saved list. One field is enough; the rest sits under More options.
+ * Each suggestion is added to the list with one tap. The form and the open suggestions stay in this browser.
  */
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Lightbulb, RotateCcw, Sparkles, X } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { ListenButton, VoiceInput, VoiceTextarea } from "@/features/voice";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Plus, Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { cn } from "@/lib/utils";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { keepTopicsAction, suggestTopicsAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { TOPIC_DRAFT_KEY, TOPIC_FORM_DEFAULTS, TOPIC_LEVELS, TOPIC_LIMITS } from "../options";
 import { normalizeDraft } from "../lib/normalize";
-import { keptCount, mergeKept } from "../lib/kept";
-import { describeAppend, pickTopics } from "../lib/topics";
-import type { TopicCandidate, TopicFormValues, TopicLevel } from "../types";
+import { describeAppend, keyOf } from "../lib/topics";
+import type { SavedTopic, TopicCandidate, TopicFormValues, TopicLevel, TopicRecommendation } from "../types";
 
 type Draft = { form: TopicFormValues; batch: TopicCandidate[] | null };
 
 const DRAFT_DEFAULTS: Draft = { form: TOPIC_FORM_DEFAULTS, batch: null };
-const keyOf = (topic: TopicCandidate) => topic.topicName.trim().toLowerCase();
+const NETWORK_ERROR = "Could not reach the server. Try again.";
 
-export function GenerateTopicsView() {
-  const router = useRouter();
+export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]) => void }) {
   const [draft, setDraft] = useLocalDraft<Draft>(TOPIC_DRAFT_KEY, DRAFT_DEFAULTS, normalizeDraft);
-  const { form, batch } = draft;
-  const [notice, setNotice] = useState<string | null>(null);
+  const { form } = draft;
+  const batch = draft.batch ?? [];
   const [error, setError] = useState<string | null>(null);
   const [busy, startFind] = useTransition();
-  const [adding, startKeep] = useTransition();
-  const [confirmation, setConfirmation] = useState<"discard" | "reset" | null>(null);
-  const reviewing = batch !== null;
-  const kept = keptCount(batch ?? []);
-  const hasEntries = [form.broaderTopic, form.specificInterest, form.learnedBefore, form.customUserInput].some((value) => value.trim() !== "");
+  const [adding, startAdd] = useTransition();
 
   function update<K extends keyof TopicFormValues>(key: K, value: TopicFormValues[K]) {
+    setError(null);
     setDraft((prev) => ({ ...prev, form: { ...prev.form, [key]: value } }));
   }
 
-  function setBatch(next: TopicCandidate[] | null) {
-    setDraft((prev) => ({ ...prev, batch: next }));
-  }
-
-  function generate() {
-    setNotice(null);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError(null);
     startFind(async () => {
-      const result = await suggestTopicsAction(form);
-      if (!result.ok) {
-        setError(result.error);
+      const result = await suggestTopicsAction(form, batch.map((topic) => topic.topicName)).catch(() => null);
+      if (!result?.ok) {
+        setError(result?.error ?? NETWORK_ERROR);
         return;
       }
       if (result.data.length === 0) {
-        setNotice("No topics came back. Try again.");
+        setError("No new topics came back. Try a narrower interest.");
         return;
       }
-      const fresh = result.data.map((topic) => ({ ...topic, kept: false }));
-      setDraft((prev) => ({ ...prev, batch: mergeKept(prev.batch ?? [], fresh, keyOf) }));
+      setDraft((prev) => ({ ...prev, batch: result.data.map((topic) => ({ ...topic, kept: false })) }));
     });
   }
 
-  function toggleKept(index: number) {
-    setBatch((batch ?? []).map((topic, i) => (i === index ? { ...topic, kept: !topic.kept } : topic)));
-  }
-
-  function setAllKept(value: boolean) {
-    setBatch((batch ?? []).map((topic) => ({ ...topic, kept: value })));
-  }
-
-  function keepTopics() {
-    if (!batch) return;
-    const picks = pickTopics(batch, batch.map((topic) => topic.kept));
-    if (picks.length === 0) return;
-    setNotice(null);
-    startKeep(async () => {
-      const result = await keepTopicsAction(picks);
-      if (!result.ok) {
-        setNotice(result.error);
-        return;
-      }
-      setBatch(null);
-      toast.success(describeAppend(result.data.added, result.data.skipped));
-      router.push("/learning/topic-suggestions");
-    });
-  }
-
-  function discardBatch() {
-    setBatch(null);
-    setNotice(null);
-  }
-
-  function reset() {
-    setDraft(DRAFT_DEFAULTS);
-    setNotice(null);
+  function add(picks: TopicRecommendation[]) {
     setError(null);
-  }
-
-  /** Ticked picks are only in this browser until kept, and typed entries are lost on reset, so both ask first. */
-  function requestDiscard(target: "discard" | "reset") {
-    if (kept > 0 || (target === "reset" && hasEntries)) {
-      setConfirmation(target);
-      return;
-    }
-    if (target === "discard") discardBatch();
-    else reset();
-  }
-
-  function confirmDestructive() {
-    if (confirmation === "discard") discardBatch();
-    if (confirmation === "reset") reset();
-    setConfirmation(null);
-  }
-
-  function submitSetup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    generate();
-  }
-
-  const messages = [notice, error].filter((item): item is string => Boolean(item));
-
-  const formPage = (
-    <form onSubmit={submitSetup} className="space-y-6">
-      <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-muted-foreground">Your goal</legend>
-        <div className="space-y-2">
-          <Label htmlFor="ts-broad">Broader topic</Label>
-          <VoiceInput
-            className="h-11 sm:h-8"
-            id="ts-broad"
-            placeholder="e.g. Cybersecurity"
-            value={form.broaderTopic}
-            maxLength={TOPIC_LIMITS.broaderTopic}
-            enterKeyHint="next"
-            required
-            disabled={busy}
-            onChange={(event) => update("broaderTopic", event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ts-interest">Specific interest</Label>
-          <VoiceInput
-            className="h-11 sm:h-8"
-            id="ts-interest"
-            placeholder="e.g. Web application security"
-            value={form.specificInterest}
-            maxLength={TOPIC_LIMITS.specificInterest}
-            enterKeyHint="next"
-            required
-            disabled={busy}
-            onChange={(event) => update("specificInterest", event.target.value)}
-          />
-        </div>
-      </fieldset>
-
-      <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-muted-foreground">What you know</legend>
-        <div className="space-y-2">
-          <Label htmlFor="ts-known">Background knowledge</Label>
-          <VoiceTextarea
-            id="ts-known"
-            placeholder="e.g. Flask routing and SQL basics"
-            value={form.learnedBefore}
-            maxLength={TOPIC_LIMITS.learnedBefore}
-            required
-            disabled={busy}
-            rows={3}
-            onChange={(event) => update("learnedBefore", event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ts-level">Topic level</Label>
-          <Select
-            value={form.topicLevel}
-            onValueChange={(value) => update("topicLevel", value as TopicLevel)}
-            disabled={busy}
-          >
-            <SelectTrigger id="ts-level" className="h-11 w-full sm:h-8">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TOPIC_LEVELS.map((level) => (
-                <SelectItem key={level} value={level}>
-                  {level}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </fieldset>
-
-      <OptionalFields>
-        <div className="space-y-2">
-          <Label htmlFor="ts-custom">Custom input (optional)</Label>
-          <VoiceTextarea
-            id="ts-custom"
-            placeholder="e.g. Focus on hands-on prevention techniques"
-            value={form.customUserInput}
-            maxLength={TOPIC_LIMITS.customUserInput}
-            disabled={busy}
-            rows={3}
-            onChange={(event) => update("customUserInput", event.target.value)}
-          />
-        </div>
-      </OptionalFields>
-
-      {!reviewing
-        ? messages.map((message) => (
-            <p key={message} role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
-          ))
-        : null}
-
-      <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          AI suggests topics from the goal, background, and custom input you enter here. Your saved list is not sent.
-        </p>
-        <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy}>
-          <Sparkles className="size-4" />
-          {busy ? "Finding topics…" : "Suggest topics"}
-        </Button>
-      </div>
-    </form>
-  );
-
-  const resultPage =
-    batch !== null ? (
-      <div className="space-y-6">
-        <ReviewBody batch={batch} kept={kept} onToggle={toggleKept} onSetAll={setAllKept} />
-        {messages.map((message) => (
-          <p key={message} role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
-        ))}
-        <div className="flex flex-col gap-3">
-          <Button className="h-11 w-full sm:h-9" onClick={keepTopics} disabled={kept === 0 || adding || busy}>
-            <Check className="size-4" />
-            {adding ? "Keeping…" : `Keep ${kept} ${kept === 1 ? "topic" : "topics"}`}
-          </Button>
-          <Button variant="outline" className="h-11 w-full sm:h-9" onClick={generate} disabled={busy || adding}>
-            <Sparkles className="size-4" />
-            {busy ? "Finding topics…" : "Find more"}
-          </Button>
-        </div>
-      </div>
-    ) : null;
-
-  return (
-    <>
-    <ExplainerPageShell
-      title="Suggest topics"
-      description="Describe what you want to learn. Keep the suggested topics you want, and they join your list."
-      headerAction={
-        <>
-          <Link href="/learning/topic-suggestions" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
-            <ArrowLeft className="size-4" />
-            Back to my list
-          </Link>
-          {reviewing ? (
-            <Button variant="outline" size="icon" className="size-11 sm:size-8" aria-label="Discard suggested topics" disabled={adding} onClick={() => requestDiscard("discard")}>
-              <X className="size-4" />
-            </Button>
-          ) : null}
-          <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Reset form and results" onClick={() => requestDiscard("reset")}>
-            <RotateCcw className="size-4" />
-          </Button>
-        </>
+    startAdd(async () => {
+      const result = await keepTopicsAction(picks.map(({ topicName, reason }) => ({ topicName, reason }))).catch(() => null);
+      if (!result?.ok) {
+        setError(result?.error ?? NETWORK_ERROR);
+        return;
       }
-      busy={busy}
-      busyLabel="Finding topics…"
-      hasResult={reviewing}
-      form={formPage}
-      result={resultPage}
-    />
-    <AlertDialog open={confirmation !== null} onOpenChange={(open) => !open && setConfirmation(null)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{confirmation === "reset" ? "Reset the form and suggestions?" : "Discard these suggestions?"}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {[
-              confirmation === "reset" && hasEntries ? "Your entries will be cleared." : null,
-              kept > 0 ? `${kept} ticked ${kept === 1 ? "topic" : "topics"} ${kept === 1 ? "has" : "have"} not been kept yet and will be lost.` : null,
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={confirmDestructive} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-            {confirmation === "reset" ? "Reset" : "Discard"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-    </>
-  );
-}
-
-function ReviewBody({
-  batch,
-  kept,
-  onToggle,
-  onSetAll,
-}: {
-  batch: TopicCandidate[];
-  kept: number;
-  onToggle: (index: number) => void;
-  onSetAll: (value: boolean) => void;
-}) {
-  const allKept = kept === batch.length;
+      const done = new Set(picks.map((topic) => keyOf(topic.topicName)));
+      setDraft((prev) => {
+        const rest = (prev.batch ?? []).filter((topic) => !done.has(keyOf(topic.topicName)));
+        return { ...prev, batch: rest.length > 0 ? rest : null };
+      });
+      onAdded(result.data.topics);
+      toast.success(describeAppend(result.data.added, result.data.skipped));
+    });
+  }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Lightbulb className="size-4 text-muted-foreground" />
-          Suggested topics
-        </h2>
-        <div className="flex items-center gap-1">
-          <ListenButton
-            text={batch.map((topic) => (topic.reason.trim() ? `${topic.topicName}: ${topic.reason}` : topic.topicName)).join("\n")}
-            label="topics"
-          />
-          <Button variant="ghost" className="h-11 text-primary sm:h-8" onClick={() => onSetAll(!allKept)}>
-            {allKept ? "Clear all" : "Select all"}
-          </Button>
+    <Card className="gap-4 p-4">
+      <form onSubmit={submit} className="space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="ts-broad">What do you want to get better at?</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="min-w-0 flex-1">
+              <VoiceInput
+                className="h-11 sm:h-9"
+                id="ts-broad"
+                placeholder="e.g. Cybersecurity"
+                value={form.broaderTopic}
+                maxLength={TOPIC_LIMITS.broaderTopic}
+                enterKeyHint="go"
+                required
+                disabled={busy}
+                onChange={(event) => update("broaderTopic", event.target.value)}
+              />
+            </div>
+            <Button type="submit" className="h-11 sm:h-9" disabled={busy}>
+              <Sparkles className="size-4" />
+              {busy ? "Finding topics…" : "Suggest topics"}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <p className="text-xs text-muted-foreground">
-        AI-generated from your entries. Check each topic before you keep it. Topics you do not tick are dropped on Find more.
-      </p>
-      <p role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
-        {kept > 0 ? (
-          <>
-            <Check className="size-3.5 text-primary" />
-            {kept} kept
-          </>
-        ) : null}
+        <OptionalFields label="More options (sharper suggestions)">
+          <div className="space-y-2">
+            <Label htmlFor="ts-interest">Specific interest (optional)</Label>
+            <VoiceInput
+              className="h-11 sm:h-8"
+              id="ts-interest"
+              placeholder="e.g. Web application security"
+              value={form.specificInterest}
+              maxLength={TOPIC_LIMITS.specificInterest}
+              disabled={busy}
+              onChange={(event) => update("specificInterest", event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ts-known">What you already know (optional)</Label>
+            <VoiceTextarea
+              id="ts-known"
+              placeholder="e.g. Flask routing and SQL basics"
+              value={form.learnedBefore}
+              maxLength={TOPIC_LIMITS.learnedBefore}
+              disabled={busy}
+              rows={2}
+              onChange={(event) => update("learnedBefore", event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ts-level">Level</Label>
+            <Select value={form.topicLevel} onValueChange={(value) => update("topicLevel", value as TopicLevel)} disabled={busy}>
+              <SelectTrigger id="ts-level" className="h-11 w-full sm:h-8">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TOPIC_LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {level}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ts-custom">Anything else? (optional)</Label>
+            <VoiceTextarea
+              id="ts-custom"
+              placeholder="e.g. Focus on hands-on prevention techniques"
+              value={form.customUserInput}
+              maxLength={TOPIC_LIMITS.customUserInput}
+              disabled={busy}
+              rows={2}
+              onChange={(event) => update("customUserInput", event.target.value)}
+            />
+          </div>
+        </OptionalFields>
+        <p className="text-xs text-muted-foreground">
+          Your entries and the topic names already on your list are sent to the AI model, so it does not repeat them.
+        </p>
+      </form>
+
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <p role="status" className="sr-only">
+        {busy ? "Finding topics" : batch.length > 0 ? `${batch.length} suggestions ready` : ""}
       </p>
 
-      <div className="space-y-2">
-        {batch.map((topic, index) => (
-          <button
-            key={`${topic.topicName}-${index}`}
-            type="button"
-            role="checkbox"
-            aria-checked={topic.kept}
-            aria-label={`Keep topic ${topic.topicName}`}
-            onClick={() => onToggle(index)}
-            className={cn(
-              "flex min-h-14 w-full items-center gap-3 rounded-lg border bg-card px-4 py-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
-              topic.kept && "border-primary",
-            )}
-          >
-            <span
-              className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded border",
-                topic.kept ? "border-primary bg-primary text-primary-foreground" : "border-border",
-              )}
-            >
-              {topic.kept ? <Check className="size-3.5" /> : null}
-            </span>
-            <span className="min-w-0 flex-1 space-y-0.5">
-              <span className="line-clamp-2 block font-semibold">{topic.topicName}</span>
-              {topic.reason.trim() !== "" ? (
-                <span className="line-clamp-2 block text-xs text-muted-foreground">{topic.reason}</span>
+      {batch.length > 0 ? (
+        <section aria-labelledby="ts-suggested" className="space-y-2 border-t pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="ts-suggested" className="text-sm font-semibold">
+              Suggested (AI-generated)
+            </h2>
+            <div className="flex gap-1">
+              {batch.length > 1 ? (
+                <Button variant="outline" className="h-11 sm:h-8" disabled={adding} onClick={() => add(batch)}>
+                  Add all
+                </Button>
               ) : null}
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 sm:size-8"
+                aria-label="Dismiss suggestions"
+                disabled={adding}
+                onClick={() => setDraft((prev) => ({ ...prev, batch: null }))}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+          </div>
+          <ul className="space-y-2">
+            {batch.map((topic, index) => (
+              <li key={`${topic.topicName}-${index}`} className="flex items-start gap-3 rounded-lg border p-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="break-words font-semibold">{topic.topicName}</p>
+                  {topic.reason ? <p className="break-words text-sm text-muted-foreground">{topic.reason}</p> : null}
+                </div>
+                <Button
+                  variant="outline"
+                  className="h-11 shrink-0 sm:h-8"
+                  aria-label={`Add ${topic.topicName} to my list`}
+                  disabled={adding}
+                  onClick={() => add([topic])}
+                >
+                  <Plus className="size-4" />
+                  Add
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </Card>
   );
 }

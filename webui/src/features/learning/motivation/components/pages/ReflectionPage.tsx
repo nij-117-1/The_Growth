@@ -23,6 +23,7 @@ import {
 import { moodOptions } from "../../lib/options";
 import { ReflectionFormSchema, ReflectionResponseSchema, type ReflectionResponse } from "../../types";
 import { reflectionAction } from "../../actions/reflect";
+import { unwrap } from "../../lib/outcome";
 import { ReflectionResult } from "../results/ReflectionResult";
 import { summariseReflection, type HistoryEntry } from "../../lib/history";
 import { useResultHistory } from "../../hooks/useResultHistory";
@@ -35,9 +36,13 @@ const HISTORY_KEY = "learning.motivation.reflect.history.v1";
 
 const DEFAULTS: ReflectionFormValues = {
   current_mood: "Anxious about work",
-  goal_alignment: "Creative independence.",
-  recent_patterns: "High energy in mornings, crash by 3 PM.",
+  goal_alignment: "",
+  recent_patterns: "",
 };
+
+async function runReflection(values: ReflectionFormValues): Promise<ReflectionResponse> {
+  return unwrap(await reflectionAction(values));
+}
 
 export function ReflectionPage() {
   const persisted = usePersistedForm<ReflectionFormValues, ReflectionResponse>({
@@ -47,7 +52,7 @@ export function ReflectionPage() {
   });
   const { setResult } = persisted;
   const history = useResultHistory(HISTORY_KEY, ReflectionResponseSchema);
-  const { record } = history;
+  const { record, update } = history;
   const handleSuccess = useCallback(
     (next: ReflectionResponse) => {
       setResult(next);
@@ -56,7 +61,7 @@ export function ReflectionPage() {
     [setResult, record]
   );
   const tool = useToolRequest<ReflectionFormValues, ReflectionResponse>({
-    run: reflectionAction,
+    run: runReflection,
     onSuccess: handleSuccess,
   });
 
@@ -67,12 +72,23 @@ export function ReflectionPage() {
   }
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const result = persisted.result;
+
+  function writeAnswer(index: number, text: string) {
+    if (!result) return;
+    const answers = result.prompts.map((_, i) => (i === index ? text : (result.answers?.[i] ?? "")));
+    const next: ReflectionResponse = { ...result, answers };
+    setResult(next);
+    update(
+      (saved) => saved.perspective_shift === result.perspective_shift && saved.prompts.join("\n") === result.prompts.join("\n"),
+      next,
+    );
+  }
 
   return (
     <ExplainerPageShell
       title="Reflection Journal"
-      description="Generate three deep journaling prompts and a perspective shift based on your mood and goals. Your answers are sent to an AI model to write them."
+      description="Turn a vague mood into clear thinking: answer three questions made for where you are now."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -119,8 +135,9 @@ export function ReflectionPage() {
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Generate Prompts"
+            submitLabel="Get my questions"
             submitPendingLabel="Reflecting…"
+            note="Your mood, goal and patterns go to the AI model for your account. What you write under the questions does not."
           />
         </form>
       }
@@ -129,13 +146,14 @@ export function ReflectionPage() {
           {result ? (
             <ReflectionResult
               result={result}
+              onAnswer={writeAnswer}
               onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
             />
           ) : (
             <EmptyResult
               icon={NotebookPen}
               title="No prompts yet"
-              description={`Share your mood and goal and generate. Try: mood “Anxious about work” with goal “Creative independence”.`}
+              description="Pick your mood and name what you care about, such as “Creative independence”. You can write your answers right here."
             />
           )}
           <MotivationHistory

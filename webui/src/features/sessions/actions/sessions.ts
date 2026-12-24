@@ -16,6 +16,7 @@ import {
   removeSession,
   renameSession,
   saveKeys,
+  SessionError,
   type OpenResult,
   type SessionMeta,
 } from "../lib/session-repo";
@@ -24,6 +25,18 @@ const ToolId = z.string().regex(/^[A-Za-z0-9_.-]{1,50}$/);
 const SessionId = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
 const Name = z.string().trim().min(1).max(60);
 const Patch = z.record(z.string().min(1).max(200), z.string().nullable());
+
+/** Errors come back as values: production builds hide thrown messages. */
+export type SessionResult<T> = { ok: true; data: T } | { ok: false; error: string; gone?: boolean };
+
+async function attempt<T>(task: () => Promise<T>): Promise<SessionResult<T>> {
+  try {
+    return { ok: true, data: await task() };
+  } catch (error) {
+    if (error instanceof SessionError) return { ok: false, error: error.message, gone: error.gone };
+    throw error;
+  }
+}
 
 async function owner(): Promise<string> {
   const identity = await validateIdentity();
@@ -47,16 +60,19 @@ export async function saveSessionKeysAction(
   toolId: string,
   sessionId: string,
   patch: Record<string, string | null>
-): Promise<string> {
-  return saveKeys(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId), Patch.parse(patch));
+): Promise<SessionResult<string>> {
+  const username = await owner();
+  return attempt(() => saveKeys(username, ToolId.parse(toolId), SessionId.parse(sessionId), Patch.parse(patch)));
 }
 
-export async function createSessionAction(toolId: string, name: string): Promise<SessionMeta> {
-  return createSession(await owner(), ToolId.parse(toolId), name ? Name.parse(name) : "");
+export async function createSessionAction(toolId: string, name: string): Promise<SessionResult<SessionMeta>> {
+  const username = await owner();
+  return attempt(() => createSession(username, ToolId.parse(toolId), name ? Name.parse(name) : ""));
 }
 
 export async function duplicateSessionAction(toolId: string, sessionId: string) {
-  return duplicateSession(await owner(), ToolId.parse(toolId), SessionId.parse(sessionId));
+  const username = await owner();
+  return attempt(() => duplicateSession(username, ToolId.parse(toolId), SessionId.parse(sessionId)));
 }
 
 export async function renameSessionAction(toolId: string, sessionId: string, name: string): Promise<void> {

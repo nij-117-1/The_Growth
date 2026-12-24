@@ -2,13 +2,15 @@
 /**
  * Key Points tool page. Two passes: first the summary and the main point of
  * each concept (fast), then detail for only the concepts the learner expands.
- * Prefilled, localStorage-persisted form.
+ * The learner ticks "I get this" per point to see what is left. Prefilled, saved form.
  */
 "use client";
 
 import { useState } from "react";
 import type { z } from "zod";
-import { AtoZRequestSchema, type RoadmapDetail, type RoadmapState } from "@/features/learning/explainer/types";
+import { AtoZRequestSchema } from "@/features/learning/explainer/types";
+import type { KeyPointsState } from "../types";
+import { unwrap } from "@/features/learning/explainer/lib/result";
 import { keyPointsAction, keyPointsDetailAction } from "../actions/key-points";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -35,9 +37,9 @@ const DEFAULTS: KeyPointsFormValues = {
 };
 
 /** Drafts saved by the old one-shot roadmap have a different shape. Ignore them. */
-function isRoadmapState(value: unknown): value is RoadmapState {
+function isRoadmapState(value: unknown): value is KeyPointsState {
   if (!value || typeof value !== "object") return false;
-  const state = value as Partial<RoadmapState>;
+  const state = value as Partial<KeyPointsState>;
   return (
     typeof state.topic === "string" &&
     Array.isArray(state.knowledge_roadmap) &&
@@ -45,10 +47,12 @@ function isRoadmapState(value: unknown): value is RoadmapState {
   );
 }
 
-const toMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
+const toMessage = (err: unknown) =>
+  // fetch failures are TypeErrors with browser wording.
+  err instanceof Error && !(err instanceof TypeError) ? err.message : "Could not reach the server. Please try again.";
 
 export function KeyPointsPage() {
-  const persisted = usePersistedForm<KeyPointsFormValues, RoadmapState>({
+  const persisted = usePersistedForm<KeyPointsFormValues, KeyPointsState>({
     schema: AtoZRequestSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
@@ -58,17 +62,24 @@ export function KeyPointsPage() {
   const [pointsPending, setPointsPending] = useState(false);
   const [expanding, setExpanding] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [pointErrors, setPointErrors] = useState<Record<number, string>>({});
   // Bumped on every new roadmap so the result panel resets its open/closed state.
   const [runId, setRunId] = useState(0);
 
   const errors = persisted.form.formState.errors;
 
   async function onGenerate(values: KeyPointsFormValues) {
+    // A new map replaces explanations and ticks. Ask first.
+    const hasProgress = state?.knowledge_roadmap.some((point) => point.detail || point.understood);
+    if (hasProgress && !window.confirm(`Replace the points for "${state?.topic}"? Its explanations and ticks will be lost.`)) {
+      return;
+    }
     setError(null);
+    setPointErrors({});
     setPointsPending(true);
     const done = trackSessionWork(KEY_POINTS_TOOL_ID);
     try {
-      const points = await keyPointsAction(values);
+      const points = await unwrap(keyPointsAction(values));
       persisted.setResult({
         topic: values.topic,
         expertise_level: values.expertise_level,
@@ -88,17 +99,17 @@ export function KeyPointsPage() {
   async function onExpand(index: number) {
     const point = state?.knowledge_roadmap[index];
     if (!state || !point) return;
-    setError(null);
+    setPointErrors((current) => ({ ...current, [index]: "" }));
     setExpanding((list) => [...list, index]);
     const done = trackSessionWork(KEY_POINTS_TOOL_ID);
     try {
-      const detail: RoadmapDetail = await keyPointsDetailAction({
+      const detail = await unwrap(keyPointsDetailAction({
         topic: state.topic,
         expertise_level: state.expertise_level,
         explanation_style: state.explanation_style,
         concept: point.concept,
         main_point: point.main_point,
-      });
+      }));
       // Merge into the latest saved roadmap, so overlapping expansions do not overwrite each other.
       // If the learner generated a new roadmap meanwhile, drop this detail instead of attaching it to a different concept.
       persisted.setResult((previous) => {
@@ -111,21 +122,34 @@ export function KeyPointsPage() {
         };
       });
     } catch (err) {
-      setError(toMessage(err));
+      setPointErrors((current) => ({ ...current, [index]: toMessage(err) }));
     } finally {
       done();
       setExpanding((list) => list.filter((i) => i !== index));
     }
   }
 
+  function onToggleUnderstood(index: number) {
+    persisted.setResult((previous) =>
+      previous && isRoadmapState(previous)
+        ? {
+            ...previous,
+            knowledge_roadmap: previous.knowledge_roadmap.map((item, i) =>
+              i === index ? { ...item, understood: !item.understood } : item,
+            ),
+          }
+        : previous,
+    );
+  }
+
   // Work can still be running after the learner came back to this page (its session stays locked until it ends).
-  const working = pointsPending || isSessionWorkActive(KEY_POINTS_TOOL_ID);
+  const working = pointsPending || (expanding.length === 0 && isSessionWorkActive(KEY_POINTS_TOOL_ID));
   const isPending = working || expanding.length > 0;
 
   return (
     <ExplainerPageShell
       title="Key Points"
-      description="See the main points of a topic first. Expand any point you want to understand in detail."
+      description="Grasp the core of a topic fast. Read the main points, explain only the ones you need, and tick off what you know."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -143,7 +167,7 @@ export function KeyPointsPage() {
             label="Topic"
             htmlFor="topic"
             placeholder="e.g. UI vs UX differences"
-            disabled={pointsPending}
+            disabled={working}
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
@@ -153,7 +177,7 @@ export function KeyPointsPage() {
             htmlFor="expertise_level"
             control={persisted.form.control}
             options={expertiseLevelOptions}
-            disabled={pointsPending}
+            disabled={working}
             error={errors.expertise_level?.message}
             customPlaceholder="e.g. postgraduate"
           />
@@ -163,15 +187,17 @@ export function KeyPointsPage() {
             htmlFor="explanation_style"
             control={persisted.form.control}
             options={roadmapStyleOptions}
-            disabled={pointsPending}
+            disabled={working}
             error={errors.explanation_style?.message}
             customPlaceholder="e.g. history-first"
           />
           <FormActions
-            isPending={pointsPending}
-            error={state ? null : error}
-            submitLabel="Generate Main Points"
+            isPending={working}
+            disabled={isPending}
+            error={error}
+            submitLabel="Show main points"
             submitPendingLabel="Mapping…"
+            note="AI-generated. Your topic and settings are sent to an AI model."
           />
         </form>
       }
@@ -181,8 +207,9 @@ export function KeyPointsPage() {
             key={runId}
             state={state}
             expanding={expanding}
-            error={error}
+            errors={pointErrors}
             onExpand={onExpand}
+            onToggleUnderstood={onToggleUnderstood}
             busy={isPending}
             onRegenerate={() => void persisted.form.handleSubmit(onGenerate)()}
           />

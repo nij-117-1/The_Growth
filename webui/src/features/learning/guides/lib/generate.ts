@@ -17,8 +17,6 @@ import type {
   GuideResponse,
   ProjectArchitectRequest,
   ProjectArchitectResponse,
-  ProjectSuggestorRequest,
-  ProjectSuggestorResponse,
 } from "../types";
 
 function unwrap<T>(result: StructuredResult<T>): T {
@@ -92,9 +90,9 @@ const DAILY_INSTRUCTIONS = `Expert Educational Consultant. Design a roadmap that
 Write each field:
 - learning_objective: a clear statement of the achievement for today.
 - mastery_gap_analysis: a brief note on what is missing to reach the target mastery.
-- structured_roadmap: step-by-step tasks, in order.
+- structured_roadmap: step-by-step tasks, in order, one step per item with no leading number. End each step with its time, for example "(15 min)". The times, including the exercise, must fit the time available.
 - recommended_exercise: a challenge designed to test the target mastery level.
-- resource_suggestions: recommended learning resources.`;
+- resource_suggestions: recommended learning resources, as a short Markdown list. Name only resources you are confident exist. Do not write URLs.`;
 
 const dailyPlanSchema = z.object({
   learning_objective: z.string(),
@@ -118,6 +116,7 @@ export async function generateDailyPlan(input: DailyPlannerRequest): Promise<Dai
         { label: "Current level", value: input.user_level },
         { label: "Target mastery by end of day", value: input.target_mastery },
         { label: "Existing knowledge", value: input.existing_knowledge || "Not specified. Infer a sensible starting point from the level." },
+        { label: "Time available today (minutes)", value: input.minutes_available },
         { label: "Preferred learning focus", value: input.learning_focus },
         { label: "Previously learned topics", value: input.history || "None" },
       ],
@@ -174,52 +173,4 @@ export async function generateProjectBlueprint(input: ProjectArchitectRequest): 
     }),
   );
   return { ...data, random_seed: runSeed.slice(-8).toUpperCase() };
-}
-
-// ---------------------------------------------------------------------------
-// Project use cases (ProjectSuggestor)
-// ---------------------------------------------------------------------------
-
-const PROJECTS_INSTRUCTIONS = `You are a Strategic Innovation Consultant. Your task is to generate a specific number of high-impact, real-world project use cases based on a primary topic and industry. Each project must be distinct, technically challenging, and solve a legitimate professional pain point.
-
-Write brief_strategy first: a short overview of how the topic transforms the industry.
-Then write projects: exactly the number given in "Number of use cases". Each project has:
-- title: a professional project name.
-- problem: the specific industry pain point.
-- key_features: a list of the 3 most important features.
-Do not repeat any project listed under "Already suggested".`;
-
-const projectsSchema = z.object({
-  brief_strategy: z.string(),
-  projects: z.array(
-    z.object({
-      title: z.string(),
-      problem: z.string(),
-      key_features: z.array(z.string()),
-    }),
-  ),
-});
-
-export async function generateProjectUseCases(input: ProjectSuggestorRequest): Promise<ProjectSuggestorResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
-  const data = unwrap(
-    await runStructured({
-      client,
-      modelName,
-      instructions: PROJECTS_INSTRUCTIONS,
-      sections: [
-        { label: "Variation seed (use it to vary ideas, examples and wording on every run)", value: newSeed("guide") },
-        { label: "Topic", value: input.topic },
-        { label: "Industry", value: input.industry },
-        { label: "Number of use cases", value: String(input.num_use_cases ?? 3) },
-        { label: "Already suggested", value: bullets(input.existing_suggestions) },
-        { label: "User instructions", value: input.user_instructions || "No specific instructions." },
-      ],
-      schema: projectsSchema,
-      toolName: "return_project_use_cases",
-      toolDescription: "Return the strategy overview and the project use cases.",
-      temperature: 0.8,
-    }),
-  );
-  return { brief_strategy: data.brief_strategy, projects: data.projects };
 }

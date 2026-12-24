@@ -10,7 +10,7 @@ export const battlegroundTools: LearningTool[] = [
     id: "battleground",
     title: "Battleground Simulator",
     shortTitle: "Battleground",
-    description: "Fight a tactical battle against an AI opponent that adapts to every move, round by round.",
+    description: "Practise deciding under pressure: each move is scored, coached, and answered by an adapting opponent.",
     href: "/practice/battleground",
     icon: Swords,
     accent: "from-red-500/15 to-rose-500/15 text-red-500",

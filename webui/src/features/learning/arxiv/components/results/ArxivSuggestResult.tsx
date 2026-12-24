@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { SuggestResponse, SuggestedPaper } from "../../types";
 
 function formatDate(value: string): string {
@@ -25,8 +26,8 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
       </p>
       {paper.why_read && (
         <div className="text-sm">
-          <span className="font-medium">Why read it: </span>
-          <MarkdownContent content={paper.why_read} listen={false} className="inline-block align-top" />
+          <p className="font-medium">Why read it (AI, from the abstract)</p>
+          <MarkdownContent content={paper.why_read} listen={false} />
         </div>
       )}
       <details className="text-sm">
@@ -51,6 +52,14 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
   );
 }
 
+function toReadingList(result: SuggestResponse): string {
+  const items = result.papers.map(
+    (p, i) =>
+      `${i + 1}. [${p.title.replace(/[[\]]/g, "")}](${p.abs_url})\n   ${p.authors.slice(0, 4).join(", ")} (${p.published.slice(0, 4)})${p.why_read ? `\n   ${p.why_read}` : ""}`,
+  );
+  return `# Reading list: ${result.interest}\n\n${items.join("\n")}\n`;
+}
+
 export function ArxivSuggestResult({ result }: { result: SuggestResponse }) {
   return (
     <div className="space-y-4">
@@ -64,6 +73,9 @@ export function ArxivSuggestResult({ result }: { result: SuggestResponse }) {
         <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           {result.note}
         </p>
+      )}
+      {result.papers.length > 0 && (
+        <ResultActions getText={() => toReadingList(result)} filename={`reading-list-${result.interest}`} />
       )}
       {result.papers.length > 0 && (
         <ul className="space-y-3">

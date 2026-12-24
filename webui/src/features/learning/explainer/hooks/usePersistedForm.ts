@@ -60,6 +60,34 @@ export interface UsePersistedFormResult<TForm extends FieldValues, TResult> {
   clearDraft: () => void;
 }
 
+/**
+ * A half-filled draft fails the request schema (a required field is still empty). Keep the fields
+ * that are usable, so a refresh never loses typed text; the rest fall back to the defaults.
+ */
+function restorePartial<TForm extends FieldValues>(
+  schema: z.ZodType<TForm>,
+  defaults: TForm,
+  draft: unknown
+): TForm | null {
+  if (!draft || typeof draft !== "object" || !("form" in draft)) return null;
+  const stored = draft.form;
+  if (!stored || typeof stored !== "object") return null;
+  const check = schema.safeParse(stored);
+  // Length problems are normal while typing. Any other issue (bad type or option) drops the field.
+  const bad = new Set(
+    check.success
+      ? []
+      : check.error.issues
+          .filter((issue) => issue.code !== "too_small" && issue.code !== "too_big")
+          .map((issue) => String(issue.path[0]))
+  );
+  const values: Record<string, unknown> = { ...defaults };
+  for (const [key, value] of Object.entries(stored)) {
+    if (key in values && !bad.has(key) && typeof value === typeof values[key]) values[key] = value;
+  }
+  return values as TForm;
+}
+
 export function usePersistedForm<TForm extends FieldValues, TResult>({
   schema,
   storageKey: baseStorageKey,
@@ -81,13 +109,18 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
   const [result, setResultState] = useState<TResult | null>(null);
 
   const hydrated = useRef(false);
+  // Read once at hydration; some callers build a new defaults object on every render.
+  const defaultsRef = useRef(defaults);
   const resultRef = useRef<TResult | null>(null);
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The debounced write still waiting to run, so leaving the page can run it instead of losing it.
+  const pendingWrite = useRef<(() => void) | null>(null);
 
   const persistNow = useCallback(
     (values: TForm, resultValue: TResult | null) => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
-      persistTimer.current = setTimeout(() => {
+      const write = () => {
+        pendingWrite.current = null;
         try {
           const draft: PersistedDraft<TForm, TResult> = {
             form: values,
@@ -100,7 +133,9 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
           console.error(`[usePersistedForm] Failed to persist "${storageKey}":`, error);
           setStatus("saved");
         }
-      }, 300);
+      };
+      pendingWrite.current = write;
+      persistTimer.current = setTimeout(write, 300);
     },
     [storageKey, storage]
   );
@@ -115,11 +150,16 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
           result: z.unknown().nullable(),
           savedAt: z.string().optional(),
         });
-        const parsed = draftSchema.safeParse(JSON.parse(raw));
+        const stored: unknown = JSON.parse(raw);
+        const parsed = draftSchema.safeParse(stored);
         if (parsed.success) {
           form.reset(parsed.data.form);
           resultRef.current = (parsed.data.result as TResult | null) ?? null;
           setResultState(resultRef.current);
+        } else {
+          const partial = restorePartial(schema, defaultsRef.current, stored);
+          // keepDefaultValues: "Reset to defaults" must still mean the curated defaults.
+          if (partial) form.reset(partial, { keepDefaultValues: true });
         }
       }
     } catch (error) {
@@ -143,6 +183,7 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
     return () => {
       subscription.unsubscribe();
       if (persistTimer.current) clearTimeout(persistTimer.current);
+      pendingWrite.current?.();
     };
   }, [form, persistNow]);
 
@@ -167,6 +208,8 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
   }, [form, defaults, persistNow]);
 
   const clearDraft = useCallback(() => {
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    pendingWrite.current = null;
     try {
       storage.removeItem(storageKey);
     } catch {

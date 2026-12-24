@@ -70,6 +70,13 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
   const handleReset = () =>
     updateMany(questions.map((question) => [question.question_text, { selected: undefined }] as [string, Partial<SavedAnswer>]));
 
+  // Keep the right answers and open only the missed questions again.
+  const handleRetryMissed = () => {
+    const missed = questions.filter((question) => selectedFor(question) !== question.correct_answer);
+    updateMany(missed.map((question) => [question.question_text, { selected: undefined }] as [string, Partial<SavedAnswer>]));
+    setActiveIndex(questions.indexOf(missed[0]));
+  };
+
   // Discarding a finished set needs a second tap within a few seconds, like clearing a draft.
   const handleNewSet = () => {
     if (!confirmingNewSet) {
@@ -97,7 +104,7 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
           aria-live="polite"
           className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary"
         >
-          Score: {score}/{questions.length} · Answered {answeredCount}
+          {answeredCount === 0 ? `0 of ${questions.length} answered` : `${score} right of ${answeredCount} answered`}
         </span>
       </div>
 
@@ -133,10 +140,17 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
                 <Trophy className="h-5 w-5 text-primary" aria-hidden />
                 You answered {score} of {questions.length} correctly.
               </p>
-              <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
-                <RefreshCcw className="h-4 w-4" aria-hidden />
-                Try again
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {score < questions.length && (
+                  <Button type="button" size="sm" onClick={handleRetryMissed} className="h-11 gap-2 sm:h-7">
+                    <RefreshCcw className="h-4 w-4" aria-hidden />
+                    Retry the {questions.length - score} you missed
+                  </Button>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 sm:h-7">
+                  Start over
+                </Button>
+              </div>
             </div>
             {/* Discarding the set is separate from retrying it, and its confirm names the set. */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">

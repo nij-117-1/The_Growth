@@ -6,12 +6,11 @@
  */
 "use client";
 
-import { ChevronDown, MessageSquareText } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { CustomSelectField, InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField, InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -40,9 +39,7 @@ import {
   categoryOptions,
   channelOptions,
   difficultyOptions,
-  stakesOptions,
   timeLimitOptions,
-  toneOptions,
 } from "../../lib/options";
 import { recordAttempt } from "../../lib/progress";
 import { ClarityTrainerResult } from "../results/ClarityTrainerResult";
@@ -64,6 +61,7 @@ const DEFAULTS: ScenarioFormValues = {
   stakes: "random",
   time_limit: "random",
   user_context: "",
+  real_situation: "",
 };
 
 /** A request tagged with the round it belongs to, so a late reply for an old round is dropped. */
@@ -162,12 +160,11 @@ export function ClarityTrainerPage() {
   });
 
   const errors = persisted.form.formState.errors;
-  const hasFieldErrors = Object.keys(errors).length > 0;
   const current = round.value;
   const busy = generate.isPending || evaluate.isPending || rewrite.isPending || goldRequest.isPending;
   // Names the step in flight, so the shell's status line says what the wait is for.
   const busyLabel = generate.isPending
-    ? "Creating a scenario…"
+    ? "Setting the scene…"
     : evaluate.isPending
       ? "Checking clarity, tone and length…"
       : rewrite.isPending
@@ -209,7 +206,8 @@ export function ClarityTrainerPage() {
 
   const handleGenerate = (values: ScenarioFormValues) => {
     if (!confirmDiscard()) return;
-    generate.execute(values);
+    // Tone and stakes have no field any more, so a value saved earlier must not apply unseen.
+    generate.execute({ ...values, tone: "random", stakes: "random" });
   };
 
   const handleNewScenario = () => {
@@ -263,8 +261,9 @@ export function ClarityTrainerPage() {
   return (
     <ExplainerPageShell
       title="Say It Straight"
-      description="Practice crisp, direct communication on a realistic scenario. Resubmit a revised response to see how it improves, and ask for a tightened version when you want one."
+      description="Learn to make your point first, in fewer words. Answer a work situation, see what to cut, and try again until it is tight."
       hasResult={Boolean(current)}
+      backLabel="New situation"
       busy={busy}
       busyLabel={busyLabel}
       onStop={stopWaiting}
@@ -280,10 +279,19 @@ export function ClarityTrainerPage() {
       form={
         <>
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
-            <details className="group rounded-lg border border-border" open={hasFieldErrors || undefined}>
+            <TextareaField
+              label="Something real you need to say (optional)"
+              htmlFor="clarity_real"
+              placeholder="e.g. Tell my manager the report will be two days late because the data arrived late."
+              hint="Rehearse it here first. Leave empty for a made-up situation. Do not include anything confidential."
+              disabled={generate.isPending}
+              {...persisted.form.register("real_situation")}
+              error={errors.real_situation?.message}
+            />
+            <details className="group rounded-lg border border-border" open={Object.keys(errors).some((key) => key !== "real_situation") || undefined}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0">Customize the scenario</span>
-                <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
+                <span className="min-w-0">More options</span>
+                <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Listener, channel, length</span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-4 border-t border-border p-3">
@@ -298,17 +306,17 @@ export function ClarityTrainerPage() {
                     error={errors.difficulty?.message}
                   />
                   <SelectField
-                    label="Stakes"
-                    name="stakes"
-                    htmlFor="clarity_stakes"
+                    label="Ideal length"
+                    name="time_limit"
+                    htmlFor="clarity_time_limit"
                     control={persisted.form.control}
-                    options={stakesOptions}
+                    options={timeLimitOptions}
                     disabled={generate.isPending}
-                    error={errors.stakes?.message}
+                    error={errors.time_limit?.message}
                   />
                 </div>
                 <CustomSelectField
-                  label="Scenario Category"
+                  label="Type of situation"
                   name="category"
                   htmlFor="clarity_category"
                   control={persisted.form.control}
@@ -318,7 +326,7 @@ export function ClarityTrainerPage() {
                   error={errors.category?.message}
                 />
                 <CustomSelectField
-                  label="Who You Are Speaking To"
+                  label="Who you are speaking to"
                   name="audience"
                   htmlFor="clarity_audience"
                   control={persisted.form.control}
@@ -337,28 +345,8 @@ export function ClarityTrainerPage() {
                   customPlaceholder="e.g. Slack huddle, Voicemail, Town hall"
                   error={errors.channel?.message}
                 />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <SelectField
-                    label="Tone"
-                    name="tone"
-                    htmlFor="clarity_tone"
-                    control={persisted.form.control}
-                    options={toneOptions}
-                    disabled={generate.isPending}
-                    error={errors.tone?.message}
-                  />
-                  <SelectField
-                    label="Ideal Length"
-                    name="time_limit"
-                    htmlFor="clarity_time_limit"
-                    control={persisted.form.control}
-                    options={timeLimitOptions}
-                    disabled={generate.isPending}
-                    error={errors.time_limit?.message}
-                  />
-                </div>
                 <InputField
-                  label="Your Context (optional)"
+                  label="Your role (optional)"
                   htmlFor="clarity_context"
                   placeholder="e.g. Software engineer, manager"
                   disabled={generate.isPending}
@@ -371,9 +359,9 @@ export function ClarityTrainerPage() {
             <FormActions
               isPending={generate.isPending}
               error={generate.error}
-              submitLabel="Generate scenario"
-              submitPendingLabel="Creating scenario…"
-              note="Anything left on Random is chosen for you. Your settings and context are sent to your AI model to write the scenario."
+              submitLabel="Start practising"
+              submitPendingLabel="Setting the scene…"
+              note="What you enter here and your answers are sent to your AI model."
             />
           </form>
           <div className="mt-4">
@@ -399,14 +387,7 @@ export function ClarityTrainerPage() {
             onNewScenario={handleNewScenario}
           />
         ) : (
-          <div className="space-y-4">
-            <EmptyResult
-              icon={MessageSquareText}
-              title="No scenario yet"
-              description="Generate a scenario to respond to. Every scenario is new, even with the same settings. Customize it first if you want a specific setting."
-            />
-            <ClaritySample />
-          </div>
+          <ClaritySample />
         )
       }
     />

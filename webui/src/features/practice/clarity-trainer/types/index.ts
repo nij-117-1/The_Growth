@@ -94,6 +94,8 @@ export const ScenarioFormSchema = z.object({
   stakes: z.string().default(RANDOM_CHOICE),
   time_limit: z.string().default(RANDOM_CHOICE),
   user_context: z.string().trim().max(200).default(""),
+  /** A real message the user has to deliver. Empty means the model invents one. */
+  real_situation: z.string().trim().max(1000, "Keep it under 1000 characters").default(""),
 });
 export type ScenarioFormValues = z.infer<typeof ScenarioFormSchema>;
 
@@ -107,6 +109,7 @@ export const ScenarioRequestSchema = z.object({
   stakes: z.enum(scenarioStakes).optional(),
   time_limit_seconds: z.number().int().positive().optional(),
   user_context: z.string().optional(),
+  real_situation: z.string().max(1000).optional(),
 });
 export type ScenarioRequest = z.infer<typeof ScenarioRequestSchema>;
 
@@ -126,6 +129,8 @@ export const ResponseAnalysisSchema = z.object({
   tone_fit: z.number().min(0).max(1),
   core_message: z.string(),
   scenario_fit_note: z.string(),
+  /** Whether the first sentence states the point. Missing on evaluations saved before this existed. */
+  point_first: z.boolean().optional(),
 });
 export type ResponseAnalysis = z.infer<typeof ResponseAnalysisSchema>;
 

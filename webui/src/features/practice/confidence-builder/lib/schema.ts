@@ -1,6 +1,6 @@
 // src/features/practice/confidence-builder/lib/schema.ts
 // Instructions and output schema for the Confidence Builder. Server-only: used by actions.ts.
-// Text is unchanged from the React Native app, rewritten as system instructions.
+// Text comes from the React Native app, rewritten as system instructions.
 import "server-only";
 import { z } from "zod";
 
@@ -20,6 +20,9 @@ Inputs you will receive:
 - Upcoming situation: an optional situation the learner has in mind (for example 'team meeting on Thursday'). 'None' when not given.
 - Comfort level: how comfortable the learner feels with this focus now: low, medium, or high. Low means start with very small steps.
 - Custom instructions: extra preferences from the learner, such as limits or what to avoid. 'None' when the learner gave none.
+- Tasks already suggested: titles the learner has seen or finished. Suggest different tasks. 'None' when there are none.
+
+Write every field as short plain text, without Markdown formatting.
 
 Return the tasks and the coach note through the tool.`;
 

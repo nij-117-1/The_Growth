@@ -5,14 +5,14 @@ import { ClarityTrainerPage } from "@/features/practice/clarity-trainer/componen
 
 export const metadata: Metadata = {
   title: "Say It Straight | Practice",
-  description: "Practice crisp, direct communication on a realistic scenario and get coach feedback on clarity, tone and length.",
+  description: "Make your point first, in fewer words: rehearse a work situation and see what to cut.",
 };
 
 export default function ClarityTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Say It Straight" />
-      <ToolSessions toolId="practice.clarity-trainer" label="session" picker>
+      <ToolSessions toolId="practice.clarity-trainer" label="practice" picker description={metadata.description}>
         <ClarityTrainerPage />
       </ToolSessions>
     </>

@@ -38,6 +38,18 @@ export function useResultHistory<T>(storageKey: string, resultSchema: ZodType<T>
     [setValue, resultSchema]
   );
 
+  /** Rewrites saved results that `matches` accepts, for example after the learner writes on one. */
+  const update = useCallback(
+    (matches: (result: T) => boolean, next: T) => {
+      setValue((previous: unknown) =>
+        parseHistory(previous, resultSchema).map((entry) =>
+          matches(entry.result) ? { ...entry, result: next } : entry
+        )
+      );
+    },
+    [setValue, resultSchema]
+  );
+
   const toggleFavourite = useCallback(
     (id: string) => {
       setValue((previous: unknown) => toggleStar(parseHistory(previous, resultSchema), id));
@@ -52,5 +64,5 @@ export function useResultHistory<T>(storageKey: string, resultSchema: ZodType<T>
     [setValue, resultSchema]
   );
 
-  return { entries, record, toggleFavourite, clear };
+  return { entries, record, update, toggleFavourite, clear };
 }

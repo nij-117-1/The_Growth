@@ -17,12 +17,12 @@ A setting given with a value must be used exactly. A setting marked Random is yo
 
 Write:
 - scenario_title: a dramatic, classified-style name for the simulation.
-- setting_description: a vivid, sensory description of the physical environment and atmospheric tension.
+- setting_description: the room and the tension in it, in at most two sentences (under 45 words).
 - npc_profile: a structured profile of the primary counterpart. Include the keys 'name' (full name), 'title' (corporate title), 'personality' (core behavioral traits), 'hidden_motive' (what they actually want vs. what they say), and 'tell' (a subtle non-verbal habit when lying or stressed).
-- initial_stakes: the concrete consequences of failure in this specific scenario.
-- opening_hook: the exact inciting incident or first line of dialogue that starts the simulation.
-- user_role: the player's role, as given or chosen.
-- narrative_arc: the player's strategic goal, as given or chosen.
+- initial_stakes: what the player loses if this goes wrong, in one sentence (under 30 words).
+- opening_hook: the counterpart's first spoken line to the player, under 50 words. Spoken words only: no narration, stage directions or surrounding quotation marks.
+- user_role: the player's role, as given. If you choose it, a job title of at most 8 words.
+- narrative_arc: the player's strategic goal, as given. If you choose it, one plain sentence of at most 15 words.
 - learning_focus: one of diplomatic_refusal, assertive_silence, implied_authority, strategic_ambiguity, as given or chosen.
 - difficulty_level: one of Rising Star, Seasoned Exec, Ruthless Board, Crisis Mode, as given or chosen.
 
@@ -33,8 +33,9 @@ Stay in character. Your reply should react to the user's last line, pressure the
 
 Write:
 - meeting_scenario: one or two sentences on the scene now: the setting, the mood, and the NPC's non-verbal cues.
-- npc_dialogue: what you say next, as spoken dialogue only, with no stage directions or coaching.
+- npc_dialogue: what you say next, under 60 words, as spoken dialogue only, with no stage directions or coaching.
 
+"Character sheet" says who you are and who you are talking to. Stay consistent with it.
 Use "Seed" to vary the political tension and personality of the NPC.`;
 
 export const EVALUATE_INSTRUCTIONS = `You are a Senior Behavioral Analyst.
@@ -46,6 +47,7 @@ Write the reasoning fields first:
 - critical_flaws: technical or EQ mistakes (e.g. 'Too defensive', 'Gave away too much info').
 - the_rewritten_pro_move: how a Master Negotiator would have said the exact same thing to get a better result.
 - coaching_tip: a psychological tip for the next turn.
+Be direct and brief: one or two sentences per field, at most three short items per list. Speak to the user as "you". "the_rewritten_pro_move" is only the line to say, with no preamble or quotation marks.
 Then write the verdicts:
 - status_impact: how the user's social or professional status changed (Increased, Maintained, Diminished, or Completely Lost).
 - strategic_grade: how well the response aligns with the meeting's long-term goal (A, B, C, D, or F).`;

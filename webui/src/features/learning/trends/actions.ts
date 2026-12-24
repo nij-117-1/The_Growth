@@ -5,6 +5,8 @@
  */
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { TIME_WINDOWS, TrendsFormSchema, type TrendsFormValues, type TrendsResponse } from "./types";
 import { searchNews } from "./lib/news-search";
@@ -12,7 +14,20 @@ import { buildNewsQuery } from "./lib/query";
 import { sortNewestFirst, type NewsHit } from "./lib/parse-news";
 import { summariseNews } from "./lib/summarise";
 
-export async function trendsAction(input: TrendsFormValues): Promise<TrendsResponse> {
+/** Errors come back as values: production replaces thrown Server Action messages with a generic one. */
+export async function trendsAction(
+  input: TrendsFormValues,
+): Promise<{ ok: true; data: TrendsResponse } | { ok: false; error: string }> {
+  await validateIdentity();
+  try {
+    return { ok: true, data: await findTrends(input) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: error instanceof Error ? error.message : "The news search failed. Please try again." };
+  }
+}
+
+async function findTrends(input: TrendsFormValues): Promise<TrendsResponse> {
   const form = safeParse(TrendsFormSchema, input, "Invalid trends request");
   const windowLabel = TIME_WINDOWS.find((w) => w.value === form.time_window)?.label ?? "Past week";
   const generated_at = new Date().toISOString();

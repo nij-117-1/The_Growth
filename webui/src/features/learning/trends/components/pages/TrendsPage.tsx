@@ -15,6 +15,8 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { ResultHistory } from "@/features/learning/explainer/components/ResultHistory";
+import { useResultHistory } from "@/features/learning/explainer/hooks/useResultHistory";
 import { InputField } from "@/features/learning/explainer/components/fields";
 import { trendsAction } from "../../actions";
 import { TIME_WINDOWS, TrendsFormSchema, type TrendsFormValues, type TrendsResponse } from "../../types";
@@ -23,6 +25,7 @@ import { TrendsResult } from "../results/TrendsResult";
 type TrendsFormInput = z.infer<typeof TrendsFormSchema>;
 
 const STORAGE_KEY = "learning.trends.v1";
+const HISTORY_KEY = "learning.trends.history.v1";
 
 const DEFAULTS: TrendsFormInput = {
   topic: "",
@@ -32,6 +35,12 @@ const DEFAULTS: TrendsFormInput = {
 
 const EXAMPLE_TOPICS = ["Artificial intelligence", "Renewable energy", "Cybersecurity", "Electric vehicles"];
 
+async function runTrends(values: TrendsFormValues): Promise<TrendsResponse> {
+  const outcome = await trendsAction(values);
+  if (!outcome.ok) throw new Error(outcome.error);
+  return outcome.data;
+}
+
 export function TrendsPage() {
   const persisted = usePersistedForm<TrendsFormInput, TrendsResponse>({
     schema: TrendsFormSchema,
@@ -40,8 +49,27 @@ export function TrendsPage() {
   });
   const { setResult } = persisted;
 
-  const onSuccess = useCallback((next: TrendsResponse) => setResult(next), [setResult]);
-  const tool = useToolRequest<TrendsFormValues, TrendsResponse>({ run: trendsAction, onSuccess });
+  const history = useResultHistory<TrendsFormInput, TrendsResponse>({
+    storageKey: HISTORY_KEY,
+    formSchema: TrendsFormSchema,
+  });
+  const { add } = history;
+
+  const onSuccess = useCallback(
+    (next: TrendsResponse, input: TrendsFormValues) => {
+      setResult(next);
+      if (next.items.length > 0) add(next.topic, input, next);
+    },
+    [setResult, add],
+  );
+  const tool = useToolRequest<TrendsFormValues, TrendsResponse>({ run: runTrends, onSuccess });
+
+  const openEntry = (id: string) => {
+    const entry = history.entries.find((e) => e.id === id);
+    if (!entry) return;
+    persisted.form.reset(entry.form, { keepDefaultValues: true });
+    setResult(entry.result);
+  };
 
   const errors = persisted.form.formState.errors;
   const windowValue = useWatch({ control: persisted.form.control, name: "time_window" });
@@ -51,11 +79,15 @@ export function TrendsPage() {
   const result = persisted.result;
 
   const submit = persisted.form.handleSubmit((values) => tool.execute(values));
+  const searchWindow = (time_window: TrendsFormInput["time_window"]) => {
+    persisted.form.setValue("time_window", time_window, { shouldDirty: true });
+    void submit();
+  };
 
   return (
     <ExplainerPageShell
       title="Trends & Latest News"
-      description="Search the latest news on any topic, in the time window you choose. Get a short summary and links to the stories."
+      description="Catch up on what changed in your field in a couple of minutes: a short brief, with a link to every story behind it."
       hasResult={Boolean(result)}
       busy={tool.isPending}
       busyLabel="Searching the news… this can take a moment."
@@ -66,6 +98,9 @@ export function TrendsPage() {
           onClear={persisted.clearDraft}
           disabled={tool.isPending}
         />
+      }
+      history={
+        <ResultHistory entries={history.entries} onOpen={openEntry} onClear={history.clear} disabled={tool.isPending} />
       }
       form={
         <form onSubmit={submit} className="space-y-4">
@@ -141,7 +176,12 @@ export function TrendsPage() {
       }
       result={
         result ? (
-          <TrendsResult result={result} />
+          <TrendsResult
+            result={result}
+            onRefresh={() => void submit()}
+            onSearchWindow={searchWindow}
+            busy={tool.isPending}
+          />
         ) : (
           <EmptyResult
             icon={Newspaper}

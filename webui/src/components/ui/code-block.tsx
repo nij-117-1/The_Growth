@@ -7,7 +7,7 @@
  * Includes visual feedback during copy operations and supports filename headers.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import tsx from "react-syntax-highlighter/dist/cjs/languages/prism/tsx";
@@ -47,68 +47,66 @@ export function CodeBlock({
   filename,
   className,
 }: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
-  const [isPending, startTransition] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (status === "idle") return;
+    const timer = setTimeout(() => setStatus("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const handleCopy = async () => {
-    startTransition(true);
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy code:", err);
-    } finally {
-      startTransition(false);
+      setStatus("copied");
+    } catch {
+      setStatus("failed"); // Clipboard blocked (for example on a non-secure page).
     }
   };
 
+  const label = status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : "Copy";
+
   return (
-    <div className={cn(
-      "relative group rounded-lg bg-[#1e1e1e] border border-border overflow-hidden",
-      className
-    )}>
-      {filename && (
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border/50 bg-[#252526]">
-          <span className="text-xs text-zinc-400 font-mono">{filename}</span>
-          <span className="text-xs text-zinc-500 uppercase">{language}</span>
-        </div>
-      )}
-      
-      <div className="relative">
+    // not-prose: the surrounding prose styles must not restyle the code inside the dark block.
+    <div className={cn("not-prose min-w-0 overflow-hidden rounded-lg border border-border bg-[#1e1e1e]", className)}>
+      {/* A header row, so the button never covers the first line of code. */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#252526] pl-4 pr-1">
+        <span className="min-w-0 truncate font-mono text-xs text-zinc-400">
+          {filename ?? (language === "text" ? "" : language)}
+        </span>
         <Button
+          type="button"
           variant="ghost"
-          size="icon"
-          disabled={isPending}
-          className="absolute right-3 top-3 h-8 w-8 max-sm:size-11 max-sm:opacity-100 opacity-0 group-hover:opacity-100 transition-all duration-200 motion-reduce:transition-none bg-white/10 hover:bg-white/20 backdrop-blur-sm disabled:opacity-50"
+          size="sm"
+          className="h-8 shrink-0 gap-1.5 text-zinc-300 hover:bg-white/10 hover:text-white max-sm:h-11"
           onClick={handleCopy}
-          aria-label={copied ? "Copied to clipboard" : "Copy code"}
+          aria-label={status === "idle" ? "Copy code" : label}
         >
-          {copied ? (
-            <Check className="h-4 w-4 text-green-400" />
+          {status === "copied" ? (
+            <Check className="h-4 w-4 text-green-400" aria-hidden />
           ) : (
-            <Copy className="h-4 w-4 text-zinc-400" />
+            <Copy className="h-4 w-4" aria-hidden />
           )}
+          <span className="text-xs">{label}</span>
         </Button>
-        
-        <SyntaxHighlighter
-          language={language}
-          style={oneDark}
-          customStyle={{
-            margin: 0,
-            padding: "1.5rem",
-            background: "transparent",
-            fontSize: "0.875rem",
-            lineHeight: "1.7142857",
-            borderRadius: filename ? "0 0 0.5rem 0.5rem" : "0.5rem",
-          }}
-          codeTagProps={{
-            className: "font-mono",
-          }}
-        >
-          {code}
-        </SyntaxHighlighter>
       </div>
+
+      <SyntaxHighlighter
+        language={language}
+        style={oneDark}
+        customStyle={{
+          margin: 0,
+          padding: "1rem",
+          background: "transparent",
+          fontSize: "0.875rem",
+          lineHeight: "1.7142857",
+          overflowX: "auto",
+        }}
+        codeTagProps={{ className: "font-mono", style: { background: "transparent" } }}
+        tabIndex={0}
+      >
+        {code}
+      </SyntaxHighlighter>
     </div>
   );
 }

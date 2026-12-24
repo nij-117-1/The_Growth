@@ -12,9 +12,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { TutorChatSessionSummary } from "../../types";
 
 /** Compact relative time, e.g. "3h ago", "2d ago", "Aug 1". */
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, asOf: number): string {
   const date = new Date(iso);
-  const diffMs = Date.now() - date.getTime();
+  const diffMs = asOf - date.getTime();
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
@@ -27,13 +27,14 @@ function relativeTime(iso: string): string {
 
 interface SessionCardProps {
   session: TutorChatSessionSummary;
+  asOf: number;
   onOpen: (id: string) => void;
   onDelete: (session: TutorChatSessionSummary) => void;
   disabled?: boolean;
 }
 
-export function SessionCard({ session, onOpen, onDelete, disabled }: SessionCardProps) {
-  const relative = relativeTime(session.updatedAt);
+export function SessionCard({ session, asOf, onOpen, onDelete, disabled }: SessionCardProps) {
+  const relative = relativeTime(session.updatedAt, asOf);
 
   // The open target and the delete button are siblings: nesting a button inside
   // another interactive element is invalid for keyboard and screen reader users.
@@ -59,7 +60,7 @@ export function SessionCard({ session, onOpen, onDelete, disabled }: SessionCard
             <span className="block text-xs text-muted-foreground/70">
               {session.messageCount} {session.messageCount === 1 ? "message" : "messages"}
               {" · "}
-              {relative}
+              <span suppressHydrationWarning>{relative}</span>
             </span>
           </span>
         </button>

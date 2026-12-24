@@ -9,6 +9,7 @@ import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { newSeed } from "@/lib/seed";
+import { stripUnlistedLinks } from "@/features/learning/resource-suggestor/lib/sources";
 import { normalizeNewsUrl, type NewsHit } from "./parse-news";
 
 const INSTRUCTIONS = `You summarise recent news for a learner who follows a topic.
@@ -73,9 +74,10 @@ export async function summariseNews(
       const hit = byUrl.get(key);
       if (!hit) continue;
       seen.add(key);
-      items.push({ ...hit, why_it_matters: pick.why_it_matters });
+      items.push({ ...hit, why_it_matters: stripUnlistedLinks(pick.why_it_matters) });
     }
-    return { ok: true, summary: result.data.summary, items };
+    const summary = stripUnlistedLinks(result.data.summary, hits.map((hit) => hit.url));
+    return { ok: true, summary, items };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "The AI summary failed." };
   }

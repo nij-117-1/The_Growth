@@ -4,6 +4,7 @@
  * testable. "knowledge" and "mixed" use the generic rubric.
  */
 import type { MasterSubjectKind } from "@/features/master-subject/types";
+import type { RubricId } from "../types";
 
 export interface RubricCriterion {
   key: string;
@@ -13,7 +14,7 @@ export interface RubricCriterion {
 }
 
 export interface Rubric {
-  id: "creative" | "physical" | "generic";
+  id: RubricId;
   title: string;
   criteria: RubricCriterion[];
   /** Fixed limits shown in the UI and sent to the model. */
@@ -77,3 +78,10 @@ export function rubricForKind(kind: MasterSubjectKind | undefined): Rubric {
 export function rubricById(id: string): Rubric {
   return [CREATIVE, PHYSICAL, GENERIC].find((rubric) => rubric.id === id) ?? GENERIC;
 }
+
+/** The kinds of photo the learner can pick, in the order shown. */
+export const RUBRIC_CHOICES: { id: RubricId; label: string; example: string }[] = [
+  { id: "creative", label: "Drawing or art", example: "e.g. figure drawing, watercolour landscape" },
+  { id: "physical", label: "Stance or posture", example: "e.g. Thai boxing guard, guitar posture" },
+  { id: "generic", label: "Other work", example: "e.g. handwriting, woodwork joint" },
+];

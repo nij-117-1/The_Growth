@@ -6,15 +6,23 @@
  */
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { SIMULATOR_DIFFICULTIES, type Simulator, type SimRun, type SimulatorDifficulty } from "../types";
+
+/** What each level means for the learner. The model's version is DIFFICULTY_GUIDE. */
+const DIFFICULTY_HELP: Record<SimulatorDifficulty, string> = {
+  easy: "One step, and the goal names what to change.",
+  medium: "A few linked steps. The goal states the outcome only.",
+  hard: "Something is broken and you only get the symptoms.",
+};
 
 interface SimulatorLibraryProps {
   simulators: Simulator[];
   runs: SimRun[];
   difficulty: SimulatorDifficulty;
   busy: boolean;
+  /** The simulator whose session is being set up. */
+  startingId: string | null;
   onDifficulty: (value: SimulatorDifficulty) => void;
   onStart: (simulator: Simulator) => void;
   onToggle: (simulator: Simulator) => void;
@@ -26,44 +34,44 @@ export function SimulatorLibrary({
   runs,
   difficulty,
   busy,
+  startingId,
   onDifficulty,
   onStart,
   onToggle,
   onDelete,
 }: SimulatorLibraryProps) {
-  const active = simulators.filter((item) => item.active);
+  // Your own simulators first: you built them to use them.
+  const active = [...simulators.filter((item) => item.active)].sort(
+    (a, b) => Number(a.source === "builtin") - Number(b.source === "builtin"),
+  );
   const inactive = simulators.filter((item) => !item.active);
-
-  function sessionCount(simulator: Simulator): number {
-    return runs.filter((run) => run.simulator.id === simulator.id).length;
-  }
 
   function card(simulator: Simulator) {
     const isBuiltin = simulator.source === "builtin";
+    const count = runs.filter((run) => run.simulator.id === simulator.id).length;
     return (
-      <li key={simulator.id} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+      <li key={simulator.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold">{simulator.name}</h3>
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
-              {isBuiltin ? "Built-in" : "Yours"}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">{simulator.field}</p>
-          <MarkdownContent content={simulator.summary} listen={false} className="text-sm" />
+          <h3 className="font-semibold break-words">{simulator.name}</h3>
           <p className="text-xs text-muted-foreground">
-            {sessionCount(simulator)} {sessionCount(simulator) === 1 ? "session" : "sessions"}
+            {simulator.field}
+            {isBuiltin ? "" : " · Yours"}
+            {count ? ` · ${count} ${count === 1 ? "session" : "sessions"}` : ""}
           </p>
+          <p className="text-sm break-words">{simulator.summary}</p>
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            onClick={() => onStart(simulator)}
-            disabled={busy || !simulator.active}
-            className="min-h-11 sm:min-h-9"
-          >
-            <Play aria-hidden="true" /> New session
-          </Button>
+          {simulator.active ? (
+            <Button
+              type="button"
+              onClick={() => onStart(simulator)}
+              disabled={busy}
+              aria-label={`Start a session: ${simulator.name}`}
+              className="min-h-11 sm:min-h-9"
+            >
+              <Play aria-hidden="true" /> {startingId === simulator.id ? "Setting up…" : "Start"}
+            </Button>
+          ) : null}
           {!isBuiltin ? (
             <>
               <Button
@@ -84,31 +92,41 @@ export function SimulatorLibrary({
             </>
           ) : null}
         </div>
-        {!simulator.active ? <p className="text-xs text-muted-foreground">Turn it on to start sessions from it.</p> : null}
       </li>
     );
   }
 
   return (
-    <section aria-label="Your simulators" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-semibold">Your simulators</h2>
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Difficulty for new sessions</span>
-          <select
-            value={difficulty}
-            onChange={(event) => onDifficulty(event.target.value as SimulatorDifficulty)}
-            disabled={busy}
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-base capitalize sm:min-h-9 sm:text-sm"
-          >
+    <section aria-label="Simulators" className="min-w-0 space-y-4">
+      <fieldset disabled={busy} className="space-y-1">
+        <legend className="mb-2 text-lg font-semibold">Start a new session</legend>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="inline-flex rounded-md border border-input p-0.5">
             {SIMULATOR_DIFFICULTIES.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
+              <label key={value} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="simulator-difficulty"
+                  value={value}
+                  checked={difficulty === value}
+                  onChange={() => onDifficulty(value)}
+                  className="peer sr-only"
+                />
+                <span className="flex min-h-11 items-center rounded px-4 text-sm capitalize peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:min-h-8">
+                  {value}
+                </span>
+              </label>
             ))}
-          </select>
-        </label>
-      </div>
+          </div>
+          <p className="text-sm text-muted-foreground">{DIFFICULTY_HELP[difficulty]}</p>
+        </div>
+      </fieldset>
+
+      {startingId ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Building the environment and your first task. This can take a few seconds.
+        </p>
+      ) : null}
 
       {active.length ? (
         <ul className="grid gap-4 md:grid-cols-2">{active.map(card)}</ul>

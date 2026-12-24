@@ -1,10 +1,8 @@
 // src/features/learning/tutor-chat/components/chat/ChatTranscript.tsx
 /**
- * Scrollable message list for the Tutor Chat. User messages are right-aligned
- * bubbles; assistant messages render their markdown through the shared
- * MarkdownContent component inside a left bubble. Concept breakdowns are shown
- * only in the right-hand BreakdownPanel, never inline. Auto-scrolls to the
- * latest message.
+ * Scrollable message list for the Tutor Chat. Each tutor reply carries its own
+ * key concepts. An empty chat offers ready-made openers, and the latest reply
+ * offers one-tap follow-ups. Auto-scrolls while the reader is at the bottom.
  */
 "use client";
 
@@ -14,10 +12,23 @@ import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ChevronDown, Pencil, RotateCw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ChatMessage } from "../../types";
+import type { ChatMessage, EducationalBreakdown as BreakdownItem } from "../../types";
+import { EducationalBreakdown } from "./EducationalBreakdown";
 
 /** Distance from the bottom (px) that still counts as "reading the latest message". */
 const BOTTOM_THRESHOLD_PX = 48;
+
+const OPENERS = [
+  "Give me an overview and where to start.",
+  "Explain the most important idea, with an example.",
+  "Quiz me to find out what I already know.",
+];
+
+const FOLLOW_UPS = [
+  { label: "Simpler", message: "Explain that more simply." },
+  { label: "Example", message: "Give me a concrete example of that." },
+  { label: "Quiz me", message: "Quiz me on what we just covered." },
+];
 
 function getViewport(frame: HTMLElement | null): HTMLElement | null {
   return frame?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null;
@@ -29,6 +40,10 @@ function scrollBehavior(): ScrollBehavior {
 
 interface ChatTranscriptProps {
   messages: ChatMessage[];
+  /** One list of concepts per tutor reply, in order. */
+  breakdowns: BreakdownItem[][];
+  /** Sends a ready-made message. */
+  onQuickSend: (message: string) => void;
   /** The question currently being answered; shown until the reply is saved. */
   pendingUserInput: string | null;
   isPending: boolean;
@@ -40,6 +55,8 @@ interface ChatTranscriptProps {
 
 export function ChatTranscript({
   messages,
+  breakdowns,
+  onQuickSend,
   pendingUserInput,
   isPending,
   onEditLast,
@@ -99,6 +116,10 @@ export function ChatTranscript({
     if (message.role === "user") lastUserIndex = index;
     if (message.role === "assistant") lastAssistantIndex = index;
   });
+  // Replies are numbered in order to match them with their concepts.
+  const replyIndexes = messages.map(
+    (_, index) => messages.slice(0, index).filter((m) => m.role === "assistant").length
+  );
   // The last reply can only be regenerated when it answers the last question.
   const canRegenerate = lastAssistantIndex > lastUserIndex && lastUserIndex >= 0;
 
@@ -107,14 +128,26 @@ export function ChatTranscript({
     <p role="status" className="sr-only">
       {announce.text}
     </p>
-    <ScrollArea className="h-[min(26rem,calc(100dvh-22rem))] min-h-64 lg:h-[32rem]">
+    <ScrollArea className="h-[max(18rem,calc(100dvh-24rem))] [&_[data-slot=scroll-area-viewport]>div]:!block">
       <div className="space-y-4 p-4">
-        {messages.length === 0 && (
-          <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
-            <Sparkles className="h-6 w-6 text-muted-foreground/60" />
+        {messages.length === 0 && !isPending && (
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <Sparkles className="h-6 w-6 text-muted-foreground" aria-hidden />
             <p className="max-w-sm text-sm text-muted-foreground">
-              Ask your first question to start the conversation.
+              Ask anything about your topic, or start with one of these.
             </p>
+            <div className="flex max-w-md flex-col gap-2">
+              {OPENERS.map((opener) => (
+                <Button
+                  key={opener}
+                  variant="outline"
+                  className="h-auto min-h-11 whitespace-normal py-2 sm:min-h-9"
+                  onClick={() => onQuickSend(opener)}
+                >
+                  {opener}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -129,7 +162,7 @@ export function ChatTranscript({
             >
               <div
                 className={cn(
-                  "max-w-[92%] rounded-2xl sm:max-w-[85%] px-4 py-3",
+                  "min-w-0 max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%]",
                   isUser
                     ? "rounded-br-sm bg-primary text-primary-foreground"
                     : "rounded-bl-sm bg-muted text-foreground"
@@ -149,8 +182,12 @@ export function ChatTranscript({
                     </p>
                     <MarkdownContent
                       content={message.content}
+                      layout="prose"
                       enableMath
                       className="max-w-none text-foreground"
+                    />
+                    <EducationalBreakdown
+                      items={breakdowns[replyIndexes[index]] ?? []}
                     />
                   </>
                 )}
@@ -168,16 +205,29 @@ export function ChatTranscript({
                   {isEditing ? "Editing last question" : "Edit & resend"}
                 </Button>
               )}
-              {isLastAssistant && !isPending && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-11 gap-1.5 text-xs sm:h-7"
-                  onClick={onRegenerate}
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  Regenerate reply
-                </Button>
+              {isLastAssistant && !isPending && !isEditing && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {FOLLOW_UPS.map((followUp) => (
+                    <Button
+                      key={followUp.label}
+                      variant="outline"
+                      size="sm"
+                      className="h-11 rounded-full text-xs sm:h-7"
+                      onClick={() => onQuickSend(followUp.message)}
+                    >
+                      {followUp.label}
+                    </Button>
+                  ))}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-11 gap-1.5 text-xs sm:h-7"
+                    onClick={onRegenerate}
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    Regenerate
+                  </Button>
+                </div>
               )}
             </div>
           );
@@ -199,7 +249,7 @@ export function ChatTranscript({
                 <span
                   key={dot}
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60"
+                  className="h-1.5 w-1.5 motion-safe:animate-bounce rounded-full bg-muted-foreground/60"
                   style={{ animationDelay: `${dot * 0.15}s` }}
                 />
               ))}

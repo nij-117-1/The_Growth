@@ -30,12 +30,12 @@ import {
 import { Loader2, Pencil, RefreshCw } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
+import { SIDE_NAME } from "../../lib/options";
 import { rhetoricalStances, type DebateSide, type PersonaProfile, type RhetoricalStance } from "../../types";
 
 interface PersonaCardProps {
   side: DebateSide;
   persona: PersonaProfile;
-  topic: string;
   regenPending: boolean;
   onSave: (persona: PersonaProfile) => void;
   onRegenerate: () => void;
@@ -44,7 +44,6 @@ interface PersonaCardProps {
 export function PersonaCard({
   side,
   persona,
-  topic,
   regenPending,
   onSave,
   onRegenerate,
@@ -101,7 +100,7 @@ export function PersonaCard({
                     : "border-destructive/30 bg-destructive/10 text-destructive"
                 )}
               >
-                {isPro ? "Pro" : "Con"}
+                {SIDE_NAME[side]}
               </Badge>
               <p className="text-sm font-semibold">{persona.persona_name}</p>
             </div>
@@ -138,10 +137,6 @@ export function PersonaCard({
               </Button>
             </div>
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            {isPro ? "For" : "Against"}: <span className="font-medium text-foreground">{topic}</span>
-          </p>
 
           <div className="space-y-1">
             <p className="text-xs font-semibold text-muted-foreground">Stance</p>
@@ -186,7 +181,7 @@ export function PersonaCard({
         <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              Edit {isPro ? "Pro" : "Con"} persona
+              Edit {SIDE_NAME[side]} persona
             </DialogTitle>
             <DialogDescription>
               Changes apply immediately and affect every AI-generated turn for this side.

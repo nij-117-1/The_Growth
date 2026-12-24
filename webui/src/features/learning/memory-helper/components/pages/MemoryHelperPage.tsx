@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import { AlertTriangle, Brain } from "lucide-react";
@@ -71,7 +72,7 @@ function writeSavedSetId(id: string | null) {
 
 const DEFAULTS: MemoryRequestFormValues = {
   topic: "Photosynthesis produces glucose from CO2, water, and sunlight",
-  technique: "Method of Loci",
+  technique: "Best Fit",
 };
 
 export function MemoryHelperPage() {
@@ -97,7 +98,7 @@ export function MemoryHelperPage() {
 
   const tool = useToolRequest<MemoryRequestFormValues, MemoryResponse>({
     run: async (values) => {
-      const data = await memoryProcessAction(values);
+      const data = unwrap(await memoryProcessAction(values));
       commitGeneratedFrom(values);
       return data;
     },
@@ -164,7 +165,7 @@ export function MemoryHelperPage() {
     // Before the result is saved, progress stays local and is sent with the set on save.
     if (!savedSetId) return;
     setProgressError(null);
-    setMemorySetProgressAction(savedSetId, nextDone).catch((err: unknown) => {
+    setMemorySetProgressAction(savedSetId, nextDone).then(unwrap).catch((err: unknown) => {
       applyProgress(previousDone);
       setProgressError(err instanceof Error ? err.message : "Could not save your progress. Please try again.");
     });
@@ -189,7 +190,7 @@ export function MemoryHelperPage() {
   return (
     <ExplainerPageShell
       title="Memory Mnemonics"
-      description="Transform dense facts into vivid memory hooks and a spaced retention plan using proven mnemonic techniques."
+      description="Paste what you must remember. Get a memory hook for each item, then save the set and test yourself later."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -208,6 +209,7 @@ export function MemoryHelperPage() {
           <TextareaField
             label="Facts or Data to Memorize"
             htmlFor="topic"
+            maxLength={TOPIC_MAX}
             placeholder="Paste the facts, terms, or list you need to remember…"
             hint={`At least 5 characters. ${topic.trim().length}/${TOPIC_MAX}`}
             disabled={tool.isPending}

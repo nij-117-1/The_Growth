@@ -47,8 +47,12 @@ const argumentPoint = z.object({
 export const judgeOutput = z.object({
   strongest_argument: argumentPoint.describe("{'side': 'pro'/'con', 'claim': '...'} identifying the best point made."),
   weakest_argument: argumentPoint.describe("{'side': 'pro'/'con', 'claim': '...'} identifying the most flawed point."),
-  reasoning: z.string().describe("Clear, detailed explanation of the verdict."),
-  judge_comments: z.string().describe("Constructive feedback and stylistic observations for both sides."),
+  reasoning: z.string().describe("Why this side won, in 2 to 4 short sentences. Call the sides For and Against."),
+  judge_comments: z
+    .string()
+    .describe(
+      "Markdown with exactly two sections, '## For: do this next time' and '## Against: do this next time', each with 2 or 3 short, concrete bullets.",
+    ),
   winner: z.enum(["pro", "con", "tie"]).describe("The final verdict."),
   pro_score: z.number().describe("Score from 0-10 for the Pro side."),
   con_score: z.number().describe("Score from 0-10 for the Con side."),

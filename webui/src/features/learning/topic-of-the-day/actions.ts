@@ -1,6 +1,7 @@
 // src/features/learning/topic-of-the-day/actions.ts
 "use server";
 
+import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
@@ -17,6 +18,7 @@ import {
   renameBroadTopic,
   setTopicDone,
   setTopicFocus,
+  topicsFor,
 } from "./lib/library";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
 import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
@@ -24,6 +26,12 @@ import { changeTopicLibraryFor, loadTopicLibraryFor, requireActiveSubjectId } fr
 import { optionalText, requireText } from "./lib/validate";
 
 const TEMPERATURE = 0.8;
+/** How many earlier titles are sent so a new day brings a new topic. */
+const COVERED_LIMIT = 40;
+
+const formSchema = z.object({ focus: z.string(), level: z.string(), context: z.string(), customInstructions: z.string() });
+const idSchema = z.string().min(1).max(100);
+const idsSchema = z.array(idSchema).min(1).max(500);
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -36,6 +44,9 @@ export async function generateTopicOfTheDayAction(
   values: TopicOfTheDayFormValues,
 ): Promise<ActionResult<SavedTopic>> {
   try {
+    if (!formSchema.safeParse(values).success || !idSchema.safeParse(broadId).success) {
+      return { ok: false, error: "Check the form and try again." };
+    }
     const identity = await getCurrentIdentity();
     const subjectId = await requireActiveSubjectId(identity.username);
     const library = await loadTopicLibraryFor(identity.username);
@@ -64,6 +75,10 @@ export async function generateTopicOfTheDayAction(
         { label: "Focus", value: focus },
         { label: "Level", value: level },
         { label: "Context", value: context },
+        {
+          label: "Already covered",
+          value: topicsFor(library, broad.id).slice(0, COVERED_LIMIT).map((item) => item.title).filter(Boolean).join("\n"),
+        },
         { label: "Seed", value: newSeed("topic") },
         { label: "Custom instructions", value: customInstructions },
       ],
@@ -172,6 +187,7 @@ export async function deleteBroadTopicAction(id: string): Promise<ActionResult<T
 
 export async function deleteTopicsAction(ids: string[]): Promise<ActionResult<TopicLibrary>> {
   try {
+    if (!idsSchema.safeParse(ids).success) return { ok: false, error: "Select at least one topic." };
     const identity = await getCurrentIdentity();
     const data = await changeTopicLibraryFor(identity.username, (current) => deleteTopics(current, ids));
     return { ok: true, data };

@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { z } from "zod";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
@@ -22,6 +23,14 @@ const TEMPERATURE = 0.7;
 const MAX_TASKS = 10;
 const HISTORY_LIMIT = 2000;
 const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
+
+const FormSchema = z.object({
+  subject: z.string(),
+  goal: z.string(),
+  currentLevel: z.string(),
+  count: z.number(),
+  instructions: z.string(),
+});
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -79,18 +88,23 @@ export async function saveLearningTaskDraft(draft: GenerateDraft): Promise<Actio
  * Generates a batch of tasks. Titles already on the list are sent as history so
  * the model does not suggest them again.
  */
-export async function generateLearningTasks(values: TaskFormValues): Promise<ActionResult<GuideTaskResult>> {
+export async function generateLearningTasks(input: TaskFormValues): Promise<ActionResult<GuideTaskResult>> {
   try {
+    const parsed = FormSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "The form is incomplete. Reload the page and try again." };
+    const values = parsed.data;
     const identity = await getCurrentIdentity();
     const scope = await getMasterSubjectScope(identity.username);
     const current = await readTaskList(identity.username, scope);
-    const history = listHistory(current, HISTORY_LIMIT);
+    const done = listHistory(current.filter((task) => task.done), HISTORY_LIMIT);
+    const open = listHistory(current.filter((task) => !task.done), HISTORY_LIMIT);
 
     const subject = requireText(values.subject, "Subject", 200);
     const goal = requireText(values.goal, "Goal", 500);
     const currentLevel = requireOption(values.currentLevel, CURRENT_LEVELS, "Current level");
     const numTasks = clampCount(values.count, 1, MAX_TASKS);
-    const previousTasks = optionalLines(history, "Tasks already completed", HISTORY_LIMIT);
+    const previousTasks = optionalLines(done, "Tasks already completed", HISTORY_LIMIT);
+    const openTasks = optionalLines(open, "Tasks already on the list", HISTORY_LIMIT);
     const customInstructions = optionalText(values.instructions, "Instructions", 1000) ?? "Focus on best practices.";
 
     const { client, modelName } = await getLlmForCurrentUser();
@@ -105,6 +119,7 @@ export async function generateLearningTasks(values: TaskFormValues): Promise<Act
         { label: "Current level", value: currentLevel },
         { label: "Number of tasks", value: String(numTasks) },
         { label: "Tasks already completed", value: previousTasks },
+        { label: "Tasks on the list, not done yet", value: openTasks },
         { label: "Instructions", value: customInstructions },
       ],
       schema: taskGuideSchema,
@@ -114,7 +129,14 @@ export async function generateLearningTasks(values: TaskFormValues): Promise<Act
       temperature: TEMPERATURE,
     });
     if (!result.ok) return { ok: false, error: result.error };
-    return { ok: true, data: normalizeGuideTasks(result.data) };
+    const batch = normalizeGuideTasks(result.data);
+    // Saved here as well as by the page, so the tasks survive if the user left while they were written.
+    if (batch.tasks.length > 0) {
+      await writeGenerateDraft(identity.username, { form: values, batch }).catch((error: unknown) => {
+        console.error("[learning-tasks] Could not save the generated batch:", error);
+      });
+    }
+    return { ok: true, data: batch };
   } catch (error) {
     return failure(error);
   }

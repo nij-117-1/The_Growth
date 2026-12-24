@@ -5,14 +5,14 @@ import { ExecutiveEqPage } from "@/features/practice/executive-eq/components/pag
 
 export const metadata: Metadata = {
   title: "Executive EQ Simulator | Practice",
-  description: "Reply with subtext to a senior counterpart in a high-stakes meeting, then get coach feedback on your EQ.",
+  description: "Practise saying hard things tactfully in a simulated senior meeting, with private coaching.",
 };
 
 export default function ExecutiveEqRoutePage() {
   return (
     <>
       <SetPageTitle title="Executive EQ Simulator" />
-      <ToolSessions toolId="practice.executive-eq" label="executive-eq" picker>
+      <ToolSessions toolId="practice.executive-eq" label="Executive EQ" picker description={metadata.description}>
         <ExecutiveEqPage />
       </ToolSessions>
     </>

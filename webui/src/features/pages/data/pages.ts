@@ -266,7 +266,7 @@ export const pages: Page[] = [
   {
     id: "grader",
     title: "Performance Grader",
-    description: "Grade a text or image answer against a target objective with a score and constructive feedback.",
+    description: "Score your answer, see what to fix first, and compare it with a stronger one.",
     href: "/practice/grader",
     category: "Practice",
     tags: ["practice", "assessment", "grading", "feedback", "education"]
@@ -282,7 +282,7 @@ export const pages: Page[] = [
   {
     id: "puzzle",
     title: "Puzzle Generator",
-    description: "Personalized cognitive puzzles — riddles, logic grids, sequences, wordplay, and ciphers.",
+    description: "Sharpen your reasoning with a fresh puzzle, hints when you are stuck, and feedback on your logic.",
     href: "/practice/puzzle",
     category: "Practice",
     tags: ["practice", "puzzle", "logic", "reasoning", "education"]
@@ -290,7 +290,7 @@ export const pages: Page[] = [
   {
     id: "riddle",
     title: "Riddle Generator",
-    description: "Adaptive riddles tuned to your topic and cognitive domain, with feedback on every answer.",
+    description: "Practise thinking sideways with riddles, hints when you are stuck, and feedback on every guess.",
     href: "/practice/riddle",
     category: "Practice",
     tags: ["practice", "riddle", "brain-teaser", "reasoning", "education"]
@@ -298,7 +298,7 @@ export const pages: Page[] = [
   {
     id: "debate",
     title: "Debate Engine",
-    description: "Build a debate persona, trade arguments with it, and get a judge's verdict.",
+    description: "Practise defending a position against an AI opponent and get a judge's verdict.",
     href: "/practice/debate",
     category: "Practice",
     tags: ["practice", "debate", "argumentation", "rhetoric", "education"]
@@ -306,7 +306,7 @@ export const pages: Page[] = [
   {
     id: "clarity-trainer",
     title: "Say It Straight",
-    description: "Practice crisp communication on real scenarios and get verbosity, clarity, and rewrite feedback.",
+    description: "Make your point first, in fewer words: rehearse a work situation and see what to cut.",
     href: "/practice/clarity-trainer",
     category: "Practice",
     tags: ["practice", "communication", "writing", "clarity", "education"]
@@ -314,7 +314,7 @@ export const pages: Page[] = [
   {
     id: "executive-eq",
     title: "Executive EQ Simulator",
-    description: "Reply with subtext to a senior counterpart in a high-stakes meeting, then get coach feedback on your EQ.",
+    description: "Practise saying hard things tactfully in a simulated senior meeting, with private coaching.",
     href: "/practice/executive-eq",
     category: "Practice",
     tags: ["practice", "eq", "leadership", "communication", "education"]
@@ -322,7 +322,7 @@ export const pages: Page[] = [
   {
     id: "negotiation",
     title: "Negotiation Practice",
-    description: "Bargain with an AI opponent that tracks its internal position, and get tactic-by-tactic feedback.",
+    description: "Rehearse a money or terms conversation before the real one, with a coach at your side.",
     href: "/practice/negotiation",
     category: "Practice",
     tags: ["practice", "negotiation", "communication", "strategy", "education"]
@@ -330,7 +330,7 @@ export const pages: Page[] = [
   {
     id: "joke-coach",
     title: "Joke Coach",
-    description: "Generate, evaluate, rewrite, classify, and practice jokes with crowd simulation feedback.",
+    description: "Make your joke land: see what to fix, get a stronger version, and practise telling it.",
     href: "/practice/joke-coach",
     category: "Practice",
     tags: ["practice", "comedy", "writing", "jokes", "education"]
@@ -338,7 +338,7 @@ export const pages: Page[] = [
   {
     id: "battleground",
     title: "Battleground Simulator",
-    description: "Fight a tactical battle against an AI opponent that adapts to every move, round by round.",
+    description: "Practise deciding under pressure against an opponent that adapts, with every move scored and coached.",
     href: "/practice/battleground",
     category: "Practice",
     tags: ["practice", "strategy", "simulation", "game", "education"]
@@ -346,7 +346,7 @@ export const pages: Page[] = [
   {
     id: "foresight-trainer",
     title: "Foresight Trainer",
-    description: "Step into immersive decision scenarios, make consequential choices, and grow your strategic thinking.",
+    description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
     href: "/practice/foresight-trainer",
     category: "Practice",
     tags: ["practice", "foresight", "decision", "strategy", "education"]
@@ -354,7 +354,7 @@ export const pages: Page[] = [
   {
     id: "guess-game",
     title: "Guess Game",
-    description: "Guess a hidden mystery item using increasingly revealing hints, with an AI coach on your side.",
+    description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
     href: "/practice/guess-game",
     category: "Practice",
     tags: ["practice", "game", "guessing", "trivia", "education"]
@@ -362,7 +362,7 @@ export const pages: Page[] = [
   {
     id: "observation-trainer",
     title: "Observation Trainer",
-    description: "Upload an image, report what you notice, and get scored on accuracy, relevance, and missed details.",
+    description: "Train your eye: look at a picture, write what you noticed, then see what you missed.",
     href: "/practice/observation-trainer",
     category: "Practice",
     tags: ["practice", "observation", "vision", "training", "education"]
@@ -370,7 +370,7 @@ export const pages: Page[] = [
   {
     id: "interview",
     title: "Interview Simulator",
-    description: "Run a gated mock interview: session manager, question generator, answer review and progress tracking.",
+    description: "Practise for a real job interview: one question at a time, a score with a stronger answer, and a report of what to work on.",
     href: "/practice/interview",
     category: "Practice",
     tags: ["practice", "interview", "mock", "career", "simulation", "education"]
@@ -378,7 +378,7 @@ export const pages: Page[] = [
   {
     id: "practice-log",
     title: "Practice Log & Timer",
-    description: "Log practice sessions, run round-based timers, and see weekly minutes, streaks and an AI debrief.",
+    description: "Log practice sessions, run a round timer, and see your weekly minutes and streaks for a physical or creative skill.",
     href: "/practice/practice-log",
     category: "Practice",
     tags: ["practice", "log", "timer", "rounds", "streak", "skills", "sport", "drawing", "music"]
@@ -386,7 +386,7 @@ export const pages: Page[] = [
   {
     id: "visual-feedback",
     title: "Visual Feedback",
-    description: "Upload a photo of a drawing, stance or posture and get a rubric-based critique and a drill for next time.",
+    description: "Photograph your practice, get the next thing to fix and a drill, then retake it to check.",
     href: "/practice/visual-feedback",
     category: "Practice",
     tags: ["practice", "feedback", "vision", "photo", "critique", "drawing", "technique", "skills"]
@@ -705,7 +705,7 @@ export const pages: Page[] = [
   },
   {
     id: "subtopic-lister",
-    title: "Subtopic Lister",
+    title: "Break down a topic",
     description: "Suggest your next subtopics from what you have learned.",
     href: "/learning/topic-suggestions?tool=subtopics",
     category: "Education",
@@ -729,7 +729,7 @@ export const pages: Page[] = [
   },
   {
     id: "topic-suggestions",
-    title: "Topic Suggestions",
+    title: "Next Topics",
     description: "Next-topic recommendations that build on what you know, without repeating past ideas.",
     href: "/learning/topic-suggestions",
     category: "Education",

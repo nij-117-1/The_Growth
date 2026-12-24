@@ -1,8 +1,8 @@
 // src/features/practice/guess-game/components/results/GuessGameBoard.tsx
 /**
- * The Guess Game board. The chat card holds the transcript and the guess box. Hints, coaching,
- * and reveal are separate actions in their own card: hints and coaching add a reply and do not
- * use up a guess. The outcome card shows when a game ends.
+ * The Guess Game board: a status line, then one card with the transcript, one text box that asks
+ * a yes/no question or makes a guess, and the free helpers. Only guesses use up tries. The
+ * outcome card shows when a game ends.
  */
 "use client";
 
@@ -10,11 +10,13 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { VoiceInput } from "@/features/voice";
-import { Eye, Loader2, LifeBuoy, RotateCcw, Send, Sparkles } from "lucide-react";
+import { Eye, HelpCircle, Loader2, LifeBuoy, RotateCcw, Sparkles, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import type { GuessGameSession } from "../../types";
-import { isGameOver } from "../../lib/game-state";
+import { gameSummary, isGameOver } from "../../lib/game-state";
+
+export type TurnKind = "ask" | "guess" | "hint" | "coach";
 
 /** How long the reveal button waits for a second tap before it disarms. */
 const REVEAL_CONFIRM_MS = 4000;
@@ -24,14 +26,12 @@ interface GuessGameBoardProps {
   isPending: boolean;
   /** The named step that is running, e.g. "Checking your guess…". */
   pendingLabel: string | null;
-  /** Stops waiting for the request in flight. The reply is discarded and the typed guess is kept. */
+  /** Stops waiting for the request in flight. The reply is discarded and the typed text is kept. */
   onStop: () => void;
   error: string | null;
-  guessDraft: string;
-  onGuessDraftChange: (value: string) => void;
-  onGuess: (guess: string) => void;
-  onHint: () => void;
-  onCoach: () => void;
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onPlay: (kind: TurnKind, text?: string) => void;
   onReveal: () => void;
   onPlayAgain: () => void;
 }
@@ -42,11 +42,9 @@ export function GuessGameBoard({
   pendingLabel,
   onStop,
   error,
-  guessDraft,
-  onGuessDraftChange,
-  onGuess,
-  onHint,
-  onCoach,
+  draft,
+  onDraftChange,
+  onPlay,
   onReveal,
   onPlayAgain,
 }: GuessGameBoardProps) {
@@ -58,7 +56,7 @@ export function GuessGameBoard({
   useEffect(() => () => window.clearTimeout(revealTimer.current), []);
 
   const over = isGameOver(session);
-  const canSubmit = guessDraft.trim().length > 0 && !isPending && !over;
+  const canSubmit = draft.trim().length > 0 && !isPending && !over;
   const outcome = session.solved ? "solved" : session.revealed ? "revealed" : over ? "out" : null;
 
   // The guess box unmounts when the game ends, so move focus to the outcome. Only on a change,
@@ -69,9 +67,8 @@ export function GuessGameBoard({
     lastOutcome.current = outcome;
   }, [outcome]);
 
-  const submitGuess = () => {
-    if (!canSubmit) return;
-    onGuess(guessDraft.trim());
+  const submit = (kind: "ask" | "guess") => {
+    if (canSubmit) onPlay(kind, draft.trim());
   };
 
   const handleRevealTap = () => {
@@ -86,33 +83,29 @@ export function GuessGameBoard({
     onReveal();
   };
 
+  const left = Math.max(0, session.maxGuesses - session.guesses.length);
+  const helperClass = "min-h-11 gap-2 sm:min-h-9";
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm">
-          <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">
-            {session.category}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-0.5 font-medium capitalize">
-            {session.difficulty}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium tabular-nums">
-          <span>
-            Guesses left: {Math.max(0, session.maxGuesses - session.guesses.length)} of {session.maxGuesses}
-          </span>
-          <span className="text-muted-foreground">Hints: {session.hints.length}</span>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="text-muted-foreground">
+          <span className="font-medium capitalize text-foreground">{session.category}</span> ·{" "}
+          <span className="capitalize">{session.difficulty}</span>
+        </p>
+        <p className="font-medium tabular-nums">
+          {left} of {session.maxGuesses} guesses left
+        </p>
       </div>
 
       {/* Always mounted so the outcome is announced when it appears. */}
-      <div role="status">
+      <div role="status" className="empty:hidden">
         {outcome && (
           <div
             ref={outcomeRef}
             tabIndex={-1}
             className={cn(
-              "rounded-lg border p-4 text-sm outline-none",
+              "rounded-lg border p-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
               outcome === "solved" ? "border-success/30 bg-success/10" : "border-border bg-muted/40"
             )}
           >
@@ -125,26 +118,26 @@ export function GuessGameBoard({
               The answer was <span className="font-medium text-foreground">{session.mystery_item}</span>.{" "}
               {session.fun_fact}
             </p>
+            <p className="mt-2 text-xs tabular-nums text-muted-foreground">{gameSummary(session)}</p>
             <Button
               type="button"
-              className="mt-3 min-h-11 gap-2 whitespace-normal sm:h-9"
+              className="mt-3 min-h-11 gap-2 whitespace-normal sm:min-h-9"
               onClick={onPlayAgain}
               disabled={isPending}
             >
               <RotateCcw className="h-4 w-4" />
-              Play again with the same settings
+              Play again
             </Button>
           </div>
         )}
       </div>
 
-      {/* Chat card: the transcript and the guess box only. */}
       <Card>
         <CardContent className="p-0">
           <ChatTranscript
             messages={session.log}
             isPending={isPending}
-            emptyDescription="Your hints and guesses will appear here."
+            emptyDescription="Your clues and guesses will appear here."
             className="h-[min(45dvh,22rem)]"
           />
           {isPending && (
@@ -158,42 +151,6 @@ export function GuessGameBoard({
               </Button>
             </div>
           )}
-          {!over && (
-            <div className="space-y-2 border-t p-3">
-              <div className="flex items-end gap-2">
-                <VoiceInput
-                  value={guessDraft}
-                  onChange={(event) => onGuessDraftChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && canSubmit) {
-                      event.preventDefault();
-                      submitGuess();
-                    }
-                  }}
-                  placeholder="Type your guess…"
-                  disabled={isPending}
-                  aria-label="Your guess"
-                  aria-describedby="guess-help"
-                  wrapperClassName="flex-1"
-                  className="h-11 w-full bg-transparent sm:h-8"
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  className="size-11 sm:size-8"
-                  disabled={!canSubmit}
-                  onClick={submitGuess}
-                  aria-label="Send guess"
-                  title="Send your guess"
-                >
-                  {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                </Button>
-              </div>
-              <p id="guess-help" className="text-xs text-muted-foreground">
-                Enter sends your guess. Each guess uses one of your tries.
-              </p>
-            </div>
-          )}
           {error && (
             <div className="border-t p-3">
               <p role="alert" className="text-sm text-destructive">
@@ -201,44 +158,71 @@ export function GuessGameBoard({
               </p>
             </div>
           )}
+          {!over && (
+            <div className="space-y-3 border-t p-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                <VoiceInput
+                  value={draft}
+                  onChange={(event) => onDraftChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    submit(draft.trim().endsWith("?") ? "ask" : "guess");
+                  }}
+                  placeholder="Ask a question or guess…"
+                  maxLength={200}
+                  enterKeyHint="send"
+                  disabled={isPending}
+                  aria-label="Your question or guess"
+                  aria-describedby="guess-help"
+                  wrapperClassName="flex-1"
+                  className="h-11 w-full bg-transparent sm:h-9"
+                />
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={helperClass}
+                    disabled={!canSubmit}
+                    onClick={() => submit("ask")}
+                  >
+                    <HelpCircle className="h-4 w-4" aria-hidden />
+                    Ask
+                  </Button>
+                  <Button type="button" className={helperClass} disabled={!canSubmit} onClick={() => submit("guess")}>
+                    <Target className="h-4 w-4" aria-hidden />
+                    Guess
+                  </Button>
+                </div>
+              </div>
+              <p id="guess-help" className="text-xs text-muted-foreground">
+                Yes/no questions are free; only guesses use a try. Enter asks if the text ends with “?”, otherwise it
+                guesses.
+              </p>
+              <div className="flex flex-wrap items-center gap-1 border-t pt-2">
+                <Button type="button" variant="ghost" className={helperClass} disabled={isPending} onClick={() => onPlay("hint")}>
+                  <Sparkles className="h-4 w-4" aria-hidden />
+                  Hint
+                </Button>
+                <Button type="button" variant="ghost" className={helperClass} disabled={isPending} onClick={() => onPlay("coach")}>
+                  <LifeBuoy className="h-4 w-4" aria-hidden />
+                  Coach me
+                </Button>
+                <Button
+                  type="button"
+                  variant={revealArmed ? "destructive" : "ghost"}
+                  className={cn(helperClass, "whitespace-normal sm:ml-auto", !revealArmed && "text-muted-foreground")}
+                  disabled={isPending}
+                  onClick={handleRevealTap}
+                >
+                  <Eye className="h-4 w-4" aria-hidden />
+                  {revealArmed ? "Tap again to end the game" : "Give up"}
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
-
-      {/* Help card: separate from the chat. Hints and coaching do not use up a guess. */}
-      {!over && (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <div>
-              <h3 className="text-sm font-semibold">Stuck?</h3>
-              <p className="text-xs text-muted-foreground">
-                Hints and coaching add a reply to the chat. They do not use up a guess.
-              </p>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button type="button" variant="outline" className="min-h-11 justify-start gap-2 sm:h-9" disabled={isPending} onClick={onHint}>
-                <Sparkles className="h-4 w-4" />
-                Get a hint
-              </Button>
-              <Button type="button" variant="outline" className="min-h-11 justify-start gap-2 sm:h-9" disabled={isPending} onClick={onCoach}>
-                <LifeBuoy className="h-4 w-4" />
-                Get coaching
-              </Button>
-            </div>
-            <div className="border-t pt-3">
-              <Button
-                type="button"
-                variant={revealArmed ? "destructive" : "ghost"}
-                className="min-h-11 w-full justify-start gap-2 whitespace-normal text-left sm:h-9 sm:w-auto"
-                disabled={isPending}
-                onClick={handleRevealTap}
-              >
-                <Eye className="h-4 w-4" />
-                {revealArmed ? "Tap again to end the game and reveal the answer" : "Give up and reveal the answer"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

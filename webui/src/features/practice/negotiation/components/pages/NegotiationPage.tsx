@@ -7,11 +7,12 @@
 "use client";
 
 import { Handshake } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
+import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
@@ -54,6 +55,13 @@ const DEFAULTS: ScenarioFormValues = {
   user_context: "",
 };
 
+const EXAMPLES = [
+  { label: "Ask for a raise", text: "I want to ask my manager for a raise. I have taken on more responsibility this year, but budgets are tight." },
+  { label: "Rent increase", text: "My landlord wants to raise my rent at renewal. I like the flat and have always paid on time." },
+  { label: "Freelance rate", text: "A client says my freelance rate is too high and asks for a discount on a three-month project." },
+  { label: "Push back a deadline", text: "A stakeholder wants a release two weeks early with no extra people. I need to protect scope or the date." },
+];
+
 function openingSession(scenario: NegotiationScenarioRecord, opening: string): NegotiationSession {
   const history: ChatMessage[] = [{ role: "opponent", message: opening }];
   return {
@@ -65,6 +73,7 @@ function openingSession(scenario: NegotiationScenarioRecord, opening: string): N
     finalOutcome: "",
     complete: false,
     report: null,
+    position: undefined,
   };
 }
 
@@ -115,6 +124,7 @@ export function NegotiationPage() {
         if (!current || current.scenario.id !== scenarioId || current.complete) return current;
         return {
           ...current,
+          position: response.internal_position,
           // The message is now in the chat, so clear the box. If the user typed more meanwhile, keep it.
           draft: current.draft.trim() === message ? "" : current.draft,
           history: [
@@ -198,7 +208,6 @@ export function NegotiationPage() {
   });
 
   const errors = persisted.form.formState.errors;
-  const hasFieldErrors = Object.keys(errors).length > 0;
   const current = session.value;
   const busy = generate.isPending || turn.isPending || coach.isPending || evaluate.isPending;
 
@@ -252,6 +261,15 @@ export function NegotiationPage() {
     if (current && !current.complete) evaluate.execute({ session: current, outcome });
   };
 
+  /** Same brief, fresh talk. A new id keeps the earlier score in the progress list. */
+  const handleRetry = () => {
+    if (!current) return;
+    abandonRequests();
+    resetRequests();
+    const scenario = { ...current.scenario, id: crypto.randomUUID() };
+    session.setValue(openingSession(scenario, scenario.starting_stance_opponent));
+  };
+
   const handleClearProgress = () => {
     const count = progress.value.length;
     if (
@@ -272,7 +290,7 @@ export function NegotiationPage() {
   return (
     <ExplainerPageShell
       title="Negotiation Practice"
-      description="Trade offers with an AI opponent. Submit a message to the opponent, or ask the coach to review a draft first. The coach never shows up in the opponent's view."
+      description="Rehearse a talk about pay, price or terms before the real one. The other side has hidden limits, a coach checks your lines, and the debrief shows what you could have got."
       hasResult={Boolean(current)}
       busy={generate.isPending}
       busyLabel="Setting the scene…"
@@ -289,10 +307,36 @@ export function NegotiationPage() {
       form={
         <>
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
-            <details className="group rounded-lg border border-border" open={hasFieldErrors || undefined}>
+            <div className="space-y-2">
+              <TextareaField
+                label="What do you want to practise? (optional)"
+                htmlFor="negotiation_context"
+                rows={3}
+                placeholder="e.g. I'm asking for a raise from $90k to $105k. My manager says budgets are tight."
+                disabled={generate.isPending}
+                hint="Describe your real situation, or leave it empty for a surprise."
+                {...persisted.form.register("user_context")}
+                error={errors.user_context?.message}
+              />
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Examples">
+                {EXAMPLES.map((example) => (
+                  <Button
+                    key={example.label}
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-full text-xs sm:h-7"
+                    disabled={generate.isPending}
+                    onClick={() => persisted.form.setValue("user_context", example.text, { shouldDirty: true })}
+                  >
+                    {example.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <details className="group rounded-lg border border-border" open={Boolean(errors.difficulty || errors.stakes || errors.domain || errors.opponent_style) || undefined}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                Customize the negotiation
-                <span className="text-xs font-normal text-muted-foreground group-open:hidden">Random unless you change it</span>
+                More options
+                <span className="text-xs font-normal text-muted-foreground group-open:hidden">Difficulty, stakes, opponent</span>
               </summary>
               <div className="space-y-4 border-t border-border p-3">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -335,26 +379,14 @@ export function NegotiationPage() {
                   customPlaceholder="e.g. Passive-aggressive, Deadline-driven"
                   error={errors.opponent_style?.message}
                 />
-                <InputField
-                  label="Your context (optional)"
-                  htmlFor="negotiation_context"
-                  placeholder="e.g. Product manager at a startup"
-                  disabled={generate.isPending}
-                  hint="Your role or background helps the scenario feel real."
-                  {...persisted.form.register("user_context")}
-                  error={errors.user_context?.message}
-                />
               </div>
             </details>
-            <p className="text-xs text-muted-foreground">
-              Anything you leave on Random is chosen for you. Start to get a new negotiation with the defaults.
-            </p>
             <FormActions
               isPending={generate.isPending}
               error={generate.error}
               submitLabel={current ? "Start a new negotiation" : "Start negotiation"}
               submitPendingLabel="Setting the scene…"
-              note="Your settings and context are sent to your AI model to write the scenario."
+              note="Your description and settings are sent to your AI model. Leave out names and confidential details."
             />
           </form>
           <div className="mt-4">
@@ -378,12 +410,13 @@ export function NegotiationPage() {
             onReview={handleReview}
             onEvaluate={handleEvaluate}
             onStopWaiting={abandonRequests}
+            onRetry={handleRetry}
           />
         ) : (
           <EmptyResult
             icon={Handshake}
             title="No negotiation yet"
-            description="Start with the random defaults, or customize the setup for a specific case, such as a salary talk with a tough opponent or a lease renewal."
+            description="Describe the conversation you are dreading, or just press Start. You get a brief with your goal and walk-away point, then the other side makes the first move."
           />
         )
       }

@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
+import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
+import { AnswerPanel } from "./AnswerPanel";
 import { keptCount } from "../lib/kept";
 import { copyText } from "../lib/export";
 import { challengeLevelOptions, challengeTypeOptions } from "../options";
@@ -35,7 +37,9 @@ export function ChallengeResults({
   challengeType,
   skillLevel,
   onToggleKept,
+  giver,
 }: {
+  giver: ChallengeGiverState;
   result: ChallengeResult;
   challengeType: ChallengeType;
   skillLevel: ChallengeLevel;
@@ -68,9 +72,10 @@ export function ChallengeResults({
           <ChallengeCard
             key={`${challenge.title}-${index}`}
             challenge={challenge}
-            challengeType={challengeType}
-            skillLevel={skillLevel}
+            challengeType={challenge.challengeType ?? challengeType}
+            skillLevel={challenge.skillLevel ?? skillLevel}
             onToggle={() => onToggleKept(index)}
+            answerPanel={<AnswerPanel challenge={challenge} index={index} giver={giver} />}
           />
         ))
       )}
@@ -103,7 +108,9 @@ function ChallengeCard({
   challengeType,
   skillLevel,
   onToggle,
+  answerPanel,
 }: {
+  answerPanel: React.ReactNode;
   challenge: Challenge;
   challengeType: ChallengeType;
   skillLevel: ChallengeLevel;
@@ -163,6 +170,8 @@ function ChallengeCard({
             Copy
           </Button>
         </div>
+
+        {answerPanel}
 
         {challenge.successCriteria.length > 0 ? (
           <Disclosure

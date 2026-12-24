@@ -7,6 +7,7 @@
 import { McqFormSchema, McqResponseSchema, type McqFormValues, type McqResponse } from "../types";
 import { safeParse } from "@/lib/validate";
 import { recentPastQuestions } from "../lib/pastQuestions";
+import { shuffleOptions } from "../lib/shuffle";
 import {
   MCQ_INSTRUCTIONS,
   generateStructured,
@@ -36,5 +37,6 @@ export async function generateMcqAction(input: McqFormValues): Promise<McqRespon
     toolDescription: "Return the multiple choice questions with their options and the correct letter.",
   });
 
-  return safeParse(McqResponseSchema, { questions: data.questions, status: "success" }, "Invalid MCQ response");
+  const questions = data.questions.map((question) => shuffleOptions(question));
+  return safeParse(McqResponseSchema, { questions, status: "success" }, "Invalid MCQ response");
 }

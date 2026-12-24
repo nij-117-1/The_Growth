@@ -1,16 +1,17 @@
 // src/features/practice/practice-log/components/PracticeLogPage.tsx
 /**
- * Practice Log & Timer page. Three tabs: Log (form plus saved sessions), Timer, Insights.
+ * Practice Log & Timer page. Three tabs (all stay mounted): Log (form plus saved sessions), Timer, Insights.
  * The server sends the first data set; every action returns a fresh one.
  */
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { BarChart3, ClipboardList, Timer } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
 import { localDay } from "../lib/dates";
+import { carryOver } from "../lib/sessions";
 import { loadPracticeLogAction } from "../actions";
 import type { PracticeLogData, PracticeSession } from "../types";
 import { InsightsPanel } from "./InsightsPanel";
@@ -25,6 +26,8 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   const [tab, setTab] = useState<TabId>("log");
   const [prefill, setPrefill] = useState<FormPrefill | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [justSaved, setJustSaved] = useState(false);
+  const draft = useRef<FormPrefill | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloading, startReload] = useTransition();
 
@@ -35,6 +38,7 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
         setData(r.data);
         setLoadError(null);
         setPrefill(null);
+        setJustSaved(false);
         setFormKey((k) => k + 1);
       } else {
         setLoadError(r.error);
@@ -50,12 +54,17 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
 
   function startEdit(session: PracticeSession) {
     setTab("log");
+    setJustSaved(false);
     setPrefill({ ...session, banner: undefined });
     setFormKey((k) => k + 1);
   }
 
   function fromTimer(minutes: number, note: string) {
-    setPrefill({ minutes, notes: note, banner: "Prefilled from the timer. Check the minutes, then add the focus, effort and feel." });
+    // Keep what was already typed, unless that was an edit of an older session.
+    const typed = draft.current && !draft.current.id ? draft.current : {};
+    const notes = [typed.notes, note].filter((part, i) => part && (i === 0 || !typed.notes?.includes(note))).join("\n");
+    setJustSaved(false);
+    setPrefill({ ...typed, minutes, notes, banner: "Minutes filled in from the timer. Add how it went, then save." });
     setFormKey((k) => k + 1);
     setTab("log");
   }
@@ -75,13 +84,23 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   }
 
   const subject = data.subject;
+  const latest = data.sessions[0];
+  const skills = [...new Set([subject.name, ...data.sessions.map((s) => s.subject)].filter(Boolean))].slice(0, 30);
+  const { insights } = data;
+  const week = insights.weeks[insights.weeks.length - 1];
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
       <header>
         <h1 className="text-2xl font-semibold">Practice Log & Timer</h1>
         <p className="text-sm text-muted-foreground">
-          Sessions for <span className="font-medium text-foreground">{subject.name}</span>. Log what you did, time your rounds, and watch the weeks add up.
+          Make each <span className="font-medium text-foreground">{subject.name}</span> session build on the last: log it in under a minute and leave yourself one thing to work on next.
         </p>
+        {insights.totalSessions > 0 ? (
+          <p className="mt-1 text-sm font-medium tabular-nums">
+            This week: {week.minutes}
+            {insights.weeklyTargetMinutes ? ` of ${insights.weeklyTargetMinutes}` : ""} min · Streak: {insights.currentStreakDays} {insights.currentStreakDays === 1 ? "day" : "days"}
+          </p>
+        ) : null}
       </header>
 
       {loadError ? (
@@ -108,20 +127,28 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="log" className="mt-4">
+        <TabsContent value="log" forceMount className="mt-4 data-[state=inactive]:hidden">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5 lg:self-start">
               <SessionForm
                 key={formKey}
                 today={data.today}
-                defaultSubject={subject.name}
+                defaultSubject={latest?.subject || subject.name}
+                defaultType={latest?.type ?? "drill"}
+                skills={skills}
+                carry={carryOver(data.sessions)}
+                draftRef={draft}
+                justSaved={justSaved}
                 prefill={prefill}
                 onSaved={(next) => {
+                  setJustSaved(true);
+                  draft.current = null;
                   setData(next);
                   setPrefill(null);
                   setFormKey((k) => k + 1);
                 }}
                 onCancel={() => {
+                  draft.current = null;
                   setPrefill(null);
                   setFormKey((k) => k + 1);
                 }}
@@ -131,11 +158,11 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
           </div>
         </TabsContent>
 
-        <TabsContent value="timer" className="mt-4">
+        <TabsContent value="timer" forceMount className="mt-4 data-[state=inactive]:hidden">
           <TimerPanel onSave={fromTimer} />
         </TabsContent>
 
-        <TabsContent value="insights" className="mt-4">
+        <TabsContent value="insights" forceMount className="mt-4 data-[state=inactive]:hidden">
           <InsightsPanel insights={data.insights} subjectName={subject.name} />
         </TabsContent>
       </Tabs>

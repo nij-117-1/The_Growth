@@ -93,7 +93,11 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
         <p className="mt-2 text-xs text-muted-foreground">Weeks start on Monday. The last bar is this week so far.</p>
       </section>
 
-      <section aria-label="Weekly details" className="overflow-x-auto rounded-xl border border-border">
+      <details className="rounded-xl border border-border">
+        <summary className="flex min-h-11 cursor-pointer items-center rounded-xl px-4 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          Weekly numbers, including average effort
+        </summary>
+        <div className="overflow-x-auto border-t border-border">
         <table className="w-full text-sm">
           <caption className="sr-only">Sessions and average effort per week</caption>
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -115,7 +119,8 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
             ))}
           </tbody>
         </table>
-      </section>
+        </div>
+      </details>
     </div>
   );
 }

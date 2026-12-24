@@ -74,7 +74,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Add subpoint under this point"
+                aria-label={`Add subpoint under ${subtopic.title}`}
                 aria-expanded={adding}
                 disabled={disabled}
                 onClick={() => setAdding((value) => !value)}
@@ -86,7 +86,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Rename subtopic"
+                aria-label={`Rename ${subtopic.title}`}
                 disabled={disabled}
                 onClick={() => setEditing(true)}
                 className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
@@ -97,7 +97,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Delete subtopic"
+                aria-label={`Delete ${subtopic.title}`}
                 disabled={disabled}
                 onClick={() => setConfirmingDelete(true)}
                 className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"

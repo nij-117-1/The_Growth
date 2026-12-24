@@ -5,9 +5,10 @@
  * Once subtopics are back, they show as a checklist with Copy and Find more. Kept items stay when
  * more are found. The form and the last result stay in this browser.
  */
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { BookOpen, Check, Copy, ListTree, RotateCcw, Sparkles, X } from "lucide-react";
+import { BookOpen, Check, Copy, ListTree, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +19,9 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { cn } from "@/lib/utils";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
+import { keepTopicsAction } from "@/features/learning/topic-suggestions/actions";
+import { TopicHandoffs } from "@/features/learning/topic-suggestions/components/TopicHandoffs";
+import { describeAppend } from "@/features/learning/topic-suggestions/lib/topics";
 import { listLearnedAction, suggestSubtopicsAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft, type SubtopicDraft } from "../lib/draft";
@@ -42,7 +46,17 @@ function CancelButton({ onCancel }: { onCancel: () => void }) {
 }
 
 export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTopic[] }) {
-  const [draft, setDraft] = useLocalDraft<SubtopicDraft>(SUBTOPIC_DRAFT_KEY, DEFAULT_SUBTOPIC_DRAFT, normalizeSubtopicDraft);
+  // A topic passed by another tool fills the field, over the saved draft.
+  const incoming = (useSearchParams().get("topic") ?? "").slice(0, TOPIC_MAX);
+  const restore = useCallback(
+    (raw: unknown): SubtopicDraft => {
+      const saved = normalizeSubtopicDraft(raw);
+      return incoming ? { ...saved, form: { ...saved.form, topic: incoming } } : saved;
+    },
+    [incoming],
+  );
+  const [draft, setDraft] = useLocalDraft<SubtopicDraft>(SUBTOPIC_DRAFT_KEY, DEFAULT_SUBTOPIC_DRAFT, restore);
+  const [adding, startAdd] = useTransition();
   const { form, result } = draft;
   const [learned, setLearned] = useState<LearnedTopic[]>(initialLearned);
   const { activeId, loaded } = useMasterSubjects();
@@ -86,7 +100,11 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
     controllerRef.current = controller;
     const snapshot = { form, result };
     startTransition(async () => {
-      const next = await untilAborted(suggestSubtopicsAction(snapshot.form), controller.signal);
+      const shown = (snapshot.result?.subtopics ?? []).map((item) => item.name).slice(0, 60);
+      const next = await untilAborted(suggestSubtopicsAction(snapshot.form, shown), controller.signal).catch(() => ({
+        ok: false as const,
+        error: "Could not reach the server. Try again.",
+      }));
       // Cancelled, or superseded by a newer run: drop this answer.
       if (controllerRef.current !== controller) return;
       controllerRef.current = null;
@@ -104,7 +122,11 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
         }
         return;
       }
-      setDraft((prev) => ({ ...prev, result: mergeSubtopicBatch(prev.result, next.data) }));
+      setDraft((prev) => ({
+        ...prev,
+        result: mergeSubtopicBatch(prev.result, next.data),
+        resultTopic: snapshot.form.topic.trim(),
+      }));
     });
   }
 
@@ -127,6 +149,20 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
     setError(null);
     setNotice(null);
     setConfirmReset(false);
+  }
+
+  // Saves the ticked subtopics to the "What next?" list, so they are not only in this browser.
+  function addToList() {
+    const picks = subtopics.filter((item) => item.kept).map((item) => ({ topicName: item.name, reason: item.description }));
+    setError(null);
+    startAdd(async () => {
+      const added = await keepTopicsAction(picks).catch(() => null);
+      if (!added?.ok) {
+        setError(added?.error ?? "Could not reach the server. Try again.");
+        return;
+      }
+      toast.success(describeAppend(added.data.added, added.data.skipped));
+    });
   }
 
   async function copy(text: string) {
@@ -164,9 +200,9 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
     <form onSubmit={submit} className="space-y-6">
       <Card className="gap-4 p-4">
         <div className="space-y-2">
-          <Label htmlFor="sl-topic">Topic you learned (optional)</Label>
+          <Label htmlFor="sl-topic">Topic to break down (optional)</Label>
           <p id="sl-topic-hint" className="text-xs text-muted-foreground">
-            Leave empty to continue from what you have finished.
+            Leave empty to continue from what you have finished in your roadmaps.
           </p>
           <VoiceInput
             className="h-11 sm:h-8"
@@ -246,11 +282,6 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
         )}
       </Card>
 
-      {!showResult && error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
       {noticeLine}
       <p className="text-xs text-muted-foreground">
         Your topic, level, notes and finished items are sent to the AI model to suggest subtopics.
@@ -260,7 +291,12 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
           {EMPTY_INPUT_HINT}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div data-form-actions className="flex flex-col gap-2 sm:flex-row">
+        {!showResult && error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         <Button
           type="submit"
           className="h-11 w-full sm:h-9"
@@ -280,7 +316,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <ListTree className="size-4 text-muted-foreground" />
-          Next subtopics
+          {draft.resultTopic ? `Subtopics of ${draft.resultTopic}` : "Next subtopics"}
         </h2>
         <div className="flex items-center gap-1">
           <ListenButton text={plain} label="subtopics" className="h-11 sm:h-8" />
@@ -292,25 +328,28 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
       </div>
 
       {kept > 0 ? (
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Check className="size-3.5 text-primary" />
-          {kept} kept
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Check className="size-3.5 text-primary" />
+            {kept} kept
+          </p>
+          <Button variant="outline" className="h-11 sm:h-8" disabled={adding} onClick={addToList}>
+            <Plus className="size-4" />
+            {adding ? "Adding…" : "Add to my topic list"}
+          </Button>
+        </div>
       ) : null}
 
       <div className="overflow-hidden rounded-lg border bg-card">
         {subtopics.map((item, index) => (
+          <div key={`${item.name}-${index}`} className={cn(index > 0 && "border-t")}>
           <button
-            key={`${item.name}-${index}`}
             type="button"
             role="checkbox"
             aria-checked={item.kept}
             aria-label={`Keep subtopic ${item.name}`}
             onClick={() => toggleKept(index)}
-            className={cn(
-              "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              index > 0 && "border-t",
-            )}
+            className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <span
               className={cn(
@@ -327,6 +366,10 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
               ) : null}
             </span>
           </button>
+          <div className="px-2 pb-1 sm:pl-11">
+            <TopicHandoffs topic={item.name} targets={["breakDown", "daily"]} />
+          </div>
+          </div>
         ))}
       </div>
 
@@ -347,9 +390,11 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
   ) : null;
 
   return (
+    // Keyed so a topic handed in from the result page reopens the form (matters on phones).
     <ExplainerPageShell
-      title="Subtopic Lister"
-      description="Suggest your next subtopics from what you have learned."
+      key={incoming}
+      title="Break down a topic"
+      description="Turn one topic, or what you have finished, into the next pieces to study, in order."
       headerAction={
         <Button
           variant={confirmReset ? "destructive" : "ghost"}

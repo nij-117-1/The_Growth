@@ -13,11 +13,16 @@ export interface KnowledgeNode {
   subtopics: KnowledgeNode[];
 }
 
+/** Longest node title, map subject, and notes. Stored maps that exceed these fail to load. */
+export const TITLE_MAX = 200;
+export const SUBJECT_MAX = 120;
+export const NOTES_MAX = 20000;
+
 export const KnowledgeNodeSchema: z.ZodType<KnowledgeNode> = z.lazy(() =>
   z.object({
     id: z.string().min(1),
-    title: z.string().min(1, "Node title is required").max(200),
-    notes: z.string().max(20000).default(""),
+    title: z.string().min(1, "Node title is required").max(TITLE_MAX),
+    notes: z.string().max(NOTES_MAX).default(""),
     subtopics: z.array(KnowledgeNodeSchema).default([]),
   }),
 ) as z.ZodType<KnowledgeNode>;
@@ -30,7 +35,7 @@ export const MAX_MAPS = 100;
 export const KnowledgeMapSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
-  subject: z.string().min(1, "Give the map a subject").max(120),
+  subject: z.string().min(1, "Give the map a subject").max(SUBJECT_MAX),
   root: KnowledgeNodeSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -48,9 +53,12 @@ export type SaveMapResult =
   | { ok: true; map: KnowledgeMap }
   | { ok: false; reason: "conflict"; latest: KnowledgeMap };
 
-/** Result of asking for branches. A conflict carries the latest saved map; no branches are kept. */
+/**
+ * Result of asking for branches. A conflict carries the latest saved map; no branches are kept.
+ * With `added` 0 nothing was saved, and `question` may ask the learner for more detail.
+ */
 export type ExpandKnowledgeNodeResult =
-  | { ok: true; node: KnowledgeNode; map: KnowledgeMap }
+  | { ok: true; added: number; question: string; map: KnowledgeMap }
   | { ok: false; reason: "conflict"; latest: KnowledgeMap };
 
 export const KnowledgeMapSummarySchema = KnowledgeMapSchema.pick({ id: true, subject: true, updatedAt: true, createdAt: true });

@@ -67,6 +67,8 @@ export function entryFromModel(args: {
     cannotTell: text(output.cannot_tell),
   };
   if (args.masterSubjectId) entry.masterSubjectId = args.masterSubjectId;
+  const sinceLast = text(output.since_last);
+  if (sinceLast) entry.sinceLast = sinceLast;
   if (isSafeThumbnail(args.thumbnail, THUMBNAIL_MAX_CHARS)) entry.thumbnail = args.thumbnail;
   return entry;
 }
@@ -107,6 +109,8 @@ export function normalizeEntry(raw: unknown): VisualFeedbackEntry | null {
   };
   const subjectId = text(r.masterSubjectId, 80);
   if (subjectId) entry.masterSubjectId = subjectId;
+  const sinceLast = text(r.sinceLast);
+  if (sinceLast) entry.sinceLast = sinceLast;
   if (isSafeThumbnail(r.thumbnail, THUMBNAIL_MAX_CHARS)) entry.thumbnail = r.thumbnail;
   return entry;
 }

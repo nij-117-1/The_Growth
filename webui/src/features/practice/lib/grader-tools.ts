@@ -10,7 +10,7 @@ export const graderTools: LearningTool[] = [
     id: "grader",
     title: "Performance Grader",
     shortTitle: "Performance Grader",
-    description: "Grade a text or image answer against a target objective with a score and constructive feedback.",
+    description: "Score your answer, see what to fix first, and compare it with a stronger one.",
     href: "/practice/grader",
     icon: Gauge,
     accent: "from-emerald-500/15 to-teal-500/15 text-emerald-500",

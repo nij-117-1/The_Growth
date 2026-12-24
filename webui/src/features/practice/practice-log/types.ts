@@ -43,6 +43,8 @@ export interface PracticeSession {
   /** How the session felt, 1 (poor) to 5 (great). */
   feel: number;
   notes: string;
+  /** The one thing to work on next time. Absent on older records. */
+  next?: string;
   createdAt: string;
   updatedAt: string;
   debrief?: PracticeDebrief;
@@ -60,6 +62,7 @@ export interface PracticeSessionInput {
   effort: number;
   feel: number;
   notes: string;
+  next?: string;
 }
 
 export interface WeekStat {

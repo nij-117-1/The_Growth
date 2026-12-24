@@ -2,7 +2,8 @@
 /**
  * Scrollable message list shared by the practice chat-style apps. User messages
  * are right-aligned bubbles; assistant messages render markdown on the left.
- * Auto-scrolls to the latest message.
+ * Scrolls its own box only, never the page. A new reply is shown from its first
+ * line, so a long one reads from the top.
  */
 "use client";
 
@@ -29,7 +30,17 @@ export function ChatTranscript({
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" });
+    const viewport = endRef.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (!viewport) return;
+    const last = messages[messages.length - 1];
+    const reply = !isPending && last?.role === "assistant"
+      ? viewport.querySelector<HTMLElement>("[data-last-message]")
+      : null;
+    const top = reply
+      ? viewport.scrollTop + reply.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 8
+      : viewport.scrollHeight;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewport.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
   }, [messages, isPending]);
 
   return (
@@ -45,7 +56,7 @@ export function ChatTranscript({
         {messages.map((message, index) => {
           const isUser = message.role === "user";
           return (
-            <div key={index} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+            <div key={index} data-last-message={index === messages.length - 1 || undefined} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
               <div
                 className={cn(
                   "max-w-[92%] rounded-2xl px-3.5 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3",
@@ -60,6 +71,7 @@ export function ChatTranscript({
                   <div className="min-w-0">
                     <MarkdownContent
                       content={message.content}
+                      size="compact"
                       className="max-w-none text-foreground"
                     />
                   </div>

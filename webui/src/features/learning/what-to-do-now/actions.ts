@@ -5,6 +5,9 @@
  */
 "use server";
 
+import { z } from "zod";
+import { listRoadmapsAction } from "@/features/learning/roadmap/actions/crud";
+import { nextOpenTitle } from "@/features/learning/roadmap/lib/progress";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { toWhatToDoNowResult } from "./lib/normalise";
@@ -14,6 +17,14 @@ import { describeDateTime, EXTRA_INFO_MAX, GOALS_MAX, requireText, SITUATION_MAX
 import type { ActionResult, WhatToDoNowDraft, WhatToDoNowFormValues, WhatToDoNowResult } from "./types";
 
 const TEMPERATURE = 0.4;
+
+const valuesSchema = z.object({
+  goals: z.string(),
+  dateTime: z.string().max(40),
+  situation: z.string(),
+  extraInfo: z.string(),
+});
+const doneSchema = z.array(z.string().max(500)).max(20);
 
 function failure(error: unknown): { ok: false; error: string } {
   if (error instanceof AiNotConfiguredError) return { ok: false, error: error.message };
@@ -39,6 +50,20 @@ export async function saveWhatToDoNowDraft(draft: WhatToDoNowDraft): Promise<Act
   }
 }
 
+/** One "subject: next open point" line per unfinished roadmap, newest first. */
+export async function loadRoadmapGoals(): Promise<ActionResult<string[]>> {
+  try {
+    const roadmaps = await listRoadmapsAction();
+    const lines = roadmaps.flatMap((roadmap) => {
+      const next = nextOpenTitle(roadmap);
+      return next ? [`${roadmap.subject}: ${next}`] : [];
+    });
+    return { ok: true, data: lines.slice(0, 5) };
+  } catch {
+    return { ok: false, error: "Could not read your roadmaps. Try again." };
+  }
+}
+
 /**
  * Picks the next actions. `localNow` is the browser's current local time
  * ("YYYY-MM-DD HH:MM"), used when the user leaves the date empty, so the model
@@ -47,8 +72,14 @@ export async function saveWhatToDoNowDraft(draft: WhatToDoNowDraft): Promise<Act
 export async function getNextActions(
   values: WhatToDoNowFormValues,
   localNow: string,
+  alreadyDone: string[] = [],
 ): Promise<ActionResult<WhatToDoNowResult>> {
   try {
+    await getCurrentIdentity();
+    const parsed = valuesSchema.safeParse(values);
+    const done = doneSchema.safeParse(alreadyDone);
+    if (!parsed.success || !done.success) return { ok: false, error: "The form could not be read. Reload and try again." };
+    values = parsed.data;
     const input = {
       goals: requireText(values.goals, "Goals", GOALS_MAX),
       currentDateTime: describeDateTime(values.dateTime.trim() || localNow),
@@ -65,6 +96,7 @@ export async function getNextActions(
         { label: "Current date and time", value: input.currentDateTime },
         { label: "Current situation", value: input.currentSituation },
         { label: "Additional info", value: input.additionalInfo },
+        { label: "Already done", value: done.data.join("\n") || "None" },
       ],
       schema: whatToDoNowSchema,
       toolName: "decide_next_actions",
@@ -73,7 +105,10 @@ export async function getNextActions(
       temperature: TEMPERATURE,
     });
     if (!result.ok) return { ok: false, error: result.error };
-    return { ok: true, data: toWhatToDoNowResult(result.data) };
+    const plan = toWhatToDoNowResult(result.data);
+    // An empty plan is a failure: keep the previous one on screen.
+    if (plan.doNow.length === 0) return { ok: false, error: "No actions came back. Add a little more detail and try again." };
+    return { ok: true, data: { ...plan, doNow: plan.doNow.slice(0, 3).map((item) => ({ ...item, done: false })) } };
   } catch (error) {
     return failure(error);
   }

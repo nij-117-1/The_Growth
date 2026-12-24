@@ -33,6 +33,7 @@ import {
   SliderField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
+import { unwrapResult } from "@/features/learning/guides/lib/result";
 import { projectGenerateAction } from "../actions/generate";
 import { saveProjectsAction } from "../actions/saved";
 import { projectDifficultyOptions, projectSizeOptions } from "../lib/options";
@@ -64,7 +65,7 @@ function isGenerateSession(value: unknown): value is GenerateSession {
 }
 
 const DEFAULTS: ProjectRecommenderFormValues = {
-  topic: "Python web scraping",
+  topic: "",
   project_size: RANDOM_CHOICE,
   difficulty_level: "intermediate",
   num_recommendations: 3,
@@ -148,7 +149,7 @@ export function ProjectGeneratorPanel({
     setNotice(null);
     startGenerate(async () => {
       try {
-        const result = await projectGenerateAction({ ...values, exclude_titles, feedback_notes: feedback });
+        const result = unwrapResult(await projectGenerateAction({ ...values, exclude_titles, feedback_notes: feedback }));
         const batchesNow = sessionRef.current.batches;
         const nextBatches =
           mode === "fresh"

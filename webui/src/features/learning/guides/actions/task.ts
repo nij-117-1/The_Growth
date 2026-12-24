@@ -6,6 +6,8 @@
 "use server";
 
 import { safeParse } from "@/lib/validate";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { asResult, type ActionResult } from "../lib/result";
 import {
   GuideRequestSchema,
   GuideTaskFormSchema,
@@ -16,18 +18,21 @@ import {
 import { generateGuideTasks } from "../lib/generate";
 import { splitLines } from "../lib/text";
 
-export async function guideTaskAction(input: GuideTaskFormValues): Promise<GuideResponse> {
-  safeParse(GuideTaskFormSchema, input, "Invalid guide task request");
+export async function guideTaskAction(input: GuideTaskFormValues): Promise<ActionResult<GuideResponse>> {
+  return asResult(async () => {
+    await validateIdentity();
+    const form = safeParse(GuideTaskFormSchema, input, "Invalid guide task request");
 
-  const payload: GuideRequest = {
-    subject: input.subject,
-    goal: input.goal,
-    current_level: input.current_level,
-    count: input.count,
-    ...(splitLines(input.history).length ? { history: splitLines(input.history) } : {}),
-    ...(input.instructions.trim() ? { instructions: input.instructions.trim() } : {}),
-  };
-  safeParse(GuideRequestSchema, payload, "Invalid guide task payload");
+    const payload: GuideRequest = {
+      subject: form.subject,
+      goal: form.goal,
+      current_level: form.current_level,
+      count: form.count,
+      ...(splitLines(form.history).length ? { history: splitLines(form.history) } : {}),
+      ...(form.instructions.trim() ? { instructions: form.instructions.trim() } : {}),
+    };
+    safeParse(GuideRequestSchema, payload, "Invalid guide task payload");
 
-  return generateGuideTasks(payload);
+    return generateGuideTasks(payload);
+  });
 }

@@ -42,11 +42,6 @@ export function appendTopics(
   return { topics: [...list, ...fresh], added: fresh.length, skipped };
 }
 
-/** The suggested topics the user ticked, in their original order. */
-export function pickTopics(candidates: TopicRecommendation[], selected: boolean[]): TopicRecommendation[] {
-  return candidates.filter((_, index) => selected[index] === true);
-}
-
 export function toggleTopic(list: SavedTopic[], id: string): SavedTopic[] {
   return list.map((topic) => (topic.id === id ? { ...topic, done: !topic.done } : topic));
 }

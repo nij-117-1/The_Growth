@@ -4,14 +4,21 @@
  */
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Trophy } from "lucide-react";
+import { RotateCcw, Trophy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import type { EvaluateSessionResponse } from "../../types";
+import type { EvaluateSessionResponse, InternalPosition, NegotiationScenario } from "../../types";
+import { reportMarkdown } from "../../lib/report";
 
 interface NegotiationReportProps {
   report: EvaluateSessionResponse;
   outcome: string;
+  scenario: NegotiationScenario;
+  position?: InternalPosition;
+  onRetry: () => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -23,11 +30,21 @@ const CATEGORY_LABELS: Record<string, string> = {
   flexibility: "Flexibility",
 };
 
-export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
+export function NegotiationReport({ report, outcome, scenario, position, onRetry }: NegotiationReportProps) {
+  const written = reportMarkdown(report, scenario, position);
+  const exportText = () => `# ${scenario.title}\n\nScore: ${report.overall_score}/100. Outcome: ${outcome}\n\n${written}`;
+  // The debrief appears above the chat the user was just in, so bring it into view.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, []);
+
   return (
+    <div ref={ref} className="scroll-mt-[calc(var(--navbar-height,4rem)+1rem)] space-y-3">
     <Card>
       <CardContent className="space-y-5 p-5">
-        <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
           <Trophy className="h-5 w-5 shrink-0 text-primary" />
           <div className="space-y-1">
             <p className="text-sm font-medium">Session score</p>
@@ -36,10 +53,10 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
               <span className="text-sm font-normal text-muted-foreground">/100</span>
             </p>
           </div>
-          <p className="ml-auto max-w-xs text-right text-sm text-muted-foreground">{outcome}</p>
+          <p className="ml-auto max-w-xs sm:text-right text-sm text-muted-foreground">{outcome}</p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {Object.entries(report.scores_by_category).map(([key, value]) => (
             <div key={key} className="space-y-1.5">
               <div className="flex items-center justify-between text-sm">
@@ -57,42 +74,16 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
           ))}
         </div>
 
-        <div>
-          <p className="mb-1 text-sm font-medium">Strengths</p>
-          <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-            {report.strengths.map((item) => (
-              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <p className="mb-1 text-sm font-medium">Areas for improvement</p>
-          <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-            {report.areas_for_improvement.map((item) => (
-              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="rounded-lg bg-muted/50 p-3">
-          <p className="mb-1 text-sm font-medium">Key takeaways</p>
-          <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-            {report.key_takeaways.map((item) => (
-              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <p className="mb-1 text-sm font-medium">Suggested resources</p>
-          <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
-            {report.suggested_resources.map((item) => (
-              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-            ))}
-          </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" className="h-11 gap-1.5 sm:h-8" onClick={onRetry}>
+            <RotateCcw className="h-4 w-4" />
+            Practise this again
+          </Button>
+          <ResultActions getText={exportText} filename={`negotiation-${scenario.title}`} />
         </div>
       </CardContent>
     </Card>
+    <MarkdownContent content={written} layout="cards" listen={false} />
+    </div>
   );
 }

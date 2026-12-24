@@ -7,6 +7,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useWatch } from "react-hook-form";
 import { FileQuestion } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -28,6 +29,7 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { TheoreticalResult } from "../results/TheoreticalResult";
 import { PastQuestionsField } from "./PastQuestionsField";
 import { AiDataNote } from "../AiNotice";
+import { MoreOptions } from "./MoreOptions";
 
 const STORAGE_KEY = "practice.testing-portal.theoretical.v1";
 
@@ -66,6 +68,11 @@ export function TheoreticalForm() {
     onSuccess: persisted.setResult,
   });
 
+  const [questionType, difficulty, contextSetting] = useWatch({
+    control: persisted.form.control,
+    name: ["question_type", "difficulty_level", "context_setting"],
+  });
+
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
   // The persisted result holds the latest successful run, so a new run or a reset replaces the old set.
@@ -84,7 +91,7 @@ export function TheoreticalForm() {
   return (
     <ExplainerPageShell
       title="Theoretical Questions"
-      description="Generate open-ended, scenario-based questions — then write and grade an answer right here."
+      description="Practise explaining your thinking. Get scenario questions, answer in your own words, and get a grade with what to improve."
       hasResult={Boolean(result)}
       busy={busy}
       busyLabel={
@@ -115,28 +122,6 @@ export function TheoreticalForm() {
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <CustomSelectField
-              label="Question Type"
-              name="question_type"
-              htmlFor="theo_question_type"
-              control={persisted.form.control}
-              options={theoreticalQuestionTypeOptions}
-              disabled={busy}
-              error={errors.question_type?.message}
-              customPlaceholder="e.g. design-decision"
-            />
-            <CustomSelectField
-              label="Difficulty"
-              name="difficulty_level"
-              htmlFor="theo_difficulty"
-              control={persisted.form.control}
-              options={theoreticalDifficultyLevelOptions}
-              disabled={busy}
-              error={errors.difficulty_level?.message}
-              customPlaceholder="e.g. staff-level"
-            />
-          </div>
           <SliderField
             label="Number of Questions"
             name="num_questions"
@@ -147,39 +132,73 @@ export function TheoreticalForm() {
             formatValue={(value) => `${value} question${value === 1 ? "" : "s"}`}
             disabled={busy}
           />
-          <InputField
-            label="Context Setting"
-            htmlFor="theo_context"
-            placeholder="e.g. High-Tech Enterprise Interview"
-            disabled={busy}
-            {...persisted.form.register("context_setting")}
-            error={errors.context_setting?.message}
-          />
-          <TextareaField
-            label="Source Context (optional)"
-            htmlFor="theo_source"
-            placeholder="Paste source text or data to analyze."
-            disabled={busy}
-            {...persisted.form.register("source_context")}
-            error={errors.source_context?.message}
-          />
-          <TextareaField
-            label="Custom Instructions (optional)"
-            htmlFor="theo_instructions"
-            placeholder="e.g. Focus on speed vs consistency."
-            disabled={busy}
-            {...persisted.form.register("custom_instructions")}
-            error={errors.custom_instructions?.message}
-          />
-          <PastQuestionsField
-            name="past_questions"
-            control={persisted.form.control}
-            registration={persisted.form.register("past_questions")}
-            htmlFor="theo_past"
-            placeholder="One question per line — previous questions to ensure variety."
-            disabled={busy}
-            error={errors.past_questions?.message}
-          />
+          <MoreOptions
+            summary={[questionType, difficulty, contextSetting]}
+            hasError={Boolean(
+              errors.question_type ||
+                errors.difficulty_level ||
+                errors.context_setting ||
+                errors.source_context ||
+                errors.custom_instructions ||
+                errors.past_questions
+            )}
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <CustomSelectField
+                label="Question Type"
+                name="question_type"
+                htmlFor="theo_question_type"
+                control={persisted.form.control}
+                options={theoreticalQuestionTypeOptions}
+                disabled={busy}
+                error={errors.question_type?.message}
+                customPlaceholder="e.g. design-decision"
+              />
+              <CustomSelectField
+                label="Difficulty"
+                name="difficulty_level"
+                htmlFor="theo_difficulty"
+                control={persisted.form.control}
+                options={theoreticalDifficultyLevelOptions}
+                disabled={busy}
+                error={errors.difficulty_level?.message}
+                customPlaceholder="e.g. staff-level"
+              />
+            </div>
+            <InputField
+              label="Preparing for"
+              htmlFor="theo_context"
+              placeholder="e.g. High-Tech Enterprise Interview"
+              disabled={busy}
+              {...persisted.form.register("context_setting")}
+              error={errors.context_setting?.message}
+            />
+            <TextareaField
+              label="Source Context (optional)"
+              htmlFor="theo_source"
+              placeholder="Paste source text or data to analyze."
+              disabled={busy}
+              {...persisted.form.register("source_context")}
+              error={errors.source_context?.message}
+            />
+            <TextareaField
+              label="Custom Instructions (optional)"
+              htmlFor="theo_instructions"
+              placeholder="e.g. Focus on speed vs consistency."
+              disabled={busy}
+              {...persisted.form.register("custom_instructions")}
+              error={errors.custom_instructions?.message}
+            />
+            <PastQuestionsField
+              name="past_questions"
+              control={persisted.form.control}
+              registration={persisted.form.register("past_questions")}
+              htmlFor="theo_past"
+              placeholder="One question per line — previous questions to ensure variety."
+              disabled={busy}
+              error={errors.past_questions?.message}
+            />
+          </MoreOptions>
           <AiDataNote />
           <FormActions
             isPending={tool.isPending}

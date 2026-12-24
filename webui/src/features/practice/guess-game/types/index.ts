@@ -34,6 +34,8 @@ export const GameStartRequestSchema = z.object({
   category: GameCategorySchema,
   difficulty: GameDifficultySchema,
   vocabulary_theme: z.string().optional(),
+  /** Answers from earlier games in this session, so they are not repeated. */
+  avoid: z.array(z.string()).optional(),
 });
 export type GameStartRequest = z.infer<typeof GameStartRequestSchema>;
 
@@ -70,7 +72,7 @@ export const GuessRequestSchema = z.object({
   mystery_item: z.string().min(1),
   category: GameCategorySchema,
   difficulty: GameDifficultySchema,
-  guess: z.string().min(1),
+  guess: z.string().min(1).max(200, "Keep it under 200 characters"),
 });
 export type GuessRequest = z.infer<typeof GuessRequestSchema>;
 
@@ -83,10 +85,26 @@ export const GuessResponseSchema = z.object({
 });
 export type GuessResponse = z.infer<typeof GuessResponseSchema>;
 
+export const AskRequestSchema = z.object({
+  mystery_item: z.string().min(1),
+  category: GameCategorySchema,
+  question: z.string().trim().min(1).max(200, "Keep it under 200 characters"),
+});
+export type AskRequest = z.infer<typeof AskRequestSchema>;
+
+export const askAnswers = ["yes", "no", "partly", "unclear"] as const;
+export interface AskResponse {
+  answer: (typeof askAnswers)[number];
+  explanation: string;
+  /** True when the question names a specific answer. It must be sent as a guess instead. */
+  is_guess: boolean;
+}
+
 export const CoachRequestSchema = z.object({
   mystery_item: z.string().min(1),
   category: GameCategorySchema,
   failed_guesses: z.array(z.string()),
+  questions: z.array(z.string()).optional(),
   hint_number: z.number().int().min(1),
 });
 export type CoachRequest = z.infer<typeof CoachRequestSchema>;
@@ -112,5 +130,9 @@ export interface GuessGameSession {
   solved: boolean;
   /** True once the player chose to reveal the answer. Optional so sessions saved earlier still load. */
   revealed?: boolean;
+  /** Yes/no questions asked so far. Optional so sessions saved earlier still load. */
+  asked?: string[];
+  /** Answers of earlier games in this session, newest last. Optional for the same reason. */
+  seen?: string[];
   log: PracticeChatMessage[];
 }

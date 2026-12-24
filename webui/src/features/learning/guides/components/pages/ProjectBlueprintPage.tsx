@@ -7,6 +7,8 @@
 
 import type { z } from "zod";
 import { DraftingCompass } from "lucide-react";
+import { titleKey } from "@/features/learning/projects/lib/title";
+import type { ProjectRecommendation } from "@/features/learning/projects/types";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -16,21 +18,33 @@ import { FormActions } from "@/features/learning/explainer/components/FormAction
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField } from "@/features/learning/explainer/components/fields";
 import { ProjectBlueprintFormSchema, type ProjectArchitectResponse } from "../../types";
+import { unwrapResult } from "../../lib/result";
 import { projectBlueprintAction } from "../../actions/project-blueprint";
 import { ProjectBlueprintResult } from "../results/ProjectBlueprintResult";
 
 type ProjectBlueprintFormValues = z.infer<typeof ProjectBlueprintFormSchema>;
 
+const run = async (values: ProjectBlueprintFormValues) => unwrapResult(await projectBlueprintAction(values));
+
 const STORAGE_KEY = "learning.guides.project-blueprint.v1";
 
 const DEFAULTS: ProjectBlueprintFormValues = {
-  master_topic: "Full-stack web development",
-  subtopic_focus: "Realtime dashboards",
-  target_mastery: "Expert-level troubleshooting",
-  preferred_industry: "Healthcare",
+  master_topic: "",
+  subtopic_focus: "",
+  target_mastery: "",
+  preferred_industry: "",
 };
 
-export function ProjectBlueprintPage() {
+export function ProjectBlueprintPage({
+  savedKeys,
+  saving,
+  onSave,
+}: {
+  /** Title keys already in My Projects. */
+  savedKeys: ReadonlySet<string>;
+  saving: boolean;
+  onSave: (project: ProjectRecommendation) => void;
+}) {
   const persisted = usePersistedForm<
     ProjectBlueprintFormValues,
     ProjectArchitectResponse
@@ -40,7 +54,7 @@ export function ProjectBlueprintPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<ProjectBlueprintFormValues, ProjectArchitectResponse>({
-    run: projectBlueprintAction,
+    run: run,
     onSuccess: persisted.setResult,
   });
 
@@ -50,7 +64,7 @@ export function ProjectBlueprintPage() {
   return (
     <ExplainerPageShell
       title="Project Blueprint"
-      description="Generate a unique, industry-specific project blueprint with technical requirements, stretch goals, and validation criteria."
+      description="One detailed spec for one skill: the problem, what to build, stretch goals and how to prove it works. Want several ideas to choose from? Use the Generate tab."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -60,6 +74,7 @@ export function ProjectBlueprintPage() {
         />
       }
       busy={tool.isPending}
+      onStop={tool.cancel}
       busyLabel="Architecting your project…"
       hasResult={Boolean(result)}
       form={
@@ -101,6 +116,7 @@ export function ProjectBlueprintPage() {
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
+            note="Your entries are sent to an AI model."
             submitLabel="Generate Blueprint"
             submitPendingLabel="Architecting your project…"
           />
@@ -110,6 +126,20 @@ export function ProjectBlueprintPage() {
         result ? (
           <ProjectBlueprintResult
             result={result}
+            saved={savedKeys.has(titleKey(result.project_name))}
+            saving={saving}
+            onSave={() =>
+              onSave({
+                title: result.project_name,
+                description: [result.industry_context, result.problem_statement, result.validation_criteria && `Done when: ${result.validation_criteria}`]
+                  .filter(Boolean)
+                  .join("\n\n"),
+                key_concepts: [],
+                prerequisites: [],
+                deliverables: result.technical_requirements,
+                stretch_goals: result.stretch_goals,
+              })
+            }
             busy={tool.isPending}
             onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
           />
@@ -117,7 +147,7 @@ export function ProjectBlueprintPage() {
           <EmptyResult
             icon={DraftingCompass}
             title="No blueprint yet"
-            description="Fill in the form and generate to see your project blueprint here."
+            description='Try "Full-stack web development", focus "Realtime dashboards", mastery "Can debug it in production".'
           />
         )
       }

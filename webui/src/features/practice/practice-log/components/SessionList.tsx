@@ -29,7 +29,7 @@ export function SessionList({ sessions, editingId, onEdit, onData }: Props) {
       <div className="rounded-xl border border-dashed border-border p-6 text-center">
         <p className="font-medium">No sessions yet</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Log your first one on the left, or run the timer and save it. For example: “Thai boxing, 45 min, Drill, teep and roundhouse combos, effort 7, felt good”.
+          Enter the minutes and save, or run the timer first. For example: 45 min, focus “teep and roundhouse combos”, effort 7, next time “keep my hands up”.
         </p>
       </div>
     );
@@ -98,7 +98,13 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
         <span className="text-muted-foreground"> · effort {s.effort}/10 · feel {s.feel}/5</span>
       </p>
       {s.focus ? <p className="mt-1 text-sm">{s.focus}</p> : null}
-      {s.notes ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{s.notes}</p> : null}
+      {s.notes ? <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{s.notes}</p> : null}
+
+      {s.next ? (
+        <p className="mt-2 break-words text-sm">
+          <span className="font-medium">Next time:</span> {s.next}
+        </p>
+      ) : null}
 
       {s.debrief ? (
         <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
@@ -107,17 +113,17 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
             <span className="font-medium">Debrief</span>
             <Badge variant="outline">AI-generated</Badge>
           </div>
-          {s.debrief.reflection ? <MarkdownContent content={s.debrief.reflection} listen={false} className="text-sm" /> : null}
+          {s.debrief.reflection ? <MarkdownContent content={s.debrief.reflection} listen={false} layout="prose" className="text-sm" /> : null}
           {s.debrief.keep ? (
             <div>
               <p className="font-medium">Keep</p>
-              <MarkdownContent content={s.debrief.keep} listen={false} className="text-sm" />
+              <MarkdownContent content={s.debrief.keep} listen={false} layout="prose" className="text-sm" />
             </div>
           ) : null}
           {s.debrief.adjust ? (
             <div>
               <p className="font-medium">Adjust next time</p>
-              <MarkdownContent content={s.debrief.adjust} listen={false} className="text-sm" />
+              <MarkdownContent content={s.debrief.adjust} listen={false} layout="prose" className="text-sm" />
             </div>
           ) : null}
           <p className="text-xs text-muted-foreground">Not professional or medical advice. A coach can check your form.</p>

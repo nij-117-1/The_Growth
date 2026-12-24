@@ -1,6 +1,6 @@
 // src/features/learning/learning-tasks/components/LearningTaskListPage.tsx
 /**
- * Learning Tasks home: the saved list. Adding is the Generate tasks button, or the one in the empty state.
+ * Learning Tasks home: the saved list. Add your own task in the box, or use Generate tasks.
  * Sorting only changes how the list is shown. Reordering changes the saved order, so it is offered only
  * when the list shows every task in saved order.
  */
@@ -12,10 +12,11 @@ import { ListChecks, Plus, Sparkles } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useLearningTaskList } from "../hooks/useLearningTaskList";
-import { sortTasks, validateTaskTitle, type TaskSortMode } from "../lib/learning-tasks";
+import { sortTasks, TASK_TITLE_MAX, validateTaskTitle, type TaskSortMode } from "../lib/learning-tasks";
 import { LearningTaskRow } from "./LearningTaskRow";
 
 const SAVE_FAILED_TEXT = "Your last change wasn't saved. The list was reloaded.";
@@ -39,6 +40,9 @@ export function LearningTaskListPage() {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [sort, setSort] = useState<TaskSortMode>("saved");
   const [edit, setEdit] = useState<EditDraft | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const visibleTasks = sortTasks(
     state.tasks.filter((task) => (filter === "all" ? true : filter === "done" ? task.done : !task.done)),
     sort,
@@ -67,6 +71,17 @@ export function LearningTaskListPage() {
     setEdit((current) => (current && current.id === edit.id ? (saved ? null : { ...current, saving: false }) : current));
   }
 
+  async function addOwnTask() {
+    setAdding(true);
+    const problem = await state.add(newTitle);
+    setAdding(false);
+    setAddError(problem);
+    if (problem) return;
+    setNewTitle("");
+    // A new task is open, so make sure the view shows it.
+    setFilter((current) => (current === "done" ? "all" : current));
+  }
+
   const generateLink = (
     <Link href="/learning/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-8")}>
       {state.tasks.length > 0 ? <Plus /> : <Sparkles />}
@@ -76,7 +91,10 @@ export function LearningTaskListPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
+      <div className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
+        <p className="text-sm text-muted-foreground">Learn by doing: the practical tasks that move you toward your goal.</p>
+      </div>
       {state.tasks.length > 0 ? (
         <div className="space-y-2 rounded-lg border bg-background/95 px-3 py-2 backdrop-blur sm:sticky sm:top-[var(--navbar-height,4rem)] sm:z-20 sm:-mx-1">
           <div className="flex items-center justify-between gap-3">
@@ -162,6 +180,41 @@ export function LearningTaskListPage() {
         </div>
       ) : null}
 
+      {state.loaded && !state.error ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!adding) void addOwnTask();
+          }}
+          className="space-y-1"
+        >
+          <div className="flex gap-2">
+            <Input
+              aria-label="Add your own task"
+              placeholder="Add your own task"
+              value={newTitle}
+              maxLength={TASK_TITLE_MAX}
+              aria-invalid={addError ? true : undefined}
+              aria-describedby={addError ? "new-task-error" : undefined}
+              enterKeyHint="done"
+              className="h-11 sm:h-8"
+              onChange={(event) => {
+                setNewTitle(event.target.value);
+                setAddError(null);
+              }}
+            />
+            <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={adding || newTitle.trim() === ""}>
+              {adding ? "Adding…" : "Add"}
+            </Button>
+          </div>
+          {addError ? (
+            <p id="new-task-error" role="alert" className="text-xs text-destructive">
+              {addError}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+
       {state.loaded && !state.error && state.tasks.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
@@ -171,7 +224,7 @@ export function LearningTaskListPage() {
             <div className="space-y-1">
               <h2 className="font-semibold">No tasks yet</h2>
               <p className="text-sm text-muted-foreground">
-                Generate a few tasks toward your goal, then keep the ones you want.
+                Generate a few tasks toward your goal and keep the ones you want, or type your own above.
               </p>
             </div>
             {generateLink}

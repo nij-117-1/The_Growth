@@ -6,6 +6,8 @@
 "use server";
 
 import { safeParse } from "@/lib/validate";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { asResult, type ActionResult } from "../lib/result";
 import {
   ProjectArchitectRequestSchema,
   ProjectBlueprintFormSchema,
@@ -15,20 +17,21 @@ import {
 } from "../types";
 import { generateProjectBlueprint } from "../lib/generate";
 
-export async function projectBlueprintAction(
-  input: ProjectBlueprintFormValues
-): Promise<ProjectArchitectResponse> {
-  safeParse(ProjectBlueprintFormSchema, input, "Invalid project blueprint request");
+export async function projectBlueprintAction(input: ProjectBlueprintFormValues): Promise<ActionResult<ProjectArchitectResponse>> {
+  return asResult(async () => {
+    await validateIdentity();
+    const form = safeParse(ProjectBlueprintFormSchema, input, "Invalid project blueprint request");
 
-  const payload: ProjectArchitectRequest = {
-    master_topic: input.master_topic,
-    subtopic_focus: input.subtopic_focus,
-    target_mastery: input.target_mastery,
-    ...(input.preferred_industry.trim()
-      ? { preferred_industry: input.preferred_industry.trim() }
-      : {}),
-  };
-  safeParse(ProjectArchitectRequestSchema, payload, "Invalid project blueprint payload");
+    const payload: ProjectArchitectRequest = {
+      master_topic: form.master_topic,
+      subtopic_focus: form.subtopic_focus,
+      target_mastery: form.target_mastery,
+      ...(form.preferred_industry.trim()
+        ? { preferred_industry: form.preferred_industry.trim() }
+        : {}),
+    };
+    safeParse(ProjectArchitectRequestSchema, payload, "Invalid project blueprint payload");
 
-  return generateProjectBlueprint(payload);
+    return generateProjectBlueprint(payload);
+  });
 }

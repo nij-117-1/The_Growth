@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, ListChecks, Pencil, Search, Sparkles, Trash2 } from "lucide-react";
+import { Check, ListChecks, Pencil, Search, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +18,10 @@ import { cn } from "@/lib/utils";
 import { clearDoneAction, editTopicReasonAction, loadTopicsAction, removeTopicAction, toggleTopicAction } from "../actions";
 import { TOPIC_LIMITS } from "../options";
 import type { ActionResult, SavedTopic } from "../types";
+import { GenerateTopicsView } from "./GenerateTopicsView";
+import { TopicHandoffs } from "./TopicHandoffs";
+
+const NETWORK_ERROR = "Could not reach the server. Try again.";
 
 type SortOrder = "newest" | "oldest" | "az";
 
@@ -100,7 +104,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
     setRowBusy(id, true);
     const seq = ++latest.current;
     try {
-      const result = await run();
+      const result = await run().catch((): ActionResult<SavedTopic[]> => ({ ok: false, error: NETWORK_ERROR }));
       if (!result.ok) {
         toast.error(result.error);
         setListError(result.error);
@@ -145,7 +149,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
     setClearing(true);
     const seq = ++latest.current;
     try {
-      const result = await clearDoneAction();
+      const result = await clearDoneAction().catch((): ActionResult<SavedTopic[]> => ({ ok: false, error: NETWORK_ERROR }));
       if (!result.ok) {
         toast.error(result.error);
         setListError(result.error);
@@ -162,6 +166,14 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
 
   return (
     <div className="space-y-6">
+      {noSubject ? null : (
+        <GenerateTopicsView
+          onAdded={(next) => {
+            latest.current += 1;
+            setTopics(next);
+          }}
+        />
+      )}
       {listError ? (
         <p role="alert" className="text-sm text-destructive">
           {listError}
@@ -188,10 +200,6 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
               Clear done
             </Button>
           ) : null}
-          <Link href="/learning/topic-suggestions/new" className={cn(buttonVariants(), "h-11 sm:h-8")}>
-            <Sparkles className="size-4" />
-            Suggest topics
-          </Link>
         </div>
       </div>
 
@@ -206,11 +214,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
         <Card className="items-center gap-2 p-8 text-center">
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">Your list is empty</p>
-          <p className="text-sm text-muted-foreground">Suggest some topics to study next, for example &quot;Cybersecurity&quot; then &quot;Web application security&quot;.</p>
-          <Link href="/learning/topic-suggestions/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-8")}>
-            <Sparkles className="size-4" />
-            Suggest topics
-          </Link>
+          <p className="text-sm text-muted-foreground">Type a subject above, such as &quot;Cybersecurity&quot;, and add the topics you want to study.</p>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -277,7 +281,8 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                 );
               }
               return (
-                <div key={topic.id} className="flex min-h-14 items-center overflow-hidden rounded-lg border bg-card">
+                <div key={topic.id} className="overflow-hidden rounded-lg border bg-card">
+                  <div className="flex min-h-14 items-center">
                   <button
                     type="button"
                     role="checkbox"
@@ -329,6 +334,12 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                   >
                     <Trash2 className="size-4 text-muted-foreground" />
                   </Button>
+                  </div>
+                  {topic.done ? null : (
+                    <div className="px-2 pb-1 sm:pl-10">
+                      <TopicHandoffs topic={topic.topicName} />
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -15,7 +15,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { solveMcqAction } from "../../actions/solveMcq";
 import { SolverResult } from "../results/SolverResult";
-import { AiDataNote } from "../AiNotice";
+import { InlineCode } from "./InlineCode";
 import type { McqItem, McqSolverResponse, SolverFormValues } from "../../types";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
@@ -60,6 +60,7 @@ export function McqQuestionCard({
         F: "",
       },
       user_choice: "",
+      has_image: false,
     });
   };
 
@@ -132,7 +133,9 @@ export function McqQuestionCard({
                 >
                   {key}
                 </span>
-                <span className="flex-1">{question.options[key]}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  <InlineCode text={question.options[key]} />
+                </span>
                 {isCorrectOption && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />}
                 {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />}
               </button>
@@ -148,32 +151,29 @@ export function McqQuestionCard({
         )}
 
         {revealed && (
-          <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 sm:h-7" onClick={onClear}>
-            <RefreshCcw className="h-4 w-4" aria-hidden />
-            Try this question again
-          </Button>
-        )}
-
-        <div className="space-y-2 border-t border-border pt-3">
-          <AiDataNote>
-            The question, its options and the context setting are sent to an AI model to recheck the answer. Leave out
-            personal information.
-          </AiDataNote>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 sm:h-7 gap-2"
-            disabled={solver.isPending}
-            onClick={recheckWithAI}
-          >
-            {solver.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <ShieldCheck className="h-4 w-4" aria-hidden />
-            )}
-            {solver.isPending ? "Rechecking with AI…" : "Recheck with AI"}
-          </Button>
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 sm:h-7" onClick={onClear}>
+                <RefreshCcw className="h-4 w-4" aria-hidden />
+                Try again
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-11 gap-2 sm:h-7"
+                disabled={solver.isPending}
+                onClick={recheckWithAI}
+                title="Sends this question, its options and the context to an AI model"
+              >
+                {solver.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" aria-hidden />
+                )}
+                {solver.isPending ? "Checking…" : "Doubt the answer? Ask AI again"}
+              </Button>
+            </div>
           {/* The wrapper stays mounted so the notice is announced when it appears. */}
           <div role="status">
             {disagrees && (
@@ -192,8 +192,9 @@ export function McqQuestionCard({
               {solver.error}
             </p>
           )}
-          {solver.data && <SolverResult result={solver.data} options={question.options} />}
-        </div>
+            {solver.data && <SolverResult result={solver.data} options={question.options} />}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

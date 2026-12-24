@@ -32,12 +32,14 @@ export type PerformanceTrend = z.infer<typeof TrendSchema>;
 /* ------------------------------------------------------------------ setup */
 
 export const InterviewSetupSchema = z.object({
-  candidate_name: z.string().trim().min(1, "Enter the candidate's name").max(200),
-  candidate_experience: z.string().trim().min(1, "Describe the candidate's experience").max(1000),
-  candidate_skills: z.string().trim().min(1, "List the candidate's skills").max(1000),
-  position_role: z.string().trim().min(1, "Enter the target role").max(300),
+  candidate_name: z.string().trim().max(200),
+  candidate_experience: z.string().trim().min(1, "Describe your experience").max(1000),
+  candidate_skills: z.string().trim().min(1, "List your skills").max(1000),
+  position_role: z.string().trim().min(1, "Enter the job you are interviewing for").max(300),
   position_company: z.string().trim().max(300).optional(),
   position_skills: z.string().trim().max(1000).optional(),
+  /** Optional pasted job advert. Questions are drawn from it. */
+  job_description: z.string().trim().max(6000, "Keep the job description under 6000 characters").optional(),
   position_level: z.string().trim().min(1, "Pick a seniority level").max(100),
   interviewer_role: z.string().trim().min(1, "Enter the interviewer's role").max(300),
   interview_type: QuestionTypeSchema.default("technical"),
@@ -113,9 +115,11 @@ export interface InterviewSessionState {
   performance_trend: PerformanceTrend;
   questions_asked: number;
   time_remaining_minutes: number;
-  /** Snapshot of progress_state before the last update (for Undo). */
+  /** Unused since the progress step was folded away. Kept so older saved sessions still read. */
   progress_snapshot: Record<string, unknown> | null;
   started_at: string;
+  /** Set when the interview ends. Missing on older saved sessions. */
+  ended_at?: string;
   /** The profile this interview belongs to, so its summary can be saved there when it ends. */
   profile_id?: string | null;
   /** Areas the next questions should lean on, for example a "practice weak areas" run. */

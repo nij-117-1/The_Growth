@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * One "Next Topics" page. Suggestions is the saved list with its generator. Subtopics breaks a
- * topic you finished into what to study next, based on your roadmaps.
+ * One "Next Topics" page with two questions. "What next?" keeps a shortlist of topics to study.
+ * "Break down a topic" turns one topic (or your finished roadmap items) into the next pieces.
  */
 import { ToolTabsHub } from "@/features/learning/components/ToolTabsHub";
 import { SubtopicLister } from "@/features/learning/subtopic-lister/components/SubtopicLister";
@@ -22,11 +22,11 @@ export function TopicsHubPage({ topics, learned }: TopicsHubPageProps) {
       tabs={[
         {
           value: "suggestions",
-          label: "Topic Suggestions",
+          label: "What next?",
           content: (
             <div className="mx-auto w-full max-w-3xl space-y-4">
               <p className="text-sm text-muted-foreground">
-                Next-topic recommendations that build on what you know, without repeating past ideas.
+                Choose what to study next. Keep a short list, then break a topic down or study it daily.
               </p>
               <TopicSuggestionsList initialTopics={topics} />
             </div>
@@ -34,7 +34,7 @@ export function TopicsHubPage({ topics, learned }: TopicsHubPageProps) {
         },
         {
           value: "subtopics",
-          label: "Subtopics",
+          label: "Break down a topic",
           content: (
             <div className="mx-auto w-full max-w-3xl space-y-4">
               <SubtopicLister learned={learned} />

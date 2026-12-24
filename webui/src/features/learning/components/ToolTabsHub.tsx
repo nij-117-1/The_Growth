@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { hasMountedSessionWork } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
 
 export interface HubTab {
@@ -53,7 +54,16 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
     <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
       <Tabs
         value={active}
-        onValueChange={(value) => router.replace(`${basePath}?tool=${value}`, { scroll: false })}
+        onValueChange={(value) => {
+          // Switching unmounts the tab, and an answer still being written would not reach its conversation.
+          if (
+            hasMountedSessionWork() &&
+            !window.confirm("An answer is still being generated and may be lost if you leave this tab. Switch anyway?")
+          ) {
+            return;
+          }
+          router.replace(`${basePath}?tool=${value}`, { scroll: false });
+        }}
         className="w-full"
       >
         <div

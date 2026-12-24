@@ -9,6 +9,7 @@ import { promises as fs } from "fs";
 import { withFileLock, writeJsonAtomic } from "@/features/user-data/lib/json-file";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { Roadmap } from "../types";
+import { fillMissingChildren } from "./tree";
 
 const DB_PATH = dataPath("roadmaps.json");
 
@@ -33,11 +34,16 @@ async function readAll(): Promise<Roadmap[]> {
     throw new Error("Roadmap storage is damaged. Your roadmaps were not changed.");
   }
   // Accept both a bare array (older shape) and the object wrapper.
-  if (Array.isArray(parsed)) return parsed as Roadmap[];
+  if (Array.isArray(parsed)) return withChildren(parsed as Roadmap[]);
   if (parsed && typeof parsed === "object" && Array.isArray((parsed as { roadmaps?: unknown }).roadmaps)) {
-    return (parsed as { roadmaps: Roadmap[] }).roadmaps;
+    return withChildren((parsed as { roadmaps: Roadmap[] }).roadmaps);
   }
   throw new Error("Roadmap storage has an unexpected shape. Your roadmaps were not changed.");
+}
+
+/** Older records have no `subtopics` on subpoints. Every tree walk expects an array. */
+function withChildren(roadmaps: Roadmap[]): Roadmap[] {
+  return roadmaps.map((roadmap) => ({ ...roadmap, main_topics: fillMissingChildren(roadmap.main_topics ?? []) }));
 }
 
 /** Atomic write (temp file, fsync, rename), so a crash never leaves a half-written file. Callers must hold the lock (see `mutate`). */

@@ -33,15 +33,17 @@ type SkillArchitectFormValues = z.infer<typeof SkillArchitectFormSchema>;
 interface PendingSave {
   topic: string;
   response: SkillArchitectResponse;
+  inputs: Omit<SkillArchitectFormValues, "domain_or_skill">;
 }
 
 const STORAGE_KEY = "learning.skill-architect.generate.v1";
 
+// Only the topic has to be typed; the two levels start on common answers that are easy to change.
 const DEFAULTS: SkillArchitectFormValues = {
-  domain_or_skill: "System Design and Software Architecture",
-  current_proficiency: "Junior Developer with 1 year of experience",
-  target_mastery_level: "Staff Engineer / Principal Architect",
-  learning_constraints: "I only have 5 hours a week to study.",
+  domain_or_skill: "",
+  current_proficiency: "Complete beginner",
+  target_mastery_level: "Competent professional",
+  learning_constraints: "",
 };
 
 export function SkillTreeCreatePage() {
@@ -82,11 +84,11 @@ export function SkillTreeCreatePage() {
   );
 
   const handleSuccess = useCallback(
-    (result: SkillArchitectResponse) => {
-      const topic = persisted.form.getValues("domain_or_skill");
-      persistTree({ topic, response: result });
+    (result: SkillArchitectResponse, values: SkillArchitectFormValues) => {
+      const { domain_or_skill: topic, ...inputs } = values;
+      persistTree({ topic, response: result, inputs });
     },
-    [persisted, persistTree]
+    [persistTree]
   );
 
   const tool = useToolRequest<SkillArchitectFormValues, SkillArchitectResponse>({
@@ -116,10 +118,10 @@ export function SkillTreeCreatePage() {
           <ArrowLeft className="h-4 w-4" />
           Back to skill trees
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create a new skill tree</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New skill tree</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Enter any topic — a fresh root-skill progression tree will be generated
-          for it. Your answers below are sent to an AI model to build the tree.
+          Name what you want to get good at. You get the core skills in order, with a way
+          to prove each level. Your answers are sent to an AI model to build the tree.
         </p>
       </div>
 
@@ -136,10 +138,10 @@ export function SkillTreeCreatePage() {
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
             <FormSection title="Topic">
               <InputField
-                label="Topic / Domain to deconstruct"
+                label="What do you want to get good at?"
                 htmlFor="domain_or_skill"
                 placeholder="e.g. Docker, React, Machine Learning, Public Speaking…"
-                hint="Enter any topic — a new skill tree will be generated for it."
+                hint="Any skill or field, as narrow or as broad as you like."
                 disabled={busy}
                 {...persisted.form.register("domain_or_skill")}
                 error={errors.domain_or_skill?.message}
@@ -147,7 +149,7 @@ export function SkillTreeCreatePage() {
             </FormSection>
             <FormSection title="Where you are and where you want to be">
               <TextareaField
-                label="Current Proficiency"
+                label="Where you are now"
                 htmlFor="current_proficiency"
                 placeholder="Describe your current level…"
                 hint="Where you are today, e.g. absolute beginner, self-taught, intermediate."
@@ -156,7 +158,7 @@ export function SkillTreeCreatePage() {
                 error={errors.current_proficiency?.message}
               />
               <InputField
-                label="Target Mastery Level"
+                label="Where you want to be"
                 htmlFor="target_mastery_level"
                 placeholder="e.g. Competent Professional, Industry Expert, Master"
                 disabled={busy}
@@ -166,9 +168,9 @@ export function SkillTreeCreatePage() {
             </FormSection>
             <OptionalFields>
               <TextareaField
-                label="Learning Constraints"
+                label="Limits on your learning"
                 htmlFor="learning_constraints"
-                placeholder="Optional — time, resources, or preferred learning style…"
+                placeholder="For example: 5 hours a week, no paid courses"
                 hint="Optional."
                 disabled={busy}
                 {...persisted.form.register("learning_constraints")}

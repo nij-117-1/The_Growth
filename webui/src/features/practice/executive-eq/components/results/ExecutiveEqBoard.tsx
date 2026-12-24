@@ -1,19 +1,18 @@
-// src/features/practice/executive-eq/components/results/ExecutiveEqBoard.tsx
 /**
- * The in-progress Executive EQ simulation. The chat holds only the conversation. Coach feedback and
- * the debrief sit beside it. The composer sends a reply to the coach or to the NPC, and can show a
- * suggested reply that the user may copy into the draft (it is never sent by itself).
+ * The meeting in progress: a short briefing, the conversation and the reply box, with the coach beside
+ * them (below on phones). A reply can be checked by the coach first or said to the NPC. A suggested
+ * reply or the coach's rewrite can be copied into the draft; nothing is ever sent by itself.
  */
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Bot, Check, Copy, Lightbulb, Loader2, Send, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Check, Copy, Lightbulb, Loader2, Plus, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { transcriptMarkdown } from "../../lib/debrief";
 import type { ExecutiveEqSession, ProgressEntry } from "../../types";
 import { CoachFeedbackPanel } from "./CoachFeedbackPanel";
@@ -39,12 +38,9 @@ interface ExecutiveEqBoardProps {
   /** Stops waiting for the coach or the NPC. The draft is kept; the server call may still finish. */
   onStopCoach: () => void;
   onStopNpc: () => void;
-}
-
-/** A short quote of a reply, for the "last sent to coach" note. */
-function preview(text: string, max = 90): string {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
+  onNewScenario: () => void;
+  /** True right after a new meeting starts: move focus to its title. */
+  focusTitle: boolean;
 }
 
 /**
@@ -52,7 +48,7 @@ function preview(text: string, max = 90): string {
  * offset clears the sticky navbar so the heading is not hidden under it.
  */
 function scrollToCoach(panel: HTMLElement | null) {
-  if (!panel || window.matchMedia("(min-width: 1280px)").matches) return;
+  if (!panel || window.matchMedia("(min-width: 1024px)").matches) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
@@ -75,6 +71,8 @@ export function ExecutiveEqBoard({
   onClearProgress,
   onStopCoach,
   onStopNpc,
+  onNewScenario,
+  focusTitle,
 }: ExecutiveEqBoardProps) {
   const { scenario, draft } = session;
   const npc = scenario.npc_profile;
@@ -88,6 +86,12 @@ export function ExecutiveEqBoard({
   // On phones the coach panel is below the chat: bring it into view when a review starts (so its
   // loading status is seen) and when a new review arrives.
   const coachRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // The transcript scrolls itself into view on mount. Open the meeting at its briefing instead.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (focusTitle) titleRef.current?.focus({ preventScroll: true });
+  }, [focusTitle]);
   const seenGrades = useRef(session.grades.length);
   useEffect(() => {
     const before = seenGrades.current;
@@ -128,173 +132,155 @@ export function ExecutiveEqBoard({
   };
 
   return (
-    <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
-      <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge className="h-auto max-w-full shrink whitespace-normal py-1 text-left">{scenario.scenario_title}</Badge>
-          <span className="rounded-full border border-border px-2.5 py-0.5 font-medium">
-            {npc.name} · {npc.title}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium">
-            {scenario.difficulty_level}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize">
-            {scenario.learning_focus.replace(/_/g, " ")}
-          </span>
+    <div className="mx-auto w-full max-w-6xl space-y-3">
+      <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 ref={titleRef} tabIndex={-1} className="text-lg font-bold tracking-tight outline-none sm:text-xl">
+            {scenario.scenario_title}
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            {scenario.difficulty_level} · <span className="capitalize">{scenario.learning_focus.replace(/_/g, " ")}</span> ·
+            AI-generated
+          </p>
         </div>
+        <Button type="button" variant="outline" className="h-11 shrink-0 gap-2 sm:h-9" onClick={onNewScenario}>
+          <Plus className="h-4 w-4" aria-hidden />
+          New meeting
+        </Button>
+      </header>
 
-        <Card>
-          <CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground">The scene</p>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:items-start">
+        <div className="min-w-0 space-y-3">
+          <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <p>
+              <span className="font-semibold">You:</span> {scenario.user_role.replace(/\.+$/, "")}.{" "}
+              <span className="font-semibold">Goal:</span> {scenario.narrative_arc.replace(/\.+$/, "")}.
+            </p>
+            <p>
+              <span className="font-semibold">Across the table:</span> {npc.name}
+              {npc.title ? `, ${npc.title}` : ""}
+            </p>
+          </div>
+          <div className="grid items-start gap-2 sm:grid-cols-2">
+            <Disclosure title="Scene and stakes">
               <MarkdownContent content={scenario.setting_description} listen={false} className="text-sm" />
-              <MarkdownContent content={scenario.initial_stakes} listen={false} className="pt-1 text-xs font-medium text-destructive" />
-              <div className="pt-1 text-xs">
-                <p className="font-medium">The scene now:</p>
-                <MarkdownContent content={session.scenarioContext} listen={false} className="text-xs text-muted-foreground" />
+              <div>
+                <p className="font-semibold">At stake</p>
+                <MarkdownContent content={scenario.initial_stakes} listen={false} className="text-sm" />
               </div>
-            </div>
-            <div className="space-y-1">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <Bot className="h-3.5 w-3.5" />
-                {npc.name} · {npc.title}
-                <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">AI-played</span>
-              </p>
-              {/* Closed by default: the hidden motive and tell are for the user to read from the subtext. */}
-              <details className="group">
-                <summary className="flex min-h-11 cursor-pointer select-none items-center rounded-md text-xs font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8">
-                  Show personality, hidden motive and tell
-                </summary>
-                <div className="space-y-1 pt-1">
-                  <div>
-                    <p className="text-xs font-medium text-foreground">Personality:</p>
-                    <MarkdownContent content={npc.personality} listen={false} className="text-xs text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-foreground">Hidden motive:</p>
-                    <MarkdownContent content={npc.hidden_motive} listen={false} className="text-xs text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-foreground">Tell:</p>
-                    <MarkdownContent content={npc.tell} listen={false} className="text-xs text-muted-foreground" />
-                  </div>
+              {session.scenarioContext !== scenario.setting_description && (
+                <div>
+                  <p className="font-semibold">Right now</p>
+                  <MarkdownContent content={session.scenarioContext} listen={false} className="text-sm" />
                 </div>
-              </details>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-0">
-            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
-              <p className="text-xs font-medium text-muted-foreground">Conversation</p>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-11 gap-2 px-2 text-xs sm:h-9"
-                onClick={handleCopy}
-              >
-                {copyState === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copyState === "copied" ? "Copied" : "Copy transcript"}
-              </Button>
-              <p role="status" className="sr-only">
-                {copyState === "copied" ? "Transcript copied." : copyState === "failed" ? "Could not copy. Select the text instead." : ""}
-              </p>
-            </div>
-            <ChatTranscript
-              messages={session.log}
-              isPending={isNpcPending}
-              emptyDescription="The NPC's opening hook is shown here. Reply with subtext."
-            />
-            <div className="space-y-3 border-t border-border p-3">
-              <VoiceTextarea
-                value={draft}
-                onChange={(event) => onDraftChange(event.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Say it without saying it…"
-                aria-label="Your reply"
-                disabled={isPending}
-                className="min-h-24 resize-none bg-transparent"
-              />
-              {session.coach && (
-                <p className="text-xs text-muted-foreground">
-                  Coach last reviewed: <span className="italic">“{preview(session.coach.response)}”</span>. The feedback
-                  is in the panel.
-                </p>
               )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 w-full gap-2 sm:h-9"
-                    disabled={!canSend}
-                    onClick={() => send("coach", text)}
-                  >
-                    {isCoachPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    {isCoachPending ? "Coach is reviewing…" : "Submit to coach"}
-                  </Button>
-                  {isCoachPending && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-11 w-full sm:h-9"
-                      onClick={() => stopWaiting("coach")}
-                    >
-                      Stop waiting
-                    </Button>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    Get feedback on this reply, then revise it and resubmit. The NPC does not respond.
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Button
-                    type="button"
-                    className="h-11 w-full gap-2 sm:h-9"
-                    disabled={!canSend}
-                    onClick={() => send("npc", text)}
-                  >
-                    {isNpcPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                    {isNpcPending ? "Waiting for the NPC…" : "Submit to NPC"}
-                  </Button>
-                  {isNpcPending && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-11 w-full sm:h-9"
-                      onClick={() => stopWaiting("npc")}
-                    >
-                      Stop waiting
-                    </Button>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    Send the reply into the scene. The NPC answers in the chat. Ctrl+Enter (⌘+Enter on Mac) sends here.
-                  </p>
-                </div>
-              </div>
-              {stopped && !isPending && (
-                <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
-                  Stopped waiting for the {stopped === "coach" ? "coach" : "NPC"}. Your draft is kept. The server may still
-                  finish, but nothing new is shown.
-                </p>
+            </Disclosure>
+            {/* Closed by default: reading the motive from the subtext is the exercise. */}
+            <Disclosure title="Spoiler: their hidden motive">
+              {(
+                [
+                  ["Personality", npc.personality],
+                  ["Hidden motive", npc.hidden_motive],
+                  ["Tell", npc.tell],
+                ] as const
+              ).map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label}>
+                      <p className="font-semibold">{label}</p>
+                      <MarkdownContent content={value} listen={false} className="text-sm" />
+                    </div>
+                  ),
               )}
-              <p className="text-xs text-muted-foreground">
-                The NPC and the coach are AI-generated. Your reply and the conversation so far are sent to the AI model.
-                Do not enter personal or confidential details.
-              </p>
+            </Disclosure>
+          </div>
 
-              <div className="space-y-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 gap-2 px-2 sm:h-9"
-                  disabled={isPending || isHintPending}
-                  onClick={onRequestHint}
-                >
-                  {isHintPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                  {isHintPending ? "Thinking of a reply…" : "Suggest a reply"}
+          <Card>
+            <CardContent className="p-0">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-3">
+                <h2 className="text-sm font-semibold">Conversation</h2>
+                <Button type="button" variant="ghost" className="h-11 gap-2 px-2 text-xs sm:h-9" onClick={handleCopy}>
+                  {copyState === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copyState === "copied" ? "Copied" : "Copy transcript"}
                 </Button>
+              </div>
+              <p role="status" className="sr-only">
+                {copyState === "copied" ? "Transcript copied." : ""}
+              </p>
+              {copyState === "failed" && (
+                <p role="alert" className="px-3 pt-2 text-xs text-destructive">
+                  Could not copy. Select the text instead.
+                </p>
+              )}
+              <ChatTranscript messages={session.log} isPending={isNpcPending} className="h-[min(32dvh,22rem)] min-h-44" />
+              <div className="space-y-2 border-t border-border p-3">
+                <VoiceTextarea
+                  value={draft}
+                  onChange={(event) => onDraftChange(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Say it without saying it…"
+                  aria-label="Your reply"
+                  disabled={isPending}
+                  className="min-h-20 resize-none bg-transparent"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 gap-2 px-2 sm:h-9"
+                    disabled={isPending || isHintPending}
+                    onClick={onRequestHint}
+                  >
+                    {isHintPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+                    {isHintPending ? "Thinking…" : "I’m stuck"}
+                  </Button>
+                  <div className="ml-auto flex flex-1 gap-2 sm:flex-none">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+                      disabled={!canSend}
+                      onClick={() => send("coach", text)}
+                    >
+                      {isCoachPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                      Ask coach
+                    </Button>
+                    <Button
+                      type="button"
+                      className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+                      disabled={!canSend}
+                      onClick={() => send("npc", text)}
+                    >
+                      {isNpcPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Send className="h-4 w-4" />}
+                      Say it
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  “Ask coach” checks your reply privately. “Say it” sends it
+                  <span className="hidden sm:inline"> (Ctrl or ⌘ + Enter)</span>. Both go to the AI model, so leave out
+                  confidential details.
+                </p>
+                {isPending && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-full sm:h-9"
+                    onClick={() => stopWaiting(isCoachPending ? "coach" : "npc")}
+                  >
+                    Stop waiting
+                  </Button>
+                )}
+                {stopped && !isPending && (
+                  <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+                    Stopped waiting for the {stopped === "coach" ? "coach" : "reply"}. Your draft is kept.
+                  </p>
+                )}
+                {npcError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {npcError}
+                  </p>
+                )}
                 {hintError && (
                   <p role="alert" className="text-sm text-destructive">
                     {hintError}
@@ -304,42 +290,33 @@ export function ExecutiveEqBoard({
                   <div className="space-y-2 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
                     <p className="text-xs font-medium text-primary">Suggested reply · AI-generated · not sent</p>
                     <MarkdownContent content={hintText} listen={false} className="text-sm" />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-11 gap-2 sm:h-9"
-                      onClick={() => onUseHint(hintText)}
-                    >
+                    <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => onUseHint(hintText)}>
                       Use as my draft
                     </Button>
                   </div>
                 )}
-              </div>
-
-              {npcError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {npcError}
+                {/* Announced once per NPC reply. */}
+                <p role="status" className="sr-only">
+                  {isNpcPending ? "Waiting for their reply." : ""}
                 </p>
-              )}
-              {/* Announced once per NPC reply. */}
-              <p role="status" className="sr-only">
-                {isNpcPending ? "The NPC is responding." : ""}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="min-w-0 space-y-4">
-        <div ref={coachRef} className="scroll-mt-[calc(var(--navbar-height)_+_1rem)]">
-          <CoachFeedbackPanel
-            review={session.coach}
-            grades={session.grades}
-            isPending={isCoachPending}
-            error={coachError}
-          />
+              </div>
+            </CardContent>
+          </Card>
         </div>
-        <DebriefPanel grades={session.grades} progress={progress} onClearProgress={onClearProgress} />
+
+        <div className="min-w-0 space-y-3">
+          <div ref={coachRef} className="scroll-mt-[calc(var(--navbar-height)_+_1rem)]">
+            <CoachFeedbackPanel
+              review={session.coach}
+              grades={session.grades}
+              isPending={isCoachPending}
+              error={coachError}
+              disabled={isPending}
+              onUseRewrite={onUseHint}
+            />
+          </div>
+          <DebriefPanel grades={session.grades} progress={progress} onClearProgress={onClearProgress} />
+        </div>
       </div>
     </div>
   );

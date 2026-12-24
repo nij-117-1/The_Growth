@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, Loader2, MessageSquare, Pencil, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,11 +20,15 @@ import {
   restoreOnePercentVersionAction,
   saveOnePercentPlanAction,
   sendOnePercentMessageAction,
+  setOnePercentPracticeAction,
   updateOnePercentFormAction,
 } from "../actions/one-percent";
-import type { CoachForm, OnePercentSessionView, PlanBody, PlanSource } from "../types";
+import type { ActionResult, CoachForm, OnePercentSessionView, PlanBody, PlanSource } from "../types";
+import { localDay } from "../lib/practice";
+import { currentPlan } from "../lib/versions";
 import { CoachChat } from "./CoachChat";
 import { PlanPanel, type PlanBusy, type PlanProposal } from "./PlanPanel";
+import { TodayCard } from "./TodayCard";
 import { StartForm } from "./StartForm";
 
 interface OnePercentWorkspaceProps {
@@ -33,24 +37,25 @@ interface OnePercentWorkspaceProps {
 }
 
 const STOP_NOTICE = "Stopped waiting. The server may still finish. Reload this path to see what was saved.";
-const FALLBACK_ERROR = "Something went wrong. Nothing was changed.";
-
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : FALLBACK_ERROR;
-}
 
 export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorkspaceProps) {
   const [session, setSession] = useState<OnePercentSessionView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [today, setToday] = useState("");
   const [coachBusy, setCoachBusy] = useState(false);
   const [pendingText, setPendingText] = useState<string | null>(null);
+  const [coachError, setCoachError] = useState<string | null>(null);
   const [planBusy, setPlanBusy] = useState<PlanBusy>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [practiceSaving, setPracticeSaving] = useState(false);
+  const [practiceError, setPracticeError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; rebuild?: boolean } | null>(null);
   const [view, setView] = useState<"chat" | "plan">("chat");
   const [editingForm, setEditingForm] = useState(false);
   const [proposal, setProposal] = useState<PlanProposal | null>(null);
-  const runRef = useRef(0);
+  // The chat and the plan each have their own token, so work on one never discards the other's result.
+  const coachRef = useRef(0);
+  const planRef = useRef(0);
   const proposalKeyRef = useRef(0);
 
   useEffect(() => {
@@ -59,113 +64,148 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
       .then((found) => {
         if (!alive) return;
         startTransition(() => {
-          if (found) setSession(found);
-          else setLoadError("This path was not found. It may have been deleted, or it belongs to another subject.");
+          setToday(localDay(new Date()));
+          if (!found) {
+            setLoadError("This path was not found. It may have been deleted, or it belongs to another account.");
+            return;
+          }
+          setSession(found);
+          if (found.versions.length > 0) setView("plan");
         });
       })
-      .catch((err: unknown) => {
-        if (alive) startTransition(() => setLoadError(messageOf(err)));
+      .catch(() => {
+        if (alive) startTransition(() => setLoadError("This path could not be loaded. Reload the page to try again."));
       });
     return () => {
       alive = false;
     };
   }, [sessionId]);
 
-  /** Runs one server call. Returns the error message, or null on success. */
-  async function run<T>(task: () => Promise<T>, apply: (value: T) => void, onStart: () => void): Promise<string | null> {
-    const token = ++runRef.current;
-    onStart();
-    setError(null);
-    setNotice(null);
-    try {
-      const value = await task();
-      if (runRef.current !== token) return null;
-      apply(value);
-      return null;
-    } catch (err) {
-      const message = messageOf(err);
-      if (runRef.current === token) setError(message);
-      return message;
-    } finally {
-      if (runRef.current === token) {
-        setCoachBusy(false);
-        setPendingText(null);
-        setPlanBusy(null);
-      }
-    }
+  /** Applies a saved path, unless an older response arrives after a newer one. */
+  function keepLatest(next: OnePercentSessionView) {
+    setSession((current) => (current && current.updatedAt > next.updatedAt ? current : next));
   }
 
-  function stopWaiting() {
-    runRef.current++;
+  /** Runs one server call. A newer call on the same side, or "Stop waiting", ignores its result. */
+  async function run<T>(
+    ref: RefObject<number>,
+    task: () => Promise<ActionResult<T>>,
+    apply: (value: T) => void,
+    setFailure: (message: string | null) => void,
+    settle: () => void,
+  ): Promise<boolean> {
+    const token = ++ref.current;
+    setFailure(null);
+    setNotice(null);
+    let result: ActionResult<T>;
+    try {
+      result = await task();
+    } catch {
+      result = { ok: false, error: "Could not reach the server. Check your connection and try again." };
+    }
+    if (ref.current !== token) return false;
+    settle();
+    if (result.ok) apply(result.data);
+    else setFailure(result.error);
+    return result.ok;
+  }
+
+  function settleCoach() {
     setCoachBusy(false);
     setPendingText(null);
+  }
+
+  function settlePlan() {
     setPlanBusy(null);
-    setNotice(STOP_NOTICE);
   }
 
-  async function sendMessage(text: string): Promise<boolean> {
-    const failure = await run(
-      () => sendOnePercentMessageAction(sessionId, { text }),
-      setSession,
-      () => {
-        setCoachBusy(true);
-        setPendingText(text);
-      },
-    );
-    return failure === null;
+  function stopCoach() {
+    coachRef.current++;
+    settleCoach();
+    setNotice({ text: STOP_NOTICE });
   }
 
-  async function updateForm(form: CoachForm) {
-    const failure = await run(
-      () => updateOnePercentFormAction(sessionId, form),
-      (next) => {
-        setSession(next);
-        setEditingForm(false);
-      },
-      () => setCoachBusy(false),
+  function stopPlan() {
+    planRef.current++;
+    settlePlan();
+    setNotice({ text: STOP_NOTICE });
+  }
+
+  function sendMessage(text: string): Promise<boolean> {
+    setCoachBusy(true);
+    setPendingText(text);
+    return run(coachRef, () => sendOnePercentMessageAction(sessionId, { text }), keepLatest, setCoachError, settleCoach);
+  }
+
+  async function updateForm(form: CoachForm): Promise<string | null> {
+    const result = await updateOnePercentFormAction(sessionId, form);
+    if (!result.ok) return result.error;
+    keepLatest(result.data);
+    setEditingForm(false);
+    setNotice(
+      result.data.versions.length > 0
+        ? { text: "Answers saved. Your plan has not changed yet.", rebuild: true }
+        : { text: "Answers saved." },
     );
-    if (failure) throw new Error(failure);
+    return null;
   }
 
   function buildPlan() {
     setView("plan");
-    void run(
-      () => buildOnePercentPlanAction(sessionId),
-      setSession,
-      () => setPlanBusy("plan"),
-    );
+    setProposal(null);
+    setPlanBusy("plan");
+    void run(planRef, () => buildOnePercentPlanAction(sessionId), keepLatest, setPlanError, settlePlan);
   }
 
-  async function propose(request: string): Promise<boolean> {
-    const failure = await run(
+  function propose(request: string): Promise<boolean> {
+    setPlanBusy("revise");
+    return run(
+      planRef,
       () => proposeOnePercentRevisionAction(sessionId, { request }),
-      (result) => {
+      (value) => {
         proposalKeyRef.current++;
-        setProposal({ ...result, key: proposalKeyRef.current });
+        setProposal({ ...value, key: proposalKeyRef.current });
       },
-      () => setPlanBusy("revise"),
+      setPlanError,
+      settlePlan,
     );
-    return failure === null;
   }
 
-  async function savePlan(changes: Partial<PlanBody>, source: Extract<PlanSource, "edited" | "revised">): Promise<boolean> {
-    const failure = await run(
+  function savePlan(changes: Partial<PlanBody>, source: Extract<PlanSource, "edited" | "revised">): Promise<boolean> {
+    setPlanBusy("save");
+    return run(
+      planRef,
       () => saveOnePercentPlanAction(sessionId, changes, source),
       (next) => {
-        setSession(next);
-        setProposal(null);
+        keepLatest(next);
+        if (source === "revised") setProposal(null);
       },
-      () => setPlanBusy("save"),
+      setPlanError,
+      settlePlan,
     );
-    return failure === null;
   }
 
-  async function restore(versionId: string) {
-    await run(
-      () => restoreOnePercentVersionAction(sessionId, versionId),
-      setSession,
-      () => setPlanBusy("restore"),
-    );
+  function restore(versionId: string) {
+    setPlanBusy("restore");
+    void run(planRef, () => restoreOnePercentVersionAction(sessionId, versionId), keepLatest, setPlanError, settlePlan);
+  }
+
+  async function togglePractice(done: boolean) {
+    setPracticeSaving(true);
+    setPracticeError(null);
+    try {
+      const day = localDay(new Date());
+      // The page was left open past midnight: the tap means "I did it today", not an undo of yesterday.
+      const value = day === today ? done : true;
+      setToday(day);
+      const result = await setOnePercentPracticeAction(sessionId, day, value);
+      if (result.ok) keepLatest(result.data);
+      else setPracticeError(result.error);
+    } catch {
+      setPracticeError("Could not reach the server. Nothing was saved.");
+    } finally {
+      setPracticeSaving(false);
+    }
   }
 
   if (loadError) {
@@ -193,7 +233,8 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
     );
   }
 
-  const hasPlan = session.versions.length > 0;
+  const plan = currentPlan(session.versions);
+  const hasPlan = plan !== null;
 
   return (
     <div className="space-y-4">
@@ -234,15 +275,26 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
         </Card>
       )}
 
-      {error && (
-        <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
       {notice && (
-        <p role="status" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-          {notice}
-        </p>
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+          {notice.text}
+          {notice.rebuild && (
+            <Button variant="outline" size="sm" onClick={buildPlan} disabled={planBusy !== null} className="min-h-11">
+              Rewrite plan for new answers
+            </Button>
+          )}
+        </div>
+      )}
+
+      {plan && today && (
+        <TodayCard
+          action={plan.daily_action}
+          days={session.practiceDays}
+          today={today}
+          saving={practiceSaving}
+          error={practiceError}
+          onToggle={(done) => void togglePractice(done)}
+        />
       )}
 
       <div className="grid grid-cols-2 gap-2 lg:hidden" role="group" aria-label="Choose what to show">
@@ -272,20 +324,23 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
             messages={session.messages}
             pendingText={pendingText}
             coachBusy={coachBusy}
+            error={coachError}
             suggestsPlan={session.coachSuggestsPlan}
             hasPlan={hasPlan}
             planBusy={planBusy === "plan"}
             onSend={sendMessage}
             onBuildPlan={buildPlan}
-            onViewPlan={() => setView("plan")}
-            onStop={stopWaiting}
+            onStop={stopCoach}
           />
         </div>
         <div className={cn("min-w-0", view === "plan" ? "block" : "hidden", "lg:block")}>
           <PlanPanel
             versions={session.versions}
             busy={planBusy}
+            error={planError}
+            fileName={`top-1-percent-${session.title}`}
             proposal={proposal}
+            onStop={stopPlan}
             onBuild={buildPlan}
             onSave={savePlan}
             onPropose={propose}

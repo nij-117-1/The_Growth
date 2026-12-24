@@ -5,11 +5,22 @@
  */
 import { isRecord, listOf, numberOf, textOf } from "./text";
 import { toMinutesSpent } from "./kept";
-import type { Challenge, ChallengeDraft, ChallengeFormValues, ChallengeResult } from "../types";
-import { clampCount, INSTRUCTIONS_MAX, isChallengeLevel, isChallengeTime, isChallengeType, TOPIC_MAX } from "./validate";
+import type { AnswerCheck, Challenge, ChallengeDraft, ChallengeFormValues, ChallengeResult } from "../types";
+import { ANSWER_MAX, clampCount, INSTRUCTIONS_MAX, isChallengeLevel, isChallengeTime, isChallengeType, TOPIC_MAX } from "./validate";
 
 function textList(value: unknown): string[] {
   return listOf(value).map(textOf).filter((item) => item !== "");
+}
+
+export function toAnswerCheck(raw: unknown): AnswerCheck | null {
+  if (!isRecord(raw)) return null;
+  const criteria = listOf(raw.criteria)
+    .filter(isRecord)
+    .map((item) => ({ criterion: textOf(item.criterion), met: item.met === true, comment: textOf(item.comment) }))
+    .filter((item) => item.criterion !== "");
+  const summary = textOf(raw.summary);
+  if (criteria.length === 0 && summary === "") return null;
+  return { criteria, passed: raw.passed === true, summary, nextStep: textOf(raw.nextStep) };
 }
 
 export function toChallenge(raw: unknown): Challenge {
@@ -23,6 +34,10 @@ export function toChallenge(raw: unknown): Challenge {
     estimatedMinutes: numberOf(item.estimatedMinutes),
     done: item.done === true,
     minutesSpent: toMinutesSpent(item.minutesSpent),
+    ...(isChallengeType(item.challengeType) ? { challengeType: item.challengeType } : {}),
+    ...(isChallengeLevel(item.skillLevel) ? { skillLevel: item.skillLevel } : {}),
+    answer: typeof item.answer === "string" ? item.answer.slice(0, ANSWER_MAX) : "",
+    feedback: toAnswerCheck(item.feedback),
   };
 }
 

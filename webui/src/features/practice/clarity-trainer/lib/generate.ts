@@ -31,6 +31,7 @@ import {
   REWRITER_INSTRUCTIONS,
   SCENARIO_INSTRUCTIONS,
 } from "./instructions";
+import { countWords, SPEAKING_WORDS_PER_SECOND, targetWords } from "./words";
 import { analyzerOutput, criticOutput, idealOutput, rewriterOutput, scenarioOutput } from "./schemas";
 
 const TEMPERATURE = 0.4;
@@ -56,7 +57,7 @@ const SCENARIO_ORDER: OrderRule = {
 };
 const ANALYZER_ORDER: OrderRule = {
   reasoning: ["filler_words", "redundant_phrases", "core_message", "scenario_fit_note"],
-  numeric: ["word_count", "verbosity_level", "clarity_score", "goal_achievement", "tone_appropriateness"],
+  numeric: ["point_first", "verbosity_level", "clarity_score", "goal_achievement", "tone_appropriateness"],
 };
 const CRITIC_ORDER: OrderRule = {
   reasoning: ["what_worked", "what_to_cut", "what_to_add", "rewrite_suggestion", "one_principle", "coach_message"],
@@ -64,11 +65,11 @@ const CRITIC_ORDER: OrderRule = {
 };
 const REWRITER_ORDER: OrderRule = {
   reasoning: ["rewritten_response", "why_better"],
-  numeric: ["original_words", "new_words", "percent_cut"],
+  numeric: [],
 };
 const IDEAL_ORDER: OrderRule = {
   reasoning: ["ideal_opening", "ideal_full_response", "why_ideal"],
-  numeric: ["word_count", "estimated_seconds"],
+  numeric: [],
 };
 
 /** Runs one model step and returns its data, or throws the readable error. */
@@ -97,13 +98,31 @@ function analysisSummary(analysis: z.output<typeof analyzerOutput>): string {
   return (
     `Verbosity: ${analysis.verbosity_level}, ` +
     `Clarity: ${analysis.clarity_score}, ` +
-    `Words: ${analysis.word_count}, ` +
+    `Point stated first: ${analysis.point_first ? "yes" : "no"}, ` +
     `Goal Achievement: ${(analysis.goal_achievement * 100).toFixed(0)}%, ` +
     `Tone Fit: ${(analysis.tone_appropriateness * 100).toFixed(0)}%, ` +
     `Fillers: ${fillers}, ` +
     `Core message: '${analysis.core_message}'. ` +
     `Context fit: ${analysis.scenario_fit_note}`
   );
+}
+
+/** What every coaching step needs to know about the scenario, so none judges without the goal. */
+function scenarioSections(scenario: CommunicationScenario) {
+  return [
+    { label: "Scenario title", value: scenario.title },
+    { label: "Situation", value: scenario.situation },
+    { label: "Goal", value: scenario.goal },
+    {
+      label: "Constraints",
+      value: scenario.constraints.length ? scenario.constraints.map((item) => `- ${item}`).join("\n") : "None",
+    },
+    {
+      label: "Audience, channel and tone",
+      value: [scenario.audience, scenario.channel, scenario.tone].filter(Boolean).join("; ") || "Not set",
+    },
+    { label: "Target length", value: `About ${targetWords(scenario.ideal_length_seconds)} words` },
+  ];
 }
 
 /** Shows a setting as the model should read it: the chosen value, or a note that it is free. */
@@ -134,6 +153,7 @@ export async function generateCommunicationScenario(input: ScenarioRequest): Pro
             ? `About ${input.time_limit_seconds} seconds`
             : "Random: choose 30 to 120 seconds",
         },
+        { label: "User's real situation", value: input.real_situation || "Not given: invent one" },
         { label: "User's role or industry", value: input.user_context || "Not given: choose any" },
       ],
       schema: scenarioOutput,
@@ -169,12 +189,7 @@ export async function evaluateCommunicationResponse(input: EvaluateRequest): Pro
 
   const analysis = await step(llm, {
     instructions: ANALYZER_INSTRUCTIONS,
-    sections: [
-      { label: "Scenario title", value: scenario.title },
-      { label: "Situation", value: scenario.situation },
-      { label: "Their goal", value: scenario.goal },
-      { label: "User's response", value: response },
-    ],
+    sections: [...scenarioSections(scenario), { label: "User's response", value: response }],
     schema: analyzerOutput,
     orderRule: ANALYZER_ORDER,
     toolName: "return_response_analysis",
@@ -185,8 +200,7 @@ export async function evaluateCommunicationResponse(input: EvaluateRequest): Pro
   const critic = await step(llm, {
     instructions: CRITIC_INSTRUCTIONS,
     sections: [
-      { label: "Scenario title", value: scenario.title },
-      { label: "Situation", value: scenario.situation },
+      ...scenarioSections(scenario),
       { label: "User's response", value: response },
       { label: "Analysis summary", value: analysisSummary(analysis) },
     ],
@@ -201,7 +215,9 @@ export async function evaluateCommunicationResponse(input: EvaluateRequest): Pro
     user_response: response,
     analysis: {
       verbosity: analysis.verbosity_level,
-      word_count: nonNegInt(analysis.word_count),
+      // Counted here: models miscount, and the writing box uses the same count.
+      word_count: countWords(response),
+      point_first: analysis.point_first,
       filler_words: analysis.filler_words,
       redundant_phrases: analysis.redundant_phrases,
       clarity: analysis.clarity_score,
@@ -230,19 +246,11 @@ export async function generateGoldStandard(input: GoldStandardRequest): Promise<
 
   const ideal = await step(llm, {
     instructions: IDEAL_INSTRUCTIONS,
-    sections: [
-      { label: "Scenario title", value: scenario.title },
-      { label: "Situation", value: scenario.situation },
-      { label: "Goal", value: scenario.goal },
-      {
-        label: "Constraints to address",
-        value: scenario.constraints.length ? scenario.constraints.map((item) => `- ${item}`).join("\n") : "None",
-      },
-    ],
+    sections: scenarioSections(scenario),
     schema: idealOutput,
     orderRule: IDEAL_ORDER,
     toolName: "return_ideal_response",
-    toolDescription: "Return the ideal response and the reasons first, then the length figures.",
+    toolDescription: "Return the ideal response, then the reasons.",
   });
 
   return {
@@ -250,8 +258,8 @@ export async function generateGoldStandard(input: GoldStandardRequest): Promise<
       opening: ideal.ideal_opening,
       full_response: ideal.ideal_full_response,
       why_ideal: ideal.why_ideal,
-      word_count: nonNegInt(ideal.word_count),
-      seconds: nonNegInt(ideal.estimated_seconds),
+      word_count: countWords(ideal.ideal_full_response),
+      seconds: Math.round(countWords(ideal.ideal_full_response) / SPEAKING_WORDS_PER_SECOND),
     },
     status: "success",
   };
@@ -272,15 +280,17 @@ export async function rewriteCommunicationResponse(input: RewriteRequest): Promi
     schema: rewriterOutput,
     orderRule: REWRITER_ORDER,
     toolName: "return_concise_rewrite",
-    toolDescription: "Return the rewrite and the reasons first, then the word counts.",
+    toolDescription: "Return the rewrite, then the reasons.",
   });
 
+  const originalWords = countWords(response);
+  const newWords = countWords(rewrite.rewritten_response);
   return {
     better_version: {
       rewritten: rewrite.rewritten_response,
-      original_words: nonNegInt(rewrite.original_words),
-      new_words: nonNegInt(rewrite.new_words),
-      percent_reduced: clamp(rewrite.percent_cut, 0, 100),
+      original_words: originalWords,
+      new_words: newWords,
+      percent_reduced: originalWords ? clamp(((originalWords - newWords) / originalWords) * 100, 0, 100) : 0,
       why_better: rewrite.why_better,
     },
     status: "success",

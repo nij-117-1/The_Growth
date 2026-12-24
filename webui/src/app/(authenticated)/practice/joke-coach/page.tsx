@@ -5,14 +5,14 @@ import { JokeCoachPage } from "@/features/practice/joke-coach/components/pages/J
 
 export const metadata: Metadata = {
   title: "Joke Coach | Practice",
-  description: "Generate, evaluate, rewrite, classify, and drill jokes — and simulate the crowd.",
+  description: "Make your joke land: see what to fix, get a stronger version, and practise telling it.",
 };
 
 export default function JokeCoachRoutePage() {
   return (
     <>
       <SetPageTitle title="Joke Coach" />
-      <ToolSessions toolId="practice.joke-coach" label="joke" picker>
+      <ToolSessions toolId="practice.joke-coach" label="joke" picker description={metadata.description}>
         <JokeCoachPage />
       </ToolSessions>
     </>

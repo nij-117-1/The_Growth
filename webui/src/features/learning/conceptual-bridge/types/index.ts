@@ -45,8 +45,13 @@ export const BridgeResponseSchema = z.object({
   concept_a: z.string().optional(),
   concept_b: z.string().optional(),
   abstraction_depth: AbstractionDepthSchema.optional(),
-  /** The learner's own answer to the insight question. Local only; never sent to the model. */
+  /** Where the analogy stops holding (additive). */
+  where_it_breaks: z.string().optional(),
+  /** The learner's own answer to the insight question. Sent to the model only on "Check my answer". */
   learner_answer: z.string().max(4000).optional(),
+  learner_feedback: z
+    .object({ what_works: z.string(), what_is_missing: z.string(), next_question: z.string() })
+    .optional(),
   /** Client-side id and generation time, used by the saved history (additive, optional). */
   id: z.string().optional(),
   generated_at: z.string().optional(),

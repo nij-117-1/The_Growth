@@ -6,10 +6,13 @@
  */
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { startOnePercentAction } from "../actions/one-percent";
+import { deleteOnePercentSessionAction, startOnePercentAction } from "../actions/one-percent";
 import type { SessionList } from "../types";
 import { OnePercentWorkspace } from "./OnePercentWorkspace";
 import { StartForm } from "./StartForm";
@@ -23,11 +26,16 @@ interface OnePercentPageProps {
 export function OnePercentPage({ initial }: OnePercentPageProps) {
   const router = useRouter();
   const sessionId = useSearchParams().get("session");
+  const [adding, setAdding] = useState(false);
 
   if (sessionId) {
     return (
       <div className="mx-auto w-full max-w-7xl">
-        <OnePercentWorkspace key={sessionId} sessionId={sessionId} onBackToList={() => router.push(BASE_PATH)} />
+        <OnePercentWorkspace key={sessionId} sessionId={sessionId} onBackToList={() => {
+            setAdding(false);
+            router.push(BASE_PATH);
+            router.refresh();
+          }} />
       </div>
     );
   }
@@ -52,56 +60,121 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">How to Be 1%</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Tell the coach the field you want to master. It explains what the most accomplished people in that field do,
-          helps you build a plan, and lets you change the plan as you go.
+          Practise the way the best in your field do. A coach turns what they do into a 4-week plan and one
+          20 to 30 minute action for today, and you change it as you go.
         </p>
       </header>
+
+      {initial.sessions.length > 0 && (
+        <SavedPaths key={initial.activeSubjectId} sessions={initial.sessions} />
+      )}
 
       <section aria-labelledby="op-start" className="space-y-4">
         <h2 id="op-start" className="text-lg font-semibold">
           Start a new path
         </h2>
-        <Card>
-          <CardContent className="pt-6">
-            <StartForm
-              submitLabel="Start coaching"
-              busyLabel="Coach is reading your answers"
-              onSubmit={async (form) => {
-                const session = await startOnePercentAction(form);
-                router.push(`${BASE_PATH}?session=${encodeURIComponent(session.id)}`);
-              }}
-            />
-          </CardContent>
-        </Card>
+        {initial.sessions.length === 0 || adding ? (
+          <Card>
+            <CardContent className="pt-6">
+              <StartForm
+                key={initial.activeSubjectId}
+                initial={{ field: initial.activeSubjectName ?? "" }}
+                submitLabel="Start coaching"
+                busyLabel="Coach is reading your answers"
+                onCancel={initial.sessions.length > 0 ? () => setAdding(false) : undefined}
+                onSubmit={async (form) => {
+                  const result = await startOnePercentAction(form);
+                  if (!result.ok) return result.error;
+                  router.push(`${BASE_PATH}?session=${encodeURIComponent(result.data.id)}`);
+                  return null;
+                }}
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <Button variant="outline" onClick={() => setAdding(true)} className="min-h-11">
+            <Plus aria-hidden />
+            New path
+          </Button>
+        )}
       </section>
-
-      {initial.sessions.length > 0 && (
-        <section aria-labelledby="op-saved" className="space-y-3">
-          <h2 id="op-saved" className="text-lg font-semibold">
-            Your paths
-          </h2>
-          <ul className="space-y-2">
-            {initial.sessions.map((session) => (
-              <li key={session.id}>
-                <Link
-                  href={`${BASE_PATH}?session=${encodeURIComponent(session.id)}`}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{session.title}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      Updated <time dateTime={session.updatedAt} suppressHydrationWarning>{new Date(session.updatedAt).toLocaleString()}</time>
-                    </span>
-                  </span>
-                  {session.hasPlan && (
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">Plan saved</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
+  );
+}
+
+function SavedPaths({ sessions }: { sessions: SessionList["sessions"] }) {
+  const router = useRouter();
+  const [armed, setArmed] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove(id: string) {
+    setDeleting(id);
+    setError(null);
+    try {
+      const result = await deleteOnePercentSessionAction(id);
+      if (result.ok) router.refresh();
+      else setError(result.error);
+    } catch {
+      setError("Could not reach the server. Nothing was deleted.");
+    }
+    setDeleting(null);
+    setArmed(null);
+  }
+
+  return (
+    <section aria-labelledby="op-saved" className="space-y-3">
+      <h2 id="op-saved" className="text-lg font-semibold">
+        Continue your path
+      </h2>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <ul className="space-y-2">
+        {sessions.map((session) => (
+          <li key={session.id} className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`${BASE_PATH}?session=${encodeURIComponent(session.id)}`}
+              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{session.title}</span>
+                <span className="block text-xs text-muted-foreground">
+                  Updated{" "}
+                  <time dateTime={session.updatedAt} suppressHydrationWarning>
+                    {new Date(session.updatedAt).toLocaleDateString()}
+                  </time>
+                </span>
+              </span>
+              {session.hasPlan && (
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">Plan saved</span>
+              )}
+            </Link>
+            {armed === session.id ? (
+              <>
+                <Button variant="destructive" disabled={deleting !== null} onClick={() => void remove(session.id)} className="min-h-11">
+                  {deleting === session.id ? "Deleting…" : `Delete “${session.title.slice(0, 30)}” and its plan`}
+                </Button>
+                <Button variant="ghost" disabled={deleting !== null} onClick={() => setArmed(null)} className="min-h-11">
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete ${session.title}`}
+                onClick={() => setArmed(session.id)}
+                className="min-h-11 min-w-11"
+              >
+                <Trash2 aria-hidden />
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

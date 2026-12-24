@@ -100,7 +100,9 @@ export async function generateRiddleAction(input: RiddleFormValues): Promise<Rid
     GENERATE_TEMPERATURE,
   );
   return {
-    ...output,
+    riddle_text: output.riddle_text,
+    solution: output.solution,
+    cognitive_trigger: output.cognitive_trigger,
     riddle_type: request.data.riddle_type,
     target_domain: request.data.target_domain,
     difficulty_level: request.data.difficulty_level,

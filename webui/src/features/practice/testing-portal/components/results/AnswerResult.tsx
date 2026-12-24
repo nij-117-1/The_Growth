@@ -6,8 +6,10 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { AnswerResponse } from "../../types";
 import { AiNotice } from "../AiNotice";
@@ -17,28 +19,45 @@ interface AnswerResultProps {
   /** Runs the answer again with the inputs now in the form. */
   onRegenerate?: () => void;
   regenerating?: boolean;
+  /** Asks a likely follow-up question. The list is hidden without it. */
+  onAsk?: (question: string) => void;
 }
 
-export function AnswerResult({ result, onRegenerate, regenerating = false }: AnswerResultProps) {
-  return (
-    <Card>
-      <CardContent className="space-y-4 p-5">
+export function AnswerResult({ result, onRegenerate, regenerating = false, onAsk }: AnswerResultProps) {
+  // Answers with sections open as cards. Short ones read as one document.
+  const sectioned = /^##\s/m.test(result.answer_text);
+  const followUps = (result.follow_up_questions ?? []).slice(0, 3);
+  const body = (
+    <>
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Expert Answer</h2>
         </div>
-        <MarkdownContent content={result.answer_text} />
+        <MarkdownContent content={result.answer_text} layout={sectioned ? "cards" : "prose"} />
         {result.key_concepts_covered.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-muted-foreground">Key concepts covered</h3>
-            <div className="flex flex-wrap gap-2">
+          <Disclosure title={`Key concepts (${result.key_concepts_covered.length})`}>
+            <ul className="list-disc space-y-1 pl-5">
               {result.key_concepts_covered.map((concept) => (
-                <span
-                  key={concept}
-                  className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium"
+                <li key={concept}>{concept}</li>
+              ))}
+            </ul>
+          </Disclosure>
+        )}
+        {onAsk && followUps.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground">They might ask next</h3>
+            <div className="flex flex-col items-start gap-2">
+              {followUps.map((question) => (
+                <Button
+                  key={question}
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left sm:h-auto sm:min-h-8"
+                  disabled={regenerating}
+                  onClick={() => onAsk(question)}
                 >
-                  {concept}
-                </span>
+                  {question}
+                </Button>
               ))}
             </div>
           </div>
@@ -56,7 +75,14 @@ export function AnswerResult({ result, onRegenerate, regenerating = false }: Ans
             regenerateDisabled={regenerating}
           />
         </div>
-      </CardContent>
+    </>
+  );
+
+  // Sectioned answers are already cards, so they are not wrapped in another one.
+  if (sectioned) return <div className="space-y-4">{body}</div>;
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-5">{body}</CardContent>
     </Card>
   );
 }

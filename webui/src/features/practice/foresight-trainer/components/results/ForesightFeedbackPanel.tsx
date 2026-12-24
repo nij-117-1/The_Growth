@@ -1,20 +1,15 @@
 // src/features/practice/foresight-trainer/components/results/ForesightFeedbackPanel.tsx
 /**
- * Coach feedback and the end-of-scenario report. It sits below the composer, never inside the chat.
- * The coaching question and the scores show first; the rest is collapsed. "What happened" appears only
- * after a commit.
+ * Coach feedback on the latest draft or commit. The score, the blind spots, and one question show
+ * first; the rest is collapsed. An option's hidden trade-off shows only once it has been committed.
  */
 "use client";
 
-import { AlertTriangle, Check, Lightbulb, Loader2, RefreshCw, Scissors, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { Lightbulb, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { cn } from "@/lib/utils";
-import { transcriptMarkdown } from "../../lib/session";
-import type { CoachReview, Consequences, ForesightSession, ReviewRating, Scores } from "../../types";
-import type { PendingAction } from "./ForesightBoard";
+import type { CoachReview, ForesightSession, ReviewRating, Scores } from "../../types";
 
 const dimensionLabels: Record<keyof Scores, string> = {
   foresight: "Foresight",
@@ -28,7 +23,7 @@ function ScoreBars({ scores }: { scores: Scores }) {
   return (
     <ul className="space-y-2 text-sm">
       {(Object.keys(dimensionLabels) as (keyof Scores)[]).map((key) => (
-        <li key={key} className="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-2">
+        <li key={key} className="grid grid-cols-[7.5rem_1fr_2.75rem] items-center gap-2">
           <span className="text-muted-foreground">{dimensionLabels[key]}</span>
           <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full bg-primary" style={{ width: `${scores[key] * 10}%` }} />
@@ -40,102 +35,6 @@ function ScoreBars({ scores }: { scores: Scores }) {
   );
 }
 
-function ListBlock({ title, items, icon: Icon, tone }: { title: string; items: string[]; icon: LucideIcon; tone: string }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="space-y-1">
-      <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <Icon className={cn("h-4 w-4", tone)} /> {title}
-      </p>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
-        {items.map((item) => (
-          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ReviewBody({ review, consequences }: { review: CoachReview; consequences: Consequences | null }) {
-  return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Scene {review.scene_number} · your choice</p>
-        <p className="text-sm font-medium">{review.choice}</p>
-      </div>
-
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-bold tabular-nums">{review.overall_score.toFixed(1)}</span>
-        <span className="text-sm text-muted-foreground">/ 10 overall</span>
-      </div>
-
-      <ScoreBars scores={review.scores} />
-
-      <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
-        <p className="flex items-center gap-1.5 text-sm font-semibold">
-          <Lightbulb className="h-4 w-4 text-primary" /> A question to hold
-        </p>
-        <MarkdownContent content={review.coaching_question} listen={false} className="text-sm" />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ListBlock title="What worked" items={review.strengths} icon={Check} tone="text-success" />
-        <ListBlock title="Blind spots" items={review.blind_spots} icon={Scissors} tone="text-destructive" />
-      </div>
-
-      <details className="group rounded-lg border border-border">
-        <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
-          Full review
-        </summary>
-        <dl className="space-y-2 border-t border-border p-3 text-sm">
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Thinking pattern</dt>
-            <dd><MarkdownContent content={review.thinking_pattern} listen={false} className="text-sm" /></dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">One lesson</dt>
-            <dd><MarkdownContent content={review.one_lesson} listen={false} className="text-sm" /></dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Bias alert</dt>
-            <dd><MarkdownContent content={review.bias_alert} listen={false} className="text-sm" /></dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Growth edge</dt>
-            <dd><MarkdownContent content={review.growth_edge} listen={false} className="text-sm" /></dd>
-          </div>
-          {review.hidden_tradeoff && (
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">What that option gave up</dt>
-              <dd><MarkdownContent content={review.hidden_tradeoff} listen={false} className="text-sm" /></dd>
-            </div>
-          )}
-        </dl>
-      </details>
-
-      {consequences && (
-        <details className="group rounded-lg border border-border" open>
-          <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
-            What happened
-          </summary>
-          <div className="space-y-3 border-t border-border p-3 text-sm">
-            <ListBlock title="Right away" items={consequences.immediate_effects} icon={Check} tone="text-muted-foreground" />
-            <ListBlock title="Later" items={consequences.delayed_effects} icon={Check} tone="text-muted-foreground" />
-            <div>
-              <p className="font-medium">Hidden variable revealed:</p>
-              <MarkdownContent content={consequences.hidden_reveal} listen={false} className="text-sm" />
-            </div>
-            <div>
-              <p className="font-medium">New complication:</p>
-              <MarkdownContent content={consequences.new_complication} listen={false} className="text-sm" />
-            </div>
-          </div>
-        </details>
-      )}
-    </div>
-  );
-}
-
 /** Yes or no on whether the review helped. The answer stays in this session on this device. */
 function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRate: (rating: ReviewRating) => void }) {
   const options: { value: ReviewRating; label: string; icon: LucideIcon }[] = [
@@ -143,7 +42,7 @@ function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRa
     { value: "not_helpful", label: "Not helpful", icon: ThumbsDown },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+    <div className="flex flex-wrap items-center gap-2">
       <p className="mr-1 text-sm text-muted-foreground">Was this useful?</p>
       {options.map(({ value, label, icon: Icon }) => (
         <Button
@@ -163,148 +62,88 @@ function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRa
   );
 }
 
-interface ForesightFeedbackPanelProps {
-  session: ForesightSession;
-  pending: PendingAction;
-  reportError: string | null;
-  onRate: (rating: ReviewRating) => void;
-  onRetryReport: () => void;
+/** The review as Markdown: blind spots first, because they are what the user came to find. */
+function reviewMarkdown(review: CoachReview, committed: boolean): string {
+  const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
+  const more = [
+    ["Thinking pattern", review.thinking_pattern],
+    ["One lesson", review.one_lesson],
+    ["Bias check", review.bias_alert],
+    ["Stretch next time", review.growth_edge],
+    ["What that option gave up", committed ? review.hidden_tradeoff : ""],
+  ]
+    .filter(([, value]) => value)
+    .map(([title, value]) => `### ${title}\n\n${value}`);
+  return [
+    `## What you missed\n\n${list(review.blind_spots)}`,
+    `## What worked\n\n${list(review.strengths)}`,
+    `## Go deeper\n\n${more.join("\n\n")}`,
+  ].join("\n\n");
 }
 
-export function ForesightFeedbackPanel({ session, pending, reportError, onRate, onRetryReport }: ForesightFeedbackPanelProps) {
-  const { review, consequences, report, history, complete, reviewRating } = session;
-  const reportMissing = complete && !report;
+export function CoachPanel({ session, onRate }: { session: ForesightSession; onRate: (rating: ReviewRating) => void }) {
+  const { review, consequences, history, reviewRating } = session;
+  const committed = consequences !== null;
 
   return (
-    <div id="foresight-feedback" className="scroll-mt-[calc(var(--navbar-height,4rem)+1rem)] space-y-4">
-      {complete && report && (
-        <Card>
-          <CardContent className="space-y-4 p-4 sm:p-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Scenario report</p>
-              <p className="text-lg font-bold">{report.archetype}</p>
-              <p className="text-sm text-muted-foreground">
-                Skill assessment: <span className="capitalize">{report.skill_assessment}</span>
-              </p>
-            </div>
-            <MarkdownContent content={report.overall_growth} listen={false} className="text-sm" />
-            <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
-              <p className="text-sm font-semibold">Work on next</p>
-              <MarkdownContent content={report.recommended_focus} listen={false} className="text-sm" />
-            </div>
-            <details className="group rounded-lg border border-border">
-              <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
-                Patterns and best moment
-              </summary>
-              <dl className="space-y-2 border-t border-border p-3 text-sm">
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Dominant pattern</dt>
-                  <dd><MarkdownContent content={report.dominant_pattern} listen={false} className="text-sm" /></dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Critical blind spot</dt>
-                  <dd><MarkdownContent content={report.critical_blind_spot} listen={false} className="text-sm" /></dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Underused strengths</dt>
-                  <dd><MarkdownContent content={report.underused_strengths.join("; ")} listen={false} className="text-sm" /></dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Best moment</dt>
-                  <dd><MarkdownContent content={report.best_moment} listen={false} className="text-sm" /></dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Score trend</dt>
-                  <dd><MarkdownContent content={report.score_trend} listen={false} className="text-sm" /></dd>
-                </div>
-              </dl>
-            </details>
-            <ResultActions filename="foresight-scenario" getText={() => transcriptMarkdown(session)} />
-          </CardContent>
-        </Card>
-      )}
-
-      {reportMissing && (
-        <Card>
-          <CardContent className="space-y-3 p-4 sm:p-5">
-            <p className="text-xs font-medium text-muted-foreground">Scenario report</p>
-            {pending === "report" ? (
-              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Writing your report…
-              </p>
-            ) : (
-              <>
-                <p className="text-sm">
-                  The scenario is finished and your feedback is kept below. The report did not finish.
-                </p>
-                {reportError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {reportError}
-                  </p>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onRetryReport}
-                  disabled={pending !== null}
-                  className="h-11 gap-2 sm:h-9"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Retry report
-                </Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
+    <aside
+      id="foresight-feedback"
+      aria-label="Coach feedback"
+      className="min-w-0 space-y-3 scroll-mt-[calc(var(--navbar-height,4rem)+1rem)]"
+    >
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" />
-              Coach feedback
-            </p>
-            {history.length > 0 && (
-              <ol
-                aria-label={`Overall scores for committed scenes: ${history.map((h) => h.overall_score.toFixed(1)).join(", ")}`}
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {history.map((record) => (
-                  <li
-                    key={record.scene_number}
-                    aria-hidden="true"
-                    title={`Scene ${record.scene_number}: ${record.overall_score.toFixed(1)}/10`}
-                    className="flex h-7 min-w-7 items-center justify-center rounded-full border border-border px-1.5 text-xs font-bold tabular-nums"
-                  >
-                    {record.overall_score.toFixed(1)}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+        <CardContent className="space-y-4 p-4">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+            <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+            Coach
+          </h2>
 
-          <p className="text-xs text-muted-foreground">
-            AI-generated. Scores are a coaching aid, not a grade. Weigh the feedback against your own judgement.
-          </p>
+          {history.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Committed scores:{" "}
+              <span className="font-medium tabular-nums text-foreground">
+                {history.map((record) => record.overall_score.toFixed(1)).join(" → ")}
+              </span>
+            </p>
+          )}
 
           {review ? (
             <>
-              <ReviewBody review={review} consequences={consequences} />
-              <ReviewRatingRow rating={reviewRating} onRate={onRate} />
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">
+                  Scene {review.scene_number} · {committed ? "committed" : "draft, not committed"}
+                </p>
+                <p className="text-sm font-medium">{review.choice}</p>
+              </div>
+              <p className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold tabular-nums">{review.overall_score.toFixed(1)}</span>
+                <span className="text-sm text-muted-foreground">/ 10 for your thinking</span>
+              </p>
+              <ScoreBars scores={review.scores} />
+              <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <p className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Lightbulb className="h-4 w-4 text-primary" aria-hidden /> Ask yourself
+                </p>
+                <MarkdownContent content={review.coaching_question} layout="prose" size="compact" listen={false} />
+              </div>
+              <p className="text-xs text-muted-foreground">AI-generated. Scores are a coaching aid, not a grade.</p>
             </>
           ) : (
-            pending === null && (
-              <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                Get coach feedback on a draft, or commit a decision, to see the review here. The review stays out of
-                the story.
-              </p>
-            )
+            <p className="text-sm text-muted-foreground">
+              Choose an option and say why. The coach scores your thinking on foresight, empathy, creativity, risk
+              and logic, and names what you missed.
+            </p>
           )}
         </CardContent>
       </Card>
-    </div>
+
+      {/* Outside the card above, so the section cards are not nested in a second border. */}
+      {review && (
+        <>
+          <MarkdownContent content={reviewMarkdown(review, committed)} layout="cards" listen={false} />
+          <ReviewRatingRow rating={reviewRating} onRate={onRate} />
+        </>
+      )}
+    </aside>
   );
 }

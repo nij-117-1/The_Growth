@@ -21,7 +21,10 @@ export function DueBanner({ queue, totalSets }: { queue: DueQueueView; totalSets
             <div className="space-y-0.5">
               <h2 className="text-base font-semibold tracking-tight">Due today ({queue.count})</h2>
               <p className="text-sm text-muted-foreground">
-                {queue.count - queue.newCount} to review again{queue.newCount > 0 ? `, ${queue.newCount} new` : ""}. Most overdue first.
+                {[
+                  queue.count > queue.newCount ? `${queue.count - queue.newCount} to review again` : "",
+                  queue.newCount > 0 ? `${queue.newCount} new` : "",
+                ].filter(Boolean).join(", ")}. Most overdue first.
                 {queue.deferredNew > 0 ? ` ${queue.deferredNew} more new ${queue.deferredNew === 1 ? "set waits" : "sets wait"} for tomorrow.` : ""}
               </p>
             </div>

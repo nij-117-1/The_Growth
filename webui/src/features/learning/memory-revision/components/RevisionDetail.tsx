@@ -1,18 +1,20 @@
 // src/features/learning/memory-revision/components/RevisionDetail.tsx
 /**
- * One saved memory set: its cards, when it is due next, and the revision controls.
+ * One saved memory set. A due set opens in test mode: recall from the title, reveal the facts
+ * and hooks, then grade. A set that is not due opens revealed, for reading.
  * Four grades (Again, Hard, Good, Easy; keys 1 to 4) schedule the next review with
  * lib/scheduler.ts, and each button shows the gap it would give. A review before the set
  * is due is early: it is recorded and marked, and only "Again" moves the schedule.
- * "Try recall first" hides the memory hooks until the learner reveals them.
+ * After a grade the panel shows the next step, so a set cannot be graded twice by accident.
  * The title and hooks can be edited in place.
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, Loader2, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Loader2, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -69,8 +71,9 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [recallFirst, setRecallFirst] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  // Active recall by default when the set is due.
+  const [revealed, setRevealed] = useState(() => Date.parse(initialSet.dueAt) > asOf);
+  const [graded, setGraded] = useState(false);
   const [draft, setDraft] = useState<{ title: string; hooks: HookDraft[] } | null>(null);
   const [queue, setQueue] = useState<DueQueueView>(initialQueue);
   const [isPending, startTransition] = useTransition();
@@ -78,7 +81,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   const technique = set.technique_used?.trim() || set.technique;
   const steps = toRetentionSteps(set.retention_plan);
   const isEarly = Date.parse(set.dueAt) > clock;
-  const hideHooks = recallFirst && !revealed;
+  const hideHooks = !revealed;
   // Inline checks for the edit form. The server rejects the same cases; these show the fix next to the field.
   const titleMissing = draft !== null && draft.title.trim() === "";
   const hookIncomplete = draft !== null && draft.hooks.some((item) => !item.concept.trim() || !item.hook.trim());
@@ -92,13 +95,12 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     setConfirmingDelete(false);
     startTransition(async () => {
       try {
-        const { set: updated, queue: nextQueue } = await gradeMemorySetAction(set.id, grade);
+        const { set: updated, queue: nextQueue } = unwrap(await gradeMemorySetAction(set.id, grade));
         const now = nextQueue.asOf;
         setSet(updated);
         setQueue(nextQueue);
         setClock(now);
-        // In recall-first mode the next attempt starts with the hooks hidden again.
-        setRevealed(false);
+        setGraded(true);
         setNotice(reviewNotice(updated, grade, now));
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save your review. Please try again.");
@@ -110,7 +112,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   useEffect(() => {
     gradeRef.current = review;
   });
-  const shortcutsOn = !draft && !hideHooks;
+  const shortcutsOn = !draft && !hideHooks && !graded && !isPending;
   useEffect(() => {
     if (!shortcutsOn) return;
     function onKey(event: KeyboardEvent) {
@@ -136,7 +138,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     setError(null);
     startTransition(async () => {
       try {
-        const updated = await setMemorySetProgressAction(set.id, nextDone);
+        const updated = unwrap(await setMemorySetProgressAction(set.id, nextDone));
         setSet(updated);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save your progress. Please try again.");
@@ -144,8 +146,9 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     });
   }
 
-  function toggleRecallFirst(on: boolean) {
-    setRecallFirst(on);
+  function testMyself() {
+    setNotice(null);
+    setGraded(false);
     setRevealed(false);
   }
 
@@ -178,7 +181,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     setError(null);
     startTransition(async () => {
       try {
-        const updated = await updateMemorySetAction(set.id, { title: draft.title, memory_hooks: draft.hooks });
+        const updated = unwrap(await updateMemorySetAction(set.id, { title: draft.title, memory_hooks: draft.hooks }));
         setSet(updated);
         setDraft(null);
         setNotice("Changes saved.");
@@ -197,7 +200,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     setError(null);
     startTransition(async () => {
       try {
-        const ok = await deleteMemorySetAction(set.id);
+        const ok = unwrap(await deleteMemorySetAction(set.id));
         if (ok) {
           router.push("/learning/memory-revision");
           router.refresh();
@@ -229,18 +232,6 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         </div>
       </header>
 
-      {!draft && (
-        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm sm:min-h-0">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-primary"
-            checked={recallFirst}
-            onChange={(event) => toggleRecallFirst(event.target.checked)}
-          />
-          Try recall first
-        </label>
-      )}
-
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -248,7 +239,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         </div>
       )}
 
-      {notice && !error && (
+      {notice && !error && !graded && (
         <p role="status" className="flex items-center gap-2 text-sm text-success">
           <Check className="h-4 w-4 shrink-0" aria-hidden />
           {notice}
@@ -336,108 +327,104 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         </Card>
       ) : (
         <>
-          {hideHooks && (
-            <Card className="border-dashed">
-              <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                <p className="text-sm text-muted-foreground">Try to recall the set from its title. The hooks stay hidden until you reveal them.</p>
-                <Button type="button" className="h-11 sm:h-9" onClick={() => setRevealed(true)}>
-                  I&apos;ve tried to recall
+          {hideHooks ? (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col items-start gap-3 p-4 sm:p-5">
+                <p className="text-sm">
+                  Say or write down what you remember about this set ({set.memory_hooks.length} items). Then check.
+                </p>
+                <Button type="button" className="h-12 sm:h-10" onClick={() => setRevealed(true)}>
+                  Show facts and hooks
                 </Button>
               </CardContent>
             </Card>
+          ) : (
+            <div className="space-y-4">
+              <Card>
+                <CardContent className="min-w-0 space-y-2 p-4 sm:p-5">
+                  <h2 className="text-base font-semibold tracking-tight">What you are remembering</h2>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{set.topic}</p>
+                </CardContent>
+              </Card>
+
+              <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" defaultOpen />
+
+              <Card className="border-primary/30 bg-primary/5">
+                <CardContent className="space-y-3 p-4 sm:p-5">
+                  {graded ? (
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <p role="status" className="text-sm font-medium">
+                        {notice} {nextInQueue ? `${queue.count} still due today.` : "Nothing else is due now."}
+                      </p>
+                      <Button asChild className="h-11 sm:h-9">
+                        <Link href={nextInQueue ? `/learning/memory-revision/${nextInQueue.id}` : "/learning/memory-revision"}>
+                          {nextInQueue ? "Next set" : "All saved sets"}
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-medium">How well did you remember it?</p>
+                        <p className="hidden text-xs text-muted-foreground sm:block">Keys 1 to 4 also work.</p>
+                      </div>
+                      {isEarly && <p className="text-xs text-muted-foreground">{EARLY_NOTE} Only “Again” changes it.</p>}
+                      {isPending && <span role="status" className="sr-only">Saving your review</span>}
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {GRADES.map((grade) => {
+                          const meta = GRADE_META[grade];
+                          const result = previews[grade];
+                          const gap = result.unchanged ? "no change" : formatInterval(result.state.intervalDays);
+                          return (
+                            <Button
+                              key={grade}
+                              type="button"
+                              variant={meta.variant}
+                              className="h-auto min-h-11 flex-col gap-0.5 py-2"
+                              disabled={isPending}
+                              aria-keyshortcuts={meta.key}
+                              aria-label={`${meta.label}, next review ${gap}`}
+                              onClick={() => review(grade)}
+                            >
+                              <span className="flex items-center gap-1.5">
+                                {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                                {meta.label}
+                              </span>
+                              <span className="text-xs font-normal opacity-80">{gap}</span>
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={testMyself}>
+                Hide and test myself again
+              </Button>
+            </div>
           )}
 
-          {!hideHooks && (
-            <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="space-y-3 p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">How well did you remember these?</p>
-                  <p className="text-xs text-muted-foreground">Keys 1 to 4 also work.</p>
-                </div>
-                {isEarly && <p className="text-xs text-muted-foreground">{EARLY_NOTE} Only “Again” changes it.</p>}
-                {isPending && <span role="status" className="sr-only">Saving your review</span>}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {GRADES.map((grade) => {
-                    const meta = GRADE_META[grade];
-                    const result = previews[grade];
-                    const gap = result.unchanged ? "no change" : formatInterval(result.state.intervalDays);
-                    return (
-                      <Button
-                        key={grade}
-                        type="button"
-                        variant={meta.variant}
-                        className="h-auto min-h-11 flex-col gap-0.5 py-2"
-                        disabled={isPending}
-                        aria-keyshortcuts={meta.key}
-                        aria-label={`${meta.label}, next review ${gap}`}
-                        onClick={() => review(grade)}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                          {meta.label}
-                        </span>
-                        <span className="text-xs font-normal opacity-80">{gap}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-                {(queue.count > 0 || nextInQueue) && (
-                  <p className="text-xs text-muted-foreground">
-                    Due today: {queue.count}
-                    {nextInQueue && (
-                      <>
-                        {" · "}
-                        <Link href={`/learning/memory-revision/${nextInQueue.id}`} className="font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                          Next due: {nextInQueue.title}
-                        </Link>
-                      </>
-                    )}
-                  </p>
-                )}
+          {!hideHooks && steps.length > 0 && (
+            <Card>
+              <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
+                <h2 className="text-base font-semibold tracking-tight">Retention plan</h2>
+                <RetentionPlanList steps={steps} completed={new Set(set.completed_steps ?? [])} onToggle={toggleStep} />
               </CardContent>
             </Card>
           )}
 
-          <div className={`space-y-4 ${isPending ? "opacity-70" : ""}`}>
-            {set.explanation.trim() && (
-              <Card>
-                <CardContent className="min-w-0 space-y-3 p-4 sm:p-5">
-                  <h2 className="text-base font-semibold tracking-tight">Main knowledge</h2>
-                  <p className="text-xs text-muted-foreground">{explanationTitle(set)}</p>
-                  <MarkdownContent content={set.explanation} listen={false} />
-                </CardContent>
-              </Card>
-            )}
-
-            {steps.length > 0 && (
-              <Card>
-                <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
-                  <h2 className="text-base font-semibold tracking-tight">Retention plan</h2>
-                  <RetentionPlanList
-                    steps={steps}
-                    completed={new Set(set.completed_steps ?? [])}
-                    onToggle={toggleStep}
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* The breakdown is closed by default so the page stays short. In recall-first mode it stays hidden until revealed. */}
-            {!hideHooks && (
-              <details className="group rounded-xl border border-border bg-card">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                  <span>
-                    Show breakdown
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">{set.memory_hooks.length} memory hooks</span>
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <div className="min-w-0 space-y-3 px-4 pb-4">
-                  <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" />
-                </div>
-              </details>
-            )}
-          </div>
+          {!hideHooks && set.explanation.trim() && (
+            <details className="rounded-xl border border-border bg-card">
+              <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {explanationTitle(set)}
+              </summary>
+              <div className="min-w-0 px-4 pb-4">
+                <MarkdownContent content={set.explanation} listen={false} />
+              </div>
+            </details>
+          )}
 
           {/* Delete sits apart from the routine actions. Its confirm names the set and wraps on small screens. */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

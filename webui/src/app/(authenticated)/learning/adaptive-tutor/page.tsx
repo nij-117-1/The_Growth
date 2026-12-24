@@ -5,7 +5,7 @@ import { AdaptiveTutorPage } from "@/features/learning/tutor/components/pages/Ad
 
 export const metadata: Metadata = {
   title: "Adaptive Tutor | Learning",
-  description: "Explanations adapted to your level, learning style, and current scenario, plus your saved prompt templates.",
+  description: "Get something explained at your level, then check you understood it.",
 };
 
 export default function AdaptiveTutorRoutePage() {

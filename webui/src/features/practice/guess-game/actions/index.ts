@@ -9,7 +9,11 @@
 import type { z } from "zod";
 import { generate } from "../lib/generate";
 import { DEFAULT_MAX_GUESSES, MAX_GUESSES_BY_DIFFICULTY } from "../lib/options";
+import { isExactMatch, redactAnswer } from "../lib/game-state";
 import {
+  ASK_INSTRUCTIONS,
+  ASK_ORDER_RULE,
+  askOutputSchema,
   COACH_INSTRUCTIONS,
   COACH_ORDER_RULE,
   GUESS_INSTRUCTIONS,
@@ -23,12 +27,15 @@ import {
   setupOutputSchema,
 } from "../lib/signatures";
 import {
+  AskRequestSchema,
   CoachRequestSchema,
   GameStartFormSchema,
   GameStartRequestSchema,
   GuessRequestSchema,
   HintRequestSchema,
   RANDOM_CHOICE,
+  type AskRequest,
+  type AskResponse,
   gameCategories,
   gameDifficulties,
   type CoachRequest,
@@ -65,7 +72,7 @@ function resolveDifficulty(value: GameDifficulty | typeof RANDOM_CHOICE): GameDi
   return value;
 }
 
-export async function startGameAction(input: GameStartFormValues): Promise<GameStartResponse> {
+export async function startGameAction(input: GameStartFormValues, avoid: string[] = []): Promise<GameStartResponse> {
   assertValid(GameStartFormSchema, input, "Invalid game start request");
 
   const payload: GameStartRequest = {
@@ -73,6 +80,7 @@ export async function startGameAction(input: GameStartFormValues): Promise<GameS
     difficulty: resolveDifficulty(input.difficulty),
   };
   if (input.vocabulary_theme.trim()) payload.vocabulary_theme = input.vocabulary_theme.trim();
+  if (avoid.length) payload.avoid = avoid.slice(-20);
   assertValid(GameStartRequestSchema, payload, "Invalid game start payload");
 
   const setup = await generate({
@@ -81,6 +89,7 @@ export async function startGameAction(input: GameStartFormValues): Promise<GameS
       { label: "Category", value: payload.category },
       { label: "Difficulty", value: payload.difficulty },
       { label: "Vocabulary theme", value: payload.vocabulary_theme ?? "" },
+      { label: "Already played", value: listText(payload.avoid ?? []) },
       // A fresh ID per game, so the model does not pick the same mystery item every time.
       { label: "Variety seed", value: globalThis.crypto.randomUUID() },
     ],
@@ -95,7 +104,7 @@ export async function startGameAction(input: GameStartFormValues): Promise<GameS
     difficulty: payload.difficulty,
     mystery_item: setup.mystery_item,
     fun_fact: setup.fun_fact,
-    first_hint: setup.hint_1,
+    first_hint: redactAnswer(setup.hint_1, setup.mystery_item),
     max_guesses: MAX_GUESSES_BY_DIFFICULTY[payload.difficulty] ?? DEFAULT_MAX_GUESSES,
     message: `New ${payload.difficulty.toUpperCase()} ${payload.category} game started!`,
     status: "success",
@@ -120,11 +129,13 @@ export async function guessAction(input: GuessRequest): Promise<GuessResponse> {
     orderRule: GUESS_ORDER_RULE,
   });
 
+  const correct = data.is_correct || isExactMatch(input.guess, input.mystery_item);
+  const hide = (text: string) => (correct ? text : redactAnswer(text, input.mystery_item));
   return {
-    correct: data.is_correct,
-    feedback: data.feedback,
-    closeness: data.closeness_score,
-    suggestion: data.suggestion,
+    correct,
+    feedback: hide(data.feedback),
+    closeness: correct ? 1 : data.closeness_score,
+    suggestion: hide(data.suggestion),
     status: "success",
   };
 }
@@ -146,10 +157,11 @@ export async function hintAction(input: HintRequest): Promise<HintResponse> {
     temperature: TEMPERATURE,
   });
 
+  const newHint = redactAnswer(data.new_hint, input.mystery_item);
   return {
-    hint: data.new_hint,
-    encouragement: data.hint_encouragement,
-    hints_used: [...input.previous_hints, data.new_hint],
+    hint: newHint,
+    encouragement: redactAnswer(data.hint_encouragement, input.mystery_item),
+    hints_used: [...input.previous_hints, newHint],
     status: "success",
   };
 }
@@ -163,6 +175,7 @@ export async function coachAction(input: CoachRequest): Promise<CoachResponse> {
       { label: "Mystery item", value: input.mystery_item },
       { label: "Category", value: input.category },
       { label: "Failed guesses", value: listText(input.failed_guesses) },
+      { label: "Questions already asked", value: listText(input.questions ?? []) },
       { label: "Hint stage", value: String(input.hint_number) },
     ],
     schema: coachOutputSchema,
@@ -172,11 +185,36 @@ export async function coachAction(input: CoachRequest): Promise<CoachResponse> {
     orderRule: COACH_ORDER_RULE,
   });
 
+  const hide = (text: string) => redactAnswer(text, input.mystery_item);
   return {
-    coaching: data.coaching_message,
-    framework: data.thinking_framework,
-    partial_reveal: data.partial_reveal?.trim() ? data.partial_reveal.trim() : null,
+    coaching: hide(data.coaching_message),
+    framework: hide(data.thinking_framework),
+    partial_reveal: data.partial_reveal?.trim() ? hide(data.partial_reveal.trim()) : null,
     should_hint: data.ask_for_hint,
     status: "success",
+  };
+}
+
+export async function askAction(input: AskRequest): Promise<AskResponse> {
+  assertValid(AskRequestSchema, input, "Invalid question");
+
+  const data = await generate({
+    instructions: ASK_INSTRUCTIONS,
+    sections: [
+      { label: "Mystery item (hidden from the user)", value: input.mystery_item },
+      { label: "Category", value: input.category },
+      { label: "User's question", value: input.question },
+    ],
+    schema: askOutputSchema,
+    toolName: "return_question_answer",
+    toolDescription: "Return the yes/no answer to the user's question.",
+    temperature: TEMPERATURE,
+    orderRule: ASK_ORDER_RULE,
+  });
+
+  return {
+    answer: data.answer,
+    explanation: redactAnswer(data.explanation, input.mystery_item),
+    is_guess: data.is_guess,
   };
 }

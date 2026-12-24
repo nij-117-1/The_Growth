@@ -6,6 +6,8 @@
  */
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -16,7 +18,13 @@ export function ProjectBlueprintResult({
   result,
   onRegenerate,
   busy = false,
+  saved,
+  saving,
+  onSave,
 }: {
+  saved: boolean;
+  saving: boolean;
+  onSave: () => void;
   result: ProjectArchitectResponse;
   onRegenerate?: () => void;
   busy?: boolean;
@@ -55,6 +63,16 @@ export function ProjectBlueprintResult({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
         <ResultActions getText={() => markdown} filename="project-blueprint" onRegenerate={onRegenerate} disabled={busy} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" className="h-11 sm:h-8" onClick={onSave} disabled={busy || saving || saved || !result.project_name.trim()}>
+            {saved ? "Saved to My Projects" : saving ? "Saving…" : "Save to My Projects"}
+          </Button>
+          {saved && (
+            <Link href="/learning/projects?tool=mine" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Open My Projects
+            </Link>
+          )}
+        </div>
         <AiResultNotice />
         <MarkdownContent content={markdown} />
       </CardContent>

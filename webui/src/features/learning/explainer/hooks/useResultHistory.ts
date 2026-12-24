@@ -78,7 +78,7 @@ export interface UseResultHistoryResult<TForm, TResult> {
   /** Records a successful run. The oldest entry drops off past the limit. */
   add: (label: string, form: TForm, result: TResult) => void;
   /** Replaces the stored result of one entry (for example after the learner edits a note on it). */
-  replaceResult: (id: string, result: TResult) => void;
+  replaceResult: (id: string, result: TResult | ((previous: TResult) => TResult)) => void;
   /** Deletes the whole history for this tool. */
   clear: () => void;
 }
@@ -113,11 +113,14 @@ export function useResultHistory<TForm extends FieldValues, TResult>({
   );
 
   const replaceResult = useCallback(
-    (id: string, result: TResult) => {
+    (id: string, result: TResult | ((previous: TResult) => TResult)) => {
       setValue((previous) =>
-        parseEntries<TForm, TResult>(previous, formSchema).map((entry) =>
-          entry.id === id ? { ...entry, result } : entry
-        )
+        parseEntries<TForm, TResult>(previous, formSchema).map((entry) => {
+          if (entry.id !== id) return entry;
+          const next =
+            typeof result === "function" ? (result as (previous: TResult) => TResult)(entry.result) : result;
+          return { ...entry, result: next };
+        })
       );
     },
     [setValue, formSchema]

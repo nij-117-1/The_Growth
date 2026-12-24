@@ -13,6 +13,11 @@ import type { MemoryRequest, MemoryResponse } from "../types";
 
 const INSTRUCTIONS = `You are a Memory Specialist. Your goal is to transform complex information into memorable chunks using cognitive science techniques. You create structured study aids, mnemonics, or mental frameworks to help humans retain data long-term.
 
+Rules:
+- Work only from the content given. Do not add facts it does not state. If a fact in it looks wrong, say so in the explanation.
+- Cover every item in the content, one memory hook per item, and keep the original order when the order matters.
+- Make each hook short, concrete and easy to picture. It must lead back to the exact fact, not just the topic.
+
 Write each field:
 - technique_used: the name of the technique you applied. If the preferred technique is "Best Fit", name the technique you chose.
 - explanation: a brief explanation of why this technique works for this data.
@@ -43,5 +48,8 @@ export async function generateMemoryHooks(input: MemoryRequest): Promise<MemoryR
     temperature: 0.7,
   });
   if (!result.ok) throw new Error(result.error);
+  if (result.data.memory_hooks.length === 0) {
+    throw new Error("The model returned no memory hooks. Try again, or add more detail to your text.");
+  }
   return result.data;
 }

@@ -8,6 +8,7 @@
  * - An edit can be held for a short time (for an undo window). Nothing is sent while a hold is active.
  * - On a conflict nothing is overwritten. The edits stay queued, and the caller chooses to re-apply
  *   them on the latest saved map or to discard them.
+ * - When a save fails the edits also stay queued, and the caller chooses to retry or discard them.
  */
 import type { KnowledgeMap, SaveMapResult } from "../types";
 
@@ -23,12 +24,13 @@ export interface MapSyncView {
   saving: boolean;
   /** Set when a save was refused because the map changed elsewhere. Holds the latest saved map. */
   conflict: KnowledgeMap | null;
+  /** Why the last save failed. The edits are still queued. */
+  failed: string | null;
 }
 
 export interface MapSyncOptions {
   save: (map: KnowledgeMap) => Promise<SaveMapResult>;
   onView: (view: MapSyncView) => void;
-  onError: (message: string) => void;
   /** Called after a save succeeds, with the saved map before and after. */
   onSaved?: (before: KnowledgeMap, after: KnowledgeMap) => void;
 }
@@ -45,7 +47,9 @@ export class MapSync {
   private inFlight = 0;
   private holds = new Map<string, ReturnType<typeof setTimeout>>();
   private conflictLatest: KnowledgeMap | null = null;
-  private stopped = false;
+  private failedMessage: string | null = null;
+  private paused = false;
+  private waiters: Array<(saved: boolean) => void> = [];
   private readonly options: MapSyncOptions;
 
   constructor(initial: KnowledgeMap, options: MapSyncOptions) {
@@ -60,6 +64,7 @@ export class MapSync {
       pending: this.queue.length,
       saving: this.inFlight > 0,
       conflict: this.conflictLatest,
+      failed: this.failedMessage,
     };
   }
 
@@ -104,13 +109,20 @@ export class MapSync {
     this.pump();
   }
 
-  /** After a conflict: drops the local edits and shows the latest saved map. */
+  /** After a failed save: sends the queued edits again. */
+  retry(): void {
+    this.failedMessage = null;
+    this.pump();
+  }
+
+  /** After a conflict or a failed save: drops the local edits and shows the last saved map. */
   discard(): void {
-    if (!this.conflictLatest) return;
+    if (!this.conflictLatest && this.failedMessage === null) return;
     this.clearHolds();
-    this.base = this.conflictLatest;
+    this.base = this.conflictLatest ?? this.base;
     this.queue = [];
     this.conflictLatest = null;
+    this.failedMessage = null;
     this.emit();
   }
 
@@ -123,6 +135,7 @@ export class MapSync {
     this.base = map;
     this.queue = [];
     this.conflictLatest = null;
+    this.failedMessage = null;
     this.emit();
   }
 
@@ -132,12 +145,22 @@ export class MapSync {
     this.pump();
   }
 
-  /** Drops everything queued and sends nothing more. Used when the whole map is being deleted. */
-  stop(): void {
-    this.stopped = true;
-    this.clearHolds();
-    this.queue = [];
-    this.emit();
+  /** Sends everything now. Resolves true once saved, false if a conflict or failure stops it. */
+  whenSaved(): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.waiters.push(resolve);
+      this.flushNow();
+    });
+  }
+
+  /** Sends nothing until `resume`. Used while the whole map is being deleted. */
+  pause(): void {
+    this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.pump();
   }
 
   private view(): KnowledgeMap {
@@ -146,6 +169,10 @@ export class MapSync {
 
   private emit(): void {
     this.options.onView(this.snapshot());
+    if (this.waiters.length === 0 || this.inFlight > 0) return;
+    const saved = this.queue.length === 0;
+    if (!saved && !this.conflictLatest && this.failedMessage === null && !this.paused) return;
+    for (const resolve of this.waiters.splice(0)) resolve(saved);
   }
 
   private cancelHold(id: string): void {
@@ -161,9 +188,10 @@ export class MapSync {
   /** Sends the queue if nothing blocks it: a save in flight, a conflict, or a hold. */
   private pump(): void {
     if (
-      this.stopped ||
+      this.paused ||
       this.inFlight > 0 ||
       this.conflictLatest ||
+      this.failedMessage !== null ||
       this.holds.size > 0 ||
       this.queue.length === 0
     ) {
@@ -176,7 +204,7 @@ export class MapSync {
     this.emit();
     this.options.save(outgoing).then(
       (result) => this.settle(count, result),
-      (error: unknown) => this.fail(count, error),
+      (error: unknown) => this.fail(error),
     );
   }
 
@@ -195,12 +223,10 @@ export class MapSync {
     this.pump();
   }
 
-  private fail(count: number, error: unknown): void {
+  private fail(error: unknown): void {
     this.inFlight = 0;
-    // These edits could not be saved, so the screen drops them. Later edits still go out.
-    this.queue.splice(0, count);
-    this.options.onError(error instanceof Error ? error.message : "Could not save the map.");
+    // The edits stay queued so nothing the learner typed is lost.
+    this.failedMessage = error instanceof Error ? error.message : "Could not save the map.";
     this.emit();
-    this.pump();
   }
 }

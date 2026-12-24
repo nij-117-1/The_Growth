@@ -1,5 +1,5 @@
 "use client";
-// History tab: a summary, the change by focus area, and one row per finished task, newest first.
+// Progress tab: a summary, the change by focus area, and one row per finished task, newest first.
 // A row's note can be edited, and the row can be deleted with a second tap. Ported from the RN HistoryPanel.
 import { useState } from "react";
 import { HeartHandshake, Pencil, TrendingUp } from "lucide-react";

@@ -2,17 +2,16 @@
 // New task set page: what to build confidence in. The form draft is a browser cache; a set is saved only when
 // the tasks come back, and then the page opens that set. Ported from the RN ConfidenceForm and useConfidenceCreate.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { createConfidenceSetAction } from "../actions";
-import { comfortOptions, CONFIDENCE_DEFAULTS, focusChoices, focusLabelOf, RANDOM_FOCUS } from "../options";
+import { comfortOptions, CONFIDENCE_DEFAULTS, focusChoices } from "../options";
 import { toConfidenceForm } from "../lib/normalise";
 import { FOCUS_MAX, INSTRUCTIONS_MAX, isComfort, isFocus, SITUATION_MAX } from "../lib/validate";
 import type { ComfortLevel, ConfidenceFormValues } from "../types";
@@ -26,6 +25,7 @@ export function ConfidenceCreatePage() {
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
     let base: ConfidenceFormValues;
@@ -63,17 +63,18 @@ export function ConfidenceCreatePage() {
     setError(null);
   }
 
-  async function generate() {
+  async function generate(event: FormEvent) {
+    event.preventDefault();
     if (form.focus.trim() === "") {
-      setError("Choose a focus area, or type your own.");
+      setError("Pick an area above, or type your own.");
       return;
     }
     setPending(true);
     setError(null);
-    const result = await createConfidenceSetAction(form);
-    if (!result.ok) {
+    const result = await createConfidenceSetAction(form).catch(() => null);
+    if (!result?.ok) {
       setPending(false);
-      setError(result.error);
+      setError(result?.error ?? "Could not reach the server. Your answers are kept. Try again.");
       return;
     }
     try {
@@ -85,19 +86,26 @@ export function ConfidenceCreatePage() {
   }
 
   const focusMissing = error !== null && form.focus.trim() === "";
-  const comfortLabel = comfortOptions.find((option) => option.value === form.comfort)?.label ?? form.comfort;
-  const areaText = form.focus === RANDOM_FOCUS ? "one area we pick for you" : focusLabelOf(form.focus).trim() || "your area";
+  const hasDetails = form.situation.trim() !== "" || form.instructions.trim() !== "";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">New task set</h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <Link
+        href="/practice/confidence-builder"
+        className="flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-6"
+      >
+        <ArrowLeft className="size-4" />
+        Confidence Builder
+      </Link>
+      <div className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">New task set</h1>
+        <p className="text-sm text-muted-foreground">
+          Answer two questions and get 3 to 5 small, real-world tasks to try.
+        </p>
+      </div>
       <Card>
-        <CardHeader>
-          <CardTitle>Set up your tasks</CardTitle>
-          <CardDescription>Choose where you want to grow, and we will suggest small tasks to try.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <section className="grid gap-5 sm:grid-cols-2" aria-label="Your focus">
+        <CardContent>
+          <form className="flex flex-col gap-6" onSubmit={(event) => void generate(event)} noValidate>
             <div className="flex flex-col gap-1.5">
               <ChoiceSelect
                 id="cb-focus"
@@ -126,77 +134,59 @@ export function ConfidenceCreatePage() {
               options={comfortOptions}
               disabled={pending}
             />
-          </section>
 
-          <div className="rounded-lg border bg-muted/40 p-3 text-sm">
-            We will suggest 3 to 5 small tasks for {areaText}, starting at a {comfortLabel.toLowerCase()} comfort level.
-          </div>
+            {/* Open on first paint when the restored draft already has details. */}
+            <details className="rounded-lg border px-3" open={detailsOpen ?? hasDetails} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+                Add details (optional)
+              </summary>
+              <div className="flex flex-col gap-4 pb-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="cb-situation">Something coming up</Label>
+                  <VoiceInput
+                    id="cb-situation"
+                    placeholder="e.g. Team meeting on Thursday"
+                    value={form.situation}
+                    onChange={(event) => update("situation", event.target.value)}
+                    disabled={pending}
+                    maxLength={SITUATION_MAX}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="cb-instructions">Limits or preferences</Label>
+                  <VoiceTextarea
+                    id="cb-instructions"
+                    placeholder="e.g. Keep tasks at home or online"
+                    value={form.instructions}
+                    onChange={(event) => update("instructions", event.target.value)}
+                    disabled={pending}
+                    maxLength={INSTRUCTIONS_MAX}
+                  />
+                </div>
+              </div>
+            </details>
 
-          <section className="flex flex-col gap-5" aria-label="Details (optional)">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cb-situation">Coming up (optional)</Label>
-              <VoiceInput
-                id="cb-situation"
-                aria-describedby="cb-situation-count"
-                placeholder="e.g. Team meeting on Thursday"
-                value={form.situation}
-                onChange={(event) => update("situation", event.target.value)}
-                disabled={pending}
-                maxLength={SITUATION_MAX}
-              />
-              <p id="cb-situation-count" className="self-end text-xs text-muted-foreground">
-                {form.situation.length}/{SITUATION_MAX} characters
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cb-instructions">Instructions (optional)</Label>
-              <VoiceTextarea
-                id="cb-instructions"
-                aria-describedby="cb-instructions-count"
-                placeholder="e.g. Keep tasks at home or online"
-                value={form.instructions}
-                onChange={(event) => update("instructions", event.target.value)}
-                disabled={pending}
-                maxLength={INSTRUCTIONS_MAX}
-              />
-              <p id="cb-instructions-count" className="self-end text-xs text-muted-foreground">
-                {form.instructions.length}/{INSTRUCTIONS_MAX} characters
-              </p>
-            </div>
-          </section>
-
-          {error && !focusMissing ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="flex flex-col gap-3 border-t pt-4">
-            {pending ? (
-              <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
-                Writing your tasks. This can take a little while, so stay on this page.
+            {error && !focusMissing ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              The text you enter is sent to an AI model to make these tasks. Check them before you act on them.
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-              <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
-                <ArrowLeft />
-                Back
-              </Link>
-              <Button
-                type="button"
-                className="h-11 sm:h-9 sm:ml-auto"
-                onClick={() => void generate()}
-                disabled={pending}
-              >
+
+            <div className="flex flex-col gap-2">
+              <Button type="submit" className="h-11 w-full sm:h-10" disabled={pending}>
                 <Sparkles />
                 {pending ? "Creating tasks…" : "Create tasks"}
               </Button>
+              {pending ? (
+                <p role="status" className="text-sm">
+                  Writing your tasks. This can take a little while, so stay on this page.
+                </p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                What you enter is sent to an AI model. Check the tasks before you act on them.
+              </p>
             </div>
-          </div>
+          </form>
         </CardContent>
       </Card>
     </div>

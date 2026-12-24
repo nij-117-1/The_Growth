@@ -11,7 +11,7 @@ import type {
   SessionHistoryEntry,
 } from "../types";
 import type { InterviewSummary } from "../types/profile";
-import { TREND_MIN_ANSWERS } from "./progress";
+import { computeProgress, TREND_MIN_ANSWERS } from "./progress";
 
 export interface InterviewReportData {
   overall_score: number;
@@ -51,8 +51,10 @@ function recordOfNumbers(value: unknown): Record<string, number> {
 }
 
 export function buildInterviewReport(state: InterviewSessionState): InterviewReportData {
-  const profile = state.progress_state;
   const history = state.session_history;
+  // Computed from the history, so an interview ended right after a review still counts that answer.
+  const computed = history.length ? computeProgress(history) : null;
+  const profile = computed?.updated_profile ?? state.progress_state;
   const scores = history.map((entry) => entry.review.overall_score);
   const average = scores.length
     ? Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10
@@ -63,7 +65,7 @@ export function buildInterviewReport(state: InterviewSessionState): InterviewRep
     average_score: average,
     questions_answered: numberFrom(profile, "questions_answered", history.length),
     max_questions: state.setup.max_questions,
-    performance_trend: state.performance_trend,
+    performance_trend: computed?.performance_trend ?? state.performance_trend,
     strong_areas: stringsFrom(profile, "strong_areas"),
     weak_areas: stringsFrom(profile, "weak_areas"),
     topics_covered: stringsFrom(profile, "topics_covered"),
@@ -74,7 +76,7 @@ export function buildInterviewReport(state: InterviewSessionState): InterviewRep
     recommended_next_topics: stringsFrom(profile, "recommended_next_topics"),
     history,
     started_at: state.started_at,
-    finished_at: new Date().toISOString(),
+    finished_at: state.ended_at ?? new Date().toISOString(),
   };
 }
 
@@ -93,14 +95,15 @@ export function toInterviewSummary(report: InterviewReportData, startedAt: strin
     maxQuestions: report.max_questions,
     overallScore: clampScore(report.overall_score),
     trend: answered >= TREND_MIN_ANSWERS ? report.performance_trend : null,
-    strongAreas: report.strong_areas,
-    weakAreas: report.weak_areas,
+    // Clipped to the limits of InterviewSummarySchema, so long model text never blocks the save.
+    strongAreas: report.strong_areas.slice(0, 50).map((area) => area.slice(0, 200)),
+    weakAreas: report.weak_areas.slice(0, 50).map((area) => area.slice(0, 200)),
     log: report.history.map((entry) => ({
-      question: entry.question,
-      topic: entry.topic,
+      question: entry.question.slice(0, 2000),
+      topic: entry.topic.slice(0, 300),
       difficulty: entry.difficulty,
       score: clampScore(entry.review.overall_score),
-      weaknesses: entry.review.weaknesses,
+      weaknesses: entry.review.weaknesses.slice(0, 20).map((item) => item.slice(0, 1000)),
     })),
   };
 }

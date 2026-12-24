@@ -4,6 +4,7 @@
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { z } from "zod";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoResult, ParetoTopic } from "./types";
 import { toParetoInput } from "./lib/input";
 import { mergeKept } from "./lib/kept";
@@ -13,6 +14,8 @@ import { changeParetoListsFor, loadParetoListsFor } from "./lib/store";
 
 const TEMPERATURE = 0.5;
 const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
+
+const formSchema = z.object({ field: z.string(), goal: z.string(), level: z.string(), instructions: z.string() });
 
 const keyOf = (topic: ParetoTopic) => topic.title.trim().toLowerCase();
 
@@ -62,11 +65,14 @@ export async function createParetoListAction(values: ParetoFormValues): Promise<
     const identity = await getCurrentIdentity();
     const scope = await getMasterSubjectScope(identity.username);
     if (!scope.activeId) return { ok: false, error: NO_SUBJECT_ERROR };
-    const result = await findTopics(values);
+    const parsed = formSchema.safeParse(values);
+    if (!parsed.success) return { ok: false, error: "Check the form and try again." };
+    const form = trimForm(parsed.data);
+    const result = await findTopics(form);
     const now = new Date().toISOString();
     const list: ParetoList = {
       id: globalThis.crypto.randomUUID(),
-      form: values,
+      form,
       result,
       createdAt: now,
       updatedAt: now,
@@ -129,7 +135,7 @@ export async function saveParetoListDetailsAction(
   try {
     const identity = await getCurrentIdentity();
     const scope = await getMasterSubjectScope(identity.username);
-    const form = trimForm(values);
+    const form = trimForm(formSchema.parse(values));
     toParetoInput(form); // Checks blank and length limits before any model call or save.
     const existing = (await loadParetoListsFor(identity.username, scope)).find((item) => item.id === listId);
     if (!existing) return { ok: false, error: "This list was not found." };

@@ -11,6 +11,7 @@ import {
   checkGoal,
   listSessions,
   removeSession,
+  requestDebrief,
   requestHint,
   requestNextTask,
   sendInput,
@@ -103,6 +104,12 @@ export async function sessionHintAction(runId: unknown): Promise<ActionResult<{ 
   const parsed = IdSchema.safeParse(runId);
   if (!parsed.success) return badId();
   return requestHint(parsed.data);
+}
+
+export async function sessionDebriefAction(runId: unknown): Promise<ActionResult<SimRun>> {
+  const parsed = IdSchema.safeParse(runId);
+  if (!parsed.success) return badId();
+  return requestDebrief(parsed.data);
 }
 
 export async function sessionNextTaskAction(runId: unknown): Promise<ActionResult<SimRun>> {

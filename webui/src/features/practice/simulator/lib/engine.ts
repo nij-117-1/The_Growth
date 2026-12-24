@@ -5,7 +5,8 @@
  *  - sendInput: the environment's reply to any learner input, and the new state.
  *  - checkGoal: a separate judgement, run only when the learner asks for it.
  *  - requestHint: one hint that does not give the answer.
- *  - requestNextTask: the next task after a goal is met.
+ *  - requestDebrief: how an expert would do the task. Before the goal is met, this ends the task.
+ *  - requestNextTask: the next task after the current one is finished.
  * The stored state changes only when the model's answer passes the zod schema.
  */
 import "server-only";
@@ -14,6 +15,8 @@ import { runStructured } from "@/features/ai/lib/structured";
 import { caller, modelFailure, modelOrError, type EngineResult } from "./caller";
 import { simulatorForSession } from "./builder";
 import {
+  debriefInstructions,
+  debriefSections,
   goalCheckSections,
   hintInstructions,
   hintSections,
@@ -26,6 +29,7 @@ import {
 import { appendTranscript } from "./transcript";
 import { deleteRun, getRun, listRuns, saveRun } from "./store";
 import {
+  DebriefResponseSchema,
   GoalCheckResponseSchema,
   HintResponseSchema,
   NextTaskResponseSchema,
@@ -91,6 +95,8 @@ export async function startSession(input: StartInput): Promise<EngineResult<SimR
     goalChecks: 0,
     transcript: [],
     feedback: "",
+    debrief: "",
+    revealed: false,
     createdAt: time,
     updatedAt: time,
   };
@@ -104,7 +110,7 @@ export async function sendInput(runId: string, input: string): Promise<EngineRes
   if ("error" in who) return { ok: false, error: who.error };
   const run = await getRun(who.owner, who.scope, runId);
   if (!run) return { ok: false, error: "This session was not found." };
-  if (run.taskDone) return { ok: false, error: "This goal is met. Get the next task first." };
+  if (run.taskDone) return { ok: false, error: "This task is finished. Get the next task first." };
   const llm = await modelOrError();
   if ("error" in llm) return { ok: false, error: llm.error };
 
@@ -139,7 +145,7 @@ export async function checkGoal(runId: string): Promise<EngineResult<{ run: SimR
   if ("error" in who) return { ok: false, error: who.error };
   const run = await getRun(who.owner, who.scope, runId);
   if (!run) return { ok: false, error: "This session was not found." };
-  if (run.taskDone) return { ok: false, error: "This goal is already met. Get the next task first." };
+  if (run.taskDone) return { ok: false, error: "This task is finished. Get the next task first." };
   if (run.transcript.length === 0) return { ok: false, error: "Try something in the environment first, then check the goal." };
   const llm = await modelOrError();
   if ("error" in llm) return { ok: false, error: llm.error };
@@ -176,7 +182,7 @@ export async function requestHint(runId: string): Promise<EngineResult<{ run: Si
   if ("error" in who) return { ok: false, error: who.error };
   const run = await getRun(who.owner, who.scope, runId);
   if (!run) return { ok: false, error: "This session was not found." };
-  if (run.taskDone) return { ok: false, error: "This goal is already met. Get the next task first." };
+  if (run.taskDone) return { ok: false, error: "This task is finished. Get the next task first." };
   const llm = await modelOrError();
   if ("error" in llm) return { ok: false, error: llm.error };
 
@@ -198,12 +204,46 @@ export async function requestHint(runId: string): Promise<EngineResult<{ run: Si
   return { ok: true, data: { run: updated, hint: result.data.hint } };
 }
 
+/** Explains how an expert would do the task. Asked before the goal is met, it ends the task without a pass. */
+export async function requestDebrief(runId: string): Promise<EngineResult<SimRun>> {
+  const who = await caller();
+  if ("error" in who) return { ok: false, error: who.error };
+  const run = await getRun(who.owner, who.scope, runId);
+  if (!run) return { ok: false, error: "This session was not found." };
+  if (run.debrief) return { ok: true, data: run };
+  const llm = await modelOrError();
+  if ("error" in llm) return { ok: false, error: llm.error };
+
+  const result = await runStructured({
+    client: llm.client,
+    modelName: llm.modelName,
+    instructions: debriefInstructions(run.simulator),
+    sections: debriefSections(run),
+    schema: DebriefResponseSchema,
+    toolName: "debrief_task",
+    toolDescription: "Return the debrief of the task as Markdown.",
+    temperature: TEXT_TEMPERATURE,
+    maxTokens: MAX_TOKENS,
+  });
+  if (!result.ok) return modelFailure(result);
+
+  const updated: SimRun = {
+    ...run,
+    debrief: result.data.debrief,
+    revealed: run.revealed || !run.taskDone,
+    taskDone: true,
+    updatedAt: nowIso(),
+  };
+  await saveRun(updated, who.owner, who.scope);
+  return { ok: true, data: updated };
+}
+
 export async function requestNextTask(runId: string): Promise<EngineResult<SimRun>> {
   const who = await caller();
   if ("error" in who) return { ok: false, error: who.error };
   const run = await getRun(who.owner, who.scope, runId);
   if (!run) return { ok: false, error: "This session was not found." };
-  if (!run.taskDone) return { ok: false, error: "The current goal is not met yet." };
+  if (!run.taskDone) return { ok: false, error: "The current task is not finished yet." };
   const llm = await modelOrError();
   if ("error" in llm) return { ok: false, error: llm.error };
 
@@ -228,6 +268,8 @@ export async function requestNextTask(runId: string): Promise<EngineResult<SimRu
     pastTasks: [...run.pastTasks, task.title].slice(-100),
     goalChecks: 0,
     feedback: "",
+    debrief: "",
+    revealed: false,
     updatedAt: nowIso(),
   };
   await saveRun(updated, who.owner, who.scope);

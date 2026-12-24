@@ -1,13 +1,13 @@
 // src/features/practice/visual-feedback/components/VisualFeedbackPage.tsx
 /**
- * Visual Feedback tool page. Upload a photo, pick what it shows, and get a rubric-based critique.
- * The photo goes to the AI model for this request only. Critiques are saved as text.
+ * Visual Feedback tool page. Add a photo, say what it shows, and get the fixes to make next.
+ * The photo goes to the AI model for this request only. Critiques are saved as text, and a new
+ * attempt at the same skill checks the earlier fixes.
  */
 "use client";
 
-import { useRef, useState, useTransition, type FormEvent } from "react";
-import { Camera, ScanEye } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState, useTransition, type FormEvent } from "react";
+import { ScanEye } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -18,10 +18,18 @@ import { prepareImageForUpload } from "@/features/tools/lib/prepare-image";
 import { MASTER_SUBJECT_LEVELS, type MasterSubjectLevel } from "@/features/master-subject/types";
 import { deleteFeedbackAction, generateFeedbackAction } from "../actions";
 import { MAX_RAW_BYTES, checkImageMeta } from "../lib/image-check";
-import { rubricForKind } from "../lib/rubrics";
+import { RUBRIC_CHOICES, rubricById, rubricForKind } from "../lib/rubrics";
+import { previousAttempt, recentSkills } from "../lib/stats";
 import { makeThumbnail } from "../lib/thumbnail";
 import { validateInput } from "../lib/validate";
-import { FOCUS_MAX, SKILL_MAX, type FeedbackPageData, type GenerateOutcome, type VisualFeedbackEntry } from "../types";
+import {
+  FOCUS_MAX,
+  SKILL_MAX,
+  type FeedbackPageData,
+  type GenerateOutcome,
+  type RubricId,
+  type VisualFeedbackEntry,
+} from "../types";
 import { FeedbackHistory } from "./FeedbackHistory";
 import { FeedbackResult } from "./FeedbackResult";
 import { TrendPanel } from "./TrendPanel";
@@ -33,31 +41,33 @@ const LEVEL_LABELS: Record<MasterSubjectLevel, string> = {
   advanced: "Advanced",
 };
 
-const EXAMPLES: Record<string, string> = {
-  creative: "e.g. figure drawing, watercolour landscape",
-  physical: "e.g. Thai boxing stance, guitar posture",
-  generic: "e.g. handwriting sample, woodwork joint",
-};
-
 interface RunPayload {
   file: File;
   skill: string;
   focus: string;
   level: MasterSubjectLevel;
+  rubric: RubricId;
   thumbnail: string;
 }
 
+interface OpenCritique {
+  entry: VisualFeedbackEntry;
+  saved: boolean;
+  /** True for the run just made: only that one can be regenerated. */
+  fresh: boolean;
+}
+
 export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
-  const rubric = rubricForKind(initial.kind);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const [entries, setEntries] = useState<VisualFeedbackEntry[]>(initial.entries);
-  const [current, setCurrent] = useState<{ entry: VisualFeedbackEntry; saved: boolean } | null>(null);
+  const [current, setCurrent] = useState<OpenCritique | null>(null);
+  const [lastRun, setLastRun] = useState<RunPayload | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [skillError, setSkillError] = useState<string | null>(null);
   const [skill, setSkill] = useState("");
   const [focus, setFocus] = useState("");
   const [level, setLevel] = useState<MasterSubjectLevel>(initial.defaultLevel);
+  const [rubricId, setRubricId] = useState<RubricId>(() => rubricForKind(initial.kind).id);
   const [keepThumbnail, setKeepThumbnail] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -69,11 +79,21 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
       if (!result.ok) throw new Error(result.error);
       return result.data;
     },
-    onSuccess: (outcome) => {
-      setCurrent({ entry: outcome.entry, saved: outcome.saved });
+    onSuccess: (outcome, input) => {
+      setCurrent({ entry: outcome.entry, saved: outcome.saved, fresh: true });
       if (outcome.saved) setEntries(outcome.entries);
+      // Ready for the next attempt: the skill stays, the old photo goes.
+      setLastRun(input);
+      setFile(null);
+      setFocus("");
     },
   });
+
+  const rubric = rubricById(rubricId);
+  const choice = RUBRIC_CHOICES.find((item) => item.id === rubricId) ?? RUBRIC_CHOICES[0];
+  const recent = recentSkills(entries);
+  const earlier = previousAttempt(entries, skill, rubricId);
+  const busy = tool.isPending || preparing;
 
   const pickFile = (next: File | null) => {
     setFile(next);
@@ -83,17 +103,12 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
   };
 
   const run = async () => {
-    setInputError(null);
     setFileError(null);
-    if (!file) {
-      setInputError("Choose a photo first.");
-      return;
-    }
+    setSkillError(null);
     const checked = validateInput({ skill, focus, level, thumbnail: "" });
-    if (!checked.ok) {
-      setInputError(checked.error);
-      return;
-    }
+    if (!file) setFileError("Add a photo first.");
+    if (!checked.ok) setSkillError(checked.error);
+    if (!file || !checked.ok) return;
     setPreparing(true);
     try {
       const prepared = await prepareImageForUpload(file);
@@ -103,7 +118,7 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
         return;
       }
       const thumbnail = keepThumbnail ? await makeThumbnail(prepared) : "";
-      tool.execute({ file: prepared, skill: checked.value.skill, focus: checked.value.focus, level, thumbnail });
+      tool.execute({ file: prepared, skill: checked.value.skill, focus: checked.value.focus, level, rubric: rubricId, thumbnail });
     } catch (error) {
       setFileError(error instanceof Error ? error.message : "Could not read this photo.");
     } finally {
@@ -129,123 +144,162 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
     });
   };
 
-  const busy = tool.isPending || preparing;
+  const renderResult = ({ entry, saved, fresh }: OpenCritique) => (
+    <FeedbackResult
+      entry={entry}
+      saved={saved}
+      previous={previousAttempt(entries, entry.skill, entry.rubricId, entry.createdAt)}
+      onRegenerate={fresh && lastRun ? () => tool.execute(lastRun) : undefined}
+      disabled={busy}
+    />
+  );
 
   return (
     <ExplainerPageShell
       title="Visual Feedback"
-      description="Upload a photo of a drawing, a stance or a posture and get a rubric-based critique, one concrete drill, and a plain note on what a photo cannot show."
+      description="A second pair of eyes on your practice: add a photo, get the one or two things to fix next and a drill, then retake it and see if the fix shows."
       busy={busy}
       busyLabel={preparing ? "Preparing your photo…" : "Reading your photo and writing feedback…"}
       hasResult={Boolean(current)}
       backLabel="New photo"
       onStop={tool.cancel}
       form={
-        <form onSubmit={onSubmit} className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Your photo and the text below are sent to an AI model to write the critique. The app does not keep the photo. Only the
-            written critique is saved{keepThumbnail ? ", with a tiny thumbnail" : ""}.
-          </p>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <fieldset className="space-y-1.5" disabled={busy}>
+            <legend className="mb-1.5 text-sm font-medium">What kind of photo?</legend>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+              {RUBRIC_CHOICES.map((item) => (
+                <label
+                  key={item.id}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-1 text-center text-xs font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring lg:min-h-9 ${
+                    rubricId === item.id ? "border-primary bg-primary/10 text-foreground" : "border-transparent text-muted-foreground"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="vf_rubric"
+                    value={item.id}
+                    checked={rubricId === item.id}
+                    onChange={() => setRubricId(item.id)}
+                    className="sr-only"
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground sm:text-xs">
+              Rated on: {rubric.criteria.map((criterion) => criterion.label.toLowerCase()).join(", ")}.
+              {rubricId === "physical" ? " A photo cannot judge movement or power, and this is not a medical or coaching sign-off." : ""}
+            </p>
+          </fieldset>
           <FileUploadField
             label="Photo"
             htmlFor="vf_file"
             value={file}
             onChange={pickFile}
             error={fileError ?? undefined}
-            hint="JPEG, PNG or WEBP. Large photos are resized before upload. Use good light and show the whole subject."
+            hint="Use good light and show the whole subject."
             disabled={busy}
           />
-          <input
-            ref={cameraRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(event) => {
-              pickFile(event.target.files?.[0] ?? null);
-              event.target.value = "";
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full gap-2 lg:hidden"
-            disabled={busy}
-            onClick={() => cameraRef.current?.click()}
-          >
-            <Camera className="h-4 w-4" aria-hidden />
-            Take a photo with the camera
-          </Button>
-          <InputField
-            label="What does the image show?"
-            htmlFor="vf_skill"
-            value={skill}
-            onChange={(event) => setSkill(event.target.value)}
-            placeholder={EXAMPLES[rubric.id]}
-            maxLength={SKILL_MAX}
-            disabled={busy}
-            voice
-            hint="The skill or subject, so the critique and your trend use the same name."
-          />
-          <TextareaField
-            label="What do you want feedback on? (optional)"
-            htmlFor="vf_focus"
-            value={focus}
-            onChange={(event) => setFocus(event.target.value)}
-            placeholder="e.g. Are the shoulders too tense? Is the head too big?"
-            maxLength={FOCUS_MAX}
-            disabled={busy}
-          />
-          <div className="space-y-1.5">
-            <label htmlFor="vf_level" className="text-sm font-medium">
-              Your level
-            </label>
-            <select
-              id="vf_level"
-              value={level}
-              onChange={(event) => setLevel(event.target.value as MasterSubjectLevel)}
+          <div className="space-y-2">
+            <InputField
+              label="What is it?"
+              htmlFor="vf_skill"
+              value={skill}
+              onChange={(event) => {
+                setSkill(event.target.value);
+                setSkillError(null);
+              }}
+              placeholder={choice.example}
+              maxLength={SKILL_MAX}
               disabled={busy}
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 lg:h-9"
-            >
-              {MASTER_SUBJECT_LEVELS.map((value) => (
-                <option key={value} value={value}>
-                  {LEVEL_LABELS[value]}
-                </option>
-              ))}
-            </select>
-            <p className="text-sm text-muted-foreground sm:text-xs">
-              {initial.subjectName ? `Starts from your ${initial.subjectName} profile. ` : ""}Ratings are judged for this level.
-            </p>
-          </div>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border p-3 text-sm">
-            <input
-              type="checkbox"
-              checked={keepThumbnail}
-              onChange={(event) => setKeepThumbnail(event.target.checked)}
-              disabled={busy}
-              className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              voice
+              error={skillError ?? undefined}
+              hint={earlier ? "You have done this before: the critique will check last time's fixes." : undefined}
             />
-            <span>
-              Keep a tiny thumbnail with the critique
-              <span className="block text-xs text-muted-foreground">Off by default. The thumbnail is about 96 pixels wide and is stored in your account.</span>
-            </span>
-          </label>
-          <section aria-label="Rubric used" className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Rubric: {rubric.title}</p>
-            <p>{rubric.criteria.map((criterion) => criterion.label).join(", ")}.</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4">
-              {rubric.limits.map((limit) => (
-                <li key={limit}>{limit}</li>
-              ))}
-            </ul>
-          </section>
+            {recent.length > 0 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Practise again">
+                {recent.map((item) => (
+                  <button
+                    key={item.skill}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={item.skill === skill}
+                    onClick={() => {
+                      setSkill(item.skill);
+                      setRubricId(rubricById(item.rubricId).id);
+                      setSkillError(null);
+                    }}
+                    className="min-h-11 max-w-full truncate rounded-full border border-border px-3 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-60 lg:min-h-8"
+                  >
+                    {item.skill}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <details className="rounded-lg border border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              More options
+              <span className="ml-auto pl-2 text-xs font-normal text-muted-foreground">
+                {LEVEL_LABELS[level]}
+                {focus.trim() ? " · question added" : ""}
+              </span>
+            </summary>
+            <div className="space-y-4 border-t border-border p-3">
+              <TextareaField
+                label="A question to answer (optional)"
+                htmlFor="vf_focus"
+                value={focus}
+                onChange={(event) => setFocus(event.target.value)}
+                placeholder="e.g. Is the head too big?"
+                maxLength={FOCUS_MAX}
+                disabled={busy}
+              />
+              <div className="space-y-1.5">
+                <label htmlFor="vf_level" className="text-sm font-medium">
+                  Your level
+                </label>
+                <select
+                  id="vf_level"
+                  value={level}
+                  onChange={(event) => setLevel(event.target.value as MasterSubjectLevel)}
+                  disabled={busy}
+                  className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 lg:h-9 lg:text-sm"
+                >
+                  {MASTER_SUBJECT_LEVELS.map((value) => (
+                    <option key={value} value={value}>
+                      {LEVEL_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={keepThumbnail}
+                  onChange={(event) => setKeepThumbnail(event.target.checked)}
+                  disabled={busy}
+                  className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <span>
+                  Keep a tiny thumbnail
+                  <span className="block text-xs text-muted-foreground">Saved with the critique so you can recognise it.</span>
+                </span>
+              </label>
+              <ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+                {rubric.limits.map((limit) => (
+                  <li key={limit}>{limit}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
           <FormActions
             isPending={busy}
-            error={inputError ?? tool.error}
+            error={tool.error}
             submitLabel="Get feedback"
             submitPendingLabel={preparing ? "Preparing photo…" : "Reading photo…"}
+            note={`The photo and your text${earlier ? " (and last time's fixes)" : ""} go to an AI model. The photo is not saved; the written critique is.`}
           />
         </form>
       }
@@ -254,27 +308,25 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
           <TrendPanel entries={entries} />
           <FeedbackHistory
             entries={entries}
-            openId={current?.entry.id ?? null}
-            onOpen={(entry) => setCurrent({ entry, saved: true })}
+            openId={current && !current.fresh ? current.entry.id : null}
+            onOpen={(entry) =>
+              setCurrent((open) => (open?.entry.id === entry.id && !open.fresh ? null : { entry, saved: true, fresh: false }))
+            }
             onDelete={removeEntry}
             busy={deleting || busy}
             error={historyError}
+            renderOpen={(entry) => renderResult({ entry, saved: true, fresh: false })}
           />
         </div>
       }
       result={
         current ? (
-          <FeedbackResult
-            entry={current.entry}
-            saved={current.saved}
-            onRegenerate={file ? () => void run() : undefined}
-            disabled={busy}
-          />
+          renderResult(current)
         ) : (
           <EmptyResult
             icon={ScanEye}
-            title="No critique yet"
-            description="Add a photo, say what it shows, and press Get feedback. Try: a quick figure drawing, or a photo of your guard stance from the front."
+            title="Your fixes will appear here"
+            description="Add a photo and name it, for example a quick figure drawing or your guard stance from the front. You get what to fix, a drill, what is working, and ratings."
           />
         )
       }

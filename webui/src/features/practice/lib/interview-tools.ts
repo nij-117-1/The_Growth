@@ -11,7 +11,7 @@ export const interviewTools: LearningTool[] = [
     title: "Interview Simulator",
     shortTitle: "Interview",
     description:
-      "Run a gated mock interview: the session manager plans each move and you approve every step.",
+      "Practise for a real job: answer, get scored, and see a stronger answer.",
     href: "/practice/interview",
     icon: Briefcase,
     accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",

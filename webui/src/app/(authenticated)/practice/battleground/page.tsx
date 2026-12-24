@@ -5,14 +5,14 @@ import { BattlegroundPage } from "@/features/practice/battleground/components/pa
 
 export const metadata: Metadata = {
   title: "Battleground Simulator | Practice",
-  description: "Set up a tactical battle, then face an adversary that learns your patterns and adjudicates every move.",
+  description: "Practise deciding under pressure against an opponent that adapts, with every move scored and coached.",
 };
 
 export default function BattlegroundRoutePage() {
   return (
     <>
       <SetPageTitle title="Battleground Simulator" />
-      <ToolSessions toolId="practice.battleground" label="battleground" picker>
+      <ToolSessions toolId="practice.battleground" label="battleground" picker description={metadata.description}>
         <BattlegroundPage />
       </ToolSessions>
     </>

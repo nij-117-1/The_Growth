@@ -11,7 +11,8 @@ import { resolveChoice } from "@/lib/random-choice";
 import { explanationStyleOptions } from "@/features/learning/explainer/lib/options";
 import { JOURNEY_CHAPTER_INSTRUCTIONS, JOURNEY_PLAN_INSTRUCTIONS } from "@/features/learning/explainer/lib/prompts";
 import { journeyChapterOutput, journeyPlanOutput } from "@/features/learning/explainer/lib/schemas";
-import { parseInput, runExplainerStep } from "@/features/learning/explainer/lib/run";
+import { parseInput, runExplainerStep, toActionResult } from "@/features/learning/explainer/lib/run";
+import type { ActionResult } from "@/features/learning/explainer/lib/result";
 import {
   TutorialChapterBody,
   TutorialChapterRequest,
@@ -21,7 +22,15 @@ import {
   TutorialRequestSchema,
 } from "@/features/learning/explainer/types";
 
-export async function coursePlanAction(input: TutorialRequest): Promise<TutorialPlanResponse> {
+export async function coursePlanAction(input: TutorialRequest): Promise<ActionResult<TutorialPlanResponse>> {
+  return toActionResult(() => planCourse(input));
+}
+
+export async function courseChapterAction(input: TutorialChapterRequest): Promise<ActionResult<TutorialChapterBody>> {
+  return toActionResult(() => writeCourseChapter(input));
+}
+
+async function planCourse(input: TutorialRequest): Promise<TutorialPlanResponse> {
   const parsed = parseInput(TutorialRequestSchema, input, "Invalid tutorial request");
   const style = resolveChoice(parsed.explanation_style, explanationStyleOptions);
   const llm = await getLlmForCurrentUser();
@@ -39,7 +48,7 @@ export async function coursePlanAction(input: TutorialRequest): Promise<Tutorial
   return { ...plan, explanation_style: style };
 }
 
-export async function courseChapterAction(input: TutorialChapterRequest): Promise<TutorialChapterBody> {
+async function writeCourseChapter(input: TutorialChapterRequest): Promise<TutorialChapterBody> {
   const parsed = parseInput(TutorialChapterRequestSchema, input, "Invalid chapter request");
   const llm = await getLlmForCurrentUser();
   const chapter = await runExplainerStep(llm, {

@@ -14,13 +14,31 @@ import type { ActionResult, Simulator, SimulatorFields } from "../types";
 const REQUEST_FAILED = "The request did not finish. Check your connection and try again.";
 
 interface CreateSimulatorFormProps {
-  onSaved: (simulator: Simulator) => void;
+  /** `start` asks the page to open a first session right away. */
+  onSaved: (simulator: Simulator, start: boolean) => void;
   onClose: () => void;
 }
 
-const EXAMPLE_DESCRIPTION =
-  "A hospital triage desk on a busy evening. I am the triage nurse. Patients arrive with complaints, I take vitals, ask questions, " +
-  "and decide who is seen first. The doctors and the charge nurse respond to my messages.";
+const EXAMPLES = [
+  {
+    label: "Triage desk",
+    text:
+      "A hospital triage desk on a busy evening. I am the triage nurse. Patients arrive with complaints, I take vitals, ask questions, " +
+      "and decide who is seen first. The doctors and the charge nurse respond to my messages.",
+  },
+  {
+    label: "Angry customer",
+    text:
+      "A support desk for a software subscription. I answer chats from upset customers. I can look up accounts, issue refunds up to a limit, " +
+      "and escalate to a supervisor. Customers react to how I talk to them.",
+  },
+  {
+    label: "Restaurant kitchen",
+    text:
+      "A restaurant kitchen during Friday dinner service. I run the pass. Orders keep arriving, the cooks report delays and shortages, " +
+      "and I decide what fires when and what to tell the floor.",
+  },
+];
 
 export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormProps) {
   const [description, setDescription] = useState("");
@@ -54,7 +72,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
     setName(result.data.name);
   }
 
-  async function save() {
+  async function save(start: boolean) {
     if (!draft) return;
     setBusy(true);
     setError(null);
@@ -66,7 +84,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
       setError(result.error);
       return;
     }
-    onSaved(result.data);
+    onSaved(result.data, start);
   }
 
   return (
@@ -75,7 +93,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Create a simulator</h2>
           <p className="text-sm text-muted-foreground">
-            Describe any environment you want to practise in: a job, a place, a system, or a situation. Anything goes, not only computing.
+            Describe any job, place, system, or situation. You review the draft before it is saved.
           </p>
         </div>
         {hasWork ? (
@@ -100,7 +118,24 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
       ) : null}
 
       {!draft ? (
-        <form onSubmit={draftIt} className="space-y-3">
+        <form onSubmit={draftIt} className="max-w-3xl space-y-3">
+          <div role="group" aria-label="Start from an example" className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Start from an example:</span>
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.label}
+                type="button"
+                variant="outline"
+                size="sm"
+                // Never overwrite text the learner typed.
+                disabled={busy || (description.trim() !== "" && !EXAMPLES.some((item) => item.text === description))}
+                onClick={() => setDescription(example.text)}
+                className="h-11 sm:h-8"
+              >
+                {example.label}
+              </Button>
+            ))}
+          </div>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Describe the environment</span>
             <textarea
@@ -110,7 +145,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               disabled={busy}
               rows={5}
               maxLength={2000}
-              placeholder={EXAMPLE_DESCRIPTION}
+              placeholder="Where are you, what is your job there, and who or what do you deal with?"
               aria-describedby="simulator-description-hint"
               className="rounded-md border border-input bg-background p-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
@@ -143,7 +178,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Review the draft. Saving adds it to your active simulators. You can turn it off or delete it later.
+            Check that this is the situation you meant. If not, edit the description and draft it again.
           </p>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Name</span>
@@ -159,28 +194,29 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
           <dl className="grid gap-3 text-sm">
             <Field label="Field" value={draft.field} />
             <Field label="Summary" value={draft.summary} markdown />
-            <Field label="Your role" value={draft.role} />
-            <Field label="How the environment responds" value={draft.environmentRules} markdown />
-            <Field label="What it tracks" value={draft.stateGuide} markdown />
-            <Field label="Task style" value={draft.taskStyle} markdown />
-            <div>
-              <dt className="font-medium">Example inputs</dt>
-              <dd>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
-                  {draft.exampleInputs.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
+            <Field label="Your role" value={draft.role} markdown />
           </dl>
+          <details className="rounded-md border border-border px-3">
+            <summary className="cursor-pointer rounded-md py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
+              How it behaves and what it tracks
+            </summary>
+            <dl className="grid gap-3 pb-3 text-sm">
+              <Field label="How the environment responds" value={draft.environmentRules} markdown />
+              <Field label="What it tracks" value={draft.stateGuide} markdown />
+              <Field label="Task style" value={draft.taskStyle} markdown />
+              <Field label="Example inputs" value={draft.exampleInputs.map((item) => `- ${item}`).join("\n")} markdown />
+            </dl>
+          </details>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={save} disabled={busy} className="min-h-11 sm:min-h-9">
-              {busy ? "Saving…" : "Save to my simulators"}
+            <Button type="button" onClick={() => save(true)} disabled={busy} className="min-h-11 sm:min-h-9">
+              {busy ? "Saving…" : "Save and start"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => save(false)} disabled={busy} className="min-h-11 sm:min-h-9">
+              Save for later
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setDraft(null)}
               disabled={busy}
               className="min-h-11 sm:min-h-9"
@@ -201,7 +237,7 @@ function Field({ label, value, markdown = false }: { label: string; value: strin
       <dt className="font-medium">{label}</dt>
       {markdown ? (
         <dd className="text-muted-foreground">
-          <MarkdownContent content={value} listen={false} className="text-sm text-muted-foreground" />
+          <MarkdownContent content={value} layout="prose" size="base" listen={false} className="prose-sm text-sm" />
         </dd>
       ) : (
         <dd className="whitespace-pre-wrap text-muted-foreground">{value}</dd>

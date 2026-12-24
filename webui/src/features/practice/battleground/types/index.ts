@@ -128,6 +128,8 @@ export const BattleEvaluationSchema = z.object({
   hp_delta_opponent: z.number(),
   is_terminated: z.boolean(),
   termination_reason: z.string(),
+  /** Coaching added after v3. Battles saved earlier do not have it. */
+  stronger_move: z.string().optional(),
 });
 export type BattleEvaluation = z.infer<typeof BattleEvaluationSchema>;
 
@@ -137,6 +139,26 @@ export const BattleRoundResponseSchema = z.object({
   opponent_learning_log: z.string(),
 });
 export type BattleRoundResponse = z.infer<typeof BattleRoundResponseSchema>;
+
+/** The after-action review of a finished battle. */
+export const BattleDebriefRequestSchema = z.object({
+  context: BattleContextSchema,
+  mission_objective: z.string().max(1000),
+  outcome: z.string().max(2000),
+  rounds: z
+    .array(
+      z.object({
+        round: z.number().int().min(1),
+        tactic: z.string().max(100),
+        move: z.string().max(4000),
+        score: z.number().min(0).max(1),
+        feedback: z.string().max(2000).optional(),
+      }),
+    )
+    .min(1, "Play at least one round first")
+    .max(30),
+});
+export type BattleDebriefRequest = z.infer<typeof BattleDebriefRequestSchema>;
 
 /** One finished round, kept for the history list. */
 export interface BattleRoundRecord {
@@ -184,4 +206,6 @@ export interface BattlegroundSession {
   isActive: boolean;
   terminationReason: string;
   draft: string;
+  /** After-action review as Markdown. Optional: older saved battles do not have it. */
+  debrief?: string;
 }

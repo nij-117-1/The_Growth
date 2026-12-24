@@ -2,6 +2,7 @@
 // src/features/learning/topic-of-the-day/components/TopicOfTheDayList.tsx
 /** Broader topics as cards. Each card opens its topics. Add, rename, and delete sit beside it. */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
@@ -19,12 +20,25 @@ import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 import { TodayPanel } from "./TodayPanel";
 
-export function TopicOfTheDayList({ initialLibrary, today }: { initialLibrary: TopicLibrary; today: string }) {
+export function TopicOfTheDayList({
+  initialLibrary,
+  today,
+  initialName = "",
+}: {
+  initialLibrary: TopicLibrary;
+  today: string;
+  /** A topic passed by another tool. It opens the add dialog with the name filled in. */
+  initialName?: string;
+}) {
+  const router = useRouter();
   const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
   const [pending, startTransition] = useTransition();
-  const [formOpen, setFormOpen] = useState(false);
+  const suggested = initialName.trim().slice(0, TOPIC_OF_THE_DAY_LIMITS.broadTopic);
+  const [formOpen, setFormOpen] = useState(
+    () => suggested !== "" && !initialLibrary.broadTopics.some((item) => item.name.toLowerCase() === suggested.toLowerCase()),
+  );
   const [editing, setEditing] = useState<BroadTopic | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(suggested);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BroadTopic | null>(null);
 
@@ -49,13 +63,14 @@ export function TopicOfTheDayList({ initialLibrary, today }: { initialLibrary: T
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
-      const result = editing ? await renameBroadTopicAction(editing.id, name) : await addBroadTopicAction(name);
-      if (!result.ok) {
-        setError(result.error);
+      const result = await (editing ? renameBroadTopicAction(editing.id, name) : addBroadTopicAction(name)).catch(() => null);
+      if (!result?.ok) {
+        setError(result?.error ?? "Could not reach the server. Try again.");
         return;
       }
       setLibrary(result.data);
       setFormOpen(false);
+      if (suggested) router.replace("/learning/topic-of-the-day", { scroll: false });
       toast.success(editing ? "Broader topic renamed." : "Broader topic added.");
     });
   }
@@ -64,10 +79,10 @@ export function TopicOfTheDayList({ initialLibrary, today }: { initialLibrary: T
     const target = pendingDelete;
     if (!target) return;
     startTransition(async () => {
-      const result = await deleteBroadTopicAction(target.id);
+      const result = await deleteBroadTopicAction(target.id).catch(() => null);
       setPendingDelete(null);
-      if (!result.ok) {
-        toast.error(result.error);
+      if (!result?.ok) {
+        toast.error(result?.error ?? "Could not reach the server. Try again.");
         return;
       }
       setLibrary(result.data);

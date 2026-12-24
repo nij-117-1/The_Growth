@@ -63,6 +63,12 @@ interface CreateRoadmapFormProps {
   onCreated?: (roadmapId: string) => void;
 }
 
+async function runGenerate(values: CreateFormValues): Promise<RoadmapResponse> {
+  const response = await generateRoadmapAction(values);
+  if (!response.ok) throw new Error(response.error);
+  return response.data;
+}
+
 export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -75,7 +81,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   });
 
   const generate = useToolRequest<CreateFormValues, RoadmapResponse>({
-    run: generateRoadmapAction,
+    run: runGenerate,
     onSuccess: (result) => persisted.setResult(result),
   });
 
@@ -94,20 +100,23 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
     setCreateError(null);
     startCreate(async () => {
       try {
-        const created = await createRoadmapAction({
+        const response = await createRoadmapAction({
           ...values,
           persona,
           main_topics: topics,
         });
+        if (!response.ok) {
+          setCreateError(response.error);
+          return;
+        }
+        const created = response.data;
         persisted.clearDraft();
         setOpen(false);
         onCreated?.(created.id);
         router.push(`/learning/roadmap/${created.id}`);
         router.refresh();
-      } catch (error) {
-        setCreateError(
-          error instanceof Error ? error.message : "Failed to create the roadmap."
-        );
+      } catch {
+        setCreateError("Could not create the roadmap. Your draft is kept, so try again.");
       }
     });
   };
@@ -203,7 +212,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
-            submitLabel="Generate Main Points"
+            submitLabel={topics.length > 0 ? "Replace with new points" : "Generate Main Points"}
             submitPendingLabel="Generating…"
           />
         </form>
@@ -261,7 +270,10 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
                         className="size-11 sm:size-7"
                         disabled={disabled}
                         aria-label={`Remove ${topic}`}
-                        onClick={() => setTopics(topics.filter((_, i) => i !== index))}
+                        onClick={() => {
+                          setEditingIndex(null);
+                          setTopics(topics.filter((_, i) => i !== index));
+                        }}
                       >
                         <X className="h-4 w-4" />
                       </Button>

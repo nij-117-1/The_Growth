@@ -10,12 +10,12 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 
 export const RoadmapRequestSchema = z.object({
-  subject: z.string().min(1, "Subject is required"),
+  subject: z.string().trim().min(1, "Subject is required").max(200, "Keep the subject under 200 characters"),
   start_level: z.string().min(1, "Start level is required"),
   target_level: z.string().min(1, "Target level is required"),
   mode: z.enum(["detailed", "short"]).default("detailed"),
   persona_style: z.string().min(1, "Persona style is required").default("industry expert"),
-  user_instructions: z.string().default(""),
+  user_instructions: z.string().max(2000, "Keep instructions under 2000 characters").default(""),
 });
 export type RoadmapRequest = z.infer<typeof RoadmapRequestSchema>;
 
@@ -28,6 +28,8 @@ export type RoadmapResponse = z.infer<typeof RoadmapResponseSchema>;
 
 export const ExpandTopicRequestSchema = z.object({
   persona: z.string().min(1),
+  start_level: z.string().default(""),
+  user_instructions: z.string().default(""),
   subject: z.string().min(1),
   target_level: z.string().min(1),
   full_topic_list: z.array(z.string()),
@@ -43,6 +45,9 @@ export const ExpandTopicResponseSchema = z.object({
   status: z.string().optional(),
 });
 export type ExpandTopicResponse = z.infer<typeof ExpandTopicResponseSchema>;
+
+/** Result of an action whose failure message the user must see. Thrown messages are hidden in production. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 // ---------------------------------------------------------------------------
 // Persisted roadmap documents
@@ -100,14 +105,14 @@ export type Roadmap = z.infer<typeof RoadmapSchema>;
 
 /** Payload for creating a roadmap (owner/id/timestamps are added server-side). */
 export const CreateRoadmapInputSchema = z.object({
-  subject: z.string().min(1, "Subject is required"),
+  subject: z.string().trim().min(1, "Subject is required"),
   start_level: z.string().min(1),
   target_level: z.string().min(1),
   mode: z.string(),
   persona_style: z.string(),
   user_instructions: z.string(),
   persona: z.string(),
-  main_topics: z.array(z.string().min(1)).min(0),
+  main_topics: z.array(z.string().trim().min(1)).max(MAX_ROADMAP_NODES),
 });
 export type CreateRoadmapInput = z.infer<typeof CreateRoadmapInputSchema>;
 

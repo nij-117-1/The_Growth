@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { McqSolverResponse } from "../../types";
+import { reasoningMarkdown } from "../../lib/reasoning";
 import { AiNotice } from "../AiNotice";
 
 interface SolverResultProps {
@@ -53,13 +54,13 @@ export function SolverResult({ result, options, onRegenerate, regenerating = fal
           </p>
         )}
 
-        <MarkdownContent content={result.reasoning} />
+        <MarkdownContent content={reasoningMarkdown(result.reasoning)} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <AiNotice />
           <ResultActions
             filename="mcq-solution"
             getText={() =>
-              `**Correct option:** ${result.correct_option}\n\n${result.reasoning}`
+              `**Correct option:** ${result.correct_option}\n\n${reasoningMarkdown(result.reasoning)}`
             }
             onRegenerate={onRegenerate}
             regenerateDisabled={regenerating}

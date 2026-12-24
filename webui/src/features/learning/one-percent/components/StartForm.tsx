@@ -24,7 +24,8 @@ interface StartFormProps {
   initial?: Partial<CoachForm>;
   submitLabel: string;
   busyLabel: string;
-  onSubmit: (form: CoachForm) => Promise<void>;
+  /** Returns an error message, or null on success. */
+  onSubmit: (form: CoachForm) => Promise<string | null>;
   onCancel?: () => void;
 }
 
@@ -77,9 +78,9 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
     setFormError(null);
     setBusy(true);
     try {
-      await onSubmit(parsed.data);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Something went wrong. Your answers are kept.");
+      setFormError(await onSubmit(parsed.data));
+    } catch {
+      setFormError("Could not reach the server. Your answers are kept; try again.");
     } finally {
       setBusy(false);
     }
@@ -98,6 +99,7 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
             onChange={(event) => set("field", event.target.value)}
             placeholder="e.g. Thai boxing, or Machine Learning"
             maxLength={200}
+            enterKeyHint="next"
             autoComplete="off"
             aria-invalid={Boolean(errors.field)}
             aria-describedby={errors.field ? "op-field-error" : undefined}
@@ -177,7 +179,7 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
         </fieldset>
       </FormSection>
 
-      <FormSection title="Limits" description="Anything the plan should work around (optional).">
+      <FormSection title="Limits">
         <div className="space-y-2">
           <label htmlFor="op-constraints" className="text-sm font-medium">
             Anything to work around? <span className="font-normal text-muted-foreground">(optional)</span>
@@ -200,6 +202,12 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
       {formError && (
         <p role="alert" className="text-sm text-destructive">
           {formError}
+        </p>
+      )}
+
+      {busy && (
+        <p role="status" className="sr-only">
+          {busyLabel}
         </p>
       )}
 

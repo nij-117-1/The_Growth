@@ -13,7 +13,7 @@ import type { SaveJokeInput } from "../types";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-export function SaveJokeButton({ input }: { input: SaveJokeInput }) {
+export function SaveJokeButton({ input, idleLabel = "Save joke" }: { input: SaveJokeInput; idleLabel?: string }) {
   const [state, setState] = useState<SaveState>("idle");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -29,7 +29,7 @@ export function SaveJokeButton({ input }: { input: SaveJokeInput }) {
     }
   }
 
-  const label = state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Save joke";
+  const label = state === "saved" ? "Saved" : state === "saving" ? "Saving…" : idleLabel;
 
   return (
     <div className="space-y-1">

@@ -28,3 +28,18 @@ export function formatRecentTranscript(entries: readonly TranscriptEntry[], coun
     .map((entry) => `Learner:\n${entry.input}\n\nSystem:\n${entry.output || "(no output)"}`)
     .join("\n\n---\n\n");
 }
+
+/**
+ * Keeps the layout of terminal-like replies. Markdown joins lines and collapses spaces, which breaks
+ * tables and logs that the model returned without a code fence (including replies already stored).
+ */
+export function displayOutput(output: string): string {
+  if (!output.trim()) return "(no reply)";
+  if (output.includes("```")) return output;
+  const lines = output.split("\n").filter((line) => line.trim());
+  // Markdown lists and tables lay themselves out.
+  if (lines.every((line) => /^\s*([-*+|>]|\d+\.)\s/.test(line) || line.trim().startsWith("|"))) return output;
+  const columns = lines.filter((line) => /\S(\t| {2,})\S/.test(line)).length;
+  const terminal = lines.some((line) => /^(\$ |Error from server|[-d][-rwx]{9}\s)/.test(line));
+  return columns >= 2 || terminal ? "```text\n" + output.replace(/\n+$/, "") + "\n```" : output;
+}

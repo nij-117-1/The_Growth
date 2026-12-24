@@ -6,7 +6,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { CalendarDays, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { RetentionStep } from "../../types";
@@ -56,7 +56,6 @@ export function CalendarExport({ steps, setName }: { steps: RetentionStep[]; set
           />
         </label>
         <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" onClick={download} disabled={!preview || preview.scheduled === 0}>
-          <CalendarDays className="h-4 w-4" aria-hidden />
           <Download className="h-4 w-4" aria-hidden />
           Download calendar (.ics)
         </Button>

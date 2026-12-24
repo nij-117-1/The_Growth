@@ -10,7 +10,7 @@ export const foresightTrainerTools: LearningTool[] = [
     id: "foresight-trainer",
     title: "Foresight Trainer",
     shortTitle: "Foresight",
-    description: "Step into immersive decision scenarios, make consequential choices, and grow your strategic thinking.",
+    description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
     href: "/practice/foresight-trainer",
     icon: Compass,
     accent: "from-blue-500/15 to-cyan-500/15 text-blue-500",

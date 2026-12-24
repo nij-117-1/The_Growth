@@ -38,12 +38,14 @@ function toRow(s: MilestoneSuggestion): Row {
 }
 
 export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPanelProps) {
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(subject?.name ?? "");
   const [treeId, setTreeId] = useState("");
   const [nodeId, setNodeId] = useState("");
   const [batch, setBatch] = useState<SuggestionBatch | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** A save problem, shown beside the Accept button and on the row it belongs to. */
+  const [rowError, setRowError] = useState<{ row: number; field?: keyof MilestoneDraft; message: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [saving, setSaving] = useState(false);
   const tree = trees.find((t) => t.id === treeId);
@@ -52,8 +54,11 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
 
   function generate() {
     setError(null);
+    setRowError(null);
     startTransition(async () => {
-      const result = await suggestMilestonesAction({ topic, treeId: treeId || undefined, nodeId: nodeId || undefined });
+      const result = await suggestMilestonesAction({ topic, treeId: treeId || undefined, nodeId: nodeId || undefined }).catch(
+        () => ({ ok: false as const, error: "Could not reach the server. Your topic is kept; try again." }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;
@@ -66,24 +71,26 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
   async function accept() {
     const chosen = rows.filter((r) => r.include);
     if (chosen.length === 0) {
-      setError("Tick at least one milestone to save.");
+      setRowError({ row: -1, message: "Tick at least one milestone to save." });
       return;
     }
     const drafts: MilestoneDraft[] = [];
     for (const row of chosen) {
       const checked = validateDraft(row.draft);
       if (!checked.ok) {
-        setError(`${row.draft.title || "A milestone"}: ${checked.error}`);
+        const index = rows.indexOf(row);
+        setRowError({ row: index, field: checked.field, message: `Step ${index + 1}: ${checked.error}` });
         return;
       }
       drafts.push(checked.value);
     }
     setSaving(true);
     setError(null);
+    setRowError(null);
     const failed = await onAccept(drafts);
     setSaving(false);
     if (failed) {
-      setError(failed);
+      setRowError({ row: -1, message: failed });
       return;
     }
     setBatch(null);
@@ -145,7 +152,7 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
         ) : null}
         <Button type="button" className="min-h-11 w-full sm:min-h-8" disabled={disabled || busy || !subject || (topic.trim().length < 2 && !treeId)} onClick={generate}>
           {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
-          {pending ? "Writing your milestones…" : batch ? "Suggest again" : "Suggest milestones"}
+          {pending ? "Writing your milestones…" : batch ? "Suggest again (replaces the list below)" : "Suggest milestones"}
         </Button>
         <p className="text-xs text-muted-foreground">
           Sent to the AI model for your account: the topic, the chosen tree skill’s text, the titles of milestones you already have, and your master subject
@@ -196,7 +203,11 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
                   trees={trees}
                   hideLink
                   disabled={busy || !row.include}
-                  onChange={(draft) => setRows((all) => all.map((r, j) => (j === i ? { ...r, draft } : r)))}
+                  invalid={rowError?.row === i ? rowError : null}
+                  onChange={(draft) => {
+                    setRowError(null);
+                    setRows((all) => all.map((r, j) => (j === i ? { ...r, draft } : r)));
+                  }}
                 />
                 {row.why ? (
                   <div className="text-xs text-muted-foreground">
@@ -207,12 +218,17 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
               </li>
             ))}
           </ol>
+          {rowError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {rowError.message}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="button" className="min-h-11 sm:min-h-8" disabled={busy || disabled} onClick={accept}>
               {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
               {saving ? "Saving…" : `Accept ${rows.filter((r) => r.include).length} milestones`}
             </Button>
-            <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => { setBatch(null); setRows([]); }}>
+            <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => { setBatch(null); setRows([]); setRowError(null); }}>
               Discard
             </Button>
           </div>

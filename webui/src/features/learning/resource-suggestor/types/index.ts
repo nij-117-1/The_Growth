@@ -10,7 +10,7 @@ export const ResourceDifficultySchema = z.string();
 
 /** "web": search the web first and pick only from real results. "llm": answer from the model alone. */
 export const SEARCH_MODES = [
-  { value: "web", label: "Web search", hint: "Searches the web and only lists links it found. Sends search terms to DuckDuckGo." },
+  { value: "web", label: "Web search", hint: "Searches the web and only lists links it found." },
   { value: "llm", label: "AI only", hint: "The AI answers from its own knowledge. Nothing is searched, and links are not checked." },
 ] as const;
 export const SearchModeSchema = z.enum(["web", "llm"]);

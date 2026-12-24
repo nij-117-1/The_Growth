@@ -15,5 +15,6 @@ export function validateInput(raw: unknown): { ok: true; value: FeedbackInput } 
   const level = (MASTER_SUBJECT_LEVELS as readonly unknown[]).includes(r.level) ? (r.level as MasterSubjectLevel) : null;
   if (!level) return { ok: false, error: "Choose your level." };
   const thumbnail = isSafeThumbnail(r.thumbnail, THUMBNAIL_MAX_CHARS) ? r.thumbnail : "";
-  return { ok: true, value: { skill, focus, level, thumbnail } };
+  const rubric = r.rubric === "creative" || r.rubric === "physical" || r.rubric === "generic" ? r.rubric : undefined;
+  return { ok: true, value: { skill, focus, level, thumbnail, ...(rubric ? { rubric } : {}) } };
 }

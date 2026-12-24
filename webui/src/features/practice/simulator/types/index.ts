@@ -104,6 +104,10 @@ export const HintResponseSchema = z.object({
   hint: z.string().min(1).max(600),
 });
 
+export const DebriefResponseSchema = z.object({
+  debrief: z.string().min(1).max(8000),
+});
+
 /** Used when the goal is met and the next task was not set in the check. */
 export const NextTaskResponseSchema = z.object({
   task: TaskSchema,
@@ -138,6 +142,10 @@ export const SimRunSchema = z.object({
   transcript: z.array(TranscriptEntrySchema),
   /** Feedback from the latest goal check. */
   feedback: z.string().max(800),
+  /** The expert debrief of the current task, in Markdown. Empty until the learner asks for it. */
+  debrief: z.string().max(8000).default(""),
+  /** True when the learner asked to see the solution before the goal was met. */
+  revealed: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

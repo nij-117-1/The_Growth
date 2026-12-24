@@ -27,13 +27,27 @@ export function SelectBox({ className, ...props }: SelectHTMLAttributes<HTMLSele
   );
 }
 
-export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: ReactNode; children: ReactNode }) {
+interface FieldProps {
+  label: string;
+  htmlFor: string;
+  hint?: ReactNode;
+  /** Shown under the control. Give the control aria-describedby={`${htmlFor}-error`}. */
+  error?: string | null;
+  children: ReactNode;
+}
+
+export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="text-sm font-medium">
         {label}
       </label>
       {children}
+      {error ? (
+        <p id={`${htmlFor}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -47,10 +61,12 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   destructive?: boolean;
   onConfirm: () => void;
+  /** Extra content, such as an optional field, between the text and the buttons. */
+  children?: ReactNode;
 }
 
 /** A confirm that names the object. Escape and Cancel close it without doing anything. */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive, onConfirm, children }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -58,6 +74,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel className="min-h-11 sm:min-h-8">Cancel</AlertDialogCancel>
           <AlertDialogAction

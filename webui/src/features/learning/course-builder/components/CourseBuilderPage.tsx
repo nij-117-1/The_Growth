@@ -3,7 +3,7 @@
  * Course Builder tool page. The tutorial is built one chapter at a time:
  * the outline comes first, then chapter 1, then the learner asks for each next
  * chapter (optionally saying what they expect in it). The outline can be edited
- * (rename, reorder, remove, skip) without regenerating. Read chapters are kept.
+ * (add, rename, reorder, remove, skip) without regenerating. Read chapters are kept.
  * Prefilled, localStorage-persisted form.
  */
 "use client";
@@ -11,6 +11,7 @@
 import { useState } from "react";
 import type { z } from "zod";
 import { TutorialRequestSchema, type TutorialChapter } from "@/features/learning/explainer/types";
+import { unwrap } from "@/features/learning/explainer/lib/result";
 import { courseChapterAction, coursePlanAction } from "../actions/course";
 import { COURSE_BUILDER_TOOL_ID } from "../lib/tool-id";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -25,6 +26,7 @@ import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { isSessionWorkActive, trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import {
   LEARNER_REQUEST_MAX,
+  addEntry,
   firstPendingIndex,
   getEntries,
   markRead,
@@ -69,6 +71,8 @@ export function CourseBuilderPage() {
 
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed outline is reported beside the form, a failed chapter beside the chapters.
+  const [planFailed, setPlanFailed] = useState(false);
 
   const errors = persisted.form.formState.errors;
 
@@ -80,14 +84,14 @@ export function CourseBuilderPage() {
     const current = getEntries(base);
     const title = current[index]?.title ?? "";
     setBusy("chapter");
-    const body = await courseChapterAction({
+    const body = await unwrap(courseChapterAction({
       topic: base.topic,
       expertise_level: base.expertise_level,
       explanation_style: base.explanation_style,
       outline: current.map((entry) => entry.title),
       chapter_index: index,
       learner_request: learnerRequest,
-    });
+    }));
     const chapter: TutorialChapter = { ...body, title, learner_request: learnerRequest };
     persisted.setResult((prev) => {
       if (!isCourseState(prev)) return prev;
@@ -102,7 +106,9 @@ export function CourseBuilderPage() {
     try {
       await step();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(
+        err instanceof Error && !(err instanceof TypeError) ? err.message : "Could not reach the server. Please try again.",
+      );
     } finally {
       done();
       setBusy(null);
@@ -124,7 +130,8 @@ export function CourseBuilderPage() {
     }
     return runStep(async () => {
       setBusy("plan");
-      const plan = await coursePlanAction(values);
+      setPlanFailed(true);
+      const plan = await unwrap(coursePlanAction(values));
       if (plan.knowledge_graph_outline.length === 0) {
         throw new Error("The outline came back empty. Please try again.");
       }
@@ -141,6 +148,7 @@ export function CourseBuilderPage() {
         plan.knowledge_graph_outline.map((title) => ({ title, status: "pending" as const })),
       );
       persisted.setResult(base);
+      setPlanFailed(false);
       await writeChapter(base, 0, "", true);
     });
   };
@@ -149,12 +157,14 @@ export function CourseBuilderPage() {
     if (!state || busy) return;
     const index = firstPendingIndex(entries);
     if (index < 0) return;
+    setPlanFailed(false);
     void runStep(() => writeChapter(state, index, (state.next_request ?? "").trim(), true));
   };
 
   /** Reads a skipped chapter. The next-chapter draft is not used here, so it stays for the next chapter. */
   const onReadNow = (index: number) => {
     if (!state || busy) return;
+    setPlanFailed(false);
     void runStep(() => writeChapter(state, index, "", false));
   };
 
@@ -176,7 +186,7 @@ export function CourseBuilderPage() {
   return (
     <ExplainerPageShell
       title="Course Builder"
-      description="Get the outline first, then read one chapter at a time. Ask for the next chapter whenever you are ready, and say what you expect in it."
+      description="Learn a topic properly, one short chapter at a time. Shape the outline, then say what you want each chapter to cover."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -222,7 +232,8 @@ export function CourseBuilderPage() {
           <FormActions
             isPending={busy === "plan"}
             disabled={isPending && busy !== "plan"}
-            error={state ? null : error}
+            error={!state || planFailed ? error : null}
+            note="AI-written. Your topic, level, style and chapter requests are sent to an AI model."
             submitLabel={state ? "Start new course" : "Create Outline & Chapter 1"}
             submitPendingLabel="Planning…"
           />
@@ -233,7 +244,8 @@ export function CourseBuilderPage() {
           <CourseResult
             state={state}
             busy={working}
-            error={error}
+            error={planFailed ? null : error}
+            onAdd={(title) => editOutline((current) => addEntry(current, title))}
             nextRequest={state.next_request ?? ""}
             onNextRequestChange={onNextRequestChange}
             onNext={onNext}

@@ -5,13 +5,7 @@
  */
 import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
-import {
-  AppropriatenessSchema,
-  CrowdReactionSchema,
-  HumorMechanismSchema,
-  JokeCategorySchema,
-  SkillLevelSchema,
-} from "../types";
+import { AppropriatenessSchema, CrowdReactionSchema } from "../types";
 
 const score10 = z.number().min(0).max(10);
 
@@ -28,50 +22,42 @@ export const GENERATE_ORDER_RULE: OrderRule = {
   numeric: ["difficulty_rating"],
 };
 
-export const evaluateOutputSchema = z.object({
+export const reviewOutputSchema = z.object({
+  how_it_works: z.string(),
   strengths: z.array(z.string()),
   weaknesses: z.array(z.string()),
-  feedback: z.string(),
+  rewritten_joke: z.string(),
+  changes_made: z.array(z.string()),
+  delivery_tips: z.array(z.string()),
+  risks: z.array(z.string()),
+  backup_punchline: z.string(),
   humor_score: score10,
   originality_score: score10,
   delivery_score: score10,
   appropriateness: AppropriatenessSchema,
-  is_recommended: z.boolean(),
+  predicted_response: CrowdReactionSchema,
   overall_score: score10,
 });
 
-export const EVALUATE_ORDER_RULE: OrderRule = {
-  reasoning: ["strengths", "weaknesses", "feedback"],
+export const REVIEW_ORDER_RULE: OrderRule = {
+  reasoning: [
+    "how_it_works",
+    "strengths",
+    "weaknesses",
+    "rewritten_joke",
+    "changes_made",
+    "delivery_tips",
+    "risks",
+    "backup_punchline",
+  ],
   numeric: [
     "humor_score",
     "originality_score",
     "delivery_score",
     "appropriateness",
-    "is_recommended",
+    "predicted_response",
     "overall_score",
   ],
-};
-
-export const rewriteOutputSchema = z.object({
-  rewritten_joke: z.string(),
-  setup: z.string(),
-  punchline: z.string(),
-  changes_made: z.array(z.string()),
-  performance_notes: z.string(),
-});
-
-export const classifyOutputSchema = z.object({
-  structure: z.string(),
-  tags: z.array(z.string()),
-  similar_joke_styles: z.array(z.string()),
-  style: JokeCategorySchema,
-  humor_mechanism: HumorMechanismSchema,
-  practice_category: SkillLevelSchema,
-});
-
-export const CLASSIFY_ORDER_RULE: OrderRule = {
-  reasoning: ["structure", "tags", "similar_joke_styles"],
-  numeric: ["style", "humor_mechanism", "practice_category"],
 };
 
 export const practiceOutputSchema = z.object({
@@ -94,18 +80,4 @@ export const practiceFeedbackOutputSchema = z.object({
 export const PRACTICE_FEEDBACK_ORDER_RULE: OrderRule = {
   reasoning: ["strengths", "gaps", "feedback", "next_focus"],
   numeric: ["score"],
-};
-
-export const crowdOutputSchema = z.object({
-  best_delivery_style: z.string(),
-  potential_risks: z.array(z.string()),
-  alternative_punchline: z.string(),
-  crowd_work_opportunity: z.string(),
-  predicted_response: CrowdReactionSchema,
-  laugh_probability: z.number().min(0).max(1),
-});
-
-export const CROWD_ORDER_RULE: OrderRule = {
-  reasoning: ["best_delivery_style", "potential_risks", "alternative_punchline", "crowd_work_opportunity"],
-  numeric: ["predicted_response", "laugh_probability"],
 };

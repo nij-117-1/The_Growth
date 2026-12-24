@@ -34,6 +34,17 @@ const MAX_KEY_LENGTH = 200;
 const TOOL_ID = /^[A-Za-z0-9_.-]{1,50}$/;
 const SESSION_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
+/** A refusal the user should read. Actions return its message as a value. */
+export class SessionError extends Error {
+  constructor(
+    message: string,
+    /** The session no longer exists. */
+    readonly gone = false
+  ) {
+    super(message);
+  }
+}
+
 const locks = new Map<string, Promise<unknown>>();
 
 async function withLock<T>(name: string, task: () => Promise<T>): Promise<T> {
@@ -164,19 +175,19 @@ export async function saveKeys(
   for (const [key, value] of Object.entries(patch)) {
     if (key.length === 0 || key.length > MAX_KEY_LENGTH) throw new Error("Invalid storage key.");
     if (value !== null && Buffer.byteLength(value, "utf8") > MAX_VALUE_BYTES) {
-      throw new Error("This item is too large to save to your session.");
+      throw new SessionError("This item is too large to save to your session.");
     }
   }
   return mutate(username, toolId, (file) => {
     const meta = file.sessions.find((item) => item.id === sessionId);
-    if (!meta) throw new Error("Session not found.");
+    if (!meta) throw new SessionError("Session not found.", true);
     const nextData = { ...(file.data[sessionId] ?? {}) };
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) delete nextData[key];
       else nextData[key] = value;
     }
     const size = Object.values(nextData).reduce((sum, item) => sum + Buffer.byteLength(item, "utf8"), 0);
-    if (size > MAX_SESSION_BYTES) throw new Error("This session is full. Start a new session or clear results.");
+    if (size > MAX_SESSION_BYTES) throw new SessionError("This session is full. Start a new session or clear results.");
     const updatedAt = stamp();
     return {
       file: {
@@ -191,7 +202,7 @@ export async function saveKeys(
 export async function createSession(username: string, toolId: string, name: string): Promise<SessionMeta> {
   return mutate(username, toolId, (file) => {
     if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
-      throw new Error("Session limit reached. Delete an old session first.");
+      throw new SessionError("Session limit reached. Delete an old session first.");
     }
     const meta = freshMeta(name || `Session ${file.sessions.length + 1}`);
     return {
@@ -209,9 +220,9 @@ export async function duplicateSession(
   assertSessionId(sourceId);
   return mutate(username, toolId, (file) => {
     const source = file.sessions.find((item) => item.id === sourceId);
-    if (!source) throw new Error("Session not found.");
+    if (!source) throw new SessionError("Session not found.", true);
     if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
-      throw new Error("Session limit reached. Delete an old session first.");
+      throw new SessionError("Session limit reached. Delete an old session first.");
     }
     const meta = freshMeta(`${source.name} (copy)`.slice(0, 60));
     const data = { ...(file.data[sourceId] ?? {}) };

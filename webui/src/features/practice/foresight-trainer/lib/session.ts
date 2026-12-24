@@ -3,7 +3,7 @@
  * Pure helpers for a running scenario: the composer's readiness, the chat text for each scene and
  * decision, and the transcript export. No model call and no React.
  */
-import type { Scene, ForesightSession } from "../types";
+import type { ForesightSession, ProgressReport, Scene } from "../types";
 
 /** The composer's option id when the user writes their own option. */
 export const CUSTOM_OPTION_ID = "__custom__";
@@ -41,7 +41,45 @@ export function decisionMessage(choice: string, reasoning: string): string {
   return `**Decision:** ${choice}\n\n${reasoning}`;
 }
 
-/** The scenario, its story, and the report, as Markdown for copying out of the page. */
+/** The end report as Markdown: what to work on first, then the patterns as collapsible items. */
+export function reportMarkdown(report: ProgressReport): string {
+  const lines = [
+    "## How you grew",
+    "",
+    report.overall_growth,
+    "",
+    "## Work on next",
+    "",
+    report.recommended_focus,
+    "",
+    "## Your patterns",
+    "",
+    "### Critical blind spot",
+    "",
+    report.critical_blind_spot,
+    "",
+    "### Best moment",
+    "",
+    report.best_moment,
+    "",
+    "### Dominant pattern",
+    "",
+    report.dominant_pattern,
+    "",
+  ];
+  if (report.underused_strengths.length > 0) {
+    lines.push("### Underused strengths", "", ...report.underused_strengths.map((item) => `- ${item}`), "");
+  }
+  lines.push("### Score trend", "", report.score_trend);
+  return lines.join("\n");
+}
+
+/** The story so far as one document: each scene and decision, separated by rules. */
+export function storyMarkdown(log: ForesightSession["log"]): string {
+  return log.map((message) => message.content).join("\n\n---\n\n");
+}
+
+/** The scenario, its report, scores, and story, as Markdown for saving or copying out of the page. */
 export function transcriptMarkdown(session: ForesightSession): string {
   const { scenario, log, report, history } = session;
   const lines: string[] = [
@@ -53,11 +91,9 @@ export function transcriptMarkdown(session: ForesightSession): string {
     `- Stakes: ${scenario.stakes}`,
     `- Scenes: ${scenario.max_scenes}`,
     "",
-    "## Story",
-    "",
   ];
-  for (const message of log) {
-    lines.push(`**${message.role === "user" ? "You" : "Story"}:** ${message.content}`, "");
+  if (report) {
+    lines.push(`**Archetype:** ${report.archetype} (${report.skill_assessment})`, "", reportMarkdown(report), "");
   }
   if (history.length > 0) {
     lines.push("## Scores", "");
@@ -66,16 +102,13 @@ export function transcriptMarkdown(session: ForesightSession): string {
     }
     lines.push("");
   }
-  if (report) {
-    lines.push(
-      "## Report",
-      "",
-      `**Archetype:** ${report.archetype} (${report.skill_assessment})`,
-      "",
-      report.overall_growth,
-      "",
-      `**Recommended focus:** ${report.recommended_focus}`,
-    );
+  lines.push("## Story", "");
+  let scene = 0;
+  for (const message of log) {
+    if (message.role === "assistant") scene += 1;
+    const title = message.role === "assistant" ? `Scene ${scene}` : `Your decision in scene ${scene}`;
+    const body = message.content.replace(/^\*\*(Scene \d+)\*\*\s*/, "");
+    lines.push(`### ${title}`, "", body, "");
   }
   return lines.join("\n").trimEnd() + "\n";
 }

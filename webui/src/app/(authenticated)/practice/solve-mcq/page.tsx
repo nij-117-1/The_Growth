@@ -12,7 +12,7 @@ export default function SolveMcqRoutePage() {
   return (
     <>
       <SetPageTitle title="Solve an MCQ" />
-      <ToolSessions toolId="practice.testing-portal.solver" label="MCQ solve" picker>
+      <ToolSessions toolId="practice.testing-portal.solver" label="MCQ solve" picker description={metadata.description}>
         <SolverForm />
       </ToolSessions>
     </>

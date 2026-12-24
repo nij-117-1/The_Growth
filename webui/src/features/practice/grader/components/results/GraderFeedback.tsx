@@ -1,7 +1,7 @@
 // src/features/practice/grader/components/results/GraderFeedback.tsx
 /**
- * Presentational grader output: score bar, objective status, analysis,
- * strengths, weaknesses, and constructive feedback. Shared between the
+ * Presentational grader output, most useful first: score, the one thing to fix, strengths and
+ * weaknesses, how to improve, then the folded stronger answer and analysis. Shared between the
  * standalone Performance Grader page and the Theoretical question page.
  */
 "use client";
@@ -26,9 +26,11 @@ interface GraderFeedbackProps {
   /** Optional. When passed, the result toolbar shows Regenerate. Callers that omit it are unchanged. */
   onRegenerate?: () => void;
   regenerateDisabled?: boolean;
+  /** Optional. The score of the last attempt at the same question. */
+  previousScore?: number;
 }
 
-export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: GraderFeedbackProps) {
+export function GraderFeedback({ result, onRegenerate, regenerateDisabled, previousScore }: GraderFeedbackProps) {
   const tone = scoreTone(result.score);
 
   return (
@@ -42,7 +44,7 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
             <span className="text-sm text-muted-foreground">/ 10</span>
           </div>
           <div className="min-w-24 flex-1">
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
               <div
                 className={cn("h-full rounded-full transition-all", tone.color)}
                 style={{ width: `${Math.max(4, result.score * 10)}%` }}
@@ -62,12 +64,22 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
           )}
         </div>
 
-        {result.combined_analysis.trim() && (
-          <Disclosure title="Analysis" defaultOpen>
-            <div className="max-w-[75ch]">
-              <MarkdownContent content={result.combined_analysis} />
+        {previousScore !== undefined && (
+          <p className="text-sm text-muted-foreground">
+            Last try on this question: <span className="font-medium tabular-nums text-foreground">{previousScore.toFixed(1)}</span>
+            {result.score > previousScore && ` · up ${(result.score - previousScore).toFixed(1)}`}
+            {result.score < previousScore && ` · down ${(previousScore - result.score).toFixed(1)}`}
+          </p>
+        )}
+
+        {result.top_fix?.trim() && (
+          <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+            <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold">Fix this first</h3>
+              <MarkdownContent content={result.top_fix} listen={false} size="compact" />
             </div>
-          </Disclosure>
+          </div>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -78,8 +90,8 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
                 Strengths
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                {result.strengths.map((strength) => (
-                  <li key={strength}><MarkdownContent content={strength} listen={false} className="text-sm" /></li>
+                {result.strengths.map((strength, index) => (
+                  <li key={index}><MarkdownContent content={strength} listen={false} size="compact" /></li>
                 ))}
               </ul>
             </div>
@@ -92,8 +104,8 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
                 Weaknesses
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                {result.weaknesses.map((weakness) => (
-                  <li key={weakness}><MarkdownContent content={weakness} listen={false} className="text-sm" /></li>
+                {result.weaknesses.map((weakness, index) => (
+                  <li key={index}><MarkdownContent content={weakness} listen={false} size="compact" /></li>
                 ))}
               </ul>
             </div>
@@ -101,11 +113,32 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
         </div>
 
         {result.detailed_feedback.trim() && (
-          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <MarkdownContent content={result.detailed_feedback} listen={false} className="min-w-0 flex-1 text-sm" />
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold">How to improve</h3>
+            <div className="max-w-[75ch]">
+              <MarkdownContent content={result.detailed_feedback} listen={false} size="compact" />
+            </div>
           </div>
         )}
+
+        {/* Folded, so the user can try again before reading it. */}
+        {result.improved_answer?.trim() && (
+          <Disclosure title="Compare with a stronger answer">
+            <div className="max-w-[75ch]">
+              <MarkdownContent content={result.improved_answer} />
+            </div>
+          </Disclosure>
+        )}
+
+        {result.combined_analysis.trim() && (
+          <Disclosure title="Full analysis">
+            <div className="max-w-[75ch]">
+              <MarkdownContent content={result.combined_analysis} />
+            </div>
+          </Disclosure>
+        )}
+
+        <p className="text-xs text-muted-foreground">AI-generated. Check the grade before you rely on it.</p>
         <ResultActions
           onRegenerate={onRegenerate}
           regenerateDisabled={regenerateDisabled}
@@ -113,10 +146,12 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
           getText={() =>
             [
               `# Grade: ${result.score.toFixed(1)}/10 — ${result.is_target_met ? "objective met" : "objective not met"}`,
+              result.top_fix?.trim() ? `## Fix this first\n${result.top_fix}` : "",
               result.combined_analysis.trim() ? `## Analysis\n${result.combined_analysis}` : "",
               result.strengths.length ? `## Strengths\n${result.strengths.map((i) => `- ${i}`).join("\n")}` : "",
               result.weaknesses.length ? `## Weaknesses\n${result.weaknesses.map((i) => `- ${i}`).join("\n")}` : "",
-              result.detailed_feedback.trim() ? `## Feedback\n${result.detailed_feedback}` : "",
+              result.detailed_feedback.trim() ? `## How to improve\n${result.detailed_feedback}` : "",
+              result.improved_answer?.trim() ? `## A stronger answer\n${result.improved_answer}` : "",
             ]
               .filter(Boolean)
               .join("\n\n")

@@ -1,16 +1,14 @@
 // src/features/learning/tutor/components/pages/TutorPage.tsx
 /**
- * Adaptive Tutor tool page. Users can autofill the system prompt from a saved
- * template (stored server-side in DATA_DIR/tutor/prompts/), pick a preset or custom
- * learning style, and generate an explanation. After each generation the
- * question moves to "last topic taught" and the question clears for the next
- * turn. Every response is kept as a resettable version history in localStorage.
+ * Adaptive Tutor tool page. Ask a question, get an explanation at your level,
+ * then answer the tutor's question under it. Every turn is kept as a version.
  */
 "use client";
 
 import type { z } from "zod";
 import { Presentation } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
+import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -24,11 +22,12 @@ import {
   InputField,
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
-import { TutorFormSchema, type TutorResponse } from "../../types";
+import { TutorFormSchema, type TutorFollowUp, type TutorResponse } from "../../types";
 import { tutorExplainAction } from "../../actions/explain";
 import { useResponseVersions } from "../../hooks/useResponseVersions";
 import { usePromptTemplates } from "../../hooks/usePromptTemplates";
 import { learningStyleOptions } from "../../lib/options";
+import { STARTER_PERSONAS } from "../../lib/personas";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { SystemPromptSelector } from "../fields/SystemPromptSelector";
 import { TutorResult } from "../results/TutorResult";
@@ -40,14 +39,35 @@ const STORAGE_KEY = "learning.tutor.explain.v1";
 const RESPONSES_KEY = "learning.tutor.responses.v1";
 
 const DEFAULTS: TutorFormValues = {
-  system_prompt:
-    "You are a patient Socratic tutor who guides students with clear explanations and targeted questions. Adapt your language to the student's level, frame concepts using their preferred learning style, and always end with one thoughtful question to test their understanding.",
+  system_prompt: STARTER_PERSONAS[0].content,
   user_query: "Why does water boil at 100°C?",
   student_level: "High School",
   learning_style: RANDOM_CHOICE,
   current_scenario: "preparing for an exam",
-  last_topic_taught: "states of matter",
+  last_topic_taught: "",
 };
+
+interface TutorRun {
+  values: TutorFormValues;
+  followUp?: TutorFollowUp;
+}
+
+/** Runs one turn. The session cannot be switched while it runs, so the lesson lands in the right place. */
+async function runTurn({ values, followUp }: TutorRun): Promise<TutorResponse> {
+  const done = trackSessionWork("learning.tutor.adaptive");
+  try {
+    const result = await tutorExplainAction(values, followUp);
+    if (!result.ok) throw new Error(result.error);
+    return {
+      ...result.data,
+      source_query: values.user_query.trim(),
+      source_last_topic: values.last_topic_taught.trim(),
+      ...(followUp ? { source_follow_up: followUp } : {}),
+    };
+  } finally {
+    done();
+  }
+}
 
 export function TutorPage() {
   const persisted = usePersistedForm<TutorFormValues, TutorResponse>({
@@ -69,58 +89,47 @@ export function TutorPage() {
     reset: resetVersions,
   } = versions;
 
-  // The question behind the run in flight. Read by handleSuccess so each saved
-  // version records its own question, and so a regenerate leaves the form alone.
-  const requestRef = useRef<{ query: string; lastTopic: string; regen: boolean }>({
-    query: "",
-    lastTopic: "",
-    regen: false,
-  });
-
   const handleSuccess = useCallback(
     (result: TutorResponse) => {
-      const request = requestRef.current;
-      const stored: TutorResponse = {
-        ...result,
-        source_query: request.query,
-        source_last_topic: request.lastTopic,
-      };
-      pushVersion(stored);
-      persisted.setResult(stored);
-      if (!request.regen) {
-        persisted.form.setValue("last_topic_taught", request.query);
-        persisted.form.setValue("user_query", "");
-      }
+      pushVersion(result);
+      persisted.setResult(result);
     },
     [pushVersion, persisted]
   );
 
-  const tool = useToolRequest<TutorFormValues, TutorResponse>({
-    run: tutorExplainAction,
+  const tool = useToolRequest<TutorRun, TutorResponse>({
+    run: runTurn,
     onSuccess: handleSuccess,
   });
 
   const handleSubmitValues = (values: TutorFormValues) => {
-    requestRef.current = {
-      query: values.user_query.trim(),
-      lastTopic: values.last_topic_taught.trim(),
-      regen: false,
-    };
-    tool.execute(values);
+    // With no lesson named by the student, the last question asked is the previous lesson.
+    const previous = activeVersion?.source_query ?? "";
+    const lastTopic =
+      values.last_topic_taught || (previous === values.user_query ? "" : previous.slice(0, 500));
+    tool.execute({ values: { ...values, last_topic_taught: lastTopic } });
   };
 
-  // Re-asks the active version's question with the current persona and settings.
-  // Adds a new version; the form's question field is not touched.
-  const sourceQuery = activeVersion?.source_query ?? "";
-  const canRegenerate = sourceQuery.trim().length > 0;
-  const handleRegenerate = () => {
-    if (!canRegenerate || !activeVersion) return;
-    const lastTopic = activeVersion.source_last_topic ?? "";
-    requestRef.current = { query: sourceQuery.trim(), lastTopic, regen: true };
+  // Regenerate and replies re-use the shown lesson's question, not whatever the form holds now.
+  const sourceQuery = activeVersion?.source_query?.trim() ?? "";
+  const runFromActive = (followUp?: TutorFollowUp) => {
+    if (!sourceQuery) return;
     tool.execute({
-      ...persisted.form.getValues(),
-      user_query: sourceQuery.trim(),
-      last_topic_taught: lastTopic,
+      values: {
+        ...persisted.form.getValues(),
+        user_query: sourceQuery,
+        last_topic_taught: activeVersion?.source_last_topic ?? "",
+      },
+      followUp,
+    });
+  };
+
+  const handleReply = (reply: string) => {
+    if (!activeVersion) return;
+    runFromActive({
+      previous_explanation: activeVersion.adapted_explanation.slice(0, 20000),
+      tutor_question: activeVersion.tutor_feedback.slice(0, 8000),
+      reply,
     });
   };
 
@@ -157,7 +166,10 @@ export function TutorPage() {
   return (
     <ExplainerPageShell
       title="Adaptive Tutor"
-      description="Get a personalized explanation adapted to your level, learning style, and current scenario — with an analogy and a question to test your understanding."
+      description="Stuck on something? Get it explained at your level, then answer one question to check you understood."
+      busy={tool.isPending}
+      busyLabel="Preparing your lesson…"
+      onStop={tool.cancel}
       hasResult={Boolean(displayed)}
       headerAction={
         <DraftStatus
@@ -172,46 +184,27 @@ export function TutorPage() {
           onSubmit={(event) => void persisted.form.handleSubmit(handleSubmitValues)(event)}
           className="space-y-4"
         >
-          <FormSection title="Tutor persona" description="How the tutor behaves and teaches.">
-            <SystemPromptSelector
-              prompts={templates.prompts}
-              isLoading={templates.isLoading}
-              disabled={tool.isPending}
-              error={templates.error}
-              onApply={applyTemplate}
-            />
-            <TextareaField
-              label="System Prompt (Tutor Persona)"
-              htmlFor="system_prompt"
-              placeholder="How should the tutor behave and teach?"
-              hint="The persona and pedagogical rules. Pick a template above to autofill, then edit freely."
-              disabled={tool.isPending}
-              {...persisted.form.register("system_prompt")}
-              error={errors.system_prompt?.message}
-            />
-          </FormSection>
           <FormSection title="Your question">
             <TextareaField
-              label="Your Question"
+              label="What do you want to understand?"
               htmlFor="user_query"
-              placeholder="Ask the question you are struggling with…"
-              hint="After answering, your question moves to 'Last Topic Taught'."
+              placeholder="e.g. Why does ice float on water?"
               disabled={tool.isPending}
               {...persisted.form.register("user_query")}
               error={errors.user_query?.message}
             />
           </FormSection>
-          <FormSection title="About the student">
+          <FormSection title="About you">
             <InputField
-              label="Student Level"
+              label="Your level"
               htmlFor="student_level"
-              placeholder="e.g. Toddler, High School, Expert"
+              placeholder="e.g. 10 year old, High School, Expert"
               disabled={tool.isPending}
               {...persisted.form.register("student_level")}
               error={errors.student_level?.message}
             />
             <CustomSelectField
-              label="Learning Style"
+              label="Learning style"
               name="learning_style"
               htmlFor="learning_style"
               control={persisted.form.control}
@@ -224,7 +217,7 @@ export function TutorPage() {
           </FormSection>
           <OptionalFields>
             <InputField
-              label="Current Scenario"
+              label="Why you are learning it"
               htmlFor="current_scenario"
               placeholder="e.g. preparing for an exam"
               disabled={tool.isPending}
@@ -232,22 +225,38 @@ export function TutorPage() {
               error={errors.current_scenario?.message}
             />
             <InputField
-              label="Last Topic Taught"
+              label="Previous lesson (optional)"
               htmlFor="last_topic_taught"
-              placeholder="Optional — previous lesson context…"
-              hint="Filled automatically from your previous question."
+              placeholder="e.g. states of matter"
+              hint="Left empty, your last question is used."
               disabled={tool.isPending}
               {...persisted.form.register("last_topic_taught")}
               error={errors.last_topic_taught?.message}
             />
+            <SystemPromptSelector
+              prompts={templates.prompts}
+              isLoading={templates.isLoading}
+              disabled={tool.isPending}
+              error={templates.error}
+              onApply={applyTemplate}
+            />
+            <TextareaField
+              label="How the tutor should teach"
+              htmlFor="system_prompt"
+              placeholder="How should the tutor behave and teach?"
+              hint="Pick a persona above, then edit it freely."
+              disabled={tool.isPending}
+              {...persisted.form.register("system_prompt")}
+              error={errors.system_prompt?.message}
+            />
           </OptionalFields>
           <p className="text-xs text-muted-foreground">
-            Generating sends your question, persona, and settings to the AI model.
+            Your question and settings are sent to the AI model.
           </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Explain It to Me"
+            submitLabel="Explain it to me"
             submitPendingLabel="Preparing your lesson…"
           />
         </form>
@@ -264,8 +273,10 @@ export function TutorPage() {
               disabled={tool.isPending}
             />
             <TutorResult
+              key={activeIndex}
               result={displayed}
-              onRegenerate={canRegenerate ? handleRegenerate : undefined}
+              onRegenerate={sourceQuery ? () => runFromActive(activeVersion?.source_follow_up) : undefined}
+              onReply={sourceQuery ? handleReply : undefined}
               busy={tool.isPending}
             />
           </div>
@@ -273,7 +284,7 @@ export function TutorPage() {
           <EmptyResult
             icon={Presentation}
             title="No lesson yet"
-            description="Ask your question and generate to see an adapted explanation, analogy, and a follow-up question."
+            description="Ask a question to get an explanation at your level, a memory hook, and one question to answer."
           />
         )
       }

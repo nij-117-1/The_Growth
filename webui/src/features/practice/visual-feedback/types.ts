@@ -30,6 +30,8 @@ export interface VisualFeedbackEntry {
   fixes: string[];
   drill: string;
   cannotTell: string;
+  /** How the previous attempt's fixes look in this photo. Only set when there was an earlier one. */
+  sinceLast?: string;
   /** Small JPEG data URL (at most THUMBNAIL_MAX_CHARS). Only present if the learner opted in. */
   thumbnail?: string;
 }
@@ -40,7 +42,11 @@ export interface FeedbackInput {
   level: MasterSubjectLevel;
   /** Small JPEG data URL, or "" when the learner does not want one kept. */
   thumbnail: string;
+  /** Rubric picked by the learner. Defaults to the master subject kind. */
+  rubric?: RubricId;
 }
+
+export type RubricId = "creative" | "physical" | "generic";
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 

@@ -15,7 +15,6 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { coachReplyAction } from "../actions/coach";
 import type { CoachGroundTruth, CoachMessage } from "../types";
-import { ImageLightbox } from "./ImageLightbox";
 
 /** How long the "clear chat" confirm stays armed before it resets, matching the draft controls. */
 const CONFIRM_WINDOW_MS = 4000;
@@ -116,15 +115,10 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
 
   return (
     <section aria-label="Coach chat" className="space-y-3">
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-medium">Coaching: {session.scenario}</p>
-          {session.focus ? <p className="text-xs text-muted-foreground">Focus: {session.focus}</p> : null}
-        </div>
-        <div className="sm:w-44">
-          <ImageLightbox src={session.imageSrc} alt="Image being coached" />
-        </div>
-      </div>
+      <p className="text-sm font-medium">
+        Coaching: {session.scenario}
+        {session.focus ? <span className="font-normal text-muted-foreground"> · Focus: {session.focus}</span> : null}
+      </p>
 
       <ol ref={logRef} role="log" aria-live="polite" aria-label="Conversation" className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
         {messages.map((message, index) => (
@@ -138,7 +132,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
               )}
             >
               <span className="sr-only">{message.role === "user" ? "You: " : "Coach: "}</span>
-              {message.role === "user" ? message.text : <MarkdownContent content={message.text} />}
+              {message.role === "user" ? message.text : <MarkdownContent content={message.text} layout="prose" size="compact" />}
             </div>
           </li>
         ))}
@@ -220,7 +214,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
           className="min-h-11 gap-2 text-muted-foreground sm:min-h-9"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
-          {confirmClear ? "Tap again to clear this chat and its messages" : "Clear chat"}
+          {confirmClear ? "Tap again to end and delete this chat" : "End chat"}
         </Button>
       </div>
     </section>

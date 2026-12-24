@@ -15,7 +15,8 @@ import { addEntry, readEntries, removeEntry } from "./lib/store";
 import { checkImageBytes } from "./lib/image-check";
 import { entryFromModel } from "./lib/normalize";
 import { feedbackInstructions, rubricText } from "./lib/prompt";
-import { rubricForKind } from "./lib/rubrics";
+import { rubricById, rubricForKind } from "./lib/rubrics";
+import { previousAttempt } from "./lib/stats";
 import { feedbackOrder, feedbackSchema } from "./lib/schema";
 import { validateInput } from "./lib/validate";
 import type { ActionResult, GenerateOutcome, VisualFeedbackEntry } from "./types";
@@ -40,19 +41,26 @@ export async function generateFeedbackAction(file: File | null, input: unknown):
 
     const scope = await getMasterSubjectScope(identity.username);
     const kind = scope.subject?.kind ?? "knowledge";
-    const rubric = rubricForKind(kind);
     const { skill, focus, level, thumbnail } = form.value;
+    const rubric = form.value.rubric ? rubricById(form.value.rubric) : rubricForKind(kind);
+    // The earlier fixes let the critique say whether they were acted on.
+    const previous = scope.activeId
+      ? previousAttempt(await readEntries(identity.username, scope), skill, rubric.id)
+      : null;
 
     const { client, modelName } = await getLlmForCurrentUser();
     const result = await runStructured({
       client,
       modelName,
-      instructions: feedbackInstructions(rubric),
+      instructions: feedbackInstructions(rubric, kind === "physical"),
       sections: [
         { label: "What the image shows", value: skill },
         { label: "What the learner wants feedback on", value: focus },
         { label: "Learner level", value: level },
         { label: "Rubric", value: rubricText(rubric) },
+        ...(previous
+          ? [{ label: "Previous attempt", value: `Fixes suggested: ${previous.fixes.join(" | ")}\nDrill: ${previous.drill}` }]
+          : []),
       ],
       images: [{ mimeType: checked.type, base64: Buffer.from(bytes).toString("base64") }],
       schema: feedbackSchema,
@@ -68,7 +76,7 @@ export async function generateFeedbackAction(file: File | null, input: unknown):
     }
 
     const entry = entryFromModel({
-      output: result.data,
+      output: previous ? result.data : { ...result.data, since_last: "" },
       rubric,
       id: randomUUID(),
       createdAt: new Date().toISOString(),

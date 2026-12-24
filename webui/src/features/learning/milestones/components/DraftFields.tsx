@@ -20,20 +20,27 @@ interface DraftFieldsProps {
   disabled?: boolean;
   /** Hide the skill-tree link pickers (the suggestion editor fixes the link up front). */
   hideLink?: boolean;
+  /** The field that failed validation, and why. */
+  invalid?: { field?: keyof MilestoneDraft; message: string } | null;
 }
 
-export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLink }: DraftFieldsProps) {
+export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLink, invalid }: DraftFieldsProps) {
   const tree = trees.find((t) => t.id === draft.treeId);
   const hint = criterionHint(draft.criterion);
+  const errorFor = (field: keyof MilestoneDraft) => (invalid?.field === field ? invalid.message : null);
+  const aria = (field: keyof MilestoneDraft) =>
+    invalid?.field === field ? { "aria-invalid": true, "aria-describedby": `${idPrefix}-${field}-error` } : {};
   const set = (patch: Partial<MilestoneDraft>) => onChange({ ...draft, ...patch });
 
   return (
     <div className="space-y-3">
-      <Field label="Title" htmlFor={`${idPrefix}-title`}>
-        <Input id={`${idPrefix}-title`} value={draft.title} maxLength={LIMITS.title} disabled={disabled} onChange={(e) => set({ title: e.target.value })} />
+      <Field label="Title" htmlFor={`${idPrefix}-title`} error={errorFor("title")}>
+        <Input {...aria("title")} id={`${idPrefix}-title`} value={draft.title} maxLength={LIMITS.title} disabled={disabled} onChange={(e) => set({ title: e.target.value })} />
       </Field>
-      <Field label="I can… (observable criterion)" htmlFor={`${idPrefix}-criterion`} hint={hint ?? 'Something another person could watch, for example "Can hold a 3-round pad session with correct guard".'}>
+      <Field label="What you can do" error={errorFor("criterion")} htmlFor={`${idPrefix}-criterion`} hint={hint ?? 'Something another person could watch, for example "Can hold a 3-round pad session with correct guard".'}>
         <Textarea
+          {...aria("criterion")}
+          placeholder="Can …"
           id={`${idPrefix}-criterion`}
           rows={3}
           value={draft.criterion}

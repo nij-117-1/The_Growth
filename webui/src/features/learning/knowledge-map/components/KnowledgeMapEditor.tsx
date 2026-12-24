@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Link from "next/link";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -27,9 +27,10 @@ import {
   titlesAlongPath,
   type NodeOps,
 } from "@/features/learning/roadmap/lib/tree";
-import { KnowledgeNodePanel } from "./KnowledgeNodePanel";
+import { KnowledgeNodePanel, type NodeFeedback } from "./KnowledgeNodePanel";
+import { mapToMarkdown } from "../lib/outline";
 import { MapSync, type MapChange, type MapSyncView } from "../lib/map-sync";
-import { MAX_MAP_NODES, type KnowledgeMap, type KnowledgeNode } from "../types";
+import { MAX_MAP_NODES, SUBJECT_MAX, TITLE_MAX, type KnowledgeMap, type KnowledgeNode } from "../types";
 
 /** How long a deleted branch can be undone before the deletion is saved. */
 const UNDO_MS = 8000;
@@ -57,13 +58,13 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
     pending: 0,
     saving: false,
     conflict: null,
+    failed: null,
   }));
   const [sync] = useState(
     () =>
       new MapSync(initialMap, {
         save: saveMapAction,
         onView: setView,
-        onError: (message) => toast.error(message),
         // A subject change also changes the document title, which comes from the server page.
         onSaved: (before, after) => {
           if (before.subject !== after.subject) router.refresh();
@@ -74,12 +75,15 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [renamingSubject, setRenamingSubject] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+  // Kept here, keyed by node id, so closing the panel or picking another point loses nothing typed.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string | null>>({});
+  const [feedback, setFeedback] = useState<Record<string, NodeFeedback | null>>({});
 
   // Sends any unsaved edits if the learner leaves the page.
   useEffect(() => () => sync.flushNow(), [sync]);
 
-  const { map, pending, saving, conflict } = view;
-  const busy = pending > 0 || saving;
+  const { map, pending, saving, conflict, failed } = view;
   const topics = useMemo(() => [map.root], [map.root]);
   const selectedKey = selectedPath ? selectedPath.join("/") : null;
   const selectedNode = selectedPath ? findAtPath(topics, selectedPath) : null;
@@ -88,6 +92,20 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
     [selectedPath, topics],
   );
   const nodeCount = useMemo(() => flattenNodes(topics).length, [topics]);
+
+  const unsaved = pending > 0 || Object.values(drafts).some((draft) => draft.trim() !== "");
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
+  const tooLong = (title: string, max: number): boolean => {
+    if (title.length <= max) return false;
+    toast.error(`Keep it under ${max} characters.`);
+    return true;
+  };
 
   /** Queues one edit. It shows at once and is saved in the background. Returns the edit's id. */
   const edit = (change: MapChange, holdMs = 0): string => {
@@ -104,7 +122,7 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
 
   const renameSubject = (subject: string) => {
     setRenamingSubject(false);
-    if (subject === map.subject) return;
+    if (subject === map.subject || tooLong(subject, SUBJECT_MAX)) return;
     if (blockedByGeneration()) return;
     // The origin node shows the subject as its title, so both change together.
     edit((current) => ({ ...current, subject, root: { ...current.root, title: subject } }));
@@ -133,7 +151,7 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
     rename: (path, title) => {
       // The origin's title is the subject, so renaming it renames the map.
       if (path.length === 1) return renameSubject(title);
-      if (blockedByGeneration()) return;
+      if (blockedByGeneration() || tooLong(title, TITLE_MAX)) return;
       edit(treeChange((list) => mapAtPath(list, path, (node) => ({ ...node, title }))));
     },
     remove: (path) => {
@@ -142,7 +160,11 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
       removeNode(path);
     },
     add: (parentPath, title) => {
-      if (blockedByGeneration()) return;
+      if (blockedByGeneration() || tooLong(title, TITLE_MAX)) return;
+      if (nodeCount >= MAX_MAP_NODES) {
+        toast.error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
+        return;
+      }
       edit(
         treeChange((list) =>
           mapAtPath(list, parentPath, (node) => ({
@@ -160,52 +182,68 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
     edit(treeChange((list) => mapAtPath(list, path, (node) => ({ ...node, notes }))));
   };
 
-  /**
-   * Asks the model for branches under the node. Returns true when they were added. The branches are
-   * generated against the saved version, so a change made elsewhere is detected, not overwritten.
-   */
-  const generate = async (path: string[], text: string): Promise<boolean> => {
-    if (nodeCount >= MAX_MAP_NODES) {
-      toast.error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
-      return false;
-    }
-    if (conflict) {
-      toast.error("Resolve the conflict above before adding branches.");
-      return false;
-    }
-    if (busy) {
-      sync.flushNow();
-      toast("Saving your last change first. Try again in a moment.");
-      return false;
-    }
-    const key = path.join("/");
-    setGeneratingKey(key);
+  /** Asks the model for branches under the node. The outcome is shown on the node's panel. */
+  const generate = async (path: string[], text: string): Promise<void> => {
+    if (generatingKey !== null || conflict) return;
+    const nodeId = path[path.length - 1];
+    const title = findAtPath(topics, path)?.title ?? "this point";
+    const report = (next: NodeFeedback | null) => setFeedback((current) => ({ ...current, [nodeId]: next }));
+    report(null);
+    setGeneratingKey(path.join("/"));
     try {
-      const result = await expandKnowledgeNodeAction(map.id, path, text, map.version);
+      // Branches are generated against the saved version, so finish saving first.
+      if (!(await sync.whenSaved())) {
+        report({ tone: "error", message: "Your earlier changes are not saved yet. Resolve that first." });
+        return;
+      }
+      const result = await expandKnowledgeNodeAction(map.id, path, text, sync.snapshot().map.version);
       if (!result.ok) {
         sync.adopt(result.latest);
-        toast.error("The map changed in another window or tab, so no branches were added. Your text is still here. Add branches again to continue.");
-        return false;
+        report({
+          tone: "error",
+          message: "The map changed in another window or tab, so no branches were added. Try again.",
+        });
+        return;
       }
       sync.adopt(result.map);
-      return true;
+      if (result.added === 0) {
+        report({
+          tone: "info",
+          message: result.question || "Your text did not suggest any new branches. Add some detail and try again.",
+        });
+        return;
+      }
+      setDrafts((current) => ({ ...current, [nodeId]: "" }));
+      report({ tone: "info", message: `Added ${branchCount(result.added)}. Pick one below to go deeper.` });
+      toast.success(`Added ${branchCount(result.added)} under "${title}".`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not add branches.");
-      return false;
+      const message = err instanceof Error ? err.message : "Could not add branches.";
+      report({ tone: "error", message: `${message} Your text is still here.` });
+      toast.error(message);
     } finally {
       setGeneratingKey(null);
     }
   };
 
+  const copyOutline = async () => {
+    try {
+      await navigator.clipboard.writeText(mapToMarkdown(map));
+      toast.success("Outline copied as Markdown.");
+    } catch {
+      toast.error("Could not copy. Your browser blocked the clipboard.");
+    }
+  };
+
   const deleteWholeMap = () => {
     if (!window.confirm(`Delete "${map.subject}" and every node in it? This cannot be undone.`)) return;
-    sync.stop();
+    sync.pause();
     startDelete(async () => {
       try {
         await deleteMapAction(map.id);
         router.push("/learning/knowledge-map");
         router.refresh();
       } catch (err) {
+        sync.resume();
         toast.error(err instanceof Error ? err.message : "Could not delete the map.");
       }
     });
@@ -239,6 +277,21 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
         </div>
       )}
 
+      {failed && !conflict && (
+        <div role="alert" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+          <p className="text-sm font-semibold">Your latest changes are not saved.</p>
+          <p className="text-sm text-muted-foreground">{failed}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className="h-11 sm:h-9" onClick={() => sync.retry()}>
+              Try saving again
+            </Button>
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => sync.discard()}>
+              Drop these changes
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
           <div className="min-w-0 flex-1 space-y-1">
@@ -265,6 +318,9 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
               {saving ? " · Saving…" : pending > 0 && !conflict ? " · Unsaved changes" : ""}
             </p>
           </div>
+          <Button variant="outline" size="sm" className="h-11 gap-2 sm:h-8" onClick={() => void copyOutline()}>
+            <Copy className="h-4 w-4" aria-hidden /> Copy outline
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -277,10 +333,17 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
         </CardContent>
       </Card>
 
-      <p className="text-sm text-muted-foreground">
-        Select a point, write what you already know about it, and the model adds the branches your text supports. Select
-        any new branch to go deeper.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Find where your knowledge runs out: select a point, write what you know about it, and get the branches your
+          words support. A point with no branches is your next thing to learn.
+        </p>
+        {map.root.subtopics.length === 0 && (
+          <Button type="button" className="h-11 gap-2 sm:h-9" onClick={() => setSelectedPath([map.root.id])}>
+            <Sparkles className="h-4 w-4" aria-hidden /> Write what you know
+          </Button>
+        )}
+      </div>
 
       <MindMapCanvas
         label={`Knowledge map: ${map.subject}`}
@@ -300,6 +363,14 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
         limitReached={nodeCount >= MAX_MAP_NODES}
         generating={generatingKey !== null && generatingKey === selectedKey}
         disabled={conflict !== null || (generatingKey !== null && generatingKey !== selectedKey)}
+        text={selectedNode ? (drafts[selectedNode.id] ?? "") : ""}
+        onTextChange={(value) => selectedNode && setDrafts((current) => ({ ...current, [selectedNode.id]: value }))}
+        notesDraft={selectedNode ? (noteDrafts[selectedNode.id] ?? null) : null}
+        onNotesDraftChange={(value) =>
+          selectedNode && setNoteDrafts((current) => ({ ...current, [selectedNode.id]: value }))
+        }
+        feedback={selectedNode ? (feedback[selectedNode.id] ?? null) : null}
+        onSelectPath={setSelectedPath}
         onGenerate={generate}
         onSaveNotes={saveNotes}
         onClose={() => setSelectedPath(null)}

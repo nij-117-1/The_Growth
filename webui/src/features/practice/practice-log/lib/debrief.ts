@@ -18,7 +18,7 @@ Use only the session details and weekly totals given. Do not invent what happene
 Write:
 - reflection: 2 to 3 plain sentences that connect the focus, effort, feel, and notes.
 - keep: ONE thing worth keeping, as one sentence.
-- adjust: ONE concrete thing to adjust next time, as one sentence, that fits the learner's level and constraints.
+- adjust: ONE concrete thing to adjust next time, as one sentence, that fits the learner's level and constraints. If the learner wrote a plan for next time, build on it instead of replacing it. Keep it under 30 words, because it is shown as the next session's goal.
 
 Rules: no medical claims, no diagnosis, no treatment advice. Never assess technique or form from text; if form matters, suggest a qualified coach or someone who can watch. If the notes mention pain, dizziness, or an injury, say to rest and see a qualified professional rather than training through it. If the weekly load looks sharply higher than before, suggest an easier session. Keep a calm, encouraging tone.`;
 
@@ -38,6 +38,7 @@ function describeSession(s: PracticeSession): string {
     `Effort (1 to 10): ${s.effort}`,
     `Feel (1 poor to 5 great): ${s.feel}`,
     `Notes: ${s.notes || "none"}`,
+    `Learner's own plan for next time: ${s.next || "not given"}`,
   ].join("\n");
 }
 

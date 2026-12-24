@@ -14,6 +14,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
   CustomSelectField,
@@ -24,8 +25,9 @@ import {
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { MotivationQuoteFormSchema, MotivationResponseSchema, type MotivationResponse } from "../../types";
 import { motivationQuoteAction } from "../../actions/quote";
+import { unwrap } from "../../lib/outcome";
 import { MotivationQuoteResult } from "../results/MotivationQuoteResult";
-import { quoteTypeOptions, seedTopicOptions } from "../../lib/options";
+import { moodOptions, quoteTypeOptions, seedTopicOptions } from "../../lib/options";
 import { summariseQuote, type HistoryEntry } from "../../lib/history";
 import { useResultHistory } from "../../hooks/useResultHistory";
 import { MotivationHistory } from "../MotivationHistory";
@@ -44,10 +46,14 @@ const DEFAULTS: MotivationQuoteFormValues = {
   quote_source: "llm",
   seed_topic: RANDOM_CHOICE,
   quote_type: RANDOM_CHOICE,
-  user_feeling: "I feel overwhelmed by a big deadline.",
+  user_feeling: "",
   api_keyword: "",
   api_author: "",
 };
+
+async function runQuote(values: MotivationQuoteFormValues): Promise<MotivationResponse> {
+  return unwrap(await motivationQuoteAction(values));
+}
 
 export function MotivationQuotePage() {
   const persisted = usePersistedForm<MotivationQuoteFormValues, MotivationResponse>({
@@ -66,7 +72,7 @@ export function MotivationQuotePage() {
     [setResult, record]
   );
   const tool = useToolRequest<MotivationQuoteFormValues, MotivationResponse>({
-    run: motivationQuoteAction,
+    run: runQuote,
     onSuccess: handleSuccess,
   });
 
@@ -77,14 +83,14 @@ export function MotivationQuotePage() {
   }
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const result = persisted.result;
   const source = useWatch({ control: persisted.form.control, name: "quote_source" });
   const usesAi = source !== "api";
 
   return (
     <ExplainerPageShell
       title="Motivational Quote"
-      description="Get a quote from the AI, matched to your emotional state, or a random quote from the Quote API. In AI mode, your feeling and choices are sent to an AI model."
+      description="A short lift when you are stuck: say how you feel, get words for it and one small step to take now."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -99,6 +105,32 @@ export function MotivationQuotePage() {
       hasResult={Boolean(result)}
       form={
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+          {usesAi && (
+            <>
+              <TextareaField
+                label="How are you feeling?"
+                htmlFor="user_feeling"
+                placeholder="e.g. I feel overwhelmed by a big deadline."
+                disabled={tool.isPending}
+                {...persisted.form.register("user_feeling")}
+                error={errors.user_feeling?.message}
+              />
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Quick moods">
+                {moodOptions.map((mood) => (
+                  <button
+                    key={mood.value}
+                    type="button"
+                    disabled={tool.isPending}
+                    onClick={() => persisted.form.setValue("user_feeling", mood.label, { shouldDirty: true, shouldValidate: true })}
+                    className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 lg:min-h-8"
+                  >
+                    {mood.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <OptionalFields>
           <SelectField
             label="Quote Source"
             name="quote_source"
@@ -133,14 +165,6 @@ export function MotivationQuotePage() {
                 hint="Random picks a style for you. Choose Other / Custom to type your own."
                 customPlaceholder="e.g. playful"
               />
-              <TextareaField
-                label="How You're Feeling"
-                htmlFor="user_feeling"
-                placeholder="e.g. I feel overwhelmed."
-                disabled={tool.isPending}
-                {...persisted.form.register("user_feeling")}
-                error={errors.user_feeling?.message}
-              />
             </>
           )}
           {!usesAi && (
@@ -165,11 +189,17 @@ export function MotivationQuotePage() {
               />
             </>
           )}
+          </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Generate Quote"
+            submitLabel={usesAi ? "Get my quote" : "Get a quote"}
             submitPendingLabel="Crafting your quote…"
+            note={
+              usesAi
+                ? "Your feeling, topic and style go to the AI model for your account."
+                : "A random quote from ZenQuotes. Nothing you typed about your mood is sent."
+            }
           />
         </form>
       }
@@ -184,7 +214,7 @@ export function MotivationQuotePage() {
             <EmptyResult
               icon={Flame}
               title="No quote yet"
-              description={`Tell us how you feel and generate. Try: “I feel overwhelmed by a big deadline.” or “I keep putting off hard tasks.”`}
+              description="Say how you feel, or tap a mood, then get your quote."
             />
           )}
           <MotivationHistory

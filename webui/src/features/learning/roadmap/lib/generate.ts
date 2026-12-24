@@ -17,6 +17,19 @@ function unwrap<T>(result: StructuredResult<T>): T {
   return result.data;
 }
 
+/** Trims, drops list markers and empty or repeated titles. */
+function cleanTitles(titles: string[]): string[] {
+  const seen = new Set<string>();
+  return titles
+    .map((title) => title.replace(/^\s*(?:[-*#]+|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim())
+    .filter((title) => {
+      const key = title.toLowerCase();
+      if (!title || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 const PERSONA_INSTRUCTIONS = `Analyze the user's learning goal and write a specific expert persona. This persona will act as the system prompt for the roadmap generation.
 
 Write generated_persona_prompt: a detailed system prompt describing the expert persona, their tone, and their pedagogical approach.`;
@@ -46,7 +59,10 @@ async function generatePersona(input: RoadmapRequest): Promise<string> {
 
 const MAIN_TOPICS_INSTRUCTIONS = `Generate the high-level chapters of a learning roadmap, written in the voice of the given persona.
 
-Write main_topics: a list of the main headings, in learning order, from the starting level to the target level.`;
+Write main_topics: the main headings in learning order, from the starting level to the target level. Do not include anything the learner already knows at the starting level, and do not repeat a heading.
+- Give 4 to 6 headings for a "short" roadmap and 7 to 12 for a "detailed" one.
+- Each heading is a plain title of 2 to 8 words: no numbering, no Markdown.
+- Follow the user instructions when there are any.`;
 
 const mainTopicsSchema = z.object({ main_topics: z.array(z.string()) });
 
@@ -70,7 +86,9 @@ async function generateMainTopics(input: RoadmapRequest, persona: string): Promi
       temperature: 0.5,
     }),
   );
-  return data.main_topics;
+  const topics = cleanTitles(data.main_topics);
+  if (topics.length === 0) throw new Error("The model returned no main points. Try again.");
+  return topics;
 }
 
 /** Step 1 persona, then step 2 main topics. Same two steps as the Python service. */
@@ -82,8 +100,8 @@ export async function generateRoadmapData(input: RoadmapRequest): Promise<Roadma
 
 const SUBTOPIC_INSTRUCTIONS = `Generate specific deep-dive points for one segment of a learning roadmap. Use the overall goal and the full topic sequence to keep the points relevant.
 
-Write subtopics: a list of specific concepts, tasks, or lessons for the current module. For a "short" roadmap give a few brief items; for a "detailed" roadmap give a fuller list.
-Write milestone: a specific project or test that confirms mastery of this module.`;
+Write subtopics: specific concepts, tasks, or lessons for the current module, in learning order. Give 3 to 5 for a "short" roadmap and 6 to 10 for a "detailed" one. Each is a plain title of 2 to 12 words: no numbering, no Markdown. Do not repeat what other modules in the sequence cover. Follow the user instructions when there are any.
+Write milestone: one sentence naming a specific project or test that shows the learner has mastered this module.`;
 
 const subtopicSchema = z.object({
   subtopics: z.array(z.string()),
@@ -99,7 +117,9 @@ export async function generateSubtopics(input: ExpandTopicRequest): Promise<Expa
       instructions: `${SUBTOPIC_INSTRUCTIONS}\n\nPersona to adopt:\n${input.persona}`,
       sections: [
         { label: "Learning topic", value: input.subject },
+        { label: "Starting level", value: input.start_level },
         { label: "Target level", value: input.target_level },
+        { label: "User instructions", value: input.user_instructions },
         { label: "Full topic sequence", value: input.full_topic_list.map((t, i) => `${i + 1}. ${t}`).join("\n") },
         { label: "Module to expand", value: input.current_module },
         { label: "Roadmap type", value: input.mode },
@@ -110,7 +130,10 @@ export async function generateSubtopics(input: ExpandTopicRequest): Promise<Expa
       temperature: 0.5,
     }),
   );
-  return { topic: input.current_module, subtopics: data.subtopics, milestone: data.milestone, status: "success" };
+  const subtopics = cleanTitles(data.subtopics);
+  // An empty list would replace the current subpoints with nothing.
+  if (subtopics.length === 0) throw new Error("The model returned no subpoints. Nothing was changed.");
+  return { topic: input.current_module, subtopics, milestone: data.milestone.trim(), status: "success" };
 }
 
 export interface ChildPointsInput {
@@ -124,6 +147,7 @@ export interface ChildPointsInput {
   existing_titles: string[];
   count: number;
   focus: string;
+  user_instructions: string;
 }
 
 const CHILD_POINTS_INSTRUCTIONS = `Break one point of a learning roadmap into its next level of sub-points. Each sub-point must be a distinct part of the point's path, not a repeat of the point's ancestors, siblings, or existing children.
@@ -148,6 +172,7 @@ export async function generateChildPoints(input: ChildPointsInput): Promise<stri
         { label: "Existing points at this level", value: input.existing_titles.join("\n") || "(none)" },
         { label: "Number of sub-points", value: String(input.count) },
         { label: "Focus", value: input.focus || "(none)" },
+        { label: "User instructions", value: input.user_instructions },
       ],
       schema: childPointsSchema,
       toolName: "return_child_points",

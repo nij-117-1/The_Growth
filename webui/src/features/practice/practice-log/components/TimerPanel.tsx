@@ -132,6 +132,30 @@ export function TimerPanel({ onSave }: Props) {
     };
   }, [timer]);
 
+  // A sleeping phone throttles the tick and silences the cues, so hold the screen on while running.
+  useEffect(() => {
+    if (!running || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let stopped = false;
+    const acquire = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then(
+        (l) => {
+          if (stopped) void l.release();
+          else lock = l;
+        },
+        () => {}, // Refused (for example low battery). The timer still works.
+      );
+    };
+    acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release();
+    };
+  }, [running]);
+
   function primeAudio() {
     try {
       if (!audio.current) {
@@ -268,8 +292,10 @@ export function TimerPanel({ onSave }: Props) {
           </div>
         </fieldset>
 
-        <fieldset disabled={locked} className="space-y-3">
-          <legend className="text-sm font-medium">Custom</legend>
+        <details className="rounded-lg border border-border px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">Custom rounds and rest</summary>
+        <fieldset disabled={locked} className="space-y-3 pb-3">
+          <legend className="sr-only">Custom</legend>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Rounds" htmlFor="pl-rounds">
               <Input id="pl-rounds" type="number" inputMode="numeric" min={1} max={99} value={cfg.rounds} onChange={(e) => setCfg({ ...cfg, rounds: e.target.value })} />
@@ -283,6 +309,7 @@ export function TimerPanel({ onSave }: Props) {
           </div>
           <p className="text-xs text-muted-foreground">One round with no rest is a plain countdown. Settings lock while the timer is in use; press Reset to change them.</p>
         </fieldset>
+        </details>
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Cues</legend>
@@ -294,7 +321,7 @@ export function TimerPanel({ onSave }: Props) {
             <input type="checkbox" className="size-5 accent-primary" checked={vibrate} onChange={(e) => setVibrate(e.target.checked)} />
             Vibrate where the device supports it
           </label>
-          <p className="text-xs text-muted-foreground">The screen always shows the phase and round, and a screen reader hears each change.</p>
+          <p className="text-xs text-muted-foreground">The screen always shows the phase and round, and a screen reader hears each change. While the timer runs, the screen is kept awake where the browser allows it.</p>
         </fieldset>
       </section>
     </div>

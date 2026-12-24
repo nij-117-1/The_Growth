@@ -6,15 +6,18 @@
  */
 "use server";
 
+import { asResult, type ActionResult } from "@/features/learning/memory-helper/lib/action-result";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { safeParse } from "@/lib/validate";
 import {
+  AddQuestionInputSchema,
   AnswerAndPickInputSchema,
   EditQuestionInputSchema,
   GenerateQuestionsInputSchema,
   QuizPickParamsSchema,
+  type AddQuestionInput,
   type AnswerAndPickInput,
   type EditQuestionInput,
   type GenerateQuestionsInput,
@@ -40,6 +43,38 @@ function defaultLabel(content: string): string {
   return oneLine.length > LABEL_FALLBACK_LENGTH ? `${oneLine.slice(0, LABEL_FALLBACK_LENGTH)}…` : oneLine;
 }
 
+function normalise(question: string): string {
+  return question.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** A fresh card. It is due right away, so the next quiz includes it. */
+function newQuestion(
+  owner: string,
+  masterSubjectId: string | null,
+  label: string,
+  question: string,
+  answer: string,
+  now: string,
+  questionType?: string,
+): MemoryQuestion {
+  return {
+    id: crypto.randomUUID(),
+    owner,
+    masterSubjectId,
+    label,
+    question,
+    answer,
+    ...(questionType ? { questionType } : {}),
+    box: 0,
+    dueAt: now,
+    timesAsked: 0,
+    timesCorrect: 0,
+    lastAskedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 async function currentOwner(): Promise<{ owner: string; scope: MasterSubjectScope }> {
   const identity = await validateIdentity();
   const scope = await getMasterSubjectScope(identity.username);
@@ -47,10 +82,11 @@ async function currentOwner(): Promise<{ owner: string; scope: MasterSubjectScop
 }
 
 /** Chooses what the quiz shows next, from the owner's questions as they are now. */
-function toPick(items: MemoryQuestion[], params: QuizPickParams, now: Date): QuizPick {
+function toPick(all: MemoryQuestion[], params: QuizPickParams, now: Date): QuizPick {
+  const items = params.label ? all.filter((item) => item.label === params.label) : all;
   if (items.length === 0) return { kind: "empty" };
   const question = pickQuestion(items, params.mode, now, { excludeId: params.excludeId, skipIds: params.skipIds });
-  if (question) return { kind: "question", question };
+  if (question) return { kind: "question", question, dueLeft: items.filter((item) => isDue(item, now)).length };
   if (params.mode === "early") return { kind: "early-done" };
   const nextDueAt = earliestDueAt(items, now);
   return nextDueAt ? { kind: "caught-up", nextDueAt } : { kind: "empty" };
@@ -78,41 +114,60 @@ export async function loadQuestionBankAction(): Promise<{ questions: MemoryQuest
  */
 export async function generateMemoryQuestionsAction(
   input: GenerateQuestionsInput,
-): Promise<{ questions: MemoryQuestion[]; asOf: number }> {
-  const identity = await validateIdentity();
-  const scope = await getMasterSubjectScope(identity.username);
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
-  const payload = safeParse(GenerateQuestionsInputSchema, input, "Invalid question request");
+): Promise<ActionResult<{ questions: MemoryQuestion[]; asOf: number }>> {
+  return asResult(async () => {
+    const identity = await validateIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    const payload = safeParse(GenerateQuestionsInputSchema, input, "Invalid question request");
 
-  const generated = await generateMemoryQuestions({
-    content: payload.content,
-    count: payload.count,
-    questionType: payload.questionType,
+    const generated = await generateMemoryQuestions({
+      content: payload.content,
+      count: payload.count,
+      questionType: payload.questionType,
+    });
+    const label = payload.label || defaultLabel(payload.content);
+    // Drop blank pairs and questions already in this topic, so running twice does not double the quiz.
+    const seen = new Set(
+      (await dbList(identity.username, scope)).filter((item) => item.label === label).map((item) => normalise(item.question)),
+    );
+    const fresh = generated.questions.filter((item) => {
+      const key = normalise(item.question);
+      if (!key || !item.answer.trim() || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (fresh.length === 0) throw new Error("The model returned no new questions for this topic. Try again or change the text.");
+
+    const now = new Date().toISOString();
+    const items = fresh.map((item) =>
+      newQuestion(identity.username, scope.activeId, label, item.question.trim(), item.answer.trim(), now, payload.questionType),
+    );
+
+    await appendQuestions(items);
+    return { questions: items, asOf: Date.parse(now) };
   });
-  if (generated.questions.length === 0) throw new Error("The model did not return any questions. Try again.");
+}
 
-  const now = new Date().toISOString();
-  const label = payload.label || defaultLabel(payload.content);
-  const items: MemoryQuestion[] = generated.questions.map((item) => ({
-    id: crypto.randomUUID(),
-    owner: identity.username,
-    masterSubjectId: scope.activeId,
-    label,
-    question: item.question.trim(),
-    answer: item.answer.trim(),
-    questionType: payload.questionType,
-    box: 0,
-    // New questions are due right away, so the first quiz includes them.
-    dueAt: now,
-    timesAsked: 0,
-    timesCorrect: 0,
-    lastAskedAt: null,
-    createdAt: now,
-    updatedAt: now,
-  }));
-
-  await appendQuestions(items);
-  return { questions: items, asOf: Date.parse(now) };
+/** Adds one question the learner wrote. No model call. */
+export async function addMemoryQuestionAction(input: AddQuestionInput): Promise<ActionResult<{ question: MemoryQuestion; asOf: number }>> {
+  return asResult(async () => {
+    const identity = await validateIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    const payload = safeParse(AddQuestionInputSchema, input, "Invalid question");
+    const now = new Date().toISOString();
+    const item = newQuestion(
+      identity.username,
+      scope.activeId,
+      payload.label || defaultLabel(payload.question),
+      payload.question,
+      payload.answer,
+      now,
+    );
+    await appendQuestions([item]);
+    return { question: item, asOf: Date.parse(now) };
+  });
 }
 
 /** One question plus the server time, for the question page. */
@@ -126,24 +181,28 @@ export async function getMemoryQuestionAction(id: string): Promise<{ question: M
  * Changes the wording of one question. Its review history, box and next review date are kept.
  * Only the question and answer text is written, so the schedule does not restart.
  */
-export async function editMemoryQuestionAction(input: EditQuestionInput): Promise<MemoryQuestion> {
-  const payload = safeParse(EditQuestionInputSchema, input, "Invalid edit");
-  const { owner, scope } = await currentOwner();
-  const saved = await updateQuestion(payload.id, owner, scope, (current) => ({
-    ...current,
-    question: payload.question,
-    answer: payload.answer,
-    updatedAt: new Date().toISOString(),
-  }));
-  if (!saved) throw new Error("That question no longer exists.");
-  return saved;
+export async function editMemoryQuestionAction(input: EditQuestionInput): Promise<ActionResult<MemoryQuestion>> {
+  return asResult(async () => {
+    const payload = safeParse(EditQuestionInputSchema, input, "Invalid edit");
+    const { owner, scope } = await currentOwner();
+    const saved = await updateQuestion(payload.id, owner, scope, (current) => ({
+      ...current,
+      question: payload.question,
+      answer: payload.answer,
+      updatedAt: new Date().toISOString(),
+    }));
+    if (!saved) throw new Error("That question no longer exists.");
+    return saved;
+  });
 }
 
 /** Picks the next quiz question for the given mode. Does not change any question. */
-export async function pickQuizQuestionAction(input: QuizPickParams): Promise<QuizPick> {
-  const params = safeParse(QuizPickParamsSchema, input, "Invalid quiz request");
-  const { owner, scope } = await currentOwner();
-  return pickFor(owner, scope, params);
+export async function pickQuizQuestionAction(input: QuizPickParams): Promise<ActionResult<QuizPick>> {
+  return asResult(async () => {
+    const params = safeParse(QuizPickParamsSchema, input, "Invalid quiz request");
+    const { owner, scope } = await currentOwner();
+    return pickFor(owner, scope, params);
+  });
 }
 
 /**
@@ -153,29 +212,33 @@ export async function pickQuizQuestionAction(input: QuizPickParams): Promise<Qui
  *
  * Whether the answer is early is decided here from the stored due date, not by the client.
  */
-export async function answerAndPickNextAction(input: AnswerAndPickInput): Promise<QuizPick> {
-  const payload = safeParse(AnswerAndPickInputSchema, input, "Invalid answer");
-  const { owner, scope } = await currentOwner();
+export async function answerAndPickNextAction(input: AnswerAndPickInput): Promise<ActionResult<QuizPick>> {
+  return asResult(async () => {
+    const payload = safeParse(AnswerAndPickInputSchema, input, "Invalid answer");
+    const { owner, scope } = await currentOwner();
 
-  const saved = await updateQuestion(payload.id, owner, scope, (current) => {
-    if (current.reviewLog?.some((entry) => entry.attemptId === payload.attemptId)) return current;
-    const now = new Date();
-    const early = !isDue(current, now);
-    const review = applyReview(current, payload.correct, now, early);
-    const entry = { at: now.toISOString(), correct: payload.correct, early, attemptId: payload.attemptId };
-    return {
-      ...current,
-      ...review,
-      reviewLog: [...(current.reviewLog ?? []), entry].slice(-REVIEW_LOG_LIMIT),
-      updatedAt: now.toISOString(),
-    };
+    const saved = await updateQuestion(payload.id, owner, scope, (current) => {
+      if (current.reviewLog?.some((entry) => entry.attemptId === payload.attemptId)) return current;
+      const now = new Date();
+      const early = !isDue(current, now);
+      const review = applyReview(current, payload.correct, now, early);
+      const entry = { at: now.toISOString(), correct: payload.correct, early, attemptId: payload.attemptId };
+      return {
+        ...current,
+        ...review,
+        reviewLog: [...(current.reviewLog ?? []), entry].slice(-REVIEW_LOG_LIMIT),
+        updatedAt: now.toISOString(),
+      };
+    });
+    if (!saved) throw new Error("That question no longer exists.");
+
+    return pickFor(owner, scope, payload.next);
   });
-  if (!saved) throw new Error("That question no longer exists.");
-
-  return pickFor(owner, scope, payload.next);
 }
 
-export async function deleteMemoryQuestionAction(id: string): Promise<boolean> {
-  const { owner, scope } = await currentOwner();
-  return dbDelete(id, owner, scope);
+export async function deleteMemoryQuestionAction(id: string): Promise<ActionResult<boolean>> {
+  return asResult(async () => {
+    const { owner, scope } = await currentOwner();
+    return dbDelete(id, owner, scope);
+  });
 }

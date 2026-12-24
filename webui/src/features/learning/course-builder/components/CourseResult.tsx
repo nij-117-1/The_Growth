@@ -15,6 +15,7 @@ import {
   BookOpenText,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   Lightbulb,
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 import type { TutorialChapter } from "@/features/learning/explainer/types";
 import {
   LEARNER_REQUEST_MAX,
+  OUTLINE_MAX,
   TITLE_MAX,
   firstPendingIndex,
   getEntries,
@@ -55,6 +57,7 @@ interface CourseResultProps {
   onRename: (index: number, title: string) => void;
   onMove: (index: number, direction: -1 | 1) => void;
   onRemove: (index: number) => void;
+  onAdd: (title: string) => void;
 }
 
 export function CourseResult({
@@ -69,6 +72,7 @@ export function CourseResult({
   onRename,
   onMove,
   onRemove,
+  onAdd,
 }: CourseResultProps) {
   const entries = getEntries(state);
   const total = entries.length;
@@ -81,6 +85,8 @@ export function CourseResult({
   const busyNow = busy !== null;
 
   const [editing, setEditing] = useState<{ index: number; value: string } | null>(null);
+  const [newChapter, setNewChapter] = useState("");
+  const duplicate = entries.some((entry) => entry.title.toLowerCase() === newChapter.trim().toLowerCase());
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
   // Rename closes its input on save or cancel, which unmounts the focused field. Focus returns to that row's rename button.
   const restoreFocusTo = useRef<number | null>(null);
@@ -178,9 +184,7 @@ export function CourseResult({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            AI-written. Your topic, level, style, and chapter requests are sent to an AI model.
-          </p>
+          <p className="text-xs text-muted-foreground">AI-written, so check anything important.</p>
           <ol className="space-y-1 text-sm">
             {entries.map((entry, index) => {
               const number = index + 1;
@@ -277,6 +281,33 @@ export function CourseResult({
             })}
           </ol>
 
+          {total < OUTLINE_MAX && (
+            <form
+              className="space-y-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!newChapter.trim() || duplicate || busyNow) return;
+                onAdd(newChapter);
+                setNewChapter("");
+              }}
+            >
+              <div className="flex gap-2">
+                <Input
+                  aria-label="Title of a chapter to add"
+                  placeholder="Add your own chapter"
+                  value={newChapter}
+                  maxLength={TITLE_MAX}
+                  onChange={(event) => setNewChapter(event.target.value)}
+                  className="h-11 md:h-8"
+                />
+                <Button type="submit" variant="outline" disabled={busyNow || !newChapter.trim() || duplicate} className="h-11 md:h-8">
+                  Add
+                </Button>
+              </div>
+              {duplicate && <p role="alert" className="text-xs text-destructive">That chapter is already in the outline.</p>}
+            </form>
+          )}
+
           {state.prerequisites.length > 0 && (
             <div className="rounded-md bg-muted/50 p-3 text-sm">
               <p className="mb-1 font-medium">Before you start</p>
@@ -312,7 +343,15 @@ export function CourseResult({
 
       {entries.map((entry, index) => {
         if (entry.status === "read" && entry.chapter) {
-          return <ChapterCard key={`${index}-${entry.title}`} chapter={entry.chapter} title={entry.title} number={index + 1} />;
+          return (
+            <ChapterCard
+              key={`${index}-${entry.title}`}
+              chapter={entry.chapter}
+              title={entry.title}
+              number={index + 1}
+              defaultOpen={index === lastRead}
+            />
+          );
         }
         if (entry.status === "skipped") {
           return (
@@ -421,38 +460,54 @@ function IconButton({
   );
 }
 
-function ChapterCard({ chapter, title, number }: { chapter: TutorialChapter; title: string; number: number }) {
+function ChapterCard({
+  chapter,
+  title,
+  number,
+  defaultOpen,
+}: {
+  chapter: TutorialChapter;
+  title: string;
+  number: number;
+  defaultOpen: boolean;
+}) {
+  // Only the newest chapter starts open, so a long course stays easy to scan.
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <details className="group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary
+          id={`course-chapter-${number}`}
+          className="flex min-h-11 cursor-pointer list-none scroll-mt-20 items-center gap-2 rounded-md px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+        >
           <BookOpenText className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <span id={`course-chapter-${number}`} tabIndex={-1} className="scroll-mt-20 outline-none">
+          <span className="min-w-0 flex-1">
             Chapter {number}: {title}
           </span>
-        </CardTitle>
-        {chapter.learner_request && (
-          <p className="text-xs text-muted-foreground">You asked for: {chapter.learner_request}</p>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <MarkdownContent content={chapter.technical_explanation} />
-        {chapter.key_terms.length > 0 && (
-          <div>
-            <p className="mb-1.5 text-sm font-medium">Key terms</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {chapter.key_terms.map((term) => (
-                <li key={term} className="rounded-md border bg-muted/50 px-2 py-0.5 text-xs">
-                  {term}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <ResultCallout icon={Lightbulb} title="Analogy" tone="info">
-          <MarkdownContent content={chapter.mental_model_analogy} />
-        </ResultCallout>
-      </CardContent>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />
+        </summary>
+        <CardContent className="space-y-4 pt-3">
+          {chapter.learner_request && (
+            <p className="text-xs text-muted-foreground">You asked for: {chapter.learner_request}</p>
+          )}
+          <MarkdownContent content={chapter.technical_explanation} />
+          {chapter.key_terms.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium">Key terms</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {chapter.key_terms.map((term) => (
+                  <li key={term} className="rounded-md border bg-muted/50 px-2 py-0.5 text-xs">
+                    {term}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <ResultCallout icon={Lightbulb} title="Analogy" tone="info">
+            <MarkdownContent content={chapter.mental_model_analogy} />
+          </ResultCallout>
+        </CardContent>
+      </details>
     </Card>
   );
 }

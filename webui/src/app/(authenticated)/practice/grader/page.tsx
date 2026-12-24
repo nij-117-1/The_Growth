@@ -5,14 +5,14 @@ import { GraderPage } from "@/features/practice/grader/components/pages/GraderPa
 
 export const metadata: Metadata = {
   title: "Performance Grader | Practice",
-  description: "Grade a text or image answer against a target objective with a score and constructive feedback.",
+  description: "Score your answer, see what to fix first, and compare it with a stronger one.",
 };
 
 export default function GraderRoutePage() {
   return (
     <>
       <SetPageTitle title="Performance Grader" />
-      <ToolSessions toolId="practice.grader" label="grading" picker>
+      <ToolSessions toolId="practice.grader" label="grading" picker description={metadata.description}>
         <GraderPage />
       </ToolSessions>
     </>

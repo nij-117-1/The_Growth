@@ -61,7 +61,7 @@ async function gradeSubmission(fields: TheoreticalGradingPayload, file: File | n
     images: image ? [image] : undefined,
     schema: gradingOutput,
     toolName: "submit_grade",
-    toolDescription: "Return the combined analysis, strengths, weaknesses, feedback, score, and whether the objective was met.",
+    toolDescription: "Return the analysis, strengths, weaknesses, feedback, top fix, stronger answer, score, and whether the objective was met.",
     orderRule: gradingOrder,
   });
   if (!result.ok) throw new Error(result.error);

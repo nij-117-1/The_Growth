@@ -9,10 +9,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { getNextActions, loadWhatToDoNowDraft, saveWhatToDoNowDraft } from "../actions";
 import { formatDateTime } from "../lib/validate";
-import type { ActionResult, WhatToDoNowFormValues, WhatToDoNowResult } from "../types";
+import type { ActionResult, WhatToDoNowDraft, WhatToDoNowFormValues, WhatToDoNowResult } from "../types";
 
 const SAVE_DELAY_MS = 300;
-const CANCELLED_MESSAGE = "Cancelled. The server may still finish the request, but its result will be discarded.";
+const CANCELLED_MESSAGE = "Cancelled. Your inputs are kept.";
 const SUBJECT_CHANGED_MESSAGE =
   "Your master subject changed while the plan was being generated, so that result was discarded. Run it again for the current subject.";
 
@@ -48,6 +48,9 @@ export function useWhatToDoNow() {
   const subjectRef = useRef<string | null | undefined>(activeId);
   // The in-flight request. Aborting it stops the wait and discards its result.
   const controllerRef = useRef<AbortController | null>(null);
+  // Switching tabs unmounts this screen. These let unsaved typing and a finished plan still be saved.
+  const mountedRef = useRef(true);
+  const unsavedRef = useRef<WhatToDoNowDraft | null>(null);
 
   // Loads the draft for the active subject. Switching subject resets the form first and stops any
   // request still running for the old subject. A failed load keeps saving off, so a blank form can
@@ -59,6 +62,7 @@ export function useWhatToDoNow() {
     subjectRef.current = activeId;
     if (switched) {
       controllerRef.current?.abort();
+      unsavedRef.current = null;
       setReady(false);
       setForm(DEFAULTS);
       setResult(null);
@@ -82,8 +86,18 @@ export function useWhatToDoNow() {
   }, [activeId, loadAttempt]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (unsavedRef.current) void saveWhatToDoNowDraft(unsavedRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
+    unsavedRef.current = { form, result };
     const timer = window.setTimeout(() => {
+      unsavedRef.current = null;
       void saveWhatToDoNowDraft({ form, result }).then((saved) => {
         setSaveError(saved.ok ? null : saved.error);
       });
@@ -105,13 +119,14 @@ export function useWhatToDoNow() {
     controllerRef.current = controller;
     const subjectAtRequest = subjectRef.current;
     const basis = form;
+    const done = result?.doNow.filter((item) => item.done).map((item) => item.action) ?? [];
     setPending(true);
     setError(null);
     setNotice(null);
 
     // The server call cannot be aborted, so the wait is raced against the abort signal.
-    const request: Promise<ActionResult<WhatToDoNowResult>> = getNextActions(form, formatDateTime(new Date())).catch(
-      () => ({ ok: false, error: "Request failed." }),
+    const request: Promise<ActionResult<WhatToDoNowResult>> = getNextActions(form, formatDateTime(new Date()), done).catch(
+      () => ({ ok: false, error: "Could not reach the server. Your inputs are kept, so try again." }),
     );
     const cancelled = new Promise<null>((resolve) => {
       controller.signal.addEventListener("abort", () => resolve(null), { once: true });
@@ -134,9 +149,11 @@ export function useWhatToDoNow() {
       setError(response.error);
       return false;
     }
-    setResult({ ...response.data, generatedAt: new Date().toISOString(), basis });
+    const next = { ...response.data, generatedAt: new Date().toISOString(), basis };
+    if (!mountedRef.current) void saveWhatToDoNowDraft({ form: basis, result: next });
+    setResult(next);
     return true;
-  }, [form]);
+  }, [form, result]);
 
   const cancel = useCallback(() => {
     controllerRef.current?.abort();

@@ -5,14 +5,14 @@ import { NegotiationPage } from "@/features/practice/negotiation/components/page
 
 export const metadata: Metadata = {
   title: "Negotiation Practice | Practice",
-  description: "Trade offers with an AI opponent, and have a coach review your drafts before you send them.",
+  description: "Rehearse a money or terms conversation before the real one, with a coach at your side.",
 };
 
 export default function NegotiationRoutePage() {
   return (
     <>
       <SetPageTitle title="Negotiation Practice" />
-      <ToolSessions toolId="practice.negotiation" label="negotiation" picker>
+      <ToolSessions toolId="practice.negotiation" label="negotiation" picker description={metadata.description}>
         <NegotiationPage />
       </ToolSessions>
     </>

@@ -14,19 +14,20 @@ Settings:
 Scene rules:
 - Second person ("You are..."). Show, do not tell. Use concrete details and numbers.
 - Stop at a real decision point with no obviously perfect answer.
-- 150 to 250 words.
+- 120 to 200 words, in 2 or 3 short paragraphs. Plain language.
 
 Option rules:
 - Give 3 or 4 options. Each is a different approach, not a variation of one idea.
 - No option is a joke. At least one is creative or unconventional.
+- Keep each description to 1 or 2 short sentences, under 35 words.
 - Options trade off different values (speed against thoroughness, risk against safety, short term against long term).
 - hidden_tradeoff says what the option gives up. It is shown only after the user commits.
 
 Write the fields in this order:
-- resolved: the role, skill, setting, difficulty, and stakes this scenario uses. Echo any text the user gave, unchanged.
+- resolved: the role, skill, setting, difficulty, and stakes this scenario uses. Echo any text the user gave, unchanged. When you choose one yourself, name it in 2 to 5 words (for example "warehouse operations lead", "regional hospital").
 - blueprint: setting, protagonist (the user's role, constraints, and resources), core_conflict, stakes, thinking_skill (the specific skill trained), tone, and 2 or 3 hidden_variables the user does not know yet.
 - scene: scene_narrative, decision_point (one clear sentence), time_pressure (for example "You have two hours before the board call").
-- options: each with id (A, B, C, D), title (3 to 5 words), description (2 or 3 sentences), approach_type (for example analytical, diplomatic, aggressive, creative, cautious, collaborative, delegative), risk_level (low, medium, high), time_cost (fast, moderate, slow), and hidden_tradeoff.
+- options: each with id (A, B, C, D), title (3 to 5 words), description (as above), approach_type (for example analytical, diplomatic, aggressive, creative, cautious, collaborative, delegative), risk_level (low, medium, high), time_cost (fast, moderate, slow), and hidden_tradeoff.
 - custom_option_prompt: one sentence that invites the user to write their own option if none fit.
 
 Custom instructions: if the user gave any, they steer the tone, the setting details, or what to include or avoid. Follow them unless they conflict with the rules above.`;
@@ -41,6 +42,7 @@ Coaching rules:
 
 Consequence rules:
 - Realistic, not cartoonish. Include immediate and delayed effects.
+- Be brief: one sentence per effect, and at most two sentences each for hidden_reveal and new_complication.
 - Reveal one or two hidden_variables from the blueprint.
 - Add a new complication. The story evolves; it does not resolve.
 - Some effects are surprising but logical in hindsight.
@@ -48,12 +50,13 @@ Consequence rules:
 Next scene rules (only when this is not the final scene):
 - A natural continuation, not a reset. Raise the stakes, bring in the new complication, and give a genuinely different kind of challenge.
 - difficulty_adjustment says how and why the difficulty changed, calibrated to this review.
-- Give 3 or 4 options, following the same rules as the opening options.
+- scene_narrative is 80 to 160 words, in short paragraphs.
+- Give 3 or 4 options, following the same rules as the opening options. Keep each description under 35 words.
 - On the final scene, set next_scene, next_options, and custom_option_prompt to null.
 
 Write the fields in this order:
-- strengths: 2 or 3 things the user's thinking did well.
-- blind_spots: 2 or 3 things they missed or did not weigh.
+- strengths: 2 or 3 things the user's thinking did well, one sentence each.
+- blind_spots: 2 or 3 things they missed or did not weigh, one sentence each.
 - thinking_pattern: the thinker they show, for example "cautious optimizer" or "consensus builder".
 - one_lesson: one insight about their decision-making.
 - bias_alert: a cognitive bias, or "none detected".
@@ -83,8 +86,8 @@ Coaching rules:
 Custom instructions: if the user gave any, they steer the tone of the review. Follow them unless they conflict with the rules above.
 
 Write the fields in this order:
-- strengths: 2 or 3 things the reasoning did well.
-- blind_spots: 2 or 3 things it missed or did not weigh.
+- strengths: 2 or 3 things the reasoning did well, one sentence each.
+- blind_spots: 2 or 3 things it missed or did not weigh, one sentence each.
 - thinking_pattern: the thinker it shows, for example "cautious optimizer" or "consensus builder".
 - one_lesson: one insight about the decision-making.
 - bias_alert: a cognitive bias, or "none detected".

@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Play, Search, Wand2 } from "lucide-react";
@@ -14,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { generateMemoryQuestionsAction } from "../actions/crud";
+import { AddQuestionForm } from "./AddQuestionForm";
 import {
   AUTO_COUNT,
   COUNT_OPTIONS,
@@ -90,7 +92,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
     const input = { content, label, count: resolveCount(count), questionType: resolvedType };
     startTransition(async () => {
       try {
-        const { questions: created, asOf: createdAsOf } = await generateMemoryQuestionsAction(input);
+        const { questions: created, asOf: createdAsOf } = unwrap(await generateMemoryQuestionsAction(input));
         setItems((prev) => [...created, ...prev]);
         setAsOf(createdAsOf);
         setNotice(`Added ${created.length} ${created.length === 1 ? "question" : "questions"} to your bank.`);
@@ -112,19 +114,22 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
             Short recall questions from what you learn. Review them in the quiz to keep the memory fresh.
           </p>
         </div>
-        <Button asChild className="h-11 gap-2 sm:h-9">
-          <Link href="/learning/memory-quiz">
-            <Play className="h-4 w-4" aria-hidden />
-            Start quiz
-          </Link>
-        </Button>
+        {items.length > 0 && (
+          <Button asChild className="h-11 gap-2 sm:h-9">
+            <Link href="/learning/memory-quiz">
+              <Play className="h-4 w-4" aria-hidden />
+              {dueCount > 0 ? `Start quiz (${dueCount} due)` : "Start quiz"}
+            </Link>
+          </Button>
+        )}
       </header>
 
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="Questions" value={items.length} />
-        <Stat label="Due now" value={dueCount} />
-        <Stat label="Topics" value={topics.length} />
-      </div>
+      {items.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {items.length} {items.length === 1 ? "question" : "questions"} · {dueCount} due now · {topics.length}{" "}
+          {topics.length === 1 ? "topic" : "topics"}
+        </p>
+      )}
 
       {/* Closed once the bank has questions, so the list is the first thing on the page. */}
       <details className="group rounded-xl border border-border bg-card" open={items.length === 0 ? true : undefined}>
@@ -262,6 +267,16 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
         </form>
       </details>
 
+      <AddQuestionForm
+        topics={topics}
+        onAdded={(question, addedAsOf) => {
+          setItems((prev) => [question, ...prev]);
+          setAsOf(addedAsOf);
+          setNotice("Added 1 question to your bank.");
+          setPage(0);
+        }}
+      />
+
       {notice && (
         <p role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
           <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -275,7 +290,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
             <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
             <p className="text-sm font-medium">No questions yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Paste some content above and generate questions to build your bank.
+              Paste some content above and generate questions, or write your own.
             </p>
             <p className="max-w-sm text-xs text-muted-foreground">
               Try: &ldquo;The water cycle: evaporation, condensation, precipitation.&rdquo;
@@ -315,6 +330,15 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
               ))}
             </select>
           </div>
+
+          {topic !== ALL_TOPICS && (
+            <Button asChild variant="outline" className="h-11 gap-2 sm:h-9">
+              <Link href={`/learning/memory-quiz?topic=${encodeURIComponent(topic)}`}>
+                <Play className="h-4 w-4" aria-hidden />
+                Quiz this topic
+              </Link>
+            </Button>
+          )}
 
           {filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground">No questions match your search or topic.</p>
@@ -382,16 +406,5 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
         </div>
       )}
     </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-1 p-3 sm:p-4">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</span>
-      </CardContent>
-    </Card>
   );
 }

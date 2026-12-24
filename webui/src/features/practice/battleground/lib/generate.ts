@@ -5,6 +5,7 @@
  *  - Opening: one call for the first challenge.
  *  - Round: one call that judges the user's move, picks the opponent's next tactic and writes the
  *    next challenge.
+ *  - Debrief: one call that reviews the finished battle.
  * Game state stays in the browser, so nothing is stored on the server.
  */
 import "server-only";
@@ -16,6 +17,7 @@ import {
   RANDOM_CHOICE,
   type BattleChallengeResponse,
   type BattleContext,
+  type BattleDebriefRequest,
   type BattleOpeningRequest,
   type BattleOpeningResponse,
   type BattleRoundRequest,
@@ -23,6 +25,7 @@ import {
   type BattleSetupResponse,
   type BattleStartFormValues,
 } from "../types";
+import { debriefMarkdown } from "./report";
 import * as P from "./prompts";
 import * as S from "./schemas";
 
@@ -49,6 +52,7 @@ const SETUP_ORDER: OrderRule = {
 const ROUND_ORDER: OrderRule = {
   reasoning: [
     "feedback",
+    "stronger_move",
     "narrative",
     "battlefield_shift",
     "termination_reason",
@@ -242,6 +246,7 @@ export async function generateBattleRound(input: BattleRoundRequest): Promise<Ba
     evaluation: {
       score: clamp01(out.score),
       feedback: out.feedback,
+      stronger_move: out.stronger_move,
       narrative: out.narrative,
       battlefield_shift: out.battlefield_shift,
       hp_delta_user: clampInt(out.health_impact_user, -50, 10),
@@ -252,4 +257,33 @@ export async function generateBattleRound(input: BattleRoundRequest): Promise<Ba
     next_challenge: toChallenge(out),
     opponent_learning_log: out.learning_log,
   };
+}
+
+/** After the battle: what worked, what cost the user, and what to practise. */
+export async function generateBattleDebrief(input: BattleDebriefRequest): Promise<string> {
+  const llm = await getLlmForCurrentUser();
+
+  const out = await step(llm, {
+    instructions: P.DEBRIEF_INSTRUCTIONS,
+    sections: [
+      ...contextSections(input.context),
+      { label: "Mission objective", value: input.mission_objective },
+      { label: "How it ended", value: input.outcome },
+      {
+        label: "Rounds",
+        value: input.rounds
+          .map(
+            (item) =>
+              `Round ${item.round}. Opponent tactic: ${item.tactic}. Score: ${Math.round(item.score * 100)}%.\n` +
+              `Move: ${item.move}\nFeedback given: ${item.feedback ?? "none"}`,
+          )
+          .join("\n\n"),
+      },
+    ],
+    schema: S.debriefOutput,
+    toolName: "after_action_review",
+    toolDescription: "Return the after-action review of the battle.",
+  });
+
+  return debriefMarkdown(out);
 }

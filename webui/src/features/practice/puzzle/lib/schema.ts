@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 
 export const puzzleOutput = z.object({
+  /** Scratch work written first, so the puzzle is built around a checked answer. Not shown or stored. */
+  design_notes: z.string().min(1),
   puzzler_persona: z.string().min(1),
   puzzle_text: z.string().min(1),
   solution: z.string().min(1),

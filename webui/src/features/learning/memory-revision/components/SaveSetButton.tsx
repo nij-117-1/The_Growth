@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AlertTriangle, BookmarkPlus, Check, Loader2 } from "lucide-react";
@@ -33,7 +34,7 @@ export function SaveSetButton({ topic, technique, result, completedSteps, savedI
     setError(null);
     startTransition(async () => {
       try {
-        const set = await saveMemorySetAction({ topic, technique, result, completed_steps: completedSteps });
+        const set = unwrap(await saveMemorySetAction({ topic, technique, result, completed_steps: completedSteps }));
         onSaved(set.id);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save this set. Please try again.");
@@ -51,7 +52,7 @@ export function SaveSetButton({ topic, technique, result, completedSteps, savedI
           </Link>
         </Button>
       ) : (
-        <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={save}>
+        <Button type="button" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={save}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <BookmarkPlus className="h-4 w-4" aria-hidden />}
           {isPending ? "Saving…" : "Save for revision"}
         </Button>

@@ -42,7 +42,11 @@ export function ChallengesPage() {
     resetTimer.current = window.setTimeout(() => setConfirmingReset(false), RESET_CONFIRM_MS);
   }
 
-  async function generate() {
+  // Where the last run started, so its error shows beside that button only.
+  const [runFrom, setRunFrom] = useState<"form" | "result">("form");
+
+  async function generate(from: "form" | "result") {
+    setRunFrom(from);
     await giver.give();
   }
 
@@ -52,23 +56,24 @@ export function ChallengesPage() {
       <AlertDescription>{giver.error}</AlertDescription>
     </Alert>
   ) : null;
-  const saveAlert = giver.saveError ? (
+  const storageError = giver.loadError ?? giver.saveError;
+  const saveAlert = storageError ? (
     <Alert variant="destructive">
-      <AlertDescription>{giver.saveError}</AlertDescription>
+      <AlertDescription>{storageError}</AlertDescription>
     </Alert>
   ) : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (topicBlank || giver.pending) return;
-    void generate();
+    void generate("form");
   }
 
   const formPage = (
     <form onSubmit={submit} className="space-y-4">
       {result ? null : saveAlert}
       <ChallengeFormBody giver={giver} />
-      {result ? null : runError}
+      {runError && (!result || runFrom === "form") ? <div data-form-actions>{runError}</div> : null}
       <Button type="submit" className="h-11 w-full sm:h-9" disabled={giver.pending || !giver.ready || topicBlank}>
         {giver.pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
         {giver.pending ? "Creating challenges…" : "Give challenges"}
@@ -82,24 +87,23 @@ export function ChallengesPage() {
   const resultPage = result ? (
     <div className="space-y-4">
       {saveAlert}
-      {resultView === "kept" ? runError : null}
       <Tabs value={resultView} onValueChange={(value) => setResultView(value === "kept" ? "kept" : "all")}>
         <TabsList className="h-9 w-full max-sm:h-11">
           <TabsTrigger value="all">All challenges</TabsTrigger>
           <TabsTrigger value="kept">Kept ({giver.keptCount})</TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="space-y-4">
-          <ChallengeResults result={result} challengeType={form.challengeType} skillLevel={form.skillLevel} onToggleKept={giver.toggleKept} />
-          {runError}
-          <Button type="button" className="h-11 w-full sm:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate()}>
+          <ChallengeResults giver={giver} result={result} challengeType={form.challengeType} skillLevel={form.skillLevel} onToggleKept={giver.toggleKept} />
+          {runFrom === "result" ? runError : null}
+          <Button type="button" className="h-11 w-full sm:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate("result")}>
             {giver.pending ? <Loader2 className="animate-spin" /> : <ListChecks />}
-            {giver.pending ? "Creating challenges…" : "Find more"}
+            {giver.pending ? "Creating challenges…" : "New challenges"}
           </Button>
           {result.challenges.length > 0 ? (
             <p className="text-center text-xs text-muted-foreground">
               {giver.keptCount > 0
-                ? "Ticked challenges stay. The rest are replaced when you find more."
-                : "Tick a challenge to keep it when you find more."}
+                ? "Ticked and answered challenges stay. The rest are replaced."
+                : "Tick a challenge to keep it before asking for new ones."}
             </p>
           ) : null}
           <p className="text-center text-xs text-muted-foreground">AI-generated. Check each challenge before you rely on it.</p>
@@ -121,7 +125,7 @@ export function ChallengesPage() {
   return (
     <ExplainerPageShell
       title="Challenge Giver"
-      description="Get practice challenges for a topic or skill, then keep the ones you want."
+      description="Practise a skill: get a challenge sized to your level and time, write your answer, and have it checked."
       headerAction={
         <Button
           type="button"

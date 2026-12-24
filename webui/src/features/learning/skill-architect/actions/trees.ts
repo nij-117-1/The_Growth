@@ -39,6 +39,7 @@ function toSummary(tree: SkillArchitectTree): SkillArchitectTreeSummary {
       (total, level) => total + (level.root_skills?.length ?? 0),
       0
     ),
+    done_count: tree.completed_skills.length,
   };
 }
 
@@ -66,6 +67,7 @@ export async function saveTreeAction(input: unknown): Promise<SkillArchitectTree
     updated_at: timestamp,
     response: payload.response,
     completed_skills: [],
+    inputs: payload.inputs,
   };
 
   // normalizeTree gives every root skill a stable id before the first save.

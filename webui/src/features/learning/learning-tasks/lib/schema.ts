@@ -15,8 +15,14 @@ Inputs:
 - Goal: the end goal or dream project the user wants to achieve.
 - Current level: the user's skill level (e.g., Beginner, Intermediate, Advanced).
 - Number of tasks: the number of tasks/projects to generate.
-- Tasks already completed: tasks the user has already completed. Do not suggest these again.
-- Instructions: specific preferences (e.g., 'focus on backend', 'no external libraries').`;
+- Tasks already completed: tasks the user has already completed. Build on them and do not suggest these again.
+- Tasks on the list, not done yet: already planned. Do not suggest these or close variants again.
+- Instructions: specific preferences (e.g., 'focus on backend', 'no external libraries').
+
+Rules for tasks:
+- Order them so each one prepares the next.
+- Each task is one concrete thing to build or practise, moving the user toward the goal.
+- End every description with a line starting "**Done when:**" that states a check the user can verify themselves.`;
 
 // mentorFeedback and the task text fields come before difficulty and estimatedHours. The taskList
 // array is declared last so every reasoning key is written before the first numeric or label key.
@@ -28,7 +34,7 @@ export const taskGuideSchema = z.object({
     .array(
       z.object({
         title: z.string().describe("Name of the project/task."),
-        description: z.string().describe("Detailed explanation of what to build."),
+        description: z.string().describe("What to build and why it helps the goal, in short Markdown. Ends with a 'Done when:' line."),
         learningOutcomes: z
           .array(z.string().describe("Key concepts this task reinforces."))
           .describe("Key concepts this task reinforces."),

@@ -78,5 +78,7 @@ export type ReflectionRequest = z.infer<typeof ReflectionRequestSchema>;
 export const ReflectionResponseSchema = z.object({
   prompts: z.array(z.string()).default([]),
   perspective_shift: z.string(),
+  /** What the learner wrote under each prompt, by prompt position. Never sent to the model. */
+  answers: z.array(z.string()).optional(),
 });
 export type ReflectionResponse = z.infer<typeof ReflectionResponseSchema>;

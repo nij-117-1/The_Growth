@@ -6,6 +6,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useWatch } from "react-hook-form";
 import { ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -23,6 +24,7 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { McqResult } from "../results/McqResult";
 import { PastQuestionsField } from "./PastQuestionsField";
 import { AiDataNote } from "../AiNotice";
+import { MoreOptions } from "./MoreOptions";
 
 const STORAGE_KEY = "practice.testing-portal.mcq.v1";
 
@@ -62,6 +64,11 @@ export function McqForm() {
     onSuccess: persisted.setResult,
   });
 
+  const [questionType, difficulty, contextSetting] = useWatch({
+    control: persisted.form.control,
+    name: ["question_type", "difficulty_level", "context_setting"],
+  });
+
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
   // The persisted result holds the latest successful run (both tools save through setResult), so a
@@ -81,7 +88,7 @@ export function McqForm() {
   return (
     <ExplainerPageShell
       title="MCQ Generator"
-      description="Generate a set of MCQs tuned to a difficulty level, question style, and interview or exam scenario."
+      description="Test what you really know before an interview or exam. Name a topic, answer the quiz, and see why each answer is right."
       hasResult={Boolean(result)}
       busy={busy}
       busyLabel={
@@ -112,28 +119,6 @@ export function McqForm() {
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <CustomSelectField
-              label="Question Type"
-              name="question_type"
-              htmlFor="mcq_question_type"
-              control={persisted.form.control}
-              options={mcqQuestionTypeOptions}
-              disabled={busy}
-              error={errors.question_type?.message}
-              customPlaceholder="e.g. interactive coding"
-            />
-            <CustomSelectField
-              label="Difficulty"
-              name="difficulty_level"
-              htmlFor="mcq_difficulty"
-              control={persisted.form.control}
-              options={mcqDifficultyLevelOptions}
-              disabled={busy}
-              error={errors.difficulty_level?.message}
-              customPlaceholder="e.g. graduate-level"
-            />
-          </div>
           <SliderField
             label="Number of Questions"
             name="num_questions"
@@ -144,36 +129,71 @@ export function McqForm() {
             formatValue={(value) => `${value} question${value === 1 ? "" : "s"}`}
             disabled={busy}
           />
-          <InputField
-            label="Context Setting"
-            htmlFor="mcq_context"
-            placeholder="e.g. Senior Backend Engineer Interview"
-            disabled={busy}
-            {...persisted.form.register("context_setting")}
-            error={errors.context_setting?.message}
-          />
-          <TextareaField
-            label="Custom Instructions (optional)"
-            htmlFor="mcq_instructions"
-            placeholder="e.g. Focus on GIL trade-offs."
-            disabled={busy}
-            {...persisted.form.register("custom_instructions")}
-            error={errors.custom_instructions?.message}
-          />
-          <PastQuestionsField
-            name="past_questions"
-            control={persisted.form.control}
-            registration={persisted.form.register("past_questions")}
-            htmlFor="mcq_past"
-            disabled={busy}
-            error={errors.past_questions?.message}
-          />
+          <MoreOptions
+            summary={[questionType, difficulty, contextSetting]}
+            hasError={Boolean(
+              errors.question_type ||
+                errors.difficulty_level ||
+                errors.context_setting ||
+                errors.custom_instructions ||
+                errors.past_questions
+            )}
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <CustomSelectField
+                label="Question Type"
+                name="question_type"
+                htmlFor="mcq_question_type"
+                control={persisted.form.control}
+                options={mcqQuestionTypeOptions}
+                disabled={busy}
+                error={errors.question_type?.message}
+                customPlaceholder="e.g. interactive coding"
+              />
+              <CustomSelectField
+                label="Difficulty"
+                name="difficulty_level"
+                htmlFor="mcq_difficulty"
+                control={persisted.form.control}
+                options={mcqDifficultyLevelOptions}
+                disabled={busy}
+                error={errors.difficulty_level?.message}
+                customPlaceholder="e.g. graduate-level"
+              />
+            </div>
+            <InputField
+              label="Preparing for"
+              htmlFor="mcq_context"
+              placeholder="e.g. Senior Backend Engineer Interview"
+              disabled={busy}
+              {...persisted.form.register("context_setting")}
+              error={errors.context_setting?.message}
+            />
+            <TextareaField
+              label="Custom Instructions (optional)"
+              htmlFor="mcq_instructions"
+              placeholder="e.g. Focus on GIL trade-offs."
+              disabled={busy}
+              {...persisted.form.register("custom_instructions")}
+              error={errors.custom_instructions?.message}
+            />
+            <PastQuestionsField
+              name="past_questions"
+              control={persisted.form.control}
+              registration={persisted.form.register("past_questions")}
+              htmlFor="mcq_past"
+              disabled={busy}
+              error={errors.past_questions?.message}
+            />
+          </MoreOptions>
           <AiDataNote />
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
             submitLabel="Generate MCQs"
             submitPendingLabel="Generating questions…"
+            disabled={appendTool.isPending}
+            note={result ? "A new set replaces this one and your answers to it." : undefined}
           />
         </form>
       }

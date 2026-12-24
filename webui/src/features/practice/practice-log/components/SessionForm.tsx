@@ -2,13 +2,14 @@
 /** Create or edit one practice session. Keyed by the parent so a new prefill resets it. */
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { Loader2, Save, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type RefObject } from "react";
+import { ChevronDown, Loader2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { localDay } from "../lib/dates";
+import type { CarryOver } from "../lib/sessions";
 import { savePracticeSessionAction } from "../actions";
 import { LIMITS, PRACTICE_TYPES, PRACTICE_TYPE_LABEL, type PracticeLogData, type PracticeSessionInput, type PracticeType } from "../types";
 import { Field, selectClass } from "./fields";
@@ -24,32 +25,44 @@ export interface FormPrefill {
   effort?: number;
   feel?: number;
   notes?: string;
+  next?: string;
   /** Short text shown above the form, for example "Prefilled from the timer". */
   banner?: string;
 }
 
 const FEEL_LABELS = ["Poor", "Meh", "OK", "Good", "Great"] as const;
+const QUICK_MINUTES = [15, 30, 45, 60, 90] as const;
 
 interface Props {
   today: string;
   defaultSubject: string;
+  defaultType: PracticeType;
+  /** Skills used before, offered as suggestions. */
+  skills: string[];
+  /** What the learner meant to work on, from an earlier session. */
+  carry: CarryOver | null;
+  /** Kept up to date with what is typed, so a timer prefill does not wipe it. */
+  draftRef: RefObject<FormPrefill | null>;
+  /** True right after a new or edited session was saved. */
+  justSaved: boolean;
   prefill: FormPrefill | null;
   onSaved: (data: PracticeLogData, savedId: string | undefined) => void;
   onCancel: () => void;
 }
 
-export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel }: Props) {
+export function SessionForm({ today, defaultSubject, defaultType, skills, carry, draftRef, justSaved, prefill, onSaved, onCancel }: Props) {
   const editing = Boolean(prefill?.id);
   const [date, setDate] = useState(prefill?.date ?? today);
   const [subject, setSubject] = useState(prefill?.subject ?? defaultSubject);
   const [minutes, setMinutes] = useState(prefill?.minutes ? String(prefill.minutes) : "");
-  const [type, setType] = useState<PracticeType>(prefill?.type ?? "drill");
+  const [type, setType] = useState<PracticeType>(prefill?.type ?? defaultType);
   const [focus, setFocus] = useState(prefill?.focus ?? "");
   const [effort, setEffort] = useState(prefill?.effort ?? 6);
   const [feel, setFeel] = useState(prefill?.feel ?? 3);
   const [notes, setNotes] = useState(prefill?.notes ?? "");
+  const [next, setNext] = useState(prefill?.next ?? "");
+  const [open, setOpen] = useState(editing);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const minutesRef = useRef<HTMLInputElement>(null);
   const hasPrefill = prefill !== null;
@@ -59,10 +72,13 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
     if (hasPrefill) minutesRef.current?.focus();
   }, [hasPrefill]);
 
+  useEffect(() => {
+    draftRef.current = { id: prefill?.id, date, subject, minutes: Number(minutes) || undefined, type, focus, effort, feel, notes, next };
+  }, [draftRef, prefill?.id, date, subject, minutes, type, focus, effort, feel, notes, next]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    setSaved(false);
     const input: PracticeSessionInput = {
       ...(prefill?.id ? { id: prefill.id } : {}),
       date,
@@ -73,18 +89,13 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
       effort,
       feel,
       notes,
+      next,
     };
     startTransition(async () => {
       const result = await savePracticeSessionAction(input, localDay(new Date()));
       if (!result.ok) {
         setError(result.error);
         return;
-      }
-      setSaved(true);
-      if (!editing) {
-        setMinutes("");
-        setFocus("");
-        setNotes("");
       }
       onSaved(result.data, result.savedId);
     });
@@ -102,11 +113,22 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
       </div>
       {prefill?.banner ? <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">{prefill.banner}</p> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date" htmlFor="pl-date">
-          <Input id="pl-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required disabled={pending} />
-        </Field>
-        <Field label="Minutes" htmlFor="pl-minutes" hint={`1 to ${LIMITS.minutesMax}`}>
+      {carry && !editing ? (
+        <div className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+          <p className="text-xs font-medium text-muted-foreground">
+            Work on this today · {carry.fromAi ? "AI suggestion" : "your note"} from {carry.date}
+          </p>
+          <p className="mt-0.5 break-words">{carry.text}</p>
+          {focus !== carry.text.slice(0, LIMITS.focus) ? (
+            <Button type="button" variant="outline" className="mt-2 h-11 sm:h-8" onClick={() => setFocus(carry.text.slice(0, LIMITS.focus))} disabled={pending}>
+              Use as focus
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <Field label="Minutes" htmlFor="pl-minutes">
+        <div className="flex flex-wrap gap-2">
           <Input
             id="pl-minutes"
             ref={minutesRef}
@@ -120,28 +142,19 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
             placeholder="e.g. 45"
             required
             disabled={pending}
+            className="h-11 w-24 md:h-8"
           />
-        </Field>
-      </div>
-
-      <Field label="Skill" htmlFor="pl-subject" hint="Defaults to your master subject. Add a sub-skill if you like, e.g. “Thai boxing: clinch”.">
-        <Input id="pl-subject" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} required disabled={pending} />
+          {QUICK_MINUTES.map((m) => (
+            <Button key={m} type="button" variant={minutes === String(m) ? "default" : "outline"} aria-pressed={minutes === String(m)} aria-label={`${m} minutes`} className="h-11 min-w-11 md:h-8" onClick={() => setMinutes(String(m))} disabled={pending}>
+              {m}
+            </Button>
+          ))}
+        </div>
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Type" htmlFor="pl-type">
-          <select id="pl-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as PracticeType)} disabled={pending}>
-            {PRACTICE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {PRACTICE_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Focus" htmlFor="pl-focus" hint="What you worked on">
-          <Input id="pl-focus" value={focus} maxLength={LIMITS.focus} onChange={(e) => setFocus(e.target.value)} placeholder="e.g. teep and roundhouse combos" disabled={pending} />
-        </Field>
-      </div>
+      <Field label="Focus (optional)" htmlFor="pl-focus">
+        <Input id="pl-focus" value={focus} maxLength={LIMITS.focus} onChange={(e) => setFocus(e.target.value)} placeholder="What you worked on" disabled={pending} />
+      </Field>
 
       <Field label={`Effort (RPE): ${effort} of 10`} htmlFor="pl-effort" hint="1 is very easy, 10 is the hardest you can do.">
         <input
@@ -181,16 +194,57 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
         </div>
       </fieldset>
 
-      <Field label="Notes" htmlFor="pl-notes">
-        <Textarea id="pl-notes" value={notes} maxLength={LIMITS.notes} onChange={(e) => setNotes(e.target.value)} placeholder="What went well, what felt off, anything to remember" disabled={pending} />
+      <Field label="Next time, work on (optional)" htmlFor="pl-next" hint="One thing. It is shown to you when you log the next session.">
+        <Input id="pl-next" value={next} maxLength={LIMITS.focus} onChange={(e) => setNext(e.target.value)} placeholder="e.g. keep my hands up after the kick" disabled={pending} />
       </Field>
+
+      {/* A hidden invalid field cannot be focused by the browser, so open the section for it. */}
+      <details className="group rounded-lg border border-border" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} onInvalidCapture={() => setOpen(true)}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <span className="min-w-0">
+            <span className="font-medium">Details</span>{" "}
+            <span className="break-words text-muted-foreground">
+              {date === today ? "Today" : date} · {subject || "no skill"} · {PRACTICE_TYPE_LABEL[type]}
+              {notes ? " · has notes" : ""}
+            </span>
+          </span>
+          <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+        </summary>
+        <div className="space-y-4 border-t border-border p-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Date" htmlFor="pl-date">
+              <Input id="pl-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required disabled={pending} />
+            </Field>
+            <Field label="Type" htmlFor="pl-type">
+              <select id="pl-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as PracticeType)} disabled={pending}>
+                {PRACTICE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {PRACTICE_TYPE_LABEL[t]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Skill" htmlFor="pl-subject" hint="Add a sub-skill if you like, e.g. “Thai boxing: clinch”.">
+            <Input id="pl-subject" list="pl-skills" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} required disabled={pending} />
+            <datalist id="pl-skills">
+              {skills.map((k) => (
+                <option key={k} value={k} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Notes" htmlFor="pl-notes">
+            <Textarea id="pl-notes" value={notes} maxLength={LIMITS.notes} onChange={(e) => setNotes(e.target.value)} placeholder="What went well, what felt off, anything to remember" disabled={pending} />
+          </Field>
+        </div>
+      </details>
 
       {error ? (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       ) : null}
-      {saved && !error && !pending ? (
+      {justSaved && !error && !pending && !minutes ? (
         <p role="status" className="text-sm text-success">
           Session saved.
         </p>

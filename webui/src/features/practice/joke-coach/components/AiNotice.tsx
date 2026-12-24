@@ -10,5 +10,5 @@ export function AiNotice() {
 }
 
 export function AiLabel() {
-  return <p className="text-xs text-muted-foreground">AI-generated. Check it before you use it.</p>;
+  return <p className="text-xs text-muted-foreground">AI-generated. Its scores and predictions are guesses: a real room decides.</p>;
 }

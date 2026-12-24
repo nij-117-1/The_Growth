@@ -10,9 +10,11 @@ import { asRecord, toSubtopicResult } from "./normalise";
 export interface SubtopicDraft {
   form: SubtopicFormValues;
   result: SubtopicResult | null;
+  /** The topic the result was made for. Empty for results made from finished roadmap items. */
+  resultTopic: string;
 }
 
-export const DEFAULT_SUBTOPIC_DRAFT: SubtopicDraft = { form: DEFAULT_SUBTOPIC_FORM, result: null };
+export const DEFAULT_SUBTOPIC_DRAFT: SubtopicDraft = { form: DEFAULT_SUBTOPIC_FORM, result: null, resultTopic: "" };
 
 function savedText(value: unknown, fallback: string, max: number): string {
   return typeof value === "string" ? value.slice(0, max) : fallback;
@@ -29,5 +31,6 @@ export function normalizeSubtopicDraft(raw: unknown): SubtopicDraft {
       instructions: savedText(form.instructions, DEFAULT_SUBTOPIC_FORM.instructions, INSTRUCTIONS_MAX),
     },
     result: hasResult ? toSubtopicResult(source.result) : null,
+    resultTopic: savedText(source.resultTopic, "", TOPIC_MAX),
   };
 }

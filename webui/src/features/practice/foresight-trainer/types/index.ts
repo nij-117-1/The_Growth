@@ -250,4 +250,6 @@ export interface ForesightHistoryEntry {
   endedAt: string;
   /** The full scenario as Markdown (story, scores, report). Missing on entries saved before it existed. */
   transcript?: string;
+  /** The report's advice for next time. Missing on entries saved before it existed. */
+  focus?: string;
 }

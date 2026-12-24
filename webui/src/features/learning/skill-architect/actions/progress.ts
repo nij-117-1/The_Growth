@@ -32,7 +32,7 @@ async function loadOwnedTree(id: string): Promise<SkillArchitectTree> {
 /** Replaces the done list. Ids that are no longer root skills are dropped by reconcileCompleted. */
 export async function setCompletedSkillsAction(id: string, completed: string[]): Promise<SkillArchitectTree> {
   const identity = await validateIdentity();
-  const cleaned = completed.filter((skill): skill is string => typeof skill === "string");
+  const cleaned = (Array.isArray(completed) ? completed : []).filter((skill): skill is string => typeof skill === "string");
   const updated = await updateTree(id, identity.username, (tree) => ({
     ...tree,
     completed_skills: reconcileCompleted(cleaned, tree.response.skill_tree_levels),

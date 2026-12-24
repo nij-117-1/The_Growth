@@ -35,7 +35,7 @@ export function ExplainerHubPage() {
         },
         {
           value: "feynman",
-          label: "Feynman (Simple)",
+          label: "Feynman",
           content: (
             <ToolSessions toolId="learning.explainer.feynman" label="conversation" picker initialSessionId={sessionId}>
               <FeynmanToolPage />

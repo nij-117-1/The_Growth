@@ -10,7 +10,9 @@
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
+import { failure } from "../lib/result";
 import {
+  ActionResult,
   ExpandNodeInputSchema,
   MAX_ROADMAP_NODES,
   RoadmapSubtopic,
@@ -24,11 +26,25 @@ export async function expandNodeAction(
   path: string[],
   count: number,
   focus = ""
+): Promise<ActionResult<RoadmapSubtopic[]>> {
+  const identity = await validateIdentity();
+  try {
+    return { ok: true, data: await expandNode(identity.username, roadmapId, path, count, focus) };
+  } catch (error) {
+    return failure(error, "Could not generate subpoints. Try again.");
+  }
+}
+
+async function expandNode(
+  username: string,
+  roadmapId: string,
+  path: string[],
+  count: number,
+  focus: string
 ): Promise<RoadmapSubtopic[]> {
   const input = safeParse(ExpandNodeInputSchema, { path, count, focus }, "Invalid expansion request");
-  const identity = await validateIdentity();
-  const scope = await getMasterSubjectScope(identity.username);
-  const roadmap = await getRoadmap(roadmapId, identity.username, scope);
+  const scope = await getMasterSubjectScope(username);
+  const roadmap = await getRoadmap(roadmapId, username, scope);
   if (!roadmap) throw new Error("Roadmap not found.");
 
   const node = findAtPath(roadmap.main_topics, input.path);
@@ -54,7 +70,7 @@ export async function expandNodeAction(
   ];
 
   const titles = await generateChildPoints({
-    persona: roadmap.persona,
+    persona: roadmap.persona || `An experienced ${roadmap.persona_style || "industry expert"} in ${roadmap.subject}.`,
     subject: roadmap.subject,
     target_level: roadmap.target_level,
     mode: roadmap.mode,
@@ -62,11 +78,12 @@ export async function expandNodeAction(
     existing_titles: existingTitles,
     count: input.count,
     focus: input.focus,
+    user_instructions: roadmap.user_instructions ?? "",
   });
 
   // The model call ran without the lock, so re-read the stored roadmap under the lock and merge
   // only the new points into it. Edits saved while the model ran (checkboxes, renames) are kept.
-  const result = await changeRoadmap(roadmap.id, identity.username, scope, (current) => {
+  const result = await changeRoadmap(roadmap.id, username, scope, (current) => {
     const currentNode = findAtPath(current.main_topics, input.path);
     if (!currentNode) throw new Error("That point no longer exists. Refresh the page and try again.");
 

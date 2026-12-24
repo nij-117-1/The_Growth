@@ -28,9 +28,9 @@ export const focusOptions: ChoiceItem<ConfidenceFocus>[] = [
   { value: "everyday", label: "Everyday talk", hint: "Easy chats in daily life." },
 ];
 
-/** What the focus dropdown offers: Random first, then the presets. */
+/** What the focus choice offers: Random first, then the presets. */
 export const focusChoices: ChoiceItem<ConfidenceFocus>[] = [
-  { value: RANDOM_FOCUS, label: "Random", hint: "We pick one area for you when you create tasks." },
+  { value: RANDOM_FOCUS, label: "Surprise me", hint: "We pick one area for you when you create tasks." },
   ...focusOptions,
 ];
 

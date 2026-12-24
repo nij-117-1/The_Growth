@@ -7,10 +7,15 @@
 export const PUZZLE_INSTRUCTIONS = `You generate highly personalised puzzles and brain teasers. Adapt the complexity and the logic style to the target domain, the puzzle type, and the difficulty tier, so the challenge fits the user.
 
 Fill the fields in this order:
-- puzzler_persona: a short flavour-text description of the entity presenting the puzzle.
+- design_notes: decide the answer first, then check that the clues lead to it and to no other answer.
+- puzzler_persona: one short sentence of flavour text describing the entity presenting the puzzle.
 - puzzle_text: the actual content of the puzzle or brain teaser.
-- solution: the correct answer, with a step-by-step logical breakdown.
-- cognitive_trigger: the mental "trap" or insight needed to solve it.
+- solution: Markdown. The first line is "**Answer:** …", then a numbered list with one short reasoning step per line.
+- cognitive_trigger: one sentence naming the mental "trap" or insight needed to solve it.
+
+The puzzle text is Markdown with no title and no headings. It must not contain the answer or name the trap. End it with one line that says what to submit.
+
+Never write drafts, doubts, or corrections outside design_notes.
 
 For a logic grid, write the clues as a numbered list and draw the empty grid as a markdown table, so the learner can fill it in and check it. Keep the answer format clear in the puzzle text: say what to submit (for example, "Name — value" for each item).
 
@@ -27,5 +32,5 @@ Fill the fields in this order. Write the feedback, hint, and prompt first, then 
 - evaluation_feedback: encouraging feedback. If the answer is wrong, point out the logical flaw.
 - hint_redirection: a nudge toward the right path, only if the answer is wrong. Do not reveal the solution. Write an empty string if the answer is correct.
 - metacognitive_prompt: a question that helps the user rethink their approach.
-- is_correct: true if the answer matches the solution's logic, otherwise false.
+- is_correct: true if the answer matches the solution's logic, otherwise false. Accept equivalent wording, formatting, and small spelling mistakes, and accept a different answer that satisfies every condition of the puzzle.
 - accuracy_score: a number from 0.0 to 1.0 for how close the user was.`;

@@ -8,6 +8,7 @@
 import type { z } from "zod";
 import { FeynmanRequestSchema, FeynmanResponse } from "../../types";
 import { feynmanAction } from "../../actions/feynman";
+import { unwrap } from "../../lib/result";
 import { useExplainerThread } from "../../hooks/useExplainerThread";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
@@ -21,9 +22,11 @@ const STORAGE_KEY = "learning.explainer.feynman.v1";
 const HISTORY_KEY = "learning.explainer.feynman.history.v1";
 
 const DEFAULTS: FeynmanFormValues = {
-  complex_topic: "Quantum Entanglement",
-  target_age: 5,
+  complex_topic: "",
+  target_age: 12,
 };
+
+const EXAMPLES = ["Inflation", "How vaccines work", "Recursion"];
 
 export function FeynmanToolPage() {
   const chat = useExplainerThread<FeynmanFormValues, FeynmanResponse>({
@@ -31,10 +34,25 @@ export function FeynmanToolPage() {
     storageKey: STORAGE_KEY,
     historyKey: HISTORY_KEY,
     defaults: DEFAULTS,
-    run: feynmanAction,
+    run: (input) => unwrap(feynmanAction(input)),
     labelOf: (form) => form.complex_topic,
     detailsOf: (form) => `For a ${form.target_age}-year-old`,
-    renderAnswer: (result) => <FeynmanResult result={result} />,
+    renderAnswer: (result, entryId, form, busy) => (
+      <FeynmanResult
+        result={result}
+        topic={form.complex_topic}
+        busy={busy}
+        canGoYounger={form.target_age > 3}
+        canGoOlder={form.target_age < 25}
+        onAge={(delta) => chat.ask({ ...form, target_age: Math.min(25, Math.max(3, form.target_age + delta)) })}
+        onReply={(update) =>
+          chat.updateExchange(entryId, (previous) => ({
+            ...previous,
+            teach_back: update(previous.teach_back ?? { answer: "" }),
+          }))
+        }
+      />
+    ),
   });
 
   const errors = chat.form.formState.errors;
@@ -42,7 +60,7 @@ export function FeynmanToolPage() {
   return (
     <ExplainerChat
       title="Feynman Explainer"
-      description="Simplify a hard concept with metaphors and plain language, tuned to an age level (the Feynman technique)."
+      description="Test whether you really get it: read a plain-words version, then explain it back and find your gaps (the Feynman technique)."
       headerAction={
         <DraftStatus status={chat.status} onReset={chat.resetDraft} onClear={chat.clearDraft} disabled={chat.isPending} confirmReset />
       }
@@ -52,12 +70,16 @@ export function FeynmanToolPage() {
       busyLabel="Simplifying…"
       onStop={chat.stop}
       onClear={chat.clear}
-      emptyTitle="No simplification yet"
-      emptyDescription="Enter a concept and an age below and send it. The simple explanation appears here as a reply."
+      askError={chat.askError}
+      onRetry={chat.retry}
+      examples={EXAMPLES.map((topic) => ({
+        label: topic,
+        onPick: () => chat.form.setValue("complex_topic", topic, { shouldValidate: true }),
+      }))}
       composer={
         <form onSubmit={chat.send} className="space-y-4">
           <InputField
-            label="Complex Topic"
+            label="What should be made simple?"
             htmlFor="complex_topic"
             placeholder="e.g. Quantum Entanglement"
             disabled={chat.isPending}
@@ -65,7 +87,7 @@ export function FeynmanToolPage() {
             error={errors.complex_topic?.message}
           />
           <SliderField
-            label="Target Age"
+            label="Explain it to a…"
             name="target_age"
             htmlFor="target_age"
             control={chat.form.control}
@@ -78,7 +100,7 @@ export function FeynmanToolPage() {
           <FormActions
             isPending={chat.isPending}
             error={chat.error}
-            submitLabel="Send"
+            submitLabel="Simplify"
             submitPendingLabel="Simplifying…"
             note="AI-generated. Your topic and target age are sent to the AI model."
           />

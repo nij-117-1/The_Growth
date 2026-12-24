@@ -20,6 +20,18 @@ export const GenerateQuestionsInputSchema = z.object({
 });
 export type GenerateQuestionsInput = z.infer<typeof GenerateQuestionsInputSchema>;
 
+/** A question the learner writes by hand. Same limits as an edit. */
+export const AddQuestionInputSchema = z.object({
+  label: z.string().trim().max(80, "Label is too long (80 characters max)").default(""),
+  question: z
+    .string()
+    .trim()
+    .min(3, "The question must be at least 3 characters")
+    .max(1000, "The question is too long (1000 characters max)"),
+  answer: z.string().trim().min(1, "The answer cannot be empty").max(2000, "The answer is too long (2000 characters max)"),
+});
+export type AddQuestionInput = z.infer<typeof AddQuestionInputSchema>;
+
 /** Shape the model must return through its forced tool call. */
 export const GeneratedQuestionsSchema = z.object({
   questions: z.array(z.object({ question: z.string(), answer: z.string() })),
@@ -82,6 +94,8 @@ export const QuizPickParamsSchema = z.object({
   mode: QuizModeSchema,
   excludeId: z.string().nullable(),
   skipIds: z.array(z.string()).max(1000),
+  /** Limits the quiz to one topic. Absent means the whole bank. */
+  label: z.string().max(80).optional(),
 });
 export type QuizPickParams = z.infer<typeof QuizPickParamsSchema>;
 
@@ -95,7 +109,8 @@ export type AnswerAndPickInput = z.infer<typeof AnswerAndPickInputSchema>;
 
 /** The server's answer to "what next?". */
 export type QuizPick =
-  | { kind: "question"; question: MemoryQuestion }
+  /** `dueLeft` counts the questions still due, including this one. */
+  | { kind: "question"; question: MemoryQuestion; dueLeft: number }
   /** Nothing is due. `nextDueAt` is the earliest future review. */
   | { kind: "caught-up"; nextDueAt: string }
   /** Early practice has no questions left that are not due and not yet shown this run. */

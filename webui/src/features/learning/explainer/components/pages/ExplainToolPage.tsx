@@ -8,6 +8,8 @@
 import type { z } from "zod";
 import { ExplainRequestSchema, ExplainResponse } from "../../types";
 import { explainAction } from "../../actions/explain";
+import { unwrap } from "../../lib/result";
+import { OptionalFields } from "../OptionalFields";
 import { useExplainerThread } from "../../hooks/useExplainerThread";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
@@ -22,10 +24,12 @@ const STORAGE_KEY = "learning.explainer.explain.v1";
 const HISTORY_KEY = "learning.explainer.explain.history.v1";
 
 const DEFAULTS: ExplainFormValues = {
-  topic: "Quantum Entanglement",
+  topic: "",
   expertise_level: "beginner",
-  context: "Use a metaphor involving shoes.",
+  context: "",
 };
+
+const EXAMPLES = ["How does compound interest work?", "Quantum entanglement", "Why is the sky blue?"];
 
 export function ExplainToolPage() {
   const chat = useExplainerThread<ExplainFormValues, ExplainResponse>({
@@ -33,10 +37,25 @@ export function ExplainToolPage() {
     storageKey: STORAGE_KEY,
     historyKey: HISTORY_KEY,
     defaults: DEFAULTS,
-    run: explainAction,
-    labelOf: (form) => form.topic,
-    detailsOf: (form) => (form.context ? `${form.expertise_level} · ${form.context}` : form.expertise_level),
-    renderAnswer: (result) => <ExplainResult result={result} />,
+    run: (input) => unwrap(explainAction(input)),
+    labelOf: (form) => form.follow_up || form.topic,
+    detailsOf: (form) =>
+      form.follow_up
+        ? `Follow-up on ${form.topic}`
+        : form.context
+          ? `${form.expertise_level} · ${form.context}`
+          : form.expertise_level,
+    // The earlier answer is only for the model; keeping it would store every answer twice.
+    toStored: (form) => ({ ...form, previous: undefined }),
+    renderAnswer: (result, _entryId, form, busy) => (
+      <ExplainResult
+        result={result}
+        busy={busy}
+        onFollowUp={(question) =>
+          chat.ask({ ...form, follow_up: question, previous: result.explanation.slice(0, 6000) })
+        }
+      />
+    ),
   });
 
   const errors = chat.form.formState.errors;
@@ -44,7 +63,7 @@ export function ExplainToolPage() {
   return (
     <ExplainerChat
       title="Quick Explain"
-      description="Ask about any topic. Get a structured explanation, tuned to your level, with a one-line key takeaway."
+      description="Understand something new in a minute: a clear answer at your level, then ask follow-ups until it clicks."
       headerAction={
         <DraftStatus status={chat.status} onReset={chat.resetDraft} onClear={chat.clearDraft} disabled={chat.isPending} confirmReset />
       }
@@ -54,12 +73,16 @@ export function ExplainToolPage() {
       busyLabel="Generating explanation…"
       onStop={chat.stop}
       onClear={chat.clear}
-      emptyTitle="No explanation yet"
-      emptyDescription="Enter a topic below and send it. The explanation appears here as a reply."
+      askError={chat.askError}
+      onRetry={chat.retry}
+      examples={EXAMPLES.map((topic) => ({
+        label: topic,
+        onPick: () => chat.form.setValue("topic", topic, { shouldValidate: true }),
+      }))}
       composer={
         <form onSubmit={chat.send} className="space-y-4">
           <InputField
-            label="Topic"
+            label="What do you want to understand?"
             htmlFor="topic"
             placeholder="e.g. Quantum Entanglement"
             disabled={chat.isPending}
@@ -67,7 +90,7 @@ export function ExplainToolPage() {
             error={errors.topic?.message}
           />
           <CustomSelectField
-            label="Expertise Level"
+            label="Your level"
             name="expertise_level"
             htmlFor="expertise_level"
             control={chat.form.control}
@@ -76,18 +99,20 @@ export function ExplainToolPage() {
             error={errors.expertise_level?.message}
             customPlaceholder="e.g. postgraduate"
           />
-          <TextareaField
-            label="Context (optional)"
-            htmlFor="context"
-            placeholder="Optional area of interest or constraints…"
-            disabled={chat.isPending}
-            {...chat.form.register("context")}
-            error={errors.context?.message}
-          />
+          <OptionalFields label="Add a focus (optional)">
+            <TextareaField
+              label="Focus or constraint"
+              htmlFor="context"
+              placeholder="e.g. Use a cooking metaphor"
+              disabled={chat.isPending}
+              {...chat.form.register("context")}
+              error={errors.context?.message}
+            />
+          </OptionalFields>
           <FormActions
             isPending={chat.isPending}
             error={chat.error}
-            submitLabel="Send"
+            submitLabel="Explain"
             submitPendingLabel="Generating…"
             note="AI-generated. Your topic and context are sent to the AI model."
           />

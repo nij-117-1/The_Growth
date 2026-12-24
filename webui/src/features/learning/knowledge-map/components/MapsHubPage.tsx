@@ -27,7 +27,7 @@ export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
           content: (
             <div className="mx-auto w-full max-w-5xl space-y-4">
               <p className="text-sm text-muted-foreground">
-                Each map is its own subject. Write what you know and grow branches from one point.
+                See what you already know about a topic, and where it runs out. Write it in your own words and the map grows from it.
               </p>
               <KnowledgeMapListPage initialMaps={maps} />
             </div>

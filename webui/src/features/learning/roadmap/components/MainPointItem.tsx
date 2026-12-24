@@ -56,7 +56,8 @@ interface MainPointItemProps {
   index: number;
   expanded: boolean;
   generating: boolean;
-  disabled?: boolean;
+  /** True while another point is generating. */
+  generateBlocked?: boolean;
   ops: NodeOps;
   /** Id of the point to highlight after "Continue", at any depth. */
   highlightId: string | null;
@@ -69,7 +70,7 @@ export function MainPointItem({
   index,
   expanded,
   generating,
-  disabled,
+  generateBlocked,
   ops,
   highlightId,
   onToggleExpand,
@@ -106,7 +107,6 @@ export function MainPointItem({
             className="size-11 sm:size-7"
             aria-label={expanded ? "Collapse main point" : "Expand main point"}
             aria-expanded={expanded}
-            disabled={disabled}
             onClick={onToggleExpand}
           >
             {expanded ? (
@@ -118,7 +118,6 @@ export function MainPointItem({
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
             <Checkbox
               checked={point.done}
-              disabled={disabled}
               onCheckedChange={() => ops.toggle(path)}
               aria-label={`Mark "${point.title}" done`}
             />
@@ -131,7 +130,6 @@ export function MainPointItem({
                 setEditing(false);
               }}
               onCancel={() => setEditing(false)}
-              disabled={disabled}
             />
           ) : (
             <button
@@ -165,7 +163,6 @@ export function MainPointItem({
             size="icon-sm"
             className="hidden sm:inline-flex"
             aria-label="Rename main point"
-            disabled={disabled}
             onClick={() => setEditing((value) => !value)}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -176,7 +173,6 @@ export function MainPointItem({
             size="icon-sm"
             className="hidden sm:inline-flex"
             aria-label="Delete main point"
-            disabled={disabled}
             onClick={confirmDelete}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -203,7 +199,7 @@ export function MainPointItem({
                     path={[point.id, subtopic.id]}
                     ops={ops}
                     highlightId={highlightId}
-                    disabled={disabled}
+                    disabled={generating}
                   />
                 ))}
               </ul>
@@ -215,7 +211,7 @@ export function MainPointItem({
                 variant="outline"
                 size="sm"
                 className="h-11 sm:h-7"
-                disabled={disabled || generating}
+                disabled={generateBlocked || generating}
                 onClick={handleGenerateClick}
               >
                 {generating ? (
@@ -240,7 +236,6 @@ export function MainPointItem({
                 variant="ghost"
                 size="sm"
                 className="size-11 px-0 sm:hidden"
-                disabled={disabled}
                 onClick={() => setEditing(true)}
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -251,7 +246,6 @@ export function MainPointItem({
                 variant="ghost"
                 size="sm"
                 className="size-11 px-0 text-destructive sm:hidden"
-                disabled={disabled}
                 onClick={confirmDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -266,7 +260,6 @@ export function MainPointItem({
             <AddPointForm
               placeholder="Add a subpoint manually…"
               submitLabel="Add subpoint"
-              disabled={disabled}
               onSubmit={(title) => ops.add(path, title)}
             />
           </div>

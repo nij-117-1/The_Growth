@@ -10,6 +10,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { Loader2, Send } from "lucide-react";
+import { MAX_QUESTION_LENGTH } from "../../types";
 
 interface ChatComposerProps {
   value: string;
@@ -29,7 +30,7 @@ export function ChatComposer({
   const canSubmit = value.trim().length > 0 && !isPending;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       if (canSubmit) onSubmit();
     }
@@ -44,6 +45,7 @@ export function ChatComposer({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         rows={1}
+        maxLength={MAX_QUESTION_LENGTH}
         enterKeyHint="send"
         readOnly={isPending}
         aria-label="Message to tutor"

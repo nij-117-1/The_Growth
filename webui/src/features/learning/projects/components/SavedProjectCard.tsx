@@ -20,6 +20,7 @@ import {
   deleteSavedProjectAction,
   deleteSavedProjectCommentAction,
   updateSavedProjectAction,
+  type SavedResult,
 } from "../actions/saved";
 import {
   PROJECT_STATUSES,
@@ -32,7 +33,7 @@ import {
 const CONFIRM_WINDOW_MS = 4000;
 
 /** Runs a saved-list action and replaces the page's list with its result. */
-export type Run = (action: () => Promise<SavedProject[]>, onDone?: () => void) => void;
+export type Run = (action: () => Promise<SavedResult>, onDone?: () => void) => void;
 
 interface EditDraft {
   title: string;

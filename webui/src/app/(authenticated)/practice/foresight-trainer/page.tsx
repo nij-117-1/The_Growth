@@ -5,14 +5,14 @@ import { ForesightTrainerPage } from "@/features/practice/foresight-trainer/comp
 
 export const metadata: Metadata = {
   title: "Foresight Trainer | Practice",
-  description: "Make consequential decisions in immersive multi-scene scenarios and grow your strategic thinking.",
+  description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
 };
 
 export default function ForesightTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Foresight Trainer" />
-      <ToolSessions toolId="practice.foresight-trainer" label="scenario" picker>
+      <ToolSessions toolId="practice.foresight-trainer" label="scenario" picker description={metadata.description}>
         <ForesightTrainerPage />
       </ToolSessions>
     </>

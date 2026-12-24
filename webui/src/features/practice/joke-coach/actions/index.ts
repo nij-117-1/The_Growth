@@ -1,8 +1,7 @@
 // src/features/practice/joke-coach/actions/index.ts
 /**
- * Server Actions for the Joke Coach: generate, evaluate, rewrite, classify, practice (drill and
- * attempt feedback), and simulate-crowd. The backend was stateless, so each action is one model
- * call on the server for the signed-in user. Temperatures match the Python service per method.
+ * Server Actions for the Joke Coach: write a joke, review a joke, and practice (drill and attempt
+ * feedback). Each action is one model call on the server for the signed-in user.
  * "random" and empty custom values are resolved here into a note that tells the model to choose.
  */
 "use server";
@@ -11,50 +10,33 @@ import type { z } from "zod";
 import { generate } from "../lib/generate";
 import { choiceText } from "../lib/choice";
 import {
-  CLASSIFY_INSTRUCTIONS,
-  CROWD_INSTRUCTIONS,
-  EVALUATE_INSTRUCTIONS,
   GENERATE_INSTRUCTIONS,
   PRACTICE_EVALUATE_INSTRUCTIONS,
   PRACTICE_INSTRUCTIONS,
-  REWRITE_INSTRUCTIONS,
+  REVIEW_INSTRUCTIONS,
 } from "../lib/prompts";
 import {
-  CLASSIFY_ORDER_RULE,
-  CROWD_ORDER_RULE,
-  EVALUATE_ORDER_RULE,
   GENERATE_ORDER_RULE,
   PRACTICE_FEEDBACK_ORDER_RULE,
-  classifyOutputSchema,
-  crowdOutputSchema,
-  evaluateOutputSchema,
+  REVIEW_ORDER_RULE,
   generateOutputSchema,
   practiceFeedbackOutputSchema,
   practiceOutputSchema,
-  rewriteOutputSchema,
+  reviewOutputSchema,
 } from "../lib/schemas";
 import {
-  ClassifyJokeFormSchema,
-  CrowdSimulationFormSchema,
-  EvaluateJokeFormSchema,
   GenerateJokeFormSchema,
   PracticeCoachRequestSchema,
   PracticeEvaluateRequestSchema,
-  RewriteJokeFormSchema,
-  type ClassifyJokeFormValues,
-  type ClassifyJokeResponse,
-  type CrowdSimulationFormValues,
-  type CrowdSimulationResponse,
-  type EvaluateJokeFormValues,
-  type EvaluateJokeResponse,
+  WorkshopFormSchema,
   type GenerateJokeFormValues,
   type GenerateJokeResponse,
+  type JokeReview,
   type PracticeCoachRequest,
   type PracticeCoachResponse,
   type PracticeEvaluateRequest,
   type PracticeFeedback,
-  type RewriteJokeFormValues,
-  type RewriteJokeResponse,
+  type WorkshopFormValues,
 } from "../types";
 
 /** Validates the input like the old API did. Throws the first zod message, or the fallback. */
@@ -98,63 +80,26 @@ export async function generateJokeAction(input: GenerateJokeFormValues): Promise
   return { ...data, status: "success" };
 }
 
-export async function evaluateJokeAction(input: EvaluateJokeFormValues): Promise<EvaluateJokeResponse> {
-  assertValid(EvaluateJokeFormSchema, input, "Invalid joke evaluation request");
-  const data = await generate({
-    instructions: EVALUATE_INSTRUCTIONS,
+/** One call that scores the joke, rewrites it, and predicts the room. */
+export async function reviewJokeAction(input: WorkshopFormValues): Promise<JokeReview> {
+  assertValid(WorkshopFormSchema, input, "Invalid joke review request");
+  return generate({
+    instructions: REVIEW_INSTRUCTIONS,
     sections: [
       { label: "Joke", value: input.joke },
+      { label: "Audience", value: choiceText(input.audience, "Not stated: judge for a general audience.") },
+      { label: "Venue", value: choiceText(input.venue_type, "Not stated: assume a casual room.") },
       {
-        label: "Intended audience",
-        value: choiceText(input.intended_audience, "Random: judge it for a general audience."),
+        label: "What the rewrite should do",
+        value: choiceText(input.improvement_goal, "Not stated: choose what would help this joke most."),
       },
-      { label: "Context", value: input.context },
     ],
-    schema: evaluateOutputSchema,
-    toolName: "return_joke_evaluation",
-    toolDescription: "Return the joke's scores, appropriateness, strengths, weaknesses, and feedback.",
-    temperature: 0.3,
-    orderRule: EVALUATE_ORDER_RULE,
+    schema: reviewOutputSchema,
+    toolName: "return_joke_review",
+    toolDescription: "Return the review, the stronger version, the likely reaction, and the scores.",
+    temperature: 0.5,
+    orderRule: REVIEW_ORDER_RULE,
   });
-  return { ...data, status: "success" };
-}
-
-export async function rewriteJokeAction(input: RewriteJokeFormValues): Promise<RewriteJokeResponse> {
-  assertValid(RewriteJokeFormSchema, input, "Invalid joke rewrite request");
-  const data = await generate({
-    instructions: REWRITE_INSTRUCTIONS,
-    sections: [
-      { label: "Original joke", value: input.original_joke },
-      {
-        label: "Improvement goal",
-        value: choiceText(input.improvement_goal, "Random: choose the goal that would help this joke most."),
-      },
-      {
-        label: "Target audience",
-        value: choiceText(input.target_audience, "Random: choose a general audience."),
-      },
-      variationSection(),
-    ],
-    schema: rewriteOutputSchema,
-    toolName: "return_rewritten_joke",
-    toolDescription: "Return the improved joke, its new setup and punchline, and the changes made.",
-    temperature: 0.6,
-  });
-  return { ...data, status: "success" };
-}
-
-export async function classifyJokeAction(input: ClassifyJokeFormValues): Promise<ClassifyJokeResponse> {
-  assertValid(ClassifyJokeFormSchema, input, "Invalid joke classification request");
-  const data = await generate({
-    instructions: CLASSIFY_INSTRUCTIONS,
-    sections: [{ label: "Joke", value: input.joke }],
-    schema: classifyOutputSchema,
-    toolName: "return_joke_classification",
-    toolDescription: "Return the joke's style, humor mechanism, structure, tags, and practice level.",
-    temperature: 0.2,
-    orderRule: CLASSIFY_ORDER_RULE,
-  });
-  return { ...data, status: "success" };
 }
 
 /**
@@ -248,36 +193,4 @@ export async function evaluatePracticeAttemptAction(
     orderRule: PRACTICE_FEEDBACK_ORDER_RULE,
   });
   return data;
-}
-
-export async function simulateCrowdAction(input: CrowdSimulationFormValues): Promise<CrowdSimulationResponse> {
-  assertValid(CrowdSimulationFormSchema, input, "Invalid crowd simulation request");
-  const data = await generate({
-    instructions: CROWD_INSTRUCTIONS,
-    sections: [
-      { label: "Joke", value: input.joke },
-      {
-        label: "Venue type",
-        value: choiceText(input.venue_type, "Random: choose any venue type that suits the joke."),
-      },
-      {
-        label: "Audience demographic",
-        value: choiceText(input.audience_demographic, "Random: choose a plausible audience for this joke."),
-      },
-    ],
-    schema: crowdOutputSchema,
-    toolName: "return_crowd_simulation",
-    toolDescription: "Return the predicted crowd reaction, laugh probability, risks, and delivery advice.",
-    temperature: 0.4,
-    orderRule: CROWD_ORDER_RULE,
-  });
-  return {
-    predicted_response: data.predicted_response,
-    laugh_probability: data.laugh_probability,
-    best_delivery_style: data.best_delivery_style,
-    potential_risks: data.potential_risks,
-    alternative_punchline: textOrNull(data.alternative_punchline),
-    crowd_work_opportunity: data.crowd_work_opportunity,
-    status: "success",
-  };
 }

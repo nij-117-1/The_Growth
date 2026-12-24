@@ -1,8 +1,6 @@
 // src/features/learning/tutor/hooks/usePromptTemplates.ts
 /**
- * Loads the saved system prompt templates from the server once and resolves a
- * template's content by name, so picking one from the selector fills the
- * system prompt field instantly (no per-selection round trip).
+ * Loads the saved persona templates, so picking one fills the persona field at once.
  */
 "use client";
 
@@ -17,9 +15,11 @@ export function usePromptTemplates() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setPrompts(await getAllPromptsAction());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load prompt templates.");
+      const result = await getAllPromptsAction();
+      if (result.ok) setPrompts(result.data);
+      else setError(result.error);
+    } catch {
+      setError("Saved templates could not be loaded. The built-in ones still work.");
     }
   }, []);
 
@@ -43,17 +43,9 @@ export function usePromptTemplates() {
     };
   }, [load]);
 
-  const getContent = useCallback(
-    (name: string): string =>
-      prompts?.find((prompt) => prompt.name === name)?.content ?? "",
-    [prompts]
-  );
-
   return {
     prompts,
     isLoading: prompts === null && !error,
     error,
-    getContent,
-    reload: load,
   };
 }

@@ -40,6 +40,8 @@ export const NegotiationScenarioSchema = z.object({
   opponent_constraints: z.string(),
   key_issues: z.array(z.string()),
   starting_stance_opponent: z.string(),
+  /** The trainee's fallback if talks fail. Optional so older saved briefs stay readable. */
+  your_walk_away: z.string().optional(),
 });
 export type NegotiationScenario = z.infer<typeof NegotiationScenarioSchema>;
 
@@ -67,7 +69,7 @@ export const ScenarioFormSchema = z.object({
     .trim()
     .min(1, "Pick or type an opponent style")
     .max(100, "Keep the opponent style under 100 characters"),
-  user_context: z.string().trim().max(200, "Keep your context under 200 characters"),
+  user_context: z.string().trim().max(1000, "Keep your description under 1000 characters"),
 });
 export type ScenarioFormValues = z.infer<typeof ScenarioFormSchema>;
 
@@ -131,6 +133,13 @@ export const EvaluateSessionRequestSchema = z.object({
 });
 export type EvaluateSessionRequest = z.infer<typeof EvaluateSessionRequestSchema>;
 
+/** A line the trainee said, and a stronger way to say it. */
+export const MomentSchema = z.object({
+  you_said: z.string(),
+  try_instead: z.string(),
+  why: z.string(),
+});
+
 export const EvaluateSessionResponseSchema = z.object({
   overall_score: z.number().int().min(0).max(100),
   scores_by_category: z.object({
@@ -145,6 +154,7 @@ export const EvaluateSessionResponseSchema = z.object({
   areas_for_improvement: z.array(z.string()),
   key_takeaways: z.array(z.string()),
   suggested_resources: z.array(z.string()),
+  moments: z.array(MomentSchema).optional(),
   status: z.string().default("success"),
 });
 export type EvaluateSessionResponse = z.infer<typeof EvaluateSessionResponseSchema>;
@@ -163,6 +173,8 @@ export interface NegotiationSession {
   finalOutcome: string;
   complete: boolean;
   report: EvaluateSessionResponse | null;
+  /** The opponent's hidden state after its latest reply. Shown only after the session ends. */
+  position?: InternalPosition;
 }
 
 /** One finished negotiation, kept in the progress list. */

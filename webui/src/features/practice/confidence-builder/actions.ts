@@ -56,7 +56,7 @@ function reflectionOf(value: unknown): string {
 }
 
 /** Same input rules as the RN generator: blank optional fields are sent as "None". */
-async function generateTasks(form: ConfidenceFormValues): Promise<ConfidenceTaskResult> {
+async function generateTasks(form: ConfidenceFormValues, avoid: string[] = []): Promise<ConfidenceTaskResult> {
   const situation = form.situation.trim();
   const instructions = form.instructions.trim();
   const input = {
@@ -75,6 +75,7 @@ async function generateTasks(form: ConfidenceFormValues): Promise<ConfidenceTask
       { label: "Upcoming situation", value: input.situation },
       { label: "Comfort level", value: input.comfortLevel },
       { label: "Custom instructions", value: input.customInstructions },
+      { label: "Tasks already suggested", value: avoid.length === 0 ? "None" : avoid.map((title) => `- ${title}`).join("\n") },
     ],
     schema: confidenceTaskSchema,
     toolName: "return_confidence_tasks",
@@ -132,7 +133,10 @@ export async function regenerateConfidenceSetAction(id: string): Promise<ActionR
     const identity = await getCurrentIdentity();
     const current = (await loadSets(identity.username)).find((item) => item.id === id);
     if (!current) return { ok: false, error: "This task set no longer exists." };
-    const result = await generateTasks(current.form);
+    const { entries } = await loadLog(identity.username);
+    const finished = entries.filter((entry) => entry.focus === current.form.focus).map((entry) => entry.title);
+    const shown = current.result.tasks.map((task) => task.title);
+    const result = await generateTasks(current.form, [...new Set([...shown, ...finished.slice(-15)])]);
     const next: ConfidenceSet = { ...current, result, updatedAt: new Date().toISOString() };
     await changeSets(identity.username, (sets) => sets.map((set) => (set.id === id ? next : set)));
     return { ok: true, data: next };

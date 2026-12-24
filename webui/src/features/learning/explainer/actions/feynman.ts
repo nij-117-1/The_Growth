@@ -8,20 +8,23 @@
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { FEYNMAN_INSTRUCTIONS } from "../lib/prompts";
 import { feynmanOutput } from "../lib/schemas";
-import { parseInput, runExplainerStep } from "../lib/run";
+import { parseInput, runExplainerStep, toActionResult } from "../lib/run";
+import type { ActionResult } from "../lib/result";
 import { FeynmanRequest, FeynmanRequestSchema, FeynmanResponse } from "../types";
 
-export async function feynmanAction(input: FeynmanRequest): Promise<FeynmanResponse> {
-  const payload = parseInput(FeynmanRequestSchema, input, "Invalid feynman request");
-  const llm = await getLlmForCurrentUser();
-  return runExplainerStep(llm, {
-    instructions: FEYNMAN_INSTRUCTIONS,
-    sections: [
-      { label: "Complex topic", value: payload.complex_topic },
-      { label: "Target age", value: String(payload.target_age) },
-    ],
-    schema: feynmanOutput,
-    toolName: "return_simplification",
-    toolDescription: "Return the simple explanation, the metaphors used, and a fun analogy.",
+export async function feynmanAction(input: FeynmanRequest): Promise<ActionResult<FeynmanResponse>> {
+  return toActionResult(async () => {
+    const payload = parseInput(FeynmanRequestSchema, input, "Invalid feynman request");
+    const llm = await getLlmForCurrentUser();
+    return runExplainerStep(llm, {
+      instructions: FEYNMAN_INSTRUCTIONS,
+      sections: [
+        { label: "Complex topic", value: payload.complex_topic },
+        { label: "Target age", value: String(payload.target_age) },
+      ],
+      schema: feynmanOutput,
+      toolName: "return_simplification",
+      toolDescription: "Return the simple explanation, the metaphors used, and a fun analogy.",
+    });
   });
 }

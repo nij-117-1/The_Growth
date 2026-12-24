@@ -10,7 +10,7 @@ export const observationTrainerTools: LearningTool[] = [
     id: "observation-trainer",
     title: "Observation Trainer",
     shortTitle: "Observation",
-    description: "Upload an image, report what you notice, and get scored on accuracy, relevance, and missed details.",
+    description: "Train your eye: look at a picture, write what you noticed, and see what you missed.",
     href: "/practice/observation-trainer",
     icon: Eye,
     accent: "from-sky-500/15 to-cyan-500/15 text-sky-500",

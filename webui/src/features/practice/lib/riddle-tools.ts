@@ -10,7 +10,7 @@ export const riddleTools: LearningTool[] = [
     id: "riddle",
     title: "Riddle Generator",
     shortTitle: "Riddles",
-    description: "Adaptive riddles tuned to your topic and cognitive domain, with feedback on every answer.",
+    description: "Practise thinking sideways: crack a fresh riddle, take hints only when stuck, and learn the twist you missed.",
     href: "/practice/riddle",
     icon: Brain,
     accent: "from-cyan-500/15 to-sky-500/15 text-cyan-500",

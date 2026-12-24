@@ -12,19 +12,20 @@ import { InterviewSetupSchema, type InterviewSetupValues } from "../types";
 export const INTERVIEW_SETUP_KEY = "practice.interview.setup.v1";
 
 export const INTERVIEW_SETUP_DEFAULTS: InterviewSetupValues = {
-  candidate_name: "Asha",
+  candidate_name: "",
   candidate_experience: "3 years building backend services",
   candidate_skills: "Python, FastAPI, PostgreSQL, AWS",
   position_role: "Senior Backend Engineer",
   position_company: "",
+  job_description: "",
   position_skills: "Python, AWS, Distributed systems",
   position_level: "senior",
   interviewer_role: "Tech Lead",
   interview_type: "technical",
   interview_round: "technical round",
-  interview_format: "60 min live",
-  max_questions: 8,
-  duration_minutes: 60,
+  interview_format: "live conversation",
+  max_questions: 5,
+  duration_minutes: 30,
 };
 
 export function useSetupDraft() {

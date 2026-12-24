@@ -29,7 +29,7 @@ export const jokeStyleOptions: FieldOption[] = [
 ];
 
 export const audienceOptions: FieldOption[] = [
-  { value: "random", label: "Random" },
+  { value: "random", label: "Anyone" },
   { value: "general", label: "General" },
   { value: "tech workers", label: "Tech workers" },
   { value: "family", label: "Family" },
@@ -42,7 +42,7 @@ export const audienceOptions: FieldOption[] = [
 ];
 
 export const improvementGoalOptions: FieldOption[] = [
-  { value: "random", label: "Random" },
+  { value: "random", label: "Coach decides" },
   { value: "funnier", label: "Funnier" },
   { value: "cleaner", label: "Cleaner" },
   { value: "shorter", label: "Shorter" },
@@ -68,7 +68,7 @@ export const practiceFocusOptions: FieldOption[] = [
 ];
 
 export const venueTypeOptions: FieldOption[] = [
-  { value: "random", label: "Random" },
+  { value: "random", label: "Anywhere" },
   { value: "comedy-club", label: "Comedy club" },
   { value: "open-mic", label: "Open mic" },
   { value: "corporate-event", label: "Corporate event" },

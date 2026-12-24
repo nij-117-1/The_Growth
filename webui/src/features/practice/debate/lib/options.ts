@@ -4,10 +4,13 @@
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
 
-export const sideOptions: FieldOption[] = [
-  { value: "pro", label: "Pro (in favor)" },
-  { value: "con", label: "Con (against)" },
-];
+export const SIDE_NAME = { pro: "For", con: "Against" } as const;
+
+export const userSideOptions = [
+  { value: "pro", label: "For", hint: "AI argues against you" },
+  { value: "con", label: "Against", hint: "AI argues for it" },
+  { value: "both", label: "Both", hint: "You run both sides" },
+] as const;
 
 export const strategyOptions: FieldOption[] = [
   { value: "attack", label: "Attack" },
@@ -31,11 +34,6 @@ export const STATEMENT_LENGTH_GUIDE: Record<string, string> = {
   medium: "About 100 words, one short paragraph.",
   long: "About 180 words, two or three developed paragraphs.",
 };
-
-export const turnModeOptions: FieldOption[] = [
-  { value: "type", label: "Type it myself" },
-  { value: "ai", label: "Generate with AI" },
-];
 
 /** Sentinel value for the "Random" dropdown entry. Resolved on submit. */
 export const RANDOM_VALUE = "__random__";
@@ -111,7 +109,6 @@ export const DEBATE_TOPIC_PRESETS: string[] = [
   "Billionaires should not exist",
 ];
 
-export const debateTopicOptions: FieldOption[] = withRandomOption(DEBATE_TOPIC_PRESETS, "Random topic");
 export const archetypeOptions: FieldOption[] = withRandomOption(ARCHETYPE_PRESETS, "Random archetype");
 export const styleOptions: FieldOption[] = withRandomOption(STYLE_PRESETS, "Random style");
 export const influenceOptions: FieldOption[] = withRandomOption(INFLUENCE_PRESETS, "Random influences");

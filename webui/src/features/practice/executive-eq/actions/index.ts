@@ -113,7 +113,7 @@ export async function turnAction(input: TurnRequest): Promise<TurnResponse> {
       { label: "Dialogue so far", value: history.length ? JSON.stringify(history, null, 2) : "" },
       { label: "Learning focus", value: input.learning_focus },
       { label: "Seed (NPC hidden motive)", value: input.seed },
-      { label: "User customization", value: input.user_customization ?? "" },
+      { label: "Character sheet", value: input.user_customization ?? "" },
     ],
     schema: turnOutputSchema,
     toolName: "return_eq_turn",

@@ -7,7 +7,6 @@
  */
 "use client";
 
-import { Fragment } from "react";
 import { Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -15,6 +14,7 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { InputField } from "@/features/learning/explainer/components/fields";
 import { ExplainerChat } from "@/features/learning/explainer/components/chat/ExplainerChat";
 import { useExplainerThread } from "@/features/learning/explainer/hooks/useExplainerThread";
+import { unwrap } from "@/features/learning/explainer/lib/result";
 import { generateBridgeAction } from "../../actions/generate";
 import { BridgeFormSchema, type BridgeFormValues, type BridgeResponse } from "../../types";
 import { abstractionDepthOptions, randomConceptPair } from "../../lib/options";
@@ -30,8 +30,8 @@ const DEPTH_LABEL: Record<BridgeFormValues["abstraction_depth"], string> = {
 };
 
 const DEFAULTS: BridgeFormValues = {
-  concept_a: "Photosynthesis",
-  concept_b: "Blockchain",
+  concept_a: "",
+  concept_b: "",
   abstraction_depth: "structural",
 };
 
@@ -41,13 +41,21 @@ export function ConceptualBridgePage() {
     storageKey: STORAGE_KEY,
     historyKey: THREAD_KEY,
     defaults: DEFAULTS,
-    run: generateBridgeAction,
+    run: (input) => unwrap(generateBridgeAction(input)),
     labelOf: (form) => `${form.concept_a} ↔ ${form.concept_b}`,
     detailsOf: (form) => DEPTH_LABEL[form.abstraction_depth],
-    renderAnswer: (result, entryId) => (
+    renderAnswer: (result, entryId, form, busy) => (
       <ConceptualBridgeResult
         result={result}
-        onAnswerChange={(answer) => chat.updateExchange(entryId, { ...result, learner_answer: answer })}
+        topic={`${form.concept_a} ↔ ${form.concept_b}`}
+        busy={busy}
+        onAnotherAngle={() => chat.ask(form)}
+        onReply={(update) =>
+          chat.updateExchange(entryId, (previous) => {
+            const reply = update({ answer: previous.learner_answer ?? "", feedback: previous.learner_feedback });
+            return { ...previous, learner_answer: reply.answer, learner_feedback: reply.feedback };
+          })
+        }
       />
     ),
   });
@@ -56,8 +64,8 @@ export function ConceptualBridgePage() {
 
   return (
     <ExplainerChat
-      title="Conceptual Bridge Builder"
-      description="Give two seemingly unrelated concepts and the builder will reveal the deep structural analogy between them."
+      title="Conceptual Bridge"
+      description="Learn something new by linking it to something you already know: see how the parts map, then test the link yourself."
       headerAction={
         <DraftStatus status={chat.status} onReset={chat.resetDraft} onClear={chat.clearDraft} disabled={chat.isPending} />
       }
@@ -67,14 +75,14 @@ export function ConceptualBridgePage() {
       busyLabel="Connecting concepts…"
       onStop={chat.stop}
       onClear={chat.clear}
-      emptyTitle="No bridge yet"
-      emptyDescription="Enter two concepts below and send them. Try Photosynthesis and Blockchain, or press Surprise me for a random pair."
+      askError={chat.askError}
+      onRetry={chat.retry}
       composer={
         <form onSubmit={chat.send} className="space-y-4">
           <InputField
-            label="Concept A"
+            label="Something you are learning"
             htmlFor="bridge_concept_a"
-            placeholder="e.g. Photosynthesis"
+            placeholder="e.g. Blockchain"
             autoComplete="off"
             enterKeyHint="next"
             disabled={chat.isPending}
@@ -82,9 +90,9 @@ export function ConceptualBridgePage() {
             error={errors.concept_a?.message}
           />
           <InputField
-            label="Concept B"
+            label="Something you already know"
             htmlFor="bridge_concept_b"
-            placeholder="e.g. Blockchain"
+            placeholder="e.g. A shared family ledger"
             autoComplete="off"
             enterKeyHint="done"
             disabled={chat.isPending}
@@ -108,12 +116,12 @@ export function ConceptualBridgePage() {
           </Button>
           {/* Three fixed options: a segmented radio group (44px targets) instead of a select. */}
           <fieldset disabled={chat.isPending} aria-describedby="bridge_depth_help" className="min-w-0 space-y-1.5">
-            <legend className="text-sm font-medium">Abstraction Depth</legend>
+            <legend className="text-sm font-medium">Depth of the link</legend>
             <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted/40 p-1">
               {abstractionDepthOptions.map((option) => {
                 const id = `bridge_depth_${option.value}`;
                 return (
-                  <Fragment key={option.value}>
+                  <div key={option.value}>
                     <input
                       id={id}
                       type="radio"
@@ -127,7 +135,7 @@ export function ConceptualBridgePage() {
                     >
                       {option.label}
                     </label>
-                  </Fragment>
+                  </div>
                 );
               })}
             </div>
@@ -146,6 +154,7 @@ export function ConceptualBridgePage() {
             error={chat.error}
             submitLabel="Build the bridge"
             submitPendingLabel="Connecting concepts…"
+            note="AI-generated. Your two concepts and the depth are sent to the AI model."
           />
         </form>
       }

@@ -27,11 +27,18 @@ import { SessionCard } from "./SessionCard";
 
 interface SessionPickerProps {
   initialSessions: TutorChatSessionSummary[];
+  asOf: number;
   onOpen: (sessionId: string) => void;
 }
 
-export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
+export function SessionPicker({ initialSessions, asOf, onOpen }: SessionPickerProps) {
   const [sessions, setSessions] = useState<TutorChatSessionSummary[]>(initialSessions);
+  // The server list arrives after this view mounts when coming back from a chat.
+  const [seed, setSeed] = useState(initialSessions);
+  if (seed !== initialSessions) {
+    setSeed(initialSessions);
+    setSessions(initialSessions);
+  }
   const [pendingDelete, setPendingDelete] = useState<TutorChatSessionSummary | null>(null);
   const [isDeleting, startDelete] = useTransition();
   const [isRefreshing, startRefresh] = useTransition();
@@ -56,7 +63,9 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
     if (!pendingDelete) return;
     startDelete(async () => {
       try {
-        await deleteSessionAction(pendingDelete.id);
+        const result = await deleteSessionAction(pendingDelete.id);
+        if (!result.ok) throw new Error(result.error);
+        setListError(null);
         setSessions((current) =>
           current.filter((session) => session.id !== pendingDelete.id)
         );
@@ -73,8 +82,8 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Tutor Chat</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          A topic-scoped tutor that keeps your context and previous turns in mind,
-          replying with a personalized explanation and a concept breakdown each time.
+          Learn one topic over many turns. The tutor remembers your conversation and
+          lists the key concepts under each reply, ready to revise.
         </p>
       </header>
 
@@ -108,7 +117,7 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
           <EmptyResult
             icon={MessagesSquare}
             title="No sessions yet"
-            description="Create your first session above, then ask your first question."
+            description="Enter a topic above to start your first one."
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -116,6 +125,7 @@ export function SessionPicker({ initialSessions, onOpen }: SessionPickerProps) {
               <SessionCard
                 key={session.id}
                 session={session}
+                asOf={asOf}
                 onOpen={onOpen}
                 onDelete={setPendingDelete}
                 disabled={isDeleting || isRefreshing}

@@ -6,13 +6,16 @@
  * in one simulator; its inputs and replies are saved per user.
  */
 import { useState } from "react";
-import { ArrowLeft, Terminal } from "lucide-react";
+import { ArrowLeft, Plus, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
+import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import {
   checkSessionGoalAction,
   deleteSessionAction,
   deleteSimulatorAction,
   sendSessionInputAction,
+  sessionDebriefAction,
   sessionHintAction,
   sessionNextTaskAction,
   setSimulatorActiveAction,
@@ -20,6 +23,7 @@ import {
 } from "../actions";
 import type { ActionResult, Simulator, SimRun, SimulatorDifficulty } from "../types";
 import { CreateSimulatorForm } from "./CreateSimulatorForm";
+import { ErrorNote } from "./ErrorNote";
 import { RunList } from "./RunList";
 import { SimulatorLibrary } from "./SimulatorLibrary";
 import { TaskPanel } from "./TaskPanel";
@@ -38,29 +42,37 @@ interface HintState {
   text: string;
 }
 
+/** The request in flight, so each control can say what it is doing. */
+export type Pending = "start" | "send" | "check" | "hint" | "debrief" | "next" | "other";
+
 export function SimulatorPage({ initialSimulators, initialRuns, initialError }: SimulatorPageProps) {
   const [simulators, setSimulators] = useState<Simulator[]>(initialSimulators);
   const [runs, setRuns] = useState<SimRun[]>(initialRuns);
   const [active, setActive] = useState<SimRun | null>(null);
   const [creating, setCreating] = useState(false);
   const [difficulty, setDifficulty] = useState<SimulatorDifficulty>("easy");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(initialError);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [startingId, setStartingId] = useState<string | null>(null);
+  /** `from` places the message next to the control that failed. */
+  const [error, setError] = useState<{ text: string; from: Pending } | null>(
+    initialError ? { text: initialError, from: "other" } : null,
+  );
   const [hint, setHint] = useState<HintState | null>(null);
   /** A short confirmation of a change the user may not see, such as a simulator moving into "Turned off". */
   const [notice, setNotice] = useState<string | null>(null);
+  const busy = pending !== null;
 
-  async function perform<T>(action: () => Promise<ActionResult<T>>): Promise<T | null> {
-    setBusy(true);
+  async function perform<T>(kind: Pending, action: () => Promise<ActionResult<T>>): Promise<T | null> {
+    setPending(kind);
     setError(null);
     setNotice(null);
     // A thrown or dropped request must not leave the page stuck in the busy state.
     const result = await action().catch(
       (): ActionResult<T> => ({ ok: false, error: "The request did not finish. Check your connection and try again." }),
     );
-    setBusy(false);
+    setPending(null);
     if (!result.ok) {
-      setError(result.error);
+      setError({ text: result.error, from: kind });
       return null;
     }
     return result.data;
@@ -75,16 +87,27 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     setActive((current) => (open || current?.id === run.id ? run : current));
   }
 
+  function openSession(run: SimRun | null) {
+    setHint(null);
+    setError(null);
+    setNotice(null);
+    setActive(run);
+    window.scrollTo({ top: 0 });
+  }
+
   async function startSession(simulator: Simulator) {
-    const run = await perform(() => startSessionAction({ simulatorId: simulator.id, difficulty }));
+    setStartingId(simulator.id);
+    const run = await perform("start", () => startSessionAction({ simulatorId: simulator.id, difficulty }));
+    setStartingId(null);
     if (run) {
       setHint(null);
       keep(run, true);
+      window.scrollTo({ top: 0 });
     }
   }
 
   async function toggle(simulator: Simulator) {
-    const updated = await perform(() => setSimulatorActiveAction(simulator.id, !simulator.active));
+    const updated = await perform("other", () => setSimulatorActiveAction(simulator.id, !simulator.active));
     if (updated) {
       setSimulators((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
       setNotice(
@@ -94,7 +117,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
   }
 
   async function removeSimulator(simulator: Simulator) {
-    const removed = await perform(() => deleteSimulatorAction(simulator.id));
+    const removed = await perform("other", () => deleteSimulatorAction(simulator.id));
     if (removed) {
       // The server keeps sessions of a deleted simulator (each holds its own copy), so they stay listed here too.
       setSimulators((previous) => previous.filter((item) => item.id !== simulator.id));
@@ -102,46 +125,53 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     }
   }
 
-  function simulatorSaved(simulator: Simulator) {
+  function simulatorSaved(simulator: Simulator, start: boolean) {
     setSimulators((previous) => [simulator, ...previous.filter((item) => item.id !== simulator.id)]);
     setCreating(false);
     setError(null);
-    setNotice(`${simulator.name} was saved. Start a session from it below.`);
+    if (start) void startSession(simulator);
+    else setNotice(`${simulator.name} was saved. Start a session from it below.`);
   }
 
   /** Returns true when the learner's message was sent, so the workspace can clear its draft. */
   async function sendInput(input: string): Promise<boolean> {
     if (!active) return false;
-    const run = await perform(() => sendSessionInputAction({ runId: active.id, input }));
+    const run = await perform("send", () => sendSessionInputAction({ runId: active.id, input }));
     if (run) keep(run);
     return run !== null;
   }
 
   async function checkGoal() {
     if (!active) return;
-    const data = await perform(() => checkSessionGoalAction(active.id));
+    const data = await perform("check", () => checkSessionGoalAction(active.id));
     if (data) keep(data.run);
   }
 
   async function askHint() {
     if (!active) return;
-    const data = await perform(() => sessionHintAction(active.id));
+    const data = await perform("hint", () => sessionHintAction(active.id));
     if (data) {
       keep(data.run);
       setHint({ runId: data.run.id, taskNumber: data.run.pastTasks.length, text: data.hint });
     }
   }
 
+  async function debrief() {
+    if (!active) return;
+    const run = await perform("debrief", () => sessionDebriefAction(active.id));
+    if (run) keep(run);
+  }
+
   async function nextTask() {
     if (!active) return;
-    const run = await perform(() => sessionNextTaskAction(active.id));
+    const run = await perform("next", () => sessionNextTaskAction(active.id));
     if (run) keep(run);
   }
 
   async function removeSession() {
     if (!active) return;
     const id = active.id;
-    const result = await perform(() => deleteSessionAction(id));
+    const result = await perform("other", () => deleteSessionAction(id));
     if (result) {
       setRuns((previous) => previous.filter((item) => item.id !== id));
       setActive(null);
@@ -152,36 +182,46 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
 
   const currentHint =
     active && hint && hint.runId === active.id && hint.taskNumber === active.pastTasks.length ? hint.text : null;
+  const taskError = error && (error.from === "check" || error.from === "hint" || error.from === "debrief" || error.from === "next");
+  const sendError = error?.from === "send" ? error.text : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
+      {active ? (
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="min-w-0 break-words text-xl font-bold tracking-tight sm:text-2xl">
+            {active.simulator.name}
+            <span className="block text-sm font-normal text-muted-foreground">
+              {active.simulator.field} · simulated by AI, not real
+            </span>
           </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Build a simulator for any environment, then run as many sessions as you like. Work the task in your own way. When you
-            think the goal is met, press Check goal. The environment is AI-generated, so treat it as a close imitation. Your
-            descriptions and messages are sent to an AI model to build and run it.
-          </p>
-        </div>
-        {active ? (
-          <Button type="button" variant="outline" onClick={() => setActive(null)} disabled={busy} className="min-h-11 sm:min-h-9">
-            <ArrowLeft aria-hidden="true" /> Back to simulators
+          <Button type="button" variant="outline" onClick={() => openSession(null)} disabled={busy} className="min-h-11 sm:min-h-9">
+            <ArrowLeft aria-hidden="true" /> All simulators
           </Button>
-        ) : !creating ? (
-          <Button type="button" onClick={() => setCreating(true)} className="min-h-11 sm:min-h-9">
-            Create a simulator
-          </Button>
-        ) : null}
-      </header>
+        </header>
+      ) : (
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
+              <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
+            </h1>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Practise the real job where mistakes cost nothing: get a task, act on it, see what happens, and get judged on what
+              you actually did.
+            </p>
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              The environment is AI-generated, so treat it as a close imitation. What you type is sent to an AI model.
+            </p>
+          </div>
+          {!creating ? (
+            <Button type="button" variant="outline" onClick={() => setCreating(true)} disabled={busy} className="min-h-11 sm:min-h-9">
+              <Plus aria-hidden="true" /> Create your own
+            </Button>
+          ) : null}
+        </header>
+      )}
 
-      {error ? (
-        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error && !taskError && !sendError ? <ErrorNote message={error.text} /> : null}
 
       {notice && !error ? (
         <p role="status" className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
@@ -191,48 +231,60 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
 
       {active ? (
         <>
-          <p className="text-sm text-muted-foreground">
-            Session in <span className="font-medium text-foreground">{active.simulator.name}</span>
-          </p>
           {/* On phones the task (goal, check, hint) comes first, so the goal is not pushed below a tall transcript. */}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <TerminalPanel run={active} busy={busy} onSend={sendInput} />
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-4">
+              <TerminalPanel key={active.id} run={active} pending={pending} error={sendError} onSend={sendInput} />
+              {active.debrief ? (
+                <section aria-label="Debrief" className="space-y-2">
+                  <h2 className="text-lg font-semibold">Debrief</h2>
+                  <p className="text-xs text-muted-foreground">Written by AI. Check important details against a trusted source.</p>
+                  <MarkdownContent content={active.debrief} layout="cards" listen={false} />
+                </section>
+              ) : null}
+            </div>
             <TaskPanel
-              className="order-first lg:order-none"
+              className="order-first lg:sticky lg:top-20 lg:order-none"
               run={active}
-              busy={busy}
+              pending={pending}
               hint={currentHint}
+              error={taskError ? error.text : null}
               onCheck={checkGoal}
               onHint={askHint}
+              onDebrief={debrief}
               onNextTask={nextTask}
-              onDelete={removeSession}
             />
           </div>
+          <TwoTapButton
+            label="Delete this session"
+            armedLabel={`Tap again to delete this ${active.simulator.name} session`}
+            onConfirm={removeSession}
+            disabled={busy}
+          />
         </>
+      ) : creating ? (
+        <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />
       ) : (
-        <>
-          {creating ? (
-            <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />
-          ) : null}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            {simulators.length === 0 && error ? (
-              // A failed load leaves the list empty; say so instead of inviting the user to create one.
-              <p className="text-sm text-muted-foreground">Your simulators could not be loaded. Reload the page to try again.</p>
-            ) : (
-              <SimulatorLibrary
-                simulators={simulators}
-                runs={runs}
-                difficulty={difficulty}
-                busy={busy}
-                onDifficulty={setDifficulty}
-                onStart={startSession}
-                onToggle={toggle}
-                onDelete={removeSimulator}
-              />
-            )}
-            <RunList runs={runs} activeId={null} onOpen={(run) => { setHint(null); setActive(run); }} />
-          </div>
-        </>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {simulators.length === 0 && error ? (
+            // A failed load leaves the list empty; say so instead of inviting the user to create one.
+            <p className="text-sm text-muted-foreground">Your simulators could not be loaded. Reload the page to try again.</p>
+          ) : (
+            <SimulatorLibrary
+              simulators={simulators}
+              runs={runs}
+              difficulty={difficulty}
+              busy={busy}
+              startingId={startingId}
+              onDifficulty={setDifficulty}
+              onStart={startSession}
+              onToggle={toggle}
+              onDelete={removeSimulator}
+            />
+          )}
+          {/* A returning learner wants to resume, so sessions come first on phones. */}
+          {runs.length ? <RunList className="order-first lg:order-none" runs={runs} disabled={busy} onOpen={openSession} /> : null}
+        </div>
       )}
     </div>
   );

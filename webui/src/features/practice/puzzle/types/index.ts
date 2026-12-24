@@ -137,4 +137,6 @@ export interface PuzzleRound {
   hints: string[];
   /** The solution, once the learner asks to see it. */
   revealedSolution?: string;
+  /** True once the solution was opened before the puzzle was solved. */
+  gaveUp?: boolean;
 }

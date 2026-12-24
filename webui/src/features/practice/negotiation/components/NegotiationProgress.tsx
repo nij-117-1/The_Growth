@@ -54,7 +54,7 @@ export function NegotiationProgress({ history, onClear }: NegotiationProgressPro
           <ul className="space-y-1.5 text-sm">
             {recent.map((entry) => (
               <li key={entry.scenarioId} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate capitalize">{entry.title}</span>
+                <span className="min-w-0 truncate">{entry.title}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {entry.score}/100 · {entry.reviewCount} review{entry.reviewCount === 1 ? "" : "s"}
                 </span>

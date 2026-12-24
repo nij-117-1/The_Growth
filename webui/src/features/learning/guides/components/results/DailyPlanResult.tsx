@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -15,7 +16,9 @@ export function DailyPlanResult({
   result,
   onRegenerate,
   busy = false,
+  onNext,
 }: {
+  onNext?: () => void;
   result: DailyPlannerResponse;
   onRegenerate?: () => void;
   busy?: boolean;
@@ -31,7 +34,7 @@ export function DailyPlanResult({
   }
   if (result.structured_roadmap.length > 0) {
     const roadmap = result.structured_roadmap
-      .map((step, index) => `${index + 1}. ${step}`)
+      .map((step, index) => `${index + 1}. ${step.replace(/^\s*\d+[.)]\s+/, "")}`)
       .join("\n");
     sections.push(`## Structured Roadmap\n\n${roadmap}`);
   } else {
@@ -52,6 +55,11 @@ export function DailyPlanResult({
         <ResultActions getText={() => markdown} filename="daily-study-plan" onRegenerate={onRegenerate} disabled={busy} />
         <AiResultNotice />
         <MarkdownContent content={markdown} layout="cards" />
+        {onNext && (
+          <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={onNext} disabled={busy}>
+            Finished this? Plan the next session
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

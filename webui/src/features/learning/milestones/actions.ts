@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { z } from "zod";
 import { getTree, listTreeFiles } from "@/features/learning/skill-architect/lib/db";
 import { AiNotConfiguredError } from "@/features/ai/lib/llm";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
@@ -105,6 +106,12 @@ function find(current: readonly Milestone[], id: string): Milestone {
   return found;
 }
 
+const SuggestRequestSchema = z.object({
+  topic: z.string().trim().max(LIMITS.topic).optional(),
+  treeId: z.string().trim().max(100).optional(),
+  nodeId: z.string().trim().max(100).optional(),
+});
+
 export interface SuggestRequest {
   /** Free-text topic or skill. Optional when a skill-tree skill is chosen. */
   topic?: string;
@@ -121,8 +128,10 @@ export async function suggestMilestonesAction(request: SuggestRequest): Promise<
   try {
     const { username, scope } = await context();
     if (!scope.activeId) return { ok: false, error: NO_SUBJECT };
-    const treeId = request.treeId?.trim() || undefined;
-    const nodeId = treeId ? request.nodeId?.trim() || undefined : undefined;
+    const parsed = SuggestRequestSchema.safeParse(request);
+    if (!parsed.success) return { ok: false, error: `Keep the topic under ${LIMITS.topic} characters.` };
+    const treeId = parsed.data.treeId || undefined;
+    const nodeId = treeId ? parsed.data.nodeId || undefined : undefined;
 
     let node = null;
     let treeTopic: string | null = null;
@@ -135,7 +144,7 @@ export async function suggestMilestonesAction(request: SuggestRequest): Promise<
         if (!node) return { ok: false, error: "That skill was not found in the tree." };
       }
     }
-    const skill = (node?.name ?? request.topic ?? treeTopic ?? "").trim();
+    const skill = (node?.name || parsed.data.topic || treeTopic || "").trim();
     if (skill.length < 2) return { ok: false, error: "Type a topic or skill, or pick one from a skill tree." };
     if (skill.length > LIMITS.topic) return { ok: false, error: `Keep the topic under ${LIMITS.topic} characters.` };
 
@@ -181,11 +190,30 @@ export async function updateMilestoneAction(subjectId: string, id: string, draft
   );
 }
 
-export async function setMilestoneStatusAction(subjectId: string, id: string, status: MilestoneStatus): Promise<ActionResult<Milestone[]>> {
+/**
+ * Changes a status. `reflection` is optional proof written while marking achieved: it is saved
+ * with the status in the same write, so neither can be lost on its own.
+ */
+export async function setMilestoneStatusAction(
+  subjectId: string,
+  id: string,
+  status: MilestoneStatus,
+  reflection?: string,
+): Promise<ActionResult<Milestone[]>> {
   if (!(MILESTONE_STATUSES as readonly string[]).includes(status)) return { ok: false, error: "Unknown status." };
+  let note: EvidenceDraft | null = null;
+  if (status === "achieved" && typeof reflection === "string" && reflection.trim()) {
+    const v = validateEvidence({ kind: "reflection", text: reflection });
+    if (!v.ok) return { ok: false, error: v.error };
+    note = v.value;
+  }
   return mutate(subjectId, (current, now) => {
     find(current, id);
-    return current.map((m) => (m.id === id ? transitionMilestone(m, status, now) : m));
+    return current.map((m) => {
+      if (m.id !== id) return m;
+      const next = transitionMilestone(m, status, now);
+      return note ? addEvidenceTo(next, note, crypto.randomUUID(), now) : next;
+    });
   });
 }
 

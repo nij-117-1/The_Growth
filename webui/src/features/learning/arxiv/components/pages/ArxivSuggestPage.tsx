@@ -5,7 +5,8 @@
  */
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { useWatch } from "react-hook-form";
 import { BookOpen } from "lucide-react";
@@ -16,7 +17,10 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField } from "@/features/learning/explainer/components/fields";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { suggestPapersAction } from "../../actions/arxiv";
+import { parseArxivId } from "../../lib/arxiv-id";
 import { SORT_OPTIONS, SuggestFormSchema, type SuggestFormValues, type SuggestResponse } from "../../types";
 import { ArxivSuggestResult } from "../results/ArxivSuggestResult";
 
@@ -28,6 +32,60 @@ const DEFAULTS: SuggestFormInput = { interest: "", sort: "relevance" };
 
 const EXAMPLES = ["Retrieval-augmented generation", "Protein structure prediction", "Quantum error correction", "Diffusion models"];
 
+async function runSuggest(values: SuggestFormValues): Promise<SuggestResponse> {
+  const outcome = await suggestPapersAction(values);
+  if (!outcome.ok) throw new Error(outcome.error);
+  return outcome.data;
+}
+
+/** Skips the search for someone who already has a paper in mind. */
+function OpenPaperForm() {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const open = (event: FormEvent) => {
+    event.preventDefault();
+    const id = parseArxivId(value);
+    if (!id) {
+      setError("Paste an arXiv id (like 1706.03762) or an arxiv.org link.");
+      return;
+    }
+    router.push(`/learning/arxiv/paper/${id}`);
+  };
+
+  return (
+    <form onSubmit={open} noValidate className="space-y-1.5 rounded-lg border border-border bg-card p-3">
+      <label htmlFor="paper-ref" className="text-sm font-medium">
+        Already have a paper?
+      </label>
+      <div className="flex gap-2">
+        <Input
+          id="paper-ref"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setError(null);
+          }}
+          placeholder="arXiv link or id"
+          maxLength={300}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "paper-ref-error" : undefined}
+          className="h-11 lg:h-9"
+        />
+        <Button type="submit" variant="outline" className="h-11 lg:h-9">
+          Open
+        </Button>
+      </div>
+      {error && (
+        <p id="paper-ref-error" role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 export function ArxivSuggestPage() {
   const persisted = usePersistedForm<SuggestFormInput, SuggestResponse>({
     schema: SuggestFormSchema,
@@ -36,7 +94,7 @@ export function ArxivSuggestPage() {
   });
   const { setResult } = persisted;
   const onSuccess = useCallback((next: SuggestResponse) => setResult(next), [setResult]);
-  const tool = useToolRequest<SuggestFormValues, SuggestResponse>({ run: suggestPapersAction, onSuccess });
+  const tool = useToolRequest<SuggestFormValues, SuggestResponse>({ run: runSuggest, onSuccess });
 
   const errors = persisted.form.formState.errors;
   const sort = useWatch({ control: persisted.form.control, name: "sort" });
@@ -45,8 +103,8 @@ export function ArxivSuggestPage() {
 
   return (
     <ExplainerPageShell
-      title="arXiv Paper Suggestions"
-      description="Describe what you want to read. Get papers from arXiv, ranked for you, then open one to read it or ask it questions."
+      title="arXiv Papers"
+      description="Go from a topic to the research papers worth your time, then read one and ask it questions."
       hasResult={Boolean(result)}
       busy={tool.isPending}
       busyLabel="Searching arXiv… this can take a moment."
@@ -58,6 +116,7 @@ export function ArxivSuggestPage() {
           disabled={tool.isPending}
         />
       }
+      history={<OpenPaperForm />}
       form={
         <form onSubmit={submit} className="space-y-4">
           <InputField

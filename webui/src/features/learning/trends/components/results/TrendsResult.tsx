@@ -5,15 +5,37 @@
  */
 import { ExternalLink } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { TIME_WINDOWS, type TrendsResponse } from "../../types";
+import { Button } from "@/components/ui/button";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { TIME_WINDOWS, type TimeWindow, type TrendsResponse } from "../../types";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "Date unknown";
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function TrendsResult({ result }: { result: TrendsResponse }) {
+const WIDER: Record<TimeWindow, TimeWindow | null> = { d: "w", w: "m", m: "y", y: null };
+
+function toBrief(result: TrendsResponse): string {
+  const stories = result.items
+    .map((item) => `- [${item.title.replace(/[[\]]/g, "")}](<${item.url}>) (${item.host}, ${formatDate(item.published_at)})`)
+    .join("\n");
+  const summary = result.summary ? `${result.summary}\n\n` : "";
+  return `# News brief: ${result.topic}\n\nSearched ${formatDate(result.generated_at)}. Summary is AI-written.\n\n${summary}## Stories\n\n${stories}\n`;
+}
+
+interface TrendsResultProps {
+  result: TrendsResponse;
+  onRefresh: () => void;
+  onSearchWindow: (timeWindow: TimeWindow) => void;
+  busy: boolean;
+}
+
+export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: TrendsResultProps) {
   const windowLabel = TIME_WINDOWS.find((w) => w.value === result.time_window)?.label ?? "";
+
+  const wider = WIDER[result.time_window];
+  const widerLabel = TIME_WINDOWS.find((w) => w.value === wider)?.label.toLowerCase();
 
   return (
     <div className="space-y-4">
@@ -34,6 +56,21 @@ export function TrendsResult({ result }: { result: TrendsResponse }) {
         <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           {result.note}
         </p>
+      )}
+
+      {result.items.length > 0 ? (
+        <ResultActions
+          getText={() => toBrief(result)}
+          filename={`news-${result.topic}`}
+          onRegenerate={onRefresh}
+          regenerateDisabled={busy}
+        />
+      ) : (
+        wider && (
+          <Button type="button" className="min-h-11" disabled={busy} onClick={() => onSearchWindow(wider)}>
+            Search the {widerLabel}
+          </Button>
+        )
       )}
 
       {result.summary && (

@@ -19,6 +19,8 @@ export const TrainFormSchema = z.object({
   context_category: z.string().trim().max(200).default(""),
   training_focus: z.string().trim().max(200).default(""),
   reveal_hidden: z.boolean().default(true),
+  /** Score mode only: seconds the image is shown before it is hidden. 0 keeps it visible. */
+  look_seconds: z.number().int().min(0).max(300).default(0),
 });
 export type TrainFormValues = z.infer<typeof TrainFormSchema>;
 
@@ -75,6 +77,8 @@ export const TrainResponseSchema = z.object({
   hidden_details: HiddenDetailsSummarySchema.nullable().optional(),
   training_scenario: z.string(),
   status: z.string().default("success"),
+  /** Recent scores in this session, oldest first, including this one. Added on the client. */
+  history: z.array(z.number()).optional(),
 });
 export type TrainResponse = z.infer<typeof TrainResponseSchema>;
 

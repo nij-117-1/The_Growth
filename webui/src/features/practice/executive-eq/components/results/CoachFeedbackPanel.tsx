@@ -1,161 +1,147 @@
-// src/features/practice/executive-eq/components/results/CoachFeedbackPanel.tsx
 /**
  * Coach feedback on the latest reply sent to the coach. It sits beside the chat, not inside it. The
- * grade and the tip show first; the full breakdown is collapsed. The reply that was judged is quoted
- * above, so the user can tell which reply the feedback is about.
+ * grade, the tip and a stronger line show first; the analysis is collapsed. The judged reply is
+ * quoted above, so the user can tell which reply the feedback is about.
  */
 "use client";
 
-import { AlertTriangle, Check, Loader2, Scissors, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Loader2, PenLine } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
-import type { CoachReview, EvaluateResponse } from "../../types";
+import type { CoachReview, EvaluateResponse, StrategicGrade } from "../../types";
 
-const gradeTone: Record<string, string> = {
+/** MarkdownContent sets reading-size paragraphs; the side panel needs compact ones. */
+const BODY = "[&_p]:text-sm [&_p]:leading-6";
+
+const gradeTone: Record<StrategicGrade, string> = {
   A: "text-success",
-  B: "text-amber-600 dark:text-amber-400",
-  C: "text-orange-600 dark:text-orange-400",
+  B: "text-success",
+  C: "text-foreground",
   D: "text-destructive",
   F: "text-destructive",
 };
 
-function ListBlock({ icon: Icon, title, items, tone }: { icon: LucideIcon; title: string; items: string[]; tone: string }) {
+function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="space-y-1">
-      <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <Icon className={cn("h-4 w-4", tone)} /> {title}
-      </p>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
-        {items.map((item) => (
-          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <ul className="list-disc space-y-1 pl-5">
+        {items.map((item, index) => (
+          <li key={index}>
+            <MarkdownContent content={item} listen={false} className={BODY} />
+          </li>
         ))}
       </ul>
     </div>
   );
 }
 
-function FeedbackBody({ review }: { review: CoachReview }) {
+interface FeedbackBodyProps {
+  review: CoachReview;
+  previousGrade: StrategicGrade | null;
+  disabled: boolean;
+  onUseRewrite: (line: string) => void;
+}
+
+function FeedbackBody({ review, previousGrade, disabled, onUseRewrite }: FeedbackBodyProps) {
   const { evaluation, response } = review;
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">About this reply</p>
-        <p className="whitespace-pre-wrap break-words rounded-lg bg-muted/40 p-3 text-sm italic">{response}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium">
-          Status: {evaluation.status_impact}
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <span className={cn("text-4xl font-bold leading-none", gradeTone[evaluation.strategic_grade])}>
+          <span className="sr-only">Grade </span>
+          {evaluation.strategic_grade}
         </span>
-        <span className="flex items-baseline gap-1.5 text-sm">
-          Strategic grade
-          <span className={cn("text-2xl font-bold", gradeTone[evaluation.strategic_grade])}>
-            {evaluation.strategic_grade}
-          </span>
-        </span>
-      </div>
-
-      <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
-        <p className="text-sm font-semibold">Tip for the next turn</p>
-        <MarkdownContent content={evaluation.coaching_tip} listen={false} className="text-sm" />
-      </div>
-
-      <details className="group rounded-lg border border-border">
-        <summary className="flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Full breakdown
-        </summary>
-        <div className="space-y-4 border-t border-border p-3">
-          <div className="space-y-1">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <Target className="h-4 w-4 text-primary" /> Subtext
-            </p>
-            <MarkdownContent content={evaluation.subtext_accuracy} listen={false} className="text-sm" />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ListBlock icon={Check} title="What worked" items={evaluation.strengths} tone="text-success" />
-            <ListBlock icon={Scissors} title="What to fix" items={evaluation.critical_flaws} tone="text-destructive" />
-          </div>
-
-          <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
-            <p className="text-sm font-semibold">A master negotiator&apos;s version</p>
-            <MarkdownContent content={evaluation.the_rewritten_pro_move} listen={false} className="text-sm" />
-          </div>
+        <div className="min-w-0 text-sm">
+          <p className="font-medium">Your status: {evaluation.status_impact}</p>
+          {previousGrade && <p className="text-xs text-muted-foreground">Previous review: {previousGrade}</p>}
         </div>
-      </details>
-
-      <p className="text-xs text-muted-foreground">
-        Revise your reply in the box and submit it to the coach again, or send it to the NPC.
+      </div>
+      <p className="line-clamp-2 break-words border-l-2 border-border pl-2 text-xs italic text-muted-foreground" title={response}>
+        “{response}”
       </p>
+
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold">Next time</h3>
+        <MarkdownContent content={evaluation.coaching_tip} listen={false} className={BODY} />
+      </div>
+
+      <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+        <h3 className="text-sm font-semibold">A stronger way to say it</h3>
+        <MarkdownContent content={evaluation.the_rewritten_pro_move} listen={false} className={BODY} />
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 gap-2 sm:h-9"
+          disabled={disabled}
+          onClick={() => onUseRewrite(evaluation.the_rewritten_pro_move)}
+        >
+          <PenLine className="h-4 w-4" aria-hidden />
+          Edit this as my reply
+        </Button>
+      </div>
+
+      <Disclosure title="Why this grade">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold">Reading the subtext</h3>
+          <MarkdownContent content={evaluation.subtext_accuracy} listen={false} className={BODY} />
+        </div>
+        <List title="What worked" items={evaluation.strengths} />
+        <List title="What to fix" items={evaluation.critical_flaws} />
+      </Disclosure>
     </div>
   );
 }
 
 interface CoachFeedbackPanelProps {
   review: CoachReview | null;
-  /** One grade per coach review, shown as chips. */
+  /** One grade per coach review in this meeting. */
   grades: EvaluateResponse[];
   isPending: boolean;
   error: string | null;
+  disabled: boolean;
+  onUseRewrite: (line: string) => void;
 }
 
-export function CoachFeedbackPanel({ review, grades, isPending, error }: CoachFeedbackPanelProps) {
+export function CoachFeedbackPanel({ review, grades, isPending, error, disabled, onUseRewrite }: CoachFeedbackPanelProps) {
   return (
     <Card>
-      <CardContent className="space-y-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Sparkles className="h-4 w-4 text-primary" />
-            Coach feedback
-          </h2>
-          {grades.length > 0 && (
-            <div role="group" aria-label={`Coach grades: ${grades.map((g) => g.strategic_grade).join(", ")}`} className="flex items-center gap-1.5">
-              {grades.map((grade, index) => (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  title={`Review ${index + 1}: grade ${grade.strategic_grade}`}
-                  className={cn(
-                    "flex h-6 w-6 items-center justify-center rounded-full border border-border text-xs font-bold tabular-nums",
-                    gradeTone[grade.strategic_grade],
-                  )}
-                >
-                  {grade.strategic_grade}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
+      <CardContent className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold">Coach (AI)</h2>
         {isPending && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
             Checking subtext, status and strategy…
           </p>
         )}
         {error && (
-          <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
-            <AlertTriangle className="h-4 w-4" />
+          <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             {error}
           </p>
         )}
-
         {review ? (
-          <FeedbackBody review={review} />
+          <FeedbackBody
+            review={review}
+            previousGrade={grades.length > 1 ? grades[grades.length - 2].strategic_grade : null}
+            disabled={disabled}
+            onUseRewrite={onUseRewrite}
+          />
         ) : (
           !isPending && (
             <p className="text-sm text-muted-foreground">
-              Submit a reply to the coach to see feedback here. Feedback stays out of the chat, and the NPC does not
-              respond to it.
+              Write a reply and press “Ask coach” to see how it would land before you say it. The other person never
+              sees the coaching.
             </p>
           )
         )}
-
-        {/* Announced once per new review. The feedback card itself is not a live region. */}
+        {/* Announced once per new review. */}
         <p role="status" className="sr-only">
-          {review && !isPending ? `Coach feedback ready. Strategic grade ${review.evaluation.strategic_grade}.` : ""}
+          {review && !isPending ? `Coach feedback ready. Grade ${review.evaluation.strategic_grade}.` : ""}
         </p>
       </CardContent>
     </Card>

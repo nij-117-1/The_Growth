@@ -16,8 +16,9 @@ import {
   type TranscriptEntry,
 } from "../types";
 import { BUILTIN_SIMULATORS, DIFFICULTY_GUIDE, INPUT_RULES, findBuiltin } from "./environments";
-import { appendTranscript, formatRecentTranscript, MAX_TRANSCRIPT } from "./transcript";
+import { appendTranscript, displayOutput, formatRecentTranscript, MAX_TRANSCRIPT } from "./transcript";
 import {
+  debriefSections,
   goalCheckSections,
   inputSections,
   judgeInstructions,
@@ -246,4 +247,30 @@ test("a session stores a snapshot of its simulator, so later edits do not change
   assert.equal(parsed.success && parsed.data.simulator.name, "Triage desk");
   assert.equal(SimRunSchema.safeParse({ ...run, owner: "" }).success, false);
   assert.equal(SimRunSchema.safeParse({ ...run, simulator: { ...triage, owner: null, source: "custom" } }).success, false);
+});
+
+test("displayOutput fences column output so the layout survives, and leaves speech alone", () => {
+  const table = "NAME   READY   STATUS\nweb-1  1/1     Running";
+  assert.equal(displayOutput(table), "```text\n" + table + "\n```");
+  assert.equal(displayOutput("The charge nurse says bed 4 can wait."), "The charge nurse says bed 4 can wait.");
+  assert.equal(displayOutput("```\na  b\n```"), "```\na  b\n```");
+  assert.equal(displayOutput("- one\n- two"), "- one\n- two");
+  assert.equal(displayOutput("  "), "(no reply)");
+});
+
+test("debriefSections ask for the card structure and include the attempt", () => {
+  const sections = debriefSections({ ...sampleRun, transcript: [exchange("kubectl get pods", "none")] });
+  assert.ok(sections.find((s) => s.label === "Attempt")?.value?.includes("kubectl get pods"));
+  const instruction = sections.find((s) => s.label === "Instruction")?.value ?? "";
+  assert.ok(instruction.includes("## What you did") && instruction.includes("### Step 1"));
+});
+
+test("sessions stored before the debrief existed still load", () => {
+  const old = {
+    id: "r0", owner: "alice", simulator: triage, difficulty: "easy", state: { objects: [] },
+    task: { title: "t", goal: "g", successCriteria: "c" }, tasksPassed: 0, hintsUsed: 0, transcript: [], feedback: "",
+    createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+  const parsed = SimRunSchema.safeParse(old);
+  assert.ok(parsed.success && parsed.data.debrief === "" && parsed.data.revealed === false);
 });

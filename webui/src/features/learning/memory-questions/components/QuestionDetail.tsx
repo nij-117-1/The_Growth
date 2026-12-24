@@ -6,10 +6,11 @@
  */
 "use client";
 
+import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,11 +60,11 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
     setEditError(null);
     startTransition(async () => {
       try {
-        const updated = await editMemoryQuestionAction({
+        const updated = unwrap(await editMemoryQuestionAction({
           id: question.id,
           question: draftQuestion,
           answer: draftAnswer,
-        });
+        }));
         setQuestion(updated);
         setEditing(false);
         router.refresh();
@@ -83,7 +84,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
     setConfirmingDelete(false);
     startTransition(async () => {
       try {
-        const ok = await deleteMemoryQuestionAction(question.id);
+        const ok = unwrap(await deleteMemoryQuestionAction(question.id));
         if (ok) {
           router.push("/learning/memory-questions");
           router.refresh();
@@ -225,7 +226,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                 Keep question
               </Button>
               <Button type="button" variant="destructive" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={remove}>
-                <RotateCcw className="h-4 w-4" aria-hidden />
+                <Trash2 className="h-4 w-4" aria-hidden />
                 Delete question
               </Button>
             </div>

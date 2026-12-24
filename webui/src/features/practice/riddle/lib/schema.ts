@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 
 export const riddleOutput = z.object({
+  /** Chosen first so the clues are written to fit it. Not shown or stored. */
+  answer: z.string().min(1),
   riddle_text: z.string().min(1),
   solution: z.string().min(1),
   cognitive_trigger: z.string().min(1),

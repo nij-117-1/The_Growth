@@ -33,7 +33,7 @@ export function ResultCallout({
   return (
     <div className={cn("rounded-lg border p-4", toneStyles[tone])}>
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Icon className="h-4 w-4 shrink-0" />
+        <Icon className="h-4 w-4 shrink-0" aria-hidden />
         {title}
       </div>
       <div className="mt-1.5 text-sm leading-relaxed text-foreground/85">{children}</div>

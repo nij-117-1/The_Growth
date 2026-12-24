@@ -2,14 +2,14 @@
 /**
  * Runs the interview loop: plan the next question (one model call), the candidate answers, the answer is
  * reviewed (one model call), and progress is recomputed locally. The session state lives in localStorage.
- * Every step waits for the candidate's Proceed, Edit, or Regenerate. The interview ends on its own when
- * the question limit or the time runs out.
+ * The candidate answers, reads the review, and asks for the next question. The interview ends on its own
+ * when the question limit or the time runs out.
  */
 "use client";
 
 import { useCallback, useRef, useState } from "react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
-import { planQuestionAction, reviewAnswerAction } from "../actions";
+import { planQuestionAction, reviewAnswerAction, type InterviewActionResult } from "../actions";
 import { computeProgress } from "../lib/progress";
 import type { InterviewSessionState, InterviewSetupValues, SessionHistoryEntry } from "../types";
 
@@ -22,6 +22,11 @@ export interface StartOptions {
   profileId?: string | null;
   /** Weak areas to lean on in the questions, passed to the planner as a direction. */
   focus?: string | null;
+}
+
+function unwrap<T>(result: InterviewActionResult<T>): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }
 
 function remainingMinutes(setup: InterviewSetupValues, startedAt: string): number {
@@ -86,11 +91,16 @@ export function useInterviewSession() {
     async (current: InterviewSessionState, direction?: string) => {
       const remaining = remainingMinutes(current.setup, current.started_at);
       if (current.questions_asked >= current.setup.max_questions || remaining <= 0) {
-        update({ stage: "report", current_question: null, time_remaining_minutes: remaining });
+        update({
+          stage: "report",
+          current_question: null,
+          time_remaining_minutes: remaining,
+          ended_at: new Date().toISOString(),
+        });
         return;
       }
-      const response = await run("question", () =>
-        planQuestionAction({
+      const response = await run("question", async () =>
+        unwrap(await planQuestionAction({
           setup: current.setup,
           session_history: current.session_history,
           progress_state: current.progress_state,
@@ -99,7 +109,7 @@ export function useInterviewSession() {
           max_questions: current.setup.max_questions,
           time_remaining_minutes: remaining,
           direction: direction ?? current.focus ?? undefined,
-        })
+        }))
       );
       if (!response) return;
       update({
@@ -118,19 +128,21 @@ export function useInterviewSession() {
     async (current: InterviewSessionState, answer: string) => {
       const question = current.current_question;
       if (!question) return;
-      const response = await run("review", () =>
-        reviewAnswerAction({
-          question: question.question,
-          candidate_answer: answer,
-          position_level: current.setup.position_level,
-          question_type: question.question_type,
-          difficulty: question.difficulty,
-          expected_keywords: question.expected_keywords,
-          evaluation_criteria: question.evaluation_criteria,
-          red_flags: question.red_flags,
-          sample_strong_answer: question.sample_strong_answer,
-          sample_weak_answer: question.sample_weak_answer,
-        })
+      const response = await run("review", async () =>
+        unwrap(
+          await reviewAnswerAction({
+            question: question.question,
+            candidate_answer: answer,
+            position_level: current.setup.position_level,
+            question_type: question.question_type,
+            difficulty: question.difficulty,
+            expected_keywords: question.expected_keywords,
+            evaluation_criteria: question.evaluation_criteria,
+            red_flags: question.red_flags,
+            sample_strong_answer: question.sample_strong_answer,
+            sample_weak_answer: question.sample_weak_answer,
+          }),
+        ),
       );
       if (!response) return;
       const entry: SessionHistoryEntry = {
@@ -149,32 +161,20 @@ export function useInterviewSession() {
         const all_questions_asked = prev.all_questions_asked.includes(entry.question)
           ? prev.all_questions_asked
           : [...prev.all_questions_asked, entry.question];
+        const computed = computeProgress(history);
         return {
           ...prev,
           latest_review: response,
           current_answer: answer,
           session_history: history,
           all_questions_asked,
+          progress_state: computed.updated_profile,
+          performance_trend: computed.performance_trend,
           stage: "review",
         };
       });
     },
     [run, update]
-  );
-
-  /** Progress: recompute the performance profile from the history. Local, so there is no model call. */
-  const track = useCallback(
-    (current: InterviewSessionState) => {
-      if (!current.latest_review) return;
-      const computed = computeProgress(current.session_history);
-      update({
-        progress_snapshot: current.progress_state,
-        progress_state: computed.updated_profile,
-        performance_trend: computed.performance_trend,
-        stage: "progress",
-      });
-    },
-    [update]
   );
 
   /** Starts a fresh session from the setup form and plans the first question. */
@@ -203,18 +203,8 @@ export function useInterviewSession() {
     [plan, session]
   );
 
-  /** Accepts the question (optionally reworded) and moves to the answer. */
-  const proceedFromQuestion = useCallback(
-    (question?: string) =>
-      update((prev) => ({
-        ...prev,
-        current_question: prev.current_question
-          ? { ...prev.current_question, question: question ?? prev.current_question.question }
-          : prev.current_question,
-        stage: "answer",
-      })),
-    [update]
-  );
+  /** Keeps the half-typed answer in the saved session, so a reload does not lose it. */
+  const setAnswer = useCallback((answer: string) => update({ current_answer: answer }), [update]);
 
   const submitAnswer = useCallback(
     (answer: string) => {
@@ -225,12 +215,8 @@ export function useInterviewSession() {
     [review, state, update]
   );
 
-  const proceedFromReview = useCallback(() => {
-    if (state) track(state);
-  }, [state, track]);
-
   /** Moves to the next question: the planner runs next, or the interview ends at the limit. */
-  const proceedFromProgress = useCallback(() => {
+  const nextQuestion = useCallback(() => {
     if (!state) return;
     const next: InterviewSessionState = {
       ...state,
@@ -245,14 +231,6 @@ export function useInterviewSession() {
     void plan(next);
   }, [plan, session, state]);
 
-  const editQuestion = useCallback(
-    (question: string) =>
-      update((prev) =>
-        prev.current_question ? { ...prev, current_question: { ...prev.current_question, question } } : prev
-      ),
-    [update]
-  );
-
   /** Plans the question again. The optional note steers the new one. Also used to retry a failed plan. */
   const regenerateQuestion = useCallback(
     (direction?: string) => {
@@ -261,12 +239,8 @@ export function useInterviewSession() {
     [plan, state]
   );
 
-  const undoProgress = useCallback(() => {
-    if (!state) return;
-    update({ progress_state: state.progress_snapshot ?? {}, progress_snapshot: null, stage: "review" });
-  }, [state, update]);
-
-  const endInterview = useCallback(() => update({ stage: "report" }), [update]);
+  /** Links a finished interview to a profile saved afterwards, so the report records it there. */
+  const attachProfile = useCallback((profileId: string) => update({ profile_id: profileId }), [update]);
 
   const reset = useCallback(() => {
     runToken.current += 1;
@@ -275,6 +249,18 @@ export function useInterviewSession() {
     session.clear();
   }, [session]);
 
+  /** Ends early with a report. With nothing answered there is nothing to report, so it just closes. */
+  const endInterview = useCallback(() => {
+    if (!state?.session_history.length) {
+      reset();
+      return;
+    }
+    runToken.current += 1;
+    setPending(null);
+    setError(null);
+    update({ stage: "report", ended_at: new Date().toISOString() });
+  }, [reset, state, update]);
+
   return {
     state,
     pending,
@@ -282,13 +268,11 @@ export function useInterviewSession() {
     error,
     cancel,
     start,
-    proceedFromQuestion,
+    setAnswer,
     submitAnswer,
-    proceedFromReview,
-    proceedFromProgress,
-    editQuestion,
+    nextQuestion,
     regenerateQuestion,
-    undoProgress,
+    attachProfile,
     endInterview,
     reset,
   };

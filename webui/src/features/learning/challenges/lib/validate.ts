@@ -5,6 +5,7 @@ import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions } fro
 
 export const TOPIC_MAX = 200;
 export const INSTRUCTIONS_MAX = 1000;
+export const ANSWER_MAX = 6000;
 export const MIN_CHALLENGES = 1;
 export const MAX_CHALLENGES = 5;
 export const DEFAULT_CHALLENGES = 3;

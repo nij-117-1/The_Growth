@@ -12,7 +12,7 @@ export default function McqRoutePage() {
   return (
     <>
       <SetPageTitle title="MCQ Generator" />
-      <ToolSessions toolId="practice.testing-portal.mcq" label="MCQ set" picker>
+      <ToolSessions toolId="practice.testing-portal.mcq" label="MCQ set" picker description={metadata.description}>
         <McqForm />
       </ToolSessions>
     </>

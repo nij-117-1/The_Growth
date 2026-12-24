@@ -19,12 +19,12 @@ interface CoachChatProps {
   messages: CoachMessage[];
   pendingText: string | null;
   coachBusy: boolean;
+  error: string | null;
   suggestsPlan: boolean;
   hasPlan: boolean;
   planBusy: boolean;
   onSend: (text: string) => Promise<boolean>;
   onBuildPlan: () => void;
-  onViewPlan: () => void;
   onStop: () => void;
 }
 
@@ -51,19 +51,21 @@ export function CoachChat({
   messages,
   pendingText,
   coachBusy,
+  error,
   suggestsPlan,
   hasPlan,
   planBusy,
   onSend,
   onBuildPlan,
-  onViewPlan,
   onStop,
 }: CoachChatProps) {
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    // Scroll only the conversation box, never the page.
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [messages.length, pendingText]);
 
   async function send() {
@@ -83,9 +85,15 @@ export function CoachChat({
   }
 
   return (
-    <Card className="flex min-h-[60dvh] flex-col">
-      <CardContent className="flex flex-1 flex-col gap-4 pt-6">
-        <div className="flex-1 space-y-4 overflow-y-auto" aria-label="Conversation with the coach" role="log">
+    <Card className="flex flex-col lg:sticky lg:top-4">
+      <CardContent className="flex flex-col gap-4 pt-6">
+        <div
+          ref={logRef}
+          tabIndex={0}
+          role="log"
+          aria-label="Conversation with the coach"
+          className="max-h-[55dvh] min-h-40 space-y-4 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {messages.map((message) => (
             <Bubble key={message.id} message={message} />
           ))}
@@ -96,7 +104,6 @@ export function CoachChat({
               </div>
             </div>
           )}
-          <div ref={endRef} />
         </div>
 
         {coachBusy && (
@@ -109,19 +116,19 @@ export function CoachChat({
           </div>
         )}
 
-        {suggestsPlan && (
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {suggestsPlan && !hasPlan && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
             <p className="text-sm">The coach thinks you are ready for a plan.</p>
-            {hasPlan ? (
-              <Button variant="outline" onClick={onViewPlan} className="min-h-11 lg:hidden">
-                View plan
-              </Button>
-            ) : (
-              <Button onClick={onBuildPlan} disabled={planBusy} className="min-h-11">
-                {planBusy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-                {planBusy ? "Building your plan" : "Build my plan"}
-              </Button>
-            )}
+            <Button onClick={onBuildPlan} disabled={planBusy} className="min-h-11">
+              {planBusy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+              {planBusy ? "Building your plan" : "Build my plan"}
+            </Button>
           </div>
         )}
 
@@ -132,7 +139,7 @@ export function CoachChat({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Ask anything about this field…"
+            placeholder="Reply, or ask anything about this field…"
             maxLength={2000}
             className="min-h-11 resize-none"
           />

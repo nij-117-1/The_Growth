@@ -12,7 +12,7 @@ export default function ExpertAnswerRoutePage() {
   return (
     <>
       <SetPageTitle title="Expert Answer" />
-      <ToolSessions toolId="practice.testing-portal.answer" label="answer" picker>
+      <ToolSessions toolId="practice.testing-portal.answer" label="answer" picker description={metadata.description}>
         <AnswerForm />
       </ToolSessions>
     </>

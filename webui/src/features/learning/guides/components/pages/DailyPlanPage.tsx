@@ -21,9 +21,11 @@ import {
 } from "@/features/learning/explainer/components/fields";
 import { DailyPlannerFormSchema, type DailyPlannerResponse } from "../../types";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
+import { unwrapResult } from "../../lib/result";
 import { dailyPlanAction } from "../../actions/daily-plan";
 import { DailyPlanResult } from "../results/DailyPlanResult";
 import {
+  dailyMinutesOptions,
   dailyPlanLevelOptions,
   learningFocusOptions,
   targetMasteryOptions,
@@ -31,16 +33,19 @@ import {
 
 type DailyPlannerFormValues = z.infer<typeof DailyPlannerFormSchema>;
 
+const run = async (values: DailyPlannerFormValues) => unwrapResult(await dailyPlanAction(values));
+
 const STORAGE_KEY = "learning.guides.daily-plan.v1";
 
 const DEFAULTS: DailyPlannerFormValues = {
-  master_topic: "React component design",
-  subtopic_preference: "Compound components",
+  master_topic: "",
+  subtopic_preference: "",
   user_level: "intermediate",
   target_mastery: "competency",
-  existing_knowledge: "Comfortable with hooks and props, but not context composition at scale.",
+  existing_knowledge: "",
   learning_focus: RANDOM_CHOICE,
   history: "",
+  minutes_available: "60",
 };
 
 export function DailyPlanPage() {
@@ -50,17 +55,26 @@ export function DailyPlanPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<DailyPlannerFormValues, DailyPlannerResponse>({
-    run: dailyPlanAction,
+    run: run,
     onSuccess: persisted.setResult,
   });
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
 
+  /** Carries today's plan into the history field, so the next plan continues from it. */
+  function planNextSession() {
+    if (!result) return;
+    const done = `Last session: ${result.learning_objective}\n${result.structured_roadmap.join("\n")}`;
+    persisted.form.setValue("history", done.slice(0, 2000), { shouldDirty: true });
+    persisted.form.setValue("subtopic_preference", "");
+    void persisted.form.handleSubmit(tool.execute)();
+  }
+
   return (
     <ExplainerPageShell
       title="Daily Study Plan"
-      description="Generate a detailed daily study plan with a structured roadmap, mastery gap analysis, and a recommended exercise."
+      description="Plan one study session: timed steps that fit the time you have today, what you are still missing, and one exercise to prove it."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -70,6 +84,7 @@ export function DailyPlanPage() {
         />
       }
       busy={tool.isPending}
+      onStop={tool.cancel}
       busyLabel="Planning your day…"
       hasResult={Boolean(result)}
       form={
@@ -81,6 +96,15 @@ export function DailyPlanPage() {
             disabled={tool.isPending}
             {...persisted.form.register("master_topic")}
             error={errors.master_topic?.message}
+          />
+          <SelectField
+            label="Time today"
+            name="minutes_available"
+            htmlFor="minutes_available"
+            control={persisted.form.control}
+            options={dailyMinutesOptions}
+            disabled={tool.isPending}
+            error={errors.minutes_available?.message}
           />
           <SelectField
             label="Your Level"
@@ -138,6 +162,7 @@ export function DailyPlanPage() {
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
+            note="Your entries are sent to an AI model."
             submitLabel="Generate Daily Plan"
             submitPendingLabel="Planning your day…"
           />
@@ -149,12 +174,13 @@ export function DailyPlanPage() {
             result={result}
             busy={tool.isPending}
             onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
+            onNext={planNextSession}
           />
         ) : (
           <EmptyResult
             icon={CalendarDays}
             title="No plan yet"
-            description="Fill in the form and generate to see your daily study plan here."
+            description='Try the topic "React component design" with 1 hour available.'
           />
         )
       }

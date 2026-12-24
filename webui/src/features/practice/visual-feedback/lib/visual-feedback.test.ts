@@ -9,7 +9,7 @@ import { rubricById, rubricForKind } from "./rubrics";
 import { checkImageBytes, checkImageMeta, isSafeThumbnail, sniffImageType } from "./image-check";
 import { feedbackInstructions, rubricText } from "./prompt";
 import { alignCriteria, entryFromModel, normalizeEntries } from "./normalize";
-import { overallRating, ratingsOverTime, skillsWithTrend, summarise } from "./stats";
+import { overallRating, previousAttempt, ratingsOverTime, recentSkills, skillsWithTrend, summarise } from "./stats";
 import { entryToMarkdown } from "./to-markdown";
 import { validateInput } from "./validate";
 import { feedbackSchema } from "./schema";
@@ -117,6 +117,7 @@ test("entryFromModel limits lists and drops an unsafe thumbnail", () => {
       fixes: ["1", "2", "3"],
       drill: "do it",
       cannot_tell: "colour",
+      since_last: "",
     },
     rubric: rubricForKind("creative"),
     id: "x",
@@ -172,8 +173,33 @@ test("ratingsOverTime needs 2 critiques of the same skill and returns oldest fir
 
 test("entryToMarkdown has card sections and the limits note", () => {
   const md = entryToMarkdown(entry());
-  assert.match(md, /^## What I can see/);
+  assert.match(md, /^## Fix next\n1\. b\n2\. c/);
   assert.match(md, /### Proportion: 3\/5/);
-  assert.match(md, /## Top fixes\n1\. b\n2\. c/);
+  assert.match(md, /## What I can see/);
+  assert.doesNotMatch(md, /## Since last time/);
+  assert.match(entryToMarkdown(entry({ sinceLast: "Head size fixed." })), /^## Since last time/);
   assert.match(md, /## What I can't tell from a photo/);
+});
+
+test("previousAttempt and recentSkills match skill and rubric, newest first", () => {
+  const list = [
+    entry({ id: "1", createdAt: "2026-01-01T00:00:00.000Z" }),
+    entry({ id: "2", createdAt: "2026-01-02T00:00:00.000Z", skill: "figure  drawing" }),
+    entry({ id: "3", createdAt: "2026-01-03T00:00:00.000Z", skill: "Boxing", rubricId: "physical" }),
+  ];
+  assert.equal(previousAttempt(list, "Figure Drawing", "creative")?.id, "2");
+  assert.equal(previousAttempt(list, "Figure drawing", "creative", list[1].createdAt)?.id, "1");
+  assert.equal(previousAttempt(list, "Figure drawing", "physical"), null);
+  assert.deepEqual(recentSkills(list).map((s) => s.skill), ["Boxing", "figure  drawing"]);
+});
+
+test("rubric choice and since_last stay optional", () => {
+  const picked = validateInput({ skill: "x", focus: "", level: "some", rubric: "physical" });
+  assert.ok(picked.ok && picked.value.rubric === "physical");
+  const none = validateInput({ skill: "x", focus: "", level: "some", rubric: "bogus" });
+  assert.ok(none.ok && none.value.rubric === undefined);
+  assert.match(feedbackInstructions(rubricForKind("creative"), true), /Never diagnose/);
+  const [old, next] = normalizeEntries([entry(), entry({ id: "e2", sinceLast: "Better." })]);
+  assert.equal(old.sinceLast, undefined);
+  assert.equal(next.sinceLast, "Better.");
 });

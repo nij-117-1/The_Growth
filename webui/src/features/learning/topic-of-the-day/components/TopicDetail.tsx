@@ -112,7 +112,11 @@ export function TopicDetail({
         context: "",
         customInstructions: "",
       }),
-    );
+    ).catch(() => null);
+    if (!outcome) {
+      toast.error("Could not reach the server. Try again.");
+      return;
+    }
     if (outcome.status === "cancelled") {
       setNotice(CANCELLED_NOTICE);
       return;
@@ -171,7 +175,7 @@ export function TopicDetail({
         ) : (
           <Button variant="outline" className="h-11 sm:h-8" onClick={() => void regenerate(topic)}>
             <RefreshCw className="size-4" />
-            Regenerate as new topic
+            Get another topic
           </Button>
         )}
       </div>

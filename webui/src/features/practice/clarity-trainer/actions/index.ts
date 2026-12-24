@@ -69,6 +69,7 @@ export async function generateScenarioAction(input: ScenarioFormValues): Promise
     stakes: stakes as (typeof scenarioStakes)[number] | undefined,
     time_limit_seconds: timeLimit ? Number(timeLimit) : undefined,
     user_context: form.user_context.trim() || undefined,
+    real_situation: form.real_situation.trim() || undefined,
   };
   const request = parse(ScenarioRequestSchema, payload, "Invalid scenario payload");
 

@@ -10,7 +10,7 @@ import { safeParse } from "@/lib/validate";
 import { findAtPath, flattenNodes, mapAtPath, titlesAlongPath } from "@/features/learning/roadmap/lib/tree";
 import { getMap, saveMap } from "../lib/db";
 import { generateBranches } from "../lib/generate";
-import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, type ExpandKnowledgeNodeResult, type KnowledgeNode } from "../types";
+import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, NOTES_MAX, TITLE_MAX, type ExpandKnowledgeNodeResult, type KnowledgeNode } from "../types";
 
 /**
  * Adds branches under the node at `path`. `baseVersion` is the map version the learner was looking
@@ -43,7 +43,12 @@ export async function expandKnowledgeNodeAction(
     throw new Error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
   }
 
-  const titles = await generateBranches({
+  const notes = [node.notes, input.text].filter(Boolean).join("\n\n");
+  if (notes.length > NOTES_MAX) {
+    throw new Error("The notes on this point are full. Shorten them, then add branches again.");
+  }
+
+  const { branches: titles, question } = await generateBranches({
     map_subject: map.subject,
     path_titles: titlesAlongPath(topics, input.path),
     existing_titles: existingTitles,
@@ -53,7 +58,7 @@ export async function expandKnowledgeNodeAction(
   // Skip titles the node already has, then cap the batch so the map stays within its limit.
   const seen = new Set(node.subtopics.map((child) => child.title.trim().toLowerCase()));
   const fresh: string[] = [];
-  for (const title of titles.map((t) => t.trim())) {
+  for (const title of titles.map((t) => t.trim().slice(0, TITLE_MAX))) {
     const key = title.toLowerCase();
     if (!title || seen.has(key)) continue;
     seen.add(key);
@@ -64,10 +69,12 @@ export async function expandKnowledgeNodeAction(
     .slice(0, room)
     .map((title) => ({ id: crypto.randomUUID(), title, notes: "", subtopics: [] }));
 
-  const notesAddition = input.text;
+  // Nothing new to keep: the learner's text stays in the box so they can add detail to it.
+  if (added.length === 0) return { ok: true, added: 0, question, map };
+
   const nextTopics = mapAtPath(topics, input.path, (target) => ({
     ...target,
-    notes: [target.notes, notesAddition].filter(Boolean).join("\n\n"),
+    notes,
     subtopics: [...target.subtopics, ...added],
   }));
 
@@ -79,7 +86,5 @@ export async function expandKnowledgeNodeAction(
   if (outcome.status === "missing") throw new Error("Failed to save the map.");
   if (outcome.status === "conflict") return { ok: false, reason: "conflict", latest: outcome.latest };
 
-  const updated = findAtPath([outcome.map.root], input.path);
-  if (!updated) throw new Error("Failed to read the updated point.");
-  return { ok: true, node: updated, map: outcome.map };
+  return { ok: true, added: added.length, question: "", map: outcome.map };
 }

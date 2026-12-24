@@ -58,3 +58,24 @@ export function keepListedResources<T extends { url?: string }>(
   }
   return kept;
 }
+
+const MARKDOWN_LINK = /!?\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+const BARE_URL = /<?\b(?:https?:\/\/|www\.)[^\s<>()\]]+>?/gi;
+
+/**
+ * Removes links the model wrote that did not come from a search, so an invented address is never
+ * shown as a real one. Link text is kept. URLs in `allowed` stay as they are.
+ */
+export function stripUnlistedLinks(text: string, allowed: readonly string[] = []): string {
+  const ok = new Set(allowed.map((url) => normalizeUrl(url)).filter(Boolean));
+  const listed = (url: string) => ok.has(normalizeUrl(url.replace(/^<|[>.,;:!?]+$/g, "")));
+  const kept: string[] = [];
+  const hold = (value: string) => `\u0000${kept.push(value) - 1}\u0000`;
+  return text
+    .replace(MARKDOWN_LINK, (match, label: string, url: string) => (listed(url) ? hold(match) : label))
+    .replace(BARE_URL, (url) => {
+      if (listed(url)) return url;
+      return "(link removed: not checked)" + (/[.,;:!?]+$/.exec(url)?.[0] ?? "");
+    })
+    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => kept[Number(index)]);
+}

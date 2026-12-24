@@ -20,14 +20,14 @@ import { VoiceTextarea } from "@/features/voice";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
-import { ListChecks, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, ListChecks, Pencil, Sparkles, Target, Trash2 } from "lucide-react";
 import {
   PROGRESS_NOTE_MAX,
   PROGRESS_NOTE_MIN,
   SKILL_NAME_MAX,
   type SkillArchitectTree,
 } from "../types";
-import { levelProgress, reconcileCompleted, treeProgress } from "../lib/progress";
+import { currentLevelIndex, levelProgress, reconcileCompleted, treeProgress } from "../lib/progress";
 import { setCompletedSkillsAction, updateSkillProgressAction } from "../actions/progress";
 import { addSkillAction, removeSkillAction, renameSkillAction } from "../actions/edit";
 
@@ -39,6 +39,11 @@ interface SkillProgressPanelProps {
 export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  // Which level starts expanded. Fixed at mount so ticking the last box does not close the list in use.
+  const [openAtStart] = useState(() =>
+    Math.max(0, currentLevelIndex(tree.response.skill_tree_levels, tree.completed_skills)),
+  );
   const [isSaving, startSave] = useTransition();
   const [isUpdating, startUpdate] = useTransition();
   const [editing, setEditing] = useState<{ skillId: string; value: string } | null>(null);
@@ -49,6 +54,11 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   const overall = treeProgress(tree);
   const percent = overall.total === 0 ? 0 : Math.round((overall.done / overall.total) * 100);
   const busy = isSaving || isUpdating;
+  const current = currentLevelIndex(levels, completed);
+  const currentLevel = levels[current];
+  const nextSkills = currentLevel
+    ? currentLevel.root_skills.filter((_, position) => !completed.includes(currentLevel.root_skill_ids?.[position] ?? ""))
+    : [];
 
   /**
    * Runs one save. `optimistic` is shown straight away and rolled back if the server
@@ -113,16 +123,16 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   const submitUpdate = () => {
     const trimmed = note.trim();
     if (trimmed.length < PROGRESS_NOTE_MIN) {
-      setError(`Describe your progress in at least ${PROGRESS_NOTE_MIN} characters.`);
+      setUpdateError(`Describe your progress in at least ${PROGRESS_NOTE_MIN} characters.`);
       return;
     }
-    setError(null);
+    setUpdateError(null);
     startUpdate(async () => {
       try {
         onChange(await updateSkillProgressAction(tree.id, trimmed));
         setNote("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not update the tree. Try again.");
+        setUpdateError(err instanceof Error ? err.message : "Could not update the tree. Try again.");
       }
     });
   };
@@ -146,6 +156,36 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           <Progress value={percent} aria-label="Overall progress" />
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {currentLevel ? (
+          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/10 p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Target className="h-4 w-4 shrink-0" aria-hidden />
+              Next up: {nextSkills[0]}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {currentLevel.level_name} · {nextSkills.length} skill{nextSkills.length === 1 ? "" : "s"} left
+            </p>
+            {currentLevel.proof_of_mastery.trim() !== "" && (
+              <div className="text-sm">
+                <p className="font-medium">Prove this level by:</p>
+                <MarkdownContent content={currentLevel.proof_of_mastery.trim()} />
+              </div>
+            )}
+          </div>
+        ) : (
+          overall.total > 0 && (
+            <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm font-medium">
+              Every root skill is done. Regenerate the tree with a higher target to keep going.
+            </p>
+          )
+        )}
+
         {isSaving && (
           <p role="status" className="text-sm text-muted-foreground">
             Saving your changes. Checkboxes and edit buttons are paused until this finishes.
@@ -157,13 +197,18 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           const ids = level.root_skill_ids ?? [];
           const draft = adding[levelIndex] ?? "";
           return (
-            <section key={`${level.level_name}-${levelIndex}`} className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">{level.level_name}</h3>
+            <details
+              key={`${level.level_name}-${levelIndex}`}
+              open={levelIndex === openAtStart}
+              className="group space-y-2 rounded-lg border border-border px-3"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
+                <h3 className="min-w-0 flex-1 text-sm font-semibold">{level.level_name}</h3>
                 <span className="text-xs text-muted-foreground">
                   {progress.done}/{progress.total}
                 </span>
-              </div>
+              </summary>
               <ul className="space-y-2">
                 {level.root_skills.map((skill, position) => {
                   const skillId = ids[position];
@@ -252,7 +297,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                 })}
               </ul>
               <form
-                className="flex flex-wrap items-center gap-2 pt-1"
+                className="flex flex-wrap items-center gap-2 pb-3 pt-1"
                 onSubmit={(event) => {
                   event.preventDefault();
                   addSkill(levelIndex);
@@ -279,7 +324,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                   Add skill
                 </Button>
               </form>
-            </section>
+            </details>
           );
         })}
 
@@ -288,7 +333,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
             What have you done since last time?
           </label>
           <p id="progress-note-privacy" className="text-xs text-muted-foreground">
-            Your note is sent to an AI model to work out next steps.
+            Your note is sent to an AI model. It may reword or add skills; skills you finished are kept.
           </p>
           <VoiceTextarea
             id="progress-note"
@@ -327,9 +372,9 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           </p>
         )}
 
-        {error && (
+        {updateError && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {updateError}
           </p>
         )}
 

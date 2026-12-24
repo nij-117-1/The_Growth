@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import {
   SkillArchitectFormSchema,
@@ -19,15 +20,14 @@ import { generateSkillTree } from "../lib/generate";
 export async function skillArchitectGenerateAction(
   input: SkillArchitectFormValues
 ): Promise<SkillArchitectResponse> {
-  safeParse(SkillArchitectFormSchema, input, "Invalid skill architect request");
+  await validateIdentity();
+  const values = safeParse(SkillArchitectFormSchema, input, "Invalid skill architect request");
 
   const payload: SkillArchitectRequest = {
-    domain_or_skill: input.domain_or_skill,
-    current_proficiency: input.current_proficiency,
-    target_mastery_level: input.target_mastery_level,
-    ...(input.learning_constraints.trim()
-      ? { learning_constraints: input.learning_constraints.trim() }
-      : {}),
+    domain_or_skill: values.domain_or_skill,
+    current_proficiency: values.current_proficiency,
+    target_mastery_level: values.target_mastery_level,
+    ...(values.learning_constraints ? { learning_constraints: values.learning_constraints } : {}),
   };
   safeParse(SkillArchitectRequestSchema, payload, "Invalid skill architect payload");
 

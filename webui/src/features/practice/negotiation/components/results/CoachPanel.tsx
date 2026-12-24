@@ -137,13 +137,6 @@ export function CoachPanel({ reviews, isPending, error, onUseRewrite }: CoachPan
           </p>
         )}
 
-        {!latest && !isPending && (
-          <p className="text-sm text-muted-foreground">
-            Write a draft in the chat box and choose <span className="font-medium text-foreground">Review with coach</span>.
-            The coach comments here. The opponent does not see your draft until you submit it to them.
-          </p>
-        )}
-
         {latest && (
           <>
             <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">

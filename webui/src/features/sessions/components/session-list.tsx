@@ -23,6 +23,8 @@ function formatUpdated(iso: string): string {
 
 interface SessionListProps {
   label: string;
+  /** What the tool is for. */
+  description?: string | null;
   sessions: SessionMeta[];
   activeId: string;
   busy: boolean;
@@ -36,6 +38,7 @@ interface SessionListProps {
 
 export function SessionList({
   label,
+  description,
   sessions,
   activeId,
   busy,
@@ -68,6 +71,7 @@ export function SessionList({
           <h2 id="session-list-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
             Your {label} sessions
           </h2>
+          {description && <p className="max-w-2xl text-sm text-foreground">{description}</p>}
           <p className="max-w-2xl text-sm text-muted-foreground">
             Pick a session to continue, or start a new one. Each session keeps its own inputs and results, and
             follows you to any device.

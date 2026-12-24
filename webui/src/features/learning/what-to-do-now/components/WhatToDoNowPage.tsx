@@ -1,7 +1,7 @@
 // src/features/learning/what-to-do-now/components/WhatToDoNowPage.tsx
 /**
  * What To Do Now screen. The form comes first. Once a plan is back, it shows as the result, and
- * Get next actions runs again from the form. The form and last result stay in this browser.
+ * Get next actions runs again from the form. The form and last result are saved to the user's account.
  */
 "use client";
 
@@ -90,23 +90,38 @@ export function WhatToDoNowPage() {
   ) : null;
 
   const formPage = (
-    <form onSubmit={submit} className="space-y-4">
-      {errorAlert}
+    <form
+      onSubmit={submit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !state.pending && state.ready) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
+      }}
+      className="space-y-4"
+    >
       {noticeAlert}
       {loadAlert}
       {loadingStatus}
       {saveAlert}
       <WhatToDoNowForm state={state} showErrors={attempted} />
-      <div className="flex gap-2">
-        <Button type="submit" className="h-11 flex-1 sm:h-9" disabled={state.pending || !state.ready}>
-          {state.pending ? <Loader2 className="motion-safe:animate-spin" /> : <Compass />}
-          {state.pending ? "Getting next actions…" : "Get next actions"}
-        </Button>
-        {state.pending ? (
-          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={state.cancel}>
-            Cancel
+      {/* The shell looks for an alert in here to bring a failed run back to the form on phones. */}
+      <div data-form-actions className="space-y-2">
+        {errorAlert}
+        <div className="flex gap-2">
+          <Button type="submit" className="h-11 flex-1 sm:h-9" disabled={state.pending || !state.ready}>
+            {state.pending ? <Loader2 className="motion-safe:animate-spin" /> : <Compass />}
+            {state.pending ? "Getting next actions…" : "Get next actions"}
           </Button>
-        ) : null}
+          {state.pending ? (
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={state.cancel}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Your goals, situation, time, and constraints are sent to an AI model.
+        </p>
       </div>
     </form>
   );
@@ -114,7 +129,6 @@ export function WhatToDoNowPage() {
   // On phones the form page is hidden while a run is active, so Cancel is repeated here. Desktop keeps it beside Get next actions.
   const resultPage = (
     <div className="space-y-4">
-      {result ? <div className="lg:hidden">{errorAlert}</div> : null}
       {noticeAlert}
       {saveAlert}
       {state.pending ? (
@@ -122,14 +136,19 @@ export function WhatToDoNowPage() {
           Cancel
         </Button>
       ) : null}
-      <WhatToDoNowResults result={result} stale={state.resultStale} onToggle={state.toggleDone} />
+      <WhatToDoNowResults
+        result={result}
+        stale={state.resultStale}
+        onToggle={state.toggleDone}
+        onNext={state.ready && !state.pending ? () => void state.submit() : undefined}
+      />
     </div>
   );
 
   return (
     <ExplainerPageShell
       title="What To Do Now"
-      description="Tell it your goals and where you are right now. Get a short list of next actions."
+      description="Stop deciding and start: say what you want and where you are, and get the one to three things to do right now."
       headerAction={
         hasContent ? (
           <Button

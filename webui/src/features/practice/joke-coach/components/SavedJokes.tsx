@@ -1,12 +1,12 @@
 // src/features/practice/joke-coach/components/SavedJokes.tsx
 /**
- * The Saved tab: jokes the user kept from Generate and Rewrite. Copy each one, or delete it with
+ * The Saved tab: the jokes the user kept. Work on one again, copy it, or delete it with
  * a two-tap confirm (the house pattern for destructive actions).
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bookmark, Check, Copy, Trash2 } from "lucide-react";
+import { Bookmark, Check, Copy, PenLine, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,13 @@ function preview(text: string): string {
   return flat.length > 40 ? `${flat.slice(0, 40)}…` : flat;
 }
 
-export function SavedJokes() {
+const SOURCE_LABEL: Record<SavedJoke["source"], string> = {
+  generate: "Written by AI",
+  rewrite: "Rewrite",
+  own: "Yours",
+};
+
+export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
   const [jokes, setJokes] = useState<SavedJoke[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -93,8 +99,7 @@ export function SavedJokes() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Jokes you save from Generate and Rewrite appear here. They are kept for your account and the
-        active master subject.
+        Your set list. Saved jokes are kept for your account and the active master subject.
       </p>
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
@@ -115,23 +120,24 @@ export function SavedJokes() {
         <EmptyResult
           icon={Bookmark}
           title="No saved jokes yet"
-          description="Save a joke from Generate or Rewrite and it will be kept here."
+          description="Save a joke from Work on a joke and it will be kept here."
         />
       )}
       {jokes?.map((joke) => (
         <Card key={joke.id}>
           <CardContent className="space-y-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="capitalize">
-                {joke.source === "generate" ? "Generated" : "Rewritten"}
-              </Badge>
+              <Badge variant="secondary">{SOURCE_LABEL[joke.source] ?? "Saved"}</Badge>
               <span className="text-xs text-muted-foreground">
                 {new Date(joke.createdAt).toLocaleDateString()}
               </span>
             </div>
             <p className="whitespace-pre-line break-words text-sm">{joke.joke}</p>
-            <p className="text-xs text-muted-foreground">AI-generated. Check it before you use it.</p>
             <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" className="h-11 gap-1.5 sm:h-8" onClick={() => onUse(joke.joke)}>
+                <PenLine className="h-4 w-4" aria-hidden />
+                Work on it
+              </Button>
               <Button
                 type="button"
                 variant="outline"

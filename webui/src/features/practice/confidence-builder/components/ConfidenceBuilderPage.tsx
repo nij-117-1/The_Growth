@@ -1,16 +1,16 @@
 "use client";
-// Confidence Builder home: saved task sets and the round in progress on the Tasks tab, and the practice History.
+// Confidence Builder home: the round in progress first, then saved task sets and progress.
 // Ported from the RN practice/confidence-builder index screen.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { HeartHandshake, ListChecks, Plus, RotateCcw, TrendingUp } from "lucide-react";
+import { ArrowRight, ChevronRight, HeartHandshake, Plus, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listConfidenceSetsAction } from "../actions";
-import { ActiveRoundCard } from "./ActiveRound";
+import { ActiveRoundCard, type SavedRound } from "./ActiveRound";
 import { HistoryPanel } from "./HistoryPanel";
 import { useConfidenceLog } from "../hooks/useConfidenceLog";
 import { focusLabelOf, comfortOptions } from "../options";
@@ -22,10 +22,13 @@ export function ConfidenceBuilderPage() {
   const [setsLoaded, setSetsLoaded] = useState(false);
   const [setsError, setSetsError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saved, setSaved] = useState<SavedRound | null>(null);
 
   useEffect(() => {
     let active = true;
-    listConfidenceSetsAction().then((result) => {
+    listConfidenceSetsAction()
+      .catch(() => ({ ok: false as const, error: "Could not reach the server." }))
+      .then((result) => {
       if (!active) return;
       if (result.ok) setSets(result.data);
       else setSetsError(result.error);
@@ -42,56 +45,98 @@ export function ConfidenceBuilderPage() {
     setLoadAttempt((attempt) => attempt + 1);
   }
 
+  const noSets = setsLoaded && sets.length === 0 && !setsError;
+  // The newest set in the same area is where the next task comes from.
+  const nextSet = saved ? sets.find((set) => set.form.focus === saved.focus) : undefined;
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-64 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Confidence Builder</h1>
           <p className="text-sm text-muted-foreground">
-            Take small, real-world steps to feel more confident. Rate your confidence before and after each task and watch it grow.
+            Confidence grows by doing. Try one small real-life task at a time and see how your rating changes.
           </p>
         </div>
-        <Link href="/practice/confidence-builder/new" className={cn(buttonVariants(), "h-11 sm:h-9")}>
-          <Plus />
-          New task set
-        </Link>
+        {noSets ? null : (
+          <Link
+            href="/practice/confidence-builder/new"
+            className={cn(buttonVariants({ variant: log.active ? "outline" : "default" }), "h-11 sm:h-9")}
+          >
+            <Plus />
+            New task set
+          </Link>
+        )}
       </div>
+
+      {log.active ? (
+        <ActiveRoundCard
+          key={log.active.startedAt}
+          state={log}
+          round={log.active}
+          onSaved={setSaved}
+        />
+      ) : log.error ? (
+        // While a round is open, its card shows the error next to the buttons, so it is not repeated here.
+        <p role="alert" className="text-sm text-destructive">
+          {log.error}
+        </p>
+      ) : null}
+
+      {saved && !log.active ? (
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
+          <p className="font-medium">
+            Saved. You did it: {saved.title}
+          </p>
+          <p>
+            Confidence {saved.before} → {saved.after} of 5.{" "}
+            {saved.after > saved.before
+              ? "That is real progress."
+              : "Trying counts, even when the rating does not move yet."}
+          </p>
+          <Link
+            href={nextSet ? `/practice/confidence-builder/${nextSet.id}` : "/practice/confidence-builder/new"}
+            className={cn(buttonVariants({ variant: "outline" }), "h-11 w-fit sm:h-9")}
+          >
+            Pick your next task
+            <ArrowRight />
+          </Link>
+        </div>
+      ) : null}
+
+      {setsError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <span>Your task sets could not be loaded. {setsError}</span>
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={retryLoadingSets}>
+            <RotateCcw />
+            Try again
+          </Button>
+        </div>
+      ) : null}
 
       <Tabs defaultValue="tasks">
         <TabsList className="h-12 sm:h-9">
-          <TabsTrigger value="tasks">Task sets</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="tasks" className="px-4">Task sets</TabsTrigger>
+          <TabsTrigger value="history" className="px-4">
+            Progress{log.entries.length > 0 ? ` (${log.entries.length})` : ""}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="tasks" className="mt-4 flex flex-col gap-4">
-          {/* While a round is open, its card shows the error next to the buttons, so it is not repeated here. */}
-          {log.error && !log.active ? (
-            <p role="alert" className="text-sm text-destructive">
-              {log.error}
-            </p>
-          ) : null}
-          {setsError ? (
-            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
-              <span>Your task sets could not be loaded. {setsError}</span>
-              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={retryLoadingSets}>
-                <RotateCcw />
-                Try again
-              </Button>
-            </div>
-          ) : null}
+          {!setsLoaded ? <p role="status" className="text-sm text-muted-foreground">Loading your task sets…</p> : null}
 
-          {log.active ? <ActiveRoundCard state={log} round={log.active} /> : null}
-
-          {!setsLoaded ? <p className="text-sm text-muted-foreground">Loading your task sets…</p> : null}
-
-          {setsLoaded && sets.length === 0 && !setsError ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
+          {noSets ? (
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-6 text-center sm:p-8">
               <HeartHandshake className="size-8 text-muted-foreground" />
-              <p className="font-medium">No task sets yet</p>
-              <p className="text-sm text-muted-foreground">Choose an area to feel more confident in, and get small tasks to try.</p>
-              <Link href="/practice/confidence-builder/new" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
-                <ListChecks />
-                New task set
+              <p className="font-medium">How it works</p>
+              <ol className="list-inside list-decimal space-y-1 text-left text-sm text-muted-foreground">
+                <li>Pick an area, such as speaking up, and get a few small tasks.</li>
+                <li>Start one, rate your confidence, then try it for real.</li>
+                <li>Rate again and watch your progress add up.</li>
+              </ol>
+              <Link href="/practice/confidence-builder/new" className={cn(buttonVariants(), "h-11 sm:h-9")}>
+                <Plus />
+                Get your first tasks
               </Link>
             </div>
           ) : null}
@@ -104,15 +149,10 @@ export function ConfidenceBuilderPage() {
         </TabsContent>
 
         <TabsContent value="history" className="mt-4 flex flex-col gap-4">
-          {log.error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {log.error}
-            </p>
-          ) : null}
           {log.loaded ? (
             <HistoryPanel entries={log.entries} summary={log.summary} onEdit={log.editEntry} onDelete={log.deleteEntry} />
           ) : (
-            <p className="text-sm text-muted-foreground">Loading your history…</p>
+            <p role="status" className="text-sm text-muted-foreground">Loading your progress…</p>
           )}
         </TabsContent>
       </Tabs>
@@ -136,10 +176,10 @@ function SetCard({ set }: { set: ConfidenceSet }) {
           <CardHeader>
             <CardTitle className="flex items-center justify-between gap-2">
               {focusLabelOf(set.form.focus)}
-              <TrendingUp className="size-4 text-muted-foreground" />
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </CardTitle>
             <CardDescription>
-              Comfort {comfort} · {tasks} task{tasks === 1 ? "" : "s"} · Updated {updated}
+              {comfort} comfort · {tasks} task{tasks === 1 ? "" : "s"} · Updated {updated}
             </CardDescription>
           </CardHeader>
           {coming !== "" ? (

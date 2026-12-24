@@ -9,16 +9,19 @@ export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Tutor Chat | Learning",
-  description: "A topic-scoped tutor chatbot that explains concepts and breaks them down each turn.",
+  description: "Learn one topic over many turns, with the key concepts listed under each reply.",
 };
 
 export default async function TutorChatRoutePage() {
   const sessions = await listSessionsAction();
+  // A server component renders once per request, so reading the clock here is stable.
+  // eslint-disable-next-line react-hooks/purity
+  const asOf = Date.now();
   return (
     <>
       <SetPageTitle title="Tutor Chat" />
       <Suspense fallback={null}>
-        <TutorChatPage initialSessions={sessions} />
+        <TutorChatPage initialSessions={sessions} asOf={asOf} />
       </Suspense>
     </>
   );

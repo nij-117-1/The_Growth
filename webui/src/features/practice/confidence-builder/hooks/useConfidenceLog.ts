@@ -25,7 +25,9 @@ export function useConfidenceLog() {
 
   useEffect(() => {
     let active = true;
-    loadConfidenceLogAction().then((result) => {
+    loadConfidenceLogAction()
+      .catch(() => ({ ok: false as const, error: "Your progress could not be loaded. Reload the page." }))
+      .then((result) => {
       if (!active) return;
       if (result.ok) setLog(result.data);
       else setError(result.error);
@@ -37,7 +39,7 @@ export function useConfidenceLog() {
   }, []);
 
   const apply = useCallback(async (request: Promise<ActionResult<ConfidenceLog>>): Promise<boolean> => {
-    const result = await request;
+    const result = await request.catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
     if (result.ok) {
       setLog(result.data);
       setError(null);

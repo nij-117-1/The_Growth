@@ -16,7 +16,7 @@ export default async function ArxivPaperRoutePage({ params }: ArxivPaperRoutePro
   const { id } = await params;
   const paperRef = id.map((part) => decodeURIComponent(part)).join("/");
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <SetPageTitle title="arXiv Paper" />
       <ArxivPaperPage paperRef={paperRef} />
     </div>

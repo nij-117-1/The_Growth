@@ -10,13 +10,9 @@ import { ExternalLink, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fetchObservationImageAction, searchObservationImagesAction } from "../actions/image-search";
+import { searchObservationImagesAction } from "../actions/image-search";
+import { loadSearchResult, type PickedImage } from "../lib/load-image";
 import type { ImageSearchResult } from "../types";
-
-export interface PickedImage {
-  file: File;
-  source: ImageSearchResult;
-}
 
 interface ImageSearchPanelProps {
   disabled?: boolean;
@@ -25,17 +21,6 @@ interface ImageSearchPanelProps {
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
-}
-
-function fileNameFor(title: string, mimeType: string): string {
-  const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-  const base =
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 60) || "image";
-  return `${base}.${extension}`;
 }
 
 export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
@@ -71,10 +56,7 @@ export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
     setError(null);
     setLoadingId(source.id);
     try {
-      const loaded = await fetchObservationImageAction({ thumbnailUrl: source.thumbnailUrl });
-      const blob = await (await fetch(loaded.dataUrl)).blob();
-      const file = new File([blob], fileNameFor(source.title, loaded.mimeType), { type: loaded.mimeType });
-      onPick({ file, source });
+      onPick(await loadSearchResult(source));
     } catch (err) {
       setError(messageOf(err, "Could not load that image. Pick another one."));
     } finally {

@@ -1,38 +1,117 @@
 // src/features/practice/guess-game/components/pages/GuessGamePage.tsx
 /**
- * Guess Game page: start a game, then guess the hidden item with the help of
- * increasingly revealing hints and an AI coach. A game ends when it is solved, revealed,
- * or out of guesses.
+ * Guess Game page: practise deductive reasoning. Start a game, narrow the hidden item down
+ * with free yes/no questions and hints, then guess it in as few tries as you can. A game
+ * ends when it is solved, revealed, or out of guesses.
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gamepad2, Sparkles } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { CustomSelectField, InputField, SelectField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { coachAction, guessAction, hintAction, startGameAction } from "../../actions";
+import { Disclosure } from "@/features/practice/components/Disclosure";
+import { askAction, coachAction, guessAction, hintAction, startGameAction } from "../../actions";
 import {
   GameStartFormSchema,
   RANDOM_CHOICE,
   type GameStartFormValues,
   type GameStartResponse,
   type GuessGameSession,
-  type GuessResponse,
 } from "../../types";
 import { categoryOptions, difficultyOptions } from "../../lib/options";
-import { isGameOver } from "../../lib/game-state";
-import { GuessGameBoard } from "../results/GuessGameBoard";
+import { isGameOver, warmthLabel } from "../../lib/game-state";
+import { GuessGameBoard, type TurnKind } from "../results/GuessGameBoard";
 
 const STORAGE_KEY = "practice.guess-game.form.v1";
 const SESSION_KEY = "practice.guess-game.session.v1";
 /** How long "start a new game" waits for a second tap before it disarms. */
 const REPLACE_CONFIRM_MS = 4000;
+
+const TURN_LABELS: Record<TurnKind, string> = {
+  ask: "Answering your question…",
+  guess: "Checking your guess…",
+  hint: "Writing a hint…",
+  coach: "Writing coaching…",
+};
+
+const ASK_LABELS = { yes: "Yes.", no: "No.", partly: "Partly.", unclear: "Can’t answer that with yes or no." };
+
+interface Turn {
+  session: GuessGameSession;
+  kind: TurnKind;
+  /** The question or guess. Empty for hints and coaching. */
+  text: string;
+}
+
+/** A finished move. Wrapped in an object because React state would call a bare function. */
+interface Move {
+  apply: (current: GuessGameSession) => GuessGameSession;
+}
+
+/** Calls the model for one move and returns how that move changes the game. */
+async function playTurn({ session: game, kind, text }: Turn): Promise<Move["apply"]> {
+  const { mystery_item, category, difficulty } = game;
+  const say = (content: string) => ({ role: "assistant" as const, content });
+  const said = (content: string) => ({ role: "user" as const, content });
+
+  if (kind === "ask") {
+    const reply = await askAction({ mystery_item, category, question: text });
+    const content = reply.is_guess
+      ? "That names an answer, so it counts as a guess. Press **Guess** to lock it in."
+      : `**${ASK_LABELS[reply.answer]}** ${reply.explanation}`;
+    return (current) => ({
+      ...current,
+      asked: reply.is_guess || reply.answer === "unclear" ? current.asked : [...(current.asked ?? []), text],
+      log: [...current.log, said(text), say(content)],
+    });
+  }
+
+  if (kind === "guess") {
+    const reply = await guessAction({ mystery_item, category, difficulty, guess: text });
+    return (current) => {
+      const guesses = [...current.guesses, text];
+      const answer = `The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`;
+      const content = reply.correct
+        ? `${reply.feedback}\n\n**Correct!** ${answer}`
+        : guesses.length >= current.maxGuesses
+          ? `${reply.feedback}\n\n**Out of guesses.** ${answer}`
+          : `**${warmthLabel(reply.closeness)}.** ${reply.feedback}\n\n*Nudge: ${reply.suggestion}*`;
+      return {
+        ...current,
+        guesses,
+        solved: reply.correct,
+        log: [...current.log, said(`Guess: ${text}`), say(content)],
+      };
+    };
+  }
+
+  if (kind === "hint") {
+    const reply = await hintAction({ mystery_item, category, previous_hints: game.hints });
+    return (current) => ({
+      ...current,
+      hints: reply.hints_used,
+      log: [...current.log, say(`**Hint ${reply.hints_used.length}:** ${reply.hint}\n\n${reply.encouragement}`)],
+    });
+  }
+
+  const reply = await coachAction({
+    mystery_item,
+    category,
+    failed_guesses: game.guesses,
+    questions: game.asked ?? [],
+    hint_number: game.hints.length,
+  });
+  const parts = [`**Coach:** ${reply.coaching}`, `**Try this:** ${reply.framework}`];
+  if (reply.partial_reveal) parts.push(`**Partial reveal:** ${reply.partial_reveal}`);
+  return (current) => ({ ...current, log: [...current.log, say(parts.join("\n\n"))] });
+}
 
 const DEFAULTS: GameStartFormValues = {
   category: RANDOM_CHOICE,
@@ -54,10 +133,11 @@ export function GuessGamePage() {
   const [guessDraft, setGuessDraft] = useState("");
   // Starting a game while one is still in play replaces it, so that needs a second tap.
   const [replaceArmed, setReplaceArmed] = useState(false);
+  const [turnLabel, setTurnLabel] = useState("");
 
-  const start = useToolRequest<GameStartFormValues, GameStartResponse>({
-    run: startGameAction,
-    onSuccess: (result) => {
+  const start = useToolRequest<{ values: GameStartFormValues; seen: string[] }, GameStartResponse>({
+    run: ({ values, seen }) => startGameAction(values, seen),
+    onSuccess: (result, input) => {
       setGuessDraft("");
       // Store the category and difficulty the server used, so "Random" is never saved as a setting.
       session.setValue({
@@ -70,128 +150,50 @@ export function GuessGamePage() {
         guesses: [],
         solved: false,
         revealed: false,
-        log: [
-          {
-            role: "assistant",
-            content: `**New game!** Category: ${result.category} · Difficulty: ${result.difficulty} · ${result.max_guesses} guesses\n\n**First hint:** ${result.first_hint}`,
-          },
-        ],
+        asked: [],
+        seen: input.seen,
+        log: [{ role: "assistant", content: `**First clue:** ${result.first_hint}` }],
       });
     },
   });
 
-  const guess = useToolRequest<
-    { session: GuessGameSession; guessText: string },
-    { response: GuessResponse; guessText: string }
-  >({
-    run: async ({ session: current, guessText }) => {
-      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
-      const response = await guessAction({
-        mystery_item: current.mystery_item,
-        category: current.category,
-        difficulty: current.difficulty,
-        guess: guessText,
-      });
-      return { response, guessText };
-    },
-    onSuccess: (result, input) => {
-      const current = session.value;
-      // Ignore a reply for a game that was replaced while the request was in flight.
-      if (!current || current.mystery_item !== input.session.mystery_item) return;
-      const { response, guessText } = result;
+  // One request for every move in the game, so only one runs at a time and only the latest error shows.
+  const turn = useToolRequest<Turn, Move>({
+    run: async (move) => ({ apply: await playTurn(move) }),
+    onSuccess: ({ apply }, { session: playedOn, kind, text }) => {
       // Clear the draft only if the player has not started typing something new.
-      setGuessDraft((draft) => (draft === guessText ? "" : draft));
-      const nextGuesses = [...current.guesses, guessText];
-      const outOfGuesses = !response.correct && nextGuesses.length >= current.maxGuesses;
-      const content = response.correct
-        ? `${response.feedback}\n\n**Correct!** The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`
-        : outOfGuesses
-          ? `${response.feedback}\n\n**Out of guesses.** The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`
-          : `${response.feedback}\n\n*Nudge: ${response.suggestion}*`;
-      session.setValue({
-        ...current,
-        guesses: nextGuesses,
-        solved: response.correct,
-        log: [...current.log, { role: "user", content: guessText }, { role: "assistant", content }],
-      });
-    },
-  });
-
-  const hint = useToolRequest<{ session: GuessGameSession }, { hints: string[]; hint: string; encouragement: string }>({
-    run: async ({ session: current }) => {
-      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
-      const response = await hintAction({
-        mystery_item: current.mystery_item,
-        category: current.category,
-        previous_hints: current.hints,
-      });
-      return { hints: response.hints_used, hint: response.hint, encouragement: response.encouragement };
-    },
-    onSuccess: (result, input) => {
-      const current = session.value;
-      if (!current || current.mystery_item !== input.session.mystery_item) return;
-      session.setValue({
-        ...current,
-        hints: result.hints,
-        log: [
-          ...current.log,
-          {
-            role: "assistant",
-            content: `**Hint ${result.hints.length}:** ${result.hint}\n\n${result.encouragement}`,
-          },
-        ],
-      });
-    },
-  });
-
-  const coach = useToolRequest<{ session: GuessGameSession }, { coaching: string; framework: string; partial_reveal?: string | null }>({
-    run: async ({ session: current }) => {
-      if (isGameOver(current)) throw new Error("This game is over. Start a new game to keep playing.");
-      const response = await coachAction({
-        mystery_item: current.mystery_item,
-        category: current.category,
-        failed_guesses: current.guesses,
-        hint_number: current.hints.length,
-      });
-      return {
-        coaching: response.coaching,
-        framework: response.framework,
-        partial_reveal: response.partial_reveal,
-      };
-    },
-    onSuccess: (result, input) => {
-      const current = session.value;
-      if (!current || current.mystery_item !== input.session.mystery_item) return;
-      const parts = [`**Coaching:** ${result.coaching}`, `**Framework:** ${result.framework}`];
-      if (result.partial_reveal) parts.push(`**Partial reveal:** ${result.partial_reveal}`);
-      session.setValue({
-        ...current,
-        log: [...current.log, { role: "assistant", content: parts.join("\n\n") }],
-      });
+      if (kind === "ask" || kind === "guess") setGuessDraft((draft) => (draft.trim() === text ? "" : draft));
+      // Ignore a reply for a game that was replaced while the request was in flight.
+      session.setValue((latest) =>
+        latest && latest.mystery_item === playedOn.mystery_item ? apply(latest) : latest
+      );
     },
   });
 
   const errors = persisted.form.formState.errors;
-  const isPending = start.isPending || guess.isPending || hint.isPending || coach.isPending;
+  const isPending = start.isPending || turn.isPending;
   const current = session.value;
   const gameInPlay = current !== null && !isGameOver(current);
   // The named step shown on the board while a request runs.
-  const pendingLabel = start.isPending
-    ? "Setting up the game…"
-    : guess.isPending
-      ? "Checking your guess…"
-      : hint.isPending
-        ? "Writing a hint…"
-        : coach.isPending
-          ? "Writing coaching…"
-          : null;
+  const pendingLabel = start.isPending ? "Setting up the game…" : turn.isPending ? turnLabel : null;
 
-  /** Stops waiting for every request in flight. Their replies are discarded and the typed guess is kept. */
+  /** Stops waiting for every request in flight. Their replies are discarded and the typed text is kept. */
   const stopWaiting = () => {
     start.cancel();
-    guess.cancel();
-    hint.cancel();
-    coach.cancel();
+    turn.cancel();
+  };
+
+  const play = (kind: TurnKind, text = "") => {
+    if (!current || isGameOver(current)) return;
+    setTurnLabel(TURN_LABELS[kind]);
+    turn.execute({ session: current, kind, text });
+  };
+
+  const startGame = (values: GameStartFormValues) => {
+    turn.cancel();
+    turn.reset();
+    const seen = current ? [...(current.seen ?? []), current.mystery_item].slice(-20) : [];
+    start.execute({ values, seen });
   };
 
   // Disarm the replace confirm after a few seconds, like the DraftStatus controls.
@@ -208,7 +210,7 @@ export function GuessGamePage() {
       return;
     }
     setReplaceArmed(false);
-    start.execute(values);
+    startGame(values);
   };
 
   const handleNewGame = () => {
@@ -236,17 +238,19 @@ export function GuessGamePage() {
 
   /** Starts a new game with the settings on the form. The finished game is replaced. */
   const handlePlayAgain = () => {
-    void persisted.form.handleSubmit(start.execute)();
+    void persisted.form.handleSubmit(startGame)();
   };
 
   return (
     <ExplainerPageShell
       title="Guess Game"
-      description="Guess a hidden mystery item using increasingly revealing hints, with an AI coach that keeps you on the right track."
+      description="Practise deduction: ask yes/no questions, use clues, and guess the hidden answer."
       hasResult={Boolean(current)}
       busy={start.isPending}
       busyLabel="Setting up the game…"
       onStop={stopWaiting}
+      backLabel="Game settings"
+      resultLabel="Back to game"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -265,8 +269,7 @@ export function GuessGamePage() {
             control={persisted.form.control}
             options={categoryOptions}
             disabled={start.isPending}
-            customPlaceholder="e.g. Anime character, Poem, Brand name"
-            hint="Random picks one category for you."
+            customPlaceholder="e.g. Animal, Invention, Historical event"
             error={errors.category?.message}
           />
           <SelectField
@@ -278,20 +281,18 @@ export function GuessGamePage() {
             disabled={start.isPending}
             error={errors.difficulty?.message}
           />
-          <InputField
-            label="Vocabulary Theme (optional)"
-            htmlFor="guess_theme"
-            placeholder="e.g. sci-fi movies, animals, 90s slang"
-            hint="Leave blank to let the item come from any theme."
-            disabled={start.isPending}
-            {...persisted.form.register("vocabulary_theme")}
-            error={errors.vocabulary_theme?.message}
-          />
-          <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            The mystery item, hints, and coaching are AI-generated. Your category, theme, and guesses are sent to your
-            configured AI model.
-          </p>
+          <Disclosure title="Add a theme (optional)">
+            <InputField
+              label="Theme"
+              htmlFor="guess_theme"
+              placeholder="e.g. space, 90s, your study topic"
+              hint="Leave blank for any theme."
+              maxLength={200}
+              disabled={start.isPending}
+              {...persisted.form.register("vocabulary_theme")}
+              error={errors.vocabulary_theme?.message}
+            />
+          </Disclosure>
           <FormActions
             isPending={start.isPending}
             error={start.error}
@@ -299,6 +300,7 @@ export function GuessGamePage() {
               replaceArmed ? "Tap again to replace this game" : current ? "Start a new game" : "Start game"
             }
             submitPendingLabel="Setting up the game…"
+            note="AI-generated game. Your settings, questions, and guesses are sent to your configured AI model."
           />
         </form>
       }
@@ -309,21 +311,33 @@ export function GuessGamePage() {
             isPending={isPending}
             pendingLabel={pendingLabel}
             onStop={stopWaiting}
-            error={guess.error ?? hint.error ?? coach.error}
-            guessDraft={guessDraft}
-            onGuessDraftChange={setGuessDraft}
-            onGuess={(guessText) => guess.execute({ session: current, guessText })}
-            onHint={() => hint.execute({ session: current })}
-            onCoach={() => coach.execute({ session: current })}
+            error={turn.error}
+            draft={guessDraft}
+            onDraftChange={setGuessDraft}
+            onPlay={play}
             onReveal={handleReveal}
             onPlayAgain={handlePlayAgain}
           />
         ) : (
-          <EmptyResult
-            icon={Gamepad2}
-            title="No game yet"
-            description="Pick a category and difficulty, or leave them on Random. Try a theme such as “sci-fi movies”, “animals”, or “90s slang”."
-          />
+          <Card>
+            <CardContent className="space-y-3 p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <Gamepad2 className="h-5 w-5 text-muted-foreground" aria-hidden />
+                How to play
+              </h2>
+              <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                <li>Start a game. The AI hides an answer and gives you the first clue.</li>
+                <li>
+                  Narrow it down with yes/no questions, such as “Is it older than 1990?”. Questions and hints are
+                  free.
+                </li>
+                <li>Guess when you are ready. Only guesses use up tries, and each one tells you how warm you are.</li>
+              </ol>
+              <p className="text-sm text-muted-foreground">
+                Tip: a good question rules out about half of what is left.
+              </p>
+            </CardContent>
+          </Card>
         )
       }
     />

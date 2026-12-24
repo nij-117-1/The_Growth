@@ -59,6 +59,8 @@ export function normalizeSession(raw: unknown): PracticeSession | null {
   };
   const tag = text(r.masterSubjectId, 80);
   if (tag) session.masterSubjectId = tag;
+  const next = text(r.next, LIMITS.focus);
+  if (next) session.next = next;
   const debrief = normalizeDebrief(r.debrief);
   if (debrief) session.debrief = debrief;
   return session;
@@ -107,6 +109,26 @@ export function validateSessionInput(raw: unknown, today: string): ValidatedInpu
       effort,
       feel,
       notes: text(r.notes, LIMITS.notes),
+      next: text(r.next, LIMITS.focus),
     },
   };
+}
+
+export interface CarryOver {
+  text: string;
+  date: string;
+  /** True when the text is the AI debrief's suggestion, not the learner's own note. */
+  fromAi: boolean;
+}
+
+/**
+ * What to work on now: the newest session (of a list sorted newest first) that left a "next time"
+ * note or has an AI debrief suggestion. The learner's own note wins over the AI one.
+ */
+export function carryOver(sessions: readonly PracticeSession[]): CarryOver | null {
+  for (const s of sessions) {
+    if (s.next) return { text: s.next, date: s.date, fromAi: false };
+    if (s.debrief?.adjust) return { text: s.debrief.adjust, date: s.date, fromAi: true };
+  }
+  return null;
 }

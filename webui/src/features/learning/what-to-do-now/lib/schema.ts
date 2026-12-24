@@ -15,6 +15,10 @@ Rules:
 - Give 1 to 3 actions in doNow, in order.
 - Use avoid for things that would waste time or work against the goals right now.
 - Name the checkpoint at which the user should reassess.
+- Start each action with a verb and make it concrete enough to begin without further planning. The first should be startable within two minutes.
+- Keep the total minutes within the time the user says they have.
+- Never repeat anything listed under Already done; choose what comes after it.
+- Use plain text only: no Markdown. Do not invent deadlines or facts the user did not give.
 
 Be concise and encouraging.
 
@@ -22,6 +26,7 @@ Inputs:
 - Goals: the user's goals, one per line. May include deadlines or priorities.
 - Current date and time: the current local date, time, and weekday, e.g. '2026-11-09 14:30 (Monday)'.
 - Current situation: what the user is doing now, how they feel, what they have done so far, and what time or energy they have.
+- Already done: actions from the previous plan that the user has finished. 'None' if empty.
 - Additional info: any extra constraints or context, such as commitments, location, or resources. 'None' if empty.`;
 
 // timeContext, avoid, and nextCheckpoint are declared before doNow, so every reasoning key is

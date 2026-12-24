@@ -10,6 +10,7 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { GuideResponse } from "../../types";
+import { AddToMyTasks } from "./AddToMyTasks";
 import { AiResultNotice } from "./AiResultNotice";
 
 export function GuideTaskResult({
@@ -47,6 +48,7 @@ export function GuideTaskResult({
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
         <ResultActions getText={() => markdown} filename="guide-tasks" onRegenerate={onRegenerate} disabled={busy} />
+        <AddToMyTasks key={result.tasks.map((task) => task.title).join("|")} tasks={result.tasks} disabled={busy} />
         <AiResultNotice />
         {summary && (
           <section aria-labelledby="guide-summary-heading" className="space-y-2">

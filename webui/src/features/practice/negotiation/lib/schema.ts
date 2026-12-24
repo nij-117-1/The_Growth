@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 import {
   InternalPositionSchema,
+  MomentSchema,
   NegotiationDifficultySchema,
   NegotiationScenarioSchema,
   StakesSchema,
@@ -15,7 +16,7 @@ import {
 const score010 = z.number().int().min(0).max(10);
 
 export const scenarioOutput = z.object({
-  scenario: NegotiationScenarioSchema,
+  scenario: NegotiationScenarioSchema.extend({ your_walk_away: z.string() }),
   difficulty_assigned: NegotiationDifficultySchema,
   stakes_assigned: StakesSchema,
   domain_used: z.string().min(1),
@@ -42,6 +43,7 @@ export const reviewOrder: OrderRule = {
 };
 
 export const evaluationOutput = z.object({
+  moments: z.array(MomentSchema).max(3),
   strengths: z.array(z.string()).max(8),
   areas_for_improvement: z.array(z.string()).max(8),
   key_takeaways: z.array(z.string()).max(8),
@@ -58,6 +60,6 @@ export const evaluationOutput = z.object({
 });
 
 export const evaluationOrder: OrderRule = {
-  reasoning: ["strengths", "areas_for_improvement", "key_takeaways", "suggested_resources"],
+  reasoning: ["moments", "strengths", "areas_for_improvement", "key_takeaways", "suggested_resources"],
   numeric: ["scores_by_category", "overall_score"],
 };

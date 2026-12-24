@@ -10,6 +10,7 @@ import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import type { ResourceSuggestorRequest, ResourceSuggestorResponse } from "../types";
+import { stripUnlistedLinks } from "./sources";
 
 const INSTRUCTIONS = `You are an expert Learning Resource Advisor. Your role is to analyze a learner's current background and their target learning topic, then provide personalized, high-quality resource recommendations.
 
@@ -29,7 +30,7 @@ Then write recommended_resources: a list of 5 to 8 curated resources. Each has:
 - estimated_time: approximate time to complete (for example "3 hours" or "2 weeks").
 - why_recommended: the specific reason it fits the learner's background and goals.
 - prerequisite_knowledge: what the learner should know before starting.
-- access_info: how to access it (a platform name, or "search for: [title]"). Do not invent URLs. Write a URL only when you are certain it is correct.
+- access_info: how to access it (a platform name, or "search for: [title]"). Never write a URL anywhere in your answer, because links cannot be checked here.
 Then write next_steps: the order to consume the resources and what to do after completing them.`;
 
 const resourceSchema = z.object({
@@ -74,5 +75,18 @@ export async function generateResourceSuggestions(
     temperature: 0.7,
   });
   if (!result.ok) throw new Error(result.error);
-  return { ...result.data, status: "success", search_mode: "llm" };
+  const clean = (text: string) => stripUnlistedLinks(text);
+  return {
+    learning_path_summary: clean(result.data.learning_path_summary),
+    recommended_resources: result.data.recommended_resources.map((r) => ({
+      ...r,
+      description: clean(r.description),
+      why_recommended: clean(r.why_recommended),
+      prerequisite_knowledge: clean(r.prerequisite_knowledge),
+      access_info: clean(r.access_info),
+    })),
+    next_steps: clean(result.data.next_steps),
+    status: "success",
+    search_mode: "llm",
+  };
 }

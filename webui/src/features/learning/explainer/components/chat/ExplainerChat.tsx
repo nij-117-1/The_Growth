@@ -1,8 +1,8 @@
 // src/features/learning/explainer/components/chat/ExplainerChat.tsx
 /**
- * Conversation layout for an Explainer tool: the thread of questions and answers in one box, and
- * the composer (the tool's form) in a separate box under it. Same shape as How to Be 1%, so a
- * learner moves between the two without learning a new layout.
+ * Conversation layout for an Explainer tool: the thread of questions and answers, then the
+ * composer (the tool's form) under it. An empty conversation shows only the composer, so the first
+ * thing on screen is the thing to do.
  */
 "use client";
 
@@ -28,8 +28,11 @@ interface ExplainerChatProps {
   busyLabel: string;
   onStop: () => void;
   onClear: () => void;
-  emptyTitle: string;
-  emptyDescription: string;
+  /** One-tap starting points, shown above the form while the conversation is empty. */
+  examples?: { label: string; onPick: () => void }[];
+  /** A failed follow-up, shown in the thread with a retry. */
+  askError?: string | null;
+  onRetry?: () => void;
   /** The tool's form, shown in its own box under the thread. */
   composer: ReactNode;
 }
@@ -44,17 +47,32 @@ export function ExplainerChat({
   busyLabel,
   onStop,
   onClear,
-  emptyTitle,
-  emptyDescription,
+  examples,
+  askError,
+  onRetry,
   composer,
 }: ExplainerChatProps) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const pendingRef = useRef<HTMLDivElement>(null);
+  const lastTurnRef = useRef<HTMLElement>(null);
+  const wasPending = useRef(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const isPending = pending !== null;
 
-  // Keep the newest message in view as the conversation grows.
+  // Follow a run: show the question when it starts, then the top of the new answer. A failed or
+  // stopped run adds no answer, so the page stays where the message is. Opening a saved
+  // conversation does not scroll. (The last id is used: the count stops growing at the limit.)
+  const lastId = turns.at(-1)?.id;
+  const idAtStart = useRef(lastId);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [turns.length, pending]);
+    if (isPending && !wasPending.current) {
+      idAtStart.current = lastId;
+      pendingRef.current?.scrollIntoView({ block: "nearest" });
+    }
+    if (!isPending && wasPending.current && lastId !== idAtStart.current) {
+      lastTurnRef.current?.scrollIntoView({ block: "start" });
+    }
+    wasPending.current = isPending;
+  }, [isPending, lastId]);
 
   // Clearing needs a second tap within a few seconds, like the other destructive actions here.
   useEffect(() => {
@@ -84,13 +102,18 @@ export function ExplainerChat({
         <div className="flex flex-wrap items-center gap-2 empty:hidden sm:shrink-0 sm:justify-end">{headerAction}</div>
       </header>
 
-      <Card className="flex min-h-[45dvh] flex-col">
-        <CardContent className="flex flex-1 flex-col gap-4 pt-6">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              {turns.length === 0 ? "Conversation" : `${turns.length} ${turns.length === 1 ? "exchange" : "exchanges"}`}
-            </p>
-            {turns.length > 0 && (
+      {/* Short announcement instead of reading every answer aloud. */}
+      <p role="status" className="sr-only">
+        {!pending && turns.length > 0 ? "Answer ready" : ""}
+      </p>
+
+      {(!empty || stopped || askError) && (
+        <section aria-label={`${title} conversation`} className="space-y-6">
+          {turns.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                {turns.length} {turns.length === 1 ? "exchange" : "exchanges"}
+              </p>
               <Button
                 type="button"
                 variant={confirmingClear ? "destructive" : "ghost"}
@@ -102,52 +125,72 @@ export function ExplainerChat({
                 <Trash2 aria-hidden />
                 {confirmingClear ? "Tap again to clear" : "Clear conversation"}
               </Button>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="flex-1 space-y-5 overflow-y-auto" role="log" aria-label={`${title} conversation`}>
-            {empty && (
-              <div className="flex h-full min-h-40 flex-col items-center justify-center gap-1 text-center">
-                <p className="text-sm font-medium">{emptyTitle}</p>
-                <p className="max-w-sm text-sm text-muted-foreground">{emptyDescription}</p>
+          {turns.map((turn, index) => (
+            <article
+              key={turn.id}
+              ref={index === turns.length - 1 ? lastTurnRef : undefined}
+              className="scroll-mt-(--sticky-top) space-y-3"
+            >
+              <QuestionBubble prompt={turn.prompt} details={turn.details} />
+              <div className="w-full min-w-0">{turn.answer}</div>
+            </article>
+          ))}
+
+          {pending && (
+            <div ref={pendingRef} className="space-y-3">
+              <QuestionBubble prompt={pending.prompt} details={pending.details} />
+              <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
+                {busyLabel}
+                <Button type="button" variant="ghost" size="sm" onClick={onStop} className="min-h-11">
+                  Stop waiting
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            {turns.map((turn) => (
-              <div key={turn.id} className="space-y-3">
-                <QuestionBubble prompt={turn.prompt} details={turn.details} />
-                <div className="w-full min-w-0">{turn.answer}</div>
-              </div>
-            ))}
+          {stopped && !pending && (
+            <p role="status" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+              {STOP_NOTICE}
+            </p>
+          )}
 
-            {pending && (
-              <div className="space-y-3">
-                <QuestionBubble prompt={pending.prompt} details={pending.details} />
-                <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
-                  {busyLabel}
-                  <Button variant="ghost" size="sm" onClick={onStop} className="min-h-11">
-                    Stop waiting
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {stopped && !pending && (
-              <p role="status" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-                {STOP_NOTICE}
-              </p>
-            )}
-            <div ref={endRef} />
-          </div>
-        </CardContent>
-      </Card>
+          {askError && !pending && (
+            <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              <span className="min-w-0 flex-1">{askError}</span>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={onRetry}>
+                Try again
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
 
       <Card>
-        <CardContent className="pt-6">
-          <p className="mb-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {turns.length === 0 ? "Ask" : "Ask a follow-up"}
-          </p>
+        <CardContent className="space-y-4 pt-6">
+          {turns.length > 0 && (
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ask something new</p>
+          )}
+          {empty && examples && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Try:</span>
+              {examples.map((example) => (
+                <Button
+                  key={example.label}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-h-11 whitespace-normal text-left sm:min-h-8"
+                  onClick={example.onPick}
+                >
+                  {example.label}
+                </Button>
+              ))}
+            </div>
+          )}
           {composer}
         </CardContent>
       </Card>

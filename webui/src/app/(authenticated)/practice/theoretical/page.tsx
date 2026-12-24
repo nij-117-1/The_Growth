@@ -12,7 +12,7 @@ export default function TheoreticalRoutePage() {
   return (
     <>
       <SetPageTitle title="Theoretical Questions" />
-      <ToolSessions toolId="practice.testing-portal.theoretical" label="question set" picker>
+      <ToolSessions toolId="practice.testing-portal.theoretical" label="question set" picker description={metadata.description}>
         <TheoreticalForm />
       </ToolSessions>
     </>

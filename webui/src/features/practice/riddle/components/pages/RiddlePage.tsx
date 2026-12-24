@@ -5,10 +5,12 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
-import { Brain, Sparkles } from "lucide-react";
+import { useRef } from "react";
+import { useWatch } from "react-hook-form";
+import { Brain } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
@@ -21,6 +23,7 @@ import { archiveRound, isRoundSolved } from "../../lib/history";
 import {
   RANDOM_CHOICE,
   RiddleFormSchema,
+  type DifficultyLevel,
   type RiddleEvaluationRequest,
   type RiddleEvaluationResponse,
   type RiddleFormValues,
@@ -37,13 +40,12 @@ import { RiddleHistory } from "../results/RiddleHistory";
 const STORAGE_KEY = "practice.riddle.form.v1";
 const ROUND_KEY = "practice.riddle.round.v2";
 const HISTORY_KEY = "practice.riddle.history.v1";
-const CONFIRM_WINDOW_MS = 4000;
 
 const DEFAULTS: RiddleFormValues = {
   field_of_interest: "",
   riddle_type: RANDOM_CHOICE,
   target_domain: RANDOM_CHOICE,
-  difficulty_level: RANDOM_CHOICE,
+  difficulty_level: "intermediate",
 };
 
 export function RiddlePage() {
@@ -128,29 +130,38 @@ export function RiddlePage() {
     hint.cancel();
   };
 
-  // A new riddle replaces the open one. Unsolved work is archived to history, but it cannot be
-  // reopened, so the first submit asks for a second one.
-  const [confirmingReplace, setConfirmingReplace] = useState(false);
-  const replacesOpenRiddle =
-    round.value !== null &&
-    !isRoundSolved(round.value) &&
-    (round.value.attempts.length > 0 || (round.value.hints ?? []).length > 0 || round.value.userAnswer.trim() !== "");
+  const submitGenerate = persisted.form.handleSubmit(generate.execute);
 
-  useEffect(() => {
-    if (!confirmingReplace) return;
-    const timer = setTimeout(() => setConfirmingReplace(false), CONFIRM_WINDOW_MS);
-    return () => clearTimeout(timer);
-  }, [confirmingReplace]);
+  /** Generates the next riddle, optionally at another level. */
+  const handleNextRiddle = (level?: DifficultyLevel) => {
+    if (level) persisted.form.setValue("difficulty_level", level);
+    void submitGenerate();
+  };
 
-  const submitGenerate = persisted.form.handleSubmit((values) => {
-    if (replacesOpenRiddle && !confirmingReplace) {
-      setConfirmingReplace(true);
-      return;
-    }
-    setConfirmingReplace(false);
-    generate.execute(values);
-  });
+  /** Brings a past riddle back. The open one moves to the history, so nothing is lost. */
+  const handleResume = (id: string) => {
+    const past = history.value.find((entry) => entry.id === id);
+    if (!past || busy) return;
+    evaluate.reset();
+    hint.reset();
+    history.setValue((list) =>
+      archiveRound(
+        list.filter((entry) => entry.id !== id),
+        round.value,
+        new Date().toISOString(),
+        crypto.randomUUID(),
+      ),
+    );
+    round.setValue(past.round);
+    resultTop.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  const resultTop = useRef<HTMLDivElement>(null);
   const errors = persisted.form.formState.errors;
+  const [chosenType, chosenDomain] = useWatch({ control: persisted.form.control, name: ["riddle_type", "target_domain"] });
+  const moreSummary = [chosenType, chosenDomain]
+    .map((value, index) => (value === RANDOM_CHOICE ? `Any ${index === 0 ? "type" : "skill"}` : value || "Custom"))
+    .join(" · ");
 
   const handleEvaluate = (answer: string) => {
     const current = round.value;
@@ -210,8 +221,10 @@ export function RiddlePage() {
   return (
     <ExplainerPageShell
       title="Riddle Generator"
-      description="Generate a riddle — classic, wordplay, logic, lateral, cryptic clue, or your own type — then keep guessing until you crack it, using hints when you need them."
-      hasResult={Boolean(round.value)}
+      description="Practise thinking sideways: crack a fresh riddle, take a hint only when stuck, and learn the twist you missed."
+      hasResult={Boolean(round.value) || history.value.length > 0}
+      resultLabel={round.value ? "Back to your riddle" : "Past riddles"}
+      backLabel="Change settings"
       busy={busy}
       busyLabel={busyLabel}
       onStop={stopWaiting}
@@ -227,66 +240,66 @@ export function RiddlePage() {
       form={
         <form onSubmit={submitGenerate} className="space-y-4">
           <InputField
-            label="Topic (optional)"
+            label="Theme (optional)"
             htmlFor="riddle_topic"
-            placeholder="e.g. Space, Ancient Architecture — or leave blank"
+            placeholder="e.g. lighthouses, space"
             disabled={generate.isPending}
-            hint="Leave blank to let the riddle come from any theme."
+            hint="Leave blank for a surprise."
             {...persisted.form.register("field_of_interest")}
             error={errors.field_of_interest?.message}
           />
-          <CustomSelectField
-            label="Riddle Type"
-            name="riddle_type"
-            htmlFor="riddle_type"
+          <SelectField
+            label="Difficulty"
+            name="difficulty_level"
+            htmlFor="riddle_difficulty"
             control={persisted.form.control}
-            options={riddleTypeOptions}
+            options={difficultyLevelOptions}
             disabled={generate.isPending}
-            customPlaceholder="e.g. Rebus, Rhyming riddle, Kenning"
-            error={errors.riddle_type?.message}
+            error={errors.difficulty_level?.message}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Disclosure
+            title={
+              <span>
+                More options
+                <span className="ml-2 text-xs font-normal capitalize text-muted-foreground">
+                  {moreSummary}
+                </span>
+              </span>
+            }
+            defaultOpen={Boolean(errors.riddle_type || errors.target_domain)}
+          >
             <CustomSelectField
-              label="Cognitive Domain"
+              label="Riddle Type"
+              name="riddle_type"
+              htmlFor="riddle_type"
+              control={persisted.form.control}
+              options={riddleTypeOptions}
+              disabled={generate.isPending}
+              customPlaceholder="e.g. Rebus, Rhyming riddle, Kenning"
+              error={errors.riddle_type?.message}
+            />
+            <CustomSelectField
+              label="Thinking skill"
               name="target_domain"
               htmlFor="riddle_domain"
               control={persisted.form.control}
               options={cognitiveDomainOptions}
               disabled={generate.isPending}
               customPlaceholder="e.g. Memory, Pattern recognition"
-              hint="The thinking skill the riddle trains."
               error={errors.target_domain?.message}
             />
-            <SelectField
-              label="Difficulty"
-              name="difficulty_level"
-              htmlFor="riddle_difficulty"
-              control={persisted.form.control}
-              options={difficultyLevelOptions}
-              disabled={generate.isPending}
-              error={errors.difficulty_level?.message}
-            />
-          </div>
-          <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            Riddles and feedback are AI-generated. Your topic, your choices, and your answers are sent to your
-            configured AI model.
-          </p>
+          </Disclosure>
           <FormActions
             isPending={generate.isPending}
             error={generate.error}
-            submitLabel={confirmingReplace ? "Tap again to replace this riddle" : "Generate riddle"}
+            submitLabel="New riddle"
             submitPendingLabel="Crafting the riddle…"
-            note={
-              confirmingReplace
-                ? "This replaces the riddle on screen. It stays in Past riddles."
-                : undefined
-            }
+            note="AI writes and checks each riddle. Your theme, choices, and answers are sent to your AI model."
           />
         </form>
       }
       result={
-        <div className="space-y-4">
+        <div ref={resultTop} className="space-y-4">
           {round.value ? (
             <RiddleResult
               key={round.value.riddle.riddle_text}
@@ -300,21 +313,27 @@ export function RiddlePage() {
               hintError={hint.error}
               isGenerating={generate.isPending}
               solutionVisible={Boolean(round.value.solutionVisible)}
+              gaveUp={Boolean(round.value.gaveUp)}
               onAnswerChange={handleAnswerChange}
               onEvaluate={handleEvaluate}
               onRequestHint={handleHint}
               onToggleSolution={handleToggleSolution}
-              onNextRiddle={() => submitGenerate()}
+              onNextRiddle={handleNextRiddle}
             />
           ) : (
             <EmptyResult
               icon={Brain}
               title="No riddle yet"
-              description='Try "lighthouses" with a lateral riddle at novice level, "ancient bridges" as a cryptic clue, or leave everything on Random.'
+              description="Press New riddle to start. Add a theme like “lighthouses” if you want one."
             />
           )}
           {history.value.length > 0 && (
-            <RiddleHistory entries={history.value} onClear={history.clear} />
+            <RiddleHistory
+              entries={history.value}
+              disabled={busy}
+              onResume={handleResume}
+              onClear={history.clear}
+            />
           )}
         </div>
       }

@@ -8,6 +8,8 @@
 import type { z } from "zod";
 import { SocraticRequestSchema, SocraticResponse } from "../../types";
 import { socraticAction } from "../../actions/socratic";
+import { unwrap } from "../../lib/result";
+import { OptionalFields } from "../OptionalFields";
 import { useExplainerThread } from "../../hooks/useExplainerThread";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
@@ -31,17 +33,30 @@ const DEFAULTS: SocraticFormValues = {
   num_questions: 3,
 };
 
+const EXAMPLES = ["Supply and demand", "Natural selection", "What makes an argument valid?"];
+
 export function SocraticToolPage() {
   const chat = useExplainerThread<SocraticFormValues, SocraticResponse>({
     schema: SocraticRequestSchema,
     storageKey: STORAGE_KEY,
     historyKey: HISTORY_KEY,
     defaults: DEFAULTS,
-    run: socraticAction,
+    run: (input) => unwrap(socraticAction(input)),
     labelOf: (form) => form.topic,
     detailsOf: (form) =>
       `${form.level} · ${form.num_questions} ${form.num_questions === 1 ? "question" : "questions"}`,
-    renderAnswer: (result) => <SocraticResult result={result} />,
+    renderAnswer: (result, entryId, form) => (
+      <SocraticResult
+        result={result}
+        topic={form.topic}
+        onReply={(index, update) =>
+          chat.updateExchange(entryId, (previous) => ({
+            ...previous,
+            replies: { ...previous.replies, [index]: update(previous.replies?.[index] ?? { answer: "" }) },
+          }))
+        }
+      />
+    ),
   });
 
   const errors = chat.form.formState.errors;
@@ -49,7 +64,7 @@ export function SocraticToolPage() {
   return (
     <ExplainerChat
       title="Socratic Mentor"
-      description="Guided questions and hints that lead you to the crux of a topic, without giving the answer away."
+      description="Think it out yourself: questions lead you to the core idea, you answer, and the mentor nudges without giving it away."
       headerAction={
         <DraftStatus status={chat.status} onReset={chat.resetDraft} onClear={chat.clearDraft} disabled={chat.isPending} confirmReset />
       }
@@ -59,8 +74,10 @@ export function SocraticToolPage() {
       busyLabel="Asking questions…"
       onStop={chat.stop}
       onClear={chat.clear}
-      emptyTitle="No session yet"
-      emptyDescription="Add a topic and some material below, then send it. The guiding questions appear here as a reply."
+      examples={EXAMPLES.map((topic) => ({
+        label: topic,
+        onPick: () => chat.form.setValue("topic", topic, { shouldValidate: true }),
+      }))}
       composer={
         <form onSubmit={chat.send} className="space-y-4">
           <InputField
@@ -71,24 +88,8 @@ export function SocraticToolPage() {
             {...chat.form.register("topic")}
             error={errors.topic?.message}
           />
-          <TextareaField
-            label="Context / Background Material"
-            htmlFor="context"
-            placeholder="Paste the material you want to be quizzed on"
-            disabled={chat.isPending}
-            {...chat.form.register("context")}
-            error={errors.context?.message}
-          />
-          <TextareaField
-            label="Special Instructions (optional)"
-            htmlFor="user_instructions"
-            placeholder="e.g. Focus on real-world pricing examples"
-            disabled={chat.isPending}
-            {...chat.form.register("user_instructions")}
-            error={errors.user_instructions?.message}
-          />
           <CustomSelectField
-            label="Level"
+            label="Your level"
             name="level"
             htmlFor="level"
             control={chat.form.control}
@@ -97,32 +98,50 @@ export function SocraticToolPage() {
             error={errors.level?.message}
             customPlaceholder="e.g. graduate"
           />
-          <CustomSelectField
-            label="Question Category"
-            name="question_category"
-            htmlFor="question_category"
-            control={chat.form.control}
-            options={questionCategoryOptions}
-            disabled={chat.isPending}
-            error={errors.question_category?.message}
-            hint="Random picks a framework for you. Choose Other / Custom to type your own."
-            customPlaceholder="e.g. analogy-first"
-          />
-          <SliderField
-            label="Number of Questions"
-            name="num_questions"
-            htmlFor="num_questions"
-            control={chat.form.control}
-            min={1}
-            max={10}
-            disabled={chat.isPending}
-            error={errors.num_questions?.message}
-            formatValue={(value) => `${value} ${value === 1 ? "question" : "questions"}`}
-          />
+          <OptionalFields label="Material and options (optional)">
+            <TextareaField
+              label="Your material"
+              htmlFor="context"
+              placeholder="Paste notes to ground the questions in them"
+              disabled={chat.isPending}
+              {...chat.form.register("context")}
+              error={errors.context?.message}
+            />
+            <TextareaField
+              label="Special Instructions (optional)"
+              htmlFor="user_instructions"
+              placeholder="e.g. Focus on real-world pricing examples"
+              disabled={chat.isPending}
+              {...chat.form.register("user_instructions")}
+              error={errors.user_instructions?.message}
+            />
+            <CustomSelectField
+              label="Question style"
+              name="question_category"
+              htmlFor="question_category"
+              control={chat.form.control}
+              options={questionCategoryOptions}
+              disabled={chat.isPending}
+              error={errors.question_category?.message}
+              hint="Random picks one for you."
+              customPlaceholder="e.g. analogy-first"
+            />
+            <SliderField
+              label="Number of Questions"
+              name="num_questions"
+              htmlFor="num_questions"
+              control={chat.form.control}
+              min={1}
+              max={10}
+              disabled={chat.isPending}
+              error={errors.num_questions?.message}
+              formatValue={(value) => `${value} ${value === 1 ? "question" : "questions"}`}
+            />
+          </OptionalFields>
           <FormActions
             isPending={chat.isPending}
             error={chat.error}
-            submitLabel="Send"
+            submitLabel="Ask me questions"
             submitPendingLabel="Asking questions…"
             note="AI-generated. Your topic, material and instructions are sent to the AI model."
           />

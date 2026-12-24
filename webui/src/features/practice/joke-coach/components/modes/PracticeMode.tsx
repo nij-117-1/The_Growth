@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,15 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ArrowRight, Dumbbell } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { Disclosure } from "@/features/practice/components/Disclosure";
 import { evaluatePracticeAttemptAction, practiceCoachAction } from "../../actions";
+import { tracked } from "../../lib/work";
 import {
   PracticeCoachFormSchema,
+  type JokeHandoff,
   type PracticeAttempt,
   type PracticeCoachFormValues,
   type PracticeCoachRequest,
@@ -46,13 +48,21 @@ interface AttemptJob {
   request: PracticeEvaluateRequest;
 }
 
-export function PracticeMode() {
+const startDrill = tracked(practiceCoachAction);
+const scoreAttempt = tracked(evaluatePracticeAttemptAction);
+
+export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
   const persisted = usePersistedForm<PracticeCoachFormValues, PracticeSession>({
     schema: PracticeCoachFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
   const session = persisted.result;
+  // A joke sent from another tab fills the joke field. Runs after the draft is restored.
+  const { setValue } = persisted.form;
+  useEffect(() => {
+    if (incoming) setValue("user_joke", incoming.joke, { shouldDirty: true });
+  }, [incoming, setValue]);
   // The attempt being written lives in the session, so a refresh keeps it.
   const attemptText = session?.draft ?? "";
   const setAttemptText = (draft: string) => {
@@ -64,7 +74,7 @@ export function PracticeMode() {
   const [confirmReplace, setConfirmReplace] = useState(false);
 
   const start = useToolRequest<PracticeCoachFormValues, PracticeCoachResponse>({
-    run: practiceCoachAction,
+    run: startDrill,
     onSuccess: (exercise) => {
       setConfirmReplace(false);
       persisted.setResult({ exercise, round: 1, attempts: [] });
@@ -72,7 +82,7 @@ export function PracticeMode() {
   });
 
   const nextDrill = useToolRequest<PracticeCoachRequest, PracticeCoachResponse>({
-    run: practiceCoachAction,
+    run: startDrill,
     onSuccess: (exercise) => {
       if (!session) return;
       persisted.setResult({ exercise, round: session.round + 1, attempts: session.attempts });
@@ -84,7 +94,7 @@ export function PracticeMode() {
       round,
       drill_prompt: request.drill_prompt,
       attempt: request.attempt,
-      feedback: await evaluatePracticeAttemptAction(request),
+      feedback: await scoreAttempt(request),
     }),
     onSuccess: (entry) => {
       if (!session) return;
@@ -160,6 +170,23 @@ export function PracticeMode() {
       resultVersion={session ? `${session.round}-${session.attempts.length}` : null}
       form={
         <form onSubmit={handleStart} className="space-y-4">
+          <InputField
+            label="What do you want to get better at?"
+            htmlFor="practice_goal"
+            placeholder="What do you want to achieve in this session?"
+            disabled={start.isPending}
+            {...persisted.form.register("session_goal")}
+            error={errors.session_goal?.message}
+          />
+          <TextareaField
+            label="Your joke (optional)"
+            htmlFor="practice_joke"
+            placeholder="Paste a joke to practice with, or leave blank for a generated one."
+            disabled={start.isPending}
+            {...persisted.form.register("user_joke")}
+            error={errors.user_joke?.message}
+          />
+          <Disclosure title="Level and focus (optional)">
           <div className="grid gap-4 sm:grid-cols-2">
             <CustomSelectField
               label="Skill Level"
@@ -184,22 +211,7 @@ export function PracticeMode() {
               customPlaceholder="e.g. callbacks, opening lines"
             />
           </div>
-          <InputField
-            label="Session Goal"
-            htmlFor="practice_goal"
-            placeholder="What do you want to achieve in this session?"
-            disabled={start.isPending}
-            {...persisted.form.register("session_goal")}
-            error={errors.session_goal?.message}
-          />
-          <TextareaField
-            label="Your Joke (optional)"
-            htmlFor="practice_joke"
-            placeholder="Paste a joke to practice with, or leave blank for a generated one."
-            disabled={start.isPending}
-            {...persisted.form.register("user_joke")}
-            error={errors.user_joke?.message}
-          />
+          </Disclosure>
           <FormActions
             isPending={start.isPending}
             error={start.error}

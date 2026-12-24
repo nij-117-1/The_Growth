@@ -3,11 +3,12 @@
 /**
  * One Projects page. My projects and Generate share one saved list, so saving an idea on the
  * Generate tab shows up under My projects straight away. Blueprint is a separate guided tool
- * (its own form and result) shown as a third tab; it does not use the saved list.
+ * (its own form and result) shown as a third tab; its result can be saved to the same list.
  */
 import { ToolTabsHub } from "@/features/learning/components/ToolTabsHub";
 import { ProjectBlueprintPage } from "@/features/learning/guides/components/pages/ProjectBlueprintPage";
 import type { SavedProject } from "../../types";
+import { saveProjectsAction } from "../../actions/saved";
 import { useSavedProjects } from "../../hooks/useSavedProjects";
 import { ProjectGeneratorPanel } from "../ProjectGeneratorPanel";
 import { SavedProjectsBrowser } from "../SavedProjectsBrowser";
@@ -26,8 +27,8 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
           content: (
             <div className="mx-auto w-full max-w-7xl space-y-4">
               <p className="max-w-2xl text-sm text-muted-foreground">
-                Your saved projects. Edit them, add notes, or delete the ones you no longer want. Use the Generate tab for
-                new ideas.
+                Pick something to build and track it to done. Need ideas? Use Generate for a few to choose from, or
+                Blueprint for one detailed spec.
               </p>
               <ErrorNote error={error} />
               {saved.length > 0 && (
@@ -37,7 +38,7 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
                   {saved.filter((p) => p.status === "not_started").length} not started
                 </p>
               )}
-              <SavedProjectsBrowser projects={saved} run={run} busy={busy} />
+              <SavedProjectsBrowser projects={saved} run={run} busy={busy} error={error} />
             </div>
           ),
         },
@@ -62,7 +63,12 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
           // readable to screen readers (sr-only). The shared page has no embed prop.
           content: (
             <div className="[&_h1]:sr-only">
-              <ProjectBlueprintPage />
+              <ErrorNote error={error} />
+              <ProjectBlueprintPage
+                savedKeys={savedKeys}
+                saving={busy}
+                onSave={(project) => run(() => saveProjectsAction({ projects: [project] }))}
+              />
             </div>
           ),
         },

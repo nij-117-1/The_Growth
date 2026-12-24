@@ -53,14 +53,18 @@ export interface AnswerReviewInput {
   sample_weak_answer: string;
 }
 
-/** One structured call for the signed-in user. Throws a readable error when the model fails. */
+/** Failures are returned, not thrown: a thrown message is hidden from the user in production. */
+export type InterviewActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+const MAX_ANSWER_CHARS = 10_000;
+
+/** One structured call for the signed-in user. */
 async function runModel<S extends z.ZodType>(
   options: Omit<StructuredInput<S>, "client" | "modelName" | "temperature">,
-): Promise<z.output<S>> {
+): Promise<InterviewActionResult<z.output<S>>> {
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({ ...options, client, modelName, temperature: TEMPERATURE });
-  if (!result.ok) throw new Error(result.error);
-  return result.data;
+  return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
 }
 
 /** Renders a value as pretty JSON for a model section. */
@@ -96,7 +100,7 @@ function compactHistory(history: SessionHistoryEntry[]) {
 function contextBlocks(setup: InterviewSetupValues) {
   return {
     candidate_profile: {
-      name: setup.candidate_name,
+      name: setup.candidate_name || "Candidate",
       experience: setup.candidate_experience,
       skills: list(setup.candidate_skills),
     },
@@ -116,7 +120,9 @@ function contextBlocks(setup: InterviewSetupValues) {
   };
 }
 
-export async function planQuestionAction(input: PlanQuestionInput): Promise<QuestionGenerateResponse> {
+export async function planQuestionAction(
+  input: PlanQuestionInput,
+): Promise<InterviewActionResult<QuestionGenerateResponse>> {
   const context = contextBlocks(input.setup);
   const output = await runModel({
     instructions: PLANNER_INSTRUCTIONS,
@@ -124,6 +130,7 @@ export async function planQuestionAction(input: PlanQuestionInput): Promise<Ques
       { label: "Candidate profile", value: json(context.candidate_profile) },
       { label: "Position details", value: json(context.position_details) },
       { label: "Interview context", value: json(context.interview_context) },
+      { label: "Job description", value: input.setup.job_description?.trim().slice(0, 6000) || undefined },
       {
         label: "Session history",
         value: input.session_history.length ? json(compactHistory(input.session_history)) : undefined,
@@ -147,10 +154,15 @@ export async function planQuestionAction(input: PlanQuestionInput): Promise<Ques
       "Return the reasoning for the next question, then the question, its calibration data, its type, and its difficulty.",
     orderRule: planQuestionOrder,
   });
-  return { ...output, status: "success" };
+  return output.ok ? { ok: true, data: { ...output.data, status: "success" } } : output;
 }
 
-export async function reviewAnswerAction(input: AnswerReviewInput): Promise<AnswerReviewResponse> {
+export async function reviewAnswerAction(
+  input: AnswerReviewInput,
+): Promise<InterviewActionResult<AnswerReviewResponse>> {
+  if (input.candidate_answer.length > MAX_ANSWER_CHARS) {
+    return { ok: false, error: `Keep your answer under ${MAX_ANSWER_CHARS} characters.` };
+  }
   const output = await runModel({
     instructions: ANSWER_REVIEWER_INSTRUCTIONS,
     sections: [
@@ -170,5 +182,5 @@ export async function reviewAnswerAction(input: AnswerReviewInput): Promise<Answ
     toolDescription: "Return the strengths and weaknesses, the improved answer, the scores, and the recommendation.",
     orderRule: reviewOrder,
   });
-  return { ...output, status: "success" };
+  return output.ok ? { ok: true, data: { ...output.data, status: "success" } } : output;
 }

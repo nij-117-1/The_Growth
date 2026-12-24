@@ -37,6 +37,39 @@ export function treeProgress(tree: SkillArchitectTree): { done: number; total: n
   };
 }
 
+/** Puts back finished skills that a rewrite left out, on the same level (or the last one). */
+function keepFinished(
+  before: StoredSkillTreeLevel[],
+  after: StoredSkillTreeLevel[],
+  completed: string[],
+): StoredSkillTreeLevel[] {
+  if (after.length === 0) return after;
+  const present = new Set(allSkillIds(after));
+  const result = after.map((level) => ({
+    ...level,
+    root_skills: [...level.root_skills],
+    root_skill_ids: [...(level.root_skill_ids ?? [])],
+  }));
+  before.forEach((level, levelIndex) => {
+    level.root_skills.forEach((name, position) => {
+      const id = level.root_skill_ids?.[position];
+      if (!id || !completed.includes(id) || present.has(id)) return;
+      const target = result[Math.min(levelIndex, result.length - 1)];
+      target.root_skills.push(name);
+      target.root_skill_ids.push(id);
+    });
+  });
+  return result;
+}
+
+/** Index of the first level with an unfinished root skill, or -1 when everything is done. */
+export function currentLevelIndex(levels: StoredSkillTreeLevel[], completed: string[]): number {
+  return levels.findIndex((level) => {
+    const { done, total } = levelProgress(level, completed);
+    return done < total;
+  });
+}
+
 /** Applies an AI progress update. Matched skills keep their ids, so their done marks carry over. */
 export function applyProgressUpdate(
   tree: SkillArchitectTree,
@@ -44,11 +77,15 @@ export function applyProgressUpdate(
   progressNote: string,
   now: string,
 ): SkillArchitectTree {
-  const levels = carrySkillIds(tree.response.skill_tree_levels, update.skill_tree_levels);
+  const levels = keepFinished(
+    tree.response.skill_tree_levels,
+    carrySkillIds(tree.response.skill_tree_levels, update.skill_tree_levels),
+    tree.completed_skills,
+  );
   return {
     ...tree,
     response: { ...tree.response, skill_tree_levels: levels },
-    // The learner's own ticks are kept unless the skill is removed from the tree, so the model cannot un-finish them.
+    // The learner's own ticks are always kept, so the model cannot un-finish or delete finished skills.
     completed_skills: reconcileCompleted(
       [...tree.completed_skills, ...namesToIds(update.completed_skills, levels)],
       levels,
@@ -75,12 +112,14 @@ export function applyRegeneration(
   tree: SkillArchitectTree,
   generated: SkillArchitectResponse,
   now: string,
+  inputs?: SkillArchitectTree["inputs"],
 ): SkillArchitectTree {
   const levels = carrySkillIds(tree.response.skill_tree_levels, generated.skill_tree_levels);
   return {
     ...tree,
     response: { ...generated, skill_tree_levels: levels },
     completed_skills: reconcileCompleted(tree.completed_skills, levels),
+    inputs: inputs ?? tree.inputs,
     updated_at: now,
   };
 }

@@ -9,7 +9,9 @@
 import { useState, useTransition } from "react";
 import { SkillProgressPanel } from "./SkillProgressPanel";
 import { RegenerateTreeDialog } from "./RegenerateTreeDialog";
-import { treeProgress } from "../lib/progress";
+import { currentLevelIndex, treeProgress } from "../lib/progress";
+import { treeToMarkdown } from "../lib/outline";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,7 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Trash2 } from "lucide-react";
 import type { SkillArchitectTree } from "../types";
 import { deleteTreeAction } from "../actions/trees";
 import { SkillArchitectResult } from "./results/SkillArchitectResult";
@@ -47,6 +49,15 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
     0
   );
   const progress = treeProgress(tree);
+
+  const copyChecklist = async () => {
+    try {
+      await navigator.clipboard.writeText(treeToMarkdown(tree));
+      toast.success("Checklist copied as Markdown.");
+    } catch {
+      toast.error("Could not copy. Your browser blocked the clipboard.");
+    }
+  };
 
   const handleDelete = () => {
     startDelete(async () => {
@@ -90,6 +101,10 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" className="h-11 gap-2 sm:h-7" onClick={() => void copyChecklist()}>
+                <Copy className="h-4 w-4" aria-hidden />
+                Copy checklist
+              </Button>
               <RegenerateTreeDialog tree={tree} onRegenerated={setTree} />
             </div>
           </div>
@@ -104,7 +119,10 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
 
       <SkillProgressPanel tree={tree} onChange={setTree} />
 
-      <SkillArchitectResult result={tree.response} />
+      <SkillArchitectResult
+        result={tree.response}
+        openLevel={currentLevelIndex(levels, tree.completed_skills)}
+      />
 
       <Card className="border-destructive/30">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">

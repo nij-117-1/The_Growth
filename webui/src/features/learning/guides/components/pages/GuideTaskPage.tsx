@@ -21,17 +21,20 @@ import {
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { GuideTaskFormSchema, type GuideResponse } from "../../types";
+import { unwrapResult } from "../../lib/result";
 import { guideTaskAction } from "../../actions/task";
 import { GuideTaskResult } from "../results/GuideTaskResult";
 import { currentLevelOptions } from "../../lib/options";
 
 type GuideTaskFormValues = z.infer<typeof GuideTaskFormSchema>;
 
+const run = async (values: GuideTaskFormValues) => unwrapResult(await guideTaskAction(values));
+
 const STORAGE_KEY = "learning.guides.task.v1";
 
 const DEFAULTS: GuideTaskFormValues = {
-  subject: "FastAPI",
-  goal: "Build production-grade Python APIs",
+  subject: "",
+  goal: "",
   current_level: "Intermediate",
   count: 3,
   history: "",
@@ -45,7 +48,7 @@ export function GuideTaskPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<GuideTaskFormValues, GuideResponse>({
-    run: guideTaskAction,
+    run: run,
     onSuccess: persisted.setResult,
   });
 
@@ -55,7 +58,7 @@ export function GuideTaskPage() {
   return (
     <ExplainerPageShell
       title="Task Guide"
-      description="Get mentor feedback and a set of actionable tasks that push you toward your goal."
+      description="Tell a mentor what you have already done and what you are aiming for. Get feedback and the next tasks that stretch you, then add them to My Tasks."
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -65,6 +68,7 @@ export function GuideTaskPage() {
         />
       }
       busy={tool.isPending}
+      onStop={tool.cancel}
       busyLabel="Crafting your tasks…"
       hasResult={Boolean(result)}
       form={
@@ -106,7 +110,7 @@ export function GuideTaskPage() {
           />
           <OptionalFields>
             <TextareaField
-              label="Tasks Already Completed (optional)"
+              label="What you have already done (optional)"
               htmlFor="history"
               placeholder="One completed task per line…"
               hint="The mentor builds on what you have already done."
@@ -126,6 +130,7 @@ export function GuideTaskPage() {
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
+            note="Your entries are sent to an AI model."
             submitLabel="Generate Tasks"
             submitPendingLabel="Crafting your tasks…"
           />
@@ -142,7 +147,7 @@ export function GuideTaskPage() {
           <EmptyResult
             icon={ListChecks}
             title="No tasks yet"
-            description="Fill in the form and generate to get mentor feedback and actionable tasks."
+            description='Try subject "FastAPI" with the goal "Build production-grade Python APIs".'
           />
         )
       }

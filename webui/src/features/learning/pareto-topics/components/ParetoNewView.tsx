@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useCallback, useState, useTransition, type FormEvent } from "react";
 import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
@@ -21,10 +21,16 @@ import { toParetoForm } from "../lib/normalise";
 import { FIELD_MAX, GOAL_MAX, INSTRUCTIONS_MAX, LEVEL_MAX } from "../lib/validate";
 import type { ParetoFormValues } from "../types";
 
-const normalizeDraft = (raw: unknown) => toParetoForm(raw, PARETO_DEFAULTS);
-
-export function ParetoNewView() {
+export function ParetoNewView({ initialField = "" }: { initialField?: string }) {
   const router = useRouter();
+  // A field passed by another tool fills the form, over the saved draft.
+  const normalizeDraft = useCallback(
+    (raw: unknown) => {
+      const saved = toParetoForm(raw, PARETO_DEFAULTS);
+      return initialField ? { ...saved, field: initialField.slice(0, FIELD_MAX) } : saved;
+    },
+    [initialField],
+  );
   const [form, setForm] = useLocalDraft<ParetoFormValues>(PARETO_DRAFT_KEY, PARETO_DEFAULTS, normalizeDraft);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -38,9 +44,9 @@ export function ParetoNewView() {
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createParetoListAction(form);
-      if (!result.ok) {
-        setError(result.error);
+      const result = await createParetoListAction(form).catch(() => null);
+      if (!result?.ok) {
+        setError(result?.error ?? "Could not reach the server. Try again.");
         return;
       }
       setForm(PARETO_DEFAULTS);
@@ -71,7 +77,7 @@ export function ParetoNewView() {
         </Button>
       </div>
 
-      <FormSection title="The goal" description="The subject, what you want to reach, and the level.">
+      <FormSection title="Your field" description="New to it, or short on time? Start with the parts used most.">
         <div className="space-y-2">
           <Label htmlFor="pt-field">Field or subject</Label>
           <VoiceInput
@@ -83,20 +89,6 @@ export function ParetoNewView() {
             required
             disabled={pending}
             onChange={(event) => update("field", event.target.value)}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="pt-goal">Your goal</Label>
-          <VoiceInput
-            id="pt-goal"
-            className="h-11 scroll-mb-40 md:h-8"
-            placeholder="e.g. Get a first job as an analyst"
-            value={form.goal}
-            maxLength={GOAL_MAX}
-            required
-            disabled={pending}
-            onChange={(event) => update("goal", event.target.value)}
           />
         </div>
 
@@ -122,6 +114,20 @@ export function ParetoNewView() {
       </FormSection>
 
       <OptionalFields>
+        <div className="space-y-2">
+          <Label htmlFor="pt-goal">Your goal</Label>
+          <VoiceInput
+            id="pt-goal"
+            className="h-11 scroll-mb-40 md:h-8"
+            placeholder="e.g. Get a first job as an analyst"
+            value={form.goal}
+            maxLength={GOAL_MAX}
+            required
+            disabled={pending}
+            onChange={(event) => update("goal", event.target.value)}
+          />
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="pt-instructions">Instructions (optional)</Label>
           <VoiceTextarea

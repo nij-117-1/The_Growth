@@ -4,6 +4,8 @@
  * The full list of learning tools lives at /learning/tools.
  */
 import { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { MasterSubjectPicker } from "@/features/master-subject/components/master-subject-picker";
 import { getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
@@ -25,12 +27,21 @@ export default async function LearningPage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learning</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Manage your master subjects and pick the one you are studying. Saved roadmaps, tasks, and
-          topics follow the subject you choose.
+          Pick the subject you are studying. The AI uses it as background in every learning tool, and
+          your saved roadmaps, tasks, and topics follow it.
         </p>
       </header>
 
       <MasterSubjectPicker initial={initial} />
+
+      <nav aria-label="Next step" className="flex flex-wrap gap-2 border-t border-border pt-4">
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/learning/tools">Find a learning tool</Link>
+        </Button>
+        <Button asChild variant="ghost" className="min-h-11">
+          <Link href="/learning/sessions">Continue a saved session</Link>
+        </Button>
+      </nav>
     </div>
   );
 }

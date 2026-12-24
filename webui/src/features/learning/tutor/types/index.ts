@@ -24,22 +24,15 @@ export const TutorFormSchema = z.object({
 });
 export type TutorFormValues = z.infer<typeof TutorFormSchema>;
 
-export const TutorChatMessageSchema = z.object({
-  role: z.string(),
-  content: z.string(),
+/** A turn that continues the lesson on screen: an answer to the tutor's question, or a request such as "simpler". */
+export const TutorFollowUpSchema = z.object({
+  previous_explanation: z.string().max(20000),
+  tutor_question: z.string().max(8000),
+  reply: z.string().trim().min(1, "Write your answer first").max(2000, "Keep your reply under 2000 characters"),
 });
-export type TutorChatMessage = z.infer<typeof TutorChatMessageSchema>;
+export type TutorFollowUp = z.infer<typeof TutorFollowUpSchema>;
 
-export const TutorRequestSchema = z.object({
-  system_prompt: z.string().trim().min(10),
-  user_query: z.string().trim().min(3),
-  student_level: z.string().trim().min(2),
-  learning_style: z.string().trim().min(2),
-  current_scenario: z.string().trim().min(2),
-  chat_history: z.array(TutorChatMessageSchema).default([]).optional(),
-  last_topic_taught: z.string().trim().optional(),
-});
-export type TutorRequest = z.infer<typeof TutorRequestSchema>;
+export type TutorActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export const TutorResponseSchema = z.object({
   adapted_explanation: z.string(),
@@ -49,6 +42,7 @@ export const TutorResponseSchema = z.object({
   // Older saved versions do not have these fields and still load.
   source_query: z.string().optional(),
   source_last_topic: z.string().optional(),
+  source_follow_up: TutorFollowUpSchema.optional(),
 });
 export type TutorResponse = z.infer<typeof TutorResponseSchema>;
 
@@ -63,8 +57,6 @@ export const PromptResponseSchema = z.object({
 });
 export type PromptResponse = z.infer<typeof PromptResponseSchema>;
 
-export const PromptListResponseSchema = z.array(z.string());
-
 export const PromptSaveSchema = z.object({
   name: z
     .string()
@@ -75,8 +67,3 @@ export const PromptSaveSchema = z.object({
   content: z.string().trim().min(1, "Prompt content is required").max(20000),
 });
 export type PromptSaveValues = z.infer<typeof PromptSaveSchema>;
-
-export const PromptActionResponseSchema = z.object({
-  message: z.string(),
-});
-export type PromptActionResponse = z.infer<typeof PromptActionResponseSchema>;

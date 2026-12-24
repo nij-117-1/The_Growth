@@ -71,7 +71,7 @@ export async function regenerateSkillTreeAction(id: string, input: unknown): Pro
 
   const updated = await updateTree(id, identity.username, (current) => {
     assertUnchanged(current, snapshot);
-    return applyRegeneration(current, generated, now());
+    return applyRegeneration(current, generated, now(), payload);
   });
   refresh(id);
   return updated;

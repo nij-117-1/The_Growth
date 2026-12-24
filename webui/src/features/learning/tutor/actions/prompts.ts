@@ -1,82 +1,82 @@
 // src/features/learning/tutor/actions/prompts.ts
 /**
- * Server Actions for the Adaptive Tutor prompt template library, now backed by
- * local files in DATA_DIR/tutor/prompts/ instead of the backend. The PromptManager
- * page and the Tutor page both call these; templates are shared, not per-user.
+ * Server Actions for the Adaptive Tutor prompt template library, backed by
+ * files in DATA_DIR/tutor/prompts/. Templates are shared by all users.
+ * Every action needs a signed-in user and returns failures as plain messages.
  */
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
-  PromptResponseSchema,
   PromptSaveSchema,
-  type PromptActionResponse,
   type PromptResponse,
   type PromptSaveValues,
+  type TutorActionResult,
 } from "../types";
 import {
   deletePromptFromStore,
   duplicatePromptInStore,
-  getPromptFromStore,
   listPromptFiles,
   renamePromptInStore,
   savePromptToStore,
 } from "../lib/prompt-db";
 import { parseOrThrow } from "../lib/parse";
+import { toPlainError } from "../lib/action-error";
 
-export async function listPromptsAction(): Promise<string[]> {
-  const prompts = await listPromptFiles();
-  return prompts.map((prompt) => prompt.name);
+async function run<T>(task: () => Promise<T>, fallback: string): Promise<TutorActionResult<T>> {
+  await validateIdentity();
+  try {
+    return { ok: true, data: await task() };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: toPlainError(error, fallback) };
+  }
 }
 
-/** Returns the full template documents (name + content + timestamps). */
-export async function getAllPromptsAction(): Promise<PromptResponse[]> {
-  return listPromptFiles();
-}
-
-export async function getPromptAction(name: string): Promise<PromptResponse> {
-  const prompt = await getPromptFromStore(name);
-  if (!prompt) throw new Error("Prompt not found.");
-  return parseOrThrow(PromptResponseSchema, prompt, "Invalid prompt");
+/** Returns the full template documents (name, content, timestamps). */
+export async function getAllPromptsAction(): Promise<TutorActionResult<PromptResponse[]>> {
+  return run(listPromptFiles, "The templates could not be loaded.");
 }
 
 export async function savePromptAction(
   input: PromptSaveValues
-): Promise<PromptActionResponse> {
-  await validateIdentity();
-  const payload = parseOrThrow(PromptSaveSchema, input, "Invalid prompt payload");
-  await savePromptToStore(payload.name, payload.content);
-
-  revalidatePath("/learning/adaptive-tutor");
-  return { message: `Prompt '${payload.name}' saved successfully` };
+): Promise<TutorActionResult<PromptResponse>> {
+  return run(async () => {
+    const payload = parseOrThrow(PromptSaveSchema, input, "Invalid template");
+    const saved = await savePromptToStore(payload.name, payload.content);
+    revalidatePath("/learning/adaptive-tutor");
+    return saved;
+  }, "The template could not be saved.");
 }
 
 /** Renames a template and replaces its content in one step (no copy is left behind). */
 export async function renamePromptAction(
   oldName: string,
   input: PromptSaveValues
-): Promise<PromptActionResponse> {
-  await validateIdentity();
-  const payload = parseOrThrow(PromptSaveSchema, input, "Invalid prompt payload");
-  await renamePromptInStore(oldName, payload.name, payload.content);
-
-  revalidatePath("/learning/adaptive-tutor");
-  return { message: `Prompt renamed to '${payload.name}'` };
+): Promise<TutorActionResult<PromptResponse>> {
+  return run(async () => {
+    const payload = parseOrThrow(PromptSaveSchema, input, "Invalid template");
+    const renamed = await renamePromptInStore(String(oldName), payload.name, payload.content);
+    revalidatePath("/learning/adaptive-tutor");
+    return renamed;
+  }, "The template could not be renamed.");
 }
 
 /** Copies a template under a new "<name>-copy" name and returns the copy. */
-export async function duplicatePromptAction(name: string): Promise<PromptResponse> {
-  await validateIdentity();
-  const copy = await duplicatePromptInStore(name);
-
-  revalidatePath("/learning/adaptive-tutor");
-  return parseOrThrow(PromptResponseSchema, copy, "Invalid prompt");
+export async function duplicatePromptAction(name: string): Promise<TutorActionResult<PromptResponse>> {
+  return run(async () => {
+    const copy = await duplicatePromptInStore(String(name));
+    revalidatePath("/learning/adaptive-tutor");
+    return copy;
+  }, "The template could not be duplicated.");
 }
 
-export async function deletePromptAction(name: string): Promise<void> {
-  await validateIdentity();
-  const removed = await deletePromptFromStore(name);
-  if (!removed) throw new Error("Prompt not found.");
-  revalidatePath("/learning/adaptive-tutor");
+export async function deletePromptAction(name: string): Promise<TutorActionResult<null>> {
+  return run(async () => {
+    if (!(await deletePromptFromStore(String(name)))) throw new Error("Template not found.");
+    revalidatePath("/learning/adaptive-tutor");
+    return null;
+  }, "The template could not be deleted.");
 }

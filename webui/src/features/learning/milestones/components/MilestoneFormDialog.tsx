@@ -19,20 +19,25 @@ interface MilestoneFormDialogProps {
   trees: readonly TreeOption[];
   /** Returns an error message, or null when saved. */
   onSave: (draft: MilestoneDraft) => Promise<string | null>;
+  /** Told about every edit, so an unsaved draft survives an accidental close. Cancel passes null. */
+  onDraftChange?: (draft: MilestoneDraft | null) => void;
 }
 
-export function MilestoneFormDialog({ open, onOpenChange, title, initial, trees, onSave }: MilestoneFormDialogProps) {
+export function MilestoneFormDialog({ open, onOpenChange, title, initial, trees, onSave, onDraftChange }: MilestoneFormDialogProps) {
   // The parent mounts this with a fresh key per target, so state starts from `initial`.
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<{ field?: keyof MilestoneDraft; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
     const checked = validateDraft(draft);
     if (!checked.ok) {
-      setError(checked.error);
+      setInvalid({ field: checked.field, message: checked.error });
+      setError(checked.field ? null : checked.error);
       return;
     }
+    setInvalid(null);
     setSaving(true);
     setError(null);
     const failed = await onSave(checked.value);
@@ -48,14 +53,25 @@ export function MilestoneFormDialog({ open, onOpenChange, title, initial, trees,
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Describe a level-up you can show, not just tick.</DialogDescription>
         </DialogHeader>
-        <DraftFields idPrefix="form" draft={draft} trees={trees} onChange={setDraft} disabled={saving} />
+        <DraftFields
+          idPrefix="form"
+          draft={draft}
+          trees={trees}
+          invalid={invalid}
+          onChange={(next) => {
+            setDraft(next);
+            setInvalid(null);
+            onDraftChange?.(next);
+          }}
+          disabled={saving}
+        />
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
         <DialogFooter>
-          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => { onDraftChange?.(null); onOpenChange(false); }} disabled={saving}>
             Cancel
           </Button>
           <Button type="button" className="min-h-11 sm:min-h-8" onClick={save} disabled={saving}>

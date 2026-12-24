@@ -19,32 +19,10 @@ export const EducationalBreakdownSchema = z.object({
 });
 export type EducationalBreakdown = z.infer<typeof EducationalBreakdownSchema>;
 
-export const ChatRoleSchema = z.enum(["user", "assistant"]);
+export type ChatActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
-export const TutorChatFormSchema = z.object({
-  master_topic: z
-    .string()
-    .trim()
-    .min(2, "Master topic is required")
-    .max(300),
-  additional_context: z.string().trim().max(2000).default(""),
-});
-export type TutorChatFormValues = z.infer<typeof TutorChatFormSchema>;
-
-export const TutorChatRequestSchema = z.object({
-  master_topic: z.string().trim().min(2),
-  additional_context: z.string().trim().optional(),
-  chat_history: z.array(ChatMessageSchema).default([]),
-  user_input: z.string().trim().min(1),
-});
-export type TutorChatRequest = z.infer<typeof TutorChatRequestSchema>;
-
-export const TutorChatResponseSchema = z.object({
-  tutor_response: z.string(),
-  educational_breakdown: z.array(EducationalBreakdownSchema).default([]),
-  status: z.string().optional(),
-});
-export type TutorChatResponse = z.infer<typeof TutorChatResponseSchema>;
+/** Longest question a student can send. */
+export const MAX_QUESTION_LENGTH = 8000;
 
 // ---------------------------------------------------------------------------
 // Persisted session documents (stored in DATA_DIR/tutor/<id>.json)
@@ -89,7 +67,11 @@ export type RenameSessionInput = z.infer<typeof RenameSessionInputSchema>;
 
 /** Payload for sending or re-sending the user's question. */
 export const UserTurnInputSchema = z.object({
-  user_input: z.string().trim().min(1, "Type a question first"),
+  user_input: z
+    .string()
+    .trim()
+    .min(1, "Type a question first")
+    .max(MAX_QUESTION_LENGTH, "Keep your message under 8000 characters"),
 });
 export type UserTurnInput = z.infer<typeof UserTurnInputSchema>;
 

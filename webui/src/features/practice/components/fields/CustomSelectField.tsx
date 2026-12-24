@@ -94,7 +94,12 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
                 }}
                 disabled={disabled}
               >
-                <SelectTrigger id={htmlFor} className="w-full" aria-invalid={!!error}>
+                <SelectTrigger
+                  id={htmlFor}
+                  className="w-full"
+                  aria-invalid={!!error}
+                  aria-describedby={error || hint ? `${htmlFor}-note` : undefined}
+                >
                   <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
@@ -109,6 +114,9 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
               {isCustom && (
                 <Input
                   className="bg-transparent"
+                  aria-label={`Custom ${label}`}
+                  aria-invalid={!!error}
+                  aria-describedby={error || hint ? `${htmlFor}-note` : undefined}
                   placeholder={customPlaceholder}
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
@@ -116,9 +124,9 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
                 />
               )}
               {error ? (
-                <p className="text-xs text-destructive">{error}</p>
+                <p id={`${htmlFor}-note`} role="alert" className="text-xs text-destructive">{error}</p>
               ) : hint ? (
-                <p className="text-xs text-muted-foreground">{hint}</p>
+                <p id={`${htmlFor}-note`} className="text-xs text-muted-foreground">{hint}</p>
               ) : null}
             </div>
           );

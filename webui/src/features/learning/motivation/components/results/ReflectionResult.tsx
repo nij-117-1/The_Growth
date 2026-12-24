@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ReflectionResponse } from "../../types";
@@ -60,10 +61,21 @@ function PromptCopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function ReflectionResult({ result, onRegenerate }: { result: ReflectionResponse; onRegenerate?: () => void }) {
+interface ReflectionResultProps {
+  result: ReflectionResponse;
+  onAnswer: (index: number, text: string) => void;
+  onRegenerate?: () => void;
+}
+
+export function ReflectionResult({ result, onAnswer, onRegenerate }: ReflectionResultProps) {
   const promptsMarkdown =
     result.prompts.length > 0
-      ? result.prompts.map((prompt, index) => `${index + 1}. ${prompt}`).join("\n")
+      ? result.prompts
+          .map((prompt, index) => {
+            const answer = result.answers?.[index]?.trim();
+            return `${index + 1}. ${prompt}${answer ? `\n\n   ${answer.replace(/\n/g, "\n   ")}` : ""}`;
+          })
+          .join("\n")
       : "_No prompts returned._";
 
   const sections: string[] = [`## Journaling Prompts\n\n${promptsMarkdown}`];
@@ -79,7 +91,7 @@ export function ReflectionResult({ result, onRegenerate }: { result: ReflectionR
         <ResultActions getText={() => markdown} filename="reflection-prompts" onRegenerate={onRegenerate} />
         <SaveToNotesButton baseTitle="Reflection prompts" markdown={markdown} />
         <p className="text-xs text-muted-foreground">
-          AI-generated from the mood and goal you entered. Check that the prompts fit you before you write.
+          AI-written questions. Your answers are saved with them in history, and are included in Copy, Download and Save to notes.
         </p>
 
         <section aria-labelledby="reflection-prompts-heading" className="space-y-2">
@@ -94,8 +106,16 @@ export function ReflectionResult({ result, onRegenerate }: { result: ReflectionR
                   className="flex items-start gap-2 rounded-md border border-border bg-background p-3"
                 >
                   <span className="pt-0.5 text-sm font-medium tabular-nums text-muted-foreground">{index + 1}.</span>
-                  <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                  <div className="min-w-0 flex-1 space-y-2 text-sm leading-relaxed">
                     <MarkdownContent content={prompt} listen={false} />
+                    <Textarea
+                      value={result.answers?.[index] ?? ""}
+                      onChange={(event) => onAnswer(index, event.target.value)}
+                      aria-label={`Your answer to question ${index + 1}`}
+                      placeholder="Write freely…"
+                      rows={3}
+                      maxLength={5000}
+                    />
                   </div>
                   <PromptCopyButton text={prompt} label={`Copy prompt ${index + 1}`} />
                 </li>

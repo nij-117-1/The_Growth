@@ -36,18 +36,17 @@ function spaced<T>(task: () => Promise<T>): Promise<T> {
 }
 
 async function getText(url: string): Promise<{ status: number; body: string }> {
-  let response: Response;
   try {
-    response = await fetch(url, {
+    const response = await fetch(url, {
       headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       redirect: "follow",
     });
+    return { status: response.status, body: await response.text() };
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     throw new Error(`Unable to reach arXiv (${timedOut ? "request timed out" : "network error"}).`);
   }
-  return { status: response.status, body: await response.text() };
 }
 
 /** Searches arXiv. Returns up to `limit` papers. Throws a readable error when arXiv is unreachable. */
@@ -89,12 +88,18 @@ export async function getPaperText(id: string): Promise<string | null> {
   }
 
   const { status, body } = await getText(`${HTML_BASE}/${id}`);
+  // A busy or failing server is not the same as "this paper has no HTML version".
+  if (status === 429 || status >= 500) throw new Error(`arXiv could not send the paper text (HTTP ${status}).`);
   if (status !== 200 || body.length > MAX_HTML_BYTES) return null;
 
   const text = htmlToPaperText(body).slice(0, MAX_TEXT_CHARS);
   if (text.length < 500) return null;
 
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, text, "utf8");
+  try {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, text, "utf8");
+  } catch (error) {
+    console.error("[arxiv] Could not cache paper text:", error); // The text is still usable.
+  }
   return text;
 }
