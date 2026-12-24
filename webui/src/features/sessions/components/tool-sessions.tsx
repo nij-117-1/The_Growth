@@ -28,6 +28,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionList } from "./session-list";
+import { DEFAULT_SESSION_NAME } from "../lib/session-name";
 import {
   createSessionAction,
   duplicateSessionAction,
@@ -169,7 +170,7 @@ function readPreferred(toolId: string): string | undefined {
 
 function toMeta(id: string): SessionMeta {
   const now = new Date().toISOString();
-  return { id, name: "Session 1", createdAt: now, updatedAt: now };
+  return { id, name: DEFAULT_SESSION_NAME, createdAt: now, updatedAt: now };
 }
 
 export function ToolSessions({ toolId, label = "session", picker = false, description, initialSessionId, children }: ToolSessionsProps) {
@@ -206,8 +207,14 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
           setSaveState(state);
           setSaveError(state === "error" ? (detail ?? "Could not save.") : null);
         },
-        onSaved: (stamp) => {
+        onSaved: (stamp, name) => {
           stampRef.current = stamp;
+          // The first query names the session: show it without a reload.
+          setSessions((current) =>
+            current.some((item) => item.id === sessionId && item.name !== name)
+              ? current.map((item) => (item.id === sessionId ? { ...item, name } : item))
+              : current
+          );
         },
       });
       storageRef.current = next;

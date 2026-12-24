@@ -58,7 +58,7 @@ interface Options {
   /** First session only: read pre-server localStorage drafts as a fallback. */
   legacyFallback: boolean;
   onState: (state: SaveState, detail?: string) => void;
-  onSaved: (updatedAt: string) => void;
+  onSaved: (updatedAt: string, name: string) => void;
 }
 
 /** Final saves of disposed stores, per tool, so a reload can wait for them. */
@@ -161,7 +161,7 @@ export class ServerSessionStorage implements KeyValueStorage {
         if (this.disposed) {
           lateListeners.get(this.options.toolId)?.forEach((listener) => listener(this.options.sessionId));
         } else {
-          this.options.onSaved(result.data);
+          this.options.onSaved(result.data.updatedAt, result.data.name);
           if (this.pending.size === 0) this.options.onState("saved");
         }
         return;

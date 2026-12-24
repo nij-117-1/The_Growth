@@ -23,6 +23,7 @@ import { TranscriptPanel } from "./TranscriptPanel";
 import { NotesPanel } from "./NotesPanel";
 import { UnsentClips } from "./UnsentClips";
 import { dropSession, getServerState, getState, onSaved, subscribe } from "../lib/upload-queue";
+import { titleFromFirstWords } from "../lib/title";
 
 interface Props {
   initialSessions: TranscriptSession[];
@@ -34,7 +35,8 @@ const OFFLINE = { ok: false as const, error: "Could not reach the app server. Ch
 
 function addSegment(session: TranscriptSession, segment: TranscriptSegment): TranscriptSession {
   if (session.segments.some((x) => x.index === segment.index)) return session;
-  return { ...session, segments: [...session.segments, segment].sort((a, b) => a.index - b.index) };
+  const next = { ...session, segments: [...session.segments, segment].sort((a, b) => a.index - b.index) };
+  return { ...next, title: titleFromFirstWords(next) };
 }
 
 export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setupHint }: Props) {
@@ -240,7 +242,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
         {selected ? (
           <>
             <SessionHeader
-              key={selected.id}
+              key={`${selected.id}:${selected.title}`}
               session={selected}
               disabled={recording || busy}
               language={language}

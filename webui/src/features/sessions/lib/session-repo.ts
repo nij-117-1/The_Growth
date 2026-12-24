@@ -12,6 +12,7 @@
  */
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
+import { DEFAULT_SESSION_NAME, deriveSessionName, isDefaultSessionName } from "./session-name";
 
 export interface SessionMeta {
   id: string;
@@ -87,8 +88,20 @@ function byRecent(sessions: SessionMeta[]): SessionMeta[] {
 
 function withMain(file: SessionFile): SessionFile {
   if (file.sessions.length > 0) return file;
-  const main = freshMeta("Session 1", MAIN_SESSION_ID);
+  const main = freshMeta(DEFAULT_SESSION_NAME, MAIN_SESSION_ID);
   return { sessions: [main], data: { [main.id]: {} } };
+}
+
+/** Gives an unnamed session the name of the user's first query, once there is one. */
+function named(meta: SessionMeta, data: Record<string, string> | undefined): SessionMeta {
+  if (!isDefaultSessionName(meta.name)) return meta;
+  const name = deriveSessionName(data ?? {});
+  return name ? { ...meta, name } : meta;
+}
+
+/** Newest first, with names filled in for sessions saved before naming existed. */
+function listed(file: SessionFile): SessionMeta[] {
+  return byRecent(file.sessions.map((meta) => named(meta, file.data[meta.id])));
 }
 
 async function mutate<T>(
@@ -114,7 +127,7 @@ export async function readAllSessionData(
   toolId: string
 ): Promise<Array<SessionMeta & { data: Record<string, string> }>> {
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
-  return byRecent(file.sessions).map((meta) => ({ ...meta, data: file.data[meta.id] ?? {} }));
+  return listed(file).map((meta) => ({ ...meta, data: file.data[meta.id] ?? {} }));
 }
 
 export interface OpenResult {
@@ -132,8 +145,13 @@ export async function openTool(
 ): Promise<OpenResult> {
   const ns = namespace(toolId);
   let file = await readUserData<SessionFile>(username, ns, emptyFile());
-  if (file.sessions.length === 0) {
-    file = await mutate(username, toolId, (current) => ({ file: current, result: current }));
+  const unsavedName = file.sessions.some((meta) => named(meta, file.data[meta.id]) !== meta);
+  if (file.sessions.length === 0 || unsavedName) {
+    // Store the names, so a later edit of the form cannot change them.
+    file = await mutate(username, toolId, (current) => {
+      const next = { ...current, sessions: current.sessions.map((meta) => named(meta, current.data[meta.id])) };
+      return { file: next, result: next };
+    });
   }
   const sessions = byRecent(file.sessions);
   const preferred = preferredId && sessions.find((item) => item.id === preferredId);
@@ -149,7 +167,7 @@ export async function openTool(
 /** Read-only: a tool's sessions, newest first. Unlike openTool, it never creates a session. */
 export async function listToolSessions(username: string, toolId: string): Promise<SessionMeta[]> {
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
-  return byRecent(file.sessions);
+  return listed(file);
 }
 
 export async function openSession(
@@ -161,7 +179,13 @@ export async function openSession(
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
   const meta = file.sessions.find((item) => item.id === sessionId);
   if (!meta) return null;
-  return { data: file.data[sessionId] ?? {}, updatedAt: meta.updatedAt, sessions: byRecent(file.sessions) };
+  return { data: file.data[sessionId] ?? {}, updatedAt: meta.updatedAt, sessions: listed(file) };
+}
+
+export interface SaveResult {
+  updatedAt: string;
+  /** The session's name after the save; the first query names an unnamed session. */
+  name: string;
 }
 
 /** Applies a patch (value = save, null = delete) to one session. */
@@ -170,7 +194,7 @@ export async function saveKeys(
   toolId: string,
   sessionId: string,
   patch: Record<string, string | null>
-): Promise<string> {
+): Promise<SaveResult> {
   assertSessionId(sessionId);
   for (const [key, value] of Object.entries(patch)) {
     if (key.length === 0 || key.length > MAX_KEY_LENGTH) throw new Error("Invalid storage key.");
@@ -189,12 +213,13 @@ export async function saveKeys(
     const size = Object.values(nextData).reduce((sum, item) => sum + Buffer.byteLength(item, "utf8"), 0);
     if (size > MAX_SESSION_BYTES) throw new SessionError("This session is full. Start a new session or clear results.");
     const updatedAt = stamp();
+    const next = { ...named(meta, nextData), updatedAt };
     return {
       file: {
-        sessions: file.sessions.map((item) => (item.id === sessionId ? { ...item, updatedAt } : item)),
+        sessions: file.sessions.map((item) => (item.id === sessionId ? next : item)),
         data: { ...file.data, [sessionId]: nextData },
       },
-      result: updatedAt,
+      result: { updatedAt, name: next.name },
     };
   });
 }
@@ -204,7 +229,7 @@ export async function createSession(username: string, toolId: string, name: stri
     if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
-    const meta = freshMeta(name || `Session ${file.sessions.length + 1}`);
+    const meta = freshMeta(name || DEFAULT_SESSION_NAME);
     return {
       file: { sessions: [meta, ...file.sessions], data: { ...file.data, [meta.id]: {} } },
       result: meta,
@@ -224,7 +249,10 @@ export async function duplicateSession(
     if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
-    const meta = freshMeta(`${source.name} (copy)`.slice(0, 60));
+    const sourceName = named(source, file.data[sourceId]).name;
+    const meta = freshMeta(
+      isDefaultSessionName(sourceName) ? DEFAULT_SESSION_NAME : `${sourceName} (copy)`.slice(0, 60)
+    );
     const data = { ...(file.data[sourceId] ?? {}) };
     return {
       file: { sessions: [meta, ...file.sessions], data: { ...file.data, [meta.id]: data } },
@@ -261,9 +289,9 @@ export async function removeSession(
     const data = { ...file.data };
     delete data[sessionId];
     if (sessions.length === 0) {
-      const fresh = freshMeta("Session 1");
+      const fresh = freshMeta(DEFAULT_SESSION_NAME);
       return { file: { sessions: [fresh], data: { [fresh.id]: {} } }, result: [fresh] };
     }
-    return { file: { sessions, data }, result: byRecent(sessions) };
+    return { file: { sessions, data }, result: listed({ sessions, data }) };
   });
 }

@@ -7,6 +7,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import type { SessionNotes, TranscriptSegment, TranscriptSession } from "../types";
+import { titleFromFirstWords } from "./title";
 
 const NAMESPACE = "live-transcription";
 const MAX_SESSIONS = 200;
@@ -97,6 +98,7 @@ export async function appendSegment(
     if (session.segments.some((s) => s.index === segment.index)) return;
     session.segments.push(segment);
     session.segments.sort((a, b) => a.index - b.index);
+    session.title = titleFromFirstWords(session);
   });
 }
 

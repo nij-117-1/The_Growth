@@ -18,6 +18,7 @@ import {
   saveKeys,
   SessionError,
   type OpenResult,
+  type SaveResult,
   type SessionMeta,
 } from "../lib/session-repo";
 
@@ -60,7 +61,7 @@ export async function saveSessionKeysAction(
   toolId: string,
   sessionId: string,
   patch: Record<string, string | null>
-): Promise<SessionResult<string>> {
+): Promise<SessionResult<SaveResult>> {
   const username = await owner();
   return attempt(() => saveKeys(username, ToolId.parse(toolId), SessionId.parse(sessionId), Patch.parse(patch)));
 }
