@@ -6,6 +6,9 @@ import { promises as fs } from "fs";
 import path from "path";
 import { Page } from "@/features/pages/types/page";
 import { z } from "zod";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { hasAdminRole } from "@/features/auth/lib/policy";
+import { recordAudit } from "@/features/auth/lib/audit";
 import { readPages, writePages } from "@/lib/db/pages-db";
 import { pages as defaultPages } from "@/features/pages/data/pages";
 
@@ -30,7 +33,8 @@ const PageSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(2, "Title must be at least 2 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
-  href: z.string().min(1, "URL is required"),
+  // Only site paths and web links: a "javascript:" URL here would run in every user's browser.
+  href: z.string().regex(/^(\/(?!\/)|https?:\/\/)\S*$/i, "Use a path starting with / or a full http(s) URL"),
   category: z.string().min(1, "Category is required"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
 });
@@ -75,7 +79,17 @@ export async function getPages(): Promise<Page[]> {
   }
 }
 
+const DENIED = { success: false, error: "Admin access is required." };
+
+/** Server Actions are callable directly, so each change checks the caller itself. */
+async function adminName(): Promise<string | null> {
+  const identity = await validateIdentity();
+  return hasAdminRole(identity.groups) ? identity.username : null;
+}
+
 export async function createPage(data: PageFormData): Promise<{ success: boolean; error?: string }> {
+  const actor = await adminName();
+  if (!actor) return DENIED;
   try {
     const validated = PageSchema.parse(data);
     const pages = await readPages();
@@ -86,6 +100,7 @@ export async function createPage(data: PageFormData): Promise<{ success: boolean
     };
     
     await writePages([newPage, ...pages]);
+    await recordAudit({ actor, action: "Added page", target: newPage.title });
     revalidatePath("/dashboard");
     revalidatePath("/admin/pages");
     return { success: true };
@@ -98,6 +113,8 @@ export async function createPage(data: PageFormData): Promise<{ success: boolean
 }
 
 export async function updatePage(data: PageFormData): Promise<{ success: boolean; error?: string }> {
+  const actor = await adminName();
+  if (!actor) return DENIED;
   try {
     const validated = PageSchema.parse(data);
     if (!validated.id) throw new Error("ID required for update");
@@ -111,6 +128,7 @@ export async function updatePage(data: PageFormData): Promise<{ success: boolean
     
     pages[index] = { ...validated } as Page;
     await writePages(pages);
+    await recordAudit({ actor, action: "Edited page", target: validated.title });
     
     revalidatePath("/dashboard");
     revalidatePath("/admin/pages");
@@ -124,10 +142,14 @@ export async function updatePage(data: PageFormData): Promise<{ success: boolean
 }
 
 export async function deletePage(id: string): Promise<{ success: boolean; error?: string }> {
+  const actor = await adminName();
+  if (!actor) return DENIED;
   try {
     const pages = await readPages();
-    const filtered = pages.filter((p) => p.id !== id);
-    await writePages(filtered);
+    const removed = pages.find((p) => p.id === id);
+    if (!removed) return { success: false, error: "Page not found" };
+    await writePages(pages.filter((p) => p.id !== id));
+    await recordAudit({ actor, action: "Deleted page", target: removed.title });
     
     revalidatePath("/dashboard");
     revalidatePath("/admin/pages");

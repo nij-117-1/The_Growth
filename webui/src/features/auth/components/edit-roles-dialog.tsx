@@ -1,75 +1,64 @@
-// src/features/auth/components/edit-roles-dialog.tsx
-/**
- * Dialog for admins to edit a user's roles.
- * Roles are entered as a comma-separated list.
- */
-
 'use client';
 
-import { useState, useTransition } from 'react';
+/** Admin edits a user's roles: the admin switch plus free-form labels. */
+import { useState, useTransition, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Shield } from 'lucide-react';
-import { toast } from 'sonner';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { updateUserRoles } from '../actions/admin';
+import { hasAdminRole } from '../lib/policy';
+import type { PublicUser } from '@/features/identity/types';
+import { FormMessage } from './form-message';
 
 interface EditRolesDialogProps {
-  username: string;
-  currentRoles: string[];
-  onUpdated: () => void;
+  user: PublicUser;
+  isSelf: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
 }
 
-export function EditRolesDialog({ username, currentRoles, onUpdated }: EditRolesDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+export function EditRolesDialog({ user, isSelf, onClose, onDone }: EditRolesDialogProps) {
+  const [admin, setAdmin] = useState(hasAdminRole(user.roles));
+  const [others, setOthers] = useState(user.roles.filter((r) => !['admin', 'user'].includes(r.toLowerCase())).join(', '));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
-  function handleSubmit(formData: FormData) {
+  function submit(event: FormEvent) {
+    event.preventDefault();
     startTransition(async () => {
-      const raw = formData.get('roles') as string;
-      const roles = raw.split(',').map(r => r.trim()).filter(Boolean);
-      const result = await updateUserRoles(username, roles);
-      if (result.success) {
-        toast.success(`Roles updated for ${username}`);
-        setOpen(false);
-        onUpdated();
-      } else {
-        toast.error(result.error ?? 'Failed to update roles');
-      }
+      const result = await updateUserRoles(user.username, ['user', ...(admin ? ['admin'] : []), ...others.split(',')]);
+      if (result.success) onDone(`Roles updated for ${user.username}`);
+      else setError(result.error);
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Shield className="mr-1 h-3 w-3" />
-          Roles
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit Roles — {username}</DialogTitle>
+          <DialogTitle>Roles for {user.username}</DialogTitle>
+          <DialogDescription>Changes apply on their next click. No new sign-in needed.</DialogDescription>
         </DialogHeader>
-        <form action={handleSubmit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
+          {error && <FormMessage tone="error">{error}</FormMessage>}
+          <label className="flex min-h-11 items-start gap-2 text-sm">
+            <Checkbox className="mt-0.5" checked={admin} disabled={isSelf && admin} onCheckedChange={(c) => setAdmin(c === true)} />
+            <span>
+              Admin
+              <span className="block text-muted-foreground">
+                {isSelf ? 'You cannot remove your own admin role.' : 'Full control of users, pages and shared settings.'}
+              </span>
+            </span>
+          </label>
           <div className="space-y-2">
-            <Label htmlFor="erd-roles">Roles (comma-separated)</Label>
-            <Input
-              id="erd-roles"
-              name="roles"
-              defaultValue={currentRoles.join(', ')}
-              disabled={isPending}
-            />
+            <Label htmlFor="er-others">Other roles (optional, comma separated)</Label>
+            <Input id="er-others" value={others} onChange={(e) => setOthers(e.target.value)} aria-describedby="er-hint" />
+            <p id="er-hint" className="text-xs text-muted-foreground">Labels only. They do not grant extra access.</p>
           </div>
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? 'Saving...' : 'Save Roles'}
+          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+            {pending ? 'Saving...' : 'Save roles'}
           </Button>
         </form>
       </DialogContent>

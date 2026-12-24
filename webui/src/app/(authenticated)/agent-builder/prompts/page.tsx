@@ -19,7 +19,7 @@ export default async function PromptStudioPage() {
       <PageHeader
         icon={ScrollText}
         title="Prompt Studio"
-        description="Write prompts and keep their history. Each save adds a version, so an older prompt can always be restored."
+        description="Reusable instructions for your agents. Insert one while editing an agent. Each save adds a version you can restore."
       />
       <StudioManager
         itemLabel="Prompt"

@@ -1,56 +1,64 @@
-// src/features/auth/actions/register.ts
 /**
- * Server Action for user self-registration.
- * Creates users with role "user" and active=false (pending admin activation).
+ * Server Actions for self-registration.
+ * New accounts get the role "user" and stay inactive until an admin approves them.
  */
 
 'use server';
 
-import bcrypt from 'bcrypt';
-import { addUser, findUserByUsername } from '../lib/json-db';
+import { addUser, getUsers } from '../lib/user-store';
 import { verifyCaptcha } from '../lib/captcha';
+import { hashPassword } from '../lib/password';
+import { emailError, passwordError, usernameError } from '../lib/policy';
+import { limiters } from '../lib/throttle';
+import { recordAudit } from '../lib/audit';
 
-export async function checkUsernameAvailable(username: string): Promise<{ available: boolean }> {
-  if (!username || username.length < 2) return { available: false };
-  const existing = await findUserByUsername(username);
-  return { available: !existing };
+export type RegisterResult =
+  | { success: true }
+  | { success: false; error: string; field?: 'username' | 'email' | 'password' | 'captcha' };
+
+async function isTaken(username: string): Promise<boolean> {
+  const wanted = username.toLowerCase();
+  return (await getUsers()).some((u) => u.username.toLowerCase() === wanted);
 }
 
-export async function registerUser(formData: FormData) {
-  const username = formData.get('username') as string;
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
-  const captcha = formData.get('captcha') as string;
+export async function checkUsernameAvailable(username: string): Promise<{ available: boolean | null }> {
+  if (usernameError(username)) return { available: false };
+  if (limiters.usernameCheck.retryAfter('all')) return { available: null };
+  limiters.usernameCheck.hit('all');
+  return { available: !(await isTaken(username)) };
+}
 
-  if (!username || !email || !password) {
-    return { success: false, error: 'All fields are required' };
-  }
-  if (password.length < 6) {
-    return { success: false, error: 'Password must be at least 6 characters' };
-  }
+export async function registerUser(formData: FormData): Promise<RegisterResult> {
+  const username = String(formData.get('username') ?? '').trim();
+  const email = String(formData.get('email') ?? '').trim();
+  const password = String(formData.get('password') ?? '');
+  const captcha = String(formData.get('captcha') ?? '');
 
+  if (usernameError(username)) return { success: false, field: 'username', error: usernameError(username)! };
+  if (emailError(email)) return { success: false, field: 'email', error: emailError(email)! };
+  if (passwordError(password)) return { success: false, field: 'password', error: passwordError(password)! };
+
+  if (limiters.register.retryAfter('all')) {
+    return { success: false, error: 'Too many registrations right now. Try again in an hour.' };
+  }
   if (!(await verifyCaptcha(captcha))) {
-    return { success: false, error: 'Invalid CAPTCHA. Please try again.' };
+    return { success: false, field: 'captcha', error: 'That code did not match. Enter the new one.' };
   }
 
   try {
-    const existing = await findUserByUsername(username);
-    if (existing) {
-      return { success: false, error: 'Username is already taken' };
-    }
+    if (await isTaken(username)) return { success: false, field: 'username', error: 'Username is already taken.' };
 
-    const rounds = parseInt(process.env.BCRYPT_ROUNDS || '12', 10);
-    const passwordHash = await bcrypt.hash(password, rounds);
-
+    limiters.register.hit('all');
     await addUser({
       username,
       email,
-      passwordHash,
+      passwordHash: await hashPassword(password),
       roles: ['user'],
       active: false,
+      pendingApproval: true,
       createdAt: new Date().toISOString(),
     });
-
+    await recordAudit({ actor: username, action: 'Registered, waiting for approval', target: username });
     return { success: true };
   } catch (error) {
     console.error('[REGISTER] Error:', error);

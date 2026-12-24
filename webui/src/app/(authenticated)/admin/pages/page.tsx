@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { requireAdminPage } from "@/features/identity/lib/auth-guard";
 import { AdminContainer } from "@/features/masteradmin/admin/components/AdminContainer";
 import { Files } from "lucide-react";
 import { PageHeader } from "@/features/common/components/page-header";
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
   description: "Create, edit, and manage dashboard pages.",
 };
 
-export default function AdminPagesPage() {
+export default async function AdminPagesPage() {
+  await requireAdminPage();
   return (
     <div className="space-y-6">
       <SetPageTitle title="Page Manager" />

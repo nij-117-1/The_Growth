@@ -1,115 +1,193 @@
-// src/features/auth/components/user-management.tsx
-/**
- * Admin user management panel.
- * Displays a table of users with actions to create, edit roles,
- * change passwords, and activate/deactivate accounts.
- */
-
 'use client';
 
-import { useState, useTransition, useCallback } from 'react';
-import type { UserRecord } from '@/features/identity/types';
+/** Admin user list: search, filter by status, and one menu of actions per account. */
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { MoreHorizontal, Plus, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import type { PublicUser } from '@/features/identity/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { toast } from 'sonner';
-import { toggleUserActive } from '../actions/admin';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { setUserActive, signOutUser, unlockUser, type AdminResult } from '../actions/admin';
 import { CreateUserDialog } from './create-user-dialog';
 import { EditRolesDialog } from './edit-roles-dialog';
 import { ChangePasswordDialog } from './change-password-dialog';
 
+type Filter = 'all' | PublicUser['status'];
+
+type Open =
+  | { kind: 'create' }
+  | { kind: 'roles' | 'password' | 'activate' | 'deactivate' | 'signout'; user: PublicUser }
+  | null;
+
+const STATUS = {
+  active: { label: 'Active', className: 'border-success/40 bg-success/10 text-success' },
+  pending: { label: 'Needs approval', className: 'border-warning/40 bg-warning/10 text-warning' },
+  inactive: { label: 'Inactive', className: 'border-border bg-muted text-muted-foreground' },
+};
+
+const CONFIRM = {
+  activate: { title: 'Activate', text: 'They will be able to sign in.', button: 'Activate' },
+  deactivate: { title: 'Deactivate', text: 'They are signed out at once and cannot sign in until reactivated. Their data is kept.', button: 'Deactivate' },
+  signout: { title: 'Sign out', text: 'Every session ends. They can sign in again with their password.', button: 'Sign out everywhere' },
+};
+
+// Fixed locale and zone, so the server and the browser render the same text.
+const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 interface UserManagementProps {
-  initialUsers: UserRecord[];
+  users: PublicUser[];
+  currentUser: string;
+  initialFilter: Filter;
 }
 
-export function UserManagement({ initialUsers }: UserManagementProps) {
-  const [users, setUsers] = useState<UserRecord[]>(initialUsers);
-  const [isPending, startTransition] = useTransition();
+export function UserManagement({ users, currentUser, initialFilter }: UserManagementProps) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>(initialFilter);
+  const [open, setOpen] = useState<Open>(null);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
-  const refreshUsers = useCallback(async () => {
-    const { getAllUsers } = await import('../actions/admin');
-    const fresh = await getAllUsers();
-    setUsers(fresh);
-  }, []);
+  const q = query.trim().toLowerCase();
+  const shown = users.filter(
+    (u) => (filter === 'all' || u.status === filter) && (!q || `${u.username} ${u.email} ${u.roles.join(' ')}`.toLowerCase().includes(q))
+  );
+  const count = (f: Filter) => (f === 'all' ? users.length : users.filter((u) => u.status === f).length);
 
-  function handleToggleActive(username: string) {
+  function done(message: string) {
+    setOpen(null);
+    toast.success(message);
+    router.refresh();
+  }
+
+  function act(action: () => Promise<AdminResult>, message: string) {
     startTransition(async () => {
-      const result = await toggleUserActive(username);
-      if (result.success) {
-        toast.success(`User ${result.active ? 'activated' : 'deactivated'}`);
-        refreshUsers();
-      } else {
-        toast.error(result.error ?? 'Failed to toggle status');
-      }
+      const result = await action();
+      if (result.success) done(message);
+      else toast.error(result.error);
     });
+  }
+
+  function confirm(kind: keyof typeof CONFIRM, user: PublicUser) {
+    const { username } = user;
+    if (kind === 'signout') act(() => signOutUser(username), `Signed out ${username}`);
+    else act(() => setUserActive(username, kind === 'activate'), `${kind === 'activate' ? 'Activated' : 'Deactivated'} ${username}`);
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <CreateUserDialog onCreated={refreshUsers} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-56">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search users" placeholder="Search name, email or role" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+        </div>
+        <Button onClick={() => setOpen({ kind: 'create' })} className="h-11 md:h-8">
+          <Plus className="size-4" aria-hidden="true" />
+          Create user
+        </Button>
       </div>
 
-      <div className="rounded-lg border border-border overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Username</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Email</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Roles</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Created</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  No users found
-                </td>
-              </tr>
-            ) : (
-              users.map((user) => (
-                <tr key={user.username} className="border-b border-border last:border-0 hover:bg-muted/50">
-                  <td className="px-4 py-3 font-medium text-foreground">{user.username}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      {user.roles.map((role) => (
-                        <Badge key={role} variant="secondary" className="text-xs">
-                          {role}
-                        </Badge>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={user.active}
-                        disabled={isPending}
-                        onCheckedChange={() => handleToggleActive(user.username)}
-                      />
-                      <span className={`text-xs font-medium ${user.active ? 'text-green-600' : 'text-muted-foreground'}`}>
-                        {user.active ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                    {new Date(user.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <EditRolesDialog username={user.username} currentRoles={user.roles} onUpdated={refreshUsers} />
-                      <ChangePasswordDialog username={user.username} onUpdated={refreshUsers} />
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+        {(['all', 'active', 'pending', 'inactive'] as const).map((f) => (
+          <Button key={f} variant={filter === f ? 'default' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="h-11 sm:h-8">
+            {f === 'all' ? 'All' : STATUS[f].label} ({count(f)})
+          </Button>
+        ))}
       </div>
+
+      {shown.length === 0 ? (
+        <div className="rounded-xl border-2 border-dashed border-border px-4 py-12 text-center text-sm text-muted-foreground">
+          <p>{users.length === 0 ? 'No password accounts yet.' : 'No users match.'}</p>
+          {users.length > 0 && (
+            <Button variant="outline" className="mt-3 h-11 sm:h-8" onClick={() => { setQuery(''); setFilter('all'); }}>
+              Clear search and filter
+            </Button>
+          )}
+        </div>
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {shown.map((user) => {
+            const self = user.username === currentUser;
+            return (
+              <li key={user.username} className="flex items-start gap-3 p-3 sm:px-4 lg:items-center">
+                <div className="grid min-w-0 flex-1 gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+                  <div className="min-w-0">
+                    <p className="break-all font-medium">
+                      {user.username}
+                      {self && <span className="ml-2 text-xs font-normal text-muted-foreground">(you)</span>}
+                    </p>
+                    <p className="break-all text-sm text-muted-foreground">{user.email}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {user.roles.map((role) => <Badge key={role} variant="secondary">{role}</Badge>)}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline" className={STATUS[user.status].className}>{STATUS[user.status].label}</Badge>
+                    {user.locked && <Badge variant="destructive">Locked</Badge>}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {user.lastLoginAt ? `Last sign-in ${date(user.lastLoginAt)}` : `Created ${date(user.createdAt)}`}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                  {user.status === 'pending' && (
+                    <Button onClick={() => setOpen({ kind: 'activate', user })} disabled={pending} className="h-11 sm:h-8">Approve</Button>
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Actions for ${user.username}`}>
+                        <MoreHorizontal aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52 [&_[role=menuitem]]:min-h-11 sm:[&_[role=menuitem]]:min-h-8">
+                      <DropdownMenuItem onSelect={() => setOpen({ kind: 'roles', user })}>Edit roles</DropdownMenuItem>
+                      {!self && <DropdownMenuItem onSelect={() => setOpen({ kind: 'password', user })}>Reset password</DropdownMenuItem>}
+                      {user.locked && (
+                        <DropdownMenuItem onSelect={() => act(() => unlockUser(user.username), `Unlocked ${user.username}`)}>Unlock sign-in</DropdownMenuItem>
+                      )}
+                      {!self && user.status === 'active' && (
+                        <>
+                          <DropdownMenuItem onSelect={() => setOpen({ kind: 'signout', user })}>Sign out everywhere</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onSelect={() => setOpen({ kind: 'deactivate', user })}>Deactivate</DropdownMenuItem>
+                        </>
+                      )}
+                      {user.status === 'inactive' && <DropdownMenuItem onSelect={() => setOpen({ kind: 'activate', user })}>Activate</DropdownMenuItem>}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {open?.kind === 'create' && <CreateUserDialog onClose={() => setOpen(null)} onDone={done} />}
+      {open?.kind === 'roles' && <EditRolesDialog user={open.user} isSelf={open.user.username === currentUser} onClose={() => setOpen(null)} onDone={done} />}
+      {open?.kind === 'password' && <ChangePasswordDialog username={open.user.username} onClose={() => setOpen(null)} onDone={done} />}
+      {(open?.kind === 'activate' || open?.kind === 'deactivate' || open?.kind === 'signout') && (
+        <AlertDialog open onOpenChange={(value) => !value && setOpen(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{CONFIRM[open.kind].title} &ldquo;{open.user.username}&rdquo;?</AlertDialogTitle>
+              <AlertDialogDescription>{CONFIRM[open.kind].text}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
+              <AlertDialogAction className="h-11 sm:h-8" variant={open.kind === 'deactivate' ? 'destructive' : 'default'} onClick={() => confirm(open.kind as keyof typeof CONFIRM, open.user)}>
+                {CONFIRM[open.kind].button}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

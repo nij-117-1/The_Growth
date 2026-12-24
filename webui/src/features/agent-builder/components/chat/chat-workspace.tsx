@@ -63,7 +63,7 @@ interface PendingSend {
   text: string;
 }
 
-function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[]; noAgentsHint: string }) {
+function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents: AgentOption[]; noAgentsHint: string; canEditAgents: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agentId = searchParams.get("agent") ?? "";
@@ -226,7 +226,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
   return (
     <>
       <div className="flex h-full min-h-[480px] overflow-hidden bg-background">
-        <aside className={`hidden w-72 shrink-0 border-r lg:w-80 ${SIDEBAR_VISIBLE[sidebarPref]}`}>{sidebar}</aside>
+        <aside aria-label="Conversation history" className={`hidden w-72 shrink-0 border-r lg:w-80 ${SIDEBAR_VISIBLE[sidebarPref]}`}>{sidebar}</aside>
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ChatHeader
@@ -241,6 +241,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
             onOpenMemory={activeAgent?.kind === "agent" ? () => setMemoryOpen(true) : undefined}
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
+            editHref={canEditAgents && activeAgent?.kind === "agent" ? `/agent-builder/setup/${activeAgent.id}` : undefined}
           />
           {activeAgent?.kind === "agent" && (
             <MemoryDialog
@@ -339,9 +340,18 @@ function ChatWorkspaceContent({ agents, noAgentsHint }: { agents: AgentOption[];
   );
 }
 
-const DEFAULT_NO_AGENTS_HINT = "No agents yet. Create one on the setup page first.";
+const DEFAULT_NO_AGENTS_HINT = "No agents yet. Create one in Agent Builder, under My agents.";
 
-export function ChatWorkspace({ agents, noAgentsHint = DEFAULT_NO_AGENTS_HINT }: { agents: AgentOption[]; noAgentsHint?: string }) {
+export function ChatWorkspace({
+  agents,
+  noAgentsHint = DEFAULT_NO_AGENTS_HINT,
+  canEditAgents = false,
+}: {
+  agents: AgentOption[];
+  noAgentsHint?: string;
+  /** Adds an "Edit agent" link for saved agents. */
+  canEditAgents?: boolean;
+}) {
   return (
     <Suspense
       fallback={
@@ -350,7 +360,7 @@ export function ChatWorkspace({ agents, noAgentsHint = DEFAULT_NO_AGENTS_HINT }:
         </div>
       }
     >
-      <ChatWorkspaceContent agents={agents} noAgentsHint={noAgentsHint} />
+      <ChatWorkspaceContent agents={agents} noAgentsHint={noAgentsHint} canEditAgents={canEditAgents} />
     </Suspense>
   );
 }

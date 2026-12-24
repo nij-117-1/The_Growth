@@ -1,149 +1,162 @@
 // src/features/navigation/components/NavSearch.tsx
 /**
- * Command-palette style search dialog for navigating pages.
- * Opens with Cmd+K, filters navigation tree by title/description.
+ * Command palette for every page the user may open. Ctrl/⌘+K opens it; arrows and Enter
+ * pick a result. With no query it offers the pages visited last on this device.
  */
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Command, FileText } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Search } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { VoiceInput } from "@/features/voice";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { NavigationNode } from "../types";
+import { cn } from "@/lib/utils";
+import { buildSearchIndex, searchEntries, type SearchEntry, type SearchablePage } from "../lib/nav-index";
+import { readRecentRoutes } from "../lib/recent-routes";
 
-interface NavSearchProps {
-  rootNode: NavigationNode;
-}
-
-function flattenTree(node: NavigationNode): { title: string; href: string; description: string }[] {
-  const result: { title: string; href: string; description: string }[] = [];
-  if (node.href !== "/") {
-    result.push({ title: node.title, href: node.href, description: node.description });
-  }
-  for (const child of node.children) {
-    result.push(...flattenTree(child));
-  }
-  return result;
-}
-
-export function NavSearch({ rootNode }: NavSearchProps) {
+export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: SearchablePage[] }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const [recent, setRecent] = useState<SearchEntry[]>([]);
   const router = useRouter();
+  const listId = useId();
 
-  const pages = useMemo(() => flattenTree(rootNode), [rootNode]);
+  const entries = useMemo(() => buildSearchIndex(isAdmin, pages), [isAdmin, pages]);
+  const results = query.trim() ? searchEntries(entries, query) : recent;
+  const active = Math.min(index, results.length - 1);
 
-  const filtered = useMemo(() => {
-    if (!query.trim()) return [];
-    const q = query.toLowerCase();
-    return pages.filter(
-      (p) => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
-    );
-  }, [query, pages]);
-
-  const handleSelect = useCallback(
-    (href: string) => {
-      setOpen(false);
+  function change(next: boolean) {
+    if (next) {
+      setRecent(
+        readRecentRoutes().map((route) => ({ title: route.title, href: route.href, area: "Recent", description: "" }))
+      );
+    } else {
       setQuery("");
-      router.push(href);
-    },
-    [router]
-  );
+      setIndex(0);
+    }
+    setOpen(next);
+  }
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
-      if (e.key === "Escape") {
-        setOpen(false);
-      }
+    const onKey = (event: KeyboardEvent) => {
+      // An editor that already used Ctrl+K keeps it.
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.defaultPrevented) return;
+      event.preventDefault();
+      change(!open);
     };
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
-  }, []);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  function select(href: string) {
+    change(false);
+    if (/^https?:/i.test(href)) window.open(href, "_blank", "noopener,noreferrer");
+    else router.push(href);
+  }
+
+  function onInputKey(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (results.length === 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+      setIndex(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      select(results[active].href);
+    }
+  }
 
   return (
     <>
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 2xl:hidden"
+        className="size-11 shrink-0 md:size-10 2xl:w-auto 2xl:gap-2 2xl:border 2xl:border-border 2xl:bg-muted/50 2xl:px-3 2xl:text-muted-foreground"
         aria-label="Search pages"
-        onClick={() => setOpen(true)}
+        aria-keyshortcuts="Control+K Meta+K"
+        title="Search pages (Ctrl/⌘+K)"
+        onClick={() => change(true)}
       >
-        <Search className="size-5" />
-      </Button>
-      <Button
-        variant="ghost"
-        className="relative hidden h-10 w-[260px] shrink-0 justify-start rounded-lg border border-border/50 bg-muted/50 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground 2xl:inline-flex"
-        onClick={() => setOpen(true)}
-      >
-        <Search className="mr-2 h-4 w-4 shrink-0" />
-        <span className="flex-1 text-left">Search pages...</span>
-        <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 xl:inline-flex">
-          <Command className="h-3 w-3" />K
-        </kbd>
+        <Search className="size-5 2xl:size-4" aria-hidden="true" />
+        <span className="hidden text-sm 2xl:inline">Search</span>
+        <kbd className="hidden rounded border bg-background px-1.5 font-mono text-[10px] 2xl:inline">⌘K</kbd>
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[8%] max-w-[calc(100%-1rem)] -translate-y-0 sm:top-[15%] sm:max-w-xl" showCloseButton={false}>
+      <Dialog open={open} onOpenChange={change}>
+        <DialogContent
+          className="top-[8%] max-w-[calc(100%-1rem)] -translate-y-0 gap-2 sm:top-[15%] sm:max-w-xl"
+          showCloseButton={false}
+          aria-describedby={undefined}
+        >
           <DialogHeader className="sr-only">
             <DialogTitle>Search pages</DialogTitle>
           </DialogHeader>
-          <div className="flex items-center border-b pb-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="flex items-center gap-2 border-b pb-2">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <VoiceInput
-              placeholder="Search pages..."
+              placeholder="Search pages and tools..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search pages"
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setIndex(0);
+              }}
+              onKeyDown={onInputKey}
+              role="combobox"
+              aria-label="Search pages and tools"
+              aria-expanded={results.length > 0}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={results.length > 0 ? `${listId}-${active}` : undefined}
+              autoComplete="off"
+              enterKeyHint="go"
               wrapperClassName="min-w-0 flex-1"
-              className="h-11 border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0"
+              className="h-11 border-0 bg-transparent px-1 text-base shadow-none"
               autoFocus
             />
+            <Button variant="ghost" className="h-11 shrink-0 px-2 text-muted-foreground sm:hidden" onClick={() => change(false)}>
+              Close
+            </Button>
           </div>
-          {filtered.length > 0 && (
-            <ScrollArea className="max-h-[50dvh]">
-              <div className="space-y-1">
-                {filtered.map((page) => (
-                  <button
-                    key={page.href}
-                    onClick={() => handleSelect(page.href)}
-                    type="button"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="flex flex-col">
-                      <span className="font-medium">{page.title}</span>
-                      {page.description && (
-                        <span className="text-xs text-muted-foreground line-clamp-1">
-                          {page.description}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </ScrollArea>
+
+          {!query.trim() && results.length > 0 && (
+            <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recently opened</p>
           )}
-          {query && filtered.length === 0 && (
-            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
-              No results found.
-            </p>
-          )}
-          <div className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">
-            <kbd className="rounded border px-1 py-0.5 font-mono text-[10px]">ESC</kbd> to close
-          </div>
+          <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50dvh] overflow-y-auto overscroll-contain">
+            {results.map((entry, i) => (
+              <li
+                key={entry.href}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onPointerMove={() => setIndex(i)}
+                onClick={() => select(entry.href)}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm",
+                  i === active && "border-primary bg-accent text-accent-foreground"
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{entry.title}</span>
+                  {entry.description && (
+                    <span className="block truncate text-xs text-muted-foreground">{entry.description}</span>
+                  )}
+                </span>
+                {entry.area !== "Recent" && <span className="shrink-0 text-xs text-muted-foreground">{entry.area}</span>}
+              </li>
+            ))}
+          </ul>
+
+          <p role="status" className={cn("text-center text-sm text-muted-foreground", results.length > 0 ? "sr-only" : "py-6")}>
+            {results.length > 0
+              ? `${results.length} results`
+              : query.trim()
+                ? `Nothing matches “${query.trim()}”. Try a tool or area name.`
+                : "Type a page or tool name."}
+          </p>
+          <p className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">↑ ↓ to move · Enter to open · Esc to close</p>
         </DialogContent>
       </Dialog>
     </>

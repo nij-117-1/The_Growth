@@ -2,7 +2,7 @@
 /**
  * Memory page content. Pick an agent on the left to view and edit what it
  * remembers about you. Agents with memory turned off show a hint to enable it
- * in Agent Setup.
+ * in the agent editor.
  */
 "use client";
 
@@ -35,7 +35,7 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
           No agents yet. Create one in{" "}
           <Link href="/agent-builder/setup" className="font-medium text-primary underline-offset-4 hover:underline">
-            Agent Setup
+            My agents
           </Link>
           .
         </CardContent>
@@ -82,15 +82,15 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
             <CardDescription>
               {selected.memoryEnabled
                 ? "What this agent remembers about you. It is used in every chat with this agent. You can edit it, and the agent may update it during chats. Clear the text to forget everything."
-                : "Memory is off for this agent. Turn on \"Remember users across chats\" in Agent Setup to let it remember you."}
+                : "Memory is off for this agent. Turn on \"Remember users across chats\" in the agent's settings to let it remember you."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {selected.memoryEnabled ? (
               <MemoryEditor key={selected.id} agentId={selected.id} />
             ) : (
-              <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
-                Go to Agent Setup
+              <Link href={`/agent-builder/setup/${selected.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+                Edit this agent
               </Link>
             )}
           </CardContent>

@@ -6,6 +6,7 @@
  * actions/profiles.ts. The key is accepted here, encrypted, and never returned.
  */
 import { revalidatePath } from "next/cache";
+import { recordAudit } from "@/features/auth/lib/audit";
 import { getCurrentIdentity, isAdmin } from "../lib/llm";
 import { buildStoredConfig, deleteSharedConfig, getSharedConfig, saveSharedConfig, type StoredAiConfig } from "../lib/store";
 import type { AiSettingsInput, SharedAiSettingsView } from "../types";
@@ -53,6 +54,7 @@ export async function saveSharedAiSettings(input: AiSettingsInput): Promise<Acti
       : { ...existing!, modelName: input.modelName.trim(), baseUrl: input.baseUrl.trim(), updatedAt: new Date().toISOString() };
 
     await saveSharedConfig(stored);
+    await recordAudit({ actor: identity.username, action: "Saved the shared AI key", target: stored.modelName });
     revalidatePath("/admin/settings");
     return { ok: true, data: toView(stored) };
   } catch (error) {
@@ -65,6 +67,7 @@ export async function clearSharedAiSettings(): Promise<ActionResult> {
   const identity = await getCurrentIdentity();
   if (!isAdmin(identity)) return { ok: false, error: "Admins only." };
   await deleteSharedConfig();
+  await recordAudit({ actor: identity.username, action: "Removed the shared AI key" });
   revalidatePath("/admin/settings");
   return { ok: true, data: undefined };
 }

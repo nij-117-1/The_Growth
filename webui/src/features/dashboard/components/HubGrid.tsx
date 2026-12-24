@@ -31,9 +31,11 @@ export function HubGrid({ hubs, pages }: { hubs: HubConfig[]; pages: { href: str
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold group-hover:text-primary">{hub.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">{hub.tagline}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {count} {count === 1 ? "tool" : "tools"}
-                  </span>
+                  {count > 0 && (
+                    <span className="block text-xs text-muted-foreground">
+                      {count} {count === 1 ? "tool" : "tools"}
+                    </span>
+                  )}
                 </span>
                 <span className="hidden line-clamp-2 text-sm text-muted-foreground md:block">{hub.description}</span>
               </Link>

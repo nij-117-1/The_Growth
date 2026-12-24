@@ -8,6 +8,14 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { hasAdminRole } from "@/features/auth/lib/policy";
+import { findUserByUsername, getUsers } from "@/features/auth/lib/user-store";
+import { FormMessage } from "@/features/auth/components/form-message";
+import { resolveProfile } from "@/features/ai/lib/llm";
+import { AnnouncementBanner } from "@/features/announcement/announcement-banner";
+import { readAnnouncement } from "@/features/announcement/store";
+import { KpiStrip } from "@/features/dashboard/components/KpiStrip";
+import { isOverdue } from "@/features/tools/tasks/lib/tasks";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
@@ -30,9 +38,10 @@ export const metadata: Metadata = {
   description: "Jump into the Learning, Practice, Linguistic, Tools, and Admin areas from one place.",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const identity = await validateIdentity();
-  const isAdmin = identity.groups.some((g) => g.toLowerCase() === "admin");
+  const isAdmin = hasAdminRole(identity.groups);
+  const { denied } = await searchParams;
 
   let pages: { href: string }[] = [];
   try {
@@ -45,9 +54,14 @@ export default async function DashboardPage() {
   const totalTools = visibleHubs.reduce((sum, hub) => sum + hubPages(hub, pages).length, 0);
   const masterSubject = (await getMasterSubjectScope(identity.username)).subject;
   const today = dateKey(new Date());
-  const [promises, tasks] = await Promise.all([
+  // A failed read shows as missing data on the dashboard, not as a broken page.
+  const [promises, tasks, announcement, account, aiProfile, users] = await Promise.all([
     loadDashboardPromises(identity.username),
-    loadDashboardTasks(identity.username, 5),
+    loadDashboardTasks(identity.username, Number.MAX_SAFE_INTEGER),
+    readAnnouncement(),
+    identity.authSource === "local" ? findUserByUsername(identity.username) : undefined,
+    resolveProfile(identity.username, null).catch(() => null),
+    isAdmin ? getUsers().catch(() => null) : null,
   ]);
 
   return (
@@ -78,12 +92,32 @@ export default async function DashboardPage() {
         </p>
       </header>
 
+      {denied === "admin" && !isAdmin && (
+        <FormMessage tone="info">That page is for admins. Ask one if you need access.</FormMessage>
+      )}
+      {account?.mustChangePassword && (
+        <FormMessage tone="info">
+          An admin set your password.{" "}
+          <Link href="/settings/account" className="font-medium text-primary underline underline-offset-4">Change it now</Link>.
+        </FormMessage>
+      )}
+      {announcement && <AnnouncementBanner markdown={announcement.markdown} />}
+
+      <KpiStrip
+        openTasks={tasks.openCount}
+        overdueTasks={tasks.items.filter((task) => isOverdue(task, today)).length}
+        openGoals={promises.open.length}
+        overdueGoals={promises.open.filter((item) => item.dueDate !== null && item.dueDate < today).length}
+        aiModel={aiProfile?.modelName ?? null}
+        pendingUsers={users ? users.filter((u) => !u.active && u.pendingApproval).length : null}
+      />
+
       <ContinueSection />
       <QuickActions />
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <PromisesSection open={promises.open} doneCount={promises.doneCount} today={today} />
-        <PendingTasksSection items={tasks.items} openCount={tasks.openCount} today={today} />
+        <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
       </div>
 
       <HubGrid hubs={visibleHubs} pages={pages} />
@@ -93,7 +127,7 @@ export default async function DashboardPage() {
           <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
           Settings
         </h2>
-        <ul className="grid grid-cols-1 gap-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {SETTINGS_LINKS.map((item) => (
             <li key={item.href}>
               <Link

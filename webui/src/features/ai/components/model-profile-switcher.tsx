@@ -45,7 +45,7 @@ export function ModelProfileSwitcher() {
 
   if (state.profiles.length === 0) {
     return (
-      <Link href="/settings/ai" className="whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline">
+      <Link href="/settings/ai" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
         Add a model
       </Link>
     );
@@ -65,9 +65,9 @@ export function ModelProfileSwitcher() {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:inline">Model</span>
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Model</span>
       <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 md:w-40" aria-label="Model profile for this page">
+        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 2xl:w-40" aria-label="Model profile for this page">
           <SelectValue placeholder="Choose a model" />
         </SelectTrigger>
         <SelectContent align="end">

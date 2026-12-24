@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { requireAdminPage } from "@/features/identity/lib/auth-guard";
 import { CreditCard } from "lucide-react";
 import { PageHeader } from "@/features/common/components/page-header";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   description: "Manage billing, subscriptions, and invoices.",
 };
 
-export default function AdminBillingPage() {
+export default async function AdminBillingPage() {
+  await requireAdminPage();
   return (
     <div className="space-y-6">
       <SetPageTitle title="Billing & Subscription" />

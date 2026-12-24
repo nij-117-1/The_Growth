@@ -1,35 +1,29 @@
-// src/features/auth/hooks/use-username-check.ts
-/**
- * Custom hook for debounced username availability check.
- * Waits 400ms after the user stops typing before querying the server.
- */
+/** Debounced username availability check: waits 400ms after typing stops. */
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { checkUsernameAvailable } from '../actions/register';
+import { usernameError } from '../lib/policy';
 
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'unavailable';
 
-export function useUsernameCheck(username: string) {
-  const [status, setStatus] = useState<UsernameStatus>(
-    !username || username.length < 2 ? 'idle' : 'checking'
-  );
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+export function useUsernameCheck(username: string): UsernameStatus {
+  // The answer is stored with the name it was for, so a late reply cannot label a newer name.
+  const [answer, setAnswer] = useState<{ name: string; available: boolean | null } | null>(null);
+  const valid = !usernameError(username);
 
   useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (!username || username.length < 2) return;
-    timerRef.current = setTimeout(async () => {
-      setStatus('checking');
+    if (!valid) return;
+    const timer = setTimeout(async () => {
       const { available } = await checkUsernameAvailable(username);
-      setStatus(available ? 'available' : 'unavailable');
+      setAnswer({ name: username, available });
     }, 400);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [username]);
+    return () => clearTimeout(timer);
+  }, [username, valid]);
 
-  if (!username || username.length < 2) return 'idle';
-  return status;
+  if (!valid) return 'idle';
+  if (answer?.name !== username) return 'checking';
+  if (answer.available === null) return 'idle';
+  return answer.available ? 'available' : 'unavailable';
 }

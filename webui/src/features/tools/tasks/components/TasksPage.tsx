@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { TodayPromises } from "@/features/promise-land/components/TodayPromises";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { useTaskStore } from "../context/tasks-store-context";
 import { toastCompleted, UNDO_TOAST_MS } from "../lib/completion-toast";
@@ -314,6 +315,7 @@ export function TasksPage() {
             document.getElementById(QUICK_ADD_ID)?.focus();
           }}
         />
+        {plain && scope.view === "today" && !bulkActive && !query.trim() ? <TodayPromises today={today} /> : null}
         <p className="hidden text-center text-xs text-muted-foreground md:block">
           Press <kbd className="rounded border px-1">n</kbd> to add a task or <kbd className="rounded border px-1">/</kbd> to search.
         </p>

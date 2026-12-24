@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { updateUserData } from "@/features/user-data/lib/user-data-store";
+import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { applyPromiseEdit, createPromise, normalizePromises, PROMISE_NAMESPACE, toggleComplete } from "./lib/promises";
 import type { PromiseDocument, PromiseItem } from "./types";
 
@@ -24,6 +24,16 @@ const idSchema = z.string().min(1).max(64);
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Request failed.";
+}
+
+export async function listPromises(): Promise<ActionResult<PromiseItem[]>> {
+  try {
+    const identity = await validateIdentity();
+    const stored = await readUserData<{ items?: unknown }>(identity.username, PROMISE_NAMESPACE, { items: [] });
+    return { ok: true, data: normalizePromises(stored.items) };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 export async function addPromise(input: z.input<typeof addSchema>): Promise<ActionResult<PromiseItem[]>> {

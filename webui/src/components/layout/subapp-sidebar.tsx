@@ -15,6 +15,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -22,11 +23,14 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
+import { activeHref } from "@/features/navigation/lib/nav-index";
 
 export interface SubappNavItem {
   title: string;
   url: string;
   icon: LucideIcon;
+  /** Optional group heading. Consecutive items with the same section are listed together. */
+  section?: string;
 }
 
 interface SubappSidebarProps {
@@ -36,36 +40,49 @@ interface SubappSidebarProps {
   items: SubappNavItem[];
   /** Screen-reader name for the sidebar landmark. */
   ariaLabel: string;
+  /** The subapp's start page, linked from the title. */
+  homeHref?: string;
 }
 
-export function SubappSidebar({ title, subtitle, icon, items, ariaLabel }: SubappSidebarProps) {
+export function SubappSidebar({ title, subtitle, icon, items, ariaLabel, homeHref }: SubappSidebarProps) {
   const pathname = usePathname();
+  const current = activeHref(pathname, items.map((item) => item.url));
+  const sections: [string, SubappNavItem[]][] = [];
+  for (const item of items) {
+    const section = item.section ?? "";
+    const last = sections.at(-1);
+    if (last && last[0] === section) last[1].push(item);
+    else sections.push([section, [item]]);
+  }
 
   return (
     <Sidebar collapsible="icon" aria-label={ariaLabel}>
-      <SidebarBrand title={title} subtitle={subtitle} icon={icon} />
+      <SidebarBrand title={title} subtitle={subtitle} icon={icon} href={homeHref} />
       <SidebarSeparator />
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => {
-                const isActive = pathname === item.url || pathname.startsWith(`${item.url}/`);
-                return (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.title} className="h-9">
-                      <Link href={item.url} aria-current={isActive ? "page" : undefined}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      <SidebarContent role="navigation" aria-label={ariaLabel}>
+        {sections.map(([section, entries]) => (
+          <SidebarGroup key={section}>
+            {section && <SidebarGroupLabel>{section}</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {entries.map((item) => {
+                  const isActive = item.url === current;
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.title} className="h-9">
+                        <Link href={item.url} aria-current={isActive ? "page" : undefined}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
       <SidebarFooter>

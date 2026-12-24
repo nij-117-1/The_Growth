@@ -1,15 +1,15 @@
-// src/features/auth/lib/password.ts
-import bcrypt from 'bcrypt';
+import "server-only";
+import bcrypt from "bcrypt";
+
+export function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS) || 12);
+}
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  console.log('[AUTH_DEBUG] Starting password verification...');
-  
   try {
-    const isMatch = await bcrypt.compare(password, hash);
-    console.log(`[AUTH_DEBUG] Password Match Result: ${isMatch}`);
-    return isMatch;
+    return await bcrypt.compare(password, hash);
   } catch (error) {
-    console.error('[AUTH_DEBUG] Bcrypt error:', error);
+    console.error("[AUTH] Password check failed:", error);
     return false;
   }
 }

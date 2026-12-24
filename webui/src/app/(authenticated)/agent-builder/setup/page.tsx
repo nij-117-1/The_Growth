@@ -1,7 +1,7 @@
 // src/app/(authenticated)/agent-builder/setup/page.tsx
 /**
- * Agent setup page. Lists saved agents and lets the user create, edit, and
- * delete them. Each row also shows the signed-in user's last chat with the agent
+ * My agents: the Agent Builder home. Lists saved agents and leads to the editor.
+ * Each card also shows the signed-in user's last chat with the agent
  * and whether its model profile has changed since the agent was saved.
  */
 import { Bot } from "lucide-react";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
 import { listAgents, toPublicAgent } from "@/features/agent-builder/lib/agent-store";
 import { listOwnedThreads } from "@/features/agent-builder/lib/chat-threads";
-import { listAiProfiles } from "@/features/ai/actions/profiles";
+import { loadModelChoices } from "@/features/agent-builder/lib/editor-data";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +20,7 @@ export default async function AgentSetupPage() {
 
   const agentConfigs = await listAgents();
   const agents = agentConfigs.map(toPublicAgent);
-  const profileResult = await listAiProfiles();
-  const profiles = profileResult.ok ? profileResult.data.profiles : [];
-  const models = profileResult.ok
-    ? { profiles, defaultId: profileResult.data.defaultId, sharedConfigured: profileResult.data.sharedConfigured }
-    : { profiles: [], defaultId: null, sharedConfigured: false };
+  const { profiles } = await loadModelChoices();
 
   const activityEntries = await Promise.all(
     agentConfigs.map(async (agent): Promise<[string, AgentActivity]> => {
@@ -43,11 +39,11 @@ export default async function AgentSetupPage() {
     <div className="space-y-6">
       <PageHeader
         icon={Bot}
-        title="Agent Setup"
-        description="Create agents with their own instructions and model, then chat with them on the Chat page."
+        title="My agents"
+        description="An agent is an AI assistant you set up once for a job: tell it what to do, test it, then use it in Chat."
       />
 
-      <AgentsManager agents={agents} models={models} activity={activity} canViewTraces={isAdmin} />
+      <AgentsManager agents={agents} activity={activity} canViewTraces={isAdmin} />
     </div>
   );
 }

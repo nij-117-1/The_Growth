@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { errorText } from "../../lib/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
@@ -38,16 +39,6 @@ interface ConversationProps {
   /** Text to send once this conversation's history has loaded (the first message of a new branch). */
   pendingText?: string;
   onPendingSent: () => void;
-}
-
-function errorText(error: Error) {
-  try {
-    const parsed = JSON.parse(error.message) as { error?: string };
-    if (parsed.error) return parsed.error;
-  } catch {
-    // The message is plain text, not the JSON error body.
-  }
-  return error.message;
 }
 
 export function Conversation({

@@ -9,8 +9,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { KIND_LABELS } from "../lib/promises";
+import { VoiceInput } from "@/features/voice";
 import type { PromiseKind } from "../types";
+import { KindPicker } from "./KindPicker";
 
 export interface PromiseDraft {
   text: string;
@@ -20,33 +21,37 @@ export interface PromiseDraft {
 
 const EMPTY_DRAFT: PromiseDraft = { text: "", kind: "goal", dueDate: "" };
 
-const KIND_HINTS: Record<PromiseKind, string> = {
-  goal: "A goal is something you aim for.",
-  promise: "A promise is something you have committed to yourself.",
-};
-
 /** Show the character counter only when the text gets close to the 300 limit. */
 const COUNTER_FROM = 240;
 
+/** Starting points for someone with an empty list. They fill the form, so the text can be changed. */
+const EXAMPLES: { text: string; kind: PromiseKind }[] = [
+  { text: "Walk 20 minutes after lunch", kind: "goal" },
+  { text: "Call my parents every Sunday", kind: "promise" },
+];
+
 interface PromiseFormProps {
   onAdd: (draft: PromiseDraft) => Promise<boolean>;
+  showExamples: boolean;
 }
 
-export function PromiseForm({ onAdd }: PromiseFormProps) {
+export function PromiseForm({ onAdd, showExamples }: PromiseFormProps) {
   const [draft, setDraft] = useState<PromiseDraft>(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const [validation, setValidation] = useState<string | null>(null);
+  /** Type and date appear once the user starts, so the list stays near the top. */
+  const [started, setStarted] = useState(false);
   const textRef = useRef<HTMLInputElement>(null);
   const textId = useId();
-  const hintId = useId();
-  const kindId = useId();
   const dateId = useId();
   const errorId = useId();
+  const showOptions = started || draft.text !== "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.text.trim()) {
       setValidation("Write what you are aiming for or promising.");
+      textRef.current?.focus();
       return;
     }
     setValidation(null);
@@ -61,73 +66,78 @@ export function PromiseForm({ onAdd }: PromiseFormProps) {
   }
 
   return (
-    <section aria-labelledby={`${textId}-heading`} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <h2 id={`${textId}-heading`} className="mb-3 text-base font-semibold">
-        Add a goal or promise
-      </h2>
-      <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor={textId}>What is it?</Label>
-          <Input
-            ref={textRef}
-            id={textId}
-            value={draft.text}
-            maxLength={300}
-            placeholder="e.g. Run 3 times this week, or Call my mum every Sunday"
-            aria-invalid={validation ? true : undefined}
-            aria-describedby={validation ? errorId : undefined}
-            onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))}
-          />
-          <div className="flex items-start justify-between gap-3">
-            <p id={hintId} className="text-xs text-muted-foreground">
-              {KIND_HINTS[draft.kind]}
-            </p>
-            {draft.text.length >= COUNTER_FROM && (
-              <p className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="off">
-                {draft.text.length}/300
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:flex sm:items-end">
-          <div className="space-y-1.5">
-            <Label htmlFor={kindId}>Type</Label>
-            <select
-              id={kindId}
-              aria-describedby={hintId}
-              value={draft.kind}
-              onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as PromiseKind }))}
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 sm:w-32"
-            >
-              {(Object.keys(KIND_LABELS) as PromiseKind[]).map((kind) => (
-                <option key={kind} value={kind}>
-                  {KIND_LABELS[kind]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={dateId}>Due (optional)</Label>
-            <Input
-              id={dateId}
-              type="date"
-              value={draft.dueDate}
-              onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))}
-              className="sm:w-40"
+    <section aria-label="Add a goal or promise" className="rounded-2xl border border-border bg-card p-4">
+      <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+        <div className="space-y-1.5">
+          <Label htmlFor={textId}>Add a goal or promise</Label>
+          <div className="flex gap-2">
+            <VoiceInput
+              ref={textRef}
+              id={textId}
+              wrapperClassName="min-w-0 flex-1"
+              value={draft.text}
+              maxLength={300}
+              placeholder="e.g. Run 3 times this week"
+              enterKeyHint="done"
+              aria-invalid={validation ? true : undefined}
+              aria-describedby={validation ? errorId : undefined}
+              onFocus={() => setStarted(true)}
+              onChange={(event) => {
+                setValidation(null);
+                setDraft((current) => ({ ...current, text: event.target.value }));
+              }}
             />
+            <Button type="submit" disabled={saving} className="h-11 md:h-8">
+              <Plus aria-hidden="true" />
+              {saving ? "Saving…" : "Add"}
+            </Button>
           </div>
+          {validation ? (
+            <p id={errorId} role="alert" className="text-sm text-destructive">
+              {validation}
+            </p>
+          ) : null}
+          {draft.text.length >= COUNTER_FROM ? (
+            <p className="text-right text-xs tabular-nums text-muted-foreground">{draft.text.length}/300</p>
+          ) : null}
         </div>
 
-        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
-          <p id={errorId} role={validation ? "alert" : undefined} className="min-h-5 text-sm text-destructive">
-            {validation}
-          </p>
-          <Button type="submit" disabled={saving} className="min-h-11 sm:min-h-8">
-            <Plus aria-hidden="true" />
-            {saving ? "Saving…" : "Add to Promise Land"}
-          </Button>
-        </div>
+        {showOptions ? (
+          <div className="flex flex-wrap items-start gap-4">
+            <KindPicker value={draft.kind} onChange={(kind) => setDraft((current) => ({ ...current, kind }))} />
+            <div className="space-y-1.5">
+              <Label htmlFor={dateId}>Due (optional)</Label>
+              <Input
+                id={dateId}
+                type="date"
+                value={draft.dueDate}
+                onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))}
+                className="w-44"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {showExamples ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>Or start from:</span>
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.text}
+                type="button"
+                variant="outline"
+                className="h-auto min-h-11 whitespace-normal md:min-h-8"
+                onClick={() => {
+                  setValidation(null);
+                  setDraft({ ...EMPTY_DRAFT, ...example });
+                  textRef.current?.focus();
+                }}
+              >
+                {example.text}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </form>
     </section>
   );

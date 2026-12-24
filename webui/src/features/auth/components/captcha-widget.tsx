@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -53,13 +53,13 @@ function generateNoiseLines(seed: number) {
 
 interface CaptchaWidgetProps {
   name?: string;
+  invalid?: boolean;
 }
 
-export function CaptchaWidget({ name = 'captcha' }: CaptchaWidgetProps) {
+export function CaptchaWidget({ name = 'captcha', invalid = false }: CaptchaWidgetProps) {
   const [code, setCode] = useState('');
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(true);
-  const hiddenRef = useRef<HTMLInputElement>(null);
   const [seed, setSeed] = useState(() => Math.random() * 10000);
 
   function loadCaptcha() {
@@ -79,22 +79,16 @@ export function CaptchaWidget({ name = 'captcha' }: CaptchaWidgetProps) {
     });
   }, []);
 
-  useEffect(() => {
-    if (hiddenRef.current) {
-      hiddenRef.current.value = value;
-    }
-  }, [value]);
-
   const charStyles = useMemo(() => generateCharStyles(code), [code]);
   const noiseLines = useMemo(() => generateNoiseLines(seed), [seed]);
 
   return (
     <div className="space-y-2">
-      <Label>Enter the code below</Label>
+      <Label htmlFor={name}>Type the code shown</Label>
       <div className="relative overflow-hidden rounded-md border bg-white px-4 py-3 select-none">
         {loading ? (
           <div className="h-9 flex items-center justify-center">
-            <RefreshCw className="h-4 w-4 animate-spin text-slate-400" />
+            <RefreshCw className="h-4 w-4 animate-spin text-slate-500 motion-reduce:animate-none" />
           </div>
         ) : (
           <>
@@ -136,11 +130,16 @@ export function CaptchaWidget({ name = 'captcha' }: CaptchaWidgetProps) {
       </div>
       <div className="flex gap-2">
         <Input
+          id={name}
+          name={name}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? `${name}-error` : undefined}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Type the code"
           disabled={loading}
           className="flex-1 uppercase"
+          autoCapitalize="characters"
+          spellCheck={false}
           maxLength={6}
           autoComplete="off"
         />
@@ -148,6 +147,8 @@ export function CaptchaWidget({ name = 'captcha' }: CaptchaWidgetProps) {
           type="button"
           variant="outline"
           size="icon"
+          className="size-11 md:size-8"
+          aria-label="Get a new code"
           onClick={loadCaptcha}
           disabled={loading}
           title="Refresh code"
@@ -155,7 +156,6 @@ export function CaptchaWidget({ name = 'captcha' }: CaptchaWidgetProps) {
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
-      <input ref={hiddenRef} type="hidden" name={name} value={value} />
     </div>
   );
 }

@@ -9,8 +9,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { KIND_LABELS } from "../lib/promises";
-import type { PromiseItem, PromiseKind } from "../types";
+import type { PromiseItem } from "../types";
+import { KindPicker } from "./KindPicker";
 import type { PromiseDraft } from "./PromiseForm";
 
 interface PromiseEditFormProps {
@@ -31,7 +31,6 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
   const textRef = useRef<HTMLInputElement>(null);
   const baseId = useId();
   const textId = `${baseId}-text`;
-  const kindId = `${baseId}-kind`;
   const dateId = `${baseId}-date`;
   const errorId = `${baseId}-error`;
 
@@ -43,6 +42,7 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
     event.preventDefault();
     if (!draft.text.trim()) {
       setValidation("Write what you are aiming for or promising.");
+      textRef.current?.focus();
       return;
     }
     setValidation(null);
@@ -79,22 +79,8 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={kindId}>Type</Label>
-          <select
-            id={kindId}
-            value={draft.kind}
-            onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as PromiseKind }))}
-            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
-          >
-            {(Object.keys(KIND_LABELS) as PromiseKind[]).map((kind) => (
-              <option key={kind} value={kind}>
-                {KIND_LABELS[kind]}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="flex flex-wrap items-start gap-4">
+        <KindPicker value={draft.kind} onChange={(kind) => setDraft((current) => ({ ...current, kind }))} />
         <div className="space-y-1.5">
           <Label htmlFor={dateId}>Due (optional)</Label>
           <Input
@@ -102,6 +88,7 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
             type="date"
             value={draft.dueDate}
             onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))}
+            className="w-44"
           />
         </div>
       </div>

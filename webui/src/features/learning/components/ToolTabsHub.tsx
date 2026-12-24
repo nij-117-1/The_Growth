@@ -68,7 +68,7 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
       >
         <div
           className={cn(
-            "-mt-14 sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
+            "-mt-4 sm:-mt-6 sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
           )}
         >
           <div className="relative">

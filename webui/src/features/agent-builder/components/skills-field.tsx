@@ -1,54 +1,51 @@
-// src/features/agent-builder/components/skills-field.tsx
 /**
  * Editor for an agent's skills. Each skill has a name, a description (when to
- * use it), and instructions the model reads when it loads the skill. The rows
- * are written to a hidden "skills" field so the form submits them with the rest
- * of the agent.
+ * use it), and instructions the model reads when it loads the skill. A skill can
+ * be written here or copied from the Skill Studio.
  */
 "use client";
 
-import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import type { SkillConfig } from "../lib/agent-store";
 
-interface Row extends SkillConfig {
+/** A skill row in the form. The id is only a React key. */
+export interface SkillRow extends SkillConfig {
   id: string;
 }
 
-let rowCounter = 0;
-function newRowId() {
-  rowCounter += 1;
-  return `skill-${rowCounter}`;
-}
-
 interface SkillsFieldProps {
-  initial: SkillConfig[];
+  rows: SkillRow[];
+  onChange: (rows: SkillRow[]) => void;
+  /** Skill Studio items that can be copied into this agent. */
+  library: SkillConfig[];
 }
 
-export function SkillsField({ initial }: SkillsFieldProps) {
-  const [rows, setRows] = useState<Row[]>(() => initial.map((skill) => ({ ...skill, id: newRowId() })));
-
+export function SkillsField({ rows, onChange, library }: SkillsFieldProps) {
   function update(id: string, patch: Partial<SkillConfig>) {
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   }
 
   function remove(id: string) {
-    setRows((current) => current.filter((row) => row.id !== id));
+    onChange(rows.filter((row) => row.id !== id));
   }
 
-  function add() {
-    setRows((current) => [...current, { id: newRowId(), name: "", description: "", instructions: "" }]);
+  function add(skill: SkillConfig = { name: "", description: "", instructions: "" }) {
+    onChange([...rows, { ...skill, id: crypto.randomUUID?.() ?? `skill-${Date.now()}-${Math.random()}` }]);
   }
 
-  const payload = rows.map(({ name, description, instructions }) => ({ name, description, instructions }));
+  const unused = library.filter((skill) => !rows.some((row) => row.name === skill.name));
 
   return (
     <div className="space-y-3">
-      <input type="hidden" name="skills" value={JSON.stringify(payload)} />
-
       {rows.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No skills yet. A skill is a set of instructions the agent loads when its description matches the task.
@@ -90,7 +87,7 @@ export function SkillsField({ initial }: SkillsFieldProps) {
             />
           </div>
           <div className="flex justify-end">
-            <Button type="button" variant="outline" size="sm" onClick={() => remove(row.id)}>
+            <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => remove(row.id)}>
               <Trash2 aria-hidden="true" />
               Remove skill
             </Button>
@@ -98,10 +95,28 @@ export function SkillsField({ initial }: SkillsFieldProps) {
         </div>
       ))}
 
-      <Button type="button" variant="outline" size="sm" onClick={add}>
-        <Plus aria-hidden="true" />
-        Add skill
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => add()}>
+          <Plus aria-hidden="true" />
+          Write a skill
+        </Button>
+        {unused.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" className="h-11 md:h-8">
+                Copy from Skill Studio
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 max-w-xs overflow-y-auto">
+              {unused.map((skill) => (
+                <DropdownMenuItem key={skill.name} className="min-h-11 md:min-h-8" onSelect={() => add(skill)}>
+                  <span className="truncate">{skill.name}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
     </div>
   );
 }

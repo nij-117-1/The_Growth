@@ -1,0 +1,168 @@
+// src/features/navigation/lib/nav-index.ts
+/**
+ * One index of every destination, shared by search, the phone drawer, the subapp
+ * sidebars and the breadcrumbs, so they cannot drift apart. Area sidebars still come from
+ * src/config/navigation-areas.ts; this file adds the sections that are not areas there.
+ * Client-safe: no server imports.
+ */
+import {
+  Activity,
+  Bell,
+  Bot,
+  Brain,
+  CheckSquare,
+  Flame,
+  KeyRound,
+  MessagesSquare,
+  Network,
+  Puzzle,
+  ScrollText,
+  ShieldCheck,
+  Target,
+  Timer,
+  UserCog,
+} from "lucide-react";
+import { AREAS, type NavGroup } from "@/config/navigation-areas";
+import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "./area-links";
+
+export const TASKS_TOOL_ITEMS = [
+  { label: "Promise Land", href: "/tasks/promise-land", icon: Target },
+  { label: "Reminders", href: "/tasks/reminders", icon: Bell },
+  { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },
+  { label: "Habits", href: "/tasks/habits", icon: Flame },
+];
+
+const TASKS_GROUPS: NavGroup[] = [{ items: [{ label: "Task list", href: "/tasks", icon: CheckSquare }, ...TASKS_TOOL_ITEMS] }];
+
+const SETTINGS_GROUPS: NavGroup[] = [
+  {
+    label: "Settings",
+    items: [
+      { label: "Account and security", href: "/settings/account", icon: UserCog },
+      { label: "AI and speech", href: "/settings/ai", icon: KeyRound },
+    ],
+  },
+];
+
+function agentGroups(isAdmin: boolean): NavGroup[] {
+  const groups: NavGroup[] = [
+    {
+      label: "Build",
+      items: [
+        { label: "My agents", href: "/agent-builder/setup", icon: Bot },
+        { label: "Prompt Studio", href: "/agent-builder/prompts", icon: ScrollText },
+        { label: "Skill Studio", href: "/agent-builder/skills", icon: Puzzle },
+        { label: "Remote agents", href: "/agent-builder/a2a", icon: Network },
+      ],
+    },
+    {
+      label: "Use",
+      items: [
+        { label: "Chat", href: "/chat", icon: MessagesSquare },
+        { label: "Agent memory", href: "/agent-builder/memory", icon: Brain },
+      ],
+    },
+  ];
+  if (isAdmin) {
+    groups.push({
+      label: "Admin",
+      items: [
+        { label: "Approvals", href: "/agent-builder/admin-approvals", icon: ShieldCheck },
+        { label: "Traces", href: "/agent-builder/traces", icon: Activity },
+      ],
+    });
+  }
+  return groups;
+}
+
+/** The pages inside one top-level area. Empty when the area is a single page. */
+export function areaGroups(area: AreaLink | undefined, isAdmin: boolean): NavGroup[] {
+  if (!area) return [];
+  if (area.areaId) return AREAS[area.areaId].groups;
+  if (area.key === "agents") return agentGroups(isAdmin);
+  if (area.key === "tasks" || area.key === "promise-land") return TASKS_GROUPS;
+  return [];
+}
+
+export { agentGroups, SETTINGS_GROUPS };
+
+/** The longest href that covers the path, so a parent and its child are never both marked. */
+export function activeHref(pathname: string, hrefs: string[]): string | null {
+  let best: string | null = null;
+  for (const href of hrefs) {
+    if ((pathname === href || pathname.startsWith(`${href}/`)) && href.length > (best?.length ?? 0)) best = href;
+  }
+  return best;
+}
+
+export interface NavLocation {
+  area: AreaLink | null;
+  /** The sidebar entry that covers this page, if any. */
+  item: { label: string; href: string } | null;
+}
+
+export function locate(pathname: string, isAdmin: boolean): NavLocation {
+  const area = visibleAreaLinks(isAdmin).find((link) => isAreaCurrent(pathname, link)) ?? null;
+  const settings = pathname.startsWith("/settings");
+  const items = (settings ? SETTINGS_GROUPS : areaGroups(area ?? undefined, isAdmin)).flatMap((group) => group.items);
+  const href = activeHref(pathname, items.map((item) => item.href));
+  return { area, item: items.find((item) => item.href === href) ?? null };
+}
+
+export interface SearchEntry {
+  title: string;
+  href: string;
+  /** Area name shown beside the result. */
+  area: string;
+  description: string;
+}
+
+export interface SearchablePage {
+  title: string;
+  href: string;
+  description: string;
+}
+
+/**
+ * Everything the user may open. Sidebar entries come first so their names win; the page
+ * manager's list only adds descriptions and pages that no menu has.
+ */
+export function buildSearchIndex(isAdmin: boolean, pages: SearchablePage[]): SearchEntry[] {
+  const byHref = new Map<string, SearchEntry>();
+  const add = (title: string, href: string, area: string, description = "") => {
+    const known = byHref.get(href);
+    if (!known) byHref.set(href, { title, href, area, description });
+    else if (!known.description) known.description = description;
+  };
+  const links = visibleAreaLinks(isAdmin);
+  for (const link of links) add(link.label, link.href, "Areas");
+  for (const link of links) {
+    for (const group of areaGroups(link, isAdmin)) {
+      for (const item of group.items) add(item.label, item.href, link.label);
+    }
+  }
+  for (const item of SETTINGS_GROUPS[0].items) add(item.label, item.href, "Settings");
+  for (const page of pages) {
+    // Seeded placeholders: nothing is routed below /dashboard, so these would open a 404.
+    if (page.href.startsWith("/dashboard/")) continue;
+    // A page manager entry must not reveal admin screens to other people.
+    if (!isAdmin && /^\/(admin|agent-builder\/(admin-approvals|traces))(\/|$)/.test(page.href)) continue;
+    add(page.title, page.href, "Pages", page.description);
+  }
+  return [...byHref.values()];
+}
+
+/** Every word of the query must appear; title matches rank first. */
+export function searchEntries(entries: SearchEntry[], query: string): SearchEntry[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const scored: { entry: SearchEntry; score: number }[] = [];
+  for (const entry of entries) {
+    const title = entry.title.toLowerCase();
+    const text = `${title} ${entry.area.toLowerCase()} ${entry.description.toLowerCase()}`;
+    if (!words.every((word) => text.includes(word))) continue;
+    const score = title.startsWith(words[0]) ? 0 : words.every((word) => title.includes(word)) ? 1 : 2;
+    scored.push({ entry, score });
+  }
+  return scored.sort((a, b) => a.score - b.score).map((item) => item.entry);
+}

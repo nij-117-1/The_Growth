@@ -1,12 +1,8 @@
 // src/features/auth/components/auth-layout.tsx
 /**
- * Shared split-layout shell for unauthenticated pages.
- * Left panel: branded gradient with app name and tagline (desktop only).
- * Right panel: form content on bg-background.
- * Mobile: condensed gradient header above the form.
- * The gradient matches the Navbar.
+ * Shell for the signed-out pages: brand panel beside the form on desktop,
+ * a slim brand bar above it on phones. One heading per page.
  */
-
 import { ReactNode } from "react";
 import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 
@@ -16,39 +12,30 @@ interface AuthLayoutProps {
   subheading: string;
 }
 
-const NAVBAR_GRADIENT = "var(--brand-gradient)";
-const NAVBAR_GRADIENT_VERTICAL = "var(--brand-gradient-vertical)";
-
 export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-background md:flex-row">
       <div
-        className="relative hidden overflow-hidden md:flex md:w-2/5 md:flex-col md:items-center md:justify-center"
-        style={{ background: NAVBAR_GRADIENT_VERTICAL }}
+        className="hidden md:flex md:w-2/5 md:flex-col md:items-center md:justify-center md:gap-4 md:px-10 md:text-center"
+        style={{ background: "var(--brand-gradient-vertical)" }}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:18px_18px]" />
-        <div className="relative z-10 flex flex-col items-center gap-6 px-10 text-center">
-          <h2 className="text-4xl font-extrabold tracking-tight text-white lg:text-5xl">{APP_NAME}</h2>
-          <p className="max-w-sm text-base leading-relaxed text-white/80">{APP_TAGLINE}</p>
-        </div>
+        <p className="text-4xl font-extrabold tracking-tight text-white lg:text-5xl">{APP_NAME}</p>
+        <p className="max-w-sm text-base leading-relaxed text-white/90">{APP_TAGLINE}</p>
       </div>
 
-      <div className="flex items-center gap-3 px-5 py-5 md:hidden" style={{ background: NAVBAR_GRADIENT }}>
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-white">{APP_NAME}</h2>
-          <p className="text-xs text-white/70">{subheading}</p>
-        </div>
+      <div className="px-5 py-4 md:hidden" style={{ background: "var(--brand-gradient)" }}>
+        <p className="text-base font-bold tracking-tight text-white">{APP_NAME}</p>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 md:px-8">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center">
+      <main className="flex flex-1 flex-col items-center px-4 py-8 md:justify-center md:px-8">
+        <div className="w-full max-w-sm space-y-5">
+          <header>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{heading}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{subheading}</p>
-          </div>
+            <p className="mt-1 text-sm text-muted-foreground">{subheading}</p>
+          </header>
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

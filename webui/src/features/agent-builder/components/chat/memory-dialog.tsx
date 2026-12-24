@@ -31,7 +31,7 @@ export function MemoryDialog({ agentId, agentName, enabled, open, onOpenChange }
         </DialogHeader>
         {open && !enabled && (
           <p className="text-sm text-muted-foreground">
-            Memory is off for {agentName}. Turn on &quot;Remember users across chats&quot; in Agent Setup to let it remember you.
+            Memory is off for {agentName}. Turn on &quot;Remember users across chats&quot; in Agent Builder to let it remember you.
           </p>
         )}
         {open && enabled && <MemoryEditor agentId={agentId} onDone={close} />}

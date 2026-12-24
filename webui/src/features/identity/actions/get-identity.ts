@@ -34,6 +34,7 @@ export async function getIdentity(): Promise<UserIdentity> {
       email: 'dummy@gmail.com',
       groups: ['admin', 'developers'],
       logoutUrl: '#',
+      authSource: 'dev',
     };
   }
 
@@ -42,5 +43,6 @@ export async function getIdentity(): Promise<UserIdentity> {
     email: rawEmail ?? 'n/a',
     groups: rawGroups ? rawGroups.split(',').map(g => g.trim()) : [],
     logoutUrl: process.env.NEXT_PUBLIC_LOGOUT_URL || '#',
+    authSource: 'sso',
   };
 }

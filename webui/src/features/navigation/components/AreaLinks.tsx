@@ -1,9 +1,9 @@
 // src/features/navigation/components/AreaLinks.tsx
 /**
  * Desktop navbar links to each area, with the current area marked.
- * Six primary areas stay in the bar; the rest sit in a "More" menu so the bar fits
+ * Daily areas stay in the bar; the rest sit in a "More" menu so the bar fits
  * at 1280px. The "More" trigger is marked current when one of its areas is open.
- * Hidden below xl; phones use the drawer instead.
+ * Hidden below xl, where the drawer replaces it.
  */
 "use client";
 
@@ -21,15 +21,18 @@ import { cn } from "@/lib/utils";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
 
 /** Areas shown directly in the bar. Everything else goes under "More". */
-const PRIMARY_AREA_KEYS = new Set(["dashboard", "learning", "practice", "linguistic", "tools", "agents"]);
+const PRIMARY_AREA_KEYS = new Set(["dashboard", "learning", "practice", "linguistic", "tools", "notes", "tasks", "agents"]);
 
 const linkBase =
-  "inline-flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The underline marks the current area without relying on colour. */
+const CURRENT = "bg-accent font-semibold text-accent-foreground shadow-[inset_0_-2px_0_var(--primary)]";
 
 function linkClass(current: boolean) {
   return cn(
     linkBase,
-    current ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+    current ? CURRENT : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
   );
 }
 
@@ -57,8 +60,8 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
             <Button
               variant="ghost"
               className={cn(
-                "h-9 gap-1 px-2.5 text-sm font-medium",
-                overflowCurrent ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"
+                "h-9 gap-1 px-2 text-sm font-medium 2xl:px-2.5",
+                overflowCurrent ? CURRENT : "text-muted-foreground hover:text-foreground"
               )}
             >
               More

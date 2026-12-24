@@ -1,6 +1,6 @@
 // src/app/(authenticated)/agent-builder/a2a/page.tsx
 /**
- * A2A Agents page. Add remote agents by address, see their cards and skills,
+ * Remote (A2A) agents page. Add remote agents by address, see their cards and skills,
  * and open a chat with them. Their replies come back through the chat page.
  */
 import { Network } from "lucide-react";
@@ -17,7 +17,7 @@ export default async function A2AAgentsPage() {
     <div className="space-y-6">
       <PageHeader
         icon={Network}
-        title="A2A Agents"
+        title="Remote agents"
         description="Connect agents that run elsewhere over the A2A protocol, then chat with them like any other agent."
       />
 

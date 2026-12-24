@@ -14,6 +14,7 @@ import "server-only";
 import OpenAI from "openai";
 import { cookies } from "next/headers";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { hasAdminRole } from "@/features/auth/lib/policy";
 import type { UserIdentity } from "@/features/identity/types";
 import { AI_PAGE_COOKIE, SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiSource, type AiStatus } from "../types";
 import { getSharedConfig, getUserState, revealApiKey } from "./store";
@@ -57,7 +58,7 @@ export async function getCurrentIdentity(): Promise<UserIdentity> {
 }
 
 export function isAdmin(identity: UserIdentity): boolean {
-  return identity.groups.includes("admin");
+  return hasAdminRole(identity.groups);
 }
 
 /** Turns a raw path into a stable page key ("/tools/vision/"  ->  "/tools/vision"). Null if unusable. */

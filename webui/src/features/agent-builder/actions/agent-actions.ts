@@ -6,11 +6,9 @@
  * before touching the agent store.
  */
 import { revalidatePath } from "next/cache";
-import { validateSkillMetadata } from "@mastra/core/skills";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { resolveProfileById } from "@/features/ai/lib/llm";
-import { KEEP_CURRENT_MODEL } from "../lib/model-choice";
-import { revealApiKey } from "@/features/ai/lib/store";
+import { resolveModelFields, type ModelFields } from "../lib/model-fields";
+import { parseSkills } from "../lib/parse-skills";
 import {
   createAgent,
   deleteAgent,
@@ -19,16 +17,13 @@ import {
   listAgents,
   subAgentsWouldLoop,
   updateAgent,
-  type AgentConfig,
   type AgentInput,
   type ApprovalLevel,
   type McpServerConfig,
-  type SkillConfig,
 } from "../lib/agent-store";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
-
-const DEFAULT_BASE_URL = "https://api.openai.com/v1";
+export type SaveAgentResult = { ok: true; id: string } | { ok: false; error: string };
 
 const MCP_NAME_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 
@@ -67,36 +62,7 @@ function parseMcpServers(raw: string): McpServerConfig[] | string {
   return servers;
 }
 
-function parseSkills(raw: string): SkillConfig[] | string {
-  let rows: unknown;
-  try {
-    rows = JSON.parse(raw || "[]");
-  } catch {
-    return "Skill list is malformed.";
-  }
-  if (!Array.isArray(rows)) return "Skill list is malformed.";
-
-  const seen = new Set<string>();
-  const skills: SkillConfig[] = [];
-  for (const row of rows as Array<Record<string, unknown>>) {
-    const name = String(row.name ?? "").trim();
-    const description = String(row.description ?? "").trim();
-    const instructions = String(row.instructions ?? "").trim();
-    if (!name && !description && !instructions) continue;
-
-    const result = validateSkillMetadata({ metadata: { name, description }, instructions });
-    if (!result.valid) return `Skill "${name || "(unnamed)"}": ${result.errors.join(" ")}`;
-    if (!instructions) return `Skill "${name}" needs instructions.`;
-    if (seen.has(name)) return `Skill name "${name}" is used more than once.`;
-    seen.add(name);
-    skills.push({ name, description, instructions });
-  }
-  return skills;
-}
-
-/** Fields that come from the agent's model profile, not from the form itself. */
-type ModelFields = Pick<AgentInput, "baseUrl" | "model" | "apiKey" | "profileId" | "profileUpdatedAt">;
-
+/** Fields that come from the form itself. The model fields come from the chosen profile. */
 function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | string {
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -127,40 +93,6 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, skills, starters };
 }
 
-/**
- * Works out the model fields for a save. A chosen profile is copied into the agent
- * (model, base URL, and key), so the agent keeps working for every user who chats with it.
- * When editing with no new profile, the agent's current model stays as it is.
- */
-async function resolveModelFields(
-  username: string,
-  profileId: string,
-  current: AgentConfig | undefined,
-): Promise<ModelFields | string> {
-  if (!profileId || (current && profileId === KEEP_CURRENT_MODEL)) {
-    if (!current) return "Choose a model profile.";
-    return {
-      baseUrl: current.baseUrl,
-      model: current.model,
-      apiKey: "",
-      profileId: current.profileId,
-      profileUpdatedAt: current.profileUpdatedAt,
-    };
-  }
-  const profile = await resolveProfileById(username, profileId);
-  if (!profile) return "That model profile no longer exists. Pick another one.";
-  if (!profile.modelName.trim()) return "The chosen model profile has no model name. Edit it in AI Settings.";
-  const apiKey = revealApiKey(profile).trim();
-  if (!apiKey) return "The chosen model profile has no API key. Add one in AI Settings.";
-  return {
-    baseUrl: profile.baseUrl.trim() || DEFAULT_BASE_URL,
-    model: profile.modelName.trim(),
-    apiKey,
-    profileId: profile.id,
-    profileUpdatedAt: profile.updatedAt ?? undefined,
-  };
-}
-
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {
   if (subAgentIds.includes(id)) return "An agent cannot be its own sub-agent.";
 
@@ -175,7 +107,7 @@ async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string
   return null;
 }
 
-export async function saveAgentAction(formData: FormData): Promise<ActionResult> {
+export async function saveAgentAction(formData: FormData): Promise<SaveAgentResult> {
   const identity = await validateIdentity();
 
   const id = String(formData.get("id") ?? "");
@@ -194,16 +126,39 @@ export async function saveAgentAction(formData: FormData): Promise<ActionResult>
   const subAgentError = await checkSubAgents(id, input.subAgentIds);
   if (subAgentError) return { ok: false, error: subAgentError };
 
+  let savedId = id;
   if (id) {
     const updated = await updateAgent(id, input);
     if (!updated) return { ok: false, error: "This agent no longer exists. Refresh the page and create it again." };
   } else {
-    await createAgent(input);
+    savedId = (await createAgent(input)).id;
   }
 
   revalidatePath("/agent-builder/setup");
   revalidatePath("/chat");
-  return { ok: true };
+  return { ok: true, id: savedId };
+}
+
+/** Copies an agent, including its stored key and tool tokens, which never reach the browser. */
+export async function duplicateAgentAction(id: string): Promise<SaveAgentResult> {
+  await validateIdentity();
+
+  const source = await getAgent(id);
+  if (!source) return { ok: false, error: "This agent no longer exists. Refresh the page." };
+
+  const names = new Set((await listAgents()).map((agent) => agent.name));
+  const base = source.name.slice(0, 70);
+  let name = `${base} copy`;
+  for (let n = 2; names.has(name); n += 1) name = `${base} copy ${n}`;
+
+  // createAgent assigns a new id and timestamps over the copied ones.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- taken out so the copy gets its own.
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = source;
+  const copy = await createAgent({ ...input, name });
+
+  revalidatePath("/agent-builder/setup");
+  revalidatePath("/chat");
+  return { ok: true, id: copy.id };
 }
 
 export async function deleteAgentAction(id: string): Promise<ActionResult> {

@@ -5,11 +5,13 @@
  * Shared sidebar shell for every area (Learning, Practice, Linguistic, Tools, Admin).
  * Renders the sidebar from src/config/navigation-areas.ts and the page content beside it.
  * The authenticated layout already pads the page, so this adds no padding of its own.
+ * Long areas get a filter box. Below md the sidebar is hidden and the navbar drawer lists
+ * the same links.
  */
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
@@ -17,6 +19,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -25,18 +28,20 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
+import { useSidebarPreference } from "@/components/layout/sidebar-preference";
+import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
+import { activeHref } from "@/features/navigation/lib/nav-index";
 import { AREAS, type AreaDefinition, type AreaId, type NavGroup, type NavItem } from "@/config/navigation-areas";
 
-function isRouteActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+/** Areas with more links than this get a filter box. */
+const FILTER_FROM = 10;
 
 /**
  * A labelled group whose links fold away behind a dropdown label. It opens by default when it
  * holds the current page, and opens again whenever navigation lands inside it.
  */
-function CollapsibleNavGroup({ group, pathname, comfortable }: { group: NavGroup; pathname: string; comfortable: boolean }) {
-  const holdsCurrentPage = group.items.some((item) => isRouteActive(pathname, item.href));
+function CollapsibleNavGroup({ group, current, comfortable }: { group: NavGroup; current: string | null; comfortable: boolean }) {
+  const holdsCurrentPage = group.items.some((item) => item.href === current);
   const [open, setOpen] = useState(holdsCurrentPage);
   const [wasHolding, setWasHolding] = useState(holdsCurrentPage);
 
@@ -58,7 +63,7 @@ function CollapsibleNavGroup({ group, pathname, comfortable }: { group: NavGroup
         {/* forceMount keeps the links in the DOM, so icon-only mode can still show them. */}
         <CollapsibleContent forceMount className="data-[state=closed]:hidden group-data-[collapsible=icon]:block!">
           <SidebarGroupContent>
-            <NavLinks items={group.items} pathname={pathname} comfortable={comfortable} />
+            <NavLinks items={group.items} current={current} comfortable={comfortable} />
           </SidebarGroupContent>
         </CollapsibleContent>
       </Collapsible>
@@ -66,18 +71,18 @@ function CollapsibleNavGroup({ group, pathname, comfortable }: { group: NavGroup
   );
 }
 
-function NavLinks({ items, pathname, comfortable = false }: { items: NavItem[]; pathname: string; comfortable?: boolean }) {
+function NavLinks({ items, current, comfortable = false }: { items: NavItem[]; current: string | null; comfortable?: boolean }) {
   return (
     <SidebarMenu>
       {items.map((item) => (
         <SidebarMenuItem key={`${item.href}-${item.label}`}>
           <SidebarMenuButton
             asChild
-            isActive={isRouteActive(pathname, item.href)}
+            isActive={item.href === current}
             tooltip={item.label}
             className={comfortable ? "h-10" : undefined}
           >
-            <Link href={item.href}>
+            <Link href={item.href} aria-current={item.href === current ? "page" : undefined}>
               <item.icon />
               <span>{item.label}</span>
             </Link>
@@ -102,9 +107,33 @@ function groupDivider(area: AreaDefinition, index: number) {
 export function AreaShell({ areaId, children }: { areaId: AreaId; children: React.ReactNode }) {
   const pathname = usePathname();
   const area = AREAS[areaId];
+  const preference = useSidebarPreference();
+  const items = area.groups.flatMap((group) => group.items);
+  const current = activeHref(pathname, items.map((item) => item.href));
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState("");
+  const [queryPath, setQueryPath] = useState(pathname);
+  if (queryPath !== pathname) {
+    setQueryPath(pathname);
+    setQuery("");
+  }
+  const needle = query.trim().toLowerCase();
+  const matches = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : null;
+
+  // Bring the marked link into view in a long list.
+  useEffect(() => {
+    contentRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [current]);
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <SidebarProvider
+      open={preference.open}
+      onOpenChange={(open) => {
+        setQuery(""); // the filter box is hidden in icon mode
+        preference.onOpenChange(open);
+      }}
+      className="min-h-0"
+    >
       <Sidebar collapsible="icon" variant="sidebar" aria-label={`${area.title} navigation`}>
         <SidebarBrand
           title={area.title}
@@ -113,17 +142,50 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
           linkLabel={`${area.title}: open all tools`}
         />
         <SidebarSeparator />
-        <SidebarContent>
-          {area.groups.map((group, index) => (
+        {items.length > FILTER_FROM && (
+          <div role="search" className="relative px-2 pt-2 group-data-[collapsible=icon]:hidden">
+            <Search className="pointer-events-none absolute top-1/2 left-4 mt-1 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <SidebarInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => event.key === "Escape" && setQuery("")}
+              aria-label={`Filter ${area.title} pages`}
+              placeholder="Filter..."
+              autoComplete="off"
+              className="pr-8 pl-8 pointer-coarse:h-11"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear filter"
+                className="absolute top-1/2 right-3 mt-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+        <SidebarContent ref={contentRef} role="navigation" aria-label={`${area.title} pages`}>
+          {matches ? (
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <NavLinks items={matches} current={current} comfortable={!!area.comfortableNav} />
+                <p role="status" className={matches.length ? "sr-only" : "px-2 py-4 text-sm text-muted-foreground"}>
+                  {matches.length ? `${matches.length} pages` : `No ${area.title} page matches “${query.trim()}”.`}
+                </p>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ) : area.groups.map((group, index) => (
             <Fragment key={group.label ?? index}>
               {index > 0 && groupDivider(area, index)}
               {group.collapsible ? (
-                <CollapsibleNavGroup group={group} pathname={pathname} comfortable={!!area.comfortableNav} />
+                <CollapsibleNavGroup group={group} current={current} comfortable={!!area.comfortableNav} />
               ) : (
                 <SidebarGroup>
                   {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
                   <SidebarGroupContent>
-                    <NavLinks items={group.items} pathname={pathname} comfortable={!!area.comfortableNav} />
+                    <NavLinks items={group.items} current={current} comfortable={!!area.comfortableNav} />
                   </SidebarGroupContent>
                 </SidebarGroup>
               )}
@@ -132,7 +194,10 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
         </SidebarContent>
         <SidebarRail />
       </Sidebar>
-      <div className="flex min-w-0 w-full flex-1 flex-col">{children}</div>
+      <div className="flex min-w-0 w-full flex-1 flex-col">
+        <Breadcrumbs />
+        {children}
+      </div>
     </SidebarProvider>
   );
 }

@@ -1,84 +1,65 @@
-// src/features/auth/components/create-user-dialog.tsx
-/**
- * Dialog for admin to create a new user.
- * Allows setting username, email, password, roles, and active status.
- */
-
 'use client';
 
-import { useState, useTransition } from 'react';
+/** Admin creates an account with a temporary password. Mounted only while open. */
+import { useState, useTransition, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
-import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { createUserByAdmin } from '../actions/admin';
+import { emailError, passwordError, usernameError } from '../lib/policy';
+import { PasswordInput } from './password-input';
+import { PasswordRules } from './password-rules';
+import { FormMessage } from './form-message';
 
-interface CreateUserDialogProps {
-  onCreated: () => void;
-}
+export function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
+  const [form, setForm] = useState({ username: '', email: '', password: '', admin: false });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
-export function CreateUserDialog({ onCreated }: CreateUserDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [active, setActive] = useState(true);
-
-  function handleSubmit(formData: FormData) {
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const invalid = usernameError(form.username.trim()) ?? emailError(form.email.trim()) ?? passwordError(form.password);
+    if (invalid) return setError(invalid);
     startTransition(async () => {
-      const result = await createUserByAdmin(formData);
-      if (result.success) {
-        toast.success('User created successfully');
-        setOpen(false);
-        onCreated();
-      } else {
-        toast.error(result.error ?? 'Failed to create user');
-      }
+      const result = await createUserByAdmin(form);
+      if (result.success) onDone(`Created ${form.username.trim()}`);
+      else setError(result.error);
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Create User
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create New User</DialogTitle>
+          <DialogTitle>Create user</DialogTitle>
+          <DialogDescription>The account is active at once. Give the password to the person privately.</DialogDescription>
         </DialogHeader>
-        <form action={handleSubmit} className="space-y-4">
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {error && <FormMessage tone="error">{error}</FormMessage>}
           <div className="space-y-2">
-            <Label htmlFor="cud-username">Username</Label>
-            <Input id="cud-username" name="username" required disabled={isPending} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="cud-email">Email</Label>
-            <Input id="cud-email" name="email" type="email" required disabled={isPending} />
+            <Label htmlFor="cu-username">Username</Label>
+            <Input id="cu-username" autoComplete="off" autoCapitalize="none" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="cud-password">Password</Label>
-            <Input id="cud-password" name="password" type="password" required disabled={isPending} />
+            <Label htmlFor="cu-email">Email</Label>
+            <Input id="cu-email" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="cud-roles">Roles (comma-separated)</Label>
-            <Input id="cud-roles" name="roles" placeholder="user,admin" defaultValue="user" disabled={isPending} />
+            <Label htmlFor="cu-password">Temporary password</Label>
+            <PasswordInput id="cu-password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} aria-describedby="cu-rules" />
+            <PasswordRules id="cu-rules" password={form.password} />
           </div>
-          <div className="flex items-center gap-2">
-            <Checkbox id="cud-active" name="active" checked={active} onCheckedChange={(c) => setActive(c === true)} />
-            <Label htmlFor="cud-active" className="text-sm font-normal">Active</Label>
-          </div>
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? 'Creating...' : 'Create User'}
+          <label className="flex min-h-11 items-start gap-2 text-sm">
+            <Checkbox className="mt-0.5" checked={form.admin} onCheckedChange={(c) => setForm({ ...form, admin: c === true })} />
+            <span>
+              Make this person an admin
+              <span className="block text-muted-foreground">They can manage users, pages and shared settings.</span>
+            </span>
+          </label>
+          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+            {pending ? 'Creating...' : 'Create user'}
           </Button>
         </form>
       </DialogContent>

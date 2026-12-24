@@ -6,7 +6,7 @@
  */
 
 import { MongoClient, type Collection, type Db } from 'mongodb';
-import { UserRecord } from '@/features/identity/types';
+import { UserRecord, UserUpdates } from '@/features/identity/types';
 
 interface MongoUserDoc extends Omit<UserRecord, never> {
   _id?: unknown;
@@ -93,7 +93,7 @@ export async function addUser(user: UserRecord): Promise<void> {
 
 export async function updateUser(
   username: string,
-  updates: Partial<Pick<UserRecord, 'email' | 'passwordHash' | 'roles' | 'active' | 'failedLoginAttempts'>>
+  updates: UserUpdates
 ): Promise<UserRecord> {
   const collection = await getCollection();
   const result = await collection.findOneAndUpdate(

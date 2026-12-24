@@ -1,5 +1,7 @@
 # Subapp Sidebar Design
 
+> **Current behaviour:** see `src/features/navigation/README.md`. Sidebars no longer need scoped CSS to sit below the navbar, and they share one saved open or collapsed choice. Where the examples below differ, the README and `npm run new:subapp` are right.
+
 This document describes the standard sidebar architecture used across all subapps in the application. Every feature page under `(authenticated)/` follows this pattern for consistent navigation and layout.
 
 ---

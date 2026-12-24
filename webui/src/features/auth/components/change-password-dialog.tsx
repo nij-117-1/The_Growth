@@ -1,75 +1,54 @@
-// src/features/auth/components/change-password-dialog.tsx
-/**
- * Dialog for admins to change a user's password.
- */
-
 'use client';
 
-import { useState, useTransition } from 'react';
+/** Admin sets a temporary password. The user is signed out everywhere and asked to change it. */
+import { useState, useTransition, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { KeyRound } from 'lucide-react';
-import { toast } from 'sonner';
-import { updateUserPassword } from '../actions/admin';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { resetUserPassword } from '../actions/admin';
+import { passwordError } from '../lib/policy';
+import { PasswordInput } from './password-input';
+import { PasswordRules } from './password-rules';
+import { FormMessage } from './form-message';
 
-interface ChangePasswordDialogProps {
+interface Props {
   username: string;
-  onUpdated: () => void;
+  onClose: () => void;
+  onDone: (message: string) => void;
 }
 
-export function ChangePasswordDialog({ username, onUpdated }: ChangePasswordDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+export function ChangePasswordDialog({ username, onClose, onDone }: Props) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
-  function handleSubmit(formData: FormData) {
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const invalid = passwordError(password);
+    if (invalid) return setError(invalid);
     startTransition(async () => {
-      const newPassword = formData.get('password') as string;
-      const result = await updateUserPassword(username, newPassword);
-      if (result.success) {
-        toast.success(`Password changed for ${username}`);
-        setOpen(false);
-        onUpdated();
-      } else {
-        toast.error(result.error ?? 'Failed to change password');
-      }
+      const result = await resetUserPassword(username, password);
+      if (result.success) onDone(`Password reset for ${username}`);
+      else setError(result.error);
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <KeyRound className="mr-1 h-3 w-3" />
-          Password
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Change Password — {username}</DialogTitle>
+          <DialogTitle>Reset password for {username}</DialogTitle>
+          <DialogDescription>This signs them out everywhere and unlocks sign-in.</DialogDescription>
         </DialogHeader>
-        <form action={handleSubmit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
+          {error && <FormMessage tone="error">{error}</FormMessage>}
           <div className="space-y-2">
-            <Label htmlFor="cpd-password">New Password</Label>
-            <Input
-              id="cpd-password"
-              name="password"
-              type="password"
-              required
-              minLength={6}
-              placeholder="At least 6 characters"
-              disabled={isPending}
-            />
+            <Label htmlFor="rp-password">Temporary password</Label>
+            <PasswordInput id="rp-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="rp-rules" />
+            <PasswordRules id="rp-rules" password={password} />
           </div>
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? 'Changing...' : 'Change Password'}
+          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+            {pending ? 'Resetting...' : 'Reset password'}
           </Button>
         </form>
       </DialogContent>

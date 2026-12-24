@@ -19,9 +19,12 @@ interface DueStripProps {
   today: string;
   busyId: string | null;
   onComplete: (id: string) => void;
+  heading?: string;
+  /** Replaces the "and N more below" line, for pages that do not list the rest. */
+  footer?: React.ReactNode;
 }
 
-export function DueStrip({ summary, today, busyId, onComplete }: DueStripProps) {
+export function DueStrip({ summary, today, busyId, onComplete, heading = "Needs attention", footer }: DueStripProps) {
   const total = summary.overdue.length + summary.dueToday.length;
   if (total === 0) return null;
 
@@ -35,7 +38,7 @@ export function DueStrip({ summary, today, busyId, onComplete }: DueStripProps) 
       className="space-y-3 rounded-2xl border border-destructive/30 bg-card p-4 sm:p-5"
     >
       <h2 id="due-strip-heading" className="text-base font-semibold">
-        Needs attention <span className="font-normal text-muted-foreground">({total})</span>
+        {heading} <span className="font-normal text-muted-foreground">({total})</span>
       </h2>
       <ul className="space-y-2">
         {visible.map((item) => {
@@ -65,7 +68,12 @@ export function DueStrip({ summary, today, busyId, onComplete }: DueStripProps) 
           );
         })}
       </ul>
-      {hidden > 0 && <p className="text-sm text-muted-foreground">and {hidden} more in your list below.</p>}
+      {hidden > 0 && (
+        <p className="text-sm text-muted-foreground">
+          and {hidden} more{footer ? "." : " in your list below."}
+        </p>
+      )}
+      {footer}
     </section>
   );
 }

@@ -1,33 +1,37 @@
-// src/app/login/page.tsx
-/**
- * Standard JWT login page.
- * Uses the shared AuthLayout (brand panel on desktop, brand bar on phones).
- */
+/** Password sign-in. Signed-in visitors skip straight to where they were going. */
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { AuthLayout } from '@/features/auth/components/auth-layout';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { FormMessage } from '@/features/auth/components/form-message';
+import { safeNextPath } from '@/features/auth/lib/policy';
+import { getSession, isSsoEnabled } from '@/features/identity/lib/auth-guard';
 
-export default function LoginPage() {
+export const metadata: Metadata = { title: 'Sign in' };
+
+const NOTICES: Record<string, string> = {
+  expired: 'Your session ended. Sign in again to continue.',
+  'signed-out': 'You are signed out.',
+};
+
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  const params = await searchParams;
+  const next = safeNextPath(typeof params.next === 'string' ? params.next : null);
+  if (await getSession()) redirect(next);
+  const notice = typeof params.reason === 'string' ? NOTICES[params.reason] : undefined;
+
   return (
-    <AuthLayout heading="Sign in" subheading="Enter your credentials to access your account">
-      <Link
-        href="/select-mode"
-        className="-ml-2 mb-4 inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-        Back to selection
-      </Link>
-      <LoginForm />
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
-        <Link
-          href="/register"
-          className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Register here
+    <AuthLayout heading="Sign in" subheading="Continue your learning, practice and goals.">
+      {isSsoEnabled() && (
+        <Link href="/select-mode" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
+          Use single sign-on instead
         </Link>
-      </p>
+      )}
+      {notice && <FormMessage tone="info">{notice}</FormMessage>}
+      <LoginForm next={next} />
     </AuthLayout>
   );
 }

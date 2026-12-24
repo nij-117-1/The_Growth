@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { StudioBody, StudioField, StudioResult, StudioSummary } from "../../lib/studio-config";
+import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
 import { StudioFieldInput } from "./studio-field";
 
 interface StudioManagerProps {
@@ -34,15 +35,18 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
   const [showForm, setShowForm] = useState(false);
   const [values, setValues] = useState<StudioBody>(() => emptyBody(fields));
   const [creating, startCreating] = useTransition();
+  const [error, setError] = useState("");
+  useUnsavedGuard(!creating && showForm && Object.values(values).some((value) => value.trim()));
 
   function submit() {
+    setError("");
     startCreating(async () => {
       const result = await create(values);
       if (result.ok) {
         toast.success(`${itemLabel} created`);
         router.push(`${basePath}/${result.id}`);
       } else {
-        toast.error(result.error);
+        setError(result.error);
       }
     });
   }
@@ -79,6 +83,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
                   onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
                 />
               ))}
+              {error && <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p>}
               <div className="md:col-span-2">
                 <Button type="submit" className="h-11 w-full sm:w-auto md:h-8" disabled={creating}>
                   {creating && <Loader2 className="animate-spin" aria-hidden="true" />}

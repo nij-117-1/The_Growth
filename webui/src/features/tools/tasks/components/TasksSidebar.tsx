@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Bell, CalendarDays, Check, Flame, Folder, Inbox, Plus, Search, Sun, Tag, Timer, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, Folder, Inbox, Plus, Search, Sun, Tag, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,10 +23,12 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { VoiceInput } from "@/features/voice";
+import { activeHref, TASKS_TOOL_ITEMS } from "@/features/navigation/lib/nav-index";
 import { dateKey } from "../lib/dates";
 import { isNameTaken } from "../lib/named-items";
 import { scopeFromParams, scopeQuery, type TaskScope } from "../lib/scope";
@@ -72,6 +74,8 @@ export function TasksSidebar() {
     <Sidebar collapsible="offcanvas" aria-label="Tasks navigation">
       <SidebarHeader>
         <div className="flex flex-col gap-2 px-2 py-1">
+          {/* Phones: a title row, so the drawer's close button has room. */}
+          <p className="flex h-9 items-center text-sm font-semibold md:hidden">Tasks</p>
           <Button
             type="button"
             className="h-11 w-full justify-start md:h-9"
@@ -98,7 +102,7 @@ export function TasksSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent role="navigation" aria-label="Task lists and tools">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -122,7 +126,11 @@ export function TasksSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupContent className="space-y-1">
-            <SidebarMenu>
+            <SidebarMenu aria-busy={!store.loaded || undefined}>
+              {!store.loaded && <SidebarMenuSkeleton showIcon />}
+              {store.loaded && store.projects.length === 0 && (
+                <li className="px-2 py-1 text-xs text-muted-foreground">No projects yet.</li>
+              )}
               {store.projects.map((project) => (
                 <NavItem
                   key={project.id}
@@ -153,7 +161,11 @@ export function TasksSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Labels</SidebarGroupLabel>
           <SidebarGroupContent className="space-y-1">
-            <SidebarMenu>
+            <SidebarMenu aria-busy={!store.loaded || undefined}>
+              {!store.loaded && <SidebarMenuSkeleton showIcon />}
+              {store.loaded && store.labels.length === 0 && (
+                <li className="px-2 py-1 text-xs text-muted-foreground">No labels yet.</li>
+              )}
               {store.labels.map((label) => (
                 <NavItem
                   key={label.id}
@@ -176,9 +188,16 @@ export function TasksSidebar() {
           <SidebarGroupLabel>Tools</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <NavItem href="/tasks/reminders" label="Reminders" icon={Bell} active={pathname === "/tasks/reminders"} onNavigate={close} />
-              <NavItem href="/tasks/counters" label="Counter & Countdown" icon={Timer} active={pathname === "/tasks/counters"} onNavigate={close} />
-              <NavItem href="/tasks/habits" label="Habits" icon={Flame} active={pathname.startsWith("/tasks/habits")} onNavigate={close} />
+              {TASKS_TOOL_ITEMS.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
+                  active={activeHref(pathname, [item.href]) !== null}
+                  onNavigate={close}
+                />
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -204,7 +223,7 @@ function NavItem({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label} className="h-11 md:h-8">
+      <SidebarMenuButton asChild isActive={active} tooltip={label} className="h-11 md:h-8 pointer-coarse:h-11">
         <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}>
           <Icon />
           <span className="truncate">{label}</span>

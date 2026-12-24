@@ -18,18 +18,18 @@ export default function UnauthorizedPage() {
         </div>
 
         <div>
-          <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Access denied</h1>
+          <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Single sign-on did not work</h1>
           <p className="text-muted-foreground">
-            You are not authorized to access this resource. Make sure you are signed in through your identity provider.
+            No identity arrived from your identity provider. Open the app through your organisation's sign-in address, or use a password account.
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
           <Button asChild className="h-11 w-full">
-            <Link href="/select-mode">Return to login selection</Link>
+            <Link href="/select-mode">Try again</Link>
           </Button>
           <Button asChild variant="outline" className="h-11 w-full">
-            <Link href="/login">Try standard login</Link>
+            <Link href="/login">Sign in with a password</Link>
           </Button>
         </div>
       </div>

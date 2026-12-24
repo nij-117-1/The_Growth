@@ -19,7 +19,7 @@ export default async function SkillStudioPage() {
       <PageHeader
         icon={Puzzle}
         title="Skill Studio"
-        description="Write skills and keep their history. A skill is instructions an agent loads when its description fits the task. Each save adds a version."
+        description="Write skills and keep their history. A skill is instructions an agent loads only when the task calls for it. Copy one into an agent under Extra abilities."
       />
       <StudioManager
         itemLabel="Skill"

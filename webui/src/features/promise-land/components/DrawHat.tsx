@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { Dices, CircleCheck, SkipForward } from "lucide-react";
+import { Dices, CircleCheck, ListPlus, SkipForward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KIND_LABELS } from "../lib/promises";
@@ -18,20 +18,21 @@ interface DrawHatProps {
   onDraw: () => void;
   onSkip: () => void;
   onComplete: (id: string) => void;
+  onMakeTask: (item: PromiseItem) => void;
 }
 
-export function DrawHat({ openCount, drawn, drawCount, onDraw, onSkip, onComplete }: DrawHatProps) {
+export function DrawHat({ openCount, drawn, drawCount, onDraw, onSkip, onComplete, onMakeTask }: DrawHatProps) {
   return (
     <section
       aria-labelledby="draw-hat-heading"
-      className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:sticky lg:top-6"
+      className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 @3xl:sticky @3xl:top-[calc(var(--navbar-height)+1rem)]"
     >
       <div className="space-y-1">
         <h2 id="draw-hat-heading" className="flex items-center gap-2 text-base font-semibold">
           <Dices className="size-5 text-primary" aria-hidden="true" />
           Draw from the hat
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground sm:block">
           Pick one open goal or promise at random and focus on that one.
         </p>
       </div>
@@ -52,6 +53,10 @@ export function DrawHat({ openCount, drawn, drawCount, onDraw, onSkip, onComplet
           <Badge variant={drawn.kind === "promise" ? "secondary" : "outline"}>{KIND_LABELS[drawn.kind]}</Badge>
           <p className="break-words text-base font-medium leading-snug">{drawn.text}</p>
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={() => onMakeTask(drawn)}>
+              <ListPlus aria-hidden="true" />
+              Make a task
+            </Button>
             <Button size="sm" className="min-h-11 sm:min-h-8" onClick={() => onComplete(drawn.id)}>
               <CircleCheck aria-hidden="true" />
               Mark done

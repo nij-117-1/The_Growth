@@ -23,6 +23,8 @@ interface MemoryEditorProps {
 export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
   const [draft, setDraft] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
 
@@ -31,18 +33,19 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
       try {
         const memory = await loadAgentMemory(agentId);
         setDraft(memory.content);
+        setSaved(memory.content);
         setLoaded(true);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not load memory");
-        onDone?.();
+        setLoadError(error instanceof Error ? error.message : "Could not load memory");
       }
     });
-  }, [agentId, onDone]);
+  }, [agentId]);
 
   function save() {
     startSaving(async () => {
       const result = await saveAgentMemory(agentId, draft);
       if (result.ok) {
+        setSaved(draft);
         toast.success("Memory saved");
         onDone?.();
       } else {
@@ -53,8 +56,10 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
 
   return (
     <div className="space-y-4">
-      {loading && !loaded ? (
-        <div className="flex justify-center py-8">
+      {loadError ? (
+        <p role="alert" className="text-sm text-destructive">{loadError} Close and reopen to try again.</p>
+      ) : loading && !loaded ? (
+        <div role="status" aria-label="Loading memory" className="flex justify-center py-8">
           <Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : (
@@ -70,7 +75,7 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
       <DialogFooter className={onDone ? undefined : "sm:justify-between"}>
         {!onDone && (
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setDraft("")} disabled={saving || !loaded}>
-            Clear
+            Clear text
           </Button>
         )}
         <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
@@ -79,7 +84,7 @@ export function MemoryEditor({ agentId, onDone }: MemoryEditorProps) {
               Cancel
             </Button>
           )}
-          <Button className="h-11 md:h-8" onClick={save} disabled={saving || !loaded}>
+          <Button className="h-11 md:h-8" onClick={save} disabled={saving || !loaded || draft === saved}>
             {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
             Save memory
           </Button>

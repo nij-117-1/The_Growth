@@ -4,7 +4,7 @@
  * Establishes global fonts, styles, and providers. 
  * Fixed: Removed fixed h-screen/w-screen and overflow-hidden to allow native page scrolling.
  */
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,9 @@ export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_TAGLINE,
 };
+
+// Lets env(safe-area-inset-*) report real values on phones with notches and home bars.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 interface RootLayoutProps {
   children: React.ReactNode;

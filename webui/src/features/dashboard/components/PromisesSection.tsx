@@ -29,7 +29,7 @@ export function PromisesSection({ open, doneCount, today, limit = 5 }: PromisesS
           Goals and promises
         </h2>
         <Link
-          href="/promise-land"
+          href="/tasks/promise-land"
           className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         >
           Open Promise Land
@@ -67,7 +67,7 @@ export function PromisesSection({ open, doneCount, today, limit = 5 }: PromisesS
       {hidden > 0 && (
         <p className="mt-3 text-sm text-muted-foreground">
           and {hidden} more in{" "}
-          <Link href="/promise-land" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/tasks/promise-land" className="font-medium text-primary underline-offset-4 hover:underline">
             Promise Land
           </Link>
         </p>

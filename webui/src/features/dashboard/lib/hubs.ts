@@ -7,6 +7,7 @@ import {
   Bot,
   GraduationCap,
   KeyRound,
+  UserCog,
   Languages,
   MessageSquare,
   ShieldCheck,
@@ -136,6 +137,13 @@ export const QUICK_ACTIONS: QuickAction[] = [
 ];
 
 export const SETTINGS_LINKS: SettingsLink[] = [
+  {
+    title: "Account and security",
+    description: "Your roles, password, signed-in devices and appearance.",
+    href: "/settings/account",
+    icon: UserCog,
+    accent: "border-primary/20 bg-primary/10 text-primary",
+  },
   {
     title: "AI Settings",
     description: "Add your model name and API key, or use the shared key an admin has set up.",

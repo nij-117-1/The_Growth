@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Puzzle } from "lucide-react";
+import { ArrowLeft, Bot, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/common/components/page-header";
 import {
@@ -32,12 +32,20 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ it
         title={current.body.name}
         description={`Version ${current.version} of ${item.versions.length} · updated ${new Date(item.updatedAt).toLocaleString()}`}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/agent-builder/skills">
-              <ArrowLeft aria-hidden="true" />
-              All skills
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline" size="sm" className="h-11 md:h-8">
+              <Link href="/agent-builder/skills">
+                <ArrowLeft aria-hidden="true" />
+                All skills
+              </Link>
+            </Button>
+            <Button asChild size="sm" className="h-11 md:h-8">
+              <Link href={`/agent-builder/setup/new?skill=${item.id}`}>
+                <Bot aria-hidden="true" />
+                Use in a new agent
+              </Link>
+            </Button>
+          </>
         }
       />
       <StudioEditor

@@ -1,183 +1,148 @@
-// src/features/auth/components/register-form.tsx
-/**
- * Client component for user self-registration.
- * Features: debounced username availability check, password policy, confirm password.
- */
+/** Self-registration. Errors sit beside the field they belong to and nothing typed is lost. */
 
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useTransition, type FormEvent } from 'react';
+import Link from 'next/link';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, CheckCircle2, Loader2, Check, X } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { registerUser } from '../actions/register';
+import { registerUser, type RegisterResult } from '../actions/register';
 import { useUsernameCheck } from '../hooks/use-username-check';
+import { emailError, passwordError, usernameError } from '../lib/policy';
 import { CaptchaWidget } from './captcha-widget';
+import { PasswordInput } from './password-input';
+import { PasswordRules } from './password-rules';
+import { FormMessage } from './form-message';
 
-const PASSWORD_RULES = [
-  { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
-  { label: 'One uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
-  { label: 'One lowercase letter', test: (p: string) => /[a-z]/.test(p) },
-  { label: 'One number', test: (p: string) => /\d/.test(p) },
-  { label: 'One special character', test: (p: string) => /[^A-Za-z0-9]/.test(p) },
-];
+type Failure = Omit<Extract<RegisterResult, { success: false }>, 'success'>;
 
 export function RegisterForm() {
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [done, setDone] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const usernameStatus = useUsernameCheck(username);
-  const router = useRouter();
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const usernameStatus = useUsernameCheck(username.trim());
 
-  const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
-  const allRulesMet = PASSWORD_RULES.every(r => r.test(password));
+  function fail(form: HTMLFormElement, next: Failure) {
+    setFailure(next);
+    if (next.field) form.querySelector<HTMLInputElement>(`[name="${next.field}"]:not([type="hidden"]), #${next.field}`)?.focus();
+  }
 
-  const canSubmit = usernameStatus === 'available' && allRulesMet && passwordsMatch && !isPending;
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const email = String(data.get('email')).trim();
 
-  function handleSubmit(formData: FormData) {
-    setError(null);
-    if (!passwordsMatch) {
-      setError('Passwords do not match');
-      return;
-    }
-    if (!allRulesMet) {
-      setError('Password does not meet all requirements');
-      return;
-    }
+    const nameProblem = usernameError(username.trim());
+    if (nameProblem) return fail(form, { field: 'username', error: nameProblem });
+    if (emailError(email)) return fail(form, { field: 'email', error: emailError(email)! });
+    if (passwordError(password)) return fail(form, { field: 'password', error: passwordError(password)! });
+    if (!data.get('captcha')) return fail(form, { field: 'captcha', error: 'Type the code shown in the box.' });
+
+    setFailure(null);
     startTransition(async () => {
-      const result = await registerUser(formData);
-      if (result.success) {
-        setSuccess(true);
-        setTimeout(() => router.push('/login'), 2000);
-      } else {
-        setError(result.error ?? null);
+      try {
+        const result = await registerUser(data);
+        if (result.success) return setDone(true);
+        fail(form, result);
+        // A code works once, so every failed attempt needs a new one.
+        setCaptchaRound((n) => n + 1);
+      } catch {
+        setFailure({ error: 'Could not reach the server. Check your connection and try again.' });
       }
     });
   }
 
-  if (success) {
+  if (done) {
     return (
-      <Card className="w-full max-w-md mx-auto">
-        <CardContent className="pt-8 text-center space-y-4">
-          <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-          <p className="text-lg font-medium text-slate-900">Registration successful!</p>
-          <p className="text-sm text-slate-500">
-            Your account is pending admin activation. Redirecting to login...
-          </p>
-        </CardContent>
-      </Card>
+      <div role="status" className="space-y-4 rounded-xl border border-border bg-card p-6 text-center">
+        <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden="true" />
+        <p className="text-lg font-semibold">Account created</p>
+        <p className="text-sm text-muted-foreground">
+          An admin needs to activate <span className="font-medium text-foreground">{username.trim()}</span> before you can sign in.
+        </p>
+        <Button asChild className="h-11 w-full">
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+      </div>
     );
   }
 
+  const invalid = (field: Failure['field']) => failure?.field === field;
+  const fieldError = (field: NonNullable<Failure['field']>) =>
+    invalid(field) ? (
+      <p id={`${field}-error`} role="alert" className="text-sm text-destructive">{failure!.error}</p>
+    ) : null;
+
   return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardHeader>
-        <CardTitle className="text-2xl text-center">Create Account</CardTitle>
-      </CardHeader>
-      <form action={handleSubmit}>
-        <CardContent className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {failure && !failure.field && <FormMessage tone="error">{failure.error}</FormMessage>}
 
-          {/* Username */}
-          <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            <div className="relative">
-              <Input
-                id="username"
-                name="username"
-                required
-                disabled={isPending}
-                placeholder="Choose a username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="pr-8"
-              />
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2">
-                {usernameStatus === 'checking' && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
-                {usernameStatus === 'available' && <Check className="h-4 w-4 text-green-500" />}
-                {usernameStatus === 'unavailable' && <X className="h-4 w-4 text-red-500" />}
-              </span>
-            </div>
-            {usernameStatus === 'unavailable' && (
-              <p className="text-xs text-red-500">Username is already taken</p>
-            )}
-            {usernameStatus === 'available' && (
-              <p className="text-xs text-green-500">Username is available</p>
-            )}
-          </div>
+      <div className="space-y-2">
+        <Label htmlFor="username">Username</Label>
+        <Input
+          id="username"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          aria-invalid={invalid('username') || usernameStatus === 'unavailable'}
+          aria-describedby="username-status"
+        />
+        <p
+          id="username-status"
+          role="status"
+          className={usernameStatus === 'unavailable' ? 'text-xs text-destructive' : usernameStatus === 'available' ? 'text-xs text-success' : 'text-xs text-muted-foreground'}
+        >
+          {usernameStatus === 'checking'
+            ? 'Checking...'
+            : usernameStatus === 'available'
+              ? 'Username is available.'
+              : usernameStatus === 'unavailable'
+                ? 'Username is already taken.'
+                : '2 to 32 letters, numbers, dots, dashes or underscores.'}
+        </p>
+        {fieldError('username')}
+      </div>
 
-          {/* Email */}
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" required disabled={isPending} placeholder="you@example.com" />
-          </div>
+      <div className="space-y-2">
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" name="email" type="email" autoComplete="email" aria-invalid={invalid('email')} aria-describedby={invalid('email') ? 'email-error' : undefined} />
+        {fieldError('email')}
+      </div>
 
-          {/* Password */}
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              required
-              disabled={isPending}
-              placeholder="Choose a password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
+      <div className="space-y-2">
+        <Label htmlFor="password">Password</Label>
+        <PasswordInput
+          id="password"
+          name="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={invalid('password')}
+          aria-describedby="password-rules"
+        />
+        <PasswordRules id="password-rules" password={password} />
+        {fieldError('password')}
+      </div>
 
-          {/* Password policy */}
-          {password.length > 0 && (
-            <ul className="space-y-1 text-xs">
-              {PASSWORD_RULES.map((rule) => {
-                const met = rule.test(password);
-                return (
-                  <li key={rule.label} className={`flex items-center gap-1.5 ${met ? 'text-green-600' : 'text-slate-400'}`}>
-                    {met ? <Check className="h-3 w-3" /> : <div className="h-3 w-3 rounded-full border border-slate-300" />}
-                    {rule.label}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+      <div className="space-y-2">
+        <CaptchaWidget key={captchaRound} invalid={invalid('captcha')} />
+        {fieldError('captcha')}
+      </div>
 
-          {/* Confirm Password */}
-          <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm Password</Label>
-            <Input
-              id="confirm-password"
-              type="password"
-              required
-              disabled={isPending}
-              placeholder="Re-enter your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-            {confirmPassword.length > 0 && !passwordsMatch && (
-              <p className="text-xs text-red-500">Passwords do not match</p>
-            )}
-          </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-3">
-          <CaptchaWidget />
-          <Button type="submit" className="w-full" disabled={!canSubmit}>
-            {isPending ? 'Creating account...' : 'Create account'}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+      <Button type="submit" className="h-11 w-full" disabled={isPending}>
+        {isPending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+        {isPending ? 'Creating account...' : 'Create account'}
+      </Button>
+    </form>
   );
 }

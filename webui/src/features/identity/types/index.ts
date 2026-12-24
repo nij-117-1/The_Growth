@@ -13,6 +13,8 @@ export interface UserIdentity {
   email: string;
   groups: string[];
   logoutUrl: string;
+  /** How this request was authenticated. "dev" is the non-production fallback user. */
+  authSource: 'local' | 'sso' | 'dev';
 }
 
 /**
@@ -28,6 +30,26 @@ export interface UserRecord {
   createdAt: string;
   /** Consecutive failed password attempts. Reset on success or admin re-activation. */
   failedLoginAttempts?: number;
+  /** Raised to sign out every existing session of this account. */
+  sessionVersion?: number;
+  lastLoginAt?: string;
+  /** Set after an admin chose the password; cleared when the user changes it. */
+  mustChangePassword?: boolean;
+  /** Self-registered and never activated by an admin. */
+  pendingApproval?: boolean;
+}
+
+export type UserUpdates = Partial<Omit<UserRecord, 'username' | 'createdAt'>>;
+
+/** What the browser may see about an account. Never add the password hash here. */
+export interface PublicUser {
+  username: string;
+  email: string;
+  roles: string[];
+  status: 'active' | 'pending' | 'inactive';
+  locked: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
 }
 
 /**
@@ -38,6 +60,8 @@ export interface JWTPayload {
   username: string;
   email: string;
   roles: string[];
+  /** Session version at sign-in. Missing on older tokens, which counts as 0. */
+  sv?: number;
   exp: number;
   iat: number;
 }

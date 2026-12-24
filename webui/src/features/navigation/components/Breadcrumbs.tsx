@@ -1,0 +1,50 @@
+// src/features/navigation/components/Breadcrumbs.tsx
+/**
+ * Trail for detail pages, meaning pages below a sidebar entry (a roadmap, an agent, a quiz).
+ * Pages that have their own sidebar entry show nothing: the marked entry already says where
+ * the user is. Each shell renders this at the top of its content column.
+ */
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { locate } from "../lib/nav-index";
+import { usePageTitle } from "./page-title-context";
+
+const LINK = "inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11";
+
+export function Breadcrumbs() {
+  const pathname = usePathname();
+  const { title } = usePageTitle();
+  // Admin-only entries are only matched on admin URLs, which the server already guards.
+  const { area, item } = locate(pathname, true);
+  if (!area || !item || pathname === item.href) return null;
+
+  const last = pathname.slice(pathname.lastIndexOf("/") + 1) === "new" ? "New" : "Details";
+  const current = title && title !== item.label ? title : last;
+
+  return (
+    <nav aria-label="Breadcrumb" className="mb-3 text-sm text-muted-foreground">
+      <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+        {area.href !== item.href && (
+          <li className="flex items-center gap-1.5">
+            <Link href={area.href} className={LINK}>
+              {area.label}
+            </Link>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </li>
+        )}
+        <li className="flex items-center gap-1.5">
+          <Link href={item.href} className={LINK}>
+            {item.label}
+          </Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+        </li>
+        <li aria-current="page" className="min-w-0 max-w-full truncate font-medium text-foreground">
+          {current}
+        </li>
+      </ol>
+    </nav>
+  );
+}

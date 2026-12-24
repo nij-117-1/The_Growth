@@ -2,6 +2,10 @@
 /** Starting points for an agent's instructions. Shown on an empty instructions box, and the user edits the text. */
 export const INSTRUCTION_TEMPLATES = [
   {
+    label: "Blank outline",
+    text: "## Role\nYou are ...\n\n## Goal\nHelp the user ...\n\n## Rules\n- If you are not sure, say so.\n- ...\n\n## Style\n- Short and clear.",
+  },
+  {
     label: "Support assistant",
     text: "You answer questions from customers about our product. Be friendly and brief. If you are not sure of an answer, say so and offer to connect the customer with a person. Never share account details without checking who is asking.",
   },

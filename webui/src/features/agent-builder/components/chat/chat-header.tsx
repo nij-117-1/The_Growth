@@ -7,7 +7,8 @@
  */
 "use client";
 
-import { Brain, ChevronDown, Download, GitBranch, MoreHorizontal, PanelLeft, Plus, Undo2 } from "lucide-react";
+import { Brain, ChevronDown, Download, GitBranch, MoreHorizontal, PanelLeft, Pencil, Plus, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,6 +41,8 @@ interface ChatHeaderProps {
   onExport?: () => void;
   /** Shows or hides the history list on desktop. */
   onToggleSidebar?: () => void;
+  /** Opens the agent in the builder. Omitted for remote agents and for users who only chat. */
+  editHref?: string;
 }
 
 export function ChatHeader({
@@ -54,6 +57,7 @@ export function ChatHeader({
   onOpenMemory,
   onExport,
   onToggleSidebar,
+  editHref,
 }: ChatHeaderProps) {
   const active = agents.find((agent) => agent.id === activeAgentId);
   const hasAgent = Boolean(active);
@@ -127,6 +131,13 @@ export function ChatHeader({
                 {onOpenMemory && (
                   <DropdownMenuItem onSelect={onOpenMemory} className="min-h-11 md:hidden">
                     <Brain /> Memory
+                  </DropdownMenuItem>
+                )}
+                {editHref && (
+                  <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+                    <Link href={editHref}>
+                      <Pencil /> Edit agent
+                    </Link>
                   </DropdownMenuItem>
                 )}
                 {onExport && (

@@ -52,6 +52,8 @@ interface Row {
 interface McpServersFieldProps {
   agentId?: string;
   initial: PublicMcpServer[];
+  /** Called when the user changes anything, so the form knows it has unsaved edits. */
+  onEdit?: () => void;
 }
 
 let rowCounter = 0;
@@ -92,7 +94,7 @@ function emptyRow(): Row {
   };
 }
 
-export function McpServersField({ agentId, initial }: McpServersFieldProps) {
+export function McpServersField({ agentId, initial, onEdit }: McpServersFieldProps) {
   const [rows, setRows] = useState<Row[]>(() => initial.map(rowFromSaved));
 
   function updateRow(id: string, patch: (row: Row) => Partial<Row>) {
@@ -137,16 +139,19 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
   }, []);
 
   function toggleTool(id: string, key: string) {
+    onEdit?.();
     updateRow(id, (row) => ({
       selected: row.selected.includes(key) ? row.selected.filter((k) => k !== key) : [...row.selected, key],
     }));
   }
 
   function setAll(id: string, select: boolean) {
+    onEdit?.();
     updateRow(id, (row) => ({ selected: select ? (row.tools ?? []).map((tool) => tool.key) : [] }));
   }
 
   function setApproval(id: string, key: string, choice: ApprovalChoice) {
+    onEdit?.();
     updateRow(id, (row) => {
       const approvals = { ...row.approvals };
       if (choice === "none") delete approvals[key];
@@ -166,7 +171,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" onInput={onEdit}>
       <input type="hidden" name="mcpServers" value={serialized} />
 
       {rows.length === 0 && (
@@ -184,6 +189,7 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
                 value={row.name}
                 placeholder="calc"
                 maxLength={40}
+                aria-invalid={row.name && !/^[A-Za-z0-9_-]+$/.test(row.name) ? true : undefined}
                 onChange={(event) =>
                   updateRow(row.id, () => ({ name: event.target.value, tools: null, selected: [], fromSaved: false, error: null }))
                 }
@@ -216,6 +222,10 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
             </div>
           </div>
 
+          {row.name && !/^[A-Za-z0-9_-]+$/.test(row.name) && (
+            <p className="text-sm text-destructive">The server name may use only letters, digits, _ and -.</p>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -244,7 +254,10 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
               type="button"
               variant="ghost"
               className="ml-auto h-11 md:h-8"
-              onClick={() => setRows((current) => current.filter((r) => r.id !== row.id))}
+              onClick={() => {
+                onEdit?.();
+                setRows((current) => current.filter((r) => r.id !== row.id));
+              }}
             >
               <Trash2 aria-hidden="true" />
               Remove
@@ -318,7 +331,10 @@ export function McpServersField({ agentId, initial }: McpServersFieldProps) {
         type="button"
         variant="outline"
         className="h-11 md:h-8"
-        onClick={() => setRows((current) => [...current, emptyRow()])}
+        onClick={() => {
+          onEdit?.();
+          setRows((current) => [...current, emptyRow()]);
+        }}
       >
         <Plus aria-hidden="true" />
         Add MCP server

@@ -1,32 +1,25 @@
 // src/features/agent-builder/components/AgentBuilderSidebar.tsx
 /**
- * Sidebar navigation for the Agent Builder subapp. Add or remove entries in navItems
- * to change the menu. The shared <SubappSidebar> draws it and highlights the active route
- * by prefix.
+ * Sidebar navigation for the Agent Builder subapp. The entries live in
+ * features/navigation/lib/nav-index.ts, so the drawer and search list the same pages.
  */
 "use client";
 
-import { Activity, Bot, Brain, MessagesSquare, Network, Puzzle, ScrollText, ShieldCheck } from "lucide-react";
+import { Bot } from "lucide-react";
 import { SubappSidebar } from "@/components/layout/subapp-sidebar";
+import { agentGroups } from "@/features/navigation/lib/nav-index";
 
-const navItems = [
-  { title: "Agent Setup", url: "/agent-builder/setup", icon: Bot },
-  { title: "A2A Agents", url: "/agent-builder/a2a", icon: Network },
-  { title: "Prompt Studio", url: "/agent-builder/prompts", icon: ScrollText },
-  { title: "Skill Studio", url: "/agent-builder/skills", icon: Puzzle },
-  { title: "Chat", url: "/chat", icon: MessagesSquare },
-  { title: "Agent Memory", url: "/agent-builder/memory", icon: Brain },
-  { title: "Admin Approvals", url: "/agent-builder/admin-approvals", icon: ShieldCheck },
-  { title: "Agent Traces", url: "/agent-builder/traces", icon: Activity },
-];
-
-export function AgentBuilderSidebar() {
+export function AgentBuilderSidebar({ isAdmin }: { isAdmin: boolean }) {
+  const items = agentGroups(isAdmin).flatMap((group) =>
+    group.items.map((item) => ({ title: item.label, url: item.href, icon: item.icon, section: group.label }))
+  );
   return (
     <SubappSidebar
       title="Agent Builder"
-      subtitle="Agents, chat and traces"
+      subtitle="Build and test agents"
       icon={Bot}
-      items={navItems}
+      items={items}
+      homeHref="/agent-builder"
       ariaLabel="Agent Builder navigation"
     />
   );

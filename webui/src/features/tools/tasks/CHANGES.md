@@ -37,3 +37,22 @@ The layout and navigation were kept. The review was from the code; no screen was
 
 - Task reminders only fire while Tasks is open. Background alerts need a server push.
 - The JSON store has a per-user lock in one process only. Several server instances need a database.
+
+## Promise Land joins Tasks
+
+- The page is now `/tasks/promise-land`, listed in the Tasks sidebar. `/promise-land` redirects there. The main navigation entry stays and points to the new address.
+- The Today view shows overdue and due goals and promises under the tasks, with Undo. They do not count towards the day's progress.
+- Each open goal or promise, and the drawn one, has "Make a task". It opens a short form and adds the step to Today.
+- Goals and promises keep their own storage and are not turned into tasks. The random draw is unchanged.
+
+## Promise Land screen review
+
+Reviewed from the code, not from a rendered screen.
+
+- Removed the "Needs attention" box from this page. The list already puts overdue items first and marks them, so they showed twice. Today still shows it.
+- The add form is one field and a button. Type and due date appear once you start. Type is two visible choices, and the field has voice input.
+- Examples fill the form for an empty list.
+- Marking done offers Undo.
+- Form errors move focus to the field.
+- The two columns depend on the space beside the sidebar, and the draw panel stays clear of the top bar.
+- The heading matches the other Tasks pages. The Done section has a chevron.

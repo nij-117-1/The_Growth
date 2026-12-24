@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, MessageSquare, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, MessageSquare, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addA2AAgentAction, refreshA2AAgentAction, removeA2AAgentAction } from "../../actions/a2a-agent-actions";
 import type { A2AAgentConfig } from "../../lib/a2a-agent-store";
+import { TwoTapDeleteButton } from "../two-tap-delete-button";
 
 interface A2AAgentsManagerProps {
   agents: A2AAgentConfig[];
@@ -27,10 +28,12 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
   const [address, setAddress] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, startAdding] = useTransition();
+  const [error, setError] = useState("");
   const [, startRowAction] = useTransition();
 
   function add() {
     if (!address.trim()) return;
+    setError("");
     startAdding(async () => {
       const result = await addA2AAgentAction(address);
       if (result.ok) {
@@ -38,7 +41,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
         setAddress("");
         router.refresh();
       } else {
-        toast.error(result.error);
+        setError(result.error);
       }
     });
   }
@@ -58,7 +61,6 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
   }
 
   function remove(agent: A2AAgentConfig) {
-    if (!window.confirm(`Remove "${agent.name}"? Its chat history stays in storage.`)) return;
     setBusyId(agent.id);
     startRowAction(async () => {
       const result = await removeA2AAgentAction(agent.id);
@@ -98,12 +100,19 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
               className="h-11 text-base md:h-8 md:text-sm"
               inputMode="url"
               disabled={adding}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "a2a-error" : undefined}
             />
             <Button type="submit" className="h-11 md:h-8" disabled={adding || !address.trim()}>
               {adding ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
               Add agent
             </Button>
           </form>
+          {error && (
+            <p id="a2a-error" role="alert" className="mt-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -112,7 +121,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
           <CardTitle>Connected agents</CardTitle>
           <CardDescription>
             {agents.length === 0
-              ? "No A2A agents yet. Add one above."
+              ? "None yet. Add one above if you already run an agent that speaks the A2A protocol."
               : `${agents.length} agent${agents.length === 1 ? "" : "s"} available on the chat page.`}
           </CardDescription>
         </CardHeader>
@@ -146,10 +155,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                         {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
                         <span className="sr-only">Refresh</span>
                       </Button>
-                      <Button variant="outline" className="size-11 px-0" onClick={() => remove(agent)} disabled={busy}>
-                        <Trash2 aria-hidden="true" />
-                        <span className="sr-only">Remove</span>
-                      </Button>
+                      <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact />
                     </div>
                   </li>
                 );
@@ -203,10 +209,7 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
                             Refresh
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => remove(agent)} disabled={busy}>
-                            <Trash2 aria-hidden="true" />
-                            Remove
-                          </Button>
+                          <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact />
                         </div>
                       </TableCell>
                     </TableRow>

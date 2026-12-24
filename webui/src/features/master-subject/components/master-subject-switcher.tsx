@@ -23,7 +23,7 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
 
   if (state.subjects.length === 0) {
     return (
-      <Link href="/learning" className="whitespace-nowrap text-sm font-medium text-primary underline-offset-4 hover:underline">
+      <Link href="/learning" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
         Choose subject
       </Link>
     );
@@ -43,9 +43,9 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:inline">Subject</span>
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Subject</span>
       <Select value={state.activeId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 md:w-44" aria-label="Master subject">
+        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 2xl:w-44" aria-label="Master subject">
           <SelectValue placeholder="Choose a subject" />
         </SelectTrigger>
         <SelectContent align="end">

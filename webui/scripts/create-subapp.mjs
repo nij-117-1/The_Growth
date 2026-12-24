@@ -120,25 +120,14 @@ export default function __PASCAL__SettingsPage() {
   [`src/features/${slug}/components/${pascal}Sidebar.tsx`]: fill(`// src/features/__SLUG__/components/__PASCAL__Sidebar.tsx
 /**
  * Sidebar navigation for the __TITLE__ subapp. Add or remove entries in navItems
- * to change the menu. Active routes are matched by prefix.
+ * to change the menu. The shared <SubappSidebar> draws it and marks the active route.
+ * To list these pages in search and the drawer, add them to
+ * src/features/navigation/lib/nav-index.ts.
  */
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowLeft, LayoutDashboard, Settings } from "lucide-react";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { LayoutDashboard, Settings } from "lucide-react";
+import { SubappSidebar } from "@/components/layout/subapp-sidebar";
 
 const navItems = [
   { title: "Overview", url: "/__SLUG__", icon: LayoutDashboard },
@@ -146,89 +135,38 @@ const navItems = [
 ];
 
 export function __PASCAL__Sidebar() {
-  const pathname = usePathname();
-
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <Link href="/__SLUG__" className="flex items-center gap-2 px-2 py-1.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <LayoutDashboard className="size-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <span className="block text-sm font-semibold leading-tight">__TITLE__</span>
-            <span className="block text-xs text-muted-foreground">Subapp</span>
-          </span>
-        </Link>
-      </SidebarHeader>
-
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => {
-                const isActive = pathname === item.url || pathname.startsWith(\`\${item.url}/\`);
-                return (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
-                      <Link href={item.url}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Back to applications">
-              <Link href="/dashboard">
-                <ArrowLeft />
-                <span>Back to applications</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-    </Sidebar>
+    <SubappSidebar
+      title="__TITLE__"
+      icon={LayoutDashboard}
+      items={navItems}
+      homeHref="/__SLUG__"
+      ariaLabel="__TITLE__ navigation"
+    />
   );
 }
 `),
 
   [`src/features/${slug}/components/${slug}-layout-client.tsx`]: fill(`// src/features/__SLUG__/components/__SLUG__-layout-client.tsx
-/**
- * Client layout for the __TITLE__ subapp. Provides the sidebar context and
- * offsets the sidebar below the 4rem navbar with scoped CSS.
- */
+/** Client layout for the __TITLE__ subapp. Provides the sidebar context. */
 "use client";
 
 import type { ReactNode } from "react";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { __PASCAL__Sidebar } from "./__PASCAL__Sidebar";
 
 export function __PASCAL__LayoutClient({ children }: { children: ReactNode }) {
+  const preference = useSidebarPreference();
+
   return (
-    <>
-      <style>{\`
-        .__SLUG__-sidebar-shell [data-slot="sidebar-container"] {
-          top: 4rem !important;
-          height: calc(100svh - 4rem) !important;
-        }
-      \`}</style>
-      <div className="__SLUG__-sidebar-shell flex flex-1">
-        <SidebarProvider defaultOpen>
-          <__PASCAL__Sidebar />
-          <SidebarInset className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">{children}</SidebarInset>
-        </SidebarProvider>
+    <SidebarProvider {...preference} className="min-h-0">
+      <__PASCAL__Sidebar />
+      <div className="flex min-w-0 w-full flex-1 flex-col">
+        <SidebarTrigger className="mb-2 size-11 md:hidden" aria-label="Open __TITLE__ menu" />
+        {children}
       </div>
-    </>
+    </SidebarProvider>
   );
 }
 `),

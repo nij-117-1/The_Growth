@@ -8,7 +8,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, History, Loader2, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Eye, History, Loader2, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import {
   type StudioResult,
   type StudioVersion,
 } from "../../lib/studio-config";
+import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
+import { TwoTapDeleteButton } from "../two-tap-delete-button";
 import { StudioFieldInput } from "./studio-field";
 
 export interface StudioActions {
@@ -50,21 +52,25 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
   const changed = fields.some((field) => values[field.key] !== current.body[field.key]);
   const viewed: StudioVersion | undefined = item.versions.find((entry) => entry.version === viewing);
   const label = itemLabel.toLowerCase();
+  const [error, setError] = useState("");
+  useUnsavedGuard(changed && !pending);
 
   function save() {
+    setError("");
     startTransition(async () => {
       const result = await actions.save(item.id, values, note);
       if (result.ok) {
         toast.success(`Saved as version ${item.versions.length + 1}`);
         router.refresh();
       } else {
-        toast.error(result.error);
+        setError(result.error);
       }
     });
   }
 
   function restore(version: StudioVersion) {
-    if (!window.confirm(`Restore version ${version.version}? It becomes the newest version. Nothing is deleted.`)) return;
+    // Restoring keeps every saved version, so only unsaved edits need a warning.
+    if (changed && !window.confirm(`Restore version ${version.version}? Your unsaved changes will be lost.`)) return;
     startTransition(async () => {
       const result = await actions.restore(item.id, version.version);
       if (result.ok) {
@@ -78,7 +84,6 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
   }
 
   function remove() {
-    if (!window.confirm(`Delete this ${label} and all its versions? This cannot be undone.`)) return;
     startTransition(async () => {
       await actions.remove(item.id);
       toast.success(`${itemLabel} deleted`);
@@ -125,18 +130,12 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                   onChange={(event) => setNote(event.target.value)}
                 />
               </div>
+              {error && <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p>}
               <div className="lg:sticky lg:bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 justify-start text-destructive hover:bg-destructive/10 hover:text-destructive md:h-8 sm:justify-center"
-                  disabled={pending}
-                  onClick={remove}
-                  aria-label={`Delete this ${label} and all its versions`}
-                >
-                  <Trash2 aria-hidden="true" />
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <TwoTapDeleteButton label={`${current.body.name} and all its versions`} busy={pending} onConfirm={remove} compact />
                   Delete {label}
-                </Button>
+                </div>
                 <Button type="submit" className="h-11 md:h-8" disabled={pending || !changed}>
                   {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
                   Save as new version
@@ -157,7 +156,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
             </CardHeader>
             <CardContent className="space-y-4">
               {fields.map((field) => (
-                <StudioFieldInput key={field.key} field={field} value={viewed.body[field.key] ?? ""} />
+                <StudioFieldInput key={`${viewed.version}-${field.key}`} idPrefix="version" field={field} value={viewed.body[field.key] ?? ""} />
               ))}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" className="h-11 md:h-8" onClick={() => setViewing(null)}>

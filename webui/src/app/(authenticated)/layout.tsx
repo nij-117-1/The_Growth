@@ -7,8 +7,9 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { Navbar } from "@/features/navigation/components/Navbar";
+import { SidebarPreferenceProvider } from "@/components/layout/sidebar-preference";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
-import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { isProduction, validateIdentity } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
 import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
@@ -18,24 +19,27 @@ interface AuthenticatedLayoutProps {
 }
 
 export default async function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
-  // 1. Pre-flight cookie validation to minimize redundant API hits
+  // Outside production the guard falls back to a dev user, so still offer the sign-in choice
+  // to a browser that has not picked one.
   const cookieStore = await cookies();
-  const hasAuthCookie = cookieStore.get("auth_token")?.value || 
-                        cookieStore.get("auth_mode")?.value;
-
-  if (!hasAuthCookie) {
-    console.log("[AUTH] No cookies found, redirecting to select-mode");
+  if (!isProduction() && !cookieStore.has("auth_token") && !cookieStore.has("auth_mode")) {
     redirect("/select-mode");
   }
-  
-  // 2. Comprehensive identity check
   await validateIdentity();
+  const sidebar = cookieStore.get("sidebar_state")?.value;
   const voice = await getVoiceStatus();
 
   return (
     <VoiceProvider status={voice}>
     <PageTitleProvider>
+    <SidebarPreferenceProvider initial={sidebar === "true" ? true : sidebar === "false" ? false : null}>
       <div className="relative flex min-h-screen flex-col bg-background">
+        <a
+          href="#main-content"
+          className="sr-only rounded-md bg-background text-sm font-medium focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:px-4 focus:py-3 focus:ring-2 focus:ring-ring"
+        >
+          Skip to content
+        </a>
         {/* Global Application Navigation */}
         <Navbar />
         {/* Reminder and countdown alerts on every page. */}
@@ -45,10 +49,11 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
           FIXED: Removed 'container mx-auto' to enable full-bleed edge-to-edge layouts.
           Added 'w-full px-6 lg:px-8' for clean, dynamic responsive side padding.
         */}
-        <main className="flex-1 w-full px-6 py-8 md:px-8 lg:px-12">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full outline-none pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12">
           {children}
         </main>
       </div>
+    </SidebarPreferenceProvider>
     </PageTitleProvider>
     </VoiceProvider>
   );

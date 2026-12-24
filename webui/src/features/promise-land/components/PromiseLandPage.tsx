@@ -5,19 +5,20 @@
  * Errors show next to the part of the page where the action happened. Successful changes are
  * announced through a polite live region for screen-reader users.
  *
- * DOM order is form, draw, list, so on a phone the draw sits right under the form. On desktop
+ * DOM order is form, draw, list, so on a phone the draw sits right under the form. With room,
  * the draw panel moves into the right column.
  */
 "use client";
 
-import { useMemo, useState } from "react";
-import { Target } from "lucide-react";
-import { PageHeader } from "@/features/common/components/page-header";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useTaskStore } from "@/features/tools/tasks/context/tasks-store-context";
 import { addPromise, deletePromise, togglePromise, updatePromise } from "../actions";
-import { drawRandomOpen, summarizeDue } from "../lib/promises";
+import { drawRandomOpen } from "../lib/promises";
 import type { PromiseItem, PromiseKind } from "../types";
 import { DrawHat } from "./DrawHat";
-import { DueStrip } from "./DueStrip";
+import { NextStepDialog } from "./NextStepDialog";
 import { PromiseForm, type PromiseDraft } from "./PromiseForm";
 import { PromiseList } from "./PromiseList";
 
@@ -40,8 +41,9 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-
-  const dueSummary = useMemo(() => summarizeDue(items, today), [items, today]);
+  /** The goal or promise being turned into a task. */
+  const [stepFor, setStepFor] = useState<PromiseItem | null>(null);
+  const taskStore = useTaskStore();
 
   /** Resolves true when saved, so the form can clear itself. The form keeps the text on failure. */
   async function handleAdd(draft: PromiseDraft): Promise<boolean> {
@@ -70,11 +72,19 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
       setListError(null);
       setDrawn((current) => (current && current.id === id ? null : current));
       if (target) {
-        setAnnouncement(target.completed ? `“${target.text}” marked not done.` : `“${target.text}” marked done.`);
+        const message = target.completed ? `“${target.text}” marked not done.` : `“${target.text}” marked done.`;
+        setAnnouncement(message);
+        if (!target.completed) toast.success(message, { duration: 8000, action: { label: "Undo", onClick: () => void undoDone(id) } });
       }
     } else {
       setListError(result.error);
     }
+  }
+
+  async function undoDone(id: string) {
+    const result = await togglePromise(id);
+    if (result.ok) setItems(result.data);
+    else setListError(result.error);
   }
 
   async function handleDelete(id: string) {
@@ -142,32 +152,41 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
   const openCount = items.filter((item) => !item.completed).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={Target}
-        title="Promise Land"
-        description="Write the goals you are working toward and the promises you have made to yourself. Draw one at random when you need a push."
-      />
+    <div className="@container space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Promise Land</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          The bigger things your tasks are for. Write them down, then turn one into a step you can do today.
+        </p>
+      </header>
 
       {/* Polite announcements for screen readers. Visually hidden. */}
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
 
-      <DueStrip summary={dueSummary} today={today} busyId={busyId} onComplete={handleToggle} />
+      {taskStore.saveStatus.state === "error" ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/50 p-3">
+          <p className="text-sm">Your new task could not be saved yet. Check your connection.</p>
+          <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={taskStore.retrySave}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-1">
+      {/* Container query: two columns depend on the room left beside the sidebar, not on the window. */}
+      <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-2 @3xl:col-start-1 @3xl:row-start-1">
           {formError && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {formError}
             </p>
           )}
-          <PromiseForm onAdd={handleAdd} />
+          <PromiseForm onAdd={handleAdd} showExamples={items.length === 0} />
         </div>
 
         {/* On phones this sits right under the form. On desktop it stays in the right column. */}
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
           <DrawHat
             openCount={openCount}
             drawn={drawn}
@@ -175,10 +194,11 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
             onDraw={() => handleDraw(null)}
             onSkip={() => handleDraw(drawn?.id ?? null)}
             onComplete={handleToggle}
+            onMakeTask={setStepFor}
           />
         </div>
 
-        <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-2">
+        <div className="min-w-0 space-y-2 @3xl:col-start-1 @3xl:row-start-2">
           {listError && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {listError}
@@ -197,9 +217,12 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
             onStartEdit={handleStartEdit}
             onSaveEdit={handleSaveEdit}
             onCancelEdit={handleCancelEdit}
+            onMakeTask={setStepFor}
           />
         </div>
       </div>
+
+      {stepFor ? <NextStepDialog item={stepFor} onClose={() => setStepFor(null)} /> : null}
     </div>
   );
 }

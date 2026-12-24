@@ -22,7 +22,7 @@ const formSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(2, "Title must be at least 2 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
-  href: z.string().min(1, "URL is required"),
+  href: z.string().regex(/^(\/(?!\/)|https?:\/\/)\S*$/i, "Use a path starting with / or a full http(s) URL"),
   category: z.string().min(1, "Category is required"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
 });

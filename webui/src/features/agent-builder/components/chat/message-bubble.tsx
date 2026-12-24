@@ -273,7 +273,8 @@ export function MessageBubble({
             );
           }
           if (part.type !== "text" || !part.text) return null;
-          return <MarkdownContent key={index} content={part.text} className={cn("text-base leading-relaxed md:text-[15px]")} />;
+          // One document: the automatic card layout would collapse parts of a reply while it streams.
+          return <MarkdownContent key={index} content={part.text} layout="prose" size="base" className="text-base leading-relaxed md:text-[15px]" />;
         })}
         {actions}
         {text && onRate && (

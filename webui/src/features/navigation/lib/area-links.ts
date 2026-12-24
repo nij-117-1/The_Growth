@@ -38,13 +38,20 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
   { key: "notes", label: "Notes", href: "/notes", icon: NotebookPen, prefixes: ["/notes"] },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"] },
-  { key: "promise-land", label: "Promise Land", href: "/promise-land", icon: Target, prefixes: ["/promise-land"] },
+  { key: "promise-land", label: "Promise Land", href: "/tasks/promise-land", icon: Target, prefixes: ["/tasks/promise-land"] },
   { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder", "/chat"] },
   { key: "admin", label: "Admin", href: "/admin", icon: ShieldCheck, prefixes: ["/admin"], areaId: "admin", adminOnly: true },
 ];
 
+/** Length of the longest prefix of `link` that covers the path, or 0. */
+function matchLength(pathname: string, link: AreaLink): number {
+  return Math.max(0, ...link.prefixes.filter((p) => pathname === p || pathname.startsWith(`${p}/`)).map((p) => p.length));
+}
+
+/** The most specific area wins, so /tasks/promise-land marks Promise Land and not Tasks too. */
 export function isAreaCurrent(pathname: string, link: AreaLink): boolean {
-  return link.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const length = matchLength(pathname, link);
+  return length > 0 && AREA_LINKS.every((other) => matchLength(pathname, other) <= length);
 }
 
 export function visibleAreaLinks(isAdmin: boolean): AreaLink[] {

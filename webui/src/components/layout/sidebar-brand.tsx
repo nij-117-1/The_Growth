@@ -44,7 +44,7 @@ export function SidebarBrand({ title, subtitle, icon: Icon, href, linkLabel }: S
         ) : (
           <div className={baseClass}>{brand}</div>
         )}
-        <SidebarTrigger aria-label="Collapse or expand sidebar" className="shrink-0" />
+        <SidebarTrigger aria-label="Collapse or expand sidebar" className="shrink-0 max-md:hidden" />
       </div>
     </SidebarHeader>
   );

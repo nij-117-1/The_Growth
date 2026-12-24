@@ -9,9 +9,16 @@ import { JWTPayload } from '@/features/identity/types';
 import { cookies } from 'next/headers';
 
 const COOKIE_NAME = 'auth_token';
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'change-this-secret-in-production'
-);
+const DEV_SECRET = 'change-this-secret-in-production';
+
+/** Read on use, not at import, so a build without the secret still succeeds. */
+function jwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production' && (!secret || secret === DEV_SECRET || secret.startsWith('replace-with'))) {
+    throw new Error('JWT_SECRET must be set to a private random value in production');
+  }
+  return new TextEncoder().encode(secret || DEV_SECRET);
+}
 
 /**
  * Creates a signed JWT for the given user.
@@ -22,7 +29,7 @@ export async function createToken(payload: Omit<JWTPayload, 'iat' | 'exp'>): Pro
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
-    .sign(JWT_SECRET);
+    .sign(jwtSecret());
 }
 
 /**
@@ -30,7 +37,7 @@ export async function createToken(payload: Omit<JWTPayload, 'iat' | 'exp'>): Pro
  * Throws if invalid or expired.
  */
 export async function verifyToken(token: string): Promise<JWTPayload> {
-  const { payload } = await jwtVerify(token, JWT_SECRET);
+  const { payload } = await jwtVerify(token, jwtSecret(), { algorithms: ['HS256'] });
   return payload as unknown as JWTPayload;
 }
 

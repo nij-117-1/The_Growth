@@ -7,7 +7,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CircleCheck, Circle, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, CircleCheck, Circle, ListPlus, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDueDate } from "@/features/tools/tasks/lib/tasks";
@@ -34,6 +34,7 @@ interface PromiseListProps {
   onStartEdit: (id: string) => void;
   onSaveEdit: (id: string, draft: PromiseDraft) => void;
   onCancelEdit: () => void;
+  onMakeTask: (item: PromiseItem) => void;
 }
 
 export function PromiseList(props: PromiseListProps) {
@@ -52,7 +53,7 @@ export function PromiseList(props: PromiseListProps) {
           Nothing here yet
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Try “Walk 20 minutes after lunch” as a goal, or “Send the report by Friday” as a promise.
+          Your goals and promises will be listed here, the most urgent first.
         </p>
       </section>
     );
@@ -100,8 +101,9 @@ export function PromiseList(props: PromiseListProps) {
 
       {done.length > 0 && (
         <details className="group rounded-xl border border-border bg-card">
-          <summary className="cursor-pointer list-none rounded-xl px-4 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-4 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             Done ({done.length})
+            <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           <ul className="space-y-2 border-t border-border p-3">
             {done.map((item) => (
@@ -128,6 +130,7 @@ function rowProps(props: PromiseListProps, id: string) {
     onStartEdit: props.onStartEdit,
     onSaveEdit: props.onSaveEdit,
     onCancelEdit: props.onCancelEdit,
+    onMakeTask: props.onMakeTask,
   };
 }
 
@@ -144,6 +147,7 @@ interface PromiseRowProps {
   onStartEdit: (id: string) => void;
   onSaveEdit: (id: string, draft: PromiseDraft) => void;
   onCancelEdit: () => void;
+  onMakeTask: (item: PromiseItem) => void;
 }
 
 function PromiseRow({
@@ -159,6 +163,7 @@ function PromiseRow({
   onStartEdit,
   onSaveEdit,
   onCancelEdit,
+  onMakeTask,
 }: PromiseRowProps) {
   const overdue = !item.completed && item.dueDate !== null && item.dueDate < today;
   const trashRef = useRef<HTMLButtonElement>(null);
@@ -266,6 +271,18 @@ function PromiseRow({
         </div>
       ) : (
         <div className="col-span-2 flex shrink-0 items-center justify-end sm:col-span-1 sm:col-start-3 sm:row-start-1">
+          {item.completed ? null : (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 text-muted-foreground hover:text-foreground sm:size-8"
+              aria-label={`Make a task from “${item.text}”`}
+              title="Make a task"
+              onClick={() => onMakeTask(item)}
+            >
+              <ListPlus aria-hidden="true" />
+            </Button>
+          )}
           <Button
             ref={editRef}
             variant="ghost"

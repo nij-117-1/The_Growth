@@ -16,7 +16,10 @@ export function RouteTracker() {
 
   useEffect(() => {
     // The title is set by the page after navigation; record once it matches a real page.
-    if (title) recordRoute(pathname, title);
+    // The short delay drops the previous page's title, which is cleared just after the path changes.
+    if (!title) return;
+    const timer = setTimeout(() => recordRoute(pathname, title), 200);
+    return () => clearTimeout(timer);
   }, [pathname, title]);
 
   return null;

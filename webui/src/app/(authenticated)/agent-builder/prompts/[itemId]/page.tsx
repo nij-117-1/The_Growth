@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ScrollText } from "lucide-react";
+import { ArrowLeft, Bot, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/common/components/page-header";
 import {
@@ -32,12 +32,20 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ i
         title={current.body.name}
         description={`Version ${current.version} of ${item.versions.length} · updated ${new Date(item.updatedAt).toLocaleString()}`}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/agent-builder/prompts">
-              <ArrowLeft aria-hidden="true" />
-              All prompts
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline" size="sm" className="h-11 md:h-8">
+              <Link href="/agent-builder/prompts">
+                <ArrowLeft aria-hidden="true" />
+                All prompts
+              </Link>
+            </Button>
+            <Button asChild size="sm" className="h-11 md:h-8">
+              <Link href={`/agent-builder/setup/new?prompt=${item.id}`}>
+                <Bot aria-hidden="true" />
+                Use in a new agent
+              </Link>
+            </Button>
+          </>
         }
       />
       <StudioEditor
