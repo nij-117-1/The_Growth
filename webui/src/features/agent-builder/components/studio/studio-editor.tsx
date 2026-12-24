@@ -105,7 +105,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="grid grid-cols-2 gap-1 rounded-lg border p-1 md:hidden" role="group" aria-label={`${itemLabel} sections`}>
         {(["edit", "history"] as const).map((key) => (
           <Button
@@ -194,7 +194,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
           >
             <CardHeader className="max-md:px-0">
               <CardTitle>Version {viewed.version} (read-only)</CardTitle>
-              <CardDescription>
+              <CardDescription className="wrap-anywhere">
                 {new Date(viewed.createdAt).toLocaleString()}
                 {viewed.note && ` · ${viewed.note}`}
               </CardDescription>

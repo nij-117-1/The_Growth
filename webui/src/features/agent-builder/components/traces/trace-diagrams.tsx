@@ -105,9 +105,9 @@ export function SequenceView({ sequence }: { sequence: TraceSequence }) {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_300px]">
       <div className="min-w-0 space-y-6">
-        <ol className="grid gap-2 lg:hidden">
+        <ol className="grid grid-cols-1 gap-2 lg:hidden">
           {sequence.steps.map((step) => (
             <li key={step.span_id} className="space-y-1.5 rounded-lg border bg-card p-3">
               <p className="break-words text-sm">
