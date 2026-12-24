@@ -5,9 +5,11 @@
  */
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { findAtPath, flattenNodes, mapAtPath, titlesAlongPath } from "@/features/learning/roadmap/lib/tree";
+import { newNode } from "../lib/node-ops";
 import { getMap, saveMap } from "../lib/db";
 import { generateBranches } from "../lib/generate";
 import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, NOTES_MAX, TITLE_MAX, type ExpandKnowledgeNodeResult, type KnowledgeNode } from "../types";
@@ -17,6 +19,20 @@ import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, NOTES_MAX, TITLE_MAX, ty
  * at. If the map has changed since, the branches are not kept and the latest map is returned.
  */
 export async function expandKnowledgeNodeAction(
+  mapId: string,
+  path: string[],
+  text: string,
+  baseVersion: number,
+): Promise<ExpandKnowledgeNodeResult> {
+  try {
+    return await expand(mapId, path, text, baseVersion);
+  } catch (error) {
+    unstable_rethrow(error); // A sign-in redirect must reach Next, not become an error message.
+    return { ok: false, reason: "error", error: error instanceof Error ? error.message : "Could not add branches." };
+  }
+}
+
+async function expand(
   mapId: string,
   path: string[],
   text: string,
@@ -67,7 +83,7 @@ export async function expandKnowledgeNodeAction(
   const room = Math.max(0, MAX_MAP_NODES - currentTotal);
   const added: KnowledgeNode[] = fresh
     .slice(0, room)
-    .map((title) => ({ id: crypto.randomUUID(), title, notes: "", subtopics: [] }));
+    .map((title) => newNode(title));
 
   // Nothing new to keep: the learner's text stays in the box so they can add detail to it.
   if (added.length === 0) return { ok: true, added: 0, question, map };

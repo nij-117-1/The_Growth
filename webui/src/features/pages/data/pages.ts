@@ -424,6 +424,14 @@ export const pages: Page[] = [
     tags: ["knowledge", "map", "mind map", "notes", "learning", "study"]
   },
   {
+    id: "story-sayer",
+    title: "Story Sayer",
+    description: "Learn topics as one growing story that keeps the facts and how they connect.",
+    href: "/learning/story-sayer",
+    category: "Education",
+    tags: ["learning", "memory", "story", "retention", "study", "education"]
+  },
+  {
     id: "memory-helper",
     title: "Memory Mnemonics",
     description: "Transform complex data into structured mnemonics and a spaced retention plan.",

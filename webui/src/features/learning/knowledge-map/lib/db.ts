@@ -9,7 +9,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
-import { KnowledgeMapSchema, MAX_MAPS, type KnowledgeMap } from "../types";
+import { KnowledgeMapSchema, MAX_MAPS, type KnowledgeMap, type KnowledgeNode, type MapSource } from "../types";
+import { newNode } from "./node-ops";
 
 const NAMESPACE = "knowledge-maps";
 
@@ -75,13 +76,19 @@ export async function getMap(username: string, id: string): Promise<KnowledgeMap
   return file.maps.find((map) => map.id === id) ?? null;
 }
 
-export async function createMap(username: string, subject: string): Promise<KnowledgeMap> {
+/** Starts a map with one origin node, or with an imported branch as its starting tree. */
+export async function createMap(
+  username: string,
+  subject: string,
+  imported?: { root: KnowledgeNode; source: MapSource },
+): Promise<KnowledgeMap> {
   const now = new Date().toISOString();
   const map: KnowledgeMap = {
     id: randomUUID(),
     owner: username,
     subject,
-    root: { id: randomUUID(), title: subject, notes: "", subtopics: [] },
+    root: imported ? { ...imported.root, title: subject } : newNode(subject),
+    ...(imported ? { source: imported.source } : {}),
     createdAt: now,
     updatedAt: now,
     version: 0,

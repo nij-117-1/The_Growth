@@ -5,6 +5,8 @@
  */
 "use client";
 
+import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import type { z } from "zod";
 import { ExplainRequestSchema, ExplainResponse } from "../../types";
 import { explainAction } from "../../actions/explain";
@@ -50,6 +52,7 @@ export function ExplainToolPage() {
     renderAnswer: (result, _entryId, form, busy) => (
       <ExplainResult
         result={result}
+        topic={form.topic}
         busy={busy}
         onFollowUp={(question) =>
           chat.ask({ ...form, follow_up: question, previous: result.explanation.slice(0, 6000) })
@@ -57,6 +60,13 @@ export function ExplainToolPage() {
       />
     ),
   });
+
+  // A ?topic= link (for example from a knowledge map) fills the composer. It runs after the draft is restored.
+  const linkedTopic = useSearchParams().get("topic")?.slice(0, 200);
+  const { setValue } = chat.form;
+  useEffect(() => {
+    if (linkedTopic) setValue("topic", linkedTopic);
+  }, [linkedTopic, setValue]);
 
   const errors = chat.form.formState.errors;
 

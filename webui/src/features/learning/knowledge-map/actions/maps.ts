@@ -7,8 +7,9 @@
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
+import { deleteChats } from "../lib/chat-store";
 import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
-import { KnowledgeMapSchema, MAX_MAP_NODES, SUBJECT_MAX, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
+import { KnowledgeMapSchema, MAX_MAP_NODES, SUBJECT_MAX, type ActionResult, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
 import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
 
 function cleanSubject(raw: string): string {
@@ -29,11 +30,15 @@ export async function getMapAction(id: string): Promise<KnowledgeMap | null> {
   return getMap(identity.username, id);
 }
 
-export async function createMapAction(subject: string): Promise<KnowledgeMap> {
+export async function createMapAction(subject: string): Promise<ActionResult<{ id: string }>> {
   const identity = await validateIdentity();
-  const map = await createMap(identity.username, cleanSubject(subject));
-  revalidatePath("/learning/knowledge-map");
-  return map;
+  try {
+    const map = await createMap(identity.username, cleanSubject(subject));
+    revalidatePath("/learning/knowledge-map");
+    return { ok: true, data: { id: map.id } };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not create the map." };
+  }
 }
 
 /**
@@ -62,5 +67,6 @@ export async function saveMapAction(map: KnowledgeMap): Promise<SaveMapResult> {
 export async function deleteMapAction(id: string): Promise<void> {
   const identity = await validateIdentity();
   await deleteMap(identity.username, id);
+  await deleteChats(identity.username, id);
   revalidatePath("/learning/knowledge-map");
 }

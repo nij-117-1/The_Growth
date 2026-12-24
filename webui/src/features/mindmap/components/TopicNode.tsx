@@ -8,7 +8,7 @@
 
 import { memo, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { CheckCircle2, ChevronDown, ChevronRight, Circle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "../lib/layout";
 import { MindMapContext } from "./mindmap-context";
@@ -27,6 +27,7 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
         data.depth === 1 ? "border-primary/40" : "border-border",
         isSelected && "ring-2 ring-ring",
         data.done && "bg-muted/40",
+        data.tentative && "border-dashed bg-muted/30",
       )}
     >
       <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
@@ -34,7 +35,7 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
         type="button"
         className="nodrag flex min-w-0 flex-1 items-start gap-2 text-left"
         onClick={() => onOpen(data.path)}
-        aria-label={`Open ${data.title}`}
+        aria-label={[`Open ${data.title}`, data.tag, data.pinned && "crux", data.tentative && "not yet explored"].filter(Boolean).join(", ")}
       >
         {data.showDone &&
           (data.done ? (
@@ -42,14 +43,19 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
           ) : (
             <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
           ))}
-        <span
-          className={cn(
-            "line-clamp-2 text-sm leading-snug",
-            data.depth === 1 && "font-semibold",
-            data.showDone && data.done && "text-muted-foreground line-through",
-          )}
-        >
-          {data.title}
+        {data.pinned && <Pin className="mt-0.5 size-3.5 shrink-0 fill-primary text-primary" aria-hidden />}
+        <span className="min-w-0">
+          {data.tag && <span className="block text-[10px] font-medium uppercase leading-tight text-muted-foreground">{data.tag}</span>}
+          <span
+            className={cn(
+              "text-sm leading-snug",
+              data.tag ? "line-clamp-1" : "line-clamp-2",
+              data.depth === 1 && "font-semibold",
+              data.showDone && data.done && "text-muted-foreground line-through",
+            )}
+          >
+            {data.title}
+          </span>
         </span>
       </button>
       {data.childCount > 0 && (

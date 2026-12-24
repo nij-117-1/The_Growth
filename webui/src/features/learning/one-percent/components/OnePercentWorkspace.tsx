@@ -25,6 +25,7 @@ import {
 } from "../actions/one-percent";
 import type { ActionResult, CoachForm, OnePercentSessionView, PlanBody, PlanSource } from "../types";
 import { localDay } from "../lib/practice";
+import { MapThisButton } from "@/features/learning/knowledge-map/components/MapThisButton";
 import { currentPlan } from "../lib/versions";
 import { CoachChat } from "./CoachChat";
 import { PlanPanel, type PlanBusy, type PlanProposal } from "./PlanPanel";
@@ -334,6 +335,11 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
           />
         </div>
         <div className={cn("min-w-0", view === "plan" ? "block" : "hidden", "lg:block")}>
+          {currentPlan(session.versions) && (
+            <div className="mb-3 flex justify-end">
+              <MapThisButton source={{ module: "one-percent", id: sessionId }} />
+            </div>
+          )}
           <PlanPanel
             versions={session.versions}
             busy={planBusy}

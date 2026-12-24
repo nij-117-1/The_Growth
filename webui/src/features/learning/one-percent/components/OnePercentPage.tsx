@@ -25,8 +25,11 @@ interface OnePercentPageProps {
 
 export function OnePercentPage({ initial }: OnePercentPageProps) {
   const router = useRouter();
-  const sessionId = useSearchParams().get("session");
-  const [adding, setAdding] = useState(false);
+  const params = useSearchParams();
+  const sessionId = params.get("session");
+  // A ?field= link (for example from a knowledge map) opens the start form filled in.
+  const linkedField = params.get("field")?.slice(0, 200);
+  const [adding, setAdding] = useState(Boolean(linkedField));
 
   if (sessionId) {
     return (
@@ -78,7 +81,7 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
             <CardContent className="pt-6">
               <StartForm
                 key={initial.activeSubjectId}
-                initial={{ field: initial.activeSubjectName ?? "" }}
+                initial={{ field: linkedField ?? initial.activeSubjectName ?? "" }}
                 submitLabel="Start coaching"
                 busyLabel="Coach is reading your answers"
                 onCancel={initial.sessions.length > 0 ? () => setAdding(false) : undefined}

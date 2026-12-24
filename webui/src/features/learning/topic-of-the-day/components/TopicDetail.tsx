@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { VoiceInput } from "@/features/voice";
 import { deleteTopicsAction, generateTopicOfTheDayAction, updateTopicFocusAction } from "../actions";
+import { MapThisButton } from "@/features/learning/knowledge-map/components/MapThisButton";
 import { findBroadTopic } from "../lib/library";
 import { TOPIC_OF_THE_DAY_DEFAULTS, TOPIC_OF_THE_DAY_LIMITS } from "../options";
 import type { SavedTopic, TopicLibrary } from "../types";
@@ -168,6 +169,7 @@ export function TopicDetail({
           <Pencil className="size-4" />
           Edit focus
         </Button>
+        <MapThisButton source={{ module: "topic-of-the-day", id: topic.id }} disabled={regenerating} />
         {regenerating ? (
           <Button variant="outline" className="h-11 sm:h-8" onClick={cancel}>
             Cancel

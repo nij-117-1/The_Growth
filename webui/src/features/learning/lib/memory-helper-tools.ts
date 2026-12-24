@@ -3,10 +3,19 @@
  * Registry of Memory tools: the mnemonic generator, the question bank, and the
  * memory quiz. Used by the Learning sidebar and hub.
  */
-import { BookMarked, Brain, ListChecks, Repeat } from "lucide-react";
+import { BookMarked, BookOpen, Brain, ListChecks, Repeat } from "lucide-react";
 import type { LearningTool } from "./learning-tools";
 
 export const memoryHelperTools: LearningTool[] = [
+  {
+    id: "story-sayer",
+    title: "Story Sayer",
+    shortTitle: "Story Sayer",
+    description: "Learn topics as one growing story, with facts and connections kept exact.",
+    href: "/learning/story-sayer",
+    icon: BookOpen,
+    accent: "from-rose-500/15 to-pink-500/15 text-rose-500",
+  },
   {
     id: "process",
     title: "Memory Mnemonics",

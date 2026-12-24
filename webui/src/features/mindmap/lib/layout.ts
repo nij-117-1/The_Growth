@@ -15,6 +15,12 @@ export interface MindMapNode {
   id: string;
   title: string;
   done?: boolean;
+  /** A marked point (knowledge maps: a crux). */
+  pinned?: boolean;
+  /** Drawn with a dashed border: not yet the learner's own. */
+  tentative?: boolean;
+  /** A short label above the title, for example "Prerequisite". */
+  tag?: string;
   subtopics: MindMapNode[];
 }
 
@@ -28,6 +34,9 @@ export interface TopicNodeData extends Record<string, unknown> {
   path: string[];
   nodeId: string;
   selected: boolean;
+  pinned: boolean;
+  tentative: boolean;
+  tag?: string;
 }
 
 export interface MindMapLayoutInput {
@@ -71,6 +80,9 @@ export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDo
         path,
         nodeId: child.id,
         selected: path.join("/") === selectedKey,
+        pinned: Boolean(child.pinned),
+        tentative: Boolean(child.tentative),
+        tag: child.tag,
       };
       nodes.push({ id: child.id, type: "topic", position: { x: 0, y: 0 }, data });
       // Without a root box, the top-level nodes have no edge into the hidden placeholder.

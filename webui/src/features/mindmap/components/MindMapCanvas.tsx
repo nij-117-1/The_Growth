@@ -16,7 +16,8 @@ import {
   type Node,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { buildMindMap, type MindMapNode } from "../lib/layout";
+import { cn } from "@/lib/utils";
+import { buildMindMap, NODE_HEIGHT, NODE_WIDTH, type MindMapNode } from "../lib/layout";
 import { MindMapContext } from "./mindmap-context";
 import { RootNode, TopicNode } from "./TopicNode";
 
@@ -31,6 +32,13 @@ export interface MindMapCanvasProps {
   onSelectPath: (path: string[]) => void;
   /** Roadmaps show done marks. Knowledge maps do not. */
   showDone?: boolean;
+  /** Pass both to control which branches are collapsed. Otherwise the canvas keeps its own. */
+  collapsed?: Set<string>;
+  onToggleCollapse?: (nodeId: string) => void;
+  /** Pan to the selected node when the selection changes. */
+  followSelection?: boolean;
+  /** Replaces the default height classes. */
+  className?: string;
 }
 
 export function MindMapCanvas(props: MindMapCanvasProps) {
@@ -41,9 +49,21 @@ export function MindMapCanvas(props: MindMapCanvasProps) {
   );
 }
 
-function Canvas({ label, rootTitle, topics, selectedPath, onSelectPath, showDone = false }: MindMapCanvasProps) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const { fitView } = useReactFlow();
+function Canvas({
+  label,
+  rootTitle,
+  topics,
+  selectedPath,
+  onSelectPath,
+  showDone = false,
+  collapsed: controlled,
+  onToggleCollapse,
+  followSelection = false,
+  className,
+}: MindMapCanvasProps) {
+  const [own, setOwn] = useState<Set<string>>(() => new Set());
+  const collapsed = controlled ?? own;
+  const { fitView, setCenter, getZoom } = useReactFlow();
   const selectedKey = selectedPath ? selectedPath.join("/") : null;
 
   const { nodes, edges } = useMemo(
@@ -58,19 +78,34 @@ function Canvas({ label, rootTitle, topics, selectedPath, onSelectPath, showDone
     return () => cancelAnimationFrame(frame);
   }, [shapeKey, fitView]);
 
+  const selected = followSelection ? nodes.find((node) => node.data.selected) : undefined;
+  const selectedId = selected?.id;
+  const x = selected?.position.x;
+  const y = selected?.position.y;
+  // Runs after the refit above, so a selection made with a shape change ends up in view.
+  useEffect(() => {
+    if (selectedId === undefined || x === undefined || y === undefined) return;
+    const timer = setTimeout(
+      () => void setCenter(x + NODE_WIDTH / 2, y + NODE_HEIGHT / 2, { zoom: Math.max(getZoom(), 0.8), duration: 200 }),
+      250,
+    );
+    return () => clearTimeout(timer);
+  }, [selectedId, x, y, setCenter, getZoom]);
+
   const toggleCollapse = useCallback((nodeId: string) => {
-    setCollapsed((current) => {
+    if (onToggleCollapse) return onToggleCollapse(nodeId);
+    setOwn((current) => {
       const next = new Set(current);
       if (next.has(nodeId)) next.delete(nodeId);
       else next.add(nodeId);
       return next;
     });
-  }, []);
+  }, [onToggleCollapse]);
 
   const actions = useMemo(() => ({ onOpen: onSelectPath, onToggleCollapse: toggleCollapse }), [onSelectPath, toggleCollapse]);
 
   return (
-    <div className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-border bg-background">
+    <div className={cn("w-full overflow-hidden rounded-lg border border-border bg-background", className ?? "h-[70vh] min-h-[420px]")}>
       <MindMapContext.Provider value={actions}>
         <ReactFlow<Node, Edge>
           nodes={nodes}

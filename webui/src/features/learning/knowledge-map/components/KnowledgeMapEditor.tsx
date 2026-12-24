@@ -1,99 +1,112 @@
-// src/features/learning/knowledge-map/components/KnowledgeMapEditor.tsx
 /**
- * One knowledge map. Each edit shows at once and is saved in the background through MapSync, which
- * sends one save at a time and checks the map version. If the map changed in another tab, nothing is
- * overwritten: the learner can re-apply their edits to the latest map or drop them.
- * The origin is the single starting node. Branches grow from it as the learner adds notes.
+ * One knowledge map: canvas or outline, with a panel beside it (a sheet on phones). Each edit shows at
+ * once and is saved in the background through MapSync, which sends one save at a time and checks the
+ * map version. If the map changed in another tab, nothing is overwritten: the learner can re-apply
+ * their edits to the latest map or drop them. Points are addressed by id, so moving one keeps it selected.
  */
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import Link from "next/link";
-import { ArrowLeft, Copy, Sparkles, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { ArrowLeft, ChevronsDownUp, ChevronsUpDown, Copy, Download, PanelRight, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { MindMapCanvas } from "@/features/mindmap/components/MindMapCanvas";
+import type { MindMapNode } from "@/features/mindmap/lib/layout";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { InlineEditForm } from "@/features/learning/roadmap/components/InlineEditForm";
-import { deleteMapAction, saveMapAction } from "../actions/maps";
-import { expandKnowledgeNodeAction } from "../actions/expand";
-import {
-  findAtPath,
-  flattenNodes,
-  mapAtPath,
-  removeAtPath,
-  titlesAlongPath,
-  type NodeOps,
-} from "@/features/learning/roadmap/lib/tree";
-import { KnowledgeNodePanel, type NodeFeedback } from "./KnowledgeNodePanel";
+import { cn } from "@/lib/utils";
+import { deleteMapAction } from "../actions/maps";
+import { allNodes, chainTo, findNode, isTentative } from "../lib/node-ops";
 import { mapToMarkdown } from "../lib/outline";
-import { MapSync, type MapChange, type MapSyncView } from "../lib/map-sync";
-import { MAX_MAP_NODES, SUBJECT_MAX, TITLE_MAX, type KnowledgeMap, type KnowledgeNode } from "../types";
+import { useMapEditor } from "../hooks/useMapEditor";
+import { KIND_LABEL, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeNode } from "../types";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { copyText, downloadText } from "./export";
+import { KnowledgeNodePanel, type PanelTab } from "./KnowledgeNodePanel";
+import { MapOverview } from "./MapOverview";
+import { OutlineView } from "./OutlineView";
 
-/** How long a deleted branch can be undone before the deletion is saved. */
-const UNDO_MS = 8000;
+const WIDE = "(min-width: 1024px)";
 
-interface KnowledgeMapEditorProps {
-  initialMap: KnowledgeMap;
+function subscribeWide(notify: () => void): () => void {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
 }
 
-/** Wraps a tree edit as a map edit. The origin is the only top-level node. */
-function treeChange(change: (topics: KnowledgeNode[]) => KnowledgeNode[]): MapChange {
-  return (map) => {
-    const [root] = change([map.root]);
-    return root ? { ...map, root } : map;
+function toView(node: KnowledgeNode): MindMapNode {
+  return {
+    id: node.id,
+    title: node.title,
+    pinned: node.pinned,
+    tentative: isTentative(node),
+    tag: node.kind === "topic" ? undefined : KIND_LABEL[node.kind],
+    subtopics: node.subtopics.map(toView),
   };
 }
 
-function branchCount(count: number): string {
-  return `${count} ${count === 1 ? "branch" : "branches"}`;
-}
-
-export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
+export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap }) {
   const router = useRouter();
-  const [view, setView] = useState<MapSyncView>(() => ({
-    map: initialMap,
-    pending: 0,
-    saving: false,
-    conflict: null,
-    failed: null,
-  }));
-  const [sync] = useState(
-    () =>
-      new MapSync(initialMap, {
-        save: saveMapAction,
-        onView: setView,
-        // A subject change also changes the document title, which comes from the server page.
-        onSaved: (before, after) => {
-          if (before.subject !== after.subject) router.refresh();
-        },
-      }),
-  );
-  const [selectedPath, setSelectedPath] = useState<string[] | null>(null);
-  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
-  const [renamingSubject, setRenamingSubject] = useState(false);
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [viewChoice, setViewChoice] = useState<"map" | "outline" | null>(null);
+  const [tab, setTab] = useState<PanelTab>("grow");
+  const [search, setSearch] = useState("");
+  const [sheetOverview, setSheetOverview] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [isDeleting, startDelete] = useTransition();
-  // Kept here, keyed by node id, so closing the panel or picking another point loses nothing typed.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string | null>>({});
-  const [feedback, setFeedback] = useState<Record<string, NodeFeedback | null>>({});
 
-  // Sends any unsaved edits if the learner leaves the page.
-  useEffect(() => () => sync.flushNow(), [sync]);
+  const editor = useMapEditor(initialMap, { select: setSelectedId, focus: setFocusId });
+  const { map, pending, saving, conflict, failed } = editor.view;
+  const root = map.root;
+  const view = viewChoice ?? (wide ? "map" : "outline");
 
-  const { map, pending, saving, conflict, failed } = view;
-  const topics = useMemo(() => [map.root], [map.root]);
-  const selectedKey = selectedPath ? selectedPath.join("/") : null;
-  const selectedNode = selectedPath ? findAtPath(topics, selectedPath) : null;
-  const breadcrumb = useMemo(
-    () => (selectedPath ? titlesAlongPath(topics, selectedPath) : []),
-    [selectedPath, topics],
+  const chain = selectedId ? chainTo(root, selectedId) : null;
+  const shownRoot = (focusId && findNode(root, focusId)) || root;
+  const topics = useMemo(() => [toView(shownRoot)], [shownRoot]);
+  const nodes = useMemo(() => allNodes(root), [root]);
+  const selectedPath = useMemo(() => {
+    const path = selectedId ? chainTo(shownRoot, selectedId) : null;
+    return path ? path.map((node) => node.id) : null;
+  }, [shownRoot, selectedId]);
+
+  const toggle = useCallback((id: string) => {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  /** Selects a point anywhere in the map: opens the branches above it and leaves focus mode if needed. */
+  const reveal = useCallback(
+    (id: string) => {
+      const path = chainTo(root, id);
+      if (!path) return;
+      setCollapsed((current) => {
+        const next = new Set(current);
+        for (const node of path.slice(0, -1)) next.delete(node.id);
+        return next;
+      });
+      setFocusId((current) => (current && !path.some((node) => node.id === current) ? null : current));
+      setSelectedId(id);
+      setSheetOverview(false);
+    },
+    [root],
   );
-  const nodeCount = useMemo(() => flattenNodes(topics).length, [topics]);
 
-  const unsaved = pending > 0 || Object.values(drafts).some((draft) => draft.trim() !== "");
+  const matches = search.trim()
+    ? nodes.filter((node) => `${node.title}\n${node.notes}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8)
+    : [];
+
+  const unsaved = pending > 0 || editor.hasDrafts;
   useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -101,176 +114,70 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  const tooLong = (title: string, max: number): boolean => {
-    if (title.length <= max) return false;
-    toast.error(`Keep it under ${max} characters.`);
-    return true;
-  };
-
-  /** Queues one edit. It shows at once and is saved in the background. Returns the edit's id. */
-  const edit = (change: MapChange, holdMs = 0): string => {
-    const at = new Date().toISOString();
-    return sync.enqueue((current) => ({ ...change(current), updatedAt: at }), holdMs);
-  };
-
-  /** Edits are blocked while branches are being added, so a stale snapshot cannot overwrite them. */
-  const blockedByGeneration = (): boolean => {
-    if (generatingKey === null) return false;
-    toast.error("Wait for the branches to finish adding, then try again.");
-    return true;
-  };
-
-  const renameSubject = (subject: string) => {
-    setRenamingSubject(false);
-    if (subject === map.subject || tooLong(subject, SUBJECT_MAX)) return;
-    if (blockedByGeneration()) return;
-    // The origin node shows the subject as its title, so both change together.
-    edit((current) => ({ ...current, subject, root: { ...current.root, title: subject } }));
-  };
-
-  /** Deletes a branch and its subtree. The deletion is held for the undo window before it is saved. */
-  const removeNode = (path: string[]) => {
-    if (blockedByGeneration()) return;
-    const target = findAtPath(topics, path);
-    const title = target?.title ?? "This branch";
-    const below = target ? flattenNodes(target.subtopics).length : 0;
-    const id = edit(treeChange((list) => removeAtPath(list, path)), UNDO_MS);
-    toast(below > 0 ? `Deleted "${title}" and ${branchCount(below)} under it.` : `Deleted "${title}".`, {
-      duration: UNDO_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          if (!sync.undo(id)) toast.error("Too late to undo. The deletion is already saved.");
-        },
+  const deleteWholeMap = () =>
+    editor.confirm({
+      title: `Delete “${map.subject}”?`,
+      description: "The map, every point in it, and its chats are removed. This cannot be undone.",
+      action: "Delete map",
+      run: () => {
+        editor.sync.pause();
+        startDelete(async () => {
+          try {
+            await deleteMapAction(map.id);
+            router.push("/learning/knowledge-map");
+            router.refresh();
+          } catch {
+            editor.sync.resume();
+            toast.error("Could not delete the map.");
+          }
+        });
       },
     });
-  };
 
-  const ops: NodeOps = {
-    toggle: () => {},
-    rename: (path, title) => {
-      // The origin's title is the subject, so renaming it renames the map.
-      if (path.length === 1) return renameSubject(title);
-      if (blockedByGeneration() || tooLong(title, TITLE_MAX)) return;
-      edit(treeChange((list) => mapAtPath(list, path, (node) => ({ ...node, title }))));
-    },
-    remove: (path) => {
-      // The origin cannot be removed here. Delete the whole map instead.
-      if (path.length <= 1) return;
-      removeNode(path);
-    },
-    add: (parentPath, title) => {
-      if (blockedByGeneration() || tooLong(title, TITLE_MAX)) return;
-      if (nodeCount >= MAX_MAP_NODES) {
-        toast.error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
-        return;
-      }
-      edit(
-        treeChange((list) =>
-          mapAtPath(list, parentPath, (node) => ({
-            ...node,
-            subtopics: [...node.subtopics, { id: crypto.randomUUID(), title, notes: "", subtopics: [] }],
-          })),
-        ),
-      );
-    },
-  };
+  const controller = chain ? editor.controller(chain) : null;
+  const panel = controller ? (
+    <KnowledgeNodePanel
+      key={controller.node.id}
+      c={controller}
+      tab={tab}
+      onTabChange={setTab}
+      onClose={wide ? () => setSelectedId(null) : undefined}
+    />
+  ) : (
+    <MapOverview
+      root={root}
+      busy={editor.uiOf(root.id).busy === "synthesise"}
+      notice={editor.uiOf(root.id).notice.synthesise}
+      locked={editor.locked}
+      onSelect={reveal}
+      onSynthesise={() => void editor.controller([root]).synthesise()}
+    />
+  );
 
-  /** Replaces the learner's notes on one node. */
-  const saveNotes = (path: string[], notes: string) => {
-    if (blockedByGeneration()) return;
-    edit(treeChange((list) => mapAtPath(list, path, (node) => ({ ...node, notes }))));
-  };
-
-  /** Asks the model for branches under the node. The outcome is shown on the node's panel. */
-  const generate = async (path: string[], text: string): Promise<void> => {
-    if (generatingKey !== null || conflict) return;
-    const nodeId = path[path.length - 1];
-    const title = findAtPath(topics, path)?.title ?? "this point";
-    const report = (next: NodeFeedback | null) => setFeedback((current) => ({ ...current, [nodeId]: next }));
-    report(null);
-    setGeneratingKey(path.join("/"));
-    try {
-      // Branches are generated against the saved version, so finish saving first.
-      if (!(await sync.whenSaved())) {
-        report({ tone: "error", message: "Your earlier changes are not saved yet. Resolve that first." });
-        return;
-      }
-      const result = await expandKnowledgeNodeAction(map.id, path, text, sync.snapshot().map.version);
-      if (!result.ok) {
-        sync.adopt(result.latest);
-        report({
-          tone: "error",
-          message: "The map changed in another window or tab, so no branches were added. Try again.",
-        });
-        return;
-      }
-      sync.adopt(result.map);
-      if (result.added === 0) {
-        report({
-          tone: "info",
-          message: result.question || "Your text did not suggest any new branches. Add some detail and try again.",
-        });
-        return;
-      }
-      setDrafts((current) => ({ ...current, [nodeId]: "" }));
-      report({ tone: "info", message: `Added ${branchCount(result.added)}. Pick one below to go deeper.` });
-      toast.success(`Added ${branchCount(result.added)} under "${title}".`);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not add branches.";
-      report({ tone: "error", message: `${message} Your text is still here.` });
-      toast.error(message);
-    } finally {
-      setGeneratingKey(null);
-    }
-  };
-
-  const copyOutline = async () => {
-    try {
-      await navigator.clipboard.writeText(mapToMarkdown(map));
-      toast.success("Outline copied as Markdown.");
-    } catch {
-      toast.error("Could not copy. Your browser blocked the clipboard.");
-    }
-  };
-
-  const deleteWholeMap = () => {
-    if (!window.confirm(`Delete "${map.subject}" and every node in it? This cannot be undone.`)) return;
-    sync.pause();
-    startDelete(async () => {
-      try {
-        await deleteMapAction(map.id);
-        router.push("/learning/knowledge-map");
-        router.refresh();
-      } catch (err) {
-        sync.resume();
-        toast.error(err instanceof Error ? err.message : "Could not delete the map.");
-      }
-    });
-  };
+  const focusChain = focusId ? chainTo(root, focusId) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <SetPageTitle title={map.subject} />
       <Link
         href="/learning/knowledge-map"
         className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden /> All maps
+        <ArrowLeft className="size-4" aria-hidden /> All maps
       </Link>
 
       {conflict && (
         <div role="alert" className="space-y-3 rounded-lg border border-border bg-card p-4">
           <p className="text-sm font-semibold">This map was changed in another window or tab.</p>
           <p className="text-sm text-muted-foreground">
-            Your recent edits were not saved, and nothing was overwritten. Apply them to the latest version, or load the
-            latest version and drop them.
+            Your recent edits were not saved, and nothing was overwritten. Apply them to the latest version, or load the latest
+            version and drop them.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="h-11 sm:h-9" onClick={() => sync.reapply()}>
+            <Button type="button" className="h-11 sm:h-9" onClick={() => editor.sync.reapply()}>
               Apply my changes to the latest
             </Button>
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => sync.discard()}>
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => editor.sync.discard()}>
               Load the latest and drop mine
             </Button>
           </div>
@@ -282,99 +189,214 @@ export function KnowledgeMapEditor({ initialMap }: KnowledgeMapEditorProps) {
           <p className="text-sm font-semibold">Your latest changes are not saved.</p>
           <p className="text-sm text-muted-foreground">{failed}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="h-11 sm:h-9" onClick={() => sync.retry()}>
+            <Button type="button" className="h-11 sm:h-9" onClick={() => editor.sync.retry()}>
               Try saving again
             </Button>
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => sync.discard()}>
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => editor.sync.discard()}>
               Drop these changes
             </Button>
           </div>
         </div>
       )}
 
-      <Card>
-        <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
-          <div className="min-w-0 flex-1 space-y-1">
-            {renamingSubject ? (
-              <div className="max-w-md">
-                <InlineEditForm
-                  initialValue={map.subject}
-                  disabled={conflict !== null}
-                  onSave={renameSubject}
-                  onCancel={() => setRenamingSubject(false)}
-                />
-              </div>
-            ) : (
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-60">
+          {renaming ? (
+            <div className="max-w-md">
+              <InlineEditForm
+                initialValue={map.subject}
+                disabled={conflict !== null}
+                onSave={(subject) => {
+                  setRenaming(false);
+                  editor.renameSubject(subject);
+                }}
+                onCancel={() => setRenaming(false)}
+              />
+            </div>
+          ) : (
+            <h1>
               <button
                 type="button"
-                onClick={() => setRenamingSubject(true)}
-                className="break-words rounded-md text-left text-2xl font-bold tracking-tight hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-3xl"
+                onClick={() => setRenaming(true)}
+                title="Rename map"
+                className="break-words rounded-md text-left text-2xl font-bold tracking-tight hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {map.subject}
               </button>
-            )}
-            <p role="status" className="text-xs text-muted-foreground">
-              {nodeCount} of {MAX_MAP_NODES} nodes
-              {saving ? " · Saving…" : pending > 0 && !conflict ? " · Unsaved changes" : ""}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" className="h-11 gap-2 sm:h-8" onClick={() => void copyOutline()}>
-            <Copy className="h-4 w-4" aria-hidden /> Copy outline
+            </h1>
+          )}
+          <p role="status" className="text-xs text-muted-foreground">
+            {nodes.length} of {MAX_MAP_NODES} points
+            {map.source ? ` · From ${map.source.label}` : ""}
+            {saving ? " · Saving…" : pending > 0 && !conflict ? " · Unsaved changes" : " · Saved"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-11 gap-2 sm:h-8" onClick={() => void copyText(mapToMarkdown(map), "Outline copied as Markdown.")}>
+            <Copy className="size-4" aria-hidden /> Copy
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-11 gap-2 sm:h-8"
-            disabled={isDeleting}
-            onClick={deleteWholeMap}
-          >
-            <Trash2 className="h-4 w-4" /> {isDeleting ? "Deleting…" : "Delete map"}
+          <Button variant="outline" className="h-11 gap-2 sm:h-8" onClick={() => downloadText(map.subject, mapToMarkdown(map))}>
+            <Download className="size-4" aria-hidden /> Download
           </Button>
-        </CardContent>
-      </Card>
+          <Button variant="outline" className="h-11 gap-2 sm:h-8" disabled={isDeleting} onClick={deleteWholeMap}>
+            <Trash2 className="size-4" aria-hidden /> {isDeleting ? "Deleting…" : "Delete map"}
+          </Button>
+        </div>
+      </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Find where your knowledge runs out: select a point, write what you know about it, and get the branches your
-          words support. A point with no branches is your next thing to learn.
-        </p>
-        {map.root.subtopics.length === 0 && (
-          <Button type="button" className="h-11 gap-2 sm:h-9" onClick={() => setSelectedPath([map.root.id])}>
-            <Sparkles className="h-4 w-4" aria-hidden /> Write what you know
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            aria-label="Find a point by title or notes"
+            placeholder="Find a point…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setSearch("");
+              if (event.key === "Enter" && matches[0]) {
+                reveal(matches[0].id);
+                setSearch("");
+              }
+            }}
+            className="h-11 pl-8 sm:h-8"
+          />
+          {search.trim() && (
+            <div className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg border border-border bg-popover p-1 shadow-md">
+              {matches.length === 0 ? (
+                <p role="status" className="p-2 text-sm text-muted-foreground">
+                  No point matches.
+                </p>
+              ) : (
+                <ul aria-label="Matching points">
+                  {matches.map((node) => (
+                    <li key={node.id}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-auto min-h-11 w-full justify-start whitespace-normal text-left sm:min-h-8"
+                        onClick={() => {
+                          reveal(node.id);
+                          setSearch("");
+                        }}
+                      >
+                        {node.title}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div role="group" aria-label="View" className="flex rounded-lg border border-border p-0.5">
+          {(["map", "outline"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={view === option}
+              onClick={() => setViewChoice(option)}
+              className={cn(
+                "min-h-10 rounded-md px-3 text-sm capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7",
+                view === option && "bg-muted font-semibold",
+              )}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Collapse all branches" title="Collapse all" onClick={() => setCollapsed(new Set(nodes.filter((n) => n.id !== shownRoot.id && n.subtopics.length).map((n) => n.id)))}>
+          <ChevronsDownUp className="size-4" aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Expand all branches" title="Expand all" onClick={() => setCollapsed(new Set())}>
+          <ChevronsUpDown className="size-4" aria-hidden />
+        </Button>
+        {!wide && (
+          <Button variant="outline" className="h-11 gap-2" onClick={() => setSheetOverview(true)}>
+            <PanelRight className="size-4" aria-hidden /> Overview
           </Button>
         )}
       </div>
 
-      <MindMapCanvas
-        label={`Knowledge map: ${map.subject}`}
-        rootTitle={null}
-        topics={topics}
-        selectedPath={selectedPath}
-        onSelectPath={setSelectedPath}
-      />
+      {focusChain && focusChain.length > 1 && (
+        <nav aria-label="Focused branch" className="flex flex-wrap items-center gap-1 text-sm">
+          <span className="text-muted-foreground">Showing only:</span>
+          {focusChain.map((node, index) => (
+            <span key={node.id} className="flex items-center gap-1">
+              {index > 0 && <span aria-hidden>›</span>}
+              <button
+                type="button"
+                aria-current={index === focusChain.length - 1 ? "page" : undefined}
+                onClick={() => setFocusId(index === 0 ? null : node.id)}
+                className="min-h-8 rounded px-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:font-semibold"
+              >
+                {node.title}
+              </button>
+            </span>
+          ))}
+          <Button variant="ghost" size="sm" onClick={() => setFocusId(null)}>
+            Show whole map
+          </Button>
+        </nav>
+      )}
 
-      <KnowledgeNodePanel
-        key={selectedKey ?? "none"}
-        node={selectedNode}
-        path={selectedPath ?? []}
-        breadcrumb={breadcrumb}
-        ops={ops}
-        isOrigin={selectedPath?.length === 1}
-        limitReached={nodeCount >= MAX_MAP_NODES}
-        generating={generatingKey !== null && generatingKey === selectedKey}
-        disabled={conflict !== null || (generatingKey !== null && generatingKey !== selectedKey)}
-        text={selectedNode ? (drafts[selectedNode.id] ?? "") : ""}
-        onTextChange={(value) => selectedNode && setDrafts((current) => ({ ...current, [selectedNode.id]: value }))}
-        notesDraft={selectedNode ? (noteDrafts[selectedNode.id] ?? null) : null}
-        onNotesDraftChange={(value) =>
-          selectedNode && setNoteDrafts((current) => ({ ...current, [selectedNode.id]: value }))
-        }
-        feedback={selectedNode ? (feedback[selectedNode.id] ?? null) : null}
-        onSelectPath={setSelectedPath}
-        onGenerate={generate}
-        onSaveNotes={saveNotes}
-        onClose={() => setSelectedPath(null)}
-      />
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+        <div className="min-w-0">
+          {view === "map" ? (
+            <MindMapCanvas
+              label={`Knowledge map: ${map.subject}`}
+              rootTitle={null}
+              topics={topics}
+              selectedPath={selectedPath}
+              onSelectPath={(path) => setSelectedId(path[path.length - 1])}
+              collapsed={collapsed}
+              onToggleCollapse={toggle}
+              followSelection
+              className="h-[72dvh] min-h-[420px]"
+            />
+          ) : (
+            <OutlineView root={shownRoot} selectedId={selectedId} collapsed={collapsed} onSelect={setSelectedId} onToggle={toggle} />
+          )}
+        </div>
+        {wide && (
+          <aside
+            aria-label={controller ? "Selected point" : "Map overview"}
+            className="max-h-[72dvh] min-h-[420px] overflow-y-auto rounded-lg border border-border bg-card p-4"
+            onKeyDown={(event) => {
+              const typing = event.target instanceof HTMLElement && event.target.closest("input, textarea, select");
+              if (event.key === "Escape" && !typing) setSelectedId(null);
+            }}
+          >
+            {panel}
+          </aside>
+        )}
+      </div>
+
+      {!wide && (
+        <Sheet
+          open={controller !== null || sheetOverview}
+          onOpenChange={(open) => {
+            if (open) return;
+            setSelectedId(null);
+            setSheetOverview(false);
+          }}
+        >
+          <SheetContent
+            // Tapping a toast's Undo must not close the sheet.
+            onInteractOutside={(event) => {
+              if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
+            }}
+            side="right" className="w-full overflow-y-auto px-4 pb-8 pt-12 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+            <SheetTitle className="sr-only">{controller ? controller.node.title : "Map overview"}</SheetTitle>
+            <SheetDescription className="sr-only">Tools for this {controller ? "point" : "map"}</SheetDescription>
+            {panel}
+          </SheetContent>
+        </Sheet>
+      )}
+
+      <ConfirmDialog request={editor.confirmation} onClose={() => editor.confirm(null)} />
     </div>
   );
 }
