@@ -65,7 +65,7 @@ export function ThreadList({ agentId, threads, selectedThread, onSelect, onDelet
   const groups = groupThreadsByDate(visible);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col max-md:pt-3">
       <div className="px-3 pb-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -84,9 +84,9 @@ export function ThreadList({ agentId, threads, selectedThread, onSelect, onDelet
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2 pb-3">
         {threads.length === 0 && (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No conversations yet</p>
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground max-md:text-sm">No conversations yet</p>
         )}
         {threads.length > 0 && visible.length === 0 && !searchingMessages && (
           <p className="px-3 py-6 text-center text-xs text-muted-foreground">No chats match “{search}”</p>

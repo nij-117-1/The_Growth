@@ -16,6 +16,11 @@ import { useConfidenceLog } from "../hooks/useConfidenceLog";
 import { focusLabelOf, comfortOptions } from "../options";
 import type { ConfidenceSet } from "../types";
 
+// On phones the round card is taller than the screen, so the saved message that replaces it can end up out of view.
+function revealOnPhone(node: HTMLElement | null) {
+  if (node && window.matchMedia("(max-width: 639px)").matches) node.scrollIntoView({ block: "nearest" });
+}
+
 export function ConfidenceBuilderPage() {
   const log = useConfidenceLog();
   const [sets, setSets] = useState<ConfidenceSet[]>([]);
@@ -51,10 +56,16 @@ export function ConfidenceBuilderPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-64 space-y-1">
+      {/* Phones: title and "New" share a row, and the intro is dropped while a round is open. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:gap-y-1">
+        <div className="min-w-0 flex-1 basis-64 space-y-1 max-sm:contents">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Confidence Builder</h1>
-          <p className="text-sm text-muted-foreground">
+          <p
+            className={cn(
+              "text-sm text-muted-foreground max-sm:order-last max-sm:col-span-2",
+              log.active && "max-sm:hidden"
+            )}
+          >
             Confidence grows by doing. Try one small real-life task at a time and see how your rating changes.
           </p>
         </div>
@@ -64,7 +75,9 @@ export function ConfidenceBuilderPage() {
             className={cn(buttonVariants({ variant: log.active ? "outline" : "default" }), "h-11 sm:h-9")}
           >
             <Plus />
-            New task set
+            <span>
+              New<span className="max-sm:sr-only"> task set</span>
+            </span>
           </Link>
         )}
       </div>
@@ -84,7 +97,7 @@ export function ConfidenceBuilderPage() {
       ) : null}
 
       {saved && !log.active ? (
-        <div role="status" className="flex flex-col gap-2 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
+        <div ref={revealOnPhone} role="status" className="flex scroll-mt-20 flex-col gap-2 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
           <p className="font-medium">
             Saved. You did it: {saved.title}
           </p>
@@ -96,7 +109,7 @@ export function ConfidenceBuilderPage() {
           </p>
           <Link
             href={nextSet ? `/practice/confidence-builder/${nextSet.id}` : "/practice/confidence-builder/new"}
-            className={cn(buttonVariants({ variant: "outline" }), "h-11 w-fit sm:h-9")}
+            className={cn(buttonVariants({ variant: "outline" }), "h-11 w-fit max-sm:w-full sm:h-9")}
           >
             Pick your next task
             <ArrowRight />
@@ -115,7 +128,7 @@ export function ConfidenceBuilderPage() {
       ) : null}
 
       <Tabs defaultValue="tasks">
-        <TabsList className="h-12 sm:h-9">
+        <TabsList className="h-12 max-sm:w-full max-sm:group-data-horizontal/tabs:h-[50px] sm:h-9">
           <TabsTrigger value="tasks" className="px-4">Task sets</TabsTrigger>
           <TabsTrigger value="history" className="px-4">
             Progress{log.entries.length > 0 ? ` (${log.entries.length})` : ""}

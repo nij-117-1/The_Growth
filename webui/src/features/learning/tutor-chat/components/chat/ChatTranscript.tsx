@@ -124,11 +124,11 @@ export function ChatTranscript({
   const canRegenerate = lastAssistantIndex > lastUserIndex && lastUserIndex >= 0;
 
   return (
-    <div ref={frameRef} className="relative">
+    <div ref={frameRef} className="relative max-md:min-h-0 max-md:flex-1">
     <p role="status" className="sr-only">
       {announce.text}
     </p>
-    <ScrollArea className="h-[max(18rem,calc(100dvh-24rem))] [&_[data-slot=scroll-area-viewport]>div]:!block">
+    <ScrollArea className="h-[max(18rem,calc(100dvh-24rem))] max-md:h-full [&_[data-slot=scroll-area-viewport]>div]:!block">
       <div className="space-y-4 p-4">
         {messages.length === 0 && !isPending && (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -136,12 +136,15 @@ export function ChatTranscript({
             <p className="max-w-sm text-sm text-muted-foreground">
               Ask anything about your topic, or start with one of these.
             </p>
+            <p className="max-w-sm text-xs text-muted-foreground md:hidden">
+              AI replies can be wrong. Your topic, background, and recent messages are sent to the AI model.
+            </p>
             <div className="flex max-w-md flex-col gap-2">
               {OPENERS.map((opener) => (
                 <Button
                   key={opener}
                   variant="outline"
-                  className="h-auto min-h-11 whitespace-normal py-2 sm:min-h-9"
+                  className="h-auto min-h-11 whitespace-normal py-2 md:min-h-9"
                   onClick={() => onQuickSend(opener)}
                 >
                   {opener}
@@ -197,7 +200,7 @@ export function ChatTranscript({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-11 gap-1.5 text-xs sm:h-7"
+                  className="h-11 sm:h-11 gap-1.5 text-xs md:h-7"
                   onClick={onEditLast}
                   disabled={isEditing}
                 >
@@ -212,7 +215,7 @@ export function ChatTranscript({
                       key={followUp.label}
                       variant="outline"
                       size="sm"
-                      className="h-11 rounded-full text-xs sm:h-7"
+                      className="h-11 sm:h-11 rounded-full text-xs md:h-7"
                       onClick={() => onQuickSend(followUp.message)}
                     >
                       {followUp.label}
@@ -221,7 +224,7 @@ export function ChatTranscript({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-11 gap-1.5 text-xs sm:h-7"
+                    className="h-11 sm:h-11 gap-1.5 text-xs md:h-7"
                     onClick={onRegenerate}
                   >
                     <RotateCw className="h-3.5 w-3.5" />
@@ -264,7 +267,7 @@ export function ChatTranscript({
         <Button
           variant="outline"
           size="sm"
-          className="pointer-events-auto h-11 gap-1.5 rounded-full bg-card shadow-md sm:h-8"
+          className="pointer-events-auto h-11 sm:h-11 gap-1.5 rounded-full bg-card shadow-md md:h-8"
           onClick={jumpToLatest}
         >
           <ChevronDown className="h-3.5 w-3.5" />

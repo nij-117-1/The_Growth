@@ -6,7 +6,7 @@
 export function InlineCode({ text }: { text: string }) {
   return text.split(/`([^`]+)`/).map((part, index) =>
     index % 2 ? (
-      <code key={index} className="rounded bg-muted px-1 font-mono text-[0.9em]">
+      <code key={index} className="rounded bg-muted px-1 font-mono text-[0.9em] [overflow-wrap:anywhere]">
         {part}
       </code>
     ) : (

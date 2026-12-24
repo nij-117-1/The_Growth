@@ -83,13 +83,13 @@ export function RenameSessionDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="h-11 sm:h-9"
+            className="h-11 sm:h-11 md:h-9"
             onClick={() => onOpenChange(false)}
             disabled={busy}
           >
             Cancel
           </Button>
-          <Button className="h-11 gap-2 sm:h-9" onClick={handleSave} disabled={busy}>
+          <Button className="h-11 sm:h-11 gap-2 md:h-9" onClick={handleSave} disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Save name
           </Button>

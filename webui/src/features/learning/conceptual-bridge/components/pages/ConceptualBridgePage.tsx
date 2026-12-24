@@ -103,7 +103,7 @@ export function ConceptualBridgePage() {
             type="button"
             variant="outline"
             size="sm"
-            className="h-11 sm:h-8"
+            className="h-11 sm:h-11 md:h-8"
             disabled={chat.isPending}
             onClick={() => {
               const [a, b] = randomConceptPair();

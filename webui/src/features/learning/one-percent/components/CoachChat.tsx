@@ -86,13 +86,13 @@ export function CoachChat({
 
   return (
     <Card className="flex flex-col lg:sticky lg:top-4">
-      <CardContent className="flex flex-col gap-4 pt-6">
+      <CardContent className="flex flex-col gap-4 pt-6 max-md:gap-3 max-md:px-3 max-md:pt-0">
         <div
           ref={logRef}
           tabIndex={0}
           role="log"
           aria-label="Conversation with the coach"
-          className="max-h-[55dvh] min-h-40 space-y-4 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="max-h-[55dvh] min-h-40 max-md:max-h-[50dvh] max-md:overscroll-contain space-y-4 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {messages.map((message) => (
             <Bubble key={message.id} message={message} />
@@ -141,7 +141,8 @@ export function CoachChat({
             onKeyDown={onKeyDown}
             placeholder="Reply, or ask anything about this field…"
             maxLength={2000}
-            className="min-h-11 resize-none"
+            className="min-h-11 resize-none max-md:max-h-32"
+            enterKeyHint="send"
           />
           <Button
             type="button"
@@ -154,7 +155,7 @@ export function CoachChat({
             <Send aria-hidden />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Enter sends. Shift + Enter adds a new line.</p>
+        <p className="text-xs text-muted-foreground max-md:hidden">Enter sends. Shift + Enter adds a new line.</p>
       </CardContent>
     </Card>
   );

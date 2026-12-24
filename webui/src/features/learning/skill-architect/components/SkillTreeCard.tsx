@@ -28,7 +28,7 @@ export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-11 sm:size-7"
+            className="size-11 md:size-7"
             aria-label={`Delete skill tree ${tree.topic}`}
             onClick={() => onDelete(tree)}
           >
@@ -57,7 +57,7 @@ export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
 
         <Link
           href={`/learning/skill-architect/${tree.id}`}
-          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 max-md:min-h-11 max-md:justify-center max-md:border max-md:border-border"
         >
           Open skill tree
           <ArrowRight className="h-4 w-4" />

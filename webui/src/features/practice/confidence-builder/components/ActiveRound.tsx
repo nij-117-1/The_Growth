@@ -178,7 +178,7 @@ export function ActiveRoundCard({
             idleLabel="Drop this task"
             confirmLabel="Tap again to drop it and its rating"
             disabled={busy}
-            className="h-11 w-full sm:ml-auto sm:h-9 sm:w-auto"
+            className="h-11 w-full max-sm:mt-2 max-sm:border-transparent max-sm:text-muted-foreground sm:ml-auto sm:h-9 sm:w-auto"
             onConfirm={() => void run(() => state.dropTask())}
           />
         </div>

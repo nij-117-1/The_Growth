@@ -22,7 +22,7 @@ export function RssTabs() {
   return (
     <nav
       aria-label="RSS feed views"
-      className="inline-flex items-center gap-1 rounded-xl border bg-muted/50 p-1"
+      className="inline-flex items-center gap-1 rounded-xl border bg-muted/50 p-1 max-sm:flex max-sm:min-w-0 max-sm:flex-1"
     >
       {TABS.map((tab) => {
         const active = pathname === tab.href;
@@ -33,7 +33,7 @@ export function RssTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm sm:min-h-8 sm:px-3 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm max-sm:flex-1 max-sm:justify-center max-sm:px-2 sm:min-h-8 sm:px-3 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-background/60 hover:text-foreground"

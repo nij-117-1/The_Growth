@@ -41,7 +41,7 @@ function LevelCard({ level, index, open }: { level: SkillTreeLevel; index: numbe
         <Accordion type="multiple" defaultValue={open ? ["how-it-works"] : []} className="w-full">
           {level.how_it_works.trim() && (
             <AccordionItem value="how-it-works">
-              <AccordionTrigger className="text-base">
+              <AccordionTrigger className="text-base max-md:min-h-11 max-md:items-center">
                 <span className="flex items-center gap-2">
                   <Lightbulb className="h-4 w-4 text-primary" />
                   How it works
@@ -55,7 +55,7 @@ function LevelCard({ level, index, open }: { level: SkillTreeLevel; index: numbe
 
           {level.proof_of_mastery.trim() && (
             <AccordionItem value="proof-of-mastery">
-              <AccordionTrigger className="text-base">
+              <AccordionTrigger className="text-base max-md:min-h-11 max-md:items-center">
                 <span className="flex items-center gap-2">
                   <ListChecks className="h-4 w-4 text-primary" />
                   Proof of mastery
@@ -69,7 +69,7 @@ function LevelCard({ level, index, open }: { level: SkillTreeLevel; index: numbe
 
           {level.unlock_condition.trim() && (
             <AccordionItem value="unlock-condition">
-              <AccordionTrigger className="text-base">
+              <AccordionTrigger className="text-base max-md:min-h-11 max-md:items-center">
                 <span className="flex items-center gap-2">
                   <Unlock className="h-4 w-4 text-primary" />
                   Unlock condition

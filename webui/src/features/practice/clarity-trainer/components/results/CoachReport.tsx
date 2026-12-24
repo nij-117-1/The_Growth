@@ -91,10 +91,10 @@ export function CoachReport({ attempt, scores, evaluation, onRevise }: CoachRepo
       <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Say it like this</p>
         <MarkdownContent size="compact" content={feedback.rewrite_suggestion} listen={false} className="text-sm" />
-        <ListenButton text={feedback.rewrite_suggestion} label="suggestion" className="h-11 sm:h-8" />
+        <ListenButton text={feedback.rewrite_suggestion} label="suggestion" className="h-11 sm:h-11 lg:h-8" />
       </div>
 
-      <Button type="button" className="h-11 w-full gap-2 sm:h-9" onClick={onRevise}>
+      <Button type="button" className="h-11 sm:h-11 w-full gap-2 lg:h-9" onClick={onRevise}>
         <PencilLine className="h-4 w-4" aria-hidden />
         Try again, tighter
       </Button>
@@ -110,7 +110,7 @@ export function CoachReport({ attempt, scores, evaluation, onRevise }: CoachRepo
         )}
         <p className="font-semibold">Remember</p>
         <MarkdownContent size="compact" content={feedback.one_principle} listen={false} className="text-sm" />
-        <ListenButton text={feedback.coach_message} label="coach feedback" className="h-11 sm:h-8" />
+        <ListenButton text={feedback.coach_message} label="coach feedback" className="h-11 sm:h-11 lg:h-8" />
       </Disclosure>
 
       <p className="text-xs text-muted-foreground">AI feedback. The score is an estimate, not a grade.</p>

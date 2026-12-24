@@ -75,7 +75,7 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
           onClick={generate}
           disabled={disabled || pending || !hasSpeech}
           variant={notes ? "outline" : "default"}
-          className="h-11 sm:h-8"
+          className="h-11 sm:h-11 lg:h-8"
         >
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
           {notes ? "Regenerate notes" : "Generate notes"}

@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { Lightbulb, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { ArrowUp, Lightbulb, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -52,7 +52,7 @@ function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRa
           size="sm"
           aria-pressed={rating === value}
           onClick={() => onRate(value)}
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 sm:h-11 gap-1.5 lg:h-8"
         >
           <Icon className="h-4 w-4" />
           {label}
@@ -79,6 +79,11 @@ function reviewMarkdown(review: CoachReview, committed: boolean): string {
     `## What worked\n\n${list(review.strengths)}`,
     `## Go deeper\n\n${more.join("\n\n")}`,
   ].join("\n\n");
+}
+
+function backToDecision() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("foresight_reasoning")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
 }
 
 export function CoachPanel({ session, onRate }: { session: ForesightSession; onRate: (rating: ReviewRating) => void }) {
@@ -142,6 +147,13 @@ export function CoachPanel({ session, onRate }: { session: ForesightSession; onR
         <>
           <MarkdownContent content={reviewMarkdown(review, committed)} layout="cards" listen={false} />
           <ReviewRatingRow rating={reviewRating} onRate={onRate} />
+          {/* Phones: the review sits below the decision, so give a way back up to commit it. */}
+          {!committed && !session.complete && (
+            <Button type="button" variant="outline" className="h-11 w-full gap-2 sm:h-11 lg:hidden" onClick={backToDecision}>
+              <ArrowUp className="h-4 w-4" aria-hidden />
+              Back to my decision
+            </Button>
+          )}
         </>
       )}
     </aside>

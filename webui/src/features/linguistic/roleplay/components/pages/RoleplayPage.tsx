@@ -1,16 +1,18 @@
 /**
  * Roleplay Chat: practise a conversation with a character in the target language. Each learner
  * line gets coach feedback. The scene is chosen in the left column; the conversation is saved in
- * the active session and sent to the model each turn.
+ * the active session and sent to the model each turn. Phones get a full-height chat with the
+ * scene settings in a sheet (RoleplayPhoneView).
  */
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Check, Copy, Theater, Undo2 } from "lucide-react";
 import { newSeed } from "@/lib/seed";
 import { Button } from "@/components/ui/button";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
 import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
@@ -22,6 +24,7 @@ import { roleplayScenarioAction } from "../../actions/scenario";
 import { pickRandomScenario, RANDOM_SCENARIOS } from "../../lib/scenarios";
 import { chatToMarkdown, MESSAGE_MAX, roleKey, roleLabel } from "../../lib/scene";
 import type { RoleplayUiMessage, RoleRecord } from "../../types";
+import { RoleplayPhoneView } from "../chat/RoleplayPhoneView";
 import { RoleplayTranscript } from "../chat/RoleplayTranscript";
 import { SceneCard } from "../chat/SceneCard";
 import { SceneForm } from "../chat/SceneForm";
@@ -67,6 +70,10 @@ export function RoleplayPage() {
   /** The chat that a scene change replaced, so it can be brought back. */
   const [replaced, setReplaced] = useState<{ settings: RoleplaySettings; messages: RoleplayUiMessage[] } | null>(null);
 
+  const isPhone = useIsPhone();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [hint, setHint] = useState("");
+
   const messages = history.value;
   const persona = settings.value.system_prompt;
   const level = settings.value.level ?? DEFAULT_SETTINGS.level;
@@ -78,6 +85,7 @@ export function RoleplayPage() {
 
   /** Loads a scene. A running chat belongs to the old character, so it is set aside. */
   const applyScene = (sceneTitle: string, prompt: string) => {
+    setSheetOpen(false);
     if (prompt === persona) return;
     if (messages.length > 0) {
       setReplaced({ settings: settings.value, messages });
@@ -228,6 +236,152 @@ export function RoleplayPage() {
     }
   };
 
+  const headerActions = (
+    <ChatHeaderActions
+      newLabel="Restart scene"
+      status={history.status}
+      hasMessages={messages.length > 0}
+      disabled={isPending}
+      onNew={handleNew}
+    />
+  );
+
+  const sceneForm = (
+    <SceneForm
+      languageBar={<ToolLanguagePair />}
+      persona={persona}
+      level={level}
+      instructions={settings.value.additional_instructions}
+      roles={roles}
+      disabled={busy}
+      generating={isGenerating}
+      status={sceneStatus}
+      error={sceneError}
+      hint={hint}
+      onHintChange={setHint}
+      onPick={applyScene}
+      onSurprise={() => {
+        const scenario = pickRandomScenario(settings.value.scene_title);
+        applyScene(scenario.title, scenario.systemPrompt);
+      }}
+      onGenerate={handleGenerate}
+      onPersonaChange={(value) => {
+        setSceneStatus(null);
+        settings.setValue((current) => ({ ...current, system_prompt: value, scene_title: "" }));
+      }}
+      onLevelChange={(value) => settings.setValue((current) => ({ ...current, level: value }))}
+      onInstructionsChange={(value) =>
+        settings.setValue((current) => ({ ...current, additional_instructions: value }))
+      }
+    />
+  );
+
+  const sceneCard = (
+    <SceneCard
+      title={title}
+      persona={persona}
+      level={level}
+      language={pair.targetLanguage}
+      reached={reached}
+      showExamples={messages.length === 0}
+      disabled={busy}
+      onPick={(scenario) => applyScene(scenario.title, scenario.systemPrompt)}
+    />
+  );
+
+  const notices = (
+    <>
+      {replaced && messages.length === 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          <span>New scene. Your earlier chat was cleared.</span>
+          <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={handleUndo} disabled={busy}>
+            <Undo2 aria-hidden="true" />
+            Undo
+          </Button>
+        </div>
+      )}
+      {chatLanguage && pair.chosen && chatLanguage !== pair.targetLanguage && (
+        <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          This chat started in {chatLanguage}; new replies will be in {pair.targetLanguage}. Use “Restart scene” for a clean start.
+        </p>
+      )}
+    </>
+  );
+
+  const renderChat = (fill: boolean, intro?: ReactNode) => (
+    <ChatSurface
+      fill={fill}
+      intro={intro}
+      maxLength={MESSAGE_MAX}
+      icon={Theater}
+      emptyTitle="You speak first"
+      emptyHint={`Greet the character or ask for something, in ${pair.targetLanguage}. Mistakes are fine: that is what the coach is for.`}
+      hasMessages={messages.length > 0}
+      transcript={
+        <>
+          <RoleplayTranscript messages={messages} isPending={isPending} />
+          {!isPending && hasUserLine && (
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11 md:h-8"
+                onClick={handleRetry}
+                disabled={draft.value.trim() !== ""}
+                title={draft.value.trim() ? "Send or clear the message box first" : "Remove your last line and its reply, then say it again"}
+              >
+                <Undo2 aria-hidden="true" />
+                Redo my last line
+              </Button>
+              <Button type="button" variant="ghost" size="sm" className="h-11 md:h-8" onClick={() => void handleCopy()}>
+                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                {copied ? "Copied" : "Copy chat"}
+              </Button>
+            </div>
+          )}
+        </>
+      }
+      pending={isPending}
+      error={error}
+      value={draft.value}
+      onChange={draft.setValue}
+      onSubmit={handleSend}
+      placeholder={`Say something in ${pair.targetLanguage}…`}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <RoleplayPhoneView
+        title={title}
+        persona={persona}
+        level={level}
+        language={pair.targetLanguage}
+        reached={reached}
+        started={messages.length > 0}
+        sheetOpen={sheetOpen}
+        onSheetOpenChange={setSheetOpen}
+        headerActions={headerActions}
+        settings={sceneForm}
+        chat={renderChat(
+          true,
+          <>
+            {!pair.chosen && <ToolLanguagePair />}
+            {!sheetOpen && sceneError && (
+              <p role="alert" className="text-sm text-destructive">{sceneError}</p>
+            )}
+            {!sheetOpen && isGenerating && (
+              <p role="status" className="text-sm text-muted-foreground">Writing the scene…</p>
+            )}
+            {messages.length === 0 && sceneCard}
+            {notices}
+          </>,
+        )}
+      />
+    );
+  }
+
   return (
     <ExplainerPageShell
       title="Roleplay Chat"
@@ -235,106 +389,13 @@ export function RoleplayPage() {
       hasResult
       backLabel="Change scene"
       resultLabel="Open chat"
-      headerAction={
-        <ChatHeaderActions
-          newLabel="Restart scene"
-          status={history.status}
-          hasMessages={messages.length > 0}
-          disabled={isPending}
-          onNew={handleNew}
-        />
-      }
-      form={
-        <SceneForm
-          languageBar={<ToolLanguagePair />}
-          persona={persona}
-          level={level}
-          instructions={settings.value.additional_instructions}
-          roles={roles}
-          disabled={busy}
-          generating={isGenerating}
-          status={sceneStatus}
-          error={sceneError}
-          onPick={applyScene}
-          onSurprise={() => {
-            const scenario = pickRandomScenario(settings.value.scene_title);
-            applyScene(scenario.title, scenario.systemPrompt);
-          }}
-          onGenerate={handleGenerate}
-          onPersonaChange={(value) => {
-            setSceneStatus(null);
-            settings.setValue((current) => ({ ...current, system_prompt: value, scene_title: "" }));
-          }}
-          onLevelChange={(value) => settings.setValue((current) => ({ ...current, level: value }))}
-          onInstructionsChange={(value) =>
-            settings.setValue((current) => ({ ...current, additional_instructions: value }))
-          }
-        />
-      }
+      headerAction={headerActions}
+      form={sceneForm}
       result={
         <div className="space-y-3">
-          <SceneCard
-            title={title}
-            persona={persona}
-            level={level}
-            language={pair.targetLanguage}
-            reached={reached}
-            showExamples={messages.length === 0}
-            disabled={busy}
-            onPick={(scenario) => applyScene(scenario.title, scenario.systemPrompt)}
-          />
-          {replaced && messages.length === 0 && (
-            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
-              <span>New scene. Your earlier chat was cleared.</span>
-              <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={handleUndo} disabled={busy}>
-                <Undo2 aria-hidden="true" />
-                Undo
-              </Button>
-            </div>
-          )}
-          {chatLanguage && pair.chosen && chatLanguage !== pair.targetLanguage && (
-            <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
-              This chat started in {chatLanguage}; new replies will be in {pair.targetLanguage}. Use “Restart scene” for a clean start.
-            </p>
-          )}
-          <ChatSurface
-            maxLength={MESSAGE_MAX}
-            icon={Theater}
-            emptyTitle="You speak first"
-            emptyHint={`Greet the character or ask for something, in ${pair.targetLanguage}. Mistakes are fine: that is what the coach is for.`}
-            hasMessages={messages.length > 0}
-            transcript={
-              <>
-                <RoleplayTranscript messages={messages} isPending={isPending} />
-                {!isPending && hasUserLine && (
-                  <div className="flex flex-wrap justify-end gap-2 pt-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-11 md:h-8"
-                      onClick={handleRetry}
-                      disabled={draft.value.trim() !== ""}
-                      title={draft.value.trim() ? "Send or clear the message box first" : "Remove your last line and its reply, then say it again"}
-                    >
-                      <Undo2 aria-hidden="true" />
-                      Redo my last line
-                    </Button>
-                    <Button type="button" variant="ghost" size="sm" className="h-11 md:h-8" onClick={() => void handleCopy()}>
-                      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                      {copied ? "Copied" : "Copy chat"}
-                    </Button>
-                  </div>
-                )}
-              </>
-            }
-            pending={isPending}
-            error={error}
-            value={draft.value}
-            onChange={draft.setValue}
-            onSubmit={handleSend}
-            placeholder={`Say something in ${pair.targetLanguage}…`}
-          />
+          {sceneCard}
+          {notices}
+          {renderChat(false)}
         </div>
       }
     />

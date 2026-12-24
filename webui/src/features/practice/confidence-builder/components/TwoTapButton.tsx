@@ -34,7 +34,12 @@ export function TwoTapButton({ idleLabel, confirmLabel, onConfirm, disabled = fa
       type="button"
       variant={armed ? "destructive" : "outline"}
       disabled={disabled}
-      className={cn("max-w-full whitespace-normal text-left", className)}
+      className={cn(
+        "max-w-full whitespace-normal text-left",
+        className,
+        // Phones: the confirm label can be long, so let the button grow instead of clipping it.
+        "max-sm:h-auto max-sm:min-h-11 max-sm:py-2"
+      )}
       onClick={() => {
         if (!armed) {
           setArmed(true);

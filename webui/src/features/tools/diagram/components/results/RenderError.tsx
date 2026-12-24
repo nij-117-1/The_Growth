@@ -23,10 +23,10 @@ export function RenderError({ summary, detail, line, onFix, busy }: RenderErrorP
         </p>
       )}
       <details className="text-xs text-muted-foreground">
-        <summary className="flex min-h-11 cursor-pointer items-center sm:min-h-6">Technical details</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center lg:min-h-6">Technical details</summary>
         <p className="whitespace-pre-wrap break-words font-mono">{detail}</p>
       </details>
-      <Button size="sm" className="h-11 gap-1.5 sm:h-8" onClick={onFix} disabled={busy}>
+      <Button size="sm" className="h-11 gap-1.5 lg:h-8" onClick={onFix} disabled={busy}>
         <Wrench className="h-3.5 w-3.5" aria-hidden />
         Fix with AI
       </Button>

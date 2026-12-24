@@ -95,8 +95,8 @@ export function TheoreticalQuestionCard({
   const grade = saved?.grade;
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-5">
+    <Card className="max-lg:scroll-mt-[calc(var(--navbar-height,4rem)+0.5rem)]">
+      <CardContent className="space-y-3 p-5 max-sm:p-4">
         <div className="flex items-start gap-2">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
             {index + 1}
@@ -110,7 +110,7 @@ export function TheoreticalQuestionCard({
         </div>
 
         {/* Folded, so the marking points do not give the answer away. */}
-        <Disclosure title="Hint: what a great answer covers">
+        <Disclosure className="max-lg:[&>summary]:min-h-11" title="Hint: what a great answer covers">
           <MarkdownContent content={question.evaluation_criteria} listen={false} className="text-sm" />
         </Disclosure>
 
@@ -131,7 +131,7 @@ export function TheoreticalQuestionCard({
               if (event.target.value.trim()) setAnswerError(null);
             }}
           />
-          <Disclosure title={file ? `Image attached: ${file.name}` : "Attach an image (optional)"}>
+          <Disclosure className="max-lg:[&>summary]:min-h-11" title={file ? `Image attached: ${file.name}` : "Attach an image (optional)"}>
             <FileUploadField
               label="Answer image (optional)"
               htmlFor={`theo_answer_image_${index}`}
@@ -160,7 +160,7 @@ export function TheoreticalQuestionCard({
                 setAnswerError(null);
                 gradeTool.execute({ answer, file });
               }}
-              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
             >
               {gradeTool.isPending ? (
                 <>
@@ -172,7 +172,7 @@ export function TheoreticalQuestionCard({
               )}
             </Button>
             {gradeTool.isPending && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopGrading}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-8" onClick={stopGrading}>
                 Stop waiting
               </Button>
             )}
@@ -181,7 +181,7 @@ export function TheoreticalQuestionCard({
               type="button"
               size="sm"
               variant="outline"
-              className="h-11 gap-2 scroll-mb-40 sm:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
               aria-disabled={aiTool.isPending || undefined}
               onClick={askAI}
             >
@@ -193,7 +193,7 @@ export function TheoreticalQuestionCard({
               {aiTool.isPending ? "Writing model answer…" : "Show a model answer"}
             </Button>
             {aiTool.isPending && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={stopAI}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-8" onClick={stopAI}>
                 Stop waiting
               </Button>
             )}

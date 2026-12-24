@@ -47,9 +47,9 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <Card>
-          <CardContent className="space-y-3 pt-6">
+          <CardContent className="space-y-3 pt-6 max-md:pt-0">
             <p className="text-sm">Choose a master subject first from the Learning page. Your paths are saved under it.</p>
-            <Link href="/learning" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/learning" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
               Go to Learning
             </Link>
           </CardContent>
@@ -59,7 +59,7 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8">
+    <div className="mx-auto w-full max-w-3xl space-y-8 max-md:space-y-5">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">How to Be 1%</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
@@ -77,8 +77,8 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
           Start a new path
         </h2>
         {initial.sessions.length === 0 || adding ? (
-          <Card>
-            <CardContent className="pt-6">
+          <Card className="max-md:overflow-visible">
+            <CardContent className="pt-6 max-md:pt-0">
               <StartForm
                 key={initial.activeSubjectId}
                 initial={{ field: linkedField ?? initial.activeSubjectName ?? "" }}
@@ -95,7 +95,7 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
             </CardContent>
           </Card>
         ) : (
-          <Button variant="outline" onClick={() => setAdding(true)} className="min-h-11">
+          <Button variant="outline" onClick={() => setAdding(true)} className="min-h-11 max-md:w-full">
             <Plus aria-hidden />
             New path
           </Button>
@@ -157,10 +157,10 @@ function SavedPaths({ sessions }: { sessions: SessionList["sessions"] }) {
             </Link>
             {armed === session.id ? (
               <>
-                <Button variant="destructive" disabled={deleting !== null} onClick={() => void remove(session.id)} className="min-h-11">
+                <Button variant="destructive" disabled={deleting !== null} onClick={() => void remove(session.id)} className="min-h-11 max-md:h-auto max-md:w-full max-md:py-2 max-md:break-words max-md:whitespace-normal">
                   {deleting === session.id ? "Deleting…" : `Delete “${session.title.slice(0, 30)}” and its plan`}
                 </Button>
-                <Button variant="ghost" disabled={deleting !== null} onClick={() => setArmed(null)} className="min-h-11">
+                <Button variant="ghost" disabled={deleting !== null} onClick={() => setArmed(null)} className="min-h-11 max-md:w-full">
                   Cancel
                 </Button>
               </>

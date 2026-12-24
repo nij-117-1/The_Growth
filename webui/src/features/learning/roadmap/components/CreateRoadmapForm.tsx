@@ -126,12 +126,12 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="h-11 gap-2 sm:h-8">
+        <Button className="h-11 sm:h-11 gap-2 max-md:w-full md:h-8">
           <span className="text-lg leading-none">+</span>
           Create Roadmap
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain max-md:left-0 max-md:top-0 max-md:h-dvh max-md:max-h-dvh max-md:!max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:pt-[calc(1rem+env(safe-area-inset-top))] max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Create a Learning Roadmap</DialogTitle>
           <DialogDescription>
@@ -256,7 +256,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="size-11 sm:size-7"
+                        className="size-11 md:size-7"
                         disabled={disabled}
                         aria-label={`Rename ${topic}`}
                         onClick={() => setEditingIndex(index)}
@@ -267,7 +267,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="size-11 sm:size-7"
+                        className="size-11 md:size-7"
                         disabled={disabled}
                         aria-label={`Remove ${topic}`}
                         onClick={() => {
@@ -299,7 +299,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           <Button
             type="button"
             size="lg"
-            className="h-11 w-full gap-2 sm:h-9"
+            className="h-11 sm:h-11 w-full gap-2 md:h-9"
             disabled={disabled || topics.length === 0}
             onClick={() => persisted.form.handleSubmit(handleCreate)()}
           >

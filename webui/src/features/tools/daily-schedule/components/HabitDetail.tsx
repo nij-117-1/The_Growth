@@ -1,5 +1,5 @@
-// src/features/tools/habit-tracker/components/HabitDetail.tsx
-/** One habit's page: metrics, a year heatmap, a 60-day history chart, and a quick log for today. */
+// src/features/tools/daily-schedule/components/HabitDetail.tsx
+/** One task's page: metrics, a year heatmap, a 60-day history chart, and a quick log for today. */
 "use client";
 
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useHabitStore, type HabitStore } from "../hooks/useHabitStore";
 import { useToday } from "../hooks/useToday";
 import { parseDateKey } from "../lib/dates";
-import { COLOR_CLASSES, describeFrequency } from "../lib/habits";
+import { COLOR_CLASSES, describeFrequency, formatTime } from "../lib/habits";
 import { completionRate, currentStreak, dailySeries, habitStartKey, longestStreak, totalLogged } from "../lib/metrics";
 import type { Habit, HabitData } from "../types";
 import { ChartCanvas } from "./charts/ChartCanvas";
@@ -33,7 +33,7 @@ export function HabitDetail({ initialData, habitId }: HabitDetailProps) {
   const today = useToday();
   const habit = store.habits.find((item) => item.id === habitId);
 
-  if (!habit) return <p className="text-sm text-muted-foreground">This habit no longer exists.</p>;
+  if (!habit) return <p className="text-sm text-muted-foreground">This task no longer exists.</p>;
   if (!today) return <p role="status" className="text-sm text-muted-foreground">Loading…</p>;
 
   return <Body habit={habit} store={store} today={today} />;
@@ -103,9 +103,9 @@ function Body({ habit, store, today }: { habit: Habit; store: HabitStore; today:
       <SaveError store={store} />
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="ghost" size="sm" className="h-11 md:h-8">
-          <Link href="/tasks/habits">
+          <Link href="/tasks/daily-schedule">
             <ArrowLeft />
-            All habits
+            Daily Schedule
           </Link>
         </Button>
       </div>
@@ -115,6 +115,7 @@ function Body({ habit, store, today }: { habit: Habit; store: HabitStore; today:
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{habit.name}</h1>
           <p className="text-sm text-muted-foreground">
+            {habit.time ? `${formatTime(habit.time)} · ` : ""}
             {describeFrequency(habit)}
             {habit.target !== null ? ` · target ${habit.target}${unit}` : " · yes / no"}
           </p>

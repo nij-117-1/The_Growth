@@ -49,7 +49,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
           FIXED: Removed 'container mx-auto' to enable full-bleed edge-to-edge layouts.
           Added 'w-full px-6 lg:px-8' for clean, dynamic responsive side padding.
         */}
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full outline-none pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full outline-none pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 sm:max-md:pl-[max(1.5rem,env(safe-area-inset-left))] sm:max-md:pr-[max(1.5rem,env(safe-area-inset-right))] md:max-lg:pl-[max(2rem,env(safe-area-inset-left))] md:max-lg:pr-[max(2rem,env(safe-area-inset-right))] sm:max-lg:pb-[max(2rem,env(safe-area-inset-bottom))]">
           {children}
         </main>
       </div>

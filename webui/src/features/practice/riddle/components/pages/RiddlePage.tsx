@@ -242,6 +242,7 @@ export function RiddlePage() {
           <InputField
             label="Theme (optional)"
             htmlFor="riddle_topic"
+            className="md:max-lg:h-11 md:max-lg:text-base"
             placeholder="e.g. lighthouses, space"
             disabled={generate.isPending}
             hint="Leave blank for a surprise."

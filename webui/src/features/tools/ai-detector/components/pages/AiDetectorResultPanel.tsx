@@ -34,7 +34,7 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
           <Button
             type="button"
             variant="outline"
-            className="h-11 sm:h-9"
+            className="h-11 lg:h-9"
             // Never replaces typed text.
             disabled={!wizard.hydrated || isBusy || wizard.text.trim() !== ""}
             onClick={() => wizard.patch({ text: EXAMPLE_TEXT })}
@@ -62,7 +62,7 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
       <>
         <DetectionResultCard title="Estimate for your text" result={detect} detailsOpen />
         {errorBanner}
-        <Card>
+        <Card className="max-sm:py-0">
           <CardContent className="space-y-3 p-4 sm:p-5">
             <div>
               <h2 className="text-sm font-semibold">Make it sound more natural</h2>
@@ -86,7 +86,7 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
         !recheck.isPending && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
             <span>The rewrite has not been checked yet.</span>
-            <Button type="button" variant="outline" className="h-11 sm:h-8" disabled={isBusy} onClick={wizard.recheckRewrite}>
+            <Button type="button" variant="outline" className="h-11 lg:h-8" disabled={isBusy} onClick={wizard.recheckRewrite}>
               Check the rewrite
             </Button>
           </div>

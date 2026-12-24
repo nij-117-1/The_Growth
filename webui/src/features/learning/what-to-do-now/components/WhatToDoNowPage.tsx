@@ -62,7 +62,7 @@ export function WhatToDoNowPage() {
     <Alert variant="destructive">
       <AlertDescription className="space-y-2">
         <span className="block">Could not load your saved plan. {state.loadError} Next actions stay off until it loads.</span>
-        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={state.retryLoad}>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-8" onClick={state.retryLoad}>
           Try again
         </Button>
       </AlertDescription>
@@ -106,15 +106,18 @@ export function WhatToDoNowPage() {
       {saveAlert}
       <WhatToDoNowForm state={state} showErrors={attempted} />
       {/* The shell looks for an alert in here to bring a failed run back to the form on phones. */}
-      <div data-form-actions className="space-y-2">
+      <div
+        data-form-actions
+        className="space-y-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-1 max-md:border-t max-md:border-border max-md:bg-background max-md:px-1 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      >
         {errorAlert}
         <div className="flex gap-2">
-          <Button type="submit" className="h-11 flex-1 sm:h-9" disabled={state.pending || !state.ready}>
+          <Button type="submit" className="h-11 sm:h-11 flex-1 md:h-9" disabled={state.pending || !state.ready}>
             {state.pending ? <Loader2 className="motion-safe:animate-spin" /> : <Compass />}
             {state.pending ? "Getting next actions…" : "Get next actions"}
           </Button>
           {state.pending ? (
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={state.cancel}>
+            <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9" onClick={state.cancel}>
               Cancel
             </Button>
           ) : null}
@@ -132,7 +135,7 @@ export function WhatToDoNowPage() {
       {noticeAlert}
       {saveAlert}
       {state.pending ? (
-        <Button type="button" variant="outline" className="h-11 w-full lg:hidden" onClick={state.cancel}>
+        <Button type="button" variant="outline" className="h-11 sm:h-11 w-full md:h-8 lg:hidden" onClick={state.cancel}>
           Cancel
         </Button>
       ) : null}
@@ -155,7 +158,7 @@ export function WhatToDoNowPage() {
             type="button"
             variant={confirmingReset ? "destructive" : "ghost"}
             size="sm"
-            className="h-11 sm:h-7"
+            className="h-11 sm:h-11 md:h-7"
             onClick={onResetClick}
             disabled={state.pending}
             aria-label={confirmingReset ? "Confirm reset: clear the form and last result" : "Reset form and result"}

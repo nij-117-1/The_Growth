@@ -87,6 +87,7 @@ export function ExecutiveEqBoard({
   // loading status is seen) and when a new review arrives.
   const coachRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
   // The transcript scrolls itself into view on mount. Open the meeting at its briefing instead.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -122,6 +123,14 @@ export function ExecutiveEqBoard({
     }
   };
 
+  // The coach's line goes into the reply box, which is above the coach panel on phones and tablets.
+  const applyRewrite = (line: string) => {
+    onUseHint(line);
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    composerRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  };
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(transcriptMarkdown(session));
@@ -133,7 +142,7 @@ export function ExecutiveEqBoard({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-3">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 ref={titleRef} tabIndex={-1} className="text-lg font-bold tracking-tight outline-none sm:text-xl">
             {scenario.scenario_title}
@@ -143,9 +152,9 @@ export function ExecutiveEqBoard({
             AI-generated
           </p>
         </div>
-        <Button type="button" variant="outline" className="h-11 shrink-0 gap-2 sm:h-9" onClick={onNewScenario}>
+        <Button type="button" variant="outline" className="h-11 max-lg:h-11! shrink-0 gap-2 max-sm:w-11 max-sm:px-0 lg:h-9" onClick={onNewScenario}>
           <Plus className="h-4 w-4" aria-hidden />
-          New meeting
+          <span className="max-sm:sr-only">New meeting</span>
         </Button>
       </header>
 
@@ -161,7 +170,7 @@ export function ExecutiveEqBoard({
               {npc.title ? `, ${npc.title}` : ""}
             </p>
           </div>
-          <div className="grid items-start gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-2 items-start gap-2 max-lg:[&>details>summary]:min-h-11 max-sm:[&>details[open]]:col-span-2">
             <Disclosure title="Scene and stakes">
               <MarkdownContent content={scenario.setting_description} listen={false} className="text-sm" />
               <div>
@@ -199,7 +208,7 @@ export function ExecutiveEqBoard({
             <CardContent className="p-0">
               <div className="flex items-center justify-between gap-2 border-b border-border px-3">
                 <h2 className="text-sm font-semibold">Conversation</h2>
-                <Button type="button" variant="ghost" className="h-11 gap-2 px-2 text-xs sm:h-9" onClick={handleCopy}>
+                <Button type="button" variant="ghost" className="h-11 max-lg:h-11! gap-2 px-2 text-xs lg:h-9" onClick={handleCopy}>
                   {copyState === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copyState === "copied" ? "Copied" : "Copy transcript"}
                 </Button>
@@ -212,8 +221,8 @@ export function ExecutiveEqBoard({
                   Could not copy. Select the text instead.
                 </p>
               )}
-              <ChatTranscript messages={session.log} isPending={isNpcPending} className="h-[min(32dvh,22rem)] min-h-44" />
-              <div className="space-y-2 border-t border-border p-3">
+              <ChatTranscript messages={session.log} isPending={isNpcPending} className="h-[min(32dvh,22rem)] min-h-44 max-lg:h-[min(36dvh,24rem)]" />
+              <div ref={composerRef} className="scroll-mb-4 space-y-2 border-t border-border p-3">
                 <VoiceTextarea
                   value={draft}
                   onChange={(event) => onDraftChange(event.target.value)}
@@ -227,7 +236,7 @@ export function ExecutiveEqBoard({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-11 gap-2 px-2 sm:h-9"
+                    className="h-11 max-lg:h-11! gap-2 px-2 lg:h-9"
                     disabled={isPending || isHintPending}
                     onClick={onRequestHint}
                   >
@@ -238,7 +247,7 @@ export function ExecutiveEqBoard({
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+                      className="h-11 max-lg:h-11! flex-1 gap-2 sm:flex-none lg:h-9"
                       disabled={!canSend}
                       onClick={() => send("coach", text)}
                     >
@@ -247,7 +256,7 @@ export function ExecutiveEqBoard({
                     </Button>
                     <Button
                       type="button"
-                      className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+                      className="h-11 max-lg:h-11! flex-1 gap-2 sm:flex-none lg:h-9"
                       disabled={!canSend}
                       onClick={() => send("npc", text)}
                     >
@@ -265,7 +274,7 @@ export function ExecutiveEqBoard({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-11 w-full sm:h-9"
+                    className="h-11 max-lg:h-11! w-full lg:h-9"
                     onClick={() => stopWaiting(isCoachPending ? "coach" : "npc")}
                   >
                     Stop waiting
@@ -290,7 +299,7 @@ export function ExecutiveEqBoard({
                   <div className="space-y-2 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
                     <p className="text-xs font-medium text-primary">Suggested reply · AI-generated · not sent</p>
                     <MarkdownContent content={hintText} listen={false} className="text-sm" />
-                    <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => onUseHint(hintText)}>
+                    <Button type="button" variant="outline" className="h-11 max-lg:h-11! lg:h-9" onClick={() => onUseHint(hintText)}>
                       Use as my draft
                     </Button>
                   </div>
@@ -312,7 +321,7 @@ export function ExecutiveEqBoard({
               isPending={isCoachPending}
               error={coachError}
               disabled={isPending}
-              onUseRewrite={onUseHint}
+              onUseRewrite={applyRewrite}
             />
           </div>
           <DebriefPanel grades={session.grades} progress={progress} onClearProgress={onClearProgress} />

@@ -137,8 +137,10 @@ export function CaptchaWidget({ name = 'captcha', invalid = false }: CaptchaWidg
           value={value}
           onChange={(e) => setValue(e.target.value)}
           disabled={loading}
-          className="flex-1 uppercase"
+          className="flex-1 uppercase max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
           autoCapitalize="characters"
+          autoCorrect="off"
+          enterKeyHint="go"
           spellCheck={false}
           maxLength={6}
           autoComplete="off"
@@ -147,7 +149,7 @@ export function CaptchaWidget({ name = 'captcha', invalid = false }: CaptchaWidg
           type="button"
           variant="outline"
           size="icon"
-          className="size-11 md:size-8"
+          className="size-11 md:size-8 max-lg:pointer-coarse:size-11"
           aria-label="Get a new code"
           onClick={loadCaptcha}
           disabled={loading}

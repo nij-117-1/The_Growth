@@ -37,7 +37,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="sticky bottom-0 z-10 flex items-end gap-2 rounded-b-xl border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-0 z-10 flex items-end gap-2 rounded-b-xl border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:rounded-none">
       <VoiceTextarea
         value={value}
         wrapperClassName="min-w-0 flex-1"
@@ -54,7 +54,7 @@ export function ChatComposer({
       <Button
         type="button"
         size="icon"
-        className="size-11 shrink-0 sm:size-8"
+        className="size-11 shrink-0 md:size-8"
         onClick={onSubmit}
         disabled={!canSubmit}
         aria-label="Send message"

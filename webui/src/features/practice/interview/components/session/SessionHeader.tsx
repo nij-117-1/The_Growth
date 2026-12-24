@@ -56,7 +56,7 @@ export function SessionHeader({ state, onEnd }: { state: InterviewSessionState; 
         icon={<Flag className="h-3.5 w-3.5" aria-hidden />}
         variant="ghost"
         onConfirm={onEnd}
-        className="h-11 w-full gap-1.5 whitespace-normal sm:ml-auto sm:h-8 sm:w-auto"
+        className="ml-auto h-11 sm:h-11 w-auto max-w-full shrink gap-1.5 whitespace-normal lg:h-8"
       />
     </div>
   );

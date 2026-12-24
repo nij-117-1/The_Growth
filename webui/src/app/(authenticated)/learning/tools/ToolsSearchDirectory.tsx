@@ -59,12 +59,12 @@ export function ToolsSearchDirectory() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:flex max-md:flex-col">
       <section aria-labelledby={goalsId} className="space-y-3">
         <h2 id={goalsId} className="text-lg font-semibold">
           What do you want to do?
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1">
           {TOOL_GOALS.map((entry) => (
             <button
               key={entry.id}
@@ -75,7 +75,7 @@ export function ToolsSearchDirectory() {
                 setGoalId(goal?.id === entry.id ? null : entry.id);
               }}
               className={cn(
-                "min-h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9",
+                "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9",
                 goal?.id === entry.id ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
               )}
             >
@@ -85,8 +85,8 @@ export function ToolsSearchDirectory() {
         </div>
       </section>
 
-      <div className="space-y-2">
-        <label htmlFor={inputId} className="text-sm font-medium">
+      <div className="space-y-2 max-md:sticky max-md:top-(--navbar-height) max-md:z-30 max-md:order-first max-md:-mx-4 max-md:bg-background max-md:px-4 max-md:py-2">
+        <label htmlFor={inputId} className="text-sm font-medium max-md:sr-only">
           Or search tools
         </label>
         <div className="relative max-w-xl">
@@ -115,7 +115,7 @@ export function ToolsSearchDirectory() {
             </button>
           )}
         </div>
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground max-md:empty:sr-only">
           {searching
             ? `${matchCount} matching ${matchCount === 1 ? "tool" : "tools"}`
             : goal
@@ -166,7 +166,7 @@ export function ToolsSearchDirectory() {
           </Button>
         </div>
       ) : (
-        <ToolsDirectory sections={sections} />
+        <ToolsDirectory sections={sections} compactOnPhone />
       )}
     </div>
   );

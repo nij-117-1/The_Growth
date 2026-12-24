@@ -25,13 +25,13 @@ export function CodeEditor({ code, onApply }: { code: string; onApply: (code: st
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           spellCheck={false}
-          className="max-h-80 min-h-40 resize-y font-mono text-base sm:text-xs"
+          className="max-h-80 min-h-40 resize-y font-mono text-base lg:text-xs"
         />
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 gap-1.5 lg:h-8"
           onClick={() => onApply(draft)}
           disabled={!draft.trim() || draft === code}
         >

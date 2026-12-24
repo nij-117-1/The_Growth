@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Gavel, HelpCircle, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,6 +60,45 @@ export function DebateBoard({
   const names = sides.map((side) => (side === "pro" ? session.proPersona : session.conPersona).persona_name);
   const question = !session.complete ? session.lastTurn?.closing_question : undefined;
 
+  // Phones: the composer is below the chat, so a reply can start above the screen. Bring the chat back.
+  const chatRef = useRef<HTMLDivElement>(null);
+  const wasPending = useRef(turnPending);
+  useEffect(() => {
+    const finished = wasPending.current && !turnPending;
+    wasPending.current = turnPending;
+    const card = chatRef.current;
+    if (!finished || !card || !window.matchMedia("(max-width: 639.98px)").matches) return;
+    if (card.getBoundingClientRect().top >= 0) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [turnPending]);
+
+  // In the header from sm up; on phones below the chat, within thumb reach.
+  const judgeControl = (hintId: string, className: string) => (
+    <div className={className}>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 gap-1.5 max-sm:w-full sm:h-11 lg:h-8"
+        disabled={isPending || !canJudge}
+        aria-describedby={canJudge ? undefined : hintId}
+        onClick={() => {
+          if (window.confirm(`End the debate on "${session.topic}" and get the verdict? You cannot add more after this.`)) {
+            onJudge();
+          }
+        }}
+      >
+        <Gavel className="h-4 w-4" aria-hidden />
+        End &amp; judge
+      </Button>
+      {!canJudge && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          Needs one argument from each side.
+        </p>
+      )}
+    </div>
+  );
+
   const transcriptText = () => {
     const { verdict } = session;
     return [
@@ -89,30 +129,7 @@ export function DebateBoard({
           </p>
           <h2 className="break-words text-base font-semibold">{session.topic}</h2>
         </div>
-        {!session.complete && (
-          <div className="flex flex-col items-end gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 gap-1.5 sm:h-8"
-              disabled={isPending || !canJudge}
-              aria-describedby={canJudge ? undefined : "debate_judge_hint"}
-              onClick={() => {
-                if (window.confirm(`End the debate on "${session.topic}" and get the verdict? You cannot add more after this.`)) {
-                  onJudge();
-                }
-              }}
-            >
-              <Gavel className="h-4 w-4" aria-hidden />
-              End &amp; judge
-            </Button>
-            {!canJudge && (
-              <p id="debate_judge_hint" className="text-xs text-muted-foreground">
-                Needs one argument from each side.
-              </p>
-            )}
-          </div>
-        )}
+        {!session.complete && judgeControl("debate_judge_hint", "flex flex-col items-end gap-1 max-sm:hidden")}
       </div>
 
       {session.verdict && <DebateVerdict verdict={session.verdict} userSide={userSide} />}
@@ -139,9 +156,9 @@ export function DebateBoard({
         </div>
       </details>
 
-      <Card>
+      <Card ref={chatRef} className="max-sm:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))]">
         <CardContent className="p-0">
-          <ChatTranscript messages={session.log} isPending={turnPending} emptyDescription="Make the opening argument." />
+          <ChatTranscript className="max-sm:h-[min(50dvh,24rem)]" messages={session.log} isPending={turnPending} emptyDescription="Make the opening argument." />
           {question && userSide !== "both" && lastSide !== userSide && (
             <div className="flex gap-2 border-t bg-primary/5 p-3 text-sm">
               <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -164,6 +181,8 @@ export function DebateBoard({
           )}
         </CardContent>
       </Card>
+
+      {!session.complete && judgeControl("debate_judge_hint_phone", "flex flex-col items-center gap-1 sm:hidden")}
 
       {lastTyped && (
         <CoachCard

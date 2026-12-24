@@ -57,12 +57,12 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
   return (
     <Dialog open={open} onOpenChange={(next) => !isRunning && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-11 gap-2 sm:h-7">
+        <Button variant="outline" size="sm" className="h-11 sm:h-11 gap-2 md:h-7 max-md:h-11">
           <RefreshCw className="h-4 w-4" />
           Regenerate tree
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <DialogHeader>
           <DialogTitle>Regenerate this skill tree?</DialogTitle>
           <DialogDescription>
@@ -98,6 +98,7 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
             <Label htmlFor="regen-target">Target mastery level</Label>
             <Input
               id="regen-target"
+              className="max-md:h-11"
               required
               minLength={3}
               maxLength={200}
@@ -132,10 +133,10 @@ export function RegenerateTreeDialog({ tree, onRegenerated }: RegenerateTreeDial
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={isRunning} onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9 max-md:h-11" disabled={isRunning} onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="h-11 sm:h-9" disabled={isRunning}>
+            <Button type="submit" className="h-11 sm:h-11 md:h-9 max-md:h-11" disabled={isRunning}>
               {isRunning ? "Regenerating…" : "Regenerate and keep progress"}
             </Button>
           </DialogFooter>

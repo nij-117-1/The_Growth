@@ -19,6 +19,11 @@ import { ChoiceSelect } from "./ChoiceSelect";
 
 export const CONFIDENCE_DRAFT_KEY = "practice.confidence-builder.draft.v1";
 
+// The submit button stays pinned on small screens, so bring an error into view above it.
+function revealError(node: HTMLElement | null) {
+  if (node && window.matchMedia("(max-width: 1023px)").matches) node.scrollIntoView({ block: "center" });
+}
+
 export function ConfidenceCreatePage() {
   const router = useRouter();
   const [form, setForm] = useState<ConfidenceFormValues>(CONFIDENCE_DEFAULTS);
@@ -103,9 +108,10 @@ export function ConfidenceCreatePage() {
           Answer two questions and get 3 to 5 small, real-world tasks to try.
         </p>
       </div>
-      <Card>
+      {/* overflow-visible lets the submit button stick on small screens. */}
+      <Card className="max-lg:overflow-visible">
         <CardContent>
-          <form className="flex flex-col gap-6" onSubmit={(event) => void generate(event)} noValidate>
+          <form className="flex flex-col gap-6 max-lg:[&_input]:scroll-mb-24 max-lg:[&_textarea]:scroll-mb-24" onSubmit={(event) => void generate(event)} noValidate>
             <div className="flex flex-col gap-1.5">
               <ChoiceSelect
                 id="cb-focus"
@@ -121,7 +127,7 @@ export function ConfidenceCreatePage() {
                 describedBy={focusMissing ? "cb-error" : undefined}
               />
               {focusMissing ? (
-                <p id="cb-error" role="alert" className="text-sm text-destructive">
+                <p ref={revealError} id="cb-error" role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               ) : null}
@@ -167,22 +173,24 @@ export function ConfidenceCreatePage() {
             </details>
 
             {error && !focusMissing ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p ref={revealError} role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             ) : null}
 
-            <div className="flex flex-col gap-2">
-              <Button type="submit" className="h-11 w-full sm:h-10" disabled={pending}>
-                <Sparkles />
-                {pending ? "Creating tasks…" : "Create tasks"}
-              </Button>
-              {pending ? (
-                <p role="status" className="text-sm">
-                  Writing your tasks. This can take a little while, so stay on this page.
-                </p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
+            <div className="flex flex-col gap-2 max-lg:contents">
+              <div className="flex flex-col gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:bg-card max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <Button type="submit" className="h-11 w-full sm:h-10" disabled={pending}>
+                  <Sparkles />
+                  {pending ? "Creating tasks…" : "Create tasks"}
+                </Button>
+                {pending ? (
+                  <p role="status" className="text-sm">
+                    Writing your tasks. This can take a little while, so stay on this page.
+                  </p>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground max-lg:-mt-4">
                 What you enter is sent to an AI model. Check the tasks before you act on them.
               </p>
             </div>

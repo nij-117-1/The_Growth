@@ -7,10 +7,11 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, CheckCircle2, Circle, Link2, PlayCircle, Trash2, Undo2, Pencil } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Circle, Link2, MoreHorizontal, PlayCircle, Trash2, Undo2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -55,11 +56,11 @@ export function MilestoneCard({ milestone, index, total, trees, busy, isNext, on
 
   return (
     <Card className={cn(done && "border-success/40", isNext && "border-primary/60")}>
-      <CardContent className="space-y-3 p-4">
+      <CardContent className="space-y-3 p-4 max-md:px-3 max-md:py-0">
         <div className="flex items-start gap-3">
           <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", done ? "text-success" : "text-muted-foreground")} aria-hidden />
           <div className="min-w-0 flex-1 space-y-1">
-            <h3 className="text-base font-semibold leading-snug">
+            <h3 className="text-base font-semibold leading-snug max-md:[overflow-wrap:anywhere]">
               <span className="text-muted-foreground">{index + 1}. </span>
               {milestone.title}
             </h3>
@@ -82,45 +83,68 @@ export function MilestoneCard({ milestone, index, total, trees, busy, isNext, on
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:[&>button]:h-auto max-md:[&>button]:flex-1 max-md:[&>button]:basis-0 max-md:[&>button]:whitespace-normal">
           {milestone.status === "not_started" ? (
-            <Button type="button" variant="secondary" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => onStatus("working")}>
+            <Button type="button" variant="secondary" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => onStatus("working")}>
               Start working on it
             </Button>
           ) : null}
           {milestone.status !== "achieved" ? (
-            <Button type="button" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => setConfirming("achieve")}>
+            <Button type="button" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => setConfirming("achieve")}>
               Mark achieved
             </Button>
           ) : (
-            <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => onStatus("working")}>
+            <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => onStatus("working")}>
               <Undo2 className="mr-1.5 h-4 w-4" aria-hidden />
               Undo achieved
             </Button>
           )}
           {milestone.status === "working" ? (
-            <Button type="button" variant="ghost" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => onStatus("not_started")}>
+            <Button type="button" variant="ghost" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => onStatus("not_started")}>
               Pause
             </Button>
           ) : null}
-          <div className="ml-auto flex items-center">
-            <Button type="button" variant="ghost" size="icon" className="h-11 w-11 md:h-8 md:w-8" aria-label={`Move ${milestone.title} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}>
+          <div className="ml-auto flex items-center max-md:hidden">
+            <Button type="button" variant="ghost" size="icon" className="h-11 sm:h-11 w-11 md:h-8 md:w-8" aria-label={`Move ${milestone.title} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}>
               <ArrowUp className="h-4 w-4" aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="h-11 w-11 md:h-8 md:w-8" aria-label={`Move ${milestone.title} down`} disabled={busy || index === total - 1} onClick={() => onMove(1)}>
+            <Button type="button" variant="ghost" size="icon" className="h-11 sm:h-11 w-11 md:h-8 md:w-8" aria-label={`Move ${milestone.title} down`} disabled={busy || index === total - 1} onClick={() => onMove(1)}>
               <ArrowDown className="h-4 w-4" aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="h-11 w-11 md:h-8 md:w-8" aria-label={`Edit ${milestone.title}`} disabled={busy} onClick={onEdit}>
+            <Button type="button" variant="ghost" size="icon" className="h-11 sm:h-11 w-11 md:h-8 md:w-8" aria-label={`Edit ${milestone.title}`} disabled={busy} onClick={onEdit}>
               <Pencil className="h-4 w-4" aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="h-11 w-11 md:h-8 md:w-8" aria-label={`Delete ${milestone.title}`} disabled={busy} onClick={() => setConfirming("delete")}>
+            <Button type="button" variant="ghost" size="icon" className="h-11 sm:h-11 w-11 md:h-8 md:w-8" aria-label={`Delete ${milestone.title}`} disabled={busy} onClick={() => setConfirming("delete")}>
               <Trash2 className="h-4 w-4" aria-hidden />
             </Button>
           </div>
+          {/* Phones: reorder, edit and delete live in one menu, so the status actions stand out. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" className="size-11! flex-none! md:hidden" aria-label={`More actions for ${milestone.title}`} disabled={busy}>
+                <MoreHorizontal className="h-4 w-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem className="min-h-11" disabled={index === 0} onSelect={() => onMove(-1)}>
+                <ArrowUp aria-hidden /> Move up
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" disabled={index === total - 1} onSelect={() => onMove(1)}>
+                <ArrowDown aria-hidden /> Move down
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={onEdit}>
+                <Pencil aria-hidden /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="min-h-11" variant="destructive" onSelect={() => setConfirming("delete")}>
+                <Trash2 aria-hidden /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <details className="group rounded-md border border-border bg-muted/30">
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9">
+          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
             Evidence ({evidenceCount})
             {milestone.verification === "coach" ? <span className="ml-2 text-xs font-normal text-muted-foreground">Ask your coach to confirm</span> : null}
           </summary>

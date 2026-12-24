@@ -27,7 +27,7 @@ export function TopicHandoffs({
           key={target}
           href={TARGETS[target].href(topic)}
           aria-label={`${TARGETS[target].label}: ${topic}`}
-          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 px-2 text-xs text-primary sm:h-7")}
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-11 px-2 text-xs text-primary md:h-7")}
         >
           {TARGETS[target].label}
         </Link>

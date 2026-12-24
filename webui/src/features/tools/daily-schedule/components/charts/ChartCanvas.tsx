@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/components/charts/ChartCanvas.tsx
+// src/features/tools/daily-schedule/components/charts/ChartCanvas.tsx
 /**
  * Thin React wrapper around Chart.js. The chart is rebuilt when its config changes, which is
  * cheap at these sizes. Every chart carries a text summary for screen readers.

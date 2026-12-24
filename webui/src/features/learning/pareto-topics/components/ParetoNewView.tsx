@@ -57,14 +57,14 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 md:h-8")}>
+        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
         <Button
           type="button"
           variant="ghost"
-          className="h-11 md:h-8"
+          className="h-11 sm:h-11 md:h-8"
           aria-label="Reset form"
           disabled={pending}
           onClick={() => {
@@ -82,7 +82,7 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
           <Label htmlFor="pt-field">Field or subject</Label>
           <VoiceInput
             id="pt-field"
-            className="h-11 scroll-mb-40 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-40 md:h-8"
             placeholder="e.g. Data analysis"
             value={form.field}
             maxLength={FIELD_MAX}
@@ -96,7 +96,7 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
           <Label htmlFor="pt-level">Level to achieve</Label>
           <VoiceInput
             id="pt-level"
-            className="h-11 scroll-mb-40 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-40 md:h-8"
             list="pt-level-presets"
             placeholder="Choose a preset or type your own"
             value={form.level}
@@ -118,7 +118,7 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
           <Label htmlFor="pt-goal">Your goal</Label>
           <VoiceInput
             id="pt-goal"
-            className="h-11 scroll-mb-40 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-40 md:h-8"
             placeholder="e.g. Get a first job as an analyst"
             value={form.goal}
             maxLength={GOAL_MAX}
@@ -156,7 +156,7 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
         <p role="status" className={pending ? "text-sm text-muted-foreground" : "sr-only"}>
           {pending ? "Generating topics. This can take a minute. Your fields are kept." : ""}
         </p>
-        <Button type="submit" className="h-11 w-full md:h-9" disabled={pending}>
+        <Button type="submit" className="h-11 w-full sm:h-11 md:h-9" disabled={pending}>
           <Sparkles className="size-4" />
           {pending ? "Generating topics…" : "Generate topics"}
         </Button>

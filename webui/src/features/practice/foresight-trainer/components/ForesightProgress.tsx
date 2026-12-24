@@ -42,7 +42,7 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
             variant="ghost"
             size="sm"
             aria-label="Clear finished scenarios"
-            className="h-11 gap-1.5 sm:h-7"
+            className="h-11 sm:h-11 gap-1.5 lg:h-7"
             onClick={onClear}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -72,7 +72,7 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 gap-1.5 sm:h-8"
+              className="h-11 sm:h-11 gap-1.5 lg:h-8"
               onClick={() => onPractiseFocus(history[0].focus ?? "")}
             >
               <Target className="h-3.5 w-3.5" />
@@ -86,10 +86,10 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
           <ul className="space-y-1.5 text-sm">
             {recent.map((entry) => (
               <li key={entry.scenarioId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span className="min-w-0 flex-1 truncate capitalize" title={entry.title}>
+                <span className="min-w-0 flex-1 truncate capitalize max-sm:basis-full" title={entry.title}>
                   {entry.title}
                 </span>
-                <span className="flex flex-wrap items-center justify-end gap-x-2 tabular-nums text-muted-foreground">
+                <span className="flex flex-wrap items-center justify-end gap-x-2 tabular-nums text-muted-foreground max-sm:w-full max-sm:flex-nowrap max-sm:justify-between">
                   {entry.average.toFixed(1)}/10 · {entry.archetype}
                   {entry.transcript && (
                     <Button
@@ -98,7 +98,7 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
                       size="sm"
                       aria-label={`View ${entry.title}`}
                       onClick={() => setOpenId(entry.scenarioId)}
-                      className="h-11 gap-1 px-2 sm:h-7"
+                      className="h-11 sm:h-11 gap-1 px-2 lg:h-7"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       View
@@ -112,8 +112,8 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
       </CardContent>
 
       <Dialog open={opened !== null} onOpenChange={(next) => !next && setOpenId(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="max-h-[85vh] overflow-y-auto max-sm:max-h-[85dvh] sm:max-w-2xl">
+          <DialogHeader className="max-sm:pr-8">
             <DialogTitle className="capitalize">{opened?.title}</DialogTitle>
             <DialogDescription>
               {opened ? `${opened.average.toFixed(1)}/10 overall · ${opened.archetype}` : ""}

@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import type { TraceListResult } from "../../lib/trace-store";
 import { formatCount, formatDuration } from "../../lib/trace-view";
+import { PhoneFilters } from "./phone-disclosure";
 
 export interface TraceFilterValues {
   q: string;
@@ -46,6 +47,8 @@ const inputClass =
 export function TraceList({ result, filters, agents, page, limit }: TraceListProps) {
   const { totals } = result;
   const pages = Math.max(1, Math.ceil(result.total / limit));
+  const activeFilters = [filters.agentId, filters.service, filters.errorsOnly].filter(Boolean).length;
+  const filtered = activeFilters > 0 || filters.q !== "";
   const stats = [
     { label: "Traces", value: formatCount(totals.traces) },
     { label: "Model calls", value: formatCount(totals.model_calls) },
@@ -57,59 +60,74 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-6">
         {stats.map((stat) => (
-          <Card key={stat.label} className="gap-2 py-4">
-            <CardHeader className="px-4">
+          <Card key={stat.label} className="gap-0 py-2 md:gap-2 md:py-4">
+            <CardHeader className="px-2 md:px-4">
               <CardTitle className="text-xs font-medium text-muted-foreground">{stat.label}</CardTitle>
             </CardHeader>
-            <CardContent className="px-4">
-              <p className="text-xl font-semibold tabular-nums">{stat.value}</p>
+            <CardContent className="px-2 md:px-4">
+              <p className="break-all text-sm font-semibold tabular-nums min-[360px]:text-base md:break-normal md:text-xl">{stat.value}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <form method="get" className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
-        <label className="flex flex-col sm:min-w-56 sm:flex-1 gap-1 text-xs font-medium text-muted-foreground">
-          Search
-          <input
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Trace name or ID"
-            className={`${inputClass} font-normal text-foreground`}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
-          Agent
-          <select name="agent" defaultValue={filters.agentId} className={`${inputClass} font-normal text-foreground`}>
-            <option value="">All agents</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
-          Source
-          <select name="service" defaultValue={filters.service} className={`${inputClass} font-normal text-foreground`}>
-            <option value="">All sources</option>
-            {result.services.map((service) => (
-              <option key={service} value={service}>
-                {service}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
-          <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-5 accent-primary md:size-4" />
-          Errors only
-        </label>
-        <Button type="submit" className="h-11 sm:h-8">
-          Apply
-        </Button>
+      {/* Keyed so the fields reset when the clear link changes the URL. */}
+      <form key={buildHref(filters, 1)} method="get" className="grid gap-3 md:flex md:flex-wrap md:items-end">
+        <PhoneFilters
+          activeCount={activeFilters}
+          search={
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground md:min-w-56">
+              Search
+              <input
+                name="q"
+                inputMode="search"
+                enterKeyHint="search"
+                defaultValue={filters.q}
+                placeholder="Trace name or ID"
+                className={`${inputClass} font-normal text-foreground`}
+              />
+            </label>
+          }
+        >
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            Agent
+            <select name="agent" defaultValue={filters.agentId} className={`${inputClass} font-normal text-foreground`}>
+              <option value="">All agents</option>
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>
+                  {agent.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            Source
+            <select name="service" defaultValue={filters.service} className={`${inputClass} font-normal text-foreground`}>
+              <option value="">All sources</option>
+              {result.services.map((service) => (
+                <option key={service} value={service}>
+                  {service}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+            <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-5 accent-primary md:size-4" />
+            Errors only
+          </label>
+          <Button type="submit" className="h-11 md:h-8">
+            Apply
+          </Button>
+        </PhoneFilters>
       </form>
+
+      {filtered && (
+        <Link href="/agent-builder/traces" className="!mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline md:hidden">
+          Clear search and filters
+        </Link>
+      )}
 
       {result.items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
@@ -121,7 +139,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
           </p>
         </div>
       ) : (
-        <ul className="grid gap-3 md:hidden">
+        <ul className="grid gap-3 lg:hidden">
           {result.items.map((trace) => (
             <li key={trace.trace_id}>
               <Link
@@ -141,7 +159,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
                 </span>
                 <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
                   <span>{formatDuration(trace.duration_ms)}</span>
-                  <span>{trace.model_calls} model calls</span>
+                  <span>{trace.model_calls} model call{trace.model_calls === 1 ? "" : "s"}</span>
                   <span>{formatCount(trace.input_tokens)} / {formatCount(trace.output_tokens)} tokens</span>
                 </span>
               </Link>
@@ -150,7 +168,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
         </ul>
       )}
       {result.items.length > 0 && (
-        <div className="hidden overflow-x-auto rounded-lg border md:block">
+        <div className="hidden overflow-x-auto rounded-lg border lg:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -202,15 +220,15 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
       )}
 
       {result.total > limit && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground md:flex-row md:justify-between">
           <span>
             Page {page} of {pages} · {formatCount(result.total)} traces
           </span>
-          <div className="flex gap-2">
+          <div className="flex w-full gap-2 md:w-auto">
             <Link
               href={buildHref(filters, page - 1)}
               aria-disabled={page <= 1}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 sm:h-8", page <= 1 && "pointer-events-none opacity-50")}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 flex-1 md:h-8 md:flex-none", page <= 1 && "pointer-events-none opacity-50")}
             >
               <ChevronLeft aria-hidden="true" />
               Previous
@@ -218,7 +236,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
             <Link
               href={buildHref(filters, page + 1)}
               aria-disabled={page >= pages}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 sm:h-8", page >= pages && "pointer-events-none opacity-50")}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 flex-1 md:h-8 md:flex-none", page >= pages && "pointer-events-none opacity-50")}
             >
               Next
               <ChevronRight aria-hidden="true" />

@@ -48,7 +48,7 @@ export function MilestoneFormDialog({ open, onOpenChange, title, initial, trees,
 
   return (
     <Dialog open={open} onOpenChange={(next) => (saving ? undefined : onOpenChange(next))}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg max-md:top-auto max-md:bottom-0 max-md:inset-x-0 max-md:mx-auto max-md:max-h-[92dvh] max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:overscroll-contain">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Describe a level-up you can show, not just tick.</DialogDescription>
@@ -70,11 +70,11 @@ export function MilestoneFormDialog({ open, onOpenChange, title, initial, trees,
             {error}
           </p>
         ) : null}
-        <DialogFooter>
-          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => { onDraftChange?.(null); onOpenChange(false); }} disabled={saving}>
+        <DialogFooter className="max-md:flex-row max-md:[&>button]:flex-1 max-md:sticky max-md:-bottom-4 max-md:bg-popover max-md:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Button type="button" variant="outline" className="min-h-11 md:min-h-8" onClick={() => { onDraftChange?.(null); onOpenChange(false); }} disabled={saving}>
             Cancel
           </Button>
-          <Button type="button" className="min-h-11 sm:min-h-8" onClick={save} disabled={saving}>
+          <Button type="button" className="min-h-11 md:min-h-8" onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
             {saving ? "Saving…" : "Save milestone"}
           </Button>

@@ -31,7 +31,7 @@ export function SentenceHistory({ entries, current, onOpen, disabled }: Sentence
           aria-hidden
         />
       </summary>
-      <ul className="max-h-80 divide-y overflow-y-auto border-t">
+      <ul className="divide-y overflow-y-auto md:max-h-80 border-t">
         {entries.map((entry, index) => {
           const isCurrent = current !== null && current.date === entry.date && current.target_sentence === entry.target_sentence;
           return (
@@ -46,7 +46,7 @@ export function SentenceHistory({ entries, current, onOpen, disabled }: Sentence
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 shrink-0 sm:h-8"
+                className="h-11 shrink-0 md:h-8"
                 disabled={disabled || isCurrent}
                 aria-current={isCurrent ? "true" : undefined}
                 onClick={() => onOpen(entry)}

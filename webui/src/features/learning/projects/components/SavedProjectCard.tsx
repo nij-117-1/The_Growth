@@ -98,12 +98,15 @@ function TwoTapDelete({
   onConfirm,
   disabled,
   className,
+  compact = false,
 }: {
   label: string;
   hint?: string;
   onConfirm: () => void;
   disabled?: boolean;
   className?: string;
+  /** Phones: show only the icon until the first tap. */
+  compact?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
 
@@ -131,7 +134,9 @@ function TwoTapDelete({
         }}
       >
         <Trash2 className="h-4 w-4" aria-hidden />
-        {confirming ? "Tap again to delete" : "Delete"}
+        <span className={compact && !confirming ? "max-md:sr-only" : undefined}>
+          {confirming ? "Tap again to delete" : "Delete"}
+        </span>
       </Button>
       {confirming && hint && (
         <p role="status" className="basis-full text-sm font-medium text-destructive">
@@ -202,7 +207,7 @@ export function SavedProjectCard({
   const headingId = `saved-project-${project.id}`;
 
   return (
-    <Card aria-labelledby={headingId}>
+    <Card aria-labelledby={headingId} className="max-md:overflow-visible">
       <CardHeader className="gap-2">
         <CardTitle id={headingId} className="flex flex-wrap items-start gap-2 text-base">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
@@ -217,11 +222,11 @@ export function SavedProjectCard({
           ) : null}
         </CardTitle>
         {!draft && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:*:flex-1">
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-2 sm:h-8"
+              className="h-11 sm:h-11 gap-2 md:h-8"
               onClick={startEdit}
               disabled={busy}
               aria-label={`Edit ${project.title}`}
@@ -232,7 +237,7 @@ export function SavedProjectCard({
             <TwoTapDelete
               label={project.title}
               hint={`Tap again to delete "${project.title}". You can undo it for a few seconds after.`}
-              className="h-11 gap-2 sm:h-8"
+              className="h-11 sm:h-11 gap-2 md:h-8"
               disabled={busy}
               onConfirm={() => run(() => deleteSavedProjectAction(project.id), () => onDeleted?.(project))}
             />
@@ -250,7 +255,7 @@ export function SavedProjectCard({
               onChange={(e) =>
                 run(() => updateSavedProjectAction(project.id, { status: e.target.value as ProjectStatus }))
               }
-              className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:h-8 sm:text-sm"
+              className="h-11 sm:h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-8 md:text-sm"
             >
               {PROJECT_STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -323,15 +328,15 @@ export function SavedProjectCard({
                 {editError}
               </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" className="h-11 gap-2 sm:h-9" disabled={busy}>
+            <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:*:flex-1">
+              <Button type="submit" className="h-11 sm:h-11 gap-2 md:h-9" disabled={busy}>
                 <Check className="h-4 w-4" aria-hidden />
                 Save changes
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 gap-2 sm:h-9"
+                className="h-11 sm:h-11 gap-2 md:h-9"
                 onClick={() => {
                   setEditError(null);
                   setDraft(null);
@@ -372,7 +377,8 @@ export function SavedProjectCard({
                   <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">{comment.text}</p>
                   <TwoTapDelete
                     label={`this comment on ${project.title}`}
-                    className="size-11 shrink-0 p-0 sm:size-8"
+                    className="size-11 shrink-0 p-0 max-md:w-auto max-md:min-w-11 max-md:px-2 md:size-8"
+                    compact
                     disabled={busy}
                     onConfirm={() =>
                       run(() => deleteSavedProjectCommentAction(project.id, comment.id))
@@ -403,7 +409,7 @@ export function SavedProjectCard({
             <Button
               type="submit"
               variant="outline"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 max-md:w-full md:h-8"
               disabled={busy || !commentText.trim()}
             >
               Add comment

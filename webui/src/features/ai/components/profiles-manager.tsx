@@ -74,7 +74,7 @@ export function ProfilesManager({ profiles, sharedConfigured }: ProfilesManagerP
         <p className="text-sm text-muted-foreground">
           Each page uses the model chosen in the top bar. Pages without a choice use your default.
         </p>
-        <Button className="h-11 sm:h-8" onClick={() => setEditing("new")}>
+        <Button className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" />
           Add profile
         </Button>
@@ -96,7 +96,7 @@ export function ProfilesManager({ profiles, sharedConfigured }: ProfilesManagerP
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{profile.name}</h3>
+                <h3 className="min-w-0 font-semibold wrap-anywhere">{profile.name}</h3>
                 {profile.isDefault && <Badge>Default</Badge>}
                 <Badge variant={profile.hasApiKey ? "secondary" : "outline"}>
                   {profile.hasApiKey ? "Key saved" : "No key"}
@@ -110,15 +110,15 @@ export function ProfilesManager({ profiles, sharedConfigured }: ProfilesManagerP
             </div>
             <div className="flex items-center gap-2">
               {!profile.isDefault && (
-                <Button variant="outline" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => makeDefault(profile.id)} disabled={pending}>
+                <Button variant="outline" className="h-11 flex-1 sm:h-8 sm:flex-none max-lg:pointer-coarse:h-11" onClick={() => makeDefault(profile.id)} disabled={pending}>
                   <Star aria-hidden="true" />
                   Make default
                 </Button>
               )}
-              <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={() => setEditing(profile)} disabled={pending} aria-label={`Edit ${profile.name}`}>
+              <Button variant="outline" size="icon" className="size-11 sm:size-8 max-lg:pointer-coarse:size-11" onClick={() => setEditing(profile)} disabled={pending} aria-label={`Edit ${profile.name}`}>
                 <Pencil aria-hidden="true" />
               </Button>
-              <Button variant="outline" size="icon" className="size-11 text-destructive sm:size-8" onClick={() => remove(profile)} disabled={pending} aria-label={`Delete ${profile.name}`}>
+              <Button variant="outline" size="icon" className="size-11 text-destructive sm:size-8 max-lg:pointer-coarse:size-11" onClick={() => remove(profile)} disabled={pending} aria-label={`Delete ${profile.name}`}>
                 <Trash2 aria-hidden="true" />
               </Button>
             </div>
@@ -175,8 +175,8 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[100svh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="max-h-[100svh] overflow-y-auto max-lg:max-h-[90dvh] sm:max-w-md max-lg:pointer-coarse:*:data-[slot=dialog-close]:size-11">
+        <DialogHeader className="max-lg:pr-10">
           <DialogTitle>{existing ? "Edit model profile" : "Add model profile"}</DialogTitle>
           <DialogDescription>
             Any OpenAI-compatible model works. Your key is encrypted on the server and never shown again.
@@ -186,12 +186,12 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
         <div className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="profile-name">Profile name</Label>
-            <Input className="h-11 text-base md:h-8 md:text-sm" id="profile-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Fast drafts" />
+            <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id="profile-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Fast drafts" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="profile-model">Model name</Label>
             <Input
-              className="h-11 text-base md:h-8 md:text-sm"
+              className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
               id="profile-model"
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
@@ -202,7 +202,7 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
           <div className="grid gap-2">
             <Label htmlFor="profile-base">Base URL (optional)</Label>
             <Input
-              className="h-11 text-base md:h-8 md:text-sm"
+              className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
               inputMode="url"
               id="profile-base"
               value={baseUrl}
@@ -223,10 +223,10 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
         </div>
 
         <DialogFooter>
-          <Button variant="outline" className="h-11 sm:h-8" onClick={onClose} disabled={pending}>
+          <Button variant="outline" className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button className="h-11 sm:h-8" onClick={submit} disabled={pending || !name.trim() || !modelName.trim()}>
+          <Button className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={submit} disabled={pending || !name.trim() || !modelName.trim()}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>

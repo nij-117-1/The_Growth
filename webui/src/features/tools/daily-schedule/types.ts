@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/types.ts
+// src/features/tools/daily-schedule/types.ts
 
 /** daily: every day. weekdays: only the chosen days. perWeek: a number of days each Monday-to-Sunday week. */
 export type HabitFrequency = "daily" | "weekdays" | "perWeek";
@@ -20,6 +20,8 @@ export interface Habit {
   /** Shown next to counted amounts, e.g. "glasses" or "pages". */
   unit: string;
   color: HabitColor;
+  /** Time of day to do it, as 24-hour HH:MM. null means any time. */
+  time: string | null;
   /** Archived habits keep their history but leave Today and new metrics. */
   archivedAt: string | null;
 }

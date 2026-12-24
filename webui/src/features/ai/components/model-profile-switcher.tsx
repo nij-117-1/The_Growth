@@ -67,12 +67,12 @@ export function ModelProfileSwitcher() {
     <div className="flex min-w-0 items-center gap-2">
       <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Model</span>
       <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 2xl:w-40" aria-label="Model profile for this page">
+        <SelectTrigger className="h-11 w-36 min-w-0 max-md:w-full md:h-8 md:max-lg:w-28 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-40" aria-label="Model profile for this page">
           <SelectValue placeholder="Choose a model" />
         </SelectTrigger>
-        <SelectContent align="end">
+        <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
           {state.profiles.map((profile) => (
-            <SelectItem key={profile.id} value={profile.id}>
+            <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
               {profile.name}
               {profile.isDefault ? " (default)" : ""}
             </SelectItem>

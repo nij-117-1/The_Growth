@@ -42,12 +42,12 @@ export function GenerateTasksPage() {
       headerAction={
         <>
           <DraftLine status={state.draftSave} onRetry={state.retryDraftSave} />
-          <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-7")}>
+          <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-11 md:h-7 max-md:h-11")}>
             <ArrowLeft />
             Learning Tasks
           </Link>
           {state.batch ? (
-            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" onClick={() => { if (window.confirm(`Discard these ${batchCount} generated tasks? They will not be added to your list.`)) state.discardBatch(); }} disabled={state.adding} aria-label="Discard these generated tasks">
+            <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8 max-md:size-11" onClick={() => { if (window.confirm(`Discard these ${batchCount} generated tasks? They will not be added to your list.`)) state.discardBatch(); }} disabled={state.adding} aria-label="Discard these generated tasks">
               <Trash2 className="text-muted-foreground" />
             </Button>
           ) : (
@@ -55,7 +55,7 @@ export function GenerateTasksPage() {
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 sm:h-7"
+              className="h-11 sm:h-11 md:h-7 max-md:h-11"
               onClick={() => {
                 const hasInput = state.form.subject !== "" || state.form.goal !== "" || state.form.instructions !== "";
                 if (!hasInput || window.confirm("Clear the form? Your subject, goal and instructions will be removed.")) state.reset();
@@ -86,7 +86,7 @@ function DraftLine({ status, onRetry }: { status: DraftSaveStatus; onRetry: () =
   return (
     <span role="alert" className="flex items-center gap-2 text-xs text-destructive">
       Draft not saved: {status.reason}
-      <Button type="button" variant="outline" size="sm" className="h-11 sm:h-6" onClick={onRetry}>
+      <Button type="button" variant="outline" size="sm" className="h-11 md:h-6" onClick={onRetry}>
         Retry
       </Button>
     </span>
@@ -128,7 +128,7 @@ function SetupSection({ state }: { state: State }) {
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center gap-2">
             Could not load your saved draft.
-            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={state.retryLoad}>
+            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={state.retryLoad}>
               Try again
             </Button>
           </AlertDescription>
@@ -151,7 +151,7 @@ function SetupSection({ state }: { state: State }) {
             <Label htmlFor="lt-subject">Subject</Label>
             <VoiceInput
               id="lt-subject"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8 max-md:h-11"
               placeholder="e.g. FastAPI"
               value={form.subject}
               disabled={busy}
@@ -159,7 +159,7 @@ function SetupSection({ state }: { state: State }) {
               onChange={(event) => update("subject", event.target.value)}
             />
             {form.subject === "" && activeSubject ? (
-              <Button type="button" variant="link" className="h-11 justify-self-start px-0 text-xs sm:h-6" disabled={busy} onClick={() => update("subject", activeSubject.name)}>
+              <Button type="button" variant="link" className="h-11 justify-self-start px-0 text-xs md:h-6" disabled={busy} onClick={() => update("subject", activeSubject.name)}>
                 Use my master subject: {activeSubject.name}
               </Button>
             ) : null}
@@ -183,7 +183,7 @@ function SetupSection({ state }: { state: State }) {
           <div className="grid gap-1.5">
             <Label>Current level</Label>
             <Select value={form.currentLevel} onValueChange={(value) => update("currentLevel", value ?? "Beginner")} disabled={busy}>
-              <SelectTrigger className="h-11 w-full sm:h-8">
+              <SelectTrigger className="h-11 sm:h-11 w-full md:h-8 max-md:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -228,7 +228,7 @@ function SetupSection({ state }: { state: State }) {
 
       {missingRequired ? <p className="text-xs text-muted-foreground">Add a subject and a goal to generate tasks.</p> : null}
       <p className="text-xs text-muted-foreground">AI writes these tasks. Your subject, goal, level and instructions are sent to an AI model to create them.</p>
-      <Button type="submit" className="h-11 w-full sm:h-9" disabled={busy || !state.ready || missingRequired}>
+      <Button type="submit" className="h-11 sm:h-11 w-full md:h-9" disabled={busy || !state.ready || missingRequired}>
         {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
         {busy ? "Generating tasks…" : "Generate tasks"}
       </Button>
@@ -271,7 +271,7 @@ function ReviewSection({ state }: { state: State }) {
         </h2>
         <div className="flex items-center gap-1">
           <ListenButton text={batch.tasks.map((task) => task.title).join("\n")} label="tasks" />
-          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" onClick={() => state.setAllSelected(!allSelected)}>
+          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={() => state.setAllSelected(!allSelected)}>
             {allSelected ? "Clear all" : "Select all"}
           </Button>
         </div>
@@ -288,10 +288,12 @@ function ReviewSection({ state }: { state: State }) {
         ))}
       </div>
 
-      <Button type="button" className="h-11 w-full sm:h-9" onClick={() => void state.addSelected()} disabled={selectedCount === 0 || adding}>
-        {adding ? <Loader2 className="animate-spin" /> : <Plus />}
-        {label}
-      </Button>
+      <div className="contents max-md:sticky max-md:bottom-0 max-md:z-10 max-md:block max-md:bg-background/95 max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
+        <Button type="button" className="h-11 sm:h-11 w-full md:h-9 max-md:h-12" onClick={() => void state.addSelected()} disabled={selectedCount === 0 || adding}>
+          {adding ? <Loader2 className="animate-spin" /> : <Plus />}
+          {label}
+        </Button>
+      </div>
     </>
   );
 }

@@ -57,14 +57,19 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
   const href = useWatch({ control: form.control, name: "href" }) ?? "";
   const isExternal = href.startsWith("http");
 
+  const addTag = () => {
+    const newTag = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
+    if (!newTag) return;
+    if (!tags.includes(newTag)) {
+      form.setValue("tags", [...tags, newTag]);
+    }
+    setTagInput("");
+  };
+
   const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && tagInput.trim()) {
       e.preventDefault();
-      const newTag = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
-      if (!tags.includes(newTag) && newTag.length > 0) {
-        form.setValue("tags", [...tags, newTag]);
-      }
-      setTagInput("");
+      addTag();
     }
   };
 
@@ -102,6 +107,7 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
             <Label htmlFor="title">Page Title *</Label>
             <Input
               id="title"
+              className="max-lg:pointer-coarse:h-11"
               placeholder="e.g., SEO Analytics Tool"
               aria-invalid={!!errors.title}
               aria-describedby={errors.title ? "title-error" : undefined}
@@ -114,6 +120,7 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
             <Label htmlFor="category">Category *</Label>
             <Input
               id="category"
+              className="max-lg:pointer-coarse:h-11"
               placeholder="e.g., Marketing"
               aria-invalid={!!errors.category}
               aria-describedby={errors.category ? "category-error" : undefined}
@@ -143,7 +150,7 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
             placeholder="https://analytics.example.com or /dashboard/analytics"
             aria-invalid={!!errors.href}
             aria-describedby={errors.href ? "href-hint href-error" : "href-hint"}
-            className="font-mono text-sm"
+            className="font-mono text-base md:text-sm max-lg:pointer-coarse:h-11"
             {...form.register("href")}
           />
           {fieldError("href", "href-error")}
@@ -185,58 +192,74 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-medium text-primary animate-in fade-in zoom-in duration-200 motion-reduce:animate-none"
+                className="inline-flex items-center gap-1 max-lg:max-w-full max-lg:break-all rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm max-lg:min-h-11 max-lg:py-0 max-lg:pr-0 font-medium text-primary animate-in fade-in zoom-in duration-200 motion-reduce:animate-none"
               >
                 {tag}
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
                   aria-label={`Remove tag ${tag}`}
-                  className="relative rounded-full p-0.5 transition-colors hover:bg-background/60 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:before:absolute max-sm:before:-inset-3.5 max-sm:before:content-['']"
+                  className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-background/60 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:flex max-lg:size-11 max-lg:items-center max-lg:justify-center"
                 >
                   <X aria-hidden className="h-3 w-3" />
                 </button>
               </span>
             ))}
           </div>
-          <Input
-            id="tag-input"
-            placeholder="Type tag and press Enter..."
-            enterKeyHint="enter"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={handleAddTag}
-            aria-invalid={!!errors.tags}
-            aria-describedby={errors.tags ? "tags-error" : undefined}
-          />
+          <div className="flex gap-2">
+            <Input
+              id="tag-input"
+              className="max-lg:pointer-coarse:h-11"
+              placeholder="Type tag and press Enter..."
+              enterKeyHint="enter"
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={handleAddTag}
+              aria-invalid={!!errors.tags}
+              aria-describedby={errors.tags ? "tags-error" : undefined}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addTag}
+              disabled={!tagInput.trim()}
+              aria-label="Add tag"
+              className="h-11 px-4 lg:hidden"
+            >
+              Add
+            </Button>
+          </div>
           {fieldError("tags", "tags-error")}
         </div>
       </FormSection>
 
-      {formError && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {formError}
-        </p>
-      )}
+      {/* Phones: the error and actions stay pinned to the bottom of the full-screen dialog. */}
+      <div className="space-y-6 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:space-y-2 max-sm:bg-popover max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {formError && (
+          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {formError}
+          </p>
+        )}
 
-      <div className="flex gap-3 border-t border-border pt-6">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          className="h-11 flex-1 sm:h-8 sm:flex-none"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
-          className="h-11 flex-1 gap-2 sm:h-8 sm:flex-none"
-        >
-          {isSubmitting && <Loader2 aria-hidden className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
-          {isSubmitting ? "Saving..." : initialData?.id ? "Update Page" : "Create Page"}
-        </Button>
+        <div className="flex gap-3 border-t border-border pt-6 max-sm:pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            className="h-11 flex-1 sm:h-8 sm:flex-none max-lg:pointer-coarse:h-11"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="h-11 flex-1 gap-2 sm:h-8 sm:flex-none max-lg:pointer-coarse:h-11"
+          >
+            {isSubmitting && <Loader2 aria-hidden className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
+            {isSubmitting ? "Saving..." : initialData?.id ? "Update Page" : "Create Page"}
+          </Button>
+        </div>
       </div>
     </form>
   );

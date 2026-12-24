@@ -63,7 +63,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 sm:h-11 gap-1.5 lg:h-8"
           aria-label={running ? "Stop speaking timer" : "Start speaking timer"}
           onClick={running ? stop : start}
         >
@@ -77,7 +77,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
           <span className="text-muted-foreground">of about {formatTime(targetSeconds * 1000)}</span>
         </p>
         {banked > 0 && !running && (
-          <Button type="button" variant="ghost" className="h-11 gap-1.5 sm:h-8" onClick={reset}>
+          <Button type="button" variant="ghost" className="h-11 sm:h-11 gap-1.5 lg:h-8" onClick={reset}>
             <RotateCcw className="h-4 w-4" />
             Reset
           </Button>

@@ -150,7 +150,7 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
             <span>This subject is physical. The ladder will start with safe basics. A qualified coach should verify your form, and you should stop if something hurts.</span>
           </p>
         ) : null}
-        <Button type="button" className="min-h-11 w-full sm:min-h-8" disabled={disabled || busy || !subject || (topic.trim().length < 2 && !treeId)} onClick={generate}>
+        <Button type="button" className="min-h-11 w-full md:min-h-8" disabled={disabled || busy || !subject || (topic.trim().length < 2 && !treeId)} onClick={generate}>
           {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
           {pending ? "Writing your milestones…" : batch ? "Suggest again (replaces the list below)" : "Suggest milestones"}
         </Button>
@@ -188,7 +188,7 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
           <ol className="space-y-3">
             {rows.map((row, i) => (
               <li key={i} className="space-y-2 rounded-md border border-border p-3">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium sm:min-h-0">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium md:min-h-0">
                   <Checkbox
                     checked={row.include}
                     disabled={busy}
@@ -224,11 +224,11 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="min-h-11 sm:min-h-8" disabled={busy || disabled} onClick={accept}>
+            <Button type="button" className="min-h-11 md:min-h-8" disabled={busy || disabled} onClick={accept}>
               {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
               {saving ? "Saving…" : `Accept ${rows.filter((r) => r.include).length} milestones`}
             </Button>
-            <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => { setBatch(null); setRows([]); setRowError(null); }}>
+            <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => { setBatch(null); setRows([]); setRowError(null); }}>
               Discard
             </Button>
           </div>

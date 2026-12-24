@@ -40,7 +40,7 @@ export function ChatSidebar({ chat, open, onClose, onManagePersonas }: Props) {
           }}
           disabled={sending}
         >
-          <SelectTrigger className="h-11 w-full min-w-0 data-[size=default]:h-11 md:data-[size=default]:h-9" aria-label="Choose persona">
+          <SelectTrigger className="h-11 w-full min-w-0 sm:h-11 data-[size=default]:h-11 lg:data-[size=default]:h-9" aria-label="Choose persona">
             <SelectValue placeholder="Choose a persona" />
           </SelectTrigger>
           <SelectContent>
@@ -57,7 +57,7 @@ export function ChatSidebar({ chat, open, onClose, onManagePersonas }: Props) {
       </div>
       <Button
         variant="outline"
-        className="h-11 w-full shrink-0 md:h-9"
+        className="h-11 w-full shrink-0 sm:h-11 lg:h-9"
         onClick={() => {
           chat.startNewChat();
           onClose();
@@ -91,7 +91,7 @@ export function ChatSidebar({ chat, open, onClose, onManagePersonas }: Props) {
               <Button
                 variant={confirming ? "destructive" : "ghost"}
                 size={confirming ? "default" : "icon"}
-                className={confirming ? "h-11 md:h-8" : "size-11 md:size-8"}
+                className={confirming ? "h-11 sm:h-11 lg:h-8" : "size-11 sm:size-11 lg:size-8"}
                 aria-label={confirming ? `Confirm deleting chat ${thread.title}` : `Delete chat ${thread.title}`}
                 onClick={() => {
                   if (!confirming) return setConfirmDeleteId(thread.id);
@@ -107,7 +107,7 @@ export function ChatSidebar({ chat, open, onClose, onManagePersonas }: Props) {
           );
         })}
       </ul>
-      <Button variant="ghost" className="h-11 shrink-0 md:h-8" onClick={onManagePersonas}>
+      <Button variant="ghost" className="h-11 shrink-0 sm:h-11 lg:h-8" onClick={onManagePersonas}>
         Manage personas
       </Button>
     </Card>

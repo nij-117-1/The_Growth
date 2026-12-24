@@ -64,23 +64,24 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
     <Card>
       <CardHeader>
         <CardTitle>Converted Markdown</CardTitle>
-        <CardAction className="flex flex-wrap items-center gap-3">
+        {/* Phones: the actions take their own row, so the title is not squeezed. */}
+        <CardAction className="flex flex-wrap items-center gap-3 max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-2 max-sm:mt-1 max-sm:justify-self-start">
           {markdown !== "" || isEditing ? (
-            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setIsEditing((value) => !value)}>
+            <Button variant="outline" size="sm" className="h-11 lg:h-7" onClick={() => setIsEditing((value) => !value)}>
               {isEditing ? <Eye className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}
               {isEditing ? "Preview" : "Edit"}
             </Button>
           ) : null}
-          <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleCopy} disabled={markdown === ""}>
+          <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 lg:h-7" onClick={handleCopy} disabled={markdown === ""}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
           </Button>
-          <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleDownload} disabled={markdown === ""} aria-label="Download Markdown file">
+          <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 lg:h-7" onClick={handleDownload} disabled={markdown === ""} aria-label="Download Markdown file">
             <Download className="h-4 w-4" />
             <span className="max-sm:sr-only">Download</span>
           </Button>
           {markdown !== "" && canShare && (
-            <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 sm:h-7" onClick={handleShare} aria-label="Share Markdown">
+            <Button variant="outline" size="sm" className="h-11 max-sm:w-11 max-sm:px-0 lg:h-7" onClick={handleShare} aria-label="Share Markdown">
               <Share2 className="h-4 w-4" />
               <span className="max-sm:sr-only">Share</span>
             </Button>
@@ -104,7 +105,7 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
           <VoiceTextarea
             value={markdown}
             onChange={(event) => setMarkdown(event.target.value)}
-            className="min-h-[24rem] font-mono text-base md:text-sm"
+            className="min-h-[24rem] font-mono text-base md:text-base lg:text-sm"
             aria-label="Markdown source"
           />
         ) : (

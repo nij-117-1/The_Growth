@@ -84,7 +84,7 @@ export function SuggestHistoryPanel({ entries, activeId, onOpen, onClear, disabl
                   type="button"
                   variant="destructive"
                   size="sm"
-                  className="min-h-11 sm:min-h-7"
+                  className="min-h-11 md:min-h-7 max-md:min-h-11"
                   onClick={() => {
                     setConfirmingClear(false);
                     onClear();
@@ -97,7 +97,7 @@ export function SuggestHistoryPanel({ entries, activeId, onOpen, onClear, disabl
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-7"
+                  className="min-h-11 md:min-h-7 max-md:min-h-11"
                   onClick={() => setConfirmingClear(false)}
                 >
                   Cancel
@@ -108,7 +108,7 @@ export function SuggestHistoryPanel({ entries, activeId, onOpen, onClear, disabl
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-11 sm:min-h-7"
+                className="min-h-11 md:min-h-7 max-md:min-h-11"
                 disabled={disabled}
                 onClick={() => setConfirmingClear(true)}
               >

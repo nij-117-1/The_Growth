@@ -78,7 +78,7 @@ export function PracticeBox({ word, language }: { word: string; language?: strin
               {error}
             </p>
           )}
-          <Button type="submit" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending || !sentence.trim()}>
+          <Button type="submit" variant="outline" className="h-11 gap-2 max-md:w-full md:h-9" disabled={isPending || !sentence.trim()}>
             {isPending && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
             {isPending ? "Checking…" : "Check my sentence"}
           </Button>
@@ -92,7 +92,7 @@ export function PracticeBox({ word, language }: { word: string; language?: strin
                 <p dir="auto" lang={speechLang(language)} className="min-w-0 break-words text-base">
                   {feedback.corrected_sentence}
                 </p>
-                <ListenButton className="h-11 shrink-0 sm:h-8" text={feedback.corrected_sentence} label="corrected sentence" language={language} />
+                <ListenButton className="h-11 shrink-0 md:h-8" text={feedback.corrected_sentence} label="corrected sentence" language={language} />
               </div>
               <p className="text-xs text-muted-foreground">AI-generated feedback; it can be wrong.</p>
             </div>

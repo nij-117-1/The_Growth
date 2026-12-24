@@ -96,17 +96,17 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
       <CardContent className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-url`}>Base URL</Label>
-          <Input className="h-11 text-base md:h-8 md:text-sm" inputMode="url" id={`${id}-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="off" />
+          <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" inputMode="url" id={`${id}-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="off" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor={`${id}-model`}>Model</Label>
-            <Input className="h-11 text-base md:h-8 md:text-sm" id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} placeholder={kind === "tts" ? "tts-model" : "asr-model"} autoComplete="off" />
+            <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} placeholder={kind === "tts" ? "tts-model" : "asr-model"} autoComplete="off" />
           </div>
           {kind === "tts" && (
             <div className="grid gap-2">
               <Label htmlFor={`${id}-voice`}>Voice</Label>
-              <Input className="h-11 text-base md:h-8 md:text-sm" id={`${id}-voice`} value={voice} onChange={(e) => setVoice(e.target.value)} placeholder="Zephyr" autoComplete="off" />
+              <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id={`${id}-voice`} value={voice} onChange={(e) => setVoice(e.target.value)} placeholder="Zephyr" autoComplete="off" />
             </div>
           )}
         </div>
@@ -121,11 +121,11 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {view.configured && (
-            <Button variant="outline" className="h-11 sm:h-8" onClick={() => { if (window.confirm(`Clear ${title.toLowerCase()} settings?`)) clear(); }} disabled={pending}>
+            <Button variant="outline" className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={() => { if (window.confirm(`Clear ${title.toLowerCase()} settings?`)) clear(); }} disabled={pending}>
               Clear
             </Button>
           )}
-          <Button className="h-11 sm:h-8" onClick={save} disabled={pending}>
+          <Button className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={save} disabled={pending}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </div>

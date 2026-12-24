@@ -61,7 +61,7 @@ export function NotesPage({ owner }: { owner: string }) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Brain Dump &amp; Notes</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className={notes.length > 0 ? "text-sm text-muted-foreground max-sm:hidden" : "text-sm text-muted-foreground"}>
           Get it out of your head: type anything, save it, and sort it out later. Add #tags to group ideas.
         </p>
       </header>
@@ -92,7 +92,11 @@ export function NotesPage({ owner }: { owner: string }) {
       ) : null}
 
       {tags.length > 0 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
+        <div
+          className="flex flex-wrap gap-2 max-sm:-mx-4 max-sm:-my-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[&>*]:shrink-0"
+          role="group"
+          aria-label="Filter by tag"
+        >
           <Button
             type="button"
             className="h-11 sm:h-8"
@@ -170,7 +174,7 @@ export function NotesPage({ owner }: { owner: string }) {
         </div>
       ) : null}
 
-      <ul className="grid gap-3">
+      <ul className="grid gap-3 max-lg:grid-cols-1">
         {visible.map((note) => (
           <NoteRow key={note.id} note={note} onTogglePin={() => void togglePin(note.id)} />
         ))}
@@ -187,13 +191,13 @@ function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void })
     .join(" · ");
 
   return (
-    <li className="flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
+    <li className="flex min-w-0 items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted">
       <Link
         href={`/tools/brain-dump/${note.id}`}
         className="flex min-w-0 flex-1 flex-col gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={`Open note ${title}`}
       >
-        <span className="truncate font-semibold">{title}</span>
+        <span className="truncate font-semibold max-sm:line-clamp-2 max-sm:break-words max-sm:whitespace-normal">{title}</span>
         {preview ? <span className="line-clamp-2 text-sm break-words text-muted-foreground">{preview}</span> : null}
         {meta ? <span className="truncate text-xs text-muted-foreground">{meta}</span> : null}
       </Link>

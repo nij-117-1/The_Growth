@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/actions.ts
+// src/features/tools/daily-schedule/actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -17,9 +17,9 @@ export async function saveHabitDataAction(input: unknown): Promise<ActionResult<
     const data = normalizeHabitData(input);
     await writeUserData(identity.username, HABIT_NAMESPACE, data);
     // Without this, browser Back can show cached habits, and the next tap would save over newer ones.
-    revalidatePath("/tasks/habits", "layout");
+    revalidatePath("/tasks/daily-schedule", "layout");
     return { ok: true, data };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not save habits." };
+    return { ok: false, error: error instanceof Error ? error.message : "Could not save your schedule." };
   }
 }

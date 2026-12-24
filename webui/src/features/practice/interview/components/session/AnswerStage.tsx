@@ -60,7 +60,7 @@ export function AnswerStage({
       label={question.topic || "Interview question"}
       error={error}
       actions={
-        <Button type="button" onClick={handleSubmit} disabled={!canSubmit} className="h-11 gap-1.5 sm:h-9">
+        <Button type="button" onClick={handleSubmit} disabled={!canSubmit} className="h-11 sm:h-11 gap-1.5 lg:h-9">
           {pending === "review" ? (
             <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
           ) : (
@@ -83,7 +83,7 @@ export function AnswerStage({
         <VoiceTextarea
           id="interview_answer"
           aria-describedby={tip ? "interview_answer_tip" : undefined}
-          className="min-h-40 resize-y bg-transparent"
+          className="min-h-40 resize-y bg-transparent max-lg:scroll-mb-24"
           placeholder="Type or speak your answer as you would say it…"
           maxLength={10000}
           value={answer}
@@ -101,16 +101,17 @@ export function AnswerStage({
       </div>
 
       {question.expected_keywords.length > 0 ? (
-        <Disclosure title="Stuck? Show a hint">
+        <Disclosure title="Stuck? Show a hint" className="max-lg:[&>summary]:min-h-11">
           <p className="text-muted-foreground">Try to cover: {question.expected_keywords.slice(0, 4).join(", ")}.</p>
         </Disclosure>
       ) : null}
 
-      <Disclosure title="Want a different question?">
+      <Disclosure title="Want a different question?" className="max-lg:[&>summary]:min-h-11">
         <div className="space-y-1.5">
           <Label htmlFor="question_direction">What should it be about? (optional)</Label>
           <Input
             id="question_direction"
+            className="md:max-lg:h-11"
             value={direction}
             onChange={(event) => setDirection(event.target.value)}
             disabled={isPending}
@@ -121,7 +122,7 @@ export function AnswerStage({
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 sm:h-11 gap-1.5 lg:h-8"
           disabled={isPending}
           onClick={() => onRegenerate(direction.trim() || undefined)}
         >

@@ -8,6 +8,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { z } from "zod";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { MessageSquareQuote } from "lucide-react";
 import { toast } from "sonner";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -51,6 +52,7 @@ const DEFAULTS: IdiomFormValues = {
 };
 
 export function IdiomGeneratorPage() {
+  const isPhone = useIsPhone();
   const saved = useSavedIdioms();
   const pair = useToolLanguagePair();
   const { remove: removeSavedIdiom, restore: restoreSavedIdiom } = saved;
@@ -136,7 +138,12 @@ export function IdiomGeneratorPage() {
         />
       }
       form={
-        <form id={FORM_ID} onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form
+          id={FORM_ID}
+          onSubmit={persisted.form.handleSubmit(tool.execute)}
+          // The starters after the form are phone and tablet only, so drop their gap on desktop.
+          className={saved.items.length === 0 ? "space-y-4 lg:mb-0" : "space-y-4"}
+        >
           <ToolLanguagePair />
           <SelectField
             label="Your level"
@@ -179,7 +186,29 @@ export function IdiomGeneratorPage() {
         </form>
       }
       history={
-        <SavedIdioms items={saved.items} onOpen={openSaved} onRemove={handleRemoveSaved} disabled={tool.isPending} />
+        <>
+          {/* Below lg the empty result page cannot be opened, so offer its one-tap starters here. */}
+          {!result && (
+            <div className="space-y-2 lg:hidden">
+              <p className="text-sm text-muted-foreground">Or start with one tap:</p>
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLE_THEMES.map((theme) => (
+                  <Button
+                    key={theme}
+                    type="button"
+                    variant="outline"
+                    className="h-11 md:h-8"
+                    disabled={!pair.chosen || tool.isPending}
+                    onClick={() => tryTheme(theme)}
+                  >
+                    Idiom about {theme.toLowerCase()}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          <SavedIdioms items={saved.items} onOpen={openSaved} onRemove={handleRemoveSaved} disabled={tool.isPending} />
+        </>
       }
       hasResult={Boolean(result)}
       result={
@@ -191,15 +220,25 @@ export function IdiomGeneratorPage() {
                   This lesson is in {resultLanguage}. Your pair is now {pair.targetLanguage}: get a new idiom to switch.
                 </p>
               )}
-              <IdiomActions
-                isSaved={saved.isSaved(result.idiom_in_target_language, resultLanguage)}
-                disabled={tool.isPending || !pair.chosen}
-                onSave={() => saved.save(result, resultLanguage)}
-                onTryAnother={submitForm}
-                getText={() => idiomToMarkdown(result)}
-                filename={`idiom-${resultLanguage.toLowerCase()}`}
-              />
-              <IdiomResult lesson={result} targetLanguage={resultLanguage} />
+              {/* On phones the actions come after the lesson and stick to the bottom while it is read.
+                  The wrapper ends the stickiness before the practice box, so it never covers typing. */}
+              <div className="flex flex-col gap-4">
+                {(() => {
+                  const actions = (
+                    <IdiomActions
+                      key="actions"
+                      isSaved={saved.isSaved(result.idiom_in_target_language, resultLanguage)}
+                      disabled={tool.isPending || !pair.chosen}
+                      onSave={() => saved.save(result, resultLanguage)}
+                      onTryAnother={submitForm}
+                      getText={() => idiomToMarkdown(result)}
+                      filename={`idiom-${resultLanguage.toLowerCase()}`}
+                    />
+                  );
+                  const lesson = <IdiomResult key="lesson" lesson={result} targetLanguage={resultLanguage} />;
+                  return isPhone ? [lesson, actions] : [actions, lesson];
+                })()}
+              </div>
               <IdiomPractice
                 key={`${resultLanguage}:${result.idiom_in_target_language}`}
                 idiom={result}
@@ -223,7 +262,7 @@ export function IdiomGeneratorPage() {
                       key={theme}
                       type="button"
                       variant="outline"
-                      className="h-11 sm:h-8"
+                      className="h-11 md:h-8"
                       disabled={!pair.chosen}
                       onClick={() => tryTheme(theme)}
                     >

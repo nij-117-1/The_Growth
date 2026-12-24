@@ -89,7 +89,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
 
   return (
     <section aria-label="Create a simulator" className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2 max-sm:flex-nowrap">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Create a simulator</h2>
           <p className="text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               maxLength={2000}
               placeholder="Where are you, what is your job there, and who or what do you deal with?"
               aria-describedby="simulator-description-hint"
-              className="rounded-md border border-input bg-background p-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+              className="rounded-md border border-input bg-background p-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring lg:text-sm"
             />
             <span id="simulator-description-hint" className="text-xs text-muted-foreground">
               {description.trim().length < 10 ? "Add at least 10 characters. " : null}
@@ -162,11 +162,11 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               disabled={busy}
               maxLength={80}
               placeholder="For example: Triage desk, evening shift"
-              className="min-h-11 rounded-md border border-input bg-background px-3 sm:min-h-9"
+              className="min-h-11 rounded-md border border-input bg-background px-3 max-lg:text-base sm:min-h-9"
             />
           </label>
           <p className="text-xs text-muted-foreground">Your description and name are sent to an AI model to draft the simulator.</p>
-          <Button type="submit" disabled={busy || description.trim().length < 10} className="min-h-11 sm:min-h-9">
+          <Button type="submit" disabled={busy || description.trim().length < 10} className="min-h-11 max-sm:w-full sm:min-h-9">
             {busy ? "Drafting the simulator…" : "Draft simulator"}
           </Button>
           {busy ? (
@@ -188,7 +188,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               onChange={(event) => setName(event.target.value)}
               disabled={busy}
               maxLength={80}
-              className="min-h-11 rounded-md border border-input bg-background px-3 sm:min-h-9"
+              className="min-h-11 rounded-md border border-input bg-background px-3 max-lg:text-base sm:min-h-9"
             />
           </label>
           <dl className="grid gap-3 text-sm">
@@ -207,11 +207,11 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               <Field label="Example inputs" value={draft.exampleInputs.map((item) => `- ${item}`).join("\n")} markdown />
             </dl>
           </details>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => save(true)} disabled={busy} className="min-h-11 sm:min-h-9">
+          <div className="flex flex-wrap gap-2 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <Button type="button" onClick={() => save(true)} disabled={busy} className="min-h-11 max-sm:w-full sm:min-h-9">
               {busy ? "Saving…" : "Save and start"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => save(false)} disabled={busy} className="min-h-11 sm:min-h-9">
+            <Button type="button" variant="outline" onClick={() => save(false)} disabled={busy} className="min-h-11 max-sm:flex-1 sm:min-h-9">
               Save for later
             </Button>
             <Button
@@ -219,7 +219,7 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
               variant="ghost"
               onClick={() => setDraft(null)}
               disabled={busy}
-              className="min-h-11 sm:min-h-9"
+              className="min-h-11 max-sm:flex-1 sm:min-h-9"
             >
               Edit description
             </Button>

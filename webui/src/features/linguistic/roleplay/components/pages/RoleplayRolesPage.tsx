@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
+import { cn } from "@/lib/utils";
 import {
   createRoleplayRoleAction,
   deleteRoleplayRoleAction,
@@ -41,6 +42,10 @@ export function RoleplayRolesPage() {
   const [pending, setPending] = useState<"save" | "delete" | "generate" | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [idea, setIdea] = useState("");
+  /** Phones show one panel at a time. Null until the learner picks one. */
+  const [view, setView] = useState<"list" | "form" | null>(null);
+  // With nothing saved yet, a phone starts on the form.
+  const panel = view ?? (roles?.length === 0 ? "form" : "list");
 
   const saved = editing ? roles?.find((role) => roleKey(role.name) === editing) : undefined;
   const dirty = saved ? form.prompt !== saved.prompt : form.name !== "" || form.prompt !== "";
@@ -76,13 +81,16 @@ export function RoleplayRolesPage() {
     setIdea("");
     setEditing(role ? roleKey(role.name) : null);
     setForm(role ? { name: role.name, prompt: role.prompt } : EMPTY_FORM);
+    setView("form");
     if (window.matchMedia("(max-width: 1023.98px)").matches) {
-      document.getElementById("role-form")?.scrollIntoView({ block: "start" });
+      // Next frame: on phones the form is not displayed until the panel has switched.
+      window.requestAnimationFrame(() => document.getElementById("role-form")?.scrollIntoView({ block: "start" }));
     }
   };
 
   const generate = async () => {
     clearMessages();
+    setView("form");
     setPending("generate");
     try {
       const result = await generateRoleplayRoleAction({ idea: idea.trim() });
@@ -109,6 +117,7 @@ export function RoleplayRolesPage() {
       document.getElementById(errors.name ? "role-name" : "role-prompt")?.focus();
       return;
     }
+    setView("form"); // stay here when the first save makes the list non-empty
     setPending("save");
     try {
       const result = editing
@@ -131,6 +140,7 @@ export function RoleplayRolesPage() {
     const key = roleKey(role.name);
     if (confirming !== key) return setConfirming(key);
     clearMessages();
+    setView("list");
     setPending("delete");
     try {
       const result = await deleteRoleplayRoleAction(role.name);
@@ -151,23 +161,53 @@ export function RoleplayRolesPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 lg:space-y-6">
-      <header className="space-y-1">
-        <Button asChild variant="ghost" size="sm" className="-ml-2 h-11 gap-2 md:h-8">
+      {/* Phones: the back link is an icon beside the title. */}
+      <header className="space-y-1 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:items-center">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 h-11 gap-2 max-md:size-11 max-md:px-0 md:h-8">
           <Link href="/linguistic/roleplay">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to Roleplay Chat
+            <span className="max-md:sr-only">Back to Roleplay Chat</span>
           </Link>
         </Button>
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">My roleplay personas</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground max-md:col-span-2">
           Save the characters you want to practise with again, such as your landlord or a job interviewer.
           Chats that already started keep their text.
         </p>
       </header>
 
+      <div role="group" aria-label="Show" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:hidden">
+        {(
+          [
+            ["list", `Saved${roles?.length ? ` (${roles.length})` : ""}`],
+            ["form", editing ? "Edit persona" : "New persona"],
+          ] as const
+        ).map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={panel === key}
+            onClick={() => setView(key)}
+            className={cn(
+              "min-h-11 rounded-md px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              panel === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-        <Card id="role-form" className="min-w-0 scroll-mt-20 lg:self-start">
-          <CardHeader>
+        <Card
+          id="role-form"
+          className={cn(
+            "min-w-0 scroll-mt-20 max-md:scroll-mt-36 max-md:overflow-visible max-md:bg-transparent max-md:py-0 max-md:ring-0 lg:self-start",
+            panel !== "form" && "max-md:hidden",
+          )}
+        >
+          {/* On phones the switch above already says "New persona". */}
+          <CardHeader className={cn("max-md:px-0", editing === null && !dirty && "max-md:hidden")}>
             <CardTitle className="flex items-center justify-between gap-2 text-base">
               <span className="min-w-0 truncate">{editing ? `Edit “${roleLabel(form.name)}”` : "New persona"}</span>
               {(editing !== null || dirty) && (
@@ -177,7 +217,7 @@ export function RoleplayRolesPage() {
               )}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 max-md:px-0">
             <form
               className="space-y-2 rounded-lg border border-border bg-muted/40 p-3"
               onSubmit={(event) => {
@@ -234,7 +274,7 @@ export function RoleplayRolesPage() {
                 <Label htmlFor="role-name" className="text-sm font-medium">Name</Label>
                 <Input
                   id="role-name"
-                  className="h-11 bg-transparent read-only:text-muted-foreground md:h-8"
+                  className="h-11 bg-transparent read-only:text-muted-foreground max-md:scroll-mb-24 md:h-8"
                   value={form.name}
                   maxLength={ROLE_NAME_MAX}
                   readOnly={editing !== null}
@@ -256,7 +296,7 @@ export function RoleplayRolesPage() {
                 <Label htmlFor="role-prompt" className="text-sm font-medium">Who is this character?</Label>
                 <VoiceTextarea
                   id="role-prompt"
-                  className="max-h-96 min-h-40 resize-y bg-transparent"
+                  className="max-h-96 min-h-40 resize-y bg-transparent max-md:scroll-mb-24"
                   value={form.prompt}
                   maxLength={PERSONA_MAX}
                   disabled={busy}
@@ -274,21 +314,30 @@ export function RoleplayRolesPage() {
                     "Start with “You are…”. Add a line “Goal for the learner: …” to see your goal in the chat."}
                 </p>
               </div>
-              {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-              {success && <p role="status" className="text-sm text-success">{success}</p>}
-              <Button type="submit" className="h-11 w-full md:h-8" disabled={busy || (saved !== undefined && !dirty)}>
-                {pending === "save" ? <Loader2 className="motion-safe:animate-spin" aria-hidden /> : <Save aria-hidden />}
-                {pending === "save" ? "Saving…" : editing ? "Save changes" : "Save persona"}
-              </Button>
+              <div className="space-y-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:space-y-2 max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
+                {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+                {success && <p role="status" className="text-sm text-success">{success}</p>}
+                <Button type="submit" className="h-11 w-full max-md:h-12 max-md:text-base md:h-8" disabled={busy || (saved !== undefined && !dirty)}>
+                  {pending === "save" ? <Loader2 className="motion-safe:animate-spin" aria-hidden /> : <Save aria-hidden />}
+                  {pending === "save" ? "Saving…" : editing ? "Save changes" : "Save persona"}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 lg:self-start">
-          <CardHeader>
+        <Card className={cn("min-w-0 lg:self-start", panel !== "list" && "max-md:hidden")}>
+          <CardHeader className="max-md:hidden">
             <CardTitle className="text-base">Saved personas{roles?.length ? ` (${roles.length})` : ""}</CardTitle>
           </CardHeader>
           <CardContent>
+            {/* Delete results, which on phones would otherwise sit in the hidden form. */}
+            {(actionError || success) && (
+              <div className="mb-3 md:hidden">
+                {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+                {success && <p role="status" className="text-sm text-success">{success}</p>}
+              </div>
+            )}
             {listError && (
               <div className="mb-3 space-y-2">
                 <p role="alert" className="text-sm text-destructive">{listError}</p>
@@ -300,9 +349,12 @@ export function RoleplayRolesPage() {
             ) : roles.length === 0 ? (
               <div className="space-y-2 py-6 text-center">
                 <p className="text-sm font-medium">No personas saved yet</p>
-                <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                <p className="mx-auto max-w-sm text-sm text-muted-foreground md:mb-0">
                   Try an idea such as “a strict job interviewer” or “a chatty neighbour” with Draft with AI, then save it.
                 </p>
+                <Button type="button" className="h-11 md:hidden" onClick={() => setView("form")}>
+                  Write a persona
+                </Button>
               </div>
             ) : (
               <ul className="divide-y">

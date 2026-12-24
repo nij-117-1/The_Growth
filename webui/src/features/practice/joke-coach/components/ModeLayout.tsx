@@ -63,7 +63,7 @@ export function ModeLayout({
           {form}
           {disabled && onCancel && (
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onCancel}>
+              <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={onCancel}>
                 Stop waiting
               </Button>
               <p className="text-xs text-muted-foreground">The AI may still finish, but its result will not be shown.</p>

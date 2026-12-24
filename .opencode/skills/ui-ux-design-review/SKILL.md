@@ -23,6 +23,7 @@ The templates hold the device-specific rules, layout skeletons, component patter
 | A desktop-only tool (admin, editor, dashboard, internal app) | `references/template-desktop.md` |
 | A review or audit | The matching template, sections 7 and 8 |
 | A deep phone-only audit of an existing page, with fixes | `mobile-responsive-audit` |
+| Converting an existing page into a new phone layout | `mobile-layout-redesign` |
 | "Design an app" with no clear screens yet | `project-planning` first, then return here |
 
 ### Crosswalk: one pattern, two layouts

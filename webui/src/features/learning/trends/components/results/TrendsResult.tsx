@@ -47,7 +47,7 @@ export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: Trends
         </p>
         {result.query_used && (
           <p className="text-xs text-muted-foreground">
-            Search query: <code className="rounded bg-muted px-1 py-0.5">{result.query_used}</code>
+            Search query: <code className="rounded bg-muted px-1 py-0.5 max-md:break-all">{result.query_used}</code>
           </p>
         )}
       </div>
@@ -92,12 +92,12 @@ export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: Trends
           </h3>
           <ul className="space-y-2">
             {result.items.map((item) => (
-              <li key={item.url} className="rounded-md border border-border bg-card p-3">
+              <li key={item.url} className="rounded-md border border-border bg-card p-3 max-md:break-words">
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-start gap-1 font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-start gap-1 font-medium max-md:min-h-11 max-md:break-words underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>{item.title}</span>
                   <ExternalLink aria-hidden="true" className="mt-1 h-3 w-3 shrink-0" />

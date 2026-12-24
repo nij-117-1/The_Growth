@@ -24,10 +24,10 @@ export function CaughtUpPanel({ nextDueAt, disabled, onPractise }: { nextDueAt: 
           Next review: <time dateTime={nextDueAt}>{formatWhen(nextDueAt)}</time>
         </p>
         <div className="flex w-full flex-col gap-2 pt-2 sm:w-auto sm:flex-row">
-          <Button type="button" className="h-11 sm:h-9" disabled={disabled} onClick={onPractise}>
+          <Button type="button" className="h-11 sm:h-11 md:h-9" disabled={disabled} onClick={onPractise}>
             Practise early
           </Button>
-          <Button asChild variant="outline" className="h-11 sm:h-9">
+          <Button asChild variant="outline" className="h-11 sm:h-11 md:h-9">
             <Link href="/learning/memory-questions">Question Bank</Link>
           </Button>
         </div>
@@ -48,7 +48,7 @@ export function EarlyDonePanel({ disabled, onBack }: { disabled: boolean; onBack
         <p className="max-w-sm text-sm text-muted-foreground">
           Every question that is not due yet has been shown in this practice run.
         </p>
-        <Button type="button" className="h-11 sm:h-9" disabled={disabled} onClick={onBack}>
+        <Button type="button" className="h-11 sm:h-11 md:h-9" disabled={disabled} onClick={onBack}>
           Back to due questions
         </Button>
       </CardContent>
@@ -87,7 +87,7 @@ export function SessionSummary({ counts, disabled, onReset }: { counts: QuizSess
           <Count label="Missed" value={counts.missed} />
           <Count label="Skipped" value={counts.skipped} />
         </dl>
-        <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-9" disabled={disabled} onClick={onReset}>
+        <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 md:h-9" disabled={disabled} onClick={onReset}>
           <RotateCcw className="h-4 w-4" aria-hidden />
           Start a new session
         </Button>

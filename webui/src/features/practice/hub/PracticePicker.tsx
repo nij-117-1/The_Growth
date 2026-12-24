@@ -6,7 +6,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +60,14 @@ function subscribeRecent(onChange: () => void) {
     window.removeEventListener("storage", onChange);
     window.removeEventListener(RECENT_EVENT, onChange);
   };
+}
+
+const PHONE_QUERY = "(max-width: 639.98px)";
+
+function subscribePhone(onChange: () => void) {
+  const media = window.matchMedia(PHONE_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
 }
 
 function rememberTool(id: string) {
@@ -118,6 +126,18 @@ export function PracticePicker() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(ALL);
   const recentRaw = useSyncExternalStore(subscribeRecent, readRecent, () => "");
+  // The long placeholder is cut off on a phone.
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  /** Phones: the filters stay on screen, so after a change show the list from its start. */
+  function showListStart() {
+    if (!window.matchMedia("(max-width: 767.98px)").matches) return;
+    window.requestAnimationFrame(() => {
+      const el = resultsRef.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+    });
+  }
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   // A search looks everywhere, so it is never emptied by a group chosen earlier.
@@ -142,7 +162,7 @@ export function PracticePicker() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
+      <div className="space-y-3 max-md:sticky max-md:top-[var(--sticky-top,var(--navbar-height,4rem))] max-md:z-10 max-md:-mx-4 max-md:space-y-2 max-md:border-b max-md:border-border max-md:bg-background max-md:px-4 max-md:py-2">
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
@@ -150,11 +170,15 @@ export function PracticePicker() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search practice tools"
-            placeholder="What do you want to practise? e.g. salary, interview, quiz"
+            placeholder={phone ? "Search, e.g. salary or quiz" : "What do you want to practise? e.g. salary, interview, quiz"}
             className="h-11 pl-9"
           />
         </div>
-        <div role="group" aria-label="Show a group" className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="Show a group"
+          className="flex flex-wrap gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+        >
           {[{ id: ALL, label: "All" }, ...practiceSections].map((item) => (
             <Button
               key={item.id}
@@ -164,8 +188,9 @@ export function PracticePicker() {
               onClick={() => {
                 setFilter(item.id);
                 setQuery("");
+                showListStart();
               }}
-              className="h-11 rounded-full px-4 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-9"
+              className="h-11 rounded-full px-4 max-md:shrink-0 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-9"
             >
               {item.label}
             </Button>
@@ -176,6 +201,8 @@ export function PracticePicker() {
       <p role="status" className="sr-only">
         {words.length ? `${count} ${count === 1 ? "tool" : "tools"} found` : ""}
       </p>
+
+      <div ref={resultsRef} aria-hidden className="!mt-0 scroll-mt-[calc(var(--sticky-top,var(--navbar-height,4rem))+7.5rem)] md:hidden" />
 
       {recent.length > 0 && <ToolGroup id="recent" label="Pick up again" tools={recent} />}
 

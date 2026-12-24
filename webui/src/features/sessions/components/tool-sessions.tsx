@@ -462,7 +462,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
           <>
             {picker && (
               <div className="mx-auto flex w-full max-w-7xl items-center gap-2 pb-4">
-                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-9" onClick={showSessionList}>
+                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={showSessionList}>
                   <ArrowLeft className="h-4 w-4" aria-hidden />
                   All sessions
                 </Button>

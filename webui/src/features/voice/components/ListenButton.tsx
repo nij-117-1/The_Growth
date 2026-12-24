@@ -53,7 +53,7 @@ export function ListenButton({ text, label = "response", className, language, ra
       aria-pressed={playing}
       aria-label={name}
       title={name}
-      className={cn("h-11 sm:h-8 gap-1.5 text-muted-foreground hover:text-foreground", playing && "text-primary", className)}
+      className={cn("h-11 sm:h-11 lg:h-8 gap-1.5 text-muted-foreground hover:text-foreground", playing && "text-primary", className)}
     >
       {playing ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}
       <span className="text-xs">{playing ? "Stop" : caption}</span>

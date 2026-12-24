@@ -92,7 +92,7 @@ export function AnswerCheck({ label, placeholder, reply, onChange, request }: An
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 sm:h-11 gap-1.5 md:h-8"
           onClick={check}
           disabled={!answer.trim() || isChecking}
         >

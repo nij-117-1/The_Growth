@@ -61,7 +61,7 @@ export function SocraticResult({ result, topic, onReply }: SocraticResultProps) 
 
       {result.pedagogical_goal.trim() !== "" && (
         <details className="rounded-lg border border-border p-3 text-sm">
-          <summary className="flex min-h-8 cursor-pointer items-center rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <summary className="flex min-h-8 max-md:min-h-11 cursor-pointer items-center rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Reveal what these questions lead to (spoiler)
           </summary>
           <MarkdownContent content={result.pedagogical_goal} layout="prose" />
@@ -107,7 +107,7 @@ function QuestionCard({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 gap-1.5 sm:h-8"
+              className="h-11 sm:h-11 gap-1.5 md:h-8"
               onClick={() => setShowHint((open) => !open)}
               aria-expanded={showHint}
               aria-label={`${showHint ? "Hide" : "Show"} hint for question ${number}`}

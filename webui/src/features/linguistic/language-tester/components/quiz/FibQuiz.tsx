@@ -5,8 +5,8 @@
  */
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
-import { AlertTriangle, Check, Loader2, X } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -16,6 +16,7 @@ import { fibEvaluateAction } from "../../actions/fib";
 import { fillBlank, isExactAnswer } from "../../lib/text";
 import { ANSWER_MAX, type FibAnswer, type FibQuestion, type FibResult } from "../../types";
 import { ListenButton } from "@/features/voice/components/ListenButton";
+import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
 
 type Change = (current: FibAnswer) => FibAnswer;
 
@@ -35,34 +36,64 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
   const done = entries.filter(isDone).length;
   // Remounts the cards on restart, so pending and error state is dropped too.
   const [round, setRound] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Phones show one sentence at a time; a finished set can also be listed for review.
+  const [current, setCurrent] = useState(() => Math.max(0, entries.findIndex((entry) => !isDone(entry))));
+  const [reviewing, setReviewing] = useState(false);
+  const showAll = reviewing && done === total;
+
+  const goTo = (index: number) => {
+    setCurrent(index);
+    showOnPhone(() => (showAll ? rootRef.current?.querySelector(`[data-question="${index}"]`) : rootRef.current));
+  };
+
+  const states: QuestionState[] = entries.map((entry) => {
+    if (entry?.revealed) return "wrong";
+    if (entry?.evaluation?.is_correct) return "correct";
+    if (entry?.evaluation) return "wrong";
+    return entry?.answer.trim() ? "answered" : "open";
+  });
 
   const restart = (keepCorrect: boolean) => {
     const kept = entries.flatMap((entry, index) =>
       keepCorrect && entry?.evaluation?.is_correct && !entry.revealed ? [[String(index), entry] as const] : [],
     );
     onRestart(Object.fromEntries(kept));
+    const keptIndexes = new Set(kept.map(([index]) => index));
+    setCurrent(Math.max(0, entries.findIndex((_, index) => !keptIndexes.has(String(index)))));
+    setReviewing(false);
+    showOnPhone(() => rootRef.current);
     setRound((current) => current + 1);
   };
 
   return (
-    <div className="space-y-4">
-      {result.questions.map((question, index) => (
-        <FibCard
-          key={`${round}-${index}`}
-          question={question}
-          index={index}
-          entry={progress[index]}
-          language={result.pair?.target}
-          onChange={(change) => onAnswer(index, change)}
-        />
-      ))}
+    <div ref={rootRef} className={cn("space-y-4", PHONE_SCROLL_MARGIN)}>
+      <QuizNav states={states} current={showAll ? null : current} onSelect={goTo} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+      <div className={cn("space-y-4", !showAll && "max-md:min-h-[45dvh]")}>
+        {result.questions.map((question, index) => (
+          <div
+            key={`${round}-${index}`}
+            data-question={index}
+            className={cn(PHONE_SCROLL_MARGIN, !showAll && index !== current && "max-md:hidden")}
+          >
+            <FibCard
+              question={question}
+              index={index}
+              entry={progress[index]}
+              language={result.pair?.target}
+              onChange={(change) => onAnswer(index, change)}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-background/95 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:backdrop-blur max-md:-mx-4 max-md:gap-2 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6 max-md:[@media(max-height:480px)]:static">
         <p role="status" className="text-sm font-medium">
           {correct} of {total} correct{done < total ? `, ${total - done} to go` : ""}
         </p>
         {done > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:*:flex-1">
             {done === total && correct < total && (
               <Button type="button" className="h-11 sm:h-9" onClick={() => restart(true)}>
                 Retry missed ({total - correct})
@@ -71,6 +102,55 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
             <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => restart(false)}>
               Start over
             </Button>
+          </div>
+        )}
+        {!showAll && (
+          <div className="flex w-full gap-2 md:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              className="size-11 shrink-0"
+              onClick={() => goTo(current - 1)}
+              disabled={current === 0}
+              aria-label="Previous sentence"
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            {done === total ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-11 flex-1"
+                onClick={() => {
+                  setReviewing(true);
+                  showOnPhone(() => rootRef.current);
+                }}
+              >
+                Review all
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant={isDone(entries[current]) ? "default" : "outline"}
+                className="h-11 flex-1 gap-1.5"
+                onClick={() => goTo((current + 1) % total)}
+              >
+                {current < total - 1 ? "Next sentence" : "Back to the first"}
+                <ChevronRight aria-hidden />
+              </Button>
+            )}
+            {done === total && (
+              <Button
+                type="button"
+                variant="outline"
+                className="size-11 shrink-0"
+                onClick={() => goTo(current + 1)}
+                disabled={current === total - 1}
+                aria-label="Next sentence"
+              >
+                <ChevronRight aria-hidden />
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -157,7 +237,7 @@ function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
         <div className="flex items-center gap-2">
           <VoiceInput
             wrapperClassName="flex-1 min-w-0"
-            className="h-11 w-full bg-transparent md:h-9"
+            className="h-11 w-full bg-transparent max-md:scroll-mb-40 md:h-9"
             aria-label={`Missing word in sentence ${index + 1}`}
             placeholder="Missing word…"
             dir="auto"

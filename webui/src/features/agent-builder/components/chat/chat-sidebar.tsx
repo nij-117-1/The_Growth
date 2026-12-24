@@ -1,7 +1,8 @@
 // src/features/agent-builder/components/chat/chat-sidebar.tsx
 /**
- * History sidebar: a pinned New chat button above the conversation list. Used in
- * the desktop sidebar and the mobile drawer. The agent is chosen in the top bar.
+ * History sidebar: a pinned New chat button and the conversation list. Used in the
+ * desktop sidebar and the phone chat list, where the button sits at the bottom in
+ * thumb reach. The agent is chosen in the top bar.
  */
 "use client";
 
@@ -33,9 +34,13 @@ export function ChatSidebar({
 }: ChatSidebarProps) {
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-muted/30">
-      {/* Right padding on phones leaves room for the drawer's close button. */}
-      <div className="px-3 pb-2 pt-3 pr-12 md:pr-3">
-        <Button variant="outline" className="h-11 w-full justify-start gap-2 bg-background font-normal" onClick={onNewThread} disabled={!hasAgent}>
+      <div className="px-3 pb-2 pt-3 max-md:order-last max-md:border-t max-md:bg-background max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Button
+          variant="outline"
+          className="h-11 w-full justify-start gap-2 bg-background font-normal max-md:h-12 max-md:justify-center max-md:border-primary max-md:bg-primary max-md:text-base max-md:font-medium max-md:text-primary-foreground"
+          onClick={onNewThread}
+          disabled={!hasAgent}
+        >
           <SquarePen className="size-4" aria-hidden="true" />
           New chat
         </Button>

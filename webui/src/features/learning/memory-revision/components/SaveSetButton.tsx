@@ -45,14 +45,14 @@ export function SaveSetButton({ topic, technique, result, completedSteps, savedI
   return (
     <div className="flex flex-wrap items-center gap-2">
       {saved ? (
-        <Button asChild variant="outline" className="h-11 gap-2 sm:h-9">
+        <Button asChild variant="outline" className="h-11 gap-2 max-md:w-full sm:h-11 md:h-9">
           <Link href={`/learning/memory-revision/${savedId}`}>
             <Check className="h-4 w-4 text-success" aria-hidden />
             Saved. Open revision
           </Link>
         </Button>
       ) : (
-        <Button type="button" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={save}>
+        <Button type="button" className="h-11 gap-2 max-md:w-full sm:h-11 md:h-9" disabled={isPending} onClick={save}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <BookmarkPlus className="h-4 w-4" aria-hidden />}
           {isPending ? "Saving…" : "Save for revision"}
         </Button>

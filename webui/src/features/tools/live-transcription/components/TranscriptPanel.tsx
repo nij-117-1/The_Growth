@@ -53,13 +53,13 @@ export function TranscriptPanel({ session, live, queued }: Props) {
         </span>
         {segments.length > 0 && (
           <span className="flex gap-1">
-            <Button variant="ghost" size="sm" className="h-11 sm:h-7" onClick={() => void copyAll()}>
+            <Button variant="ghost" size="sm" className="h-11 sm:h-11 lg:h-7" onClick={() => void copyAll()}>
               <Copy className="size-4" aria-hidden /> Copy
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              className="h-11 sm:h-7"
+              className="h-11 sm:h-11 lg:h-7"
               onClick={() =>
                 downloadFile(`${session.title}.md`, new Blob([sessionToMarkdown(session)], { type: "text/markdown" }))
               }
@@ -79,10 +79,10 @@ export function TranscriptPanel({ session, live, queued }: Props) {
         <ol
           tabIndex={0}
           aria-label="Transcript"
-          className="max-h-[480px] space-y-3 overflow-y-auto rounded-md pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="max-h-[480px] max-lg:max-h-[50dvh] space-y-3 overflow-y-auto rounded-md pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {segments.map((segment) => (
-            <li key={segment.index} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm leading-relaxed">
+            <li key={segment.index} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 max-sm:grid-cols-1 max-sm:gap-0 text-sm leading-relaxed">
               <time className="pt-0.5 text-xs tabular-nums text-muted-foreground" dateTime={segment.createdAt}>
                 {mounted ? clock(segment.createdAt) : ""}
               </time>

@@ -28,6 +28,11 @@ export function LanguageTesterPage() {
     action: assessmentGenerateAction,
   });
 
+  const examples = ["Ordering food at a café", "Asking for directions", "A job interview"].map((scenario) => ({
+    label: scenario,
+    onSelect: () => t.runWith({ scenario }),
+  }));
+
   return (
     <TesterLayout
       title="Multiple-Choice Test"
@@ -46,6 +51,7 @@ export function LanguageTesterPage() {
       privacyNote="Your language pair and these settings are sent to the AI model."
       personaName="user_details"
       withCount
+      examples={examples}
       hasResult={Boolean(t.result)}
       result={
         t.result ? (
@@ -67,10 +73,7 @@ export function LanguageTesterPage() {
             title="Your test appears here"
             description="Answer every question, check your score, then retry only the ones you missed."
             disabled={t.tool.isPending || !t.pair.chosen}
-            examples={["Ordering food at a café", "Asking for directions", "A job interview"].map((scenario) => ({
-              label: scenario,
-              onSelect: () => t.runWith({ scenario }),
-            }))}
+            examples={examples}
           />
         )
       }

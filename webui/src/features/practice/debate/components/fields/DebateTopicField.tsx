@@ -75,7 +75,7 @@ export function DebateTopicField({
       avoid: [...DEBATE_TOPIC_PRESETS, ...shown].slice(-100),
     });
 
-  const chip = "h-11 gap-1.5 sm:h-8";
+  const chip = "h-11 gap-1.5 lg:h-8";
 
   return (
     <div className="space-y-2">
@@ -94,7 +94,7 @@ export function DebateTopicField({
         placeholder="e.g. A four-day work week should be the norm"
         aria-invalid={!!error}
         aria-describedby={error ? ERROR_ID : undefined}
-        className="min-h-16 resize-none bg-transparent"
+        className="min-h-16 resize-none bg-transparent md:text-base lg:text-sm"
       />
       {error && (
         <p id={ERROR_ID} role="alert" className="text-xs text-destructive">
@@ -159,7 +159,7 @@ export function DebateTopicField({
               placeholder="About… (optional)"
               maxLength={200}
               disabled={disabled}
-              className="h-11 sm:h-8"
+              className="h-11 md:h-11 md:text-base lg:h-8 lg:text-sm"
             />
             <Button
               type="button"
@@ -167,7 +167,7 @@ export function DebateTopicField({
               variant="secondary"
               onClick={getIdeas}
               disabled={disabled || suggest.isPending}
-              className="h-11 shrink-0 gap-1.5 sm:h-8"
+              className="h-11 shrink-0 gap-1.5 lg:h-8"
             >
               {ideas.length > 0 && <RefreshCw className="h-3.5 w-3.5" aria-hidden />}
               {suggest.isPending ? "Thinking…" : ideas.length > 0 ? "More" : "Get ideas"}
@@ -192,7 +192,7 @@ export function DebateTopicField({
                       setOpen(false);
                     }}
                     disabled={disabled}
-                    className="min-h-11 w-full rounded-md border px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:min-h-0"
+                    className="min-h-11 w-full rounded-md border px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 lg:min-h-0"
                   >
                     {item.text}
                   </button>

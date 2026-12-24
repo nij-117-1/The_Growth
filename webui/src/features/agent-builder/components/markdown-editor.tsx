@@ -36,8 +36,8 @@ export function MarkdownEditor({ id, label, value, onChange, placeholder, disabl
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          {actions}
+        <div className="flex flex-wrap items-center gap-2 max-md:contents">
+          {actions && <div className="max-md:order-last max-md:w-full max-md:*:w-full md:contents">{actions}</div>}
           <div className="flex rounded-lg border p-0.5" role="group" aria-label={`${label} view`}>
             {[false, true].map((isPreview) => (
               <Button
@@ -45,7 +45,7 @@ export function MarkdownEditor({ id, label, value, onChange, placeholder, disabl
                 type="button"
                 variant={preview === isPreview ? "secondary" : "ghost"}
                 size="sm"
-                className="h-10 px-3 md:h-7"
+                className="h-11 px-4 md:h-7 md:px-3"
                 aria-pressed={preview === isPreview}
                 onClick={() => setPreview(isPreview)}
               >

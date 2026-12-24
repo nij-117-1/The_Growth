@@ -1,5 +1,5 @@
-// src/features/tools/habit-tracker/components/HabitForm.tsx
-/** Create or edit a habit: name, how often, whether it is yes/no or counted, and its colour. */
+// src/features/tools/daily-schedule/components/HabitForm.tsx
+/** Create or edit a scheduled task: name, time of day, how often, whether it is yes/no or counted, and its colour. */
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
@@ -32,11 +32,13 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
   const [target, setTarget] = useState<number>(initial?.target ?? 8);
   const [unit, setUnit] = useState(initial?.unit ?? "");
   const [color, setColor] = useState<HabitColor>(initial?.color ?? "orange");
+  // New tasks start with a time to adjust; an edited task keeps "any time" if that is what it had.
+  const [time, setTime] = useState(initial ? (initial.time ?? "") : "09:00");
 
   const weekdayError = frequency === "weekdays" && weekdays.length === 0 ? "Pick at least one day." : null;
   const targetError = counted && (!Number.isFinite(target) || target < 1) ? "Target must be at least 1." : null;
   const [submitted, setSubmitted] = useState(false);
-  const nameError = submitted && !name.trim() ? "Give the habit a name." : null;
+  const nameError = submitted && !name.trim() ? "Give the task a name." : null;
 
   function toggleWeekday(day: number) {
     setWeekdays((current) => (current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()));
@@ -65,15 +67,16 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
       target: counted ? Math.min(MAX_TARGET, Math.round(target)) : null,
       unit: counted ? unit.trim().slice(0, UNIT_MAX) : "",
       color,
+      time: time || null,
     });
   }
 
   return (
     <Card>
       <CardContent>
-        <form onSubmit={submit} noValidate className="space-y-5" aria-label={initial ? `Edit ${initial.name}` : "New habit"}>
+        <form onSubmit={submit} noValidate className="space-y-5" aria-label={initial ? `Edit ${initial.name}` : "New task"}>
           <div className="space-y-2">
-            <Label htmlFor={`${id}-name`}>Habit name</Label>
+            <Label htmlFor={`${id}-name`}>Task name</Label>
             <VoiceInput
               id={`${id}-name`}
               value={name}
@@ -87,6 +90,19 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               className="h-11 md:h-9"
             />
             {nameError ? <p id={`${id}-name-error`} role="alert" className="text-sm text-destructive">{nameError}</p> : null}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-time`}>Time</Label>
+            <Input
+              id={`${id}-time`}
+              type="time"
+              value={time}
+              aria-describedby={`${id}-time-hint`}
+              onChange={(event) => setTime(event.target.value)}
+              className="h-11 w-40 md:h-9"
+            />
+            <p id={`${id}-time-hint`} className="text-sm text-muted-foreground">Leave empty to do it at any time of day.</p>
           </div>
 
           <fieldset className="space-y-2">
@@ -212,7 +228,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               </Button>
             ) : null}
             <Button type="submit" className="h-11 md:h-8">
-              {initial ? "Save changes" : "Add habit"}
+              {initial ? "Save changes" : "Add task"}
             </Button>
           </div>
         </form>

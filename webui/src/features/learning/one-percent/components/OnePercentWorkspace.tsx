@@ -263,8 +263,8 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
       </header>
 
       {editingForm && (
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="max-md:overflow-visible">
+          <CardContent className="pt-6 max-md:pt-0">
             <StartForm
               initial={session.form}
               submitLabel="Save answers"
@@ -298,7 +298,7 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
         />
       )}
 
-      <div className="grid grid-cols-2 gap-2 lg:hidden" role="group" aria-label="Choose what to show">
+      <div className="grid grid-cols-2 gap-2 lg:hidden max-md:sticky max-md:top-(--navbar-height) max-md:z-20 max-md:-mx-4 max-md:border-b max-md:border-border max-md:bg-background max-md:px-4 max-md:py-2" role="group" aria-label="Choose what to show">
         <Button
           variant={view === "chat" ? "default" : "outline"}
           aria-pressed={view === "chat"}

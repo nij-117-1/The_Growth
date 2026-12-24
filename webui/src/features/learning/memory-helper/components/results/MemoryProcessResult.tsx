@@ -80,7 +80,7 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
 
       {result.memory_hooks.length > 0 && (
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => setHooksOpen(!hooksExpanded)} aria-expanded={hooksExpanded}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-8" onClick={() => setHooksOpen(!hooksExpanded)} aria-expanded={hooksExpanded}>
             {hooksExpanded ? "Collapse all" : "Expand all"}
           </Button>
         </div>

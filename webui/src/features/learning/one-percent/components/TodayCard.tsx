@@ -27,7 +27,7 @@ export function TodayCard({ action, days, today, saving, error, onToggle }: Toda
 
   return (
     <Card className="border-primary/40">
-      <CardContent className="space-y-3 pt-6">
+      <CardContent className="space-y-3 pt-6 max-md:pt-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">Today&apos;s practice</h2>
@@ -41,7 +41,7 @@ export function TodayCard({ action, days, today, saving, error, onToggle }: Toda
             aria-pressed={done}
             disabled={saving}
             onClick={() => onToggle(!done)}
-            className="min-h-11"
+            className="min-h-11 max-md:w-full"
           >
             {saving ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Check aria-hidden />}
             {done ? "Done (tap to undo)" : "I did it today"}

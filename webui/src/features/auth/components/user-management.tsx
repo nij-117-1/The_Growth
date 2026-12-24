@@ -85,19 +85,19 @@ export function UserManagement({ users, currentUser, initialFilter }: UserManage
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 basis-56">
+        <div className="relative min-w-0 flex-1 basis-56 max-sm:basis-full">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" aria-label="Search users" placeholder="Search name, email or role" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+          <Input type="search" aria-label="Search users" placeholder="Search name, email or role" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9 max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" />
         </div>
-        <Button onClick={() => setOpen({ kind: 'create' })} className="h-11 md:h-8">
+        <Button onClick={() => setOpen({ kind: 'create' })} className="h-11 max-sm:w-full md:h-8 max-lg:pointer-coarse:h-11">
           <Plus className="size-4" aria-hidden="true" />
           Create user
         </Button>
       </div>
 
-      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter by status" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {(['all', 'active', 'pending', 'inactive'] as const).map((f) => (
-          <Button key={f} variant={filter === f ? 'default' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="h-11 sm:h-8">
+          <Button key={f} variant={filter === f ? 'default' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="h-11 sm:h-8 max-lg:pointer-coarse:h-11">
             {f === 'all' ? 'All' : STATUS[f].label} ({count(f)})
           </Button>
         ))}
@@ -107,19 +107,19 @@ export function UserManagement({ users, currentUser, initialFilter }: UserManage
         <div className="rounded-xl border-2 border-dashed border-border px-4 py-12 text-center text-sm text-muted-foreground">
           <p>{users.length === 0 ? 'No password accounts yet.' : 'No users match.'}</p>
           {users.length > 0 && (
-            <Button variant="outline" className="mt-3 h-11 sm:h-8" onClick={() => { setQuery(''); setFilter('all'); }}>
+            <Button variant="outline" className="mt-3 h-11 sm:h-8 max-lg:pointer-coarse:h-11" onClick={() => { setQuery(''); setFilter('all'); }}>
               Clear search and filter
             </Button>
           )}
         </div>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card max-sm:space-y-2 max-sm:divide-y-0 max-sm:border-0 max-sm:bg-transparent">
           {shown.map((user) => {
             const self = user.username === currentUser;
             return (
-              <li key={user.username} className="flex items-start gap-3 p-3 sm:px-4 lg:items-center">
-                <div className="grid min-w-0 flex-1 gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
-                  <div className="min-w-0">
+              <li key={user.username} className="flex items-start gap-3 p-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:rounded-xl max-sm:border max-sm:border-border max-sm:bg-card sm:px-4 lg:items-center">
+                <div className="grid min-w-0 flex-1 gap-2 max-sm:col-start-1 max-sm:row-start-1 max-sm:flex max-sm:flex-wrap max-sm:content-start max-sm:gap-x-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+                  <div className="min-w-0 max-sm:w-full">
                     <p className="break-all font-medium">
                       {user.username}
                       {self && <span className="ml-2 text-xs font-normal text-muted-foreground">(you)</span>}
@@ -127,27 +127,27 @@ export function UserManagement({ users, currentUser, initialFilter }: UserManage
                     <p className="break-all text-sm text-muted-foreground">{user.email}</p>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {user.roles.map((role) => <Badge key={role} variant="secondary">{role}</Badge>)}
+                    {user.roles.map((role) => <Badge key={role} variant="secondary" className="max-lg:max-w-full max-lg:shrink">{role}</Badge>)}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     <Badge variant="outline" className={STATUS[user.status].className}>{STATUS[user.status].label}</Badge>
                     {user.locked && <Badge variant="destructive">Locked</Badge>}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground max-sm:w-full">
                     {user.lastLoginAt ? `Last sign-in ${date(user.lastLoginAt)}` : `Created ${date(user.createdAt)}`}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                <div className="flex shrink-0 flex-col items-end gap-2 max-sm:contents sm:flex-row sm:items-center">
                   {user.status === 'pending' && (
-                    <Button onClick={() => setOpen({ kind: 'activate', user })} disabled={pending} className="h-11 sm:h-8">Approve</Button>
+                    <Button onClick={() => setOpen({ kind: 'activate', user })} disabled={pending} className="h-11 max-sm:col-span-2 sm:h-8 max-lg:pointer-coarse:h-11">Approve</Button>
                   )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Actions for ${user.username}`}>
+                      <Button variant="ghost" size="icon" className="size-11 max-sm:col-start-2 max-sm:row-start-1 sm:size-8 max-lg:pointer-coarse:size-11" aria-label={`Actions for ${user.username}`}>
                         <MoreHorizontal aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52 [&_[role=menuitem]]:min-h-11 sm:[&_[role=menuitem]]:min-h-8">
+                    <DropdownMenuContent align="end" className="w-52 [&_[role=menuitem]]:min-h-11 sm:[&_[role=menuitem]]:min-h-8 max-lg:pointer-coarse:[&_[role=menuitem]]:min-h-11">
                       <DropdownMenuItem onSelect={() => setOpen({ kind: 'roles', user })}>Edit roles</DropdownMenuItem>
                       {!self && <DropdownMenuItem onSelect={() => setOpen({ kind: 'password', user })}>Reset password</DropdownMenuItem>}
                       {user.locked && (
@@ -174,14 +174,14 @@ export function UserManagement({ users, currentUser, initialFilter }: UserManage
       {open?.kind === 'password' && <ChangePasswordDialog username={open.user.username} onClose={() => setOpen(null)} onDone={done} />}
       {(open?.kind === 'activate' || open?.kind === 'deactivate' || open?.kind === 'signout') && (
         <AlertDialog open onOpenChange={(value) => !value && setOpen(null)}>
-          <AlertDialogContent>
+          <AlertDialogContent className="max-h-[90dvh] overflow-y-auto data-[size=default]:max-w-[min(20rem,calc(100%-2rem))]">
             <AlertDialogHeader>
-              <AlertDialogTitle>{CONFIRM[open.kind].title} &ldquo;{open.user.username}&rdquo;?</AlertDialogTitle>
+              <AlertDialogTitle className="max-sm:[overflow-wrap:anywhere]">{CONFIRM[open.kind].title} &ldquo;{open.user.username}&rdquo;?</AlertDialogTitle>
               <AlertDialogDescription>{CONFIRM[open.kind].text}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
-              <AlertDialogAction className="h-11 sm:h-8" variant={open.kind === 'deactivate' ? 'destructive' : 'default'} onClick={() => confirm(open.kind as keyof typeof CONFIRM, open.user)}>
+              <AlertDialogCancel className="h-11 sm:h-8 max-lg:pointer-coarse:h-11">Cancel</AlertDialogCancel>
+              <AlertDialogAction className="h-11 sm:h-8 max-lg:pointer-coarse:h-11" variant={open.kind === 'deactivate' ? 'destructive' : 'default'} onClick={() => confirm(open.kind as keyof typeof CONFIRM, open.user)}>
                 {CONFIRM[open.kind].button}
               </AlertDialogAction>
             </AlertDialogFooter>

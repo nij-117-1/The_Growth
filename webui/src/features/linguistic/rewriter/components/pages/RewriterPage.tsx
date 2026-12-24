@@ -145,15 +145,15 @@ export function RewriterPage() {
               error={errors.original_text?.message}
             />
             {length === 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-muted-foreground sm:text-xs">Try an example:</span>
+              <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-3">
+                <span className="text-sm text-muted-foreground max-md:col-span-full sm:text-xs">Try an example:</span>
                 {examples.map((example) => (
                   <Button
                     key={example.label}
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-11 sm:h-8"
+                    className="h-11 sm:h-8 sm:max-md:h-11"
                     disabled={tool.isPending}
                     onClick={() => fill(example.values)}
                   >
@@ -166,11 +166,11 @@ export function RewriterPage() {
 
           <fieldset className="space-y-1.5" disabled={tool.isPending} aria-describedby="goal-hint">
             <legend className="mb-1.5 text-sm font-medium">What should change?</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-md:grid max-md:grid-cols-6">
               {goalOptions.map((goal) => (
                 <label
                   key={goal.value}
-                  className="flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-primary/10 has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50 sm:min-h-9"
+                  className="flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-primary/10 has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50 sm:min-h-9 max-md:col-span-2 max-md:px-1 max-md:[&:nth-child(n+4)]:col-span-3 sm:max-md:min-h-11"
                 >
                   <input type="radio" value={goal.value} className="sr-only" {...form.register("transformation_goal")} />
                   {goal.label}
@@ -251,15 +251,15 @@ export function RewriterPage() {
                 />
               }
             />
-            <div role="group" aria-label="Adjust the rewrite" className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-muted-foreground">Try again:</span>
+            <div role="group" aria-label="Adjust the rewrite" className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
+              <span className="text-sm text-muted-foreground max-md:col-span-full">Try again:</span>
               {adjustments.map((adjustment) => (
                 <Button
                   key={adjustment.label}
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-11 sm:h-8"
+                  className="h-11 sm:h-8 max-md:last:odd:col-span-1 sm:max-md:h-11"
                   disabled={tool.isPending}
                   onClick={() => {
                     fill(adjustment.change);

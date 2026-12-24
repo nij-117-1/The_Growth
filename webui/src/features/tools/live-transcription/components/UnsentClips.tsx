@@ -25,17 +25,17 @@ export function UnsentClips({ clips }: { clips: readonly UnsentClip[] }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button className="h-11 sm:h-8" onClick={retryUnsent}>
+        <Button className="h-11 sm:h-11 lg:h-8" onClick={retryUnsent}>
           <RotateCcw className="size-4" aria-hidden /> Retry
         </Button>
         <Button
           variant="outline"
-          className="h-11 sm:h-8"
+          className="h-11 sm:h-11 lg:h-8"
           onClick={() => clips.forEach((c) => downloadFile(`clip-${c.index + 1}.wav`, c.wav))}
         >
           <Download className="size-4" aria-hidden /> Download audio
         </Button>
-        <Button variant="ghost" className="h-11 sm:h-8" onClick={discard}>
+        <Button variant="ghost" className="h-11 sm:h-11 lg:h-8" onClick={discard}>
           <Trash2 className="size-4" aria-hidden /> Discard
         </Button>
       </div>

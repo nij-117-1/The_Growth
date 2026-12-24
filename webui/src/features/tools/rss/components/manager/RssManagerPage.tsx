@@ -84,19 +84,22 @@ export function RssManagerPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
+      {/* Phones: tabs and Add share one row; the navbar already names the page. */}
+      <div className="max-sm:flex max-sm:items-center max-sm:gap-2 sm:space-y-6">
       <RssTabs />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="max-sm:sr-only">
           <h1 className="text-2xl font-bold tracking-tight">RSS Manager</h1>
           <p className="text-sm text-muted-foreground">
             Choose the blogs and news sites you follow. Their new posts show up in the Viewer.
           </p>
         </div>
-        <Button onClick={() => openCreate()} className="h-11 sm:h-8">
+        <Button onClick={() => openCreate()} className="h-11 max-sm:size-11 sm:h-8">
           <Plus />
-          Add feed
+          <span className="max-sm:sr-only">Add feed</span>
         </Button>
+      </div>
       </div>
 
       {loading ? (
@@ -109,7 +112,7 @@ export function RssManagerPage() {
         </Card>
       ) : !feeds || feeds.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+          <CardContent className="flex flex-col items-center gap-3 py-14 text-center max-sm:py-8">
             <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Rss className="h-6 w-6" />
             </div>

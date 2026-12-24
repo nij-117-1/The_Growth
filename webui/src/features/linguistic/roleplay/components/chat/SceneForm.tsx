@@ -3,7 +3,7 @@
  */
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Dices, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,9 @@ interface SceneFormProps {
   generating: boolean;
   status: string | null;
   error: string | null;
+  /** The "describe your own" text. Held by the page, so closing the phone sheet keeps it. */
+  hint: string;
+  onHintChange: (value: string) => void;
   onPick: (title: string, prompt: string) => void;
   onSurprise: () => void;
   onGenerate: (hint: string) => void;
@@ -47,8 +50,7 @@ interface SceneFormProps {
 const TRIGGER = "w-full data-[size=default]:h-11 md:data-[size=default]:h-8";
 
 export function SceneForm(props: SceneFormProps) {
-  const [hint, setHint] = useState("");
-  const { roles, disabled } = props;
+  const { roles, disabled, hint } = props;
 
   const handlePick = (value: string) => {
     const index = Number(value.slice(2));
@@ -79,14 +81,14 @@ export function SceneForm(props: SceneFormProps) {
                     <SelectGroup>
                       <SelectLabel>My personas</SelectLabel>
                       {roles.map((role, index) => (
-                        <SelectItem key={role.name} value={`r:${index}`}>{roleLabel(role.name)}</SelectItem>
+                        <SelectItem key={role.name} value={`r:${index}`} className="max-md:min-h-11">{roleLabel(role.name)}</SelectItem>
                       ))}
                     </SelectGroup>
                   )}
                   <SelectGroup>
                     <SelectLabel>Everyday scenes</SelectLabel>
                     {RANDOM_SCENARIOS.map((scenario, index) => (
-                      <SelectItem key={scenario.title} value={`b:${index}`}>{scenario.title}</SelectItem>
+                      <SelectItem key={scenario.title} value={`b:${index}`} className="max-md:min-h-11">{scenario.title}</SelectItem>
                     ))}
                   </SelectGroup>
                 </SelectContent>
@@ -123,7 +125,7 @@ export function SceneForm(props: SceneFormProps) {
             hint="Sent to the AI model, which writes the scene. Empty gives a new one."
             maxLength={HINT_MAX}
             value={hint}
-            onChange={(event) => setHint(event.target.value)}
+            onChange={(event) => props.onHintChange(event.target.value)}
             disabled={disabled}
           />
           <Button type="submit" variant="outline" className="h-11 w-full md:h-8" disabled={disabled}>
@@ -155,7 +157,7 @@ export function SceneForm(props: SceneFormProps) {
           </SelectTrigger>
           <SelectContent>
             {cefrLevelOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+              <SelectItem key={option.value} value={option.value} className="max-md:min-h-11">{option.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>

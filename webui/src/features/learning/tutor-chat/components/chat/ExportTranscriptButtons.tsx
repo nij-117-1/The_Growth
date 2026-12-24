@@ -50,7 +50,7 @@ export function ExportTranscriptButtons({ session, disabled }: ExportTranscriptB
       <Button
         variant="outline"
         size="sm"
-        className="h-11 gap-1.5 sm:h-7"
+        className="h-11 sm:h-11 gap-1.5 md:h-7"
         onClick={handleCopy}
         disabled={disabled || !hasMessages}
       >
@@ -60,7 +60,7 @@ export function ExportTranscriptButtons({ session, disabled }: ExportTranscriptB
       <Button
         variant="outline"
         size="sm"
-        className="h-11 gap-1.5 sm:h-7"
+        className="h-11 sm:h-11 gap-1.5 md:h-7"
         onClick={handleDownload}
         disabled={disabled || !hasMessages}
       >

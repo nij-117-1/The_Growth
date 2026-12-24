@@ -87,7 +87,7 @@ export function ThreadRow({ thread, selected, parentTitle, onSelect, onRename, o
         type="button"
         onClick={onSelect}
         aria-current={selected ? "true" : undefined}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-14 md:min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {isBranch ? (
           <GitBranch className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function ThreadRow({ thread, selected, parentTitle, onSelect, onRename, o
           <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm">{label}</span>
+          <span className="block truncate text-base md:text-sm">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">{meta}</span>
         </span>
       </button>

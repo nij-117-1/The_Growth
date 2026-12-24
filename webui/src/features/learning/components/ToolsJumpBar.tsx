@@ -50,7 +50,7 @@ export function ToolsJumpBar({ items }: { items: JumpItem[] }) {
   }, [idsKey]);
 
   return (
-    <nav aria-label="Jump to a group" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1">
+    <nav aria-label="Jump to a group" className="-mx-1 flex flex-wrap gap-2 px-1 pb-1 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1">
       {items.map((item) => {
         const active = item.id === activeId;
         return (
@@ -59,7 +59,7 @@ export function ToolsJumpBar({ items }: { items: JumpItem[] }) {
             href={`#${item.id}`}
             aria-current={active ? "location" : undefined}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9",
+              "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9",
               active
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-background hover:bg-accent"

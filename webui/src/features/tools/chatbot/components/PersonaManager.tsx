@@ -57,7 +57,7 @@ export function PersonaManager({ chat, onChat }: { chat: ChatbotController; onCh
     });
   };
 
-  const iconClass = "size-11 sm:size-8";
+  const iconClass = "size-11 sm:size-11 lg:size-8";
 
   return (
     <div className="space-y-4">
@@ -65,7 +65,7 @@ export function PersonaManager({ chat, onChat }: { chat: ChatbotController; onCh
         <p className="text-sm text-muted-foreground">
           A persona is a saved set of instructions, for example “a patient maths tutor”. Each keeps its own chats.
         </p>
-        <Button className="h-11 shrink-0 md:h-9" onClick={() => setEditing("new")}>
+        <Button className="h-11 shrink-0 sm:h-11 lg:h-9" onClick={() => setEditing("new")}>
           <Plus className="size-4" /> New persona
         </Button>
       </div>
@@ -88,7 +88,7 @@ export function PersonaManager({ chat, onChat }: { chat: ChatbotController; onCh
                   <p className="line-clamp-3 break-words text-xs text-muted-foreground">{persona.systemPrompt || "No system prompt."}</p>
                 </CardContent>
                 <CardFooter className="flex flex-wrap items-center gap-1">
-                  <Button size="sm" className="mr-auto h-11 sm:h-8" onClick={() => onChat(persona.id)} disabled={sending && persona.id !== chat.activePersona?.id} aria-label={`Chat with ${persona.name}`}>
+                  <Button size="sm" className="mr-auto h-11 sm:h-11 lg:h-8" onClick={() => onChat(persona.id)} disabled={sending && persona.id !== chat.activePersona?.id} aria-label={`Chat with ${persona.name}`}>
                     <MessageSquare className="size-3.5" /> Chat
                   </Button>
                   <Button variant="ghost" size="icon" className={iconClass} onClick={() => setEditing(persona)} aria-label={`Edit ${persona.name}`} title="Edit">

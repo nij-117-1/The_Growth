@@ -114,7 +114,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className="max-h-[90dvh] overflow-y-auto max-lg:scroll-pb-24 sm:max-w-2xl"
         // Do not throw away typed changes on a stray tap or Esc. Cancel and Close still work.
         onInteractOutside={(event) => dirty && event.preventDefault()}
         onEscapeKeyDown={(event) => dirty && event.preventDefault()}
@@ -131,7 +131,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               Your idea is sent to the AI model set in Settings &gt; AI. The AI fills the fields below; review them before saving.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <VoiceInput wrapperClassName="min-w-0 sm:flex-1" className="h-11 md:h-8"
+              <VoiceInput wrapperClassName="min-w-0 sm:flex-1" className="h-11 md:h-11 lg:h-8"
                 id="persona-idea"
                 placeholder="e.g. A patient maths tutor who explains each step for teenagers"
                 maxLength={PERSONA_LIMITS.ideaChars}
@@ -141,13 +141,13 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) void writeWithAi();
                 }}
               />
-              <Button variant="outline" className="h-11 w-full shrink-0 md:h-8 sm:w-auto" onClick={writeWithAi} disabled={writing || !idea.trim()}>
+              <Button variant="outline" className="h-11 w-full shrink-0 sm:h-11 sm:w-auto lg:h-8" onClick={writeWithAi} disabled={writing || !idea.trim()}>
                 <Sparkles className="size-4" /> {writing ? "Writing…" : "Write with AI"}
               </Button>
             </div>
             {writing && <p role="status" className="text-xs text-muted-foreground">Writing the persona…</p>}
             {beforeAi && (
-              <Button type="button" variant="link" className="h-11 px-0 md:h-8" onClick={undoAi}>
+              <Button type="button" variant="link" className="h-11 px-0 sm:h-11 lg:h-8" onClick={undoAi}>
                 Undo AI fill
               </Button>
             )}
@@ -157,7 +157,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
           <div className="grid gap-4 sm:grid-cols-[1fr_96px]">
             <div className="space-y-2">
               <Label htmlFor="persona-name">Name</Label>
-              <VoiceInput className="h-11 md:h-8"
+              <VoiceInput className="h-11 md:h-11 lg:h-8"
                 id="persona-name"
                 required
                 {...invalid("name")}
@@ -170,13 +170,13 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="persona-avatar">Avatar (optional)</Label>
-              <Input className="h-11 md:h-8" id="persona-avatar" value={draft.avatar} onChange={(event) => patch({ avatar: event.target.value })} />
+              <Input className="h-11 md:h-11 lg:h-8" id="persona-avatar" value={draft.avatar} onChange={(event) => patch({ avatar: event.target.value })} />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="persona-description">Description (optional)</Label>
-            <VoiceInput className="h-11 md:h-8"
+            <VoiceInput className="h-11 md:h-11 lg:h-8"
               id="persona-description"
               {...invalid("description")}
               placeholder="Explains algebra step by step"
@@ -222,7 +222,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             <div className="grid gap-4 pb-3 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-model">Model (optional)</Label>
-                <Input className="h-11 md:h-8"
+                <Input className="h-11 md:h-11 lg:h-8"
                   id="persona-model"
                   placeholder="Chat model from AI settings"
                   value={draft.model}
@@ -231,7 +231,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="persona-temperature">Temperature</Label>
-                <Input className="h-11 md:h-8"
+                <Input className="h-11 md:h-11 lg:h-8"
                   id="persona-temperature"
                   type="number"
                   inputMode="decimal"
@@ -247,7 +247,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="persona-top-p">Top P</Label>
-                <Input className="h-11 md:h-8"
+                <Input className="h-11 md:h-11 lg:h-8"
                   id="persona-top-p"
                   type="number"
                   inputMode="decimal"
@@ -263,7 +263,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-max-tokens">Max tokens (optional)</Label>
-                <Input className="h-11 md:h-8"
+                <Input className="h-11 md:h-11 lg:h-8"
                   id="persona-max-tokens"
                   type="number"
                   min={0}
@@ -279,14 +279,15 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
           </details>
 
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p ref={(node) => node?.scrollIntoView({ block: "nearest" })} role="alert" className="text-sm text-destructive max-lg:scroll-mb-24">{error}</p>}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" className="h-11 md:h-9" onClick={onCancel} disabled={saving}>
+        {/* Phones and tablets: Save stays in reach while the long form scrolls. */}
+        <DialogFooter className="max-lg:sticky max-lg:-bottom-4 max-lg:z-10 max-lg:bg-muted max-sm:flex-row max-sm:[&>*]:flex-1">
+          <Button variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button className="h-11 md:h-9" onClick={submit} disabled={saving || writing}>
+          <Button className="h-11 sm:h-11 lg:h-9" onClick={submit} disabled={saving || writing}>
             {saving ? "Saving…" : "Save persona"}
           </Button>
         </DialogFooter>

@@ -35,7 +35,7 @@ export default async function AccountPage() {
 
       <section aria-labelledby="profile-heading" className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <h2 id="profile-heading" className="mb-3 text-lg font-semibold">Profile</h2>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr] sm:gap-y-3 max-sm:[&>dd:not(:last-child)]:mb-2">
           <dt className="text-muted-foreground">Username</dt>
           <dd className="break-all font-medium">{identity.username}</dd>
           <dt className="text-muted-foreground">Email</dt>

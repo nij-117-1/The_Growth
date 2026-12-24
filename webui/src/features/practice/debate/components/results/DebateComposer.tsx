@@ -119,14 +119,14 @@ export function DebateComposer({
         <div role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1 text-sm">
           <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />
           <span className="min-w-0 flex-1">Writing the reply…</span>
-          <Button type="button" variant="ghost" size="sm" className="min-h-11 sm:min-h-8" onClick={onStop}>
+          <Button type="button" variant="ghost" size="sm" className="min-h-11 lg:min-h-8" onClick={onStop}>
             Stop waiting
           </Button>
         </div>
       )}
 
       {awaitingReply && !isPending && (
-        <Button type="button" variant="secondary" className="h-11 w-full gap-1.5 sm:h-9" onClick={reply}>
+        <Button type="button" variant="secondary" className="h-11 w-full gap-1.5 sm:h-11 lg:h-9" onClick={reply}>
           <Wand2 className="h-4 w-4" aria-hidden />
           Get the opponent&apos;s reply
         </Button>
@@ -153,7 +153,7 @@ export function DebateComposer({
         aria-label={
           mode === "ai" ? `Direction for the ${SIDE_NAME[side]} statement` : `Your argument (${SIDE_NAME[side]})`
         }
-        className="min-h-24 bg-transparent"
+        className="min-h-24 bg-transparent md:text-base lg:text-sm"
       />
 
       {mode === "ai" && (
@@ -164,14 +164,14 @@ export function DebateComposer({
             placeholder="Optional facts to use"
             aria-label="Facts to use in this turn"
             disabled={isPending}
-            className="h-11 w-full bg-transparent sm:h-8"
+            className="h-11 w-full bg-transparent md:h-11 md:text-base lg:h-8 lg:text-sm"
           />
           {replySettings}
         </>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" onClick={submit} disabled={!canSubmit} className="h-11 w-full gap-1.5 sm:h-9 sm:w-auto">
+        <Button type="button" onClick={submit} disabled={!canSubmit} className="h-11 w-full gap-1.5 sm:h-11 sm:w-auto lg:h-9">
           {mode === "ai" ? <Wand2 className="h-4 w-4" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
           {mode === "ai" ? `Generate ${SIDE_NAME[side]} statement` : solo ? `Add ${SIDE_NAME[side]} statement` : "Send argument"}
         </Button>
@@ -179,7 +179,7 @@ export function DebateComposer({
           <Button
             type="button"
             variant="ghost"
-            className="h-11 w-full sm:h-9 sm:w-auto"
+            className="h-11 w-full sm:h-11 sm:w-auto lg:h-9"
             disabled={isPending}
             onClick={reply}
           >
@@ -190,7 +190,7 @@ export function DebateComposer({
 
       {!solo && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-muted-foreground sm:min-h-6">
+          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-muted-foreground lg:min-h-6">
             Reply options and help
           </summary>
           <div className="space-y-2 pt-2">
@@ -198,7 +198,7 @@ export function DebateComposer({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1.5 sm:h-8"
+              className="h-11 gap-1.5 sm:h-11 lg:h-8"
               disabled={isPending || awaitingReply}
               onClick={() => onTurn(payload(side, "ai", text.trim()))}
             >
@@ -235,7 +235,7 @@ function Segmented({
   onChange: (value: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5 max-sm:flex max-sm:w-full">
       {options.map((option) => (
         <button
           key={option.value}
@@ -243,7 +243,7 @@ function Segmented({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "min-h-11 rounded-md px-3 py-1 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-7",
+            "min-h-11 rounded-md px-3 py-1 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:flex-1 lg:min-h-7",
             value === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -275,12 +275,12 @@ function OptionSelect({
         {label}
       </Label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger id={id} className="h-11 w-full sm:h-8">
+        <SelectTrigger id={id} className="h-11 w-full md:data-[size=default]:h-11 lg:data-[size=default]:h-8">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} className="max-lg:min-h-11">
               {option.label}
             </SelectItem>
           ))}

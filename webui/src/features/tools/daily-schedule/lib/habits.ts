@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/lib/habits.ts
+// src/features/tools/daily-schedule/lib/habits.ts
 /**
  * Pure habit rules: scheduling, ticking and logging, and reading stored data safely.
  * Stored documents from earlier versions (no frequency, target, or archive fields) still load,
@@ -22,6 +22,7 @@ export const UNIT_MAX = 20;
 export const MAX_HABITS = 50;
 export const MAX_TARGET = 100_000;
 const ID_MAX = 64;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FREQUENCIES: HabitFrequency[] = ["daily", "weekdays", "perWeek"];
 const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -71,6 +72,7 @@ function normalizeHabit(item: unknown): Habit[] {
       target: typeof raw.target === "number" && raw.target > 0 ? Math.min(MAX_TARGET, raw.target) : null,
       unit: typeof raw.unit === "string" ? raw.unit.trim().slice(0, UNIT_MAX) : "",
       color: HABIT_COLORS.includes(raw.color as HabitColor) ? (raw.color as HabitColor) : "orange",
+      time: typeof raw.time === "string" && TIME_PATTERN.test(raw.time) ? raw.time : null,
       archivedAt:
         typeof raw.archivedAt === "string" && !Number.isNaN(Date.parse(raw.archivedAt)) ? raw.archivedAt : null,
     },
@@ -109,6 +111,17 @@ export function normalizeHabitData(raw: unknown): HabitData {
   }
 
   return { habits, completions, amounts };
+}
+
+/** Day order: by time of day, with "any time" items last. Ties keep the order they were added in. */
+export function sortByTime(habits: Habit[]): Habit[] {
+  return [...habits].sort((a, b) => (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
+}
+
+/** A stored HH:MM in the reader's own clock style, such as 7:30 AM. */
+export function formatTime(time: string): string {
+  const [hours, minutes] = time.split(":").map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
 export function activeHabits(habits: Habit[]): Habit[] {

@@ -15,6 +15,7 @@ import { AlertTriangle, CheckCircle2, Eye, Lightbulb, Loader2, RefreshCw, Sparkl
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
+import { useRevealOnPhone } from "../../../hooks/useRevealOnPhone";
 import { difficultyLevels, type DifficultyLevel, type RiddleAttempt, type RiddleResponse } from "../../types";
 
 interface RiddleResultProps {
@@ -74,6 +75,11 @@ export function RiddleResult({
           ? difficultyLevels[levelIndex + 1]
           : undefined;
 
+  // Phones: each new verdict, hint or solution is brought into view.
+  const verdictRef = useRevealOnPhone<HTMLDivElement>(attempts.length);
+  const hintsRef = useRevealOnPhone<HTMLOListElement>(hints.length);
+  const solutionRef = useRevealOnPhone<HTMLDivElement>(solutionVisible || gaveUp ? 1 : 0);
+
   // Ctrl+Enter (Cmd+Enter on Mac) submits the answer.
   const handleAnswerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -113,7 +119,7 @@ export function RiddleResult({
         </div>
 
         {latest && (
-          <div className="space-y-2 border-t border-border pt-4">
+          <div ref={verdictRef} className="scroll-mt-20 space-y-2 border-t border-border pt-4">
             <p className={cn("flex items-start gap-1.5 text-sm font-semibold", solved ? "text-success" : "text-destructive")}>
               {solved ? (
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -135,7 +141,7 @@ export function RiddleResult({
         )}
 
         {!done && hints.length > 0 && (
-          <ol className="space-y-2">
+          <ol ref={hintsRef} className="scroll-mb-4 scroll-mt-20 space-y-2">
             {hints.map((text, index) => (
               <li key={index} className="rounded-lg border border-border bg-muted/40 p-3">
                 <p className="flex items-center gap-1.5 text-sm font-semibold">
@@ -158,7 +164,7 @@ export function RiddleResult({
               </p>
             )}
               {solutionVisible || gaveUp ? (
-                <div className="space-y-1.5 rounded-lg border border-success/20 bg-success/5 p-3">
+                <div ref={solutionRef} className="scroll-mt-20 space-y-1.5 rounded-lg border border-success/20 bg-success/5 p-3">
                   <p className="text-sm font-semibold">Solution</p>
                   <MarkdownContent content={riddle.solution} />
                   <p className="text-xs text-muted-foreground">
@@ -166,13 +172,13 @@ export function RiddleResult({
                   </p>
                 </div>
               ) : (
-                <Button type="button" variant="ghost" className="h-11 gap-2 lg:h-8" onClick={onToggleSolution}>
+                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-8" onClick={onToggleSolution}>
                   <Eye className="h-4 w-4" aria-hidden />
                   See the explanation
                 </Button>
               )}
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" size="lg" disabled={isGenerating} onClick={() => onNextRiddle()} className="h-11 gap-2 sm:flex-1">
+              <Button type="button" size="lg" disabled={isGenerating} onClick={() => onNextRiddle()} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
                 {isGenerating ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                 ) : (
@@ -181,7 +187,7 @@ export function RiddleResult({
                 {isGenerating ? "Writing the next one…" : "Next riddle"}
               </Button>
               {otherLevel && (
-                <Button type="button" size="lg" variant="outline" disabled={isGenerating} onClick={() => onNextRiddle(otherLevel)} className="h-11">
+                <Button type="button" size="lg" variant="outline" disabled={isGenerating} onClick={() => onNextRiddle(otherLevel)} className="h-11 sm:h-11 lg:h-9">
                   Try {gaveUp ? "an easier" : "a harder"} one ({otherLevel})
                 </Button>
               )}
@@ -200,7 +206,7 @@ export function RiddleResult({
                 onKeyDown={handleAnswerKeyDown}
                 placeholder={attempts.length > 0 ? "Try a different answer…" : "Type your answer…"}
                 disabled={isPending}
-                className="min-h-20 resize-y bg-transparent"
+                className="min-h-20 resize-y bg-transparent md:max-lg:text-base"
               />
               <p className="hidden text-xs text-muted-foreground lg:block">Ctrl+Enter (Cmd+Enter on Mac) to check.</p>
             </div>
@@ -211,7 +217,7 @@ export function RiddleResult({
               </p>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2">
+              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-9">
                 {isHintPending ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                 ) : (
@@ -219,7 +225,7 @@ export function RiddleResult({
                 )}
                 {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
               </Button>
-              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:flex-1">
+              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                 ) : (
@@ -228,7 +234,7 @@ export function RiddleResult({
                 {isPending ? "Checking answer…" : "Check answer"}
               </Button>
             </div>
-              <Button type="button" variant="ghost" disabled={busy} className="h-11 gap-2 text-muted-foreground lg:h-8" onClick={onToggleSolution}>
+              <Button type="button" variant="ghost" disabled={busy} className="h-11 gap-2 text-muted-foreground sm:h-11 lg:h-8" onClick={onToggleSolution}>
                 <Eye className="h-4 w-4" aria-hidden />
                 Give up and show the answer
               </Button>

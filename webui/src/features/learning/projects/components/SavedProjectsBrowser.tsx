@@ -10,7 +10,15 @@
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -39,6 +47,15 @@ const UNDO_WINDOW_MS = 8000;
 /** The last few deletes can be undone. An older delete drops off when a new one is added. */
 const UNDO_LIMIT = 5;
 export const LIST_PAGE_SIZE = 10;
+
+const PHONE_QUERY = "(max-width: 767px)";
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
+const noSubscribe = () => () => {};
 
 interface UndoEntry {
   id: number;
@@ -70,7 +87,7 @@ function UndoNotice({
       <Button
         type="button"
         variant="outline"
-        className="h-11 sm:h-8"
+        className="h-11 sm:h-11 md:h-8"
         disabled={busy}
         onClick={() => run(() => restoreSavedProjectAction(entry.project), () => onDone(entry.id))}
       >
@@ -140,7 +157,12 @@ export function SavedProjectsBrowser({
   /** Shown inside the detail sheet, which covers the page's own error line. */
   error?: string | null;
 }) {
-  const [view, setView] = useState<View>("card");
+  // Until the reader picks a view, phones get the scannable list and wider screens one card at a time.
+  const [pickedView, setView] = useState<View | null>(null);
+  const isPhone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+  const view: View = pickedView ?? (isPhone ? "list" : "card");
+  // The server cannot know the width, so phones hide the default card view until it is replaced by the list.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -198,7 +220,7 @@ export function SavedProjectsBrowser({
           description='Generate a project and press "Save project". For example, "Build a CLI expense tracker in Python" will appear here, where you can edit it and add notes.'
         />
         <div className="flex justify-center">
-          <Button asChild className="h-11 sm:h-9">
+          <Button asChild className="h-11 sm:h-11 md:h-9">
             <Link href="/learning/projects?tool=generate">Generate a project</Link>
           </Button>
         </div>
@@ -241,7 +263,7 @@ export function SavedProjectsBrowser({
       {undoBar}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="View" className="inline-flex self-start rounded-lg border p-1">
+        <div role="group" aria-label="View" className="inline-flex self-start rounded-lg border p-1 max-md:self-stretch max-md:*:flex-1 max-md:*:justify-center">
           {(
             [
               ["card", "One at a time", LayoutGrid],
@@ -254,7 +276,7 @@ export function SavedProjectsBrowser({
               aria-pressed={view === value}
               onClick={() => setView(value)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8",
+                "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
                 view === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
               )}
             >
@@ -263,8 +285,8 @@ export function SavedProjectsBrowser({
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-64">
+        <div className="flex flex-col gap-2 max-md:grid max-md:grid-cols-2 sm:flex-row sm:items-center">
+          <div className="relative w-full max-md:col-span-2 max-md:w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"
@@ -275,10 +297,10 @@ export function SavedProjectsBrowser({
                 setQuery(e.target.value);
                 resetPaging();
               }}
-              className="h-11 pl-9 sm:h-9"
+              className="h-11 sm:h-11 pl-9 md:h-8"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground max-md:min-w-0 max-md:flex-col max-md:items-stretch max-md:gap-1">
             Status
             <select
               value={statusFilter}
@@ -286,7 +308,7 @@ export function SavedProjectsBrowser({
                 setStatusFilter(e.target.value as StatusFilter);
                 resetPaging();
               }}
-              className="h-11 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
+              className="h-11 sm:h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-auto md:text-sm"
             >
               <option value="all">All</option>
               {PROJECT_STATUSES.map((status) => (
@@ -296,7 +318,7 @@ export function SavedProjectsBrowser({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground max-md:min-w-0 max-md:flex-col max-md:items-stretch max-md:gap-1">
             Sort by
             <select
               value={sortKey}
@@ -304,7 +326,7 @@ export function SavedProjectsBrowser({
                 setSortKey(e.target.value as SortKey);
                 resetPaging();
               }}
-              className="h-11 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
+              className="h-11 sm:h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-auto md:text-sm"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -323,19 +345,27 @@ export function SavedProjectsBrowser({
             : "No projects have this status. Choose All to see every project."}
         </p>
       ) : view === "card" ? (
-        <div className="space-y-3">
-          <nav aria-label="Project navigation" className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={cn(
+            "space-y-3 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0",
+            !hydrated && pickedView === null && "max-md:invisible",
+          )}
+        >
+          <nav
+            aria-label="Project navigation"
+            className="flex flex-wrap items-center justify-between gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:order-last max-md:flex-nowrap max-md:border-t max-md:border-border max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur"
+          >
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1 sm:h-8"
+              className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
               disabled={current === 0}
               onClick={() => setCardIndex(current - 1)}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
-              Previous
+              <span className="max-md:sr-only">Previous</span>
             </Button>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:min-w-0 max-md:justify-center">
               <p aria-live="polite">
                 Project {current + 1} of {visible.length}
                 {searching ? " (matching)" : ""}
@@ -354,7 +384,7 @@ export function SavedProjectsBrowser({
                       const next = Number(e.target.value);
                       if (Number.isInteger(next) && next >= 1 && next <= visible.length) setCardIndex(next - 1);
                     }}
-                    className="h-11 w-20 sm:h-8"
+                    className="h-11 sm:h-11 w-20 max-md:w-16 md:h-8"
                   />
                 </label>
               )}
@@ -362,11 +392,11 @@ export function SavedProjectsBrowser({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1 sm:h-8"
+              className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
               disabled={current >= visible.length - 1}
               onClick={() => setCardIndex(current + 1)}
             >
-              Next
+              <span className="max-md:sr-only">Next</span>
               <ChevronRight className="h-4 w-4" aria-hidden />
             </Button>
           </nav>
@@ -404,7 +434,7 @@ export function SavedProjectsBrowser({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1 sm:h-8"
+              className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
               disabled={page <= 1}
               onClick={() => setListPage(page - 1)}
             >
@@ -417,7 +447,7 @@ export function SavedProjectsBrowser({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1 sm:h-8"
+              className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
               disabled={page >= pageCount}
               onClick={() => setListPage(page + 1)}
             >
@@ -429,10 +459,13 @@ export function SavedProjectsBrowser({
       )}
 
       <Sheet open={opened !== null} onOpenChange={(next) => !next && setOpenId(null)}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto max-md:data-[side=right]:w-full max-md:data-[side=right]:max-w-none max-md:[&>[data-slot=sheet-close]]:size-11 sm:max-w-xl"
+        >
           {opened && (
             <>
-              <SheetHeader>
+              <SheetHeader className="max-md:pr-14">
                 <SheetTitle className="break-words pr-8">{opened.title}</SheetTitle>
                 <SheetDescription>
                   {opened.comments.length === 0
@@ -440,7 +473,7 @@ export function SavedProjectsBrowser({
                     : `${opened.comments.length} comment${opened.comments.length === 1 ? "" : "s"}`}
                 </SheetDescription>
               </SheetHeader>
-              <div className="space-y-4 px-4 pb-6">
+              <div className="space-y-4 px-4 pb-6 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 <ErrorNote error={error ?? null} />
                 <section aria-label="Latest comment" className="rounded-lg border bg-muted/40 p-3">
                   <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Last comment</h3>

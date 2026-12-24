@@ -20,7 +20,7 @@ export function NotesTab({ c }: { c: NodeController }) {
             Your notes
           </h3>
           {draft === null && (
-            <Button type="button" variant="outline" size="sm" className="h-11 gap-2 sm:h-8" disabled={c.locked} onClick={() => patch({ notesDraft: node.notes })}>
+            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-2 md:h-8" disabled={c.locked} onClick={() => patch({ notesDraft: node.notes })}>
               <Pencil className="size-3.5" aria-hidden /> {node.notes ? "Edit" : "Write"}
             </Button>
           )}
@@ -46,10 +46,10 @@ export function NotesTab({ c }: { c: NodeController }) {
               Markdown works. {draft.length} of {NOTES_MAX} characters.
             </p>
             <div className="flex gap-2">
-              <Button type="submit" className="h-11 sm:h-8" disabled={c.locked}>
+              <Button type="submit" className="h-11 sm:h-11 md:h-8 max-md:h-11" disabled={c.locked}>
                 Save notes
               </Button>
-              <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => patch({ notesDraft: null })}>
+              <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-8 max-md:h-11" onClick={() => patch({ notesDraft: null })}>
                 Cancel
               </Button>
             </div>
@@ -67,7 +67,7 @@ export function NotesTab({ c }: { c: NodeController }) {
             <h3 id="reference-title" className="text-sm font-semibold">
               Reference ({node.origin === "ai" ? "AI-generated" : "imported"})
             </h3>
-            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-7" disabled={c.locked} onClick={() => c.change((current) => ({ ...current, summary: "" }))}>
+            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" disabled={c.locked} onClick={() => c.change((current) => ({ ...current, summary: "" }))}>
               Remove
             </Button>
           </div>

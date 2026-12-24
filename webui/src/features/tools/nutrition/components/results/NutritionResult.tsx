@@ -58,7 +58,7 @@ function List({ title, items, empty }: { title: string; items: string[]; empty?:
       {items.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {items.map((item, index) => (
-            <li key={`${index}-${item}`}>
+            <li key={`${index}-${item}`} className="break-words">
               <MarkdownContent size="compact" content={item} enableMath={false} listen={false} />
             </li>
           ))}
@@ -81,15 +81,15 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
   const score = SCORE_INFO[result.health_score] ?? SCORE_INFO[3];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-lg:[&_[role=toolbar]_button]:h-11">
       <ResultActions
         getText={() => nutritionToMarkdown(result)}
         filename="nutrition-check"
         onRegenerate={onRegenerate}
         disabled={regenerating}
       />
-    <Card>
-      <CardContent className="space-y-6 p-5">
+    <Card className="max-sm:py-0">
+      <CardContent className="space-y-6 p-5 max-sm:p-4">
         <div className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm">
           <p className="font-medium">
             {result.basis === "label" ? "AI reading of your label" : "AI-generated estimate"}
@@ -155,7 +155,7 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
                     {rows.map((nutrient, index) => (
                       <li key={`${key}-${index}`} className="space-y-1 px-3 py-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium">{nutrient.name}</span>
+                          <span className="min-w-0 break-words text-sm font-medium">{nutrient.name}</span>
                           <Badge variant="outline" className={cn("shrink-0 capitalize", STATUS_CLASS[nutrient.status])}>
                             {nutrient.status}
                           </Badge>
@@ -165,7 +165,7 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
                           <span className="mx-1.5" aria-hidden>
                             ·
                           </span>
-                          % Daily Value: {nutrient.percent_daily_value}
+                          <span className="inline-block">% Daily Value: {nutrient.percent_daily_value}</span>
                         </p>
                       </li>
                     ))}

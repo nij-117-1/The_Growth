@@ -285,6 +285,7 @@ export function GuessGamePage() {
             <InputField
               label="Theme"
               htmlFor="guess_theme"
+              className="md:max-lg:h-11 md:max-lg:text-base"
               placeholder="e.g. space, 90s, your study topic"
               hint="Leave blank for any theme."
               maxLength={200}

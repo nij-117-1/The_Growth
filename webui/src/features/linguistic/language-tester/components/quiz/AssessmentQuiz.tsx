@@ -8,12 +8,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { AssessmentResult, McqQuestion } from "../../types";
+import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
 
@@ -28,6 +29,11 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   const [checked, setChecked] = useState(result.progress?.checked ?? false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const justChecked = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Phones show one question at a time until the answers are checked.
+  const [current, setCurrent] = useState(() =>
+    Math.max(0, result.questions.findIndex((_, index) => result.progress?.answers?.[index] === undefined)),
+  );
 
   const total = result.questions.length;
   const unanswered = result.questions.filter((_, index) => answers[index] === undefined).length;
@@ -51,7 +57,25 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   const handleCheck = () => {
     justChecked.current = true;
     save(answers, true);
+    showOnPhone(() => rootRef.current);
   };
+
+  const goTo = (index: number) => {
+    setCurrent(index);
+    // Once checked every question is listed, so jump to the one asked for.
+    showOnPhone(() => (checked ? rootRef.current?.querySelector(`[data-question="${index}"]`) : rootRef.current));
+  };
+
+  const goNext = () => {
+    if (current < total - 1) goTo(current + 1);
+    else goTo(result.questions.findIndex((_, index) => answers[index] === undefined));
+  };
+
+  const states: QuestionState[] = result.questions.map((question, index) => {
+    if (answers[index] === undefined) return checked ? "wrong" : "open";
+    if (!checked) return "answered";
+    return answers[index] === question.correct ? "correct" : "wrong";
+  });
 
   /** Keeps the right answers and clears the rest. */
   const retryMissed = () => {
@@ -59,12 +83,16 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
       answers[index] === question.correct ? [[String(index), question.correct]] : [],
     );
     save(Object.fromEntries(kept), false);
+    setCurrent(Math.max(0, result.questions.findIndex((question, index) => answers[index] !== question.correct)));
     summaryRef.current?.focus();
+    showOnPhone(() => rootRef.current);
   };
 
   const handleReset = () => {
     save({}, false);
+    setCurrent(0);
     summaryRef.current?.focus();
+    showOnPhone(() => rootRef.current);
   };
 
   let summary: string;
@@ -73,7 +101,7 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   else summary = `All ${total} answered. Check when you are ready.`;
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className={cn("space-y-4", PHONE_SCROLL_MARGIN)}>
       {result.assessment_title && (
         <h2 dir="auto" className="text-lg font-semibold tracking-tight">
           {result.assessment_title}
@@ -86,19 +114,29 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
         </details>
       )}
 
-      {result.questions.map((question, index) => (
-        <QuestionCard
-          key={`${question.id}-${index}`}
-          question={question}
-          index={index}
-          selected={answers[index]}
-          checked={checked}
-          onSelect={selectOption}
-        />
-      ))}
+      <QuizNav states={states} current={checked ? null : current} onSelect={goTo} />
+
+      {/* The minimum height keeps the phone's buttons low on the screen and stops them jumping. */}
+      <div className={cn("space-y-4", !checked && "max-md:min-h-[45dvh]")}>
+        {result.questions.map((question, index) => (
+          <div
+            key={`${question.id}-${index}`}
+            data-question={index}
+            className={cn(PHONE_SCROLL_MARGIN, !checked && index !== current && "max-md:hidden")}
+          >
+            <QuestionCard
+              question={question}
+              index={index}
+              selected={answers[index]}
+              checked={checked}
+              onSelect={selectOption}
+            />
+          </div>
+        ))}
+      </div>
 
       {/* Sticky so the Check button and the score stay in view while a long quiz scrolls. */}
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-border/60 bg-background/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-border/60 bg-background/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-background/80 max-md:-mx-4 max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6 max-md:[@media(max-height:480px)]:flex-row max-md:[@media(max-height:480px)]:items-center">
         <p
           ref={summaryRef}
           tabIndex={-1}
@@ -111,7 +149,7 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
           {summary}
         </p>
         {checked ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 max-md:*:flex-1">
             {score < total && (
               <Button type="button" onClick={retryMissed} className="h-11 sm:h-9">
                 Retry missed ({total - score})
@@ -122,9 +160,48 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
             </Button>
           </div>
         ) : (
-          <Button type="button" onClick={handleCheck} disabled={unanswered > 0} className="h-11 sm:h-9">
-            Check answers
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="size-11 shrink-0 md:hidden"
+              onClick={() => goTo(current - 1)}
+              disabled={current === 0}
+              aria-label="Previous question"
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            {unanswered > 0 && (
+              <Button
+                type="button"
+                variant={answers[current] === undefined ? "outline" : "default"}
+                className="h-11 flex-1 gap-1.5 md:hidden"
+                onClick={goNext}
+              >
+                {current < total - 1 ? "Next question" : "Go to unanswered"}
+                <ChevronRight aria-hidden />
+              </Button>
+            )}
+            <Button
+              type="button"
+              onClick={handleCheck}
+              disabled={unanswered > 0}
+              className={cn("h-11 max-md:flex-1 sm:h-9", unanswered > 0 && "max-md:hidden")}
+            >
+              Check answers
+            </Button>
+            {unanswered === 0 && current < total - 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="size-11 shrink-0 md:hidden"
+                onClick={goNext}
+                aria-label="Next question"
+              >
+                <ChevronRight aria-hidden />
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -193,7 +270,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
                 onClick={() => onSelect(index, letter)}
                 disabled={checked}
                 className={cn(
-                  "flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors sm:min-h-0",
+                  "flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors max-md:min-h-12 max-md:py-3 max-md:text-base sm:max-md:min-h-12 md:min-h-0",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   !checked && isThisSelected && "border-primary bg-primary/10",
                   !checked && !isThisSelected && "hover:bg-muted/60",

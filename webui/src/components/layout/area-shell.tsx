@@ -8,7 +8,7 @@
  * Long areas get a filter box. Below md the sidebar is hidden and the navbar drawer lists
  * the same links.
  */
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Search, X } from "lucide-react";
@@ -110,7 +110,6 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   const preference = useSidebarPreference();
   const items = area.groups.flatMap((group) => group.items);
   const current = activeHref(pathname, items.map((item) => item.href));
-  const contentRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [queryPath, setQueryPath] = useState(pathname);
   if (queryPath !== pathname) {
@@ -120,10 +119,14 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   const needle = query.trim().toLowerCase();
   const matches = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : null;
 
-  // Bring the marked link into view in a long list.
-  useEffect(() => {
-    contentRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-  }, [current]);
+  // Bring the marked link into view in a long list. A callback ref, because on phones the
+  // list mounts only when the drawer opens.
+  const contentRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (current) node?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    },
+    [current]
+  );
 
   return (
     <SidebarProvider
@@ -152,14 +155,14 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
               aria-label={`Filter ${area.title} pages`}
               placeholder="Filter..."
               autoComplete="off"
-              className="pr-8 pl-8 pointer-coarse:h-11"
+              className="pr-8 pl-8 pointer-coarse:h-11 pointer-coarse:pr-12 pointer-coarse:text-base"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear filter"
-                className="absolute top-1/2 right-3 mt-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute top-1/2 right-3 mt-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:right-2 pointer-coarse:size-11"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

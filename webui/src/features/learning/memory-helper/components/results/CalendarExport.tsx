@@ -44,7 +44,7 @@ export function CalendarExport({ steps, setName }: { steps: RetentionStep[]; set
   return (
     <div className="space-y-2 border-t border-border pt-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm text-foreground">
+        <label className="flex flex-col gap-1 text-sm text-foreground max-md:w-full">
           <span className="font-medium">Plan starts on</span>
           <Input
             type="date"
@@ -52,10 +52,10 @@ export function CalendarExport({ steps, setName }: { steps: RetentionStep[]; set
             onChange={(event) => setStartDate(event.target.value)}
             aria-invalid={!preview}
             aria-describedby={preview ? undefined : startErrorId}
-            className="h-11 w-auto sm:h-9"
+            className="h-11 sm:h-11 w-auto max-md:w-full md:h-8"
           />
         </label>
-        <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" onClick={download} disabled={!preview || preview.scheduled === 0}>
+        <Button type="button" variant="outline" className="h-11 gap-2 max-md:w-full sm:h-11 md:h-9" onClick={download} disabled={!preview || preview.scheduled === 0}>
           <Download className="h-4 w-4" aria-hidden />
           Download calendar (.ics)
         </Button>

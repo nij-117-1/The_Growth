@@ -87,7 +87,7 @@ export function NoteEditor({ id }: { id: string }) {
         <SearchX className="size-8 text-muted-foreground" />
         <p className="font-medium">Note not found</p>
         <p className="text-sm text-muted-foreground">It may have been deleted. Go back to the list.</p>
-        <Link href="/tools/brain-dump" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/tools/brain-dump" className={buttonVariants({ variant: "outline", className: "max-sm:h-11" })}>
           Back to notes
         </Link>
       </div>

@@ -95,7 +95,7 @@ export function TopicOfTheDayList({
       <TodayPanel library={library} today={today} onChanged={setLibrary} />
 
       <div className="flex justify-end">
-        <Button className="h-11 sm:h-8" onClick={openNew}>
+        <Button className={library.broadTopics.length === 0 ? "h-11 max-md:hidden sm:h-11 md:h-8" : "h-11 max-md:w-full sm:h-11 md:h-8"} onClick={openNew}>
           <Plus className="size-4" />
           Add broader topic
         </Button>
@@ -106,7 +106,7 @@ export function TopicOfTheDayList({
           title="No broader topics yet"
           hint="Add a broad area you study, such as Biology."
           action={
-            <Button className="h-11 sm:h-8" onClick={openNew}>
+            <Button className="h-11 sm:h-11 md:h-8" onClick={openNew}>
               <Plus className="size-4" />
               Add broader topic
             </Button>
@@ -134,13 +134,13 @@ export function TopicOfTheDayList({
                   </div>
                   <ChevronRight className="size-5 text-muted-foreground" />
                 </Link>
-                <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
+                <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
                   <Pencil className="size-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="ml-2 size-11 sm:size-8"
+                  className="ml-2 size-11 md:size-8"
                   aria-label={`Delete broader topic ${broad.name}`}
                   onClick={() => setPendingDelete(broad)}
                 >
@@ -165,7 +165,7 @@ export function TopicOfTheDayList({
               <Label htmlFor="broad-name">Broader topic</Label>
               <VoiceInput
                 id="broad-name"
-                className="h-11 sm:h-8"
+                className="h-11 sm:h-11 md:h-8"
                 value={name}
                 placeholder="e.g. Biology, Machine learning, Personal finance"
                 maxLength={TOPIC_OF_THE_DAY_LIMITS.broadTopic}
@@ -184,7 +184,7 @@ export function TopicOfTheDayList({
               ) : null}
             </div>
             <DialogFooter>
-              <Button type="submit" className="h-11 sm:h-8" disabled={pending}>
+              <Button type="submit" className="h-11 sm:h-11 md:h-8" disabled={pending}>
                 {pending ? "Saving…" : "Save broader topic"}
               </Button>
             </DialogFooter>
@@ -201,8 +201,8 @@ export function TopicOfTheDayList({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

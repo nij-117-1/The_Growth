@@ -93,10 +93,10 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
                 maxLength={SUBJECT_MAX}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "new-map-error new-map-hint" : "new-map-hint"}
-                className="h-11 sm:h-9"
+                className="h-11 sm:h-11 md:h-8"
                 disabled={creating}
               />
-              <Button type="submit" className="h-11 gap-2 sm:h-9" disabled={creating}>
+              <Button type="submit" className="h-11 sm:h-11 gap-2 md:h-9" disabled={creating}>
                 <Plus className="size-4" aria-hidden /> {creating ? "Creating…" : "New map"}
               </Button>
             </div>
@@ -109,14 +109,14 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
           <p id="new-map-hint" className="text-xs text-muted-foreground">
             A map starts from one point. Add what you know, and it branches from there.
           </p>
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={creating} onClick={() => setImporting(true)}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 gap-2 md:h-9 max-md:h-11 max-md:w-full" disabled={creating} onClick={() => setImporting(true)}>
             <Import className="size-4" aria-hidden /> Start from something you studied
           </Button>
         </CardContent>
       </Card>
 
       <details className="rounded-lg border border-border p-4 text-sm">
-        <summary className="min-h-6 cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="min-h-6 max-md:-my-2.5 max-md:min-h-11 max-md:content-center cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           When to use a map
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
@@ -142,7 +142,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
                 key={example}
                 type="button"
                 variant="outline"
-                className="h-11 sm:h-9"
+                className="h-11 sm:h-11 md:h-9"
                 disabled={creating}
                 onClick={() => {
                   setSubject(example);
@@ -158,7 +158,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
       ) : (
         <div className="space-y-3">
           {maps.length > 6 && (
-            <Input type="search" aria-label="Filter your maps" placeholder="Filter your maps…" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-11 sm:max-w-xs sm:h-9" />
+            <Input type="search" aria-label="Filter your maps" placeholder="Filter your maps…" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-11 sm:h-11 sm:max-w-xs md:h-8" />
           )}
           {shown.length === 0 && (
             <p role="status" className="text-sm text-muted-foreground">No map matches.</p>
@@ -168,7 +168,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
               <li key={map.id}>
                 <Card className="transition-colors hover:ring-primary/40">
                   <CardContent className="flex items-center gap-3 p-4">
-                    <Link href={`/learning/knowledge-map/${map.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link href={`/learning/knowledge-map/${map.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md max-md:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <MapPinned className="size-5 shrink-0 text-primary" aria-hidden />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{map.subject}</span>
@@ -178,7 +178,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-11 sm:size-9"
+                      className="size-11 md:size-9"
                       aria-label={`Delete ${map.subject}`}
                       disabled={deletingId === map.id}
                       onClick={() =>

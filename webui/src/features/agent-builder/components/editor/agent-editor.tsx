@@ -1,13 +1,13 @@
 /**
  * The page where an agent is built: the form on the left and a live test beside it (tabs on
- * small screens). Saves through saveAgentAction. API keys and tool tokens never reach the
+ * small screens; on phones the tabs stick under the navbar and the test fills the screen). Saves through saveAgentAction. API keys and tool tokens never reach the
  * browser, so blank secrets keep the saved ones.
  */
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowLeft, Loader2, MessageSquare, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { FormSection } from "@/components/ui/form-layout";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
+import { chatHeightRef } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import { saveAgentAction } from "../../actions/agent-actions";
@@ -75,7 +76,7 @@ function starterList(text: string) {
 }
 
 function Panel({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border bg-card p-4 sm:p-5">{children}</div>;
+  return <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">{children}</div>;
 }
 
 export function AgentEditor({ agent, seed, candidates, models, prompts, skillLibrary, profileChanged }: AgentEditorProps) {
@@ -99,6 +100,16 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const hasAbilities = hasTools || skills.length > 0 || subAgentIds.length > 0;
   const hasChoices = models.profiles.length > 0 || models.sharedConfigured;
   useUnsavedGuard(dirty && !pending);
+  const buildScroll = useRef(0);
+
+  /** On phones each tab is its own screen: Test opens at the top, Configure where it was left. */
+  function showTab(next: "build" | "test") {
+    if (next === tab) return;
+    const phone = window.matchMedia("(max-width: 767.98px)").matches;
+    if (phone && tab === "build") buildScroll.current = window.scrollY;
+    setTab(next);
+    if (phone) requestAnimationFrame(() => window.scrollTo(0, next === "test" ? 0 : buildScroll.current));
+  }
 
   const errors = {
     name: submitted && !name.trim() ? "Give your agent a name." : "",
@@ -168,13 +179,14 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={cn("flex flex-wrap items-center justify-between gap-2 max-md:flex-nowrap", tab === "test" && "max-md:hidden")}>
         <div className="min-w-0">
-          <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground md:min-h-6">
+          {/* Phones have the breadcrumb for this. */}
+          <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden md:min-h-6">
             <ArrowLeft className="size-4" aria-hidden="true" />
             My agents
           </Link>
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{agent ? agent.name : "New agent"}</h1>
+          <h1 className="truncate text-xl font-semibold md:text-2xl tracking-tight">{agent ? agent.name : "New agent"}</h1>
         </div>
         {agent && (
           <Button asChild variant="outline" className="h-11 md:h-8">
@@ -186,19 +198,21 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-lg border p-1 lg:hidden" role="group" aria-label="View">
-        {(["build", "test"] as const).map((value) => (
-          <Button key={value} type="button" variant={tab === value ? "secondary" : "ghost"} className="h-11 md:h-9" aria-pressed={tab === value} onClick={() => setTab(value)}>
-            {value === "build" ? "Configure" : "Test"}
-          </Button>
-        ))}
+      <div className="max-md:sticky max-md:top-(--navbar-height) max-md:z-20 max-md:-mx-4 max-md:bg-background max-md:px-4 max-md:py-2 lg:hidden">
+        <div className="grid grid-cols-2 gap-1 rounded-lg border p-1" role="group" aria-label="View">
+          {(["build", "test"] as const).map((value) => (
+            <Button key={value} type="button" variant={tab === value ? "secondary" : "ghost"} className="h-11 md:h-9" aria-pressed={tab === value} onClick={() => showTab(value)}>
+              {value === "build" ? "Configure" : "Test"}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
-        <form onSubmit={onSubmit} noValidate className={cn("min-w-0 space-y-4", tab === "test" && "hidden lg:block")}>
+      <div className="grid items-start gap-6 max-md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+        <form onSubmit={onSubmit} noValidate className={cn("min-w-0 space-y-4 max-md:[&_:is(input,textarea)]:scroll-mt-36 max-md:[&_:is(input,textarea)]:scroll-mb-32", tab === "test" && "hidden lg:block")}>
           <Panel>
             <FormSection title="1. What is it?">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 *:min-w-0 max-md:grid-cols-1 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="agent-name">Name</Label>
                   <VoiceInput
@@ -217,10 +231,10 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 <div className="space-y-1.5">
                   <Label htmlFor="agent-model-profile">Model</Label>
                   <Select value={profileId} onValueChange={edit(setProfileId)} disabled={!hasChoices && !agent}>
-                    <SelectTrigger id="agent-model-profile" className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9" aria-invalid={errors.profile ? true : undefined}>
+                    <SelectTrigger id="agent-model-profile" className="w-full min-w-0 *:data-[slot=select-value]:min-w-0 data-[size=default]:h-11 md:data-[size=default]:h-9" aria-invalid={errors.profile ? true : undefined}>
                       <SelectValue placeholder="Choose a model profile" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-md:max-w-[calc(100vw-2rem)] max-md:**:data-[slot=select-item]:min-h-11">
                       {agent && <SelectItem value={KEEP_CURRENT_MODEL}>Keep current: {agent.model}</SelectItem>}
                       {models.profiles.map((profile) => (
                         <SelectItem key={profile.id} value={profile.id}>
@@ -264,10 +278,10 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
           <Panel>
             <FormSection title="2. What should it do?">
               {!instructions.trim() && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Start from:</span>
+                <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
+                  <span className="text-xs text-muted-foreground max-md:col-span-2">Start from:</span>
                   {INSTRUCTION_TEMPLATES.map((template) => (
-                    <Button key={template.label} type="button" variant="outline" size="sm" className="h-11 md:h-7" onClick={() => edit(setInstructions)(template.text)}>
+                    <Button key={template.label} type="button" variant="outline" size="sm" className="h-11 max-md:h-auto max-md:min-h-11 max-md:whitespace-normal md:h-7" onClick={() => edit(setInstructions)(template.text)}>
                       {template.label}
                     </Button>
                   ))}
@@ -281,7 +295,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 placeholder="You are a helpful assistant that..."
                 error={errors.instructions}
                 hint="Say its role, its goal, and what it must not do. Markdown is supported."
-                className="min-h-64"
+                className="min-h-64 max-md:max-h-[60dvh]"
                 actions={
                   prompts.length > 0 && (
                     <DropdownMenu>
@@ -306,7 +320,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                   value={starters}
                   onChange={(event) => edit(setStarters)(event.target.value)}
                   placeholder={"Where is my order?\nHelp me write a refund reply"}
-                  className="min-h-20 text-base md:text-sm"
+                  className="min-h-20 text-base max-md:max-h-48 md:text-sm"
                 />
                 <p className="text-xs text-muted-foreground">One per line, up to four. People see them on an empty chat, and you can click them in the test.</p>
               </div>
@@ -362,13 +376,13 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
             </FormSection>
           </Panel>
 
-          <div className="sticky bottom-0 z-20 space-y-2 rounded-xl border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-sm">
+          <div className="sticky bottom-0 z-20 space-y-2 rounded-xl border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-sm max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-4">
             {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
             <div className="flex items-center justify-between gap-3">
               <span role="status" className="text-xs text-muted-foreground">
                 {pending ? "Saving..." : dirty ? "Unsaved changes" : agent ? "All changes saved" : "Not saved yet"}
               </span>
-              <Button type="submit" className="h-11 md:h-9" disabled={pending || (Boolean(agent) && !dirty)}>
+              <Button type="submit" className="h-11 max-md:flex-1 md:h-9" disabled={pending || (Boolean(agent) && !dirty)}>
                 {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
                 {agent ? "Save changes" : "Create agent"}
               </Button>
@@ -377,8 +391,9 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         </form>
 
         <div
+          ref={chatHeightRef}
           className={cn(
-            "h-[55svh] min-h-80 lg:sticky lg:top-[calc(var(--navbar-height)+1rem)] lg:block lg:h-[calc(100svh-var(--navbar-height)-10rem)] lg:min-h-96",
+            "h-[55svh] min-h-80 max-md:h-[calc(var(--chat-height,70svh)-1rem-env(safe-area-inset-bottom))] lg:sticky lg:top-[calc(var(--navbar-height)+1rem)] lg:block lg:h-[calc(100svh-var(--navbar-height)-10rem)] lg:min-h-96",
             tab === "build" && "hidden",
           )}
         >

@@ -3,7 +3,7 @@
 // Ported from the React Native PromptRefinerTool. The form and last result are kept in this browser until Reset.
 
 import { useEffect, useRef, useState } from "react";
-import { HelpCircle, ListChecks, RefreshCcw, Sparkles, Volume2, Wand2 } from "lucide-react";
+import { ArrowDown, ArrowUp, HelpCircle, ListChecks, RefreshCcw, Sparkles, Volume2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
@@ -47,6 +47,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
 
   const [confirmReset, setConfirmReset] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -103,6 +104,12 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
     setAnswers([]);
   }
 
+  // Below lg the result stacks under the form, so offer a jump each way.
+  function jumpTo(anchor: HTMLElement | null, focusTarget: HTMLElement | null = anchor) {
+    anchor?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    focusTarget?.focus({ preventScroll: true });
+  }
+
   async function onRefine(values: PromptRefinerFormValues = form) {
     if (pending) return;
     if (values.originalPrompt.trim() === "") {
@@ -145,8 +152,14 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
           Turn a rough prompt into a clear one an AI model can follow, then copy it where you need it.
         </p>
       </header>
+      {result ? (
+        <Button type="button" variant="outline" className="h-11 w-full lg:hidden" onClick={() => jumpTo(resultRef.current)}>
+          View refined prompt
+          <ArrowDown />
+        </Button>
+      ) : null}
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
-      <Card>
+      <Card ref={formRef} className="scroll-mt-24">
         <CardHeader className="sr-only">
           <CardTitle>Your prompt</CardTitle>
           <CardDescription>Prompt form</CardDescription>
@@ -192,7 +205,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-goal">Goal (optional)</Label>
             <VoiceInput
-              className="h-11 md:h-8"
+              className="h-11 md:h-11 lg:h-8"
               id="pr-goal"
               placeholder="What should the AI produce?"
               value={form.goal}
@@ -204,7 +217,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
           <div className="flex flex-col gap-2">
             <Label htmlFor="pr-constraints">Constraints (optional)</Label>
             <VoiceInput
-              className="h-11 md:h-8"
+              className="h-11 md:h-11 lg:h-8"
               id="pr-constraints"
               placeholder="e.g. under 100 words, bullet points, friendly tone"
               value={form.constraints}
@@ -218,20 +231,20 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
             <details className="rounded-lg border border-border/70 px-3 text-sm">
               <summary className="min-h-11 cursor-pointer py-3 font-medium">Your answers are included</summary>
               <p className="whitespace-pre-wrap break-words text-muted-foreground">{form.details}</p>
-              <Button type="button" variant="ghost" className="my-2 h-11 sm:h-8" onClick={() => update("details", "")} disabled={pending}>
+              <Button type="button" variant="ghost" className="my-2 h-11 md:h-11 lg:h-8" onClick={() => update("details", "")} disabled={pending}>
                 Remove answers
               </Button>
             </details>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => void onRefine()} disabled={pending}>
+            <Button type="button" className="h-11 md:h-11 flex-1 sm:flex-none lg:h-8" onClick={() => void onRefine()} disabled={pending}>
               <Sparkles />
               {pending ? "Refining…" : "Refine prompt"}
             </Button>
             <Button
               type="button"
               variant={confirmReset ? "destructive" : "outline"}
-              className="h-11 sm:h-8"
+              className="h-11 md:h-11 lg:h-8"
               onClick={resetWithConfirm}
               disabled={pending}
             >
@@ -283,7 +296,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
                       onRegenerate={() => void onRefine()}
                       disabled={pending}
                     />
-                    <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => speakText(result.refinedPrompt)}>
+                    <Button type="button" variant="outline" className="h-11 md:h-11 lg:h-8" onClick={() => speakText(result.refinedPrompt)}>
                       <Volume2 />
                       Listen
                     </Button>
@@ -293,7 +306,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
                 // An empty answer is a dead end without this: give the user a way to ask again.
                 <div className="flex flex-col items-start gap-2">
                   <p className="text-sm text-muted-foreground">No refined prompt was returned.</p>
-                  <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => void onRefine()} disabled={pending}>
+                  <Button type="button" variant="outline" className="h-11 md:h-11 lg:h-8" onClick={() => void onRefine()} disabled={pending}>
                     <RefreshCcw />
                     Try again
                   </Button>
@@ -326,7 +339,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
                         {question}
                       </Label>
                       <VoiceInput
-                        className="h-11 bg-background md:h-8"
+                        className="h-11 bg-background md:h-11 lg:h-8"
                         id={`pr-answer-${index}`}
                         value={answers[index] ?? ""}
                         onChange={(event) => {
@@ -339,7 +352,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
                       />
                     </div>
                   ))}
-                  <Button type="submit" className="h-11 self-start sm:h-8" disabled={pending || !hasAnswers}>
+                  <Button type="submit" className="h-11 md:h-11 self-start lg:h-8" disabled={pending || !hasAnswers}>
                     <Sparkles />
                     {pending ? "Refining…" : "Refine with my answers"}
                   </Button>
@@ -367,6 +380,11 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
               </CardContent>
             </Card>
           ) : null}
+
+          <Button type="button" variant="outline" className="h-11 w-full lg:hidden" onClick={() => jumpTo(formRef.current, promptRef.current)} disabled={pending}>
+            <ArrowUp />
+            Edit your prompt
+          </Button>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -376,7 +394,7 @@ export function PromptRefinerPage({ owner }: { owner: string }) {
           <Button
             type="button"
             variant="outline"
-            className="h-11 text-foreground sm:h-8"
+            className="h-11 md:h-11 text-foreground lg:h-8"
             disabled={pending || form.originalPrompt.trim() !== ""}
             onClick={() => {
               setForm(EXAMPLE);

@@ -38,12 +38,12 @@ export function HumanizeControls({ wizard, label, again }: HumanizeControlsProps
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-tone`}>Tone</Label>
         <Select value={wizard.tone} onValueChange={(tone) => wizard.patch({ tone })} disabled={wizard.isBusy}>
-          <SelectTrigger id={`${id}-tone`} className="w-full data-[size=default]:h-11 sm:w-40 sm:data-[size=default]:h-9">
+          <SelectTrigger id={`${id}-tone`} className="w-full data-[size=default]:h-11 sm:w-40 lg:data-[size=default]:h-9">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {TONE_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem key={option.value} value={option.value} className="max-lg:min-h-11">
                 {option.label}
               </SelectItem>
             ))}
@@ -54,7 +54,7 @@ export function HumanizeControls({ wizard, label, again }: HumanizeControlsProps
         <Label htmlFor={`${id}-instructions`}>Instructions (optional)</Label>
         <Input
           id={`${id}-instructions`}
-          className="h-11 sm:h-9"
+          className="h-11 lg:h-9"
           placeholder="Keep it under 100 words…"
           maxLength={2000}
           value={wizard.instructions}
@@ -62,7 +62,7 @@ export function HumanizeControls({ wizard, label, again }: HumanizeControlsProps
           disabled={wizard.isBusy}
         />
       </div>
-      <Button type="submit" className="h-11 gap-2 sm:h-9" disabled={wizard.isBusy} variant={again ? "outline" : "default"}>
+      <Button type="submit" className="h-11 gap-2 lg:h-9" disabled={wizard.isBusy} variant={again ? "outline" : "default"}>
         {pending ? (
           <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
         ) : (

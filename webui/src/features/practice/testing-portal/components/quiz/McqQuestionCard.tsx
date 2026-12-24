@@ -65,7 +65,7 @@ export function McqQuestionCard({
   };
 
   return (
-    <Card>
+    <Card className="max-lg:scroll-mt-[calc(var(--navbar-height,4rem)+0.5rem)]">
       <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex items-start gap-2">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
@@ -98,7 +98,7 @@ export function McqQuestionCard({
           </div>
         </div>
 
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {OPTION_KEYS.map((key) => {
             const isSelected = selected === key;
             const isCorrectOption = revealed && key === question.correct_answer;
@@ -153,7 +153,7 @@ export function McqQuestionCard({
         {revealed && (
           <div className="space-y-2 border-t border-border pt-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 sm:h-7" onClick={onClear}>
+              <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 lg:h-7" onClick={onClear}>
                 <RefreshCcw className="h-4 w-4" aria-hidden />
                 Try again
               </Button>
@@ -161,7 +161,7 @@ export function McqQuestionCard({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-11 gap-2 sm:h-7"
+                className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:text-left lg:h-7"
                 disabled={solver.isPending}
                 onClick={recheckWithAI}
                 title="Sends this question, its options and the context to an AI model"

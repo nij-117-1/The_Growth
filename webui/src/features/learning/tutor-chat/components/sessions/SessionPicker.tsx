@@ -7,7 +7,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MessagesSquare, RefreshCcw } from "lucide-react";
+import { MessagesSquare, Plus, RefreshCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -43,6 +43,9 @@ export function SessionPicker({ initialSessions, asOf, onOpen }: SessionPickerPr
   const [isDeleting, startDelete] = useTransition();
   const [isRefreshing, startRefresh] = useTransition();
   const [listError, setListError] = useState<string | null>(null);
+  // Phones show saved sessions first; the create form opens on request.
+  const [createOpen, setCreateOpen] = useState(false);
+  const hasSessions = sessions.length > 0;
 
   const handleCreated = (sessionId: string) => {
     onOpen(sessionId);
@@ -78,16 +81,32 @@ export function SessionPicker({ initialSessions, asOf, onOpen }: SessionPickerPr
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 max-md:space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Tutor Chat</h1>
+        <h1 className="text-2xl max-md:text-xl font-bold tracking-tight">Tutor Chat</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Learn one topic over many turns. The tutor remembers your conversation and
           lists the key concepts under each reply, ready to revise.
         </p>
       </header>
 
-      <CreateSessionForm onCreated={handleCreated} />
+      {hasSessions && (
+        <Button
+          type="button"
+          variant={createOpen ? "outline" : "default"}
+          className="h-11 sm:h-11 w-full gap-2 md:hidden"
+          aria-expanded={createOpen}
+          aria-controls="new-tutor-session"
+          onClick={() => setCreateOpen((open) => !open)}
+        >
+          {createOpen ? <X className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+          {createOpen ? "Close new session" : "New session"}
+        </Button>
+      )}
+
+      <div id="new-tutor-session" className={hasSessions && !createOpen ? "max-md:hidden" : undefined}>
+        <CreateSessionForm onCreated={handleCreated} />
+      </div>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -95,7 +114,7 @@ export function SessionPicker({ initialSessions, asOf, onOpen }: SessionPickerPr
           <Button
             variant="ghost"
             size="sm"
-            className="h-11 gap-1.5 sm:h-7"
+            className="h-11 sm:h-11 gap-1.5 md:h-7"
             onClick={handleRefresh}
             disabled={isRefreshing}
           >

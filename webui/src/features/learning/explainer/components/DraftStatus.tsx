@@ -2,7 +2,8 @@
 /**
  * Save status plus "Reset to defaults" and "Clear draft" controls for a tool
  * draft. They render into the navbar (see InNavbar) to save page space:
- * phones get one menu button, larger screens get icon buttons. Clearing needs
+ * below lg there is one menu button (the confirm
+ * buttons would overflow the navbar), from lg there are icon buttons. Clearing needs
  * a second tap within a few seconds, so a stray tap can't wipe the draft.
  */
 "use client";
@@ -104,8 +105,8 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
 
   return (
     <InNavbar>
-      {/* Phones: one button, everything else in a small menu. */}
-      <div className="sm:hidden">
+      {/* Below lg: one button, everything else in a small menu. */}
+      <div className="lg:hidden">
         <DropdownMenu
           onOpenChange={(open) => {
             if (!open) {
@@ -119,7 +120,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
               type="button"
               variant="ghost"
               size="icon"
-              className={cn("relative size-11 sm:size-10", info.kind === "error" && "text-destructive")}
+              className={cn("relative size-11", info.kind === "error" && "text-destructive")}
               aria-label={`Draft options. ${info.text}`}
             >
               <MoreVertical className="h-5 w-5" />
@@ -165,8 +166,8 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
         </DropdownMenu>
       </div>
 
-      {/* sm and up: compact icon controls. */}
-      <div className="hidden items-center gap-0.5 sm:flex">
+      {/* lg and up: compact icon controls. */}
+      <div className="hidden items-center gap-0.5 lg:flex">
         <Tooltip>
           <TooltipTrigger asChild>
             <span
@@ -186,7 +187,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             type="button"
             variant="destructive"
             size="sm"
-            className="h-8 max-lg:h-11"
+            className="h-8"
             disabled={disabled}
             onClick={handleResetClick}
           >
@@ -200,7 +201,6 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="max-lg:size-11"
                 disabled={disabled}
                 onClick={handleResetClick}
                 aria-label="Reset form to defaults"
@@ -217,7 +217,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             type="button"
             variant="destructive"
             size="sm"
-            className="h-8 max-lg:h-11"
+            className="h-8"
             disabled={disabled}
             onClick={handleClearClick}
           >
@@ -231,7 +231,6 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="max-lg:size-11"
                 disabled={disabled}
                 onClick={handleClearClick}
                 aria-label="Clear saved draft"

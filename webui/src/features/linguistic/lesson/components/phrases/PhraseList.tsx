@@ -21,7 +21,7 @@ function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }
         {hidden && !revealed ? (
           <button
             type="button"
-            className="min-h-11 rounded text-xs font-medium text-primary underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
+            className="min-h-11 rounded text-xs font-medium text-primary underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6"
             aria-label={`Show the meaning of ${phrase.text}`}
             onClick={() => setRevealed(true)}
           >
@@ -33,7 +33,7 @@ function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }
           </p>
         )}
       </div>
-      <ListenButton text={phrase.text} language={phrase.targetLanguage} rate={0.9} label={phrase.text} className="h-11 shrink-0 sm:h-8" />
+      <ListenButton text={phrase.text} language={phrase.targetLanguage} rate={0.9} label={phrase.text} className="h-11 shrink-0 max-md:w-11 max-md:px-0 max-md:[&>span]:sr-only md:h-8" />
     </li>
   );
 }
@@ -50,7 +50,7 @@ export function PhraseList({ phrases, hideable = false }: { phrases: TaughtPhras
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 sm:h-8"
+          className="h-11 md:h-8"
           aria-pressed={hidden}
           onClick={() => {
             setHidden((value) => !value);

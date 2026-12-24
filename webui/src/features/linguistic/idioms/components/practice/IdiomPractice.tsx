@@ -62,7 +62,7 @@ export function IdiomPractice({ idiom, targetLanguage }: IdiomPracticeProps) {
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-4 p-4 md:p-5">
         <div>
           <h2 className="text-base font-semibold">Use it yourself</h2>
           <p className="text-sm text-muted-foreground">{idiom.practice_prompt}</p>
@@ -93,7 +93,7 @@ export function IdiomPractice({ idiom, targetLanguage }: IdiomPracticeProps) {
           <span role="status" className="sr-only">
             {tool.isPending ? "Checking your sentence" : ""}
           </span>
-          <Button type="submit" className="h-11 gap-2 sm:h-8" disabled={tool.isPending || !chosen}>
+          <Button type="submit" className="h-11 gap-2 max-md:w-full md:h-8" disabled={tool.isPending || !chosen}>
             {tool.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function IdiomPractice({ idiom, targetLanguage }: IdiomPracticeProps) {
               <div>
                 <p className="text-xs font-medium uppercase text-muted-foreground">Natural version</p>
                 <p dir="auto" className="break-words text-base">{feedback.improved_sentence}</p>
-                <ListenButton text={feedback.improved_sentence} language={targetLanguage} label="the natural version" className="h-11 shrink-0 sm:h-8" />
+                <ListenButton text={feedback.improved_sentence} language={targetLanguage} label="the natural version" className="h-11 shrink-0 md:h-8" />
               </div>
             )}
             <p className="text-xs text-muted-foreground">AI feedback. Confirm with a native speaker if unsure.</p>

@@ -267,7 +267,7 @@ export function QuizPage({ topic }: { topic?: string }) {
             <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
             <p className="text-sm font-medium">No questions to quiz yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">Generate some questions in the Question Bank, then come back here.</p>
-            <Button asChild className="h-11 sm:h-9">
+            <Button asChild className="h-11 sm:h-11 md:h-9">
               <Link href="/learning/memory-questions">Go to Question Bank</Link>
             </Button>
           </CardContent>
@@ -278,21 +278,21 @@ export function QuizPage({ topic }: { topic?: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+    <div className="mx-auto w-full max-w-2xl space-y-6 max-md:space-y-4">
+      <header className="flex flex-col gap-3 max-md:flex-row max-md:items-start max-md:justify-between sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Quiz</h1>
-          <p className="text-sm text-muted-foreground">Recall the answer in your head first, then reveal it to check.</p>
+          <p className="text-sm text-muted-foreground max-md:hidden">Recall the answer in your head first, then reveal it to check.</p>
           {topic && (
-            <p className="text-sm">
+            <p className="break-words text-sm">
               Topic: <span className="font-medium">{topic}</span>.{" "}
-              <Link href="/learning/memory-quiz" className="text-primary underline underline-offset-2">
+              <Link href="/learning/memory-quiz" className="text-primary underline underline-offset-2 max-md:flex max-md:min-h-11 max-md:items-center">
                 Quiz all topics
               </Link>
             </p>
           )}
         </div>
-        <Button asChild variant="outline" className="h-11 sm:h-9">
+        <Button asChild variant="outline" className="h-11 sm:h-11 md:h-9">
           <Link href="/learning/memory-questions">Question Bank</Link>
         </Button>
       </header>
@@ -321,7 +321,7 @@ export function QuizPage({ topic }: { topic?: string }) {
             <AlertTriangle className="h-8 w-8 text-destructive/70" aria-hidden />
             <p className="text-sm font-medium">Could not load your questions</p>
             <p className="max-w-sm text-sm text-muted-foreground">{loadError}</p>
-            <Button type="button" className="h-11 sm:h-9" disabled={isPending} onClick={loadFirst}>
+            <Button type="button" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={loadFirst}>
               Try again
             </Button>
           </CardContent>
@@ -339,14 +339,14 @@ export function QuizPage({ topic }: { topic?: string }) {
             <p className="text-sm text-muted-foreground">
               {retry.kind === "answer" ? "Your answer was not saved yet." : "Your progress is saved."}
             </p>
-            <Button type="button" className="h-11 sm:h-9" disabled={isPending} onClick={retryLast}>
+            <Button type="button" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={retryLast}>
               {retry.kind === "answer" ? "Save answer again" : "Load next question"}
             </Button>
             {retry.kind === "answer" && (
               <Button
                 type="button"
                 variant="ghost"
-                className="h-11 sm:h-9"
+                className="h-11 sm:h-11 md:h-9"
                 disabled={isPending}
                 onClick={() => run({ kind: "pick", countSkip: false, next: retry.next })}
               >
@@ -364,12 +364,12 @@ export function QuizPage({ topic }: { topic?: string }) {
               <p className="text-muted-foreground">
                 Practising early: these are not due yet. A correct answer does not move their next review.
               </p>
-              <Button type="button" variant="outline" className="h-11 shrink-0 sm:h-9" disabled={isPending} onClick={backToDue}>
+              <Button type="button" variant="outline" className="h-11 shrink-0 sm:h-11 md:h-9" disabled={isPending} onClick={backToDue}>
                 Back to due questions
               </Button>
             </div>
           )}
-          <Card aria-busy={isPending}>
+          <Card aria-busy={isPending} className="max-md:overflow-visible">
             <CardContent className="space-y-5 p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{current.label}</Badge>
@@ -390,7 +390,7 @@ export function QuizPage({ topic }: { topic?: string }) {
                       <MarkdownContent content={current.answer} listen={false} />
                     </div>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2 max-md:grid-cols-2 sm:grid-cols-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                     <Button type="button" variant="outline" className="h-12 gap-2" disabled={isPending} onClick={() => answer(false)}>
                       <X className="h-4 w-4" aria-hidden />
                       I missed it
@@ -402,12 +402,12 @@ export function QuizPage({ topic }: { topic?: string }) {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                   <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => setRevealed(true)}>
                     <Eye className="h-4 w-4" aria-hidden />
                     Show answer
                   </Button>
-                  <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={skip}>
+                  <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={skip}>
                     Skip for now
                   </Button>
                 </div>

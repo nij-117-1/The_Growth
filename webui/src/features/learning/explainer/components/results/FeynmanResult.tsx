@@ -73,12 +73,12 @@ export function FeynmanResult({
           }
         />
         {canGoYounger && (
-          <Button type="button" variant="secondary" size="sm" className="h-11 sm:h-8" disabled={busy} onClick={() => onAge(-3)}>
+          <Button type="button" variant="secondary" size="sm" className="h-11 sm:h-11 md:h-8" disabled={busy} onClick={() => onAge(-3)}>
             Even simpler
           </Button>
         )}
         {canGoOlder && (
-          <Button type="button" variant="secondary" size="sm" className="h-11 sm:h-8" disabled={busy} onClick={() => onAge(5)}>
+          <Button type="button" variant="secondary" size="sm" className="h-11 sm:h-11 md:h-8" disabled={busy} onClick={() => onAge(5)}>
             For an older learner
           </Button>
         )}

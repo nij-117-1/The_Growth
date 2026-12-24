@@ -41,7 +41,7 @@ export function KnowledgeNodePanel({ c, tab, onTabChange, onClose }: KnowledgeNo
           <nav aria-label="Path to this point" className="flex flex-wrap items-center gap-x-1 pr-8 text-xs text-muted-foreground">
             {chain.slice(0, -1).map((item) => (
               <span key={item.id} className="flex items-center gap-1">
-                <button type="button" onClick={() => c.select(item.id)} className="min-h-6 rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <button type="button" onClick={() => c.select(item.id)} className="min-h-6 rounded text-left max-md:min-h-11 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {item.title}
                 </button>
                 <span aria-hidden>›</span>
@@ -62,14 +62,14 @@ export function KnowledgeNodePanel({ c, tab, onTabChange, onClose }: KnowledgeNo
         ) : (
           <div className="flex items-start gap-1">
             <h2 className="min-w-0 flex-1 break-words pt-2 text-lg font-semibold leading-snug sm:pt-1">{node.title}</h2>
-            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label="Rename this point" disabled={c.locked} onClick={() => setRenaming(true)}>
+            <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label="Rename this point" disabled={c.locked} onClick={() => setRenaming(true)}>
               <Pencil className="size-4" aria-hidden />
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-11 sm:size-8"
+              className="size-11 md:size-8"
               aria-label="Crux: the rest depends on this"
               title={node.pinned ? "Unmark as crux" : "Mark as crux"}
               aria-pressed={node.pinned}

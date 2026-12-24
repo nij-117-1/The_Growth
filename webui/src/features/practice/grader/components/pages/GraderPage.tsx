@@ -136,13 +136,14 @@ export function GraderPage() {
       form={
         <form onSubmit={grade} className="space-y-4" noValidate>
           {blank && (
-            <Button type="button" variant="outline" className="h-11 w-full sm:h-9" onClick={fillExample}>
+            <Button type="button" variant="outline" className="h-11 w-full sm:h-11 lg:h-9" onClick={fillExample}>
               Fill in an example
             </Button>
           )}
           <TextareaField
             label="Question or task"
             htmlFor="grader_question"
+            className="md:max-lg:text-base"
             placeholder="What were you asked? e.g. How would you de-escalate an angry customer?"
             disabled={tool.isPending}
             {...persisted.form.register("question_asked")}
@@ -152,7 +153,7 @@ export function GraderPage() {
             label="Your answer"
             htmlFor="grader_answer"
             placeholder="Type or paste your answer."
-            className="min-h-32"
+            className="min-h-32 md:max-lg:text-base"
             disabled={tool.isPending}
             {...persisted.form.register("user_answer_text", { onChange: () => setInputError(null) })}
             error={errors.user_answer_text?.message ?? inputError ?? undefined}
@@ -189,6 +190,7 @@ export function GraderPage() {
             <InputField
               label="What a good answer must achieve (optional)"
               htmlFor="grader_objective"
+              className="md:max-lg:h-11 md:max-lg:text-base"
               placeholder="e.g. Calm the customer and offer a resolution"
               disabled={tool.isPending}
               {...persisted.form.register("target_objective")}
@@ -197,6 +199,7 @@ export function GraderPage() {
             <InputField
               label="Situation (optional)"
               htmlFor="grader_scenario"
+              className="md:max-lg:h-11 md:max-lg:text-base"
               placeholder="e.g. A customer's order arrived late"
               disabled={tool.isPending}
               {...persisted.form.register("scenario")}

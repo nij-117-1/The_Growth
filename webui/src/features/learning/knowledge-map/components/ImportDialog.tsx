@@ -30,7 +30,7 @@ interface ImportDialogProps {
 export function ImportDialog({ open, onOpenChange, title, onPick }: ImportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <DialogHeader>
           <DialogTitle className="break-words">{title}</DialogTitle>
           <DialogDescription>
@@ -81,6 +81,7 @@ function Options({ onPick, onDone }: { onPick: ImportDialogProps["onPick"]; onDo
         <p className="text-sm text-destructive">{error}</p>
         <Button
           variant="outline"
+          className="max-md:h-11"
           onClick={() => {
             setError(null);
             setAttempt((value) => value + 1);
@@ -99,7 +100,7 @@ function Options({ onPick, onDone }: { onPick: ImportDialogProps["onPick"]; onDo
   const needle = filter.trim().toLowerCase();
   return (
     <div className="min-w-0 space-y-4">
-      <Input aria-label="Filter study material" placeholder="Filter by title…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <Input className="max-md:h-11" aria-label="Filter study material" placeholder="Filter by title…" value={filter} onChange={(e) => setFilter(e.target.value)} />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

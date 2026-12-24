@@ -34,7 +34,7 @@ export default function ToolsPage() {
         </p>
       </header>
 
-      <ToolsDirectory sections={toolsSections} />
+      <ToolsDirectory sections={toolsSections} compactOnPhone />
     </div>
   );
 }

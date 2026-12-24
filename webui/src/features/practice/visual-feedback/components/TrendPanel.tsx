@@ -26,7 +26,7 @@ export function TrendPanel({ entries }: { entries: VisualFeedbackEntry[] }) {
             aria-label="Skill to show"
             value={skill}
             onChange={(event) => setPicked(event.target.value)}
-            className="h-11 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+            className="h-11 max-w-full rounded-md border border-input bg-background px-2 text-base lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-8"
           >
             {skills.map((s) => (
               <option key={s.skill} value={s.skill}>

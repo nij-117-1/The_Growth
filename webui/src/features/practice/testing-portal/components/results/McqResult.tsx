@@ -36,9 +36,9 @@ export function McqResult({
   onNewSet,
 }: McqResultProps) {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:[&>*]:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:contents">
+        <div className="flex items-center gap-2 max-sm:col-start-1 max-sm:row-start-1">
           <ListChecks className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-semibold">
             {result.questions.length} question{result.questions.length === 1 ? "" : "s"}
@@ -48,7 +48,7 @@ export function McqResult({
           type="button"
           size="sm"
           variant="outline"
-          className="h-11 sm:h-7 gap-2"
+          className="h-11 lg:h-7 gap-2 max-sm:order-last max-sm:col-span-2"
           disabled={isGeneratingMore}
           onClick={onGenerateMore}
         >
@@ -61,24 +61,26 @@ export function McqResult({
         </Button>
       </div>
       {generateMoreError && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive max-sm:order-last max-sm:col-span-2">
           Couldn&apos;t add more questions. {generateMoreError} Your current set is unchanged.
         </p>
       )}
-      <ResultActions
-        filename="mcq-set"
-        getText={() =>
-          result.questions
-            .map(
-              (q, i) =>
-                `${i + 1}. ${q.question_text}\n\n` +
-                (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
-                `\n\n   **Answer:** ${q.correct_answer}` +
-                (q.explanation ? `\n\n   **Why:** ${q.explanation}` : "")
-            )
-            .join("\n\n")
-        }
-      />
+      <div className="max-sm:!col-start-2 max-sm:!col-end-3 max-sm:row-start-1">
+        <ResultActions
+          filename="mcq-set"
+          getText={() =>
+            result.questions
+              .map(
+                (q, i) =>
+                  `${i + 1}. ${q.question_text}\n\n` +
+                  (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
+                  `\n\n   **Answer:** ${q.correct_answer}` +
+                  (q.explanation ? `\n\n   **Why:** ${q.explanation}` : "")
+              )
+              .join("\n\n")
+          }
+        />
+      </div>
       <AiNotice />
       <McqQuiz
         questions={result.questions}

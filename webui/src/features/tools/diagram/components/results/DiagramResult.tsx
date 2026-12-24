@@ -92,7 +92,7 @@ export function DiagramResult({ result, onFix, onEdit, onDrawioSave, editorVersi
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 gap-1.5 sm:h-8"
+              className="h-11 gap-1.5 lg:h-8"
               onClick={() => downloadText(result.code, filename)}
             >
               <FileDown className="h-3.5 w-3.5" aria-hidden />

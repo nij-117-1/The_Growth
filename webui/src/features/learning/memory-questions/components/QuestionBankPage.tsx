@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { generateMemoryQuestionsAction } from "../actions/crud";
 import { AddQuestionForm } from "./AddQuestionForm";
 import {
@@ -106,16 +107,22 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div
+      className={cn(
+        "mx-auto w-full max-w-5xl space-y-6 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0",
+        // Phones: once there are questions, the list comes before the two ways of adding more.
+        items.length > 0 && "max-md:[&>details]:order-2 max-md:[&>[data-notice]]:order-3 max-md:[&>[data-quiz-bar]]:order-4",
+      )}
+    >
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Question Bank</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className={cn("max-w-2xl text-sm text-muted-foreground", items.length > 0 && "max-md:hidden")}>
             Short recall questions from what you learn. Review them in the quiz to keep the memory fresh.
           </p>
         </div>
         {items.length > 0 && (
-          <Button asChild className="h-11 gap-2 sm:h-9">
+          <Button asChild className="h-11 gap-2 max-md:hidden sm:h-11 md:h-9">
             <Link href="/learning/memory-quiz">
               <Play className="h-4 w-4" aria-hidden />
               {dueCount > 0 ? `Start quiz (${dueCount} due)` : "Start quiz"}
@@ -186,7 +193,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                 disabled={isPending}
                 onChange={(event) => setTypeChoice(event.target.value)}
                 aria-describedby="mq-type-hint"
-                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-11 md:h-9"
               >
                 {QUESTION_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -211,7 +218,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                   setCount(event.target.value === AUTO_COUNT ? AUTO_COUNT : (Number(event.target.value) as CountChoice))
                 }
                 aria-describedby="mq-count-hint"
-                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
+                className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-11 md:h-9"
               >
                 <option value={AUTO_COUNT}>Auto (3 to 8, based on content)</option>
                 {COUNT_OPTIONS.map((option) => (
@@ -258,7 +265,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                   Writing questions from your text. Please wait.
                 </p>
               )}
-              <Button type="submit" disabled={!canGenerate} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
+              <Button type="submit" disabled={!canGenerate} className="h-11 w-full gap-2 sm:h-11 md:h-9 sm:w-auto">
                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
                 {isPending ? "Writing questions…" : "Generate questions"}
               </Button>
@@ -278,7 +285,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
       />
 
       {notice && (
-        <p role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+        <p data-notice role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
           <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           {notice}
         </p>
@@ -299,7 +306,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
         </Card>
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
+          <div className="grid gap-3 max-md:gap-2 md:grid-cols-[1fr_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
@@ -310,7 +317,8 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                   setPage(0);
                 }}
                 placeholder="Search questions and answers"
-                className="h-11 pl-9 sm:h-9"
+                enterKeyHint="search"
+                className="h-11 pl-9 sm:h-11 md:h-8"
               />
             </div>
             <select
@@ -320,7 +328,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                 setTopic(event.target.value);
                 setPage(0);
               }}
-              className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-9"
+              className="h-11 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm sm:h-11 md:h-9"
             >
               <option value={ALL_TOPICS}>All topics</option>
               {topics.map((name) => (
@@ -332,7 +340,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
           </div>
 
           {topic !== ALL_TOPICS && (
-            <Button asChild variant="outline" className="h-11 gap-2 sm:h-9">
+            <Button asChild variant="outline" className="h-11 gap-2 sm:h-11 md:h-9 max-md:hidden">
               <Link href={`/learning/memory-quiz?topic=${encodeURIComponent(topic)}`}>
                 <Play className="h-4 w-4" aria-hidden />
                 Quiz this topic
@@ -379,7 +387,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 gap-1.5 sm:h-9"
+                    className="h-11 gap-1.5 sm:h-11 md:h-9"
                     disabled={currentPage === 0}
                     onClick={() => setPage(currentPage - 1)}
                   >
@@ -392,7 +400,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 gap-1.5 sm:h-9"
+                    className="h-11 gap-1.5 sm:h-11 md:h-9"
                     disabled={currentPage >= pageCount - 1}
                     onClick={() => setPage(currentPage + 1)}
                   >
@@ -403,6 +411,19 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
               )}
             </>
           )}
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <div data-quiz-bar className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:-mx-6 sm:max-md:px-6 md:hidden">
+          <Button asChild className="h-11 w-full gap-2 sm:h-11">
+            <Link
+              href={topic === ALL_TOPICS ? "/learning/memory-quiz" : `/learning/memory-quiz?topic=${encodeURIComponent(topic)}`}
+            >
+              <Play className="h-4 w-4 shrink-0" aria-hidden />
+              {topic === ALL_TOPICS ? (dueCount > 0 ? `Start quiz (${dueCount} due)` : "Start quiz") : "Quiz this topic"}
+            </Link>
+          </Button>
         </div>
       )}
     </div>

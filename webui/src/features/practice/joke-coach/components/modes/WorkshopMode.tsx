@@ -154,6 +154,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
           <TextareaField
             label="Your joke"
             htmlFor="workshop_joke"
+            className="md:max-lg:text-base"
             placeholder="Type or paste it the way you would say it."
             disabled={busy}
             {...form.register("joke")}
@@ -161,7 +162,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
           />
           <div className="flex flex-wrap items-center gap-2">
             {!joke.trim() && (
-              <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => putInBox(EXAMPLE_JOKE)} disabled={busy}>
+              <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-8" onClick={() => putInBox(EXAMPLE_JOKE)} disabled={busy}>
                 Try an example
               </Button>
             )}
@@ -169,7 +170,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 sm:h-8"
+                className="h-11 sm:h-11 lg:h-8"
                 disabled={busy}
                 onClick={() => {
                   setValue("joke", replaced, { shouldDirty: true });
@@ -204,7 +205,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
                 customPlaceholder="e.g. knock-knock, roast"
               />
             </div>
-            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-9" onClick={writeJoke} disabled={busy}>
+            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-11 lg:h-9" onClick={writeJoke} disabled={busy}>
               {writer.isPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {writer.isPending ? "Writing a joke…" : "Write me a joke"}
             </Button>

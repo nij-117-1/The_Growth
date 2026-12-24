@@ -138,7 +138,7 @@ export function ChartsPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-8"
+                className="h-11 min-w-11 lg:h-8 lg:min-w-0"
                 onClick={() => applyExample(example)}
                 disabled={tool.isPending}
               >
@@ -181,7 +181,7 @@ export function ChartsPage() {
                 Earlier versions
               </Label>
               <Select value="" onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger id="restore-version" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
+                <SelectTrigger id="restore-version" className="w-full data-[size=default]:h-11 lg:data-[size=default]:h-8">
                   <SelectValue placeholder="Show an earlier chart…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -208,7 +208,7 @@ export function ChartsPage() {
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full gap-2 sm:h-9"
+              className="h-11 w-full gap-2 sm:h-11 lg:h-9"
               onClick={handleStartNew}
               disabled={tool.isPending}
             >

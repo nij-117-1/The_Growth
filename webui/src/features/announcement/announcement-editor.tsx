@@ -37,7 +37,7 @@ export function AnnouncementEditor({ initial }: { initial: string }) {
       </CardHeader>
       <CardContent className="grid gap-3">
         <Label htmlFor="announcement">Message</Label>
-        <Textarea id="announcement" rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-describedby="announcement-count" />
+        <Textarea className="max-lg:pointer-coarse:text-base" id="announcement" rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-describedby="announcement-count" />
         <p id="announcement-count" className="text-xs text-muted-foreground">{text.length} / 2000</p>
         {text.trim() && (
           <>
@@ -48,10 +48,10 @@ export function AnnouncementEditor({ initial }: { initial: string }) {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </CardContent>
       <CardFooter className="flex flex-col-reverse justify-between gap-2 sm:flex-row">
-        <Button variant="outline" className="h-11 w-full sm:w-auto md:h-8" disabled={pending || !saved} onClick={() => { if (window.confirm("Remove the announcement for everyone?")) save(""); }}>
+        <Button variant="outline" className="h-11 w-full sm:w-auto md:h-8 max-lg:pointer-coarse:h-11" disabled={pending || !saved} onClick={() => { if (window.confirm("Remove the announcement for everyone?")) save(""); }}>
           Remove
         </Button>
-        <Button className="h-11 w-full sm:w-auto md:h-8" disabled={pending || !text.trim() || text.trim() === saved} onClick={() => save(text)}>
+        <Button className="h-11 w-full sm:w-auto md:h-8 max-lg:pointer-coarse:h-11" disabled={pending || !text.trim() || text.trim() === saved} onClick={() => save(text)}>
           {pending ? "Saving..." : "Publish"}
         </Button>
       </CardFooter>

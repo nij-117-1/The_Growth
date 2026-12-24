@@ -50,7 +50,7 @@ export function JokeCoachPage() {
       <Tabs value={mode} onValueChange={changeMode} className="w-full">
         <TabsList className="!h-auto w-full sm:w-fit">
           {MODES.map((m) => (
-            <TabsTrigger key={m.value} value={m.value} className="min-h-11 sm:min-h-8">
+            <TabsTrigger key={m.value} value={m.value} className="min-h-11 lg:min-h-8">
               {m.label}
             </TabsTrigger>
           ))}

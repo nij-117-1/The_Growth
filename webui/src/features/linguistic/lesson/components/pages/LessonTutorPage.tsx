@@ -26,6 +26,7 @@ import { collectPhrases, lessonToMarkdown } from "../../lib/transcript";
 import { MAX_HISTORY_CONTENT_CHARS, MAX_HISTORY_MESSAGES, type LessonTutorUiMessage } from "../../types";
 import { LessonTutorTranscript } from "../chat/LessonTutorTranscript";
 import { PhraseList } from "../phrases/PhraseList";
+import { PhraseSheet } from "../phrases/PhraseSheet";
 import { LessonSetupFields } from "../setup/LessonSetupFields";
 import { LessonIntro } from "./LessonIntro";
 
@@ -273,13 +274,17 @@ export function LessonTutorPage() {
       busy={isPending}
       busyLabel="Your tutor is writing the next step…"
       headerAction={
-        <ChatHeaderActions
-          newLabel="New lesson"
-          status={history.status}
-          hasMessages={started}
-          disabled={isPending}
-          onNew={handleNewLesson}
-        />
+        // Phones: with no lesson yet the button is only a disabled icon, so it gives up its row.
+        // The draft menu inside still renders, because it portals into the navbar.
+        <div className={started ? "contents" : "max-md:hidden md:contents"}>
+          <ChatHeaderActions
+            newLabel="New lesson"
+            status={history.status}
+            hasMessages={started}
+            disabled={isPending}
+            onNew={handleNewLesson}
+          />
+        </div>
       }
       form={
         started ? (
@@ -319,13 +324,16 @@ export function LessonTutorPage() {
             {levelField}
             {instructionsField}
             {/* The form pane scrolls on desktop, so pin the primary action to its bottom edge. */}
-            <div data-form-actions className="space-y-2 lg:sticky lg:bottom-0 lg:z-10 lg:bg-background lg:py-2">
+            <div
+              data-form-actions
+              className="space-y-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-background max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:z-10 lg:bg-background lg:py-2"
+            >
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               )}
-              <Button type="submit" className="h-11 w-full md:h-9" disabled={isPending || !topic.trim() || !pair.chosen}>
+              <Button type="submit" className="h-12 w-full text-base md:h-9 md:text-sm" disabled={isPending || !topic.trim() || !pair.chosen}>
                 Start lesson
               </Button>
             </div>
@@ -336,7 +344,15 @@ export function LessonTutorPage() {
       result={
         started ? (
           <div className="space-y-3">
-            <div className="flex justify-end">
+            <div className="flex items-center justify-end gap-2">
+              {/* Phones show one page at a time, so the chat names its own topic. */}
+              <div className="min-w-0 flex-1 md:hidden">
+                <p dir="auto" className="truncate text-sm font-semibold">
+                  {topic}
+                </p>
+                <p className="text-xs text-muted-foreground">Level {level}</p>
+              </div>
+              {phrases.length > 0 && <PhraseSheet phrases={phrases} />}
               <ResultActions
                 getText={() => lessonToMarkdown(topic, level, messages)}
                 filename={`lesson-${topic}`}
@@ -361,7 +377,7 @@ export function LessonTutorPage() {
                   {unanswered ? (
                     <div role="status" className="flex flex-wrap items-center gap-2 pt-3 text-sm">
                       <span className="text-muted-foreground">No reply arrived for your last message.</span>
-                      <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" onClick={retryUnanswered}>
+                      <Button type="button" variant="outline" className="h-11 gap-1.5 md:h-8" onClick={retryUnanswered}>
                         <RotateCcw aria-hidden="true" />
                         Try again
                       </Button>
@@ -376,7 +392,7 @@ export function LessonTutorPage() {
                         <Button
                           type="button"
                           variant={confirmNext ? "destructive" : "default"}
-                          className="h-auto min-h-11 w-full whitespace-normal py-2 sm:w-auto sm:min-h-9"
+                          className="h-auto min-h-11 w-full whitespace-normal py-2 sm:w-auto md:min-h-9"
                           onClick={() => handleNextLesson(last.nextTopic ?? "")}
                         >
                           {confirmNext ? "Tap again to replace this lesson" : `Next lesson: ${last.nextTopic}`}
@@ -385,14 +401,19 @@ export function LessonTutorPage() {
                       )}
                     </div>
                   ) : (
-                    <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2 pt-3">
+                    // Phones: one swipeable row, so the replies do not push the composer down.
+                    <div
+                      role="group"
+                      aria-label="Quick replies"
+                      className="flex flex-wrap gap-2 pt-3 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:pl-1 max-md:pr-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+                    >
                       {QUICK_REPLIES.map((text) => (
                         <Button
                           key={text}
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-11 sm:h-8"
+                          className="h-11 md:h-8"
                           onClick={() => runTurn(topic.trim(), messages, text, text)}
                           disabled={isPending || !pair.chosen}
                         >

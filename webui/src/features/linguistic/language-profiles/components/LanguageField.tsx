@@ -50,11 +50,13 @@ export function LanguageField({ id, label, value, onChange, customPlaceholder, d
         </SelectTrigger>
         <SelectContent>
           {LANGUAGE_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} className="max-md:min-h-11 max-md:text-base">
               {option.label}
             </SelectItem>
           ))}
-          <SelectItem value={CUSTOM}>Custom…</SelectItem>
+          <SelectItem value={CUSTOM} className="max-md:min-h-11 max-md:text-base">
+            Custom…
+          </SelectItem>
         </SelectContent>
       </Select>
       {customMode && (

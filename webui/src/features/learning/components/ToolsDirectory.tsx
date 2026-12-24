@@ -13,7 +13,7 @@ function toolCountLabel(count: number) {
   return count === 1 ? "1 tool" : `${count} tools`;
 }
 
-function SectionBlock({ section }: { section: ToolSection }) {
+function SectionBlock({ section, compactOnPhone }: { section: ToolSection; compactOnPhone: boolean }) {
   const headingId = `${section.id}-heading`;
 
   return (
@@ -28,7 +28,7 @@ function SectionBlock({ section }: { section: ToolSection }) {
               <Link
                 key={hub.href}
                 href={hub.href}
-                className="inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
+                className="inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
               >
                 {hub.label} →
               </Link>
@@ -37,12 +37,12 @@ function SectionBlock({ section }: { section: ToolSection }) {
           </div>
         </div>
       )}
-      <ToolsCardGrid tools={section.tools} />
+      <ToolsCardGrid tools={section.tools} compactOnPhone={compactOnPhone} />
     </section>
   );
 }
 
-export function ToolsDirectory({ sections }: { sections: ToolSection[] }) {
+export function ToolsDirectory({ sections, compactOnPhone = false }: { sections: ToolSection[]; compactOnPhone?: boolean }) {
   const labelled = sections.filter((section) => section.label);
 
   return (
@@ -52,7 +52,7 @@ export function ToolsDirectory({ sections }: { sections: ToolSection[] }) {
       )}
 
       {sections.map((section) => (
-        <SectionBlock key={section.id} section={section} />
+        <SectionBlock key={section.id} section={section} compactOnPhone={compactOnPhone} />
       ))}
     </div>
   );

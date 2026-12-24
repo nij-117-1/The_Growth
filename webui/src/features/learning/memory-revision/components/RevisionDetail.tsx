@@ -217,7 +217,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <Link href="/learning/memory-revision" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
+      <Link href="/learning/memory-revision" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All saved sets
       </Link>
@@ -247,7 +247,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
       )}
 
       {draft ? (
-        <Card>
+        <Card className="max-md:overflow-visible">
           <CardContent className="space-y-5 p-4 sm:p-5">
             <h2 className="text-base font-semibold tracking-tight">Edit set</h2>
             <div className="space-y-2">
@@ -284,7 +284,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11 sm:size-8"
+                      className="size-11 md:size-8"
                       aria-label={`Remove hook ${index + 1}`}
                       disabled={draft.hooks.length <= 1 || isPending}
                       onClick={() => removeHook(index)}
@@ -308,17 +308,17 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                   Each hook needs a concept and text. Fill in the empty fields or remove the hook.
                 </p>
               )}
-              <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={addHook}>
+              <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={addHook}>
                 <Plus className="h-4 w-4" aria-hidden />
                 Add hook
               </Button>
             </fieldset>
 
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={isPending} onClick={() => setDraft(null)}>
+            <div className="flex justify-end gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:grid max-md:grid-cols-2 max-md:border-t max-md:border-border max-md:bg-card max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={() => setDraft(null)}>
                 Cancel
               </Button>
-              <Button type="button" className="h-11 gap-2 sm:h-9" disabled={isPending || titleMissing || hookIncomplete} onClick={saveEdit}>
+              <Button type="button" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending || titleMissing || hookIncomplete} onClick={saveEdit}>
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
                 {isPending ? "Saving…" : "Save changes"}
               </Button>
@@ -333,7 +333,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                 <p className="text-sm">
                   Say or write down what you remember about this set ({set.memory_hooks.length} items). Then check.
                 </p>
-                <Button type="button" className="h-12 sm:h-10" onClick={() => setRevealed(true)}>
+                <Button type="button" className="h-12 max-md:w-full sm:h-12 md:h-10" onClick={() => setRevealed(true)}>
                   Show facts and hooks
                 </Button>
               </CardContent>
@@ -349,14 +349,15 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
 
               <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" defaultOpen />
 
-              <Card className="border-primary/30 bg-primary/5">
-                <CardContent className="space-y-3 p-4 sm:p-5">
+              {/* Phones: pinned to the bottom while the hooks are read, so grading is always in reach. */}
+              <Card className="border-primary/30 bg-primary/5 max-md:sticky max-md:bottom-2 max-md:z-10 max-md:bg-card max-md:py-3 max-md:shadow-lg">
+                <CardContent className="space-y-3 p-4 max-md:space-y-2 max-md:px-3 max-md:py-0 sm:p-5">
                   {graded ? (
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <p role="status" className="text-sm font-medium">
                         {notice} {nextInQueue ? `${queue.count} still due today.` : "Nothing else is due now."}
                       </p>
-                      <Button asChild className="h-11 sm:h-9">
+                      <Button asChild className="h-11 sm:h-11 md:h-9">
                         <Link href={nextInQueue ? `/learning/memory-revision/${nextInQueue.id}` : "/learning/memory-revision"}>
                           {nextInQueue ? "Next set" : "All saved sets"}
                         </Link>
@@ -370,7 +371,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                       </div>
                       {isEarly && <p className="text-xs text-muted-foreground">{EARLY_NOTE} Only “Again” changes it.</p>}
                       {isPending && <span role="status" className="sr-only">Saving your review</span>}
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-2 max-md:grid-cols-4 max-md:gap-1.5 sm:grid-cols-4">
                         {GRADES.map((grade) => {
                           const meta = GRADE_META[grade];
                           const result = previews[grade];
@@ -380,7 +381,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                               key={grade}
                               type="button"
                               variant={meta.variant}
-                              className="h-auto min-h-11 flex-col gap-0.5 py-2"
+                              className="h-auto min-h-11 flex-col gap-0.5 py-2 max-md:min-w-0 max-md:whitespace-normal max-md:px-1 sm:h-auto"
                               disabled={isPending}
                               aria-keyshortcuts={meta.key}
                               aria-label={`${meta.label}, next review ${gap}`}
@@ -400,7 +401,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                 </CardContent>
               </Card>
 
-              <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={testMyself}>
+              <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={testMyself}>
                 Hide and test myself again
               </Button>
             </div>
@@ -431,7 +432,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
             <Button
               type="button"
               variant={confirmingDelete ? "destructive" : "ghost"}
-              className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left sm:min-h-9"
+              className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left md:min-h-9"
               disabled={isPending}
               onClick={remove}
             >
@@ -440,12 +441,12 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
             </Button>
             <div className="ml-auto flex gap-2">
               {confirmingDelete && (
-                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={() => setConfirmingDelete(false)}>
+                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={() => setConfirmingDelete(false)}>
                   Cancel
                 </Button>
               )}
               {!confirmingDelete && (
-                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={startEdit}>
+                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={startEdit}>
                   Edit set
                 </Button>
               )}

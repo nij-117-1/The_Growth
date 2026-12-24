@@ -22,14 +22,14 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<typeo
           spellCheck={false}
           onKeyUp={readCapsLock}
           onBlur={() => setCapsLock(false)}
-          className={cn("pr-12 md:pr-10", className)}
+          className={cn("pr-12 md:pr-10 max-lg:pointer-coarse:pr-12 max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base", className)}
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:w-9"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:w-9 max-lg:pointer-coarse:w-11"
         >
           {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>

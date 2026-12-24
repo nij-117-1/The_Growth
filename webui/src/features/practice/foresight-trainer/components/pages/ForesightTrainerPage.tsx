@@ -351,7 +351,7 @@ export function ForesightTrainerPage() {
             variant="outline"
             onClick={handleNewScenario}
             disabled={busy}
-            className="h-11 gap-1.5 sm:h-9"
+            className="h-11 sm:h-11 gap-1.5 lg:h-9"
           >
             <Plus className="h-4 w-4" />
             New scenario

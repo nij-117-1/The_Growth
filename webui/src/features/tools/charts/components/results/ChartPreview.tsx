@@ -133,7 +133,7 @@ export function ChartPreview({ code, onFix, busy }: ChartPreviewProps) {
 
   const status = error ? "error" : ready ? "ready" : "rendering";
   const info = error ? explainChartError(error) : null;
-  const iconButton = "size-11 sm:size-8";
+  const iconButton = "size-11 lg:size-8";
 
   return (
     <div className="space-y-2">
@@ -142,7 +142,7 @@ export function ChartPreview({ code, onFix, busy }: ChartPreviewProps) {
           <Button variant="outline" size="icon" className={iconButton} onClick={() => zoomCenter(0.8)} disabled={status !== "ready"} aria-label="Zoom out">
             <Minus className="h-3.5 w-3.5" />
           </Button>
-          <span className="w-12 text-center text-xs tabular-nums text-muted-foreground">{Math.round(view.scale * 100)}%</span>
+          <span className="w-12 text-center text-xs tabular-nums text-muted-foreground max-sm:hidden">{Math.round(view.scale * 100)}%</span>
           <Button variant="outline" size="icon" className={iconButton} onClick={() => zoomCenter(1.25)} disabled={status !== "ready"} aria-label="Zoom in">
             <Plus className="h-3.5 w-3.5" />
           </Button>
@@ -154,15 +154,15 @@ export function ChartPreview({ code, onFix, busy }: ChartPreviewProps) {
           <Button
             variant="outline"
             size="sm"
-            className="h-11 gap-1.5 sm:h-8"
+            className="h-11 min-w-11 gap-1.5 max-sm:px-2 lg:h-8 lg:min-w-0"
             onClick={() => iframeRef.current?.contentWindow?.postMessage({ type: "chart-export" }, "*")}
             disabled={status !== "ready"}
           >
-            <ImageDown className="h-3.5 w-3.5" aria-hidden />
+            <ImageDown className="h-3.5 w-3.5 max-sm:hidden" aria-hidden />
             PNG
           </Button>
-          <Button variant="outline" size="sm" className="h-11 gap-1.5 sm:h-8" onClick={handleDownloadHtml} disabled={status !== "ready"}>
-            <FileDown className="h-3.5 w-3.5" aria-hidden />
+          <Button variant="outline" size="sm" className="h-11 min-w-11 gap-1.5 max-sm:px-2 lg:h-8 lg:min-w-0" onClick={handleDownloadHtml} disabled={status !== "ready"}>
+            <FileDown className="h-3.5 w-3.5 max-sm:hidden" aria-hidden />
             HTML
           </Button>
         </div>
@@ -173,17 +173,17 @@ export function ChartPreview({ code, onFix, busy }: ChartPreviewProps) {
           <p className="text-sm font-medium text-destructive">This chart could not be drawn</p>
           <p className="text-sm">{info.summary}</p>
           <details className="text-xs text-muted-foreground">
-            <summary className="flex min-h-11 cursor-pointer items-center sm:min-h-6">Technical details</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center lg:min-h-6">Technical details</summary>
             <p className="break-words font-mono">{error}</p>
           </details>
           <div className="flex flex-wrap gap-2">
             {info.fixable && (
-              <Button size="sm" className="h-11 gap-1.5 sm:h-8" onClick={() => onFix(error ?? "")} disabled={busy}>
+              <Button size="sm" className="h-11 gap-1.5 lg:h-8" onClick={() => onFix(error ?? "")} disabled={busy}>
                 <Wrench className="h-3.5 w-3.5" aria-hidden />
                 Fix with AI
               </Button>
             )}
-            <Button variant="outline" size="sm" className="h-11 gap-1.5 sm:h-8" onClick={handleRetry}>
+            <Button variant="outline" size="sm" className="h-11 gap-1.5 lg:h-8" onClick={handleRetry}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               Try again
             </Button>

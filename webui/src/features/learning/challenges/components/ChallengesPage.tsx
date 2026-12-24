@@ -74,10 +74,12 @@ export function ChallengesPage() {
       {result ? null : saveAlert}
       <ChallengeFormBody giver={giver} />
       {runError && (!result || runFrom === "form") ? <div data-form-actions>{runError}</div> : null}
-      <Button type="submit" className="h-11 w-full sm:h-9" disabled={giver.pending || !giver.ready || topicBlank}>
-        {giver.pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-        {giver.pending ? "Creating challenges…" : "Give challenges"}
-      </Button>
+      <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-2 max-md:bg-background max-md:px-2 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <Button type="submit" className="h-11 sm:h-11 w-full md:h-9" disabled={giver.pending || !giver.ready || topicBlank}>
+          {giver.pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+          {giver.pending ? "Creating challenges…" : "Give challenges"}
+        </Button>
+      </div>
       <p className="text-xs text-muted-foreground">
         AI-generated. Your topic, challenge type, level, time, and instructions are sent to an AI model.
       </p>
@@ -88,14 +90,14 @@ export function ChallengesPage() {
     <div className="space-y-4">
       {saveAlert}
       <Tabs value={resultView} onValueChange={(value) => setResultView(value === "kept" ? "kept" : "all")}>
-        <TabsList className="h-9 w-full max-sm:h-11">
+        <TabsList className="h-9 w-full max-md:h-12!">
           <TabsTrigger value="all">All challenges</TabsTrigger>
           <TabsTrigger value="kept">Kept ({giver.keptCount})</TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="space-y-4">
           <ChallengeResults giver={giver} result={result} challengeType={form.challengeType} skillLevel={form.skillLevel} onToggleKept={giver.toggleKept} />
           {runFrom === "result" ? runError : null}
-          <Button type="button" className="h-11 w-full sm:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate("result")}>
+          <Button type="button" className="h-11 sm:h-11 w-full md:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate("result")}>
             {giver.pending ? <Loader2 className="animate-spin" /> : <ListChecks />}
             {giver.pending ? "Creating challenges…" : "New challenges"}
           </Button>
@@ -131,7 +133,7 @@ export function ChallengesPage() {
           type="button"
           variant={confirmingReset ? "destructive" : "ghost"}
           size="sm"
-          className="h-11 sm:h-7"
+          className="h-11 sm:h-11 md:h-7"
           onClick={onReset}
         >
           <RotateCcw />

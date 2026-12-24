@@ -212,7 +212,7 @@ export function TimerPanel({ onSave }: Props) {
       <section
         aria-label="Timer"
         className={cn(
-          "rounded-2xl border border-border bg-card p-6 text-center text-card-foreground",
+          "rounded-2xl border border-border bg-card p-6 text-center text-card-foreground max-sm:p-4 max-lg:[@media(max-height:500px)]:p-3",
           resting && "border-amber-500/50",
           running && !resting && "border-primary/60",
         )}
@@ -220,34 +220,34 @@ export function TimerPanel({ onSave }: Props) {
         <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">{describeConfig(config)}</p>
         <p
           className={cn(
-            "mt-3 text-2xl font-semibold",
+            "mt-3 text-2xl font-semibold max-lg:[@media(max-height:500px)]:mt-0 max-lg:[@media(max-height:500px)]:text-lg",
             resting ? "text-amber-600 dark:text-amber-400" : finished ? "text-success" : "text-foreground",
           )}
         >
           {phaseLabel}
           {roundLabel && !finished ? <span className="ml-2 text-lg font-normal text-muted-foreground">{roundLabel}</span> : null}
         </p>
-        <div role="timer" aria-live="off" aria-label="Time left in this phase" className="my-3 font-mono text-7xl font-bold tabular-nums sm:text-8xl">
+        <div role="timer" aria-live="off" aria-label="Time left in this phase" className="my-3 font-mono text-7xl font-bold tabular-nums sm:text-8xl max-lg:[@media(max-height:500px)]:my-0 max-lg:[@media(max-height:500px)]:text-6xl">
           {formatClock(displaySeconds(view.segmentRemainingMs))}
         </div>
         <p className="text-sm text-muted-foreground">
           {finished ? `Total ${formatClock(displaySeconds(view.totalMs))}` : `Total left ${formatClock(displaySeconds(view.totalRemainingMs))}`}
         </p>
-        <div className="mx-auto mt-4 h-2 max-w-md overflow-hidden rounded-full bg-muted" aria-hidden>
+        <div className="mx-auto mt-4 h-2 max-w-md overflow-hidden rounded-full bg-muted max-lg:[@media(max-height:500px)]:mt-2" aria-hidden>
           <div className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
         </div>
         <p role="status" className="sr-only">
           {announce}
         </p>
 
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2 max-lg:[@media(max-height:500px)]:mt-3">
           {!finished ? (
             running ? (
-              <Button type="button" className="h-12 min-w-32 text-base sm:h-10" onClick={pause}>
+              <Button type="button" className="h-12 min-w-32 text-base max-sm:w-full lg:h-10" onClick={pause}>
                 <Pause /> Pause
               </Button>
             ) : (
-              <Button type="button" className="h-12 min-w-32 text-base sm:h-10" onClick={start}>
+              <Button type="button" className="h-12 min-w-32 text-base max-sm:w-full lg:h-10" onClick={start}>
                 <Play /> {idle ? "Start" : "Resume"}
               </Button>
             )
@@ -256,14 +256,14 @@ export function TimerPanel({ onSave }: Props) {
             <Button
               type="button"
               variant={finished ? "default" : "outline"}
-              className="h-12 text-base sm:h-10"
+              className="h-12 text-base max-sm:flex-1 lg:h-10"
               onClick={() => onSave(minutesForLog(view.elapsedMs), `Timer: ${describeConfig(config)}.`)}
             >
               <Save /> Save as session
             </Button>
           ) : null}
           {!idle ? (
-            <Button type="button" variant="outline" className="h-12 sm:h-10" onClick={reset}>
+            <Button type="button" variant="outline" className="h-12 max-sm:flex-1 lg:h-10" onClick={reset}>
               <RotateCcw /> Reset
             </Button>
           ) : null}
@@ -283,7 +283,7 @@ export function TimerPanel({ onSave }: Props) {
                 type="button"
                 variant={activePreset?.id === p.id ? "default" : "outline"}
                 aria-pressed={activePreset?.id === p.id}
-                className="h-11 sm:h-8"
+                className="h-11 lg:h-8"
                 onClick={() => choose(p.config)}
               >
                 {p.label}
@@ -298,13 +298,13 @@ export function TimerPanel({ onSave }: Props) {
           <legend className="sr-only">Custom</legend>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Rounds" htmlFor="pl-rounds">
-              <Input id="pl-rounds" type="number" inputMode="numeric" min={1} max={99} value={cfg.rounds} onChange={(e) => setCfg({ ...cfg, rounds: e.target.value })} />
+              <Input id="pl-rounds" className="md:max-lg:h-11 md:max-lg:text-base" type="number" inputMode="numeric" min={1} max={99} value={cfg.rounds} onChange={(e) => setCfg({ ...cfg, rounds: e.target.value })} />
             </Field>
             <Field label="Round (min)" htmlFor="pl-work">
-              <Input id="pl-work" type="number" inputMode="decimal" min={0.5} step={0.5} value={cfg.workMin} onChange={(e) => setCfg({ ...cfg, workMin: e.target.value })} />
+              <Input id="pl-work" className="md:max-lg:h-11 md:max-lg:text-base" type="number" inputMode="decimal" min={0.5} step={0.5} value={cfg.workMin} onChange={(e) => setCfg({ ...cfg, workMin: e.target.value })} />
             </Field>
             <Field label="Rest (sec)" htmlFor="pl-rest">
-              <Input id="pl-rest" type="number" inputMode="numeric" min={0} step={5} value={cfg.restSec} onChange={(e) => setCfg({ ...cfg, restSec: e.target.value })} />
+              <Input id="pl-rest" className="md:max-lg:h-11 md:max-lg:text-base" type="number" inputMode="numeric" min={0} step={5} value={cfg.restSec} onChange={(e) => setCfg({ ...cfg, restSec: e.target.value })} />
             </Field>
           </div>
           <p className="text-xs text-muted-foreground">One round with no rest is a plain countdown. Settings lock while the timer is in use; press Reset to change them.</p>
@@ -313,11 +313,11 @@ export function TimerPanel({ onSave }: Props) {
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Cues</legend>
-          <label className="flex min-h-11 items-center gap-3 text-sm sm:min-h-8">
+          <label className="flex min-h-11 items-center gap-3 text-sm lg:min-h-8">
             <input type="checkbox" className="size-5 accent-primary" checked={sound} onChange={(e) => setSound(e.target.checked)} />
             Beep at each round change and at the end
           </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm sm:min-h-8">
+          <label className="flex min-h-11 items-center gap-3 text-sm lg:min-h-8">
             <input type="checkbox" className="size-5 accent-primary" checked={vibrate} onChange={(e) => setVibrate(e.target.checked)} />
             Vibrate where the device supports it
           </label>

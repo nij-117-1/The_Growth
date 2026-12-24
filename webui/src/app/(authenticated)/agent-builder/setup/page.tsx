@@ -5,6 +5,7 @@
  * and whether its model profile has changed since the agent was saved.
  */
 import { Bot } from "lucide-react";
+import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
 import { listAgents, toPublicAgent } from "@/features/agent-builder/lib/agent-store";
@@ -36,7 +37,7 @@ export default async function AgentSetupPage() {
   const activity = Object.fromEntries(activityEntries);
 
   return (
-    <div className="space-y-6">
+    <div className={PHONE_PAGE}>
       <PageHeader
         icon={Bot}
         title="My agents"

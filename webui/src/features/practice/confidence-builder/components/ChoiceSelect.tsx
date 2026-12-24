@@ -26,7 +26,7 @@ interface ChoiceSelectProps {
 }
 
 const CHIP =
-  "flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:font-medium has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-50 sm:min-h-9";
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:font-medium has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-50 max-sm:px-2 max-sm:text-center sm:min-h-9";
 
 export function ChoiceSelect({
   id,
@@ -50,7 +50,7 @@ export function ChoiceSelect({
   return (
     <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
       <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
         {options.map((option) => (
           <label key={option.value} className={CHIP}>
             <input

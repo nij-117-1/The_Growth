@@ -41,7 +41,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
     return (
       <Card className="items-center gap-2 p-8 text-center">
         <p className="text-sm text-muted-foreground">Choose a master subject to see its topic lists.</p>
-        <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 md:h-8")}>
+        <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-11 md:h-8")}>
           Go to Learning
         </Link>
       </Card>
@@ -51,7 +51,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 md:h-8")}>
+        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
           <Plus className="size-4" />
           New topic list
         </Link>
@@ -70,7 +70,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
           <p className="text-sm text-muted-foreground">
             Find the few topics that cover most of the work in a field.
           </p>
-          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 md:h-8")}>
+          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-11 md:h-8")}>
             <Plus className="size-4" />
             Create your first list
           </Link>
@@ -89,8 +89,8 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
               >
                 <Card className="flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/60">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate font-semibold">{list.form.field}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate font-semibold max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">{list.form.field}</p>
+                    <p className="truncate text-xs text-muted-foreground max-md:whitespace-normal max-md:break-words">
                       {formSummary(list.form)} · {topics} {topics === 1 ? "topic" : "topics"} · {kept} kept · Updated{" "}
                       {list.updatedAt.slice(0, 10)}
                     </p>

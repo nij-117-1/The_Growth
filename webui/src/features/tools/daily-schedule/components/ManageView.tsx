@@ -1,5 +1,5 @@
-// src/features/tools/habit-tracker/components/ManageView.tsx
-/** Manage tab: add, edit, archive, restore, and delete habits. */
+// src/features/tools/daily-schedule/components/ManageView.tsx
+/** Manage tab: add, edit, archive, restore, and delete scheduled tasks. */
 "use client";
 
 import Link from "next/link";
@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { HabitInput, HabitStore } from "../hooks/useHabitStore";
-import { COLOR_CLASSES, describeFrequency, MAX_HABITS } from "../lib/habits";
+import { COLOR_CLASSES, describeFrequency, formatTime, MAX_HABITS, sortByTime } from "../lib/habits";
 import type { Habit } from "../types";
 import { HabitForm } from "./HabitForm";
 
@@ -29,7 +29,7 @@ export function ManageView({ store, startAdding = false }: { store: HabitStore; 
   const [adding, setAdding] = useState(startAdding);
   const [editingId, setEditingId] = useState<string | null>(null);
   const full = store.habits.length >= MAX_HABITS;
-  const active = store.habits.filter((habit) => habit.archivedAt === null);
+  const active = sortByTime(store.habits.filter((habit) => habit.archivedAt === null));
   const archived = store.habits.filter((habit) => habit.archivedAt !== null);
 
   return (
@@ -45,14 +45,14 @@ export function ManageView({ store, startAdding = false }: { store: HabitStore; 
       ) : (
         <Button type="button" onClick={() => setAdding(true)} disabled={full} className="h-11 md:h-8">
           <Plus />
-          {full ? `Limit of ${MAX_HABITS} habits reached` : "Add a habit"}
+          {full ? `Limit of ${MAX_HABITS} tasks reached` : "Add a task"}
         </Button>
       )}
 
       <section aria-labelledby="active-habits" className="space-y-3">
         <h2 id="active-habits" className="text-base font-semibold">Active</h2>
         {active.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No active habits. Add one above, for example “Drink water” or “Read 10 pages”.</p>
+          <p className="text-sm text-muted-foreground">No active tasks. Add one above, for example “Drink water” or “Read 10 pages”.</p>
         ) : (
           <ul className="space-y-3">
             {active.map((habit) => (
@@ -81,7 +81,7 @@ export function ManageView({ store, startAdding = false }: { store: HabitStore; 
       {archived.length > 0 ? (
         <section aria-labelledby="archived-habits" className="space-y-3">
           <h2 id="archived-habits" className="text-base font-semibold">Archived</h2>
-          <p className="text-sm text-muted-foreground">Archived habits keep their history and are hidden from Today and new metrics.</p>
+          <p className="text-sm text-muted-foreground">Archived tasks keep their history and are hidden from Today and new metrics.</p>
           <ul className="space-y-3">
             {archived.map((habit) => (
               <HabitItem
@@ -134,13 +134,13 @@ function HabitItem({
           <span className={cn("size-3 shrink-0 rounded-full", COLOR_CLASSES[habit.color].bar)} aria-hidden />
           <div className="min-w-0 flex-1">
             <Link
-              href={`/tasks/habits/${habit.id}`}
+              href={`/tasks/daily-schedule/${habit.id}`}
               className="block truncate rounded-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
               {habit.name}
             </Link>
             <p className="text-sm text-muted-foreground">
-              {describeFrequency(habit)} · {tracking}
+              {habit.time ? formatTime(habit.time) : "Any time"} · {describeFrequency(habit)} · {tracking}
             </p>
           </div>
           {!isArchived ? (

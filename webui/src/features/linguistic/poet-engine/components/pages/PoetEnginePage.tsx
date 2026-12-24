@@ -9,6 +9,7 @@ import { Feather } from "lucide-react";
 import { useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { useResultHistory } from "@/features/learning/explainer/hooks/useResultHistory";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -58,6 +59,7 @@ async function runExplain(values: ConceptFormValues): Promise<ConceptOutcome> {
 const EDITABLE = ["concept_word", "poetic_style", "user_mood", "user_custom_instruction"] as const;
 
 export function PoetEnginePage() {
+  const isPhone = useIsPhone();
   // Bumped when a saved entry is reopened, so phones move to the result page.
   const [openedKey, setOpenedKey] = useState(0);
   const persisted = usePersistedForm<ConceptFormValues, ConceptOutcome>({
@@ -176,7 +178,7 @@ export function PoetEnginePage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-11 sm:h-8"
+                    className="h-11 sm:h-8 sm:max-md:h-11"
                     disabled={tool.isPending}
                     onClick={() => form.setValue("concept_word", word, { shouldDirty: true, shouldValidate: true })}
                   >
@@ -243,16 +245,24 @@ export function PoetEnginePage() {
                 Your word, settings or language pair changed. This result is from before; press Explore word to update it.
               </p>
             )}
-            <ResultActions
-              getText={() => outcomeToMarkdown(result, fallbackWord)}
-              filename="poet-engine"
-              onRegenerate={() => void submit()}
-              disabled={tool.isPending}
-              regenerateDisabled={tool.isPending || !pair.chosen}
-            />
-            <PoetEngineResult result={result} fallbackWord={fallbackWord} />
-            <div role="group" aria-label="Same word, another poem form" className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-muted-foreground">Same word as:</span>
+            {/* Phones read the result first, then act on it. The order is changed in the DOM, so
+                focus and screen readers follow what is on screen. */}
+            {(() => {
+              const actions = (
+                <ResultActions
+                  key="actions"
+                  getText={() => outcomeToMarkdown(result, fallbackWord)}
+                  filename="poet-engine"
+                  onRegenerate={() => void submit()}
+                  disabled={tool.isPending}
+                  regenerateDisabled={tool.isPending || !pair.chosen}
+                />
+              );
+              const body = <PoetEngineResult key="result" result={result} fallbackWord={fallbackWord} />;
+              return isPhone ? [body, actions] : [actions, body];
+            })()}
+            <div role="group" aria-label="Same word, another poem form" className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
+              <span className="text-sm text-muted-foreground max-md:col-span-full">Same word as:</span>
               {poeticStyles
                 .filter((style) => style !== result.poetic_style)
                 .map((style) => (
@@ -261,7 +271,7 @@ export function PoetEnginePage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-11 sm:h-8"
+                    className="h-11 sm:h-8 sm:max-md:h-11"
                     disabled={tool.isPending || !pair.chosen}
                     onClick={() => tryStyle(style)}
                   >

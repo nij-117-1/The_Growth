@@ -7,7 +7,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { BarChart3, ClipboardList, Timer } from "lucide-react";
+import { ArrowDown, BarChart3, ClipboardList, Timer } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
 import { localDay } from "../lib/dates";
@@ -28,6 +29,8 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   const [formKey, setFormKey] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
   const draft = useRef<FormPrefill | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloading, startReload] = useTransition();
 
@@ -71,7 +74,7 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
 
   if (!data.subject) {
     return (
-      <div className="mx-auto max-w-2xl p-6">
+      <div className="mx-auto max-w-2xl p-6 max-sm:p-0">
         <div className="rounded-xl border border-dashed border-border p-8 text-center">
           <h1 className="text-xl font-semibold">Practice Log & Timer</h1>
           <p className="mt-2 text-sm text-muted-foreground">Choose a master subject first. Your sessions are saved per subject, for example “Thai boxing” or “Drawing”.</p>
@@ -89,10 +92,11 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   const { insights } = data;
   const week = insights.weeks[insights.weeks.length - 1];
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-6xl space-y-4 p-4 max-sm:p-0 sm:p-6">
       <header>
-        <h1 className="text-2xl font-semibold">Practice Log & Timer</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-2xl font-semibold max-sm:text-xl">Practice Log & Timer</h1>
+        {/* Phones: the introduction is for first-time use; later the log starts higher. */}
+        <p className={`text-sm text-muted-foreground${insights.totalSessions > 0 ? " max-sm:hidden" : ""}`}>
           Make each <span className="font-medium text-foreground">{subject.name}</span> session build on the last: log it in under a minute and leave yourself one thing to work on next.
         </p>
         {insights.totalSessions > 0 ? (
@@ -114,20 +118,36 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
         </p>
       ) : null}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabId)}>
-        <TabsList className="h-11 w-full sm:h-9 sm:w-fit">
-          <TabsTrigger value="log" className="min-h-9 sm:min-w-28">
+      <Tabs
+        ref={tabsRef}
+        className="scroll-mt-[calc(var(--sticky-top,var(--navbar-height,4rem))+0.5rem)]"
+        value={tab}
+        onValueChange={(v) => {
+          setTab(v as TabId);
+          // Landscape phones: the page header would leave the timer's Start button below the fold.
+          if (v === "timer" && window.matchMedia("(max-width: 1023.98px) and (max-height: 500px)").matches) {
+            window.requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ block: "start" }));
+          }
+        }}
+      >
+        <TabsList className="h-11 w-full max-sm:group-data-horizontal/tabs:h-[50px] sm:h-9 sm:w-fit">
+          <TabsTrigger value="log" className="min-h-9 max-sm:min-h-11 sm:min-w-28">
             <ClipboardList /> Log
           </TabsTrigger>
-          <TabsTrigger value="timer" className="min-h-9 sm:min-w-28">
+          <TabsTrigger value="timer" className="min-h-9 max-sm:min-h-11 sm:min-w-28">
             <Timer /> Timer
           </TabsTrigger>
-          <TabsTrigger value="insights" className="min-h-9 sm:min-w-28">
+          <TabsTrigger value="insights" className="min-h-9 max-sm:min-h-11 sm:min-w-28">
             <BarChart3 /> Insights
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="log" forceMount className="mt-4 data-[state=inactive]:hidden">
+          {data.sessions.length > 0 ? (
+            <Button type="button" variant="outline" className="mb-3 h-11 w-full lg:hidden" onClick={() => listRef.current?.scrollIntoView({ block: "start" })}>
+              <ArrowDown /> Saved sessions ({data.sessions.length})
+            </Button>
+          ) : null}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5 lg:self-start">
               <SessionForm
@@ -154,7 +174,9 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
                 }}
               />
             </div>
-            <SessionList sessions={data.sessions} editingId={prefill?.id ?? null} onEdit={startEdit} onData={setData} />
+            <div ref={listRef} className="grid min-w-0 scroll-mt-[calc(var(--sticky-top,var(--navbar-height,4rem))+0.5rem)]">
+              <SessionList sessions={data.sessions} editingId={prefill?.id ?? null} onEdit={startEdit} onData={setData} />
+            </div>
           </div>
         </TabsContent>
 

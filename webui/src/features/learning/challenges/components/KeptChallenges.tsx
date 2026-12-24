@@ -65,7 +65,7 @@ export function KeptChallenges({
             type="button"
             variant="outline"
             size="sm"
-            className="h-11 sm:h-7"
+            className="h-11 sm:h-11 md:h-7"
             onClick={() => copyText(markdown(), "Copied kept challenges")}
           >
             <Copy />
@@ -75,7 +75,7 @@ export function KeptChallenges({
             type="button"
             variant="outline"
             size="sm"
-            className="h-11 sm:h-7"
+            className="h-11 sm:h-11 md:h-7"
             onClick={() => downloadMarkdown(keptFileName(topic), markdown())}
           >
             <Download />
@@ -127,12 +127,12 @@ function KeptItem({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 shrink-0 sm:h-7"
+              className="h-11 sm:h-11 shrink-0 md:h-7 max-md:min-w-11"
               onClick={onRemove}
               aria-label={`Remove ${name} from kept`}
             >
               <Minus />
-              <span className="max-sm:sr-only">Remove</span>
+              <span className="max-md:sr-only">Remove</span>
             </Button>
           </div>
 
@@ -188,7 +188,7 @@ function MinutesField({ id, value, onChange }: { id: string; value: number | nul
         min={0}
         max={MAX_MINUTES_SPENT}
         step={1}
-        className="h-11 w-40 sm:h-8"
+        className="h-11 sm:h-11 w-40 md:h-8"
         placeholder="e.g. 25"
         value={value ?? ""}
         onChange={(event) => {

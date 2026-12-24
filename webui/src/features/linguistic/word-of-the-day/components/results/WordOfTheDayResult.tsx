@@ -33,7 +33,7 @@ export function WordOfTheDayResult({ result }: { result: WotdResponse }) {
               <h2 dir="auto" lang={lang} className="min-w-0 break-words text-4xl font-bold tracking-tight">
                 {result.word}
               </h2>
-              <ListenButton className="h-11 shrink-0 sm:h-8" text={result.word} label="the word" language={language} />
+              <ListenButton className="h-11 shrink-0 max-md:border-border md:h-8" text={result.word} label="the word" language={language} />
             </div>
             {reading && <p className="text-base text-muted-foreground">{reading}</p>}
             {translation && <p dir="auto" className="text-lg font-medium">{translation}</p>}
@@ -57,7 +57,7 @@ export function WordOfTheDayResult({ result }: { result: WotdResponse }) {
                   {example.translation}
                 </figcaption>
               )}
-              <ListenButton className="h-11 shrink-0 sm:h-8" text={example.sentence} label="the example" language={language} />
+              <ListenButton className="h-11 shrink-0 md:h-8" text={example.sentence} label="the example" language={language} />
             </figure>
           )}
           <div className="divide-y rounded-lg border">

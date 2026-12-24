@@ -34,7 +34,7 @@ function InterviewHistory({ interviews }: { interviews: InterviewSummary[] }) {
   const last = interviews[0];
   return (
     <details className="text-sm">
-      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-primary sm:min-h-0">
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-primary lg:min-h-0">
         {interviews.length} interview{interviews.length === 1 ? "" : "s"} · last score{" "}
         {last.overallScore.toFixed(1)}/10
       </summary>
@@ -51,7 +51,7 @@ function InterviewHistory({ interviews }: { interviews: InterviewSummary[] }) {
             ) : null}
             {item.log.length > 0 ? (
               <details className="mt-1">
-                <summary className="flex min-h-11 cursor-pointer items-center sm:min-h-0">Questions</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center lg:min-h-0">Questions</summary>
                 <ol className="mt-1 list-decimal space-y-1 pl-4 text-muted-foreground">
                   {item.log.map((entry, index) => (
                     <li key={`${entry.question}-${index}`}>
@@ -121,7 +121,7 @@ export function ProfilePanel({
             variant="outline"
             onClick={onOpenNew}
             disabled={busy || profiles === null}
-            className="h-11 gap-1.5 sm:h-8"
+            className="h-11 sm:h-11 gap-1.5 lg:h-8"
           >
             <UserPlus className="h-4 w-4" aria-hidden />
             New profile
@@ -174,7 +174,7 @@ export function ProfilePanel({
                   aria-pressed={selected}
                   onClick={() => onUse(profile)}
                   disabled={busy}
-                  className="min-h-11 min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:min-h-0"
+                  className="min-h-11 min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 lg:min-h-0"
                 >
                   <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {profile.name}
@@ -182,7 +182,7 @@ export function ProfilePanel({
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">{profile.skills}</span>
                 </button>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -190,7 +190,7 @@ export function ProfilePanel({
                     aria-label={`Edit ${profile.name}`}
                     onClick={() => onOpenEdit(profile)}
                     disabled={busy}
-                    className="h-11 w-11 p-0 sm:h-8 sm:w-8"
+                    className="h-11 sm:h-11 w-11 p-0 lg:h-8 lg:w-8"
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -198,6 +198,7 @@ export function ProfilePanel({
                     label="Delete"
                     armedLabel={`Tap again to delete ${profile.name} and its history`}
                     variant="ghost"
+                    className="h-auto min-h-11 max-w-full shrink whitespace-normal lg:h-8 lg:min-h-0 lg:shrink-0 lg:whitespace-nowrap"
                     disabled={busy}
                     onConfirm={() => onDelete(profile)}
                   />

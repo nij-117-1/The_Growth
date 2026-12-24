@@ -44,7 +44,12 @@ export function ChatTranscript({
   }, [messages, isPending]);
 
   return (
-    <ScrollArea className={cn("h-[min(60dvh,28rem)] min-h-64", className)}>
+    <ScrollArea className={cn(
+      "h-[min(60dvh,28rem)] min-h-64",
+      // Radix wraps the content in a table, which lets wide code or tables widen it past a phone screen.
+      "max-lg:[&_[data-slot=scroll-area-viewport]>div]:block!",
+      className
+    )}>
       <div role="log" aria-live="polite" aria-label="Conversation" className="space-y-3 p-3 sm:space-y-4 sm:p-4">
         {messages.length === 0 && (
           <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
@@ -59,7 +64,7 @@ export function ChatTranscript({
             <div key={index} data-last-message={index === messages.length - 1 || undefined} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
               <div
                 className={cn(
-                  "max-w-[92%] rounded-2xl px-3.5 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3",
+                  "min-w-0 max-w-[92%] rounded-2xl px-3.5 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3",
                   isUser
                     ? "rounded-br-sm bg-primary text-primary-foreground"
                     : "rounded-bl-sm bg-muted text-foreground"

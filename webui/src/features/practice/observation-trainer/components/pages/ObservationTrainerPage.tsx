@@ -18,6 +18,7 @@ import { InputField, TextareaField } from "@/features/learning/explainer/compone
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
+import { cn } from "@/lib/utils";
 import { startCoachAction } from "../../actions/coach";
 import { trainObservationAction } from "../../actions/train";
 import { imageToDataUrl } from "../../lib/image";
@@ -63,6 +64,13 @@ const DEFAULTS: TrainFormValues = {
   reveal_hidden: true,
   look_seconds: 0,
 };
+
+/**
+ * Below lg the image stays beside the notes: pinned above them in portrait, next to them in landscape.
+ * It is not pinned (and keeps its full size) while a timed look is counting down.
+ */
+const PINNED_IMAGE =
+  "max-lg:[&:has(img):not(:has([role=timer]))]:sticky max-lg:top-[var(--sticky-top,var(--navbar-height,4rem))] max-lg:z-20 max-lg:self-start max-lg:bg-background max-lg:py-2 max-lg:portrait:[&:has(img):not(:has([role=timer]))_img]:max-h-[28dvh]";
 
 interface ScoreInput {
   values: TrainFormValues;
@@ -242,7 +250,7 @@ export function ObservationTrainerPage() {
     <div className="mx-auto w-full max-w-7xl space-y-4">
       <header className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Observation Trainer</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        <p className={cn("max-w-2xl text-sm text-muted-foreground", (previewUrl || coaching) && "max-sm:hidden")}>
           Train your eye: look at a picture, write what you noticed, then see what you missed.
         </p>
       </header>
@@ -254,8 +262,13 @@ export function ObservationTrainerPage() {
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-2 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start">
+      <div className="grid gap-6 max-lg:portrait:block max-lg:portrait:space-y-3 max-lg:landscape:sm:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div
+          className={cn(
+            "min-w-0 space-y-2 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start",
+            (previewUrl || coaching) && PINNED_IMAGE
+          )}
+        >
           {coaching ? (
             <ImageLightbox src={coachSession.imageSrc} alt="Image being coached" />
           ) : previewUrl ? (
@@ -265,7 +278,7 @@ export function ObservationTrainerPage() {
                 src={previewUrl}
                 lookSeconds={mode === "score" && !showResult ? lookSeconds : 0}
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 max-lg:flex-nowrap">
                 <p className="min-w-0 text-xs text-muted-foreground">
                   {imageSource ? (
                     <>
@@ -281,13 +294,13 @@ export function ObservationTrainerPage() {
                       </a>
                     </>
                   ) : (
-                    <span className="break-all">{file?.name}</span>
+                    <span className="break-all max-lg:line-clamp-2">{file?.name}</span>
                   )}
                 </p>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-11 sm:min-h-8"
+                  className="min-h-11 shrink-0 sm:min-h-8"
                   disabled={busy}
                   onClick={() => (showResult ? nextImage() : changeImage(null))}
                 >
@@ -305,17 +318,22 @@ export function ObservationTrainerPage() {
           )}
         </div>
 
-        <div ref={workRef} className="min-w-0 scroll-mt-20 space-y-4">
-          <Choices
-            label="Training mode"
-            options={MODES}
-            value={mode}
-            disabled={busy}
-            onChange={(next: Mode) => {
-              setMode(next);
-              setStopped(false);
-            }}
-          />
+        <div
+          ref={workRef}
+          className="min-w-0 scroll-mt-20 space-y-4 max-lg:portrait:scroll-mt-[calc(var(--navbar-height,4rem)+28dvh+5rem)] max-lg:portrait:[&_textarea]:scroll-mt-[calc(var(--navbar-height,4rem)+28dvh+6.5rem)]"
+        >
+          <div className="max-sm:[&_button]:flex-1">
+            <Choices
+              label="Training mode"
+              options={MODES}
+              value={mode}
+              disabled={busy}
+              onChange={(next: Mode) => {
+                setMode(next);
+                setStopped(false);
+              }}
+            />
+          </div>
 
           {busy ? (
             <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium">
@@ -361,8 +379,9 @@ export function ObservationTrainerPage() {
               {tool.data && result ? <ObservationTrainerResult result={result} /> : null}
             </>
           ) : showResult ? (
-            <>
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-4">
+              {/* Phones: the next step stays within thumb reach while the report is read. */}
+              <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:order-last max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:[&>button]:flex-1">
                 <Button type="button" className="min-h-11 gap-2 sm:min-h-9" onClick={nextImage}>
                   Next image
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -377,21 +396,22 @@ export function ObservationTrainerPage() {
                 </p>
               ) : null}
               <ObservationTrainerResult result={result} onRegenerate={file ? rescore : undefined} regenerating={busy} />
-            </>
+            </div>
           ) : (
-            <form onSubmit={submit} noValidate className="space-y-4">
+            <form onSubmit={submit} noValidate className="space-y-4 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0">
               {result && mode === "score" && !busy ? (
-                <Button type="button" variant="link" className="h-auto min-h-11 px-0 sm:min-h-8" onClick={() => setComposing(false)}>
+                <Button type="button" variant="link" className="h-auto min-h-11 px-0 max-lg:-order-2 max-lg:self-start sm:min-h-8" onClick={() => setComposing(false)}>
                   Back to last result ({result.evaluation.score}/10)
                 </Button>
               ) : null}
               {tip && mode === "score" ? (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 max-lg:-order-2">
                   <p className="text-sm font-semibold">Focus for this round</p>
                   <p className="text-sm text-muted-foreground">{tip}</p>
                 </div>
               ) : null}
 
+              {/* Below lg the look time and notes are ordered ahead of this block. */}
               <div className="space-y-2">
                 <p className="text-sm font-medium">What are you training for?</p>
                 <Choices
@@ -412,7 +432,7 @@ export function ObservationTrainerPage() {
 
               {mode === "score" ? (
                 <>
-                  <div className="space-y-2">
+                  <div className="space-y-2 max-lg:-order-1 max-sm:[&_button]:flex-1 max-sm:[&_button]:px-2">
                     <p className="text-sm font-medium">Look time</p>
                     <Choices
                       label="Look time"
@@ -422,6 +442,7 @@ export function ObservationTrainerPage() {
                       onChange={(next: number) => setValue("look_seconds", next, { shouldDirty: true })}
                     />
                   </div>
+                  <div className="max-lg:-order-1">
                   <TextareaField
                     label="What did you notice?"
                     htmlFor="obs_observations"
@@ -430,6 +451,7 @@ export function ObservationTrainerPage() {
                     {...register("user_observations")}
                     error={observations.trim() ? undefined : errors.user_observations?.message}
                   />
+                  </div>
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">

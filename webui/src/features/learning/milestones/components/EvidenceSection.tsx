@@ -72,7 +72,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
                     href={e.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 break-all text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
+                    className="inline-flex min-h-11 items-center gap-1 break-all text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
                   >
                     {e.text || e.url}
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -86,7 +86,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 shrink-0 md:h-8 md:w-8"
+                className="h-11 sm:h-11 w-11 shrink-0 md:h-8 md:w-8"
                 aria-label={`Remove ${EVIDENCE_LABELS[e.kind].toLowerCase()} from ${milestone.title}`}
                 disabled={disabled}
                 onClick={() => setRemoving(e.id)}
@@ -136,7 +136,7 @@ export function EvidenceSection({ milestone, disabled, onAdd, onRemove }: Eviden
             {error}
           </p>
         ) : null}
-        <Button type="button" variant="secondary" className="min-h-11 sm:min-h-8" disabled={disabled || saving || full} onClick={add}>
+        <Button type="button" variant="secondary" className="min-h-11 md:min-h-8" disabled={disabled || saving || full} onClick={add}>
           {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
           {saving ? "Adding…" : "Add evidence"}
         </Button>

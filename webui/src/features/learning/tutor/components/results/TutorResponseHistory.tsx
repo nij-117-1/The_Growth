@@ -64,7 +64,7 @@ export function TutorResponseHistory({
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-11 sm:size-7"
+          className="size-11 md:size-7"
           disabled={isFirst}
           aria-label="Previous response version"
           onClick={() => onNavigate(activeIndex - 1)}
@@ -75,7 +75,7 @@ export function TutorResponseHistory({
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-11 sm:size-7"
+          className="size-11 md:size-7"
           disabled={isLast}
           aria-label="Next response version"
           onClick={() => onNavigate(activeIndex + 1)}
@@ -88,7 +88,7 @@ export function TutorResponseHistory({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="size-11 sm:size-7"
+              className="size-11 md:size-7"
               aria-label={`Delete version ${versionNumber}`}
               disabled={disabled}
               onClick={handleDeleteVersion}
@@ -104,7 +104,7 @@ export function TutorResponseHistory({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="size-11 sm:size-7"
+              className="size-11 md:size-7"
               aria-label="Reset response history"
               disabled={disabled}
               onClick={handleReset}

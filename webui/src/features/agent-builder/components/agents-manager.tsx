@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
+import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { VoiceInput } from "@/features/voice";
 import { relativeTime } from "@/lib/utils";
 import { deleteAgentAction, duplicateAgentAction } from "../actions/agent-actions";
@@ -60,6 +62,9 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // Phones keep delete in the card menu; this holds the agent whose first tap armed it.
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const isPhone = useIsPhone();
   const [, startTransition] = useTransition();
 
   const search = query.trim().toLowerCase();
@@ -98,7 +103,7 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
 
   if (agents.length === 0) {
     return (
-      <div className="space-y-6 rounded-xl border border-dashed p-6">
+      <div className="space-y-6 rounded-xl border border-dashed p-4 md:p-6">
         <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map(([title, text], index) => (
             <li key={title} className="space-y-1">
@@ -107,14 +112,14 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
             </li>
           ))}
         </ol>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch">
           <Button asChild className="h-11 md:h-9">
             <Link href="/agent-builder/setup/new">
               <Plus aria-hidden="true" />
               Create your first agent
             </Link>
           </Button>
-          <span className="text-sm text-muted-foreground">or start from</span>
+          <span className="text-sm text-muted-foreground max-md:text-center">or start from</span>
           {INSTRUCTION_TEMPLATES.slice(1).map((template) => (
             <Button key={template.label} asChild variant="outline" className="h-11 md:h-9">
               <Link href={`/agent-builder/setup/new?template=${encodeURIComponent(template.label)}`}>{template.label}</Link>
@@ -126,10 +131,10 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:contents">
         {agents.length >= SEARCH_FROM ? (
-          <div className="relative w-full sm:max-w-sm">
+          <div className="relative w-full sm:max-w-sm max-md:sticky max-md:top-[calc(4rem+env(safe-area-inset-top))] max-md:z-20 max-md:max-w-none max-md:bg-background max-md:py-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <VoiceInput
               type="search"
@@ -143,12 +148,15 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
         ) : (
           <p className="text-sm text-muted-foreground">{agents.length} agent{agents.length === 1 ? "" : "s"}</p>
         )}
-        <Button asChild className="h-11 w-full sm:w-auto md:h-9">
-          <Link href="/agent-builder/setup/new">
-            <Plus aria-hidden="true" />
-            New agent
-          </Link>
-        </Button>
+        {/* A bar in the thumb zone on phones. */}
+        <div className="flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:contents">
+          <Button asChild className="h-11 w-full md:h-9 md:w-auto">
+            <Link href="/agent-builder/setup/new">
+              <Plus aria-hidden="true" />
+              New agent
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>}
@@ -158,16 +166,19 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
           const facts = activity[agent.id];
           return (
             <li key={agent.id} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
-              <div className="space-y-1">
-                <h2 className="truncate font-semibold">
-                  <Link href={`/agent-builder/setup/${agent.id}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {/* On phones the whole text block opens the editor. */}
+              <div className="relative space-y-1">
+                <h2 className="truncate font-semibold max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">
+                  <Link href={`/agent-builder/setup/${agent.id}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:after:absolute max-md:after:inset-0">
                     {agent.name}
                   </Link>
                 </h2>
-                <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description || "No description yet"}</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground max-md:break-words">{agent.description || "No description yet"}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <Badge variant="secondary" className="max-w-full truncate">{agent.model}</Badge>
+                <Badge variant="secondary" className="max-w-full">
+                  <span className="truncate">{agent.model}</span>
+                </Badge>
                 {abilities(agent).map((ability) => (
                   <Badge key={ability} variant="outline">{ability}</Badge>
                 ))}
@@ -185,20 +196,28 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
                     Chat
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="h-11 flex-1 md:h-8 md:flex-none">
+                <Button asChild variant="outline" className="h-11 flex-1 max-md:hidden md:h-8 md:flex-none">
                   <Link href={`/agent-builder/setup/${agent.id}`} aria-label={`Edit ${agent.name}`}>
                     <Pencil aria-hidden="true" />
                     Edit
                   </Link>
                 </Button>
                 <div className="ml-auto flex items-center gap-1">
-                  <DropdownMenu>
+                  <DropdownMenu onOpenChange={(open) => !open && setArmedId(null)}>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`More actions for ${agent.name}`} disabled={busyId === agent.id}>
                         <MoreHorizontal aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="max-md:min-w-52">
+                      {isPhone && (
+                        <DropdownMenuItem asChild className="min-h-11">
+                          <Link href={`/agent-builder/setup/${agent.id}`}>
+                            <Pencil aria-hidden="true" />
+                            Edit
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => duplicate(agent)}>
                         <Copy aria-hidden="true" />
                         Duplicate
@@ -211,15 +230,38 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
                           </Link>
                         </DropdownMenuItem>
                       )}
+                      {isPhone && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className="min-h-11"
+                            onSelect={(event) => {
+                              if (armedId === agent.id) {
+                                handleDelete(agent);
+                                return;
+                              }
+                              // First tap: keep the menu open and ask for the second.
+                              event.preventDefault();
+                              setArmedId(agent.id);
+                            }}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            {armedId === agent.id ? "Tap again to delete" : "Delete"}
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <TwoTapDeleteButton label={agent.name} busy={busyId === agent.id} onConfirm={() => handleDelete(agent)} compact />
+                  <TwoTapDeleteButton label={agent.name} busy={busyId === agent.id} onConfirm={() => handleDelete(agent)} compact className="max-md:hidden" />
                 </div>
               </div>
             </li>
           );
         })}
       </ul>
+      {/* Room for the fixed "New agent" bar. */}
+      <div className="h-14 md:hidden" aria-hidden="true" />
     </div>
   );
 }

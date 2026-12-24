@@ -58,7 +58,7 @@ export function AskTab({ c }: { c: NodeController }) {
             <div key={message.id} className="space-y-2 rounded-2xl bg-muted px-3 py-2">
               <NodeMarkdown content={message.content} listen />
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="h-11 gap-1.5 sm:h-7" disabled={c.locked} onClick={() => toNotes(message)}>
+                <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-7" disabled={c.locked} onClick={() => toNotes(message)}>
                   <NotebookPen className="size-3.5" aria-hidden /> Add to notes
                 </Button>
                 {message.branches
@@ -69,7 +69,7 @@ export function AskTab({ c }: { c: NodeController }) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-auto min-h-11 gap-1.5 whitespace-normal border-dashed text-left sm:min-h-7"
+                      className="h-auto min-h-11 gap-1.5 whitespace-normal border-dashed text-left md:min-h-7 max-md:min-h-11"
                       disabled={c.locked || c.room === 0}
                       aria-label={`Add branch ${title}`}
                       onClick={() => c.add([newNode(title, { origin: "ai" })])}
@@ -86,14 +86,14 @@ export function AskTab({ c }: { c: NodeController }) {
       {ui.busy === "ask" && <Working>Writing an answer…</Working>}
       <Notice value={ui.notice.ask} />
       {!loaded && ui.notice.ask && (
-        <Button type="button" variant="outline" onClick={() => void loadChat()}>
+        <Button type="button" variant="outline" className="max-md:h-11" onClick={() => void loadChat()}>
           Try loading again
         </Button>
       )}
 
       <div className="flex flex-wrap gap-1.5">
         {PROMPTS.map((prompt) => (
-          <Button key={prompt} type="button" variant="secondary" size="sm" className="h-11 sm:h-7" disabled={busy || c.locked || !loaded} onClick={() => send(prompt)}>
+          <Button key={prompt} type="button" variant="secondary" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" disabled={busy || c.locked || !loaded} onClick={() => send(prompt)}>
             {prompt}
           </Button>
         ))}
@@ -122,14 +122,14 @@ export function AskTab({ c }: { c: NodeController }) {
         />
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">AI-generated; check important facts. Enter sends.</p>
-          <Button type="submit" className="h-11 gap-1.5 sm:h-8" disabled={busy || c.locked || !loaded || !ui.question.trim()}>
+          <Button type="submit" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={busy || c.locked || !loaded || !ui.question.trim()}>
             <Send className="size-4" aria-hidden /> Ask
           </Button>
         </div>
       </form>
 
       {count > 0 && (
-        <Button type="button" variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-7" disabled={busy} onClick={c.clearChat}>
+        <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 text-muted-foreground md:h-7" disabled={busy} onClick={c.clearChat}>
           Clear this chat
         </Button>
       )}

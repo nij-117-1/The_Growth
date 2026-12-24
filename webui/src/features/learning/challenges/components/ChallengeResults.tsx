@@ -91,7 +91,7 @@ export function ChallengeResults({
               <MarkdownContent content={result.coachNote.trim()} listen={false} />
             </div>
             <div className="flex justify-end">
-              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(result.coachNote, "Copied coach note")}>
+              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7" onClick={() => copyText(result.coachNote, "Copied coach note")}>
                 <Copy />
                 Copy
               </Button>
@@ -131,7 +131,7 @@ function ChallengeCard({
 
   return (
     <Card className={cn("gap-3", selected && "border-primary")}>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 max-md:px-3">
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" className="peer sr-only" checked={selected} onChange={onToggle} aria-label={`Keep ${name}`} />
           <span aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 rounded-full">
@@ -165,7 +165,7 @@ function ChallengeCard({
         ) : null}
 
         <div className="flex justify-end">
-          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(copy, `Copied ${name}`)}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7" onClick={() => copyText(copy, `Copied ${name}`)}>
             <Copy />
             Copy
           </Button>

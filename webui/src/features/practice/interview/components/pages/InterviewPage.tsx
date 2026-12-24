@@ -186,7 +186,7 @@ export function InterviewPage() {
           error={isPending ? null : error}
           actions={
             isPending ? undefined : (
-              <Button type="button" className="h-11 sm:h-9" onClick={() => interview.regenerateQuestion()}>
+              <Button type="button" className="h-11 sm:h-11 lg:h-9" onClick={() => interview.regenerateQuestion()}>
                 Try again
               </Button>
             )
@@ -243,7 +243,7 @@ export function InterviewPage() {
               type="button"
               size="sm"
               variant="outline"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 lg:h-8"
               disabled={profiles.busy}
               onClick={() => void handleUpdateProfile()}
             >
@@ -253,7 +253,7 @@ export function InterviewPage() {
               type="button"
               size="sm"
               variant="ghost"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 lg:h-8"
               onClick={() => fillCandidate(selectedProfile)}
             >
               Undo my edits
@@ -293,7 +293,7 @@ export function InterviewPage() {
                 {state.setup.position_role} · {state.setup.position_level} · {state.setup.interview_type.replace(/_/g, " ")}
               </p>
             </div>
-            <Disclosure title="Set up a different interview">{setup}</Disclosure>
+            <Disclosure title="Set up a different interview" className="max-lg:[&>summary]:min-h-11">{setup}</Disclosure>
           </div>
         ) : (
           setup

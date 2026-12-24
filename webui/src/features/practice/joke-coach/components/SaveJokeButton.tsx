@@ -36,7 +36,7 @@ export function SaveJokeButton({ input, idleLabel = "Save joke" }: { input: Save
       <Button
         type="button"
         variant="outline"
-        className="h-11 gap-1.5 sm:h-8"
+        className="h-11 gap-1.5 sm:h-11 lg:h-8"
         onClick={save}
         disabled={state === "saving" || state === "saved"}
       >

@@ -64,7 +64,8 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
   ].filter(Boolean);
 
   return (
-    <Card>
+    // Visible overflow on phones lets the action row stick to the bottom of the screen.
+    <Card className="max-md:overflow-visible">
       <CardContent className="space-y-4 p-4 sm:p-6">
         <p className="text-xs font-medium text-muted-foreground">{meta.join(" · ")}</p>
 
@@ -87,7 +88,7 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
                   {result.pronunciation}
                 </p>
               )}
-              <ListenButton className="h-11 shrink-0 sm:h-8" rate={0.9} text={result.target_sentence} language={language} label="sentence" />
+              <ListenButton className="h-11 shrink-0 max-md:w-full max-md:border-border md:h-8" rate={0.9} text={result.target_sentence} language={language} label="sentence" />
             </div>
 
             {stage === "guess" ? (
@@ -95,7 +96,7 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
                 <p className="text-sm text-muted-foreground">
                   Read it aloud and guess what it means. Then check.
                 </p>
-                <Button type="button" className="h-11 w-full gap-2 sm:h-9 sm:w-auto" onClick={() => setStage("study")}>
+                <Button type="button" className="h-11 w-full gap-2 sm:w-auto md:h-9" onClick={() => setStage("study")}>
                   <Eye className="h-4 w-4" aria-hidden />
                   Show meaning
                 </Button>
@@ -125,7 +126,7 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
                               </p>
                             )}
                           </div>
-                          <ListenButton className="h-11 shrink-0 sm:h-8" rate={0.9} text={variation.sentence} language={language} label={`variation ${index + 1}`} />
+                          <ListenButton className="h-11 shrink-0 md:h-8" rate={0.9} text={variation.sentence} language={language} label={`variation ${index + 1}`} />
                         </li>
                       ))}
                     </ul>
@@ -137,10 +138,10 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
         )}
 
         {stage === "study" && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:bg-card/95 max-md:px-4 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur sm:max-md:-mx-6 sm:max-md:px-6">
             {meaning ? (
-              <Button type="button" className="h-11 gap-2 sm:h-9" onClick={() => setStage("recall")}>
-                <Brain className="h-4 w-4" aria-hidden />
+              <Button type="button" className="h-11 gap-2 max-md:flex-1 md:h-9" onClick={() => setStage("recall")}>
+                <Brain className="h-4 w-4 max-[359px]:hidden" aria-hidden />
                 Say it from memory
               </Button>
             ) : (

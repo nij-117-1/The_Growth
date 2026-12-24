@@ -42,7 +42,7 @@ export function PortfolioView({ milestones, subjectName }: { milestones: readonl
       <style>{PRINT_CSS}</style>
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <ResultActions getText={() => markdown} filename="milestones-portfolio" />
-        <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => window.print()}>
+        <Button type="button" variant="outline" className="min-h-11 md:min-h-8" onClick={() => window.print()}>
           <Printer className="mr-1.5 h-4 w-4" aria-hidden />
           Print
         </Button>

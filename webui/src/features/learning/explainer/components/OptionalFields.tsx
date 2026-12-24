@@ -70,7 +70,7 @@ export function OptionalFields({ children, label = "More options", defaultOpen =
     <div className="rounded-lg border border-border/70">
       <button
         type="button"
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >

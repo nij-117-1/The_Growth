@@ -155,7 +155,7 @@ export function SolverForm() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 sm:h-8"
+                className="h-11 lg:h-8"
                 disabled={tool.isPending || count >= 6}
                 onClick={() => setCount(count + 1)}
               >
@@ -165,7 +165,7 @@ export function SolverForm() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 sm:h-8"
+                className="h-11 lg:h-8"
                 disabled={tool.isPending || count <= 2}
                 onClick={() => {
                   persisted.form.setValue(`options.${letters[count - 1]}`, "");
@@ -185,7 +185,7 @@ export function SolverForm() {
                   type="button"
                   variant={userChoice === letter ? "default" : "outline"}
                   aria-pressed={userChoice === letter}
-                  className="size-11 sm:size-9"
+                  className="size-11 lg:size-9"
                   onClick={() => persisted.form.setValue("user_choice", userChoice === letter ? "" : letter)}
                 >
                   {letter}
@@ -196,7 +196,7 @@ export function SolverForm() {
           </fieldset>
           <Disclosure
             title={file ? `Screenshot attached: ${file.name}` : "Or use a screenshot or photo"}
-            className="bg-muted/30"
+            className="bg-muted/30 max-lg:[&>summary]:min-h-11"
           >
             <FileUploadField
               label="Screenshot (optional)"
@@ -250,7 +250,7 @@ export function SolverForm() {
                     key={example}
                     type="button"
                     variant="outline"
-                    className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left sm:h-auto sm:min-h-8"
+                    className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left lg:h-auto lg:min-h-8"
                     disabled={tool.isPending}
                     onClick={() => fillFrom(example)}
                   >

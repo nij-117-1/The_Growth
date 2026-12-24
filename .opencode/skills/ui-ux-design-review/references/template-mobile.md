@@ -23,7 +23,7 @@ Contents: 0 Cheat sheet, 1 Screen brief, 2 Layout skeletons, 3 Rules, 4 Componen
 | Viewport | `width=device-width, initial-scale=1, viewport-fit=cover`. Never disable zoom. Use `dvh` or `svh`, not `vh` |
 | Contrast | 4.5:1 for text, 3:1 for icons and control borders |
 | Performance | On a mid-range phone with Fast 4G: LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less |
-| Overflow | `scrollWidth <= innerWidth` at every size from 320 px |
+| Overflow | `scrollWidth <= document.documentElement.clientWidth` (not `innerWidth`) and nothing clipped, at every size from 320 px |
 
 ## 1. Screen brief (fill in)
 ```

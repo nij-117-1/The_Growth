@@ -65,7 +65,7 @@ export function ExplainResult({ result, topic, onFollowUp, busy = false }: Expla
               type="button"
               variant="secondary"
               size="sm"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8"
               disabled={busy}
               onClick={() => onFollowUp(item.question)}
             >
@@ -81,9 +81,9 @@ export function ExplainResult({ result, topic, onFollowUp, busy = false }: Expla
             maxLength={500}
             enterKeyHint="send"
             onChange={(event) => setQuestion(event.target.value)}
-            className="h-11 bg-transparent sm:h-9"
+            className="h-11 sm:h-11 bg-transparent md:h-8"
           />
-          <Button type="submit" variant="outline" className="h-11 gap-1.5 sm:h-9" disabled={busy || !question.trim()}>
+          <Button type="submit" variant="outline" className="h-11 sm:h-11 gap-1.5 md:h-9" disabled={busy || !question.trim()}>
             <CornerDownRight className="h-4 w-4" aria-hidden />
             Ask
           </Button>

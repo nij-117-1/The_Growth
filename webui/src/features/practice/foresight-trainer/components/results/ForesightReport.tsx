@@ -43,7 +43,7 @@ export function ForesightReport({ session, pending, busy, error, onRetry, onPrac
                   {error}
                 </p>
               )}
-              <Button type="button" variant="outline" onClick={onRetry} disabled={busy} className="h-11 gap-2 sm:h-9">
+              <Button type="button" variant="outline" onClick={onRetry} disabled={busy} className="h-11 sm:h-11 gap-2 lg:h-9">
                 <RefreshCw className="h-4 w-4" />
                 Write my report
               </Button>
@@ -66,7 +66,7 @@ export function ForesightReport({ session, pending, busy, error, onRetry, onPrac
         </div>
         <MarkdownContent content={reportMarkdown(report)} layout="cards" listen={false} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" onClick={() => onPractiseFocus(report.recommended_focus)} className="h-11 gap-2 sm:h-9">
+          <Button type="button" onClick={() => onPractiseFocus(report.recommended_focus)} className="h-11 sm:h-11 gap-2 lg:h-9">
             <Target className="h-4 w-4" />
             Practise this next
           </Button>

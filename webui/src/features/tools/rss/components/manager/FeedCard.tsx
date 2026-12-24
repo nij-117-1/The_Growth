@@ -57,12 +57,12 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
   };
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-4">
+    <Card className="overflow-hidden max-sm:py-0">
+      <CardContent className="p-4 max-sm:p-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-sm font-semibold">{feed.name}</h3>
+              <h3 className="truncate text-sm font-semibold max-sm:break-words max-sm:whitespace-normal">{feed.name}</h3>
               <Badge variant="secondary">{feed.category}</Badge>
               {!feed.enabled && <Badge variant="outline">Disabled</Badge>}
             </div>
@@ -95,7 +95,7 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
             {fetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             Check now
           </Button>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 max-sm:gap-3">
             <Button variant="ghost" size="icon-sm" className="size-11 sm:size-8" onClick={() => onEdit(feed)} disabled={busy} aria-label={`Edit ${feed.name}`}>
               <Pencil />
             </Button>

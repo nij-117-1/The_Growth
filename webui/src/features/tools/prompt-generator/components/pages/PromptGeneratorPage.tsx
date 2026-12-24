@@ -117,7 +117,7 @@ export function PromptGeneratorPage() {
             <Button
               type="button"
               variant="link"
-              className="h-11 px-0 sm:h-8"
+              className="h-11 md:h-11 px-0 lg:h-8"
               disabled={tool.isPending}
               onClick={() => {
                 fill("scenario", EXAMPLE.scenario);
@@ -128,7 +128,7 @@ export function PromptGeneratorPage() {
             </Button>
           )}
           <InputField
-            className="h-11 md:h-9"
+            className="h-11 md:h-11 lg:h-9"
             label="What should the AI do?"
             htmlFor="scenario"
             placeholder="e.g. Support agent for a bike shop"
@@ -175,7 +175,7 @@ export function PromptGeneratorPage() {
               error={errors.past_prompt?.message}
             />
             <InputField
-              className="h-11 md:h-9"
+              className="h-11 md:h-11 lg:h-9"
               label="Seed (optional)"
               htmlFor="seed"
               placeholder="e.g. finadv2026"

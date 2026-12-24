@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { cn } from "@/lib/utils";
 import {
   latestVersion,
   type StudioBody,
@@ -25,7 +27,9 @@ import {
 } from "../../lib/studio-config";
 import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
 import { TwoTapDeleteButton } from "../two-tap-delete-button";
+import { useBackLayer } from "../use-back-layer";
 import { StudioFieldInput } from "./studio-field";
+import { PHONE_FLAT_CARD, revealOnPhone } from "./studio-phone";
 
 export interface StudioActions {
   save: (id: string, body: StudioBody, note: string) => Promise<StudioResult>;
@@ -48,6 +52,15 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
   const [note, setNote] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
+  // Phones show one of these at a time. From md up both are on screen.
+  const [tab, setTab] = useState<"edit" | "history">("edit");
+  const isPhone = useIsPhone();
+  const versionLayer = useBackLayer(() => setViewing(null));
+
+  function view(version: number) {
+    if (isPhone) versionLayer.enter();
+    setViewing(version);
+  }
 
   const changed = fields.some((field) => values[field.key] !== current.body[field.key]);
   const viewed: StudioVersion | undefined = item.versions.find((entry) => entry.version === viewing);
@@ -75,8 +88,8 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
       const result = await actions.restore(item.id, version.version);
       if (result.ok) {
         toast.success(`Version ${version.version} restored as a new version`);
-        setViewing(null);
-        router.refresh();
+        // Close first: going back after the refresh would bring the old page data back.
+        versionLayer.leave(() => router.refresh());
       } else {
         toast.error(result.error);
       }
@@ -93,17 +106,36 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0 space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Edit</CardTitle>
+      <div className="grid grid-cols-2 gap-1 rounded-lg border p-1 md:hidden" role="group" aria-label={`${itemLabel} sections`}>
+        {(["edit", "history"] as const).map((key) => (
+          <Button
+            key={key}
+            type="button"
+            variant={tab === key ? "secondary" : "ghost"}
+            className="h-11"
+            aria-pressed={tab === key}
+            onClick={() => {
+              // Leaving the version being read: tapping History again, or going to Edit.
+              if (viewed && (key === "edit" || tab === "history")) versionLayer.leave();
+              setTab(key);
+            }}
+          >
+            {key === "edit" ? "Edit" : `History (${item.versions.length})`}
+          </Button>
+        ))}
+      </div>
+
+      <div className={cn("min-w-0 space-y-6", tab === "history" && !viewed && "max-md:hidden")}>
+        <Card className={cn(PHONE_FLAT_CARD, tab === "history" && "max-md:hidden")}>
+          <CardHeader className="max-md:px-0">
+            <CardTitle className="max-md:sr-only">Edit</CardTitle>
             <CardDescription>
               Saving adds version {item.versions.length + 1}. Earlier versions stay in the history.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 max-md:px-0">
             <form
-              className="grid gap-4 md:grid-cols-2"
+              className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 save();
@@ -131,38 +163,51 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                 />
               </div>
               {error && <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p>}
-              <div className="lg:sticky lg:bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+              {/* On phones the wrapper dissolves so the save bar can stick to the bottom of the form. */}
+              <div className="z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:contents sm:flex-row sm:items-center sm:justify-between md:col-span-2 lg:sticky lg:bottom-0">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <TwoTapDeleteButton label={`${current.body.name} and all its versions`} busy={pending} onConfirm={remove} compact />
-                  Delete {label}
+                  <TwoTapDeleteButton
+                    label={`${current.body.name} and all its versions`}
+                    busy={pending}
+                    onConfirm={remove}
+                    compact={!isPhone}
+                    className="max-md:h-11 max-md:w-full max-md:text-destructive"
+                  />
+                  <span className="max-md:hidden">Delete {label}</span>
                 </div>
-                <Button type="submit" className="h-11 md:h-8" disabled={pending || !changed}>
-                  {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
-                  Save as new version
-                </Button>
+                <div className="flex flex-col max-md:sticky max-md:bottom-0 max-md:z-10 max-md:border-t max-md:bg-background max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <Button type="submit" className="h-11 md:h-8" disabled={pending || !changed}>
+                    {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
+                    Save as new version
+                  </Button>
+                </div>
               </div>
             </form>
           </CardContent>
         </Card>
 
         {viewed && (
-          <Card>
-            <CardHeader>
+          <Card
+            key={viewed.version}
+            ref={revealOnPhone}
+            className={cn("scroll-mt-20", PHONE_FLAT_CARD, tab === "edit" && "max-md:hidden")}
+          >
+            <CardHeader className="max-md:px-0">
               <CardTitle>Version {viewed.version} (read-only)</CardTitle>
               <CardDescription>
                 {new Date(viewed.createdAt).toLocaleString()}
                 {viewed.note && ` · ${viewed.note}`}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 max-md:px-0">
               {fields.map((field) => (
                 <StudioFieldInput key={`${viewed.version}-${field.key}`} idPrefix="version" field={field} value={viewed.body[field.key] ?? ""} />
               ))}
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" className="h-11 md:h-8" onClick={() => setViewing(null)}>
+              <div className="flex flex-wrap justify-end gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:border-t max-md:bg-background max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <Button variant="outline" className="h-11 md:h-8" onClick={() => versionLayer.leave()}>
                   Close
                 </Button>
-                <Button className="h-11 md:h-8" disabled={pending} onClick={() => restore(viewed)}>
+                <Button className="h-11 max-md:flex-1 md:h-8" disabled={pending} onClick={() => restore(viewed)}>
                   <RotateCcw aria-hidden="true" />
                   Restore this version
                 </Button>
@@ -172,15 +217,15 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
         )}
       </div>
 
-      <Card className="h-fit">
-        <CardHeader>
+      <Card className={cn("h-fit", PHONE_FLAT_CARD, (tab === "edit" || viewed) && "max-md:hidden")}>
+        <CardHeader className="max-md:px-0">
           <CardTitle className="flex items-center gap-2">
             <History className="size-4" aria-hidden="true" />
             Versions
           </CardTitle>
           <CardDescription>{item.versions.length} saved. Newest first.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="max-md:px-0">
           <ul className="divide-y">
             {[...item.versions].reverse().map((version) => {
               const isCurrent = version.version === current.version;
@@ -193,14 +238,14 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                     </span>
                     <span className="text-xs text-muted-foreground">{new Date(version.createdAt).toLocaleString()}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{version.note || "No note"}</p>
+                  <p className="break-words text-xs text-muted-foreground">{version.note || "No note"}</p>
                   <div className="flex gap-2">
-                    <Button variant="outline" className="h-11 md:h-8" onClick={() => setViewing(version.version)}>
+                    <Button variant="outline" className="h-11 max-md:flex-1 md:h-8" onClick={() => view(version.version)}>
                       <Eye aria-hidden="true" />
                       View
                     </Button>
                     {!isCurrent && (
-                      <Button variant="outline" className="h-11 md:h-8" disabled={pending} onClick={() => restore(version)}>
+                      <Button variant="outline" className="h-11 max-md:flex-1 md:h-8" disabled={pending} onClick={() => restore(version)}>
                         <RotateCcw aria-hidden="true" />
                         Restore
                       </Button>

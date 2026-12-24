@@ -25,12 +25,12 @@ export function ModeSelector({ next }: { next: string }) {
 
   return (
     <div className="w-full max-w-sm space-y-3">
-      <Button onClick={() => select('authentic')} disabled={isPending} className="h-12 w-full">
+      <Button onClick={() => select('authentic')} disabled={isPending} className="h-12 w-full max-lg:pointer-coarse:h-12">
         {icon('authentic', ShieldCheck)}
         Continue with single sign-on
       </Button>
       <p className="text-center text-xs text-muted-foreground">Uses your organisation&apos;s account.</p>
-      <Button onClick={() => select('standard')} disabled={isPending} variant="outline" className="h-12 w-full">
+      <Button onClick={() => select('standard')} disabled={isPending} variant="outline" className="h-12 w-full max-lg:pointer-coarse:h-12">
         {icon('standard', KeyRound)}
         Sign in with a password
       </Button>

@@ -105,7 +105,7 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
         />
       }
       form={
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4 lg:mb-0">
           <ToolLanguagePair />
           <OptionalFields label="Choose a style or theme (optional)">
             <SelectField
@@ -149,6 +149,14 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
             submitPendingLabel={BUSY_LABEL}
           />
         </form>
+      }
+      history={
+        // Below lg the empty result page cannot be opened on a first visit, so show the example here.
+        !result && pastWords.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground lg:hidden">
+            For example, Japanese <span lang="ja">木漏れ日</span> (komorebi): sunlight filtering through leaves.
+          </p>
+        ) : null
       }
       result={
         <div className="space-y-4">

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { HabitStore } from "../hooks/useHabitStore";
 import { addDays, dateKey, parseDateKey } from "../lib/dates";
-import { activeHabits, describeFrequency, isDone, isScheduled } from "../lib/habits";
+import { activeHabits, describeFrequency, formatTime, isDone, isScheduled, sortByTime } from "../lib/habits";
 import { dayScore, weekCount } from "../lib/metrics";
 import { STARTER_HABITS } from "../lib/starters";
 import type { Habit, HabitData } from "../types";
@@ -16,6 +16,8 @@ import { HabitRow } from "./HabitRow";
 interface TodayViewProps {
   store: HabitStore;
   today: string;
+  /** Current HH:MM. */
+  time: string;
   onAdd: () => void;
 }
 
@@ -26,7 +28,7 @@ function isAskedFor(data: HabitData, habit: Habit, day: string): boolean {
   return weekCount(data, habit, day) < habit.timesPerWeek;
 }
 
-export function TodayView({ store, today, onAdd }: TodayViewProps) {
+export function TodayView({ store, today, time, onAdd }: TodayViewProps) {
   const [daysAgo, setDaysAgo] = useState(0);
   const { data } = store;
   const habits = activeHabits(store.habits);
@@ -36,10 +38,20 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
   const week = Array.from({ length: 7 }, (_, index) => dateKey(addDays(parseDateKey(today), index - 6)));
   const day = week[6 - daysAgo];
   const isToday = daysAgo === 0;
-  const scheduled = habits.filter((habit) => isScheduled(habit, day));
-  const resting = habits.filter((habit) => !isScheduled(habit, day));
+  const scheduled = sortByTime(habits.filter((habit) => isScheduled(habit, day)));
+  const resting = sortByTime(habits.filter((habit) => !isScheduled(habit, day)));
   const asked = scheduled.filter((habit) => isAskedFor(data, habit, day));
   const done = asked.filter((habit) => isDone(data, habit, day)).length;
+  const upNext = asked.length
+    ? sortByTime(asked).find((habit) => habit.time !== null && habit.time > time && !isDone(data, habit, day))
+    : undefined;
+
+  function timing(habit: Habit): "open" | "next" | undefined {
+    if (!isToday || habit.time === null || !asked.includes(habit) || isDone(data, habit, day)) return undefined;
+    if (habit.time <= time) return "open";
+    return habit.id === upNext?.id ? "next" : undefined;
+  }
+
   const dayName = isToday
     ? "today"
     : parseDateKey(day).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -54,7 +66,7 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
         : done > 0
           ? `${done} of ${asked.length} done. Every one counts.`
           : isToday
-            ? "Tap a habit when you have done it."
+            ? "Tap a task when you have done it."
             : "Did some of these? Tap to fill them in.";
 
   return (
@@ -96,7 +108,7 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
         {asked.length > 0 ? (
           <div
             role="progressbar"
-            aria-label={`Habits done ${dayName}`}
+            aria-label={`Tasks done ${dayName}`}
             aria-valuemin={0}
             aria-valuemax={asked.length}
             aria-valuenow={done}
@@ -111,9 +123,10 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
         ) : null}
       </div>
 
-      <ul className="grid items-start gap-2 md:grid-cols-2 md:gap-3">
+      {/* One column, so reading down the list follows the day. */}
+      <ul className="max-w-3xl space-y-2">
         {scheduled.map((habit) => (
-          <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} />
+          <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} timing={timing(habit)} />
         ))}
       </ul>
 
@@ -122,7 +135,7 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
           <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Not due {isToday ? "today" : "that day"} ({resting.length})
           </summary>
-          <ul className="grid items-start gap-2 md:grid-cols-2 md:gap-3">
+          <ul className="max-w-3xl space-y-2">
             {resting.map((habit) => (
               <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} />
             ))}
@@ -132,7 +145,7 @@ export function TodayView({ store, today, onAdd }: TodayViewProps) {
 
       <Button type="button" variant="outline" className="h-11 md:h-8" onClick={onAdd}>
         <Plus />
-        Add a habit
+        Add a task
       </Button>
     </div>
   );
@@ -142,10 +155,9 @@ function Welcome({ store, onAdd }: { store: HabitStore; onAdd: () => void }) {
   return (
     <div className="space-y-4 rounded-xl border border-dashed p-5 sm:p-6">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold">Small things, done often</h2>
+        <h2 className="text-base font-semibold">Plan your day once, repeat it</h2>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Tick a habit when you do it and watch your streak grow. A missed day is fine, you can fill it in or simply start
-          again. Tap an example to begin:
+          Add what you do each day and when. The list starts fresh at midnight, and missed tasks are not carried over. Tap an example to begin:
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-3">
@@ -160,6 +172,7 @@ function Welcome({ store, onAdd }: { store: HabitStore; onAdd: () => void }) {
               <span className="font-semibold">{starter.name}</span>
               <span className="text-xs font-normal text-muted-foreground">
                 {describeFrequency({ ...starter, id: "", createdAt: "", archivedAt: null })}
+                {starter.time ? ` · ${formatTime(starter.time)}` : ""}
                 {starter.target !== null ? ` · ${starter.target} ${starter.unit}` : ""}
               </span>
             </Button>
@@ -168,7 +181,7 @@ function Welcome({ store, onAdd }: { store: HabitStore; onAdd: () => void }) {
       </ul>
       <Button type="button" className="h-11 md:h-8" onClick={onAdd}>
         <Plus />
-        Create my own habit
+        Create my own task
       </Button>
     </div>
   );

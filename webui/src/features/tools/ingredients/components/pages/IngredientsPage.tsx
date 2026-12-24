@@ -164,7 +164,7 @@ export function IngredientsPage() {
       }
       result={
         result ? (
-          <div className="space-y-4">
+          <div className="space-y-4 max-lg:[&_[role=toolbar]_button]:h-11">
             <ResultActions
               getText={() => ingredientsResultToMarkdown(result)}
               filename="ingredients-check"

@@ -52,7 +52,7 @@ export function PastQuestionsField<TFieldValues extends FieldValues>({
         type="button"
         disabled={disabled}
         className={cn(
-          "group flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors",
+          "group flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors max-lg:min-h-11",
           "hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
           disabled && "cursor-not-allowed opacity-60 hover:bg-transparent"
         )}

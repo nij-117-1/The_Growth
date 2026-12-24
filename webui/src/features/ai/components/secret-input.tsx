@@ -23,13 +23,13 @@ export function SecretInput({ className, ...props }: SecretInputProps) {
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        className={`h-11 pr-12 text-base md:h-8 md:pr-10 md:text-sm ${className ?? ""}`}
+        className={`h-11 pr-12 text-base md:h-8 md:pr-10 md:text-sm max-lg:pointer-coarse:pr-12 ${className ?? ""}`}
       />
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="absolute right-0 top-0 size-11 md:size-8"
+        className="absolute right-0 top-0 size-11 md:size-8 max-lg:pointer-coarse:size-11"
         onClick={() => setVisible((value) => !value)}
         aria-label={visible ? "Hide API key" : "Show API key"}
         aria-pressed={visible}

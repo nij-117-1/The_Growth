@@ -67,7 +67,7 @@ export function SimulatorLibrary({
               onClick={() => onStart(simulator)}
               disabled={busy}
               aria-label={`Start a session: ${simulator.name}`}
-              className="min-h-11 sm:min-h-9"
+              className="min-h-11 max-sm:flex-1 sm:min-h-9"
             >
               <Play aria-hidden="true" /> {startingId === simulator.id ? "Setting up…" : "Start"}
             </Button>
@@ -101,9 +101,9 @@ export function SimulatorLibrary({
       <fieldset disabled={busy} className="space-y-1">
         <legend className="mb-2 text-lg font-semibold">Start a new session</legend>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="inline-flex rounded-md border border-input p-0.5">
+          <div className="inline-flex rounded-md border border-input p-0.5 max-sm:flex max-sm:w-full">
             {SIMULATOR_DIFFICULTIES.map((value) => (
-              <label key={value} className="cursor-pointer">
+              <label key={value} className="cursor-pointer max-sm:flex-1">
                 <input
                   type="radio"
                   name="simulator-difficulty"
@@ -112,7 +112,7 @@ export function SimulatorLibrary({
                   onChange={() => onDifficulty(value)}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-11 items-center rounded px-4 text-sm capitalize peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:min-h-8">
+                <span className="flex min-h-11 items-center rounded px-4 max-sm:justify-center text-sm capitalize peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:min-h-8">
                   {value}
                 </span>
               </label>

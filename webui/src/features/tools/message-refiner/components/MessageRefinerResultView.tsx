@@ -121,7 +121,7 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="mr-subject">Subject line (optional)</Label>
-            <VoiceInput className="h-11 md:h-8"
+            <VoiceInput className="h-11 lg:h-8"
               id="mr-subject"
               placeholder="e.g. Moving our call to later"
               value={result.subjectLine}
@@ -134,32 +134,32 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
             <Label htmlFor="mr-refined">Message</Label>
             <VoiceTextarea
               id="mr-refined"
-              className="min-h-40"
+              className="min-h-40 max-lg:max-h-[50dvh]"
               value={result.refinedMessage}
               onChange={(event) => update({ refinedMessage: event.target.value })}
               disabled={frozen}
               maxLength={MESSAGE_MAX}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
             <Button
               type="button"
               variant="outline"
-              className="h-11 sm:h-8"
+              className="h-11 lg:h-8"
               onClick={() => void copyText(result.refinedMessage, "Message")}
               disabled={!hasMessage}
             >
               <Copy />
               Copy message
             </Button>
-            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={toggleListen} disabled={!hasMessage}>
+            <Button type="button" variant="outline" className="h-11 lg:h-8" onClick={toggleListen} disabled={!hasMessage}>
               {speaking ? <VolumeX /> : <Volume2 />}
               {speaking ? "Stop reading" : "Listen"}
             </Button>
             <Button
               type="button"
               variant={confirmClear ? "destructive" : "ghost"}
-              className="h-11 sm:h-8 sm:ml-auto"
+              className="h-11 max-sm:col-span-2 max-sm:mt-2 sm:ml-auto lg:h-8"
               onClick={() => void clearResult()}
               onBlur={() => setConfirmClear(false)}
               disabled={frozen}
@@ -181,7 +181,7 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
                   key={edit.label}
                   type="button"
                   variant="outline"
-                  className="h-11 sm:h-8"
+                  className="h-11 lg:h-8"
                   onClick={() => void runAiEdit(edit.instruction)}
                   disabled={!canRun}
                 >
@@ -210,7 +210,7 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
             <Button
               type="button"
               variant="outline"
-              className="h-11 sm:h-8"
+              className="h-11 lg:h-8"
               onClick={() => void runAiEdit(instruction)}
               disabled={!canRun || instruction.trim() === ""}
             >
@@ -218,7 +218,7 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
               {busy ? "Editing…" : "Edit with AI"}
             </Button>
             {canUndo ? (
-              <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={undoEdit} disabled={frozen}>
+              <Button type="button" variant="ghost" className="h-11 lg:h-8" onClick={undoEdit} disabled={frozen}>
                 <Undo2 />
                 Undo AI edit
               </Button>
@@ -254,12 +254,12 @@ export function MessageRefinerResultView({ saved, locked, busy, onBusyChange, on
 
       {form.message.trim() !== "" ? (
         <details className="rounded-xl border bg-card p-4 text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium md:min-h-8">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium lg:min-h-8">
             <FileText className="size-4 shrink-0" />
-            Your draft
+            <span className="max-lg:shrink-0">Your draft</span>
             <span className="min-w-0 truncate font-normal text-muted-foreground">{form.message}</span>
           </summary>
-          <p className="mt-3 whitespace-pre-wrap text-muted-foreground select-text">{form.message}</p>
+          <p className="mt-3 whitespace-pre-wrap text-muted-foreground select-text [overflow-wrap:anywhere]">{form.message}</p>
         </details>
       ) : null}
     </div>

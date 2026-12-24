@@ -32,7 +32,7 @@ export function DoneCheckbox({
   }
 
   return (
-    <Label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium sm:min-h-8">
+    <Label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium md:min-h-8">
       <Checkbox id={id} checked={done} disabled={pending} onCheckedChange={(checked) => void toggle(checked === true)} />
       {done ? "Done for today" : "Mark today's task done"}
     </Label>

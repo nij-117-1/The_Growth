@@ -5,11 +5,20 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { MindMapCanvas } from "@/features/mindmap/components/MindMapCanvas";
 import type { RoadmapMainPoint } from "../../types";
 import { findAtPath, titlesAlongPath, type NodeOps } from "../../lib/tree";
 import { NodePanel } from "./NodePanel";
+import { MindMapPhone } from "./MindMapPhone";
+
+const PHONE_QUERY = "(max-width: 767.98px)";
+
+function subscribePhone(onChange: () => void): () => void {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 interface RoadmapMindMapProps {
   subject: string;
@@ -32,6 +41,45 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
     [selectedPath, mainTopics],
   );
 
+  // The phone's branch trail lives here, so it survives closing the panel and rotating.
+  const [branch, setBranch] = useState<string[]>([]);
+  const isPhone = useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+
+  const panel = (
+    <NodePanel
+      key={selectedKey ?? "none"}
+      node={selectedNode}
+      path={selectedPath ?? []}
+      breadcrumb={breadcrumb}
+      ops={ops}
+      generating={generatingKey !== null && generatingKey === selectedKey}
+      disabled={disabled || (generatingKey !== null && generatingKey !== selectedKey)}
+      error={error}
+      onGenerate={onGenerate}
+      onClose={() => setSelectedPath(null)}
+      side={isPhone ? "bottom" : "right"}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <MindMapPhone
+        subject={subject}
+        mainTopics={mainTopics}
+        ops={ops}
+        branch={branch}
+        onBranchChange={setBranch}
+        selectedPath={selectedPath}
+        onSelectPath={setSelectedPath}
+        panel={panel}
+      />
+    );
+  }
+
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
@@ -46,18 +94,7 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
         onSelectPath={setSelectedPath}
         showDone
       />
-      <NodePanel
-        key={selectedKey ?? "none"}
-        node={selectedNode}
-        path={selectedPath ?? []}
-        breadcrumb={breadcrumb}
-        ops={ops}
-        generating={generatingKey !== null && generatingKey === selectedKey}
-        disabled={disabled || (generatingKey !== null && generatingKey !== selectedKey)}
-        error={error}
-        onGenerate={onGenerate}
-        onClose={() => setSelectedPath(null)}
-      />
+      {panel}
     </div>
   );
 }

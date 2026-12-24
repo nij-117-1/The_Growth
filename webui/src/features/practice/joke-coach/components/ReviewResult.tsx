@@ -58,7 +58,7 @@ export function ReviewResult({ result, outdated, busy, onUseRewrite, onPractise,
         </h2>
         <p className="whitespace-pre-line break-words text-base">{review.rewritten_joke}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" className="h-11 gap-1.5 sm:h-8" onClick={onUseRewrite} disabled={busy}>
+          <Button type="button" className="h-11 gap-1.5 sm:h-11 lg:h-8" onClick={onUseRewrite} disabled={busy}>
             <RefreshCw className="h-4 w-4" aria-hidden />
             Use this version
           </Button>
@@ -66,7 +66,7 @@ export function ReviewResult({ result, outdated, busy, onUseRewrite, onPractise,
             key={review.rewritten_joke}
             input={{ source: "rewrite", setup: "", punchline: "", joke: review.rewritten_joke }}
           />
-          <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onPractise}>
+          <Button type="button" variant="ghost" className="h-11 sm:h-11 lg:h-8" onClick={onPractise}>
             Practice telling it
           </Button>
         </div>

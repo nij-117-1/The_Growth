@@ -83,7 +83,7 @@ export function FeedbackHistory({ entries, openId, onOpen, onDelete, busy, error
                     type="button"
                     variant="destructive"
                     size="sm"
-                    className="min-h-11 shrink-0 sm:min-h-8"
+                    className="min-h-11 shrink-0 lg:min-h-8"
                     disabled={busy}
                     aria-label={`Confirm delete: ${label}`}
                     onClick={() => {
@@ -98,7 +98,7 @@ export function FeedbackHistory({ entries, openId, onOpen, onDelete, busy, error
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-11 shrink-0 sm:size-8"
+                    className="size-11 shrink-0 lg:size-8"
                     disabled={busy}
                     aria-label={`Delete critique: ${label}`}
                     onClick={() => setConfirmId(entry.id)}

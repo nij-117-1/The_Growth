@@ -99,7 +99,7 @@ export function FileUploadField({
           <Button
             type="button"
             variant="outline"
-            className="size-11 shrink-0 p-0 sm:size-8"
+            className="size-11 shrink-0 p-0 lg:size-8"
             aria-label="Choose a different file"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
@@ -109,7 +109,7 @@ export function FileUploadField({
           <Button
             type="button"
             variant="ghost"
-            className="size-11 shrink-0 p-0 sm:size-8"
+            className="size-11 shrink-0 p-0 lg:size-8"
             aria-label="Remove selected file"
             disabled={disabled}
             onClick={() => {

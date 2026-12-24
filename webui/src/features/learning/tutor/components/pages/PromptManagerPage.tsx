@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { PromptSaveSchema, type PromptResponse, type PromptSaveValues } from "../../types";
 import { STARTER_PERSONAS } from "../../lib/personas";
 import {
@@ -37,11 +38,14 @@ const EMPTY_FORM: PromptSaveValues = { name: "", content: "" };
 // browser (from an effect), so it is never shared between server requests.
 let editorDraft: { form: PromptSaveValues; baseline: PromptSaveValues; loadedName: string | null } | null = null;
 
-// On small screens the editor sits above the list, so bring it into view after a
-// template loads. On desktop the editor is already beside the list.
+// On small screens the editor is above (tablet) or swapped with (phone) the list, so bring it
+// into view after a template loads. On desktop the editor is already beside the list.
 const scrollEditorIntoView = () => {
   if (window.matchMedia("(max-width: 1023px)").matches) {
-    document.getElementById("prompt-editor")?.scrollIntoView({ block: "start" });
+    // Next frame: on phones the editor is only shown after the view switches.
+    requestAnimationFrame(() =>
+      document.getElementById("prompt-editor")?.scrollIntoView({ block: "start" }),
+    );
   }
 };
 
@@ -60,6 +64,11 @@ export function PromptManagerPage() {
   const [activeName, setActiveName] = useState<string | null>(null);
   // The stored template currently loaded into the form (null = new, unsaved draft).
   const [loadedName, setLoadedName] = useState<string | null>(() => editorDraft?.loadedName ?? null);
+
+  // Phones show the saved list or the editor, one at a time.
+  const [phoneView, setPhoneView] = useState<"list" | "editor">(() =>
+    editorDraft && (editorDraft.form.name || editorDraft.form.content) ? "editor" : "list",
+  );
 
   useEffect(() => {
     editorDraft = { form, baseline, loadedName };
@@ -101,6 +110,7 @@ export function PromptManagerPage() {
     if (!confirmDiscard()) return;
     clearMessages();
     openInEditor({ name: prompt.name, content: prompt.content }, prompt.name);
+    setPhoneView("editor");
     scrollEditorIntoView();
   };
 
@@ -173,6 +183,7 @@ export function PromptManagerPage() {
       if (!result.ok) throw new Error(result.error);
       // Open the copy in the editor so it can be renamed or changed right away.
       openInEditor({ name: result.data.name, content: result.data.content }, result.data.name);
+      setPhoneView("editor");
       setSuccess(`Duplicated "${name}" as "${result.data.name}".`);
     });
   };
@@ -196,19 +207,47 @@ export function PromptManagerPage() {
   const hasDraft = loadedName !== null || form.name.trim() !== "" || form.content.trim() !== "";
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 max-md:space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Prompt Templates</h1>
+        <h1 className="text-2xl max-md:text-xl font-bold tracking-tight">Prompt Templates</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Save the teaching styles you like and reuse them in the Adaptive Tutor. Templates are
           shared with everyone who uses this app.
         </p>
       </header>
 
+      <div role="group" aria-label="Show templates or editor" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:hidden">
+        {(["list", "editor"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={phoneView === option}
+            onClick={() => setPhoneView(option)}
+            className={cn(
+              "min-h-11 rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              phoneView === option ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            {option === "list"
+              ? `Saved${prompts ? ` (${prompts.length})` : ""}`
+              : loadedName
+                ? "Edit template"
+                : "New template"}
+          </button>
+        ))}
+      </div>
+
+      {/* Delete results are reported in the editor, which phones hide while the list is open. */}
+      {phoneView === "list" && (actionError || success) && (
+        <p role={actionError ? "alert" : "status"} className={cn("text-sm md:hidden", actionError ? "text-destructive" : "text-success")}>
+          {actionError ?? success}
+        </p>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div
           id="prompt-editor"
-          className="scroll-mt-20 min-w-0 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto"
+          className={cn("scroll-mt-20 min-w-0 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto", phoneView !== "editor" && "max-md:hidden")}
         >
           <Card>
             <CardHeader>
@@ -232,7 +271,7 @@ export function PromptManagerPage() {
                   </Label>
                   <Input
                     id="prompt-name"
-                    className="h-11 bg-transparent sm:h-8"
+                    className="h-11 sm:h-11 bg-transparent md:h-8"
                     value={form.name}
                     maxLength={200}
                     aria-invalid={!!fieldErrors.name}
@@ -273,7 +312,7 @@ export function PromptManagerPage() {
                   </div>
                 )}
                 <p role="status" className="text-xs text-success empty:hidden">{success}</p>
-                <Button type="submit" disabled={pending !== null} className="h-11 w-full gap-2 sm:h-9">
+                <Button type="submit" disabled={pending !== null} className="h-11 sm:h-11 w-full gap-2 md:h-9">
                   {pending === "save" ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -296,7 +335,7 @@ export function PromptManagerPage() {
                     variant="outline"
                     onClick={handleNew}
                     disabled={pending !== null}
-                    className="h-11 w-full gap-2 sm:h-9"
+                    className="h-11 sm:h-11 w-full gap-2 md:h-9"
                   >
                     <Plus className="h-4 w-4" />
                     New template
@@ -313,7 +352,7 @@ export function PromptManagerPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="h-11 sm:h-7"
+                        className="h-11 sm:h-11 md:h-7"
                         onClick={() => handleStarter(starter.name, starter.content)}
                       >
                         {starter.label}
@@ -326,7 +365,7 @@ export function PromptManagerPage() {
           </Card>
         </div>
 
-        <div className="min-w-0">
+        <div className={cn("min-w-0", phoneView !== "list" && "max-md:hidden")}>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -344,7 +383,7 @@ export function PromptManagerPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{listError}</span>
                   </div>
-                  <Button variant="outline" className="h-11 sm:h-8" onClick={() => void load()}>
+                  <Button variant="outline" className="h-11 sm:h-11 md:h-8" onClick={() => void load()}>
                     Retry
                   </Button>
                 </div>
@@ -364,12 +403,12 @@ export function PromptManagerPage() {
                         <p className="truncate font-mono text-sm">{prompt.name}</p>
                         <p className="line-clamp-2 break-words text-xs text-muted-foreground">{prompt.content}</p>
                       </div>
-                      <div className="flex shrink-0 gap-2">
+                      <div className="flex shrink-0 gap-2 max-sm:w-full">
                         <Button
                           variant="outline"
                           size="sm"
                           aria-label={`Edit ${prompt.name}`}
-                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
+                          className="h-11 sm:h-11 max-sm:size-11 max-sm:px-0 md:h-7"
                           onClick={() => handleEdit(prompt)}
                           disabled={pending !== null}
                         >
@@ -380,7 +419,7 @@ export function PromptManagerPage() {
                           variant="outline"
                           size="sm"
                           aria-label={`Duplicate ${prompt.name}`}
-                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
+                          className="h-11 sm:h-11 max-sm:size-11 max-sm:px-0 md:h-7"
                           onClick={() => handleDuplicate(prompt.name)}
                           disabled={pending !== null}
                         >
@@ -395,7 +434,7 @@ export function PromptManagerPage() {
                           variant="destructive"
                           size="sm"
                           aria-label={`Delete ${prompt.name}`}
-                          className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7"
+                          className="h-11 sm:h-11 max-sm:ml-auto max-sm:size-11 max-sm:px-0 md:h-7"
                           onClick={() => handleDelete(prompt.name)}
                           disabled={pending !== null}
                         >

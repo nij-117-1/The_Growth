@@ -123,7 +123,8 @@ export function QuickCapture({ owner, onSaved, autoFocus = false }: QuickCapture
           {text.length >= BODY_WARN_AT
             ? `${text.length.toLocaleString()} of ${BODY_MAX_LENGTH.toLocaleString()} characters used. `
             : ""}
-          Ctrl or ⌘ + Enter saves. Unsaved text stays in this browser.
+          <span className="pointer-coarse:hidden">Ctrl or ⌘ + Enter saves. </span>
+          Unsaved text stays in this browser.
         </p>
         <Button type="submit" className="h-11 w-full sm:h-9 sm:w-auto" disabled={pending}>
           <Save />

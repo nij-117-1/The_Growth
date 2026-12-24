@@ -19,6 +19,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,7 +33,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { roadmapAsMarkdown } from "../lib/export";
-import { ArrowLeft, ArrowRight, Copy, List, MapPinned, Network, ScrollText, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, List, MapPinned, MoreHorizontal, Network, ScrollText, Trash2 } from "lucide-react";
 import type { Roadmap, RoadmapMainPoint, RoadmapSubtopic } from "../types";
 import { deleteRoadmapAction, saveRoadmapAction } from "../actions/crud";
 import { expandTopicAction } from "../actions/expand";
@@ -444,11 +450,42 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     });
   };
 
+  // Shown in the header card on desktop and in the bottom bar on phones, where the card is off screen.
+  const saveStatus = (
+    <>
+      {isSaving && (
+        <span role="status" className="text-xs text-muted-foreground">
+          Saving…
+        </span>
+      )}
+      {saveFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+          <span>Your last change was not saved. It is still shown here.</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-11 sm:h-11 md:h-7"
+            disabled={isSaving}
+            onClick={retrySave}
+          >
+            Retry save
+          </Button>
+        </div>
+      )}
+      {error && (
+        <span role="alert" className="text-sm text-destructive">
+          {error}
+        </span>
+      )}
+    </>
+  );
+
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-4 max-md:pb-32 sm:space-y-5">
       <Link
         href="/learning/roadmap"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All roadmaps
@@ -456,9 +493,9 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
 
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{roadmap.subject}</h1>
+          <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
+            <div className="min-w-0 space-y-2 max-md:flex-1">
+              <h1 className="text-2xl font-bold tracking-tight max-md:break-words max-md:text-xl sm:text-3xl">{roadmap.subject}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">{roadmap.start_level}</Badge>
                 <span className="text-xs text-muted-foreground">→</span>
@@ -469,8 +506,25 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="h-11 gap-2 sm:h-7" onClick={copyMarkdown}>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" className="size-11 md:hidden" aria-label="Roadmap actions">
+                  <MoreHorizontal className="h-5 w-5" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem className="min-h-11 gap-2" onSelect={copyMarkdown}>
+                  <Copy className="h-4 w-4" aria-hidden />
+                  Copy as Markdown
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" className="min-h-11 gap-2" onSelect={() => setConfirmDelete(true)}>
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Delete roadmap
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="flex flex-wrap gap-2 max-md:hidden">
+              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-2 md:h-7" onClick={copyMarkdown}>
                 <Copy className="h-4 w-4" aria-hidden />
                 Copy as Markdown
               </Button>
@@ -478,7 +532,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 gap-2 sm:h-7"
+                className="h-11 sm:h-11 gap-2 md:h-7"
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 className="h-4 w-4" aria-hidden />
@@ -488,15 +542,26 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           </div>
 
           {roadmap.user_instructions && (
-            <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+            <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground max-md:hidden">
               <span className="font-medium text-foreground">Instructions:</span>{" "}
               {roadmap.user_instructions}
             </p>
           )}
 
+          {roadmap.user_instructions && (
+            <details className="md:hidden">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">
+                Your instructions
+              </summary>
+              <p className="break-words rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+                {roadmap.user_instructions}
+              </p>
+            </details>
+          )}
+
           {roadmap.persona && (
             <details className="group">
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:min-h-0">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground md:min-h-0">
                 <ScrollText className="h-4 w-4" />
                 How the AI was asked to write this roadmap
               </summary>
@@ -506,33 +571,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             </details>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            {isSaving && (
-              <span role="status" className="text-xs text-muted-foreground">
-                Saving…
-              </span>
-            )}
-            {saveFailed && (
-              <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-                <span>Your last change was not saved. It is still shown here.</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-11 sm:h-7"
-                  disabled={isSaving}
-                  onClick={retrySave}
-                >
-                  Retry save
-                </Button>
-              </div>
-            )}
-            {error && (
-              <span role="alert" className="text-sm text-destructive">
-                {error}
-              </span>
-            )}
-          </div>
+          <div className="flex flex-wrap items-center gap-3 max-md:hidden">{saveStatus}</div>
         </CardContent>
       </Card>
 
@@ -550,12 +589,12 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Roadmap view" className="inline-flex rounded-lg border border-border p-0.5">
+        <div role="group" aria-label="Roadmap view" className="inline-flex rounded-lg border border-border p-0.5 max-md:w-full">
           <Button
             type="button"
             variant={view === "list" ? "secondary" : "ghost"}
             size="sm"
-            className="h-11 gap-2 sm:h-9"
+            className="h-11 sm:h-11 gap-2 max-md:flex-1 md:h-9"
             aria-pressed={view === "list"}
             onClick={() => chooseView("list")}
           >
@@ -565,45 +604,61 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             type="button"
             variant={view === "map" ? "secondary" : "ghost"}
             size="sm"
-            className="h-11 gap-2 sm:h-9"
+            className="h-11 sm:h-11 gap-2 max-md:flex-1 md:h-9"
             aria-pressed={view === "map"}
             onClick={() => chooseView("map")}
           >
             <Network className="h-4 w-4" /> Mind map
           </Button>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          className="h-11 gap-2 sm:h-9"
-          disabled={!nextTitle}
-          onClick={continueNext}
-          aria-label={nextTitle ? `Continue at ${nextTitle}` : "Continue (all points done)"}
-        >
-          Continue
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </Button>
+        {/* Phones: a bar in the thumb zone, holding the save state and undo next to Continue. */}
+        <div className="md:flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:space-y-2 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="flex max-h-[30dvh] flex-col gap-2 overflow-y-auto empty:hidden md:hidden">
+            {saveStatus}
+          </div>
+          {undoNotice && (
+            <div role="status" className="flex items-center justify-between gap-2 text-sm md:hidden">
+              <span className="min-w-0 truncate">Removed &ldquo;{undoNotice.label}&rdquo;.</span>
+              <Button type="button" variant="outline" className="h-11" onClick={undoRemoval}>
+                Undo
+              </Button>
+            </div>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            className="h-11 sm:h-11 gap-2 max-md:w-full md:h-9"
+            disabled={!nextTitle}
+            onClick={continueNext}
+            aria-label={nextTitle ? `Continue at ${nextTitle}` : "Continue (all points done)"}
+          >
+            Continue
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
       </div>
 
       {undoNotice && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm max-md:hidden"
         >
           <span className="min-w-0 break-words">Removed &ldquo;{undoNotice.label}&rdquo;.</span>
-          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={undoRemoval}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7" onClick={undoRemoval}>
             Undo
           </Button>
         </div>
       )}
 
       {view === "list" ? (
-        <>
-          <AddPointForm
-            placeholder="Add a main point manually…"
-            submitLabel="Add main point"
-            onSubmit={addMainPoint}
-          />
+        <div className="flex flex-col gap-4 sm:gap-5">
+          <div className="max-md:order-last">
+            <AddPointForm
+              placeholder="Add a main point manually…"
+              submitLabel="Add main point"
+              onSubmit={addMainPoint}
+            />
+          </div>
 
           {roadmap.main_topics.length === 0 ? (
             <EmptyResult
@@ -630,7 +685,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
               ))}
             </ol>
           )}
-        </>
+        </div>
       ) : roadmap.main_topics.length === 0 ? (
         <>
           <AddPointForm

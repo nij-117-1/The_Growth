@@ -183,7 +183,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, initialUrl, bus
             </p>
             {errors.url && <p role="alert" id="rss-feed-url-error" className="text-sm text-destructive">{errors.url.message}</p>}
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
+              <Button type="button" variant="outline" size="sm" className="h-11 max-sm:flex-1 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
                 {testing ? <Loader2 className="animate-spin" /> : <PlugZap />}
                 Test feed
               </Button>
@@ -294,7 +294,8 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, initialUrl, bus
             <p role="alert" className="text-sm text-destructive">{problem}</p>
           )}
 
-          <DialogFooter>
+          {/* Short screens: the form scrolls, so keep its actions on screen. */}
+          <DialogFooter className="max-sm:sticky max-sm:-bottom-4 max-sm:bg-muted max-lg:[@media(max-height:500px)]:sticky max-lg:[@media(max-height:500px)]:-bottom-4 max-lg:[@media(max-height:500px)]:bg-muted">
             <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => handleOpenChange(false)} disabled={busy}>
               Cancel
             </Button>

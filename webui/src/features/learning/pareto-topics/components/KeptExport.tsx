@@ -30,11 +30,11 @@ export function KeptExport({ list }: { list: ParetoList }) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={copy}>
+      <Button variant="outline" size="sm" className="h-11 sm:h-11 md:h-8" onClick={copy}>
         <Copy className="size-4" />
         Copy as Markdown
       </Button>
-      <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={download}>
+      <Button variant="outline" size="sm" className="h-11 sm:h-11 md:h-8" onClick={download}>
         <Download className="size-4" />
         Download .md
       </Button>

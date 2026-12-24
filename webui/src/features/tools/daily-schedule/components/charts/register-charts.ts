@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/components/charts/register-charts.ts
+// src/features/tools/daily-schedule/components/charts/register-charts.ts
 /** Registers only the Chart.js parts the Habit Tracker uses, so the bundle stays small. */
 import {
   BarController,

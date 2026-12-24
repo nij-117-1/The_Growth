@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { ArrowRight, Dumbbell } from "lucide-react";
+import { ArrowRight, ChevronDown, Dumbbell } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
@@ -20,6 +20,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { evaluatePracticeAttemptAction, practiceCoachAction } from "../../actions";
 import { tracked } from "../../lib/work";
+import { useRevealOnPhone } from "../../../hooks/useRevealOnPhone";
 import {
   PracticeCoachFormSchema,
   type JokeHandoff,
@@ -31,6 +32,7 @@ import {
   type PracticeSession,
 } from "../../types";
 import { practiceFocusOptions, skillLevelOptions } from "../../lib/options";
+import { cn } from "@/lib/utils";
 import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
 
@@ -72,11 +74,15 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
   // Starting a new session replaces the drill, its attempts, and any unsent attempt text.
   // When there is any of that to lose, the first tap asks for a second one.
   const [confirmReplace, setConfirmReplace] = useState(false);
+  // Below lg the setup form is folded away while a session is open, so the drill has one main action.
+  // It starts open when a joke was sent from another tab, so the joke is seen.
+  const [setupOpen, setSetupOpen] = useState(Boolean(incoming));
 
   const start = useToolRequest<PracticeCoachFormValues, PracticeCoachResponse>({
     run: startDrill,
     onSuccess: (exercise) => {
       setConfirmReplace(false);
+      setSetupOpen(false);
       persisted.setResult({ exercise, round: 1, attempts: [] });
     },
   });
@@ -101,6 +107,9 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
       persisted.setResult({ ...session, draft: "", attempts: [...session.attempts, entry] });
     },
   });
+
+  // Fresh feedback is far below the drill, so bring it into view. A restored session does not scroll.
+  const feedbackRef = useRevealOnPhone<HTMLDivElement>(attemptTool.data ? (session?.attempts.length ?? 0) : 0);
 
   const errors = persisted.form.formState.errors;
   const isBusy = start.isPending || attemptTool.isPending || nextDrill.isPending;
@@ -169,10 +178,29 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
       resultFirst={Boolean(session)}
       resultVersion={session ? `${session.round}-${session.attempts.length}` : null}
       form={
-        <form onSubmit={handleStart} className="space-y-4">
+        <>
+        {session && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full justify-between sm:h-11 lg:hidden"
+            aria-expanded={setupOpen}
+            aria-controls="practice_setup"
+            onClick={() => setSetupOpen((open) => !open)}
+          >
+            New session setup
+            <ChevronDown className={cn("h-4 w-4", setupOpen && "rotate-180")} aria-hidden />
+          </Button>
+        )}
+        <form
+          id="practice_setup"
+          onSubmit={handleStart}
+          className={cn("space-y-4", session && !setupOpen && "max-lg:hidden")}
+        >
           <InputField
             label="What do you want to get better at?"
             htmlFor="practice_goal"
+            className="md:max-lg:h-11 md:max-lg:text-base"
             placeholder="What do you want to achieve in this session?"
             disabled={start.isPending}
             {...persisted.form.register("session_goal")}
@@ -181,6 +209,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
           <TextareaField
             label="Your joke (optional)"
             htmlFor="practice_joke"
+            className="md:max-lg:text-base"
             placeholder="Paste a joke to practice with, or leave blank for a generated one."
             disabled={start.isPending}
             {...persisted.form.register("user_joke")}
@@ -233,17 +262,18 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                   : ""}
                 {session.draft?.trim() ? ", including the attempt you are writing" : ""}. This cannot be undone.
               </p>
-              <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => setConfirmReplace(false)}>
+              <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={() => setConfirmReplace(false)}>
                 Keep current session
               </Button>
             </div>
           )}
         </form>
+        </>
       }
       result={
         session ? (
           <Card>
-            <CardContent className="space-y-4 p-5">
+            <CardContent className="space-y-4 p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="tabular-nums">
                   Drill {session.round}
@@ -276,7 +306,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
               </div>
 
               <details className="group rounded-md border p-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium lg:min-h-0">
                   Success criteria and next steps
                   <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">
                     Check before you submit
@@ -306,6 +336,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                 <TextareaField
                   label="Your attempt"
                   htmlFor="practice_attempt"
+                  className="md:max-lg:text-base"
                   placeholder="Write your attempt at this drill. Ctrl+Enter submits."
                   value={attemptText}
                   onChange={(event) => setAttemptText(event.target.value)}
@@ -335,7 +366,11 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                     : ""}
               </p>
 
-              {latest && <AttemptFeedback entry={latest} number={roundAttempts.length} />}
+              {latest && (
+                <div ref={feedbackRef} className="scroll-mt-20">
+                  <AttemptFeedback entry={latest} number={roundAttempts.length} />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                 <p className="text-xs text-muted-foreground">
@@ -347,7 +382,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                   type="button"
                   onClick={handleNextDrill}
                   disabled={!latest || isBusy}
-                  className="h-11 gap-1.5 sm:h-9"
+                  className="h-11 gap-1.5 max-sm:w-full sm:h-11 lg:h-9"
                 >
                   {nextDrill.isPending ? "Building next drill…" : "Next drill"}
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -361,7 +396,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
 
               {session.attempts.length > 0 && (
                 <details className="group rounded-md border p-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium lg:min-h-0">
                     All attempts ({session.attempts.length})
                   </summary>
                   <ol className="mt-3 space-y-3 text-sm">

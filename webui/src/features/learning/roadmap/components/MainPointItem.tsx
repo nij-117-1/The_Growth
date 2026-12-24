@@ -104,7 +104,7 @@ export function MainPointItem({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="size-11 sm:size-7"
+            className="size-11 max-md:order-last md:size-7"
             aria-label={expanded ? "Collapse main point" : "Expand main point"}
             aria-expanded={expanded}
             onClick={onToggleExpand}
@@ -115,7 +115,7 @@ export function MainPointItem({
               <ChevronRight className="h-4 w-4" />
             )}
           </Button>
-          <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
+          <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center md:size-6">
             <Checkbox
               checked={point.done}
               onCheckedChange={() => ops.toggle(path)}
@@ -143,14 +143,20 @@ export function MainPointItem({
               </span>
               <span
                 className={cn(
-                  "min-w-0 font-medium sm:truncate",
+                  "min-w-0 font-medium md:truncate",
+                  "max-md:flex-1 max-md:break-words",
                   point.done && "text-muted-foreground line-through"
                 )}
               >
                 {point.title}
+                {existing.total > 0 && (
+                  <span className="block text-xs font-normal text-muted-foreground md:hidden">
+                    {existing.done} / {existing.total} done
+                  </span>
+                )}
               </span>
               {point.subtopics.length > 0 && (
-                <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+                <span className="hidden shrink-0 text-xs text-muted-foreground md:inline">
                   {point.subtopics.length} sub
                   {point.subtopics.length === 1 ? "" : "s"}
                 </span>
@@ -161,7 +167,7 @@ export function MainPointItem({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="hidden sm:inline-flex"
+            className="hidden md:inline-flex"
             aria-label="Rename main point"
             onClick={() => setEditing((value) => !value)}
           >
@@ -171,7 +177,7 @@ export function MainPointItem({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="hidden sm:inline-flex"
+            className="hidden md:inline-flex"
             aria-label="Delete main point"
             onClick={confirmDelete}
           >
@@ -180,7 +186,7 @@ export function MainPointItem({
         </div>
 
         {expanded && (
-          <div className="space-y-3 border-t border-border px-3 py-3">
+          <div className="space-y-3 border-t border-border px-3 py-3 max-md:px-2">
             {point.milestone && (
               <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground/85">
                 <Flag className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -210,7 +216,7 @@ export function MainPointItem({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-7"
+                className="h-11 sm:h-11 md:h-7"
                 disabled={generateBlocked || generating}
                 onClick={handleGenerateClick}
               >
@@ -235,7 +241,7 @@ export function MainPointItem({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="size-11 px-0 sm:hidden"
+                className="size-11 px-0 md:hidden"
                 onClick={() => setEditing(true)}
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -245,7 +251,7 @@ export function MainPointItem({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="size-11 px-0 text-destructive sm:hidden"
+                className="size-11 px-0 text-destructive md:hidden"
                 onClick={confirmDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />

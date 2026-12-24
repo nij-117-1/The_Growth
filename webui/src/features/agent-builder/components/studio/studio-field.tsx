@@ -23,8 +23,8 @@ export function StudioFieldInput({ field, value, onChange, disabled, idPrefix = 
   const voiceOn = Boolean(onChange) && !field.hint;
   if (field.multiline) {
     return (
-      <div className="md:col-span-2">
-        <MarkdownEditor id={id} label={field.label} value={value} onChange={onChange} placeholder={field.placeholder} disabled={disabled} />
+      <div className="min-w-0 md:col-span-2">
+        <MarkdownEditor id={id} label={field.label} value={value} onChange={onChange} placeholder={field.placeholder} disabled={disabled} className="max-md:max-h-[60dvh] max-md:min-h-[35dvh] max-md:scroll-mb-24" />
       </div>
     );
   }
@@ -34,7 +34,7 @@ export function StudioFieldInput({ field, value, onChange, disabled, idPrefix = 
       <VoiceInput
         id={id}
         voice={voiceOn}
-        className="h-11 text-base md:h-8 md:text-sm"
+        className="h-11 text-base max-md:scroll-mb-24 md:h-8 md:text-sm"
         value={value}
         placeholder={field.placeholder}
         onChange={(event) => onChange?.(event.target.value)}

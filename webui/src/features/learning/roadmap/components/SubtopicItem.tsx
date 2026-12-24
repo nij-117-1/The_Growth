@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapSubtopic } from "../types";
 import { nodeDomId, type NodeOps, type NodePath } from "../lib/tree";
@@ -30,17 +30,20 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Phones show one "more" button per row, which opens a labelled action row below it.
+  const [menuOpen, setMenuOpen] = useState(false);
   const highlighted = highlightId === subtopic.id;
 
   return (
     <li id={nodeDomId(subtopic.id)} className="scroll-mt-40 space-y-0.5">
       <div
         className={cn(
-          "group flex min-h-11 flex-wrap items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 sm:min-h-9",
+          "group flex min-h-11 flex-wrap items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 md:min-h-9",
           highlighted && "bg-primary/10 ring-2 ring-primary",
+          "max-md:flex-nowrap max-md:gap-1 max-md:px-0",
         )}
       >
-        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center sm:size-6">
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center md:size-6">
           <Checkbox
             checked={subtopic.done}
             disabled={disabled}
@@ -62,14 +65,25 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
           <>
             <span
               className={cn(
-                "min-w-[8rem] flex-1 text-sm",
+                "min-w-[8rem] flex-1 text-sm max-md:min-w-0 max-md:break-words",
                 subtopic.done && "text-muted-foreground line-through"
               )}
             >
               {subtopic.title}
             </span>
-            {/* One group, so on a narrow screen the three actions wrap together, not one by one. */}
-            <div className="flex shrink-0 items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Options for ${subtopic.title}`}
+              aria-expanded={menuOpen}
+              disabled={disabled}
+              onClick={() => setMenuOpen((value) => !value)}
+              className="size-11 md:hidden"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+            <div className="flex shrink-0 items-center max-md:hidden">
               <Button
                 type="button"
                 variant="ghost"
@@ -78,7 +92,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 aria-expanded={adding}
                 disabled={disabled}
                 onClick={() => setAdding((value) => !value)}
-                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 md:size-7"
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
@@ -89,7 +103,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 aria-label={`Rename ${subtopic.title}`}
                 disabled={disabled}
                 onClick={() => setEditing(true)}
-                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 md:size-7"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
@@ -100,7 +114,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
                 aria-label={`Delete ${subtopic.title}`}
                 disabled={disabled}
                 onClick={() => setConfirmingDelete(true)}
-                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 sm:size-7"
+                className="size-11 transition-opacity opacity-70 hover:opacity-100 focus-visible:opacity-100 md:size-7"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -109,8 +123,49 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
         )}
       </div>
 
+      {menuOpen && !editing && (
+        <div className="grid grid-cols-3 gap-2 pb-1 pl-11 md:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-1"
+            disabled={disabled}
+            onClick={() => {
+              setMenuOpen(false);
+              setAdding(true);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Add
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-1"
+            disabled={disabled}
+            onClick={() => {
+              setMenuOpen(false);
+              setEditing(true);
+            }}
+          >
+            <Pencil className="h-3.5 w-3.5" /> Rename
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-1 text-destructive"
+            disabled={disabled}
+            onClick={() => {
+              setMenuOpen(false);
+              setConfirmingDelete(true);
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Delete
+          </Button>
+        </div>
+      )}
+
       {subtopic.subtopics.length > 0 && (
-        <ul className="ml-4 space-y-0.5 border-l border-border pl-2">
+        <ul className="ml-4 space-y-0.5 border-l border-border pl-2 max-md:ml-2 max-md:pl-1">
           {subtopic.subtopics.map((child) => (
             <SubtopicItem
               key={child.id}
@@ -125,7 +180,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
       )}
 
       {adding && (
-        <div className="ml-4 border-l border-border pl-2">
+        <div className="ml-4 border-l border-border pl-2 max-md:ml-2">
           <AddPointForm
             placeholder="Add a subpoint…"
             submitLabel="Add"

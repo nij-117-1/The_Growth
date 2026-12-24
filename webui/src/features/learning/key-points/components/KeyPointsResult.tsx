@@ -71,8 +71,8 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
         <MarkdownContent content={state.summary} />
       </ResultCallout>
 
-      <Card>
-        <CardHeader>
+      <Card className="max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:py-0 max-md:ring-0">
+        <CardHeader className="max-md:px-0">
           <CardTitle className="flex items-center gap-2">
             <ListTree className="h-4 w-4 text-primary" />
             Main points
@@ -84,7 +84,7 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
             AI-generated, so check anything important. Explain sends that point to the model.
           </p>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 max-md:px-0">
           {state.knowledge_roadmap.length === 0 ? (
             <p className="text-sm text-muted-foreground">No main points came back. Use Regenerate to try again.</p>
           ) : (
@@ -94,12 +94,12 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
               const detail = point.detail ?? null;
               return (
                 <div key={`${point.concept}-${index}`} className="rounded-lg border">
-                  <div className="flex items-start gap-3 p-3">
+                  <div className="flex items-start gap-3 p-3 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-y-1">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{point.concept}</p>
+                      <p className="break-words font-medium">{point.concept}</p>
                       <MarkdownContent content={point.main_point} listen={false} className="text-sm text-muted-foreground" />
                       <Button
                         type="button"
@@ -108,7 +108,7 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
                         aria-pressed={Boolean(point.understood)}
                         aria-label={`I understand ${point.concept}`}
                         onClick={() => onToggleUnderstood(index)}
-                        className="mt-1 min-h-11 gap-1 text-xs sm:min-h-7"
+                        className="mt-1 min-h-11 gap-1 text-xs md:min-h-7"
                       >
                         <Check className={point.understood ? "h-3.5 w-3.5 text-success" : "h-3.5 w-3.5"} aria-hidden />
                         {point.understood ? "Understood" : "I get this"}
@@ -121,7 +121,7 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
                       aria-expanded={isOpen}
                       aria-controls={isOpen ? `key-point-panel-${index}` : undefined}
                       aria-label={`${isOpen ? "Hide" : "Explain"} ${point.concept}`}
-                      className="min-h-11 shrink-0 gap-1 sm:min-h-8"
+                      className="min-h-11 shrink-0 gap-1 max-md:col-start-2 max-md:w-full md:min-h-8"
                     >
                       {isOpen ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
                       {isOpen ? "Hide" : "Explain"}
@@ -149,7 +149,7 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
                             size="sm"
                             variant="secondary"
                             onClick={() => onExpand(index)}
-                            className="min-h-11 sm:min-h-8"
+                            className="min-h-11 md:min-h-8"
                           >
                             Try again
                           </Button>

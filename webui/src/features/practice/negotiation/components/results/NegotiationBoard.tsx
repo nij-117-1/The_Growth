@@ -23,6 +23,13 @@ import { CoachPanel } from "./CoachPanel";
 
 const OUTCOMES = ["We reached a deal", "No deal, I walked away", "Stopped before agreeing"];
 
+/** Below lg the board is one column, so whatever the user needs next may be off screen. */
+function revealOnNarrow(element: HTMLElement | null, block: ScrollLogicalPosition) {
+  if (!element || !window.matchMedia("(max-width: 1023.98px)").matches) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block });
+}
+
 interface NegotiationBoardProps {
   session: NegotiationSession;
   turnPending: boolean;
@@ -84,6 +91,7 @@ export function NegotiationBoard({
       return;
     }
     onDraftChange(text);
+    revealOnNarrow(composerRef.current, "nearest");
   };
 
   // Enter submits to the NPC. Ctrl+Enter (Cmd+Enter on Mac) asks the coach instead. Shift+Enter is a newline.
@@ -104,20 +112,27 @@ export function NegotiationBoard({
     seenReviews.current = reviews.length;
     if (reviews.length <= before || !coachRef.current) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    coachRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+    const narrow = window.matchMedia("(max-width: 1023.98px)").matches;
+    coachRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: narrow ? "start" : "nearest" });
   }, [reviews.length]);
+
+  // "End & evaluate" is at the top of the board; the question it opens is under the chat.
+  const composerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ending) revealOnNarrow(composerRef.current, "nearest");
+  }, [ending]);
 
   return (
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="min-w-0 flex-1 text-base font-semibold">{scenario.title}</h2>
+            <h2 className="min-w-0 flex-1 text-base font-semibold max-sm:basis-full">{scenario.title}</h2>
             {!session.complete && !ending && (
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 gap-1.5 sm:h-8"
+                className="h-11 max-lg:h-11! gap-1.5 lg:h-8"
                 disabled={isBusy || !hasSpoken}
                 title={hasSpoken ? undefined : "Reply at least once first"}
                 onClick={() => setEnding(true)}
@@ -127,7 +142,7 @@ export function NegotiationBoard({
               </Button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs capitalize">
+          <div className="flex flex-wrap gap-1.5 text-xs capitalize max-lg:hidden">
             <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.difficulty}</Badge>
             <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Stakes: {scenario.stakes}</Badge>
             <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.domain}</Badge>
@@ -140,7 +155,7 @@ export function NegotiationBoard({
               <p className="font-medium">Goal:</p>
               <MarkdownContent size="compact" content={scenario.your_goal} listen={false} className="text-sm" />
             </div>
-            <div className="text-muted-foreground">
+            <div className="text-muted-foreground max-lg:hidden">
               <p className="font-medium text-foreground">Constraints:</p>
               <MarkdownContent size="compact" content={scenario.your_constraints} listen={false} className="text-sm text-muted-foreground" />
             </div>
@@ -151,7 +166,18 @@ export function NegotiationBoard({
               </div>
             )}
           </div>
-          <Disclosure title="Background and issues on the table">
+          <Disclosure title="Background and issues on the table" className="max-lg:[&>summary]:min-h-11">
+            {/* Phones and tablets keep the brief short, so the settings and constraints move in here. */}
+            <div className="space-y-2 lg:hidden">
+              <div className="flex flex-wrap gap-1.5 text-xs capitalize">
+                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.difficulty}</Badge>
+                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Stakes: {scenario.stakes}</Badge>
+                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.domain}</Badge>
+                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Opponent: {scenario.opponent_style}</Badge>
+              </div>
+              <p className="font-medium">Your constraints:</p>
+              <MarkdownContent size="compact" content={scenario.your_constraints} listen={false} className="text-sm text-muted-foreground" />
+            </div>
             <MarkdownContent size="compact" content={scenario.context} listen={false} className="text-muted-foreground" />
             <p className="font-medium">You are talking to: {scenario.opponent_role}</p>
             <MarkdownContent size="compact" content={scenario.key_issues.map((issue) => `- ${issue}`).join("\n")} listen={false} className="text-sm" />
@@ -174,12 +200,13 @@ export function NegotiationBoard({
       )}
 
       <div className="space-y-4">
-        <Card className="min-w-0">
+        <Card className="min-w-0 max-lg:overflow-visible">
           <CardContent className="p-0">
             <ChatTranscript
               messages={messages}
               isPending={turnPending}
               emptyDescription={`${scenario.opponent_role} opens the conversation below.`}
+              className="max-lg:h-[min(45dvh,28rem)] max-lg:min-h-48"
             />
 
             {session.complete ? (
@@ -188,7 +215,7 @@ export function NegotiationBoard({
                 <span className="text-sm text-muted-foreground">Session closed. The debrief is above.</span>
               </div>
             ) : ending ? (
-              <div className="space-y-2 border-t p-3">
+              <div ref={composerRef} className="scroll-mb-4 space-y-2 border-t p-3">
                 <label htmlFor="negotiation_outcome" className="text-sm font-medium">
                   How did the negotiation end?
                 </label>
@@ -198,7 +225,7 @@ export function NegotiationBoard({
                       key={item}
                       type="button"
                       variant="outline"
-                      className="h-11 rounded-full text-xs aria-pressed:border-primary aria-pressed:bg-primary/10 sm:h-7"
+                      className="h-11 max-lg:h-11! rounded-full text-xs aria-pressed:border-primary aria-pressed:bg-primary/10 lg:h-7"
                       aria-pressed={outcome === item}
                       disabled={isBusy}
                       onClick={() => setOutcome(item)}
@@ -221,7 +248,7 @@ export function NegotiationBoard({
                   {/* Read-only (not disabled) while waiting, so keyboard focus stays in the field. */}
                   <Button
                     type="button"
-                    className="h-11 gap-1.5 sm:h-8"
+                    className="h-11 max-lg:h-11! gap-1.5 lg:h-8"
                     disabled={outcome.trim().length === 0 || isBusy}
                     onClick={submitOutcome}
                   >
@@ -234,7 +261,7 @@ export function NegotiationBoard({
                     <p role="status" className="text-sm text-muted-foreground">
                       Scoring the session against the transcript. This can take a moment.
                     </p>
-                    <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onStopWaiting}>
+                    <Button type="button" variant="ghost" className="h-11 max-lg:h-11! lg:h-8" onClick={onStopWaiting}>
                       Stop waiting
                     </Button>
                   </>
@@ -242,7 +269,7 @@ export function NegotiationBoard({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-11 sm:h-8"
+                    className="h-11 max-lg:h-11! lg:h-8"
                     disabled={isBusy}
                     onClick={() => setEnding(false)}
                   >
@@ -256,7 +283,10 @@ export function NegotiationBoard({
                 )}
               </div>
             ) : (
-              <div className="space-y-2 border-t p-3">
+              <div
+                ref={composerRef}
+                className="scroll-mb-4 space-y-2 rounded-b-xl border-t bg-card p-3 max-lg:[@media(min-height:600px)]:sticky max-lg:[@media(min-height:600px)]:bottom-0 max-lg:[@media(min-height:600px)]:z-10 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              >
                 <VoiceTextarea
                   value={draft}
                   onChange={(event) => onDraftChange(event.target.value)}
@@ -276,14 +306,14 @@ export function NegotiationBoard({
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11 gap-1.5 sm:h-8"
+                      className="h-11 max-lg:h-11! gap-1.5 lg:h-8"
                       disabled={!canSend}
                       onClick={reviewWithCoach}
                     >
                       {reviewPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <GraduationCap className="h-4 w-4" />}
                       {reviewPending ? "Reviewing…" : "Ask coach first"}
                     </Button>
-                    <Button type="button" className="h-11 gap-1.5 sm:h-8" disabled={!canSend} onClick={submitToNpc}>
+                    <Button type="button" className="h-11 max-lg:h-11! gap-1.5 lg:h-8" disabled={!canSend} onClick={submitToNpc}>
                       {turnPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                       {turnPending ? "Waiting…" : "Send"}
                     </Button>
@@ -295,7 +325,7 @@ export function NegotiationBoard({
                   </p>
                 )}
                 {(turnPending || reviewPending) && (
-                  <Button type="button" variant="ghost" className="h-11 w-full sm:h-8 sm:w-auto" onClick={onStopWaiting}>
+                  <Button type="button" variant="ghost" className="h-11 max-lg:h-11! w-full sm:w-auto lg:h-8" onClick={onStopWaiting}>
                     Stop waiting
                   </Button>
                 )}

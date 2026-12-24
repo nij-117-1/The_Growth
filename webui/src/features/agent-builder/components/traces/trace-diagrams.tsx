@@ -9,8 +9,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { TraceArchitecture } from "../../lib/trace-architecture";
 import type { TraceSequence } from "../../lib/trace-flow";
 import { formatDuration, type SpanRole } from "../../lib/trace-view";
@@ -27,6 +29,8 @@ function MermaidDiagram({ source }: { source: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  // Phones show the diagram at a readable size (pan to see all) unless fitted to the screen.
+  const [fit, setFit] = useState(false);
   const { resolvedTheme } = useTheme();
   const id = `agent-trace-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
@@ -43,6 +47,8 @@ function MermaidDiagram({ source }: { source: string }) {
         const { svg } = await mermaid.render(id, source);
         if (!cancelled && containerRef.current) {
           containerRef.current.innerHTML = svg;
+          const width = containerRef.current.querySelector("svg")?.viewBox.baseVal?.width;
+          if (width) containerRef.current.style.setProperty("--diagram-width", `${Math.round(width * 0.75)}px`);
           setError(null);
           setReady(true);
         }
@@ -72,9 +78,17 @@ function MermaidDiagram({ source }: { source: string }) {
           Drawing diagram…
         </p>
       )}
+      {ready && (
+        <Button type="button" variant="outline" className="mb-2 h-11 w-full md:hidden" onClick={() => setFit((value) => !value)}>
+          {fit ? "Show larger" : "Fit to screen"}
+        </Button>
+      )}
       <div
         ref={containerRef}
-        className="min-h-24 overflow-auto rounded-md border bg-card p-4 [&_svg]:mx-auto [&_svg]:max-w-full"
+        className={cn(
+          "min-h-24 overflow-auto rounded-md border bg-card p-4 [&_svg]:mx-auto [&_svg]:max-w-full",
+          !fit && "max-md:[&_svg]:w-(--diagram-width)! max-md:[&_svg]:max-w-none!",
+        )}
       />
     </div>
   );
@@ -93,7 +107,24 @@ export function SequenceView({ sequence }: { sequence: TraceSequence }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
       <div className="min-w-0 space-y-6">
-        <div className="overflow-x-auto rounded-lg border">
+        <ol className="grid gap-2 lg:hidden">
+          {sequence.steps.map((step) => (
+            <li key={step.span_id} className="space-y-1.5 rounded-lg border bg-card p-3">
+              <p className="break-words text-sm">
+                <span className="text-muted-foreground">{step.step}. {step.from} → </span>
+                <span className="font-medium">{step.to}</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-muted-foreground">
+                <Badge variant="outline">{ROLE_LABELS[step.role]}</Badge>
+                <Badge variant={step.status === "ERROR" ? "destructive" : "secondary"}>{step.status}</Badge>
+                <span>
+                  at {formatDuration(step.start_offset_ms)} · took {formatDuration(step.duration_ms)}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="hidden overflow-x-auto rounded-lg border lg:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -144,7 +175,7 @@ export function SequenceView({ sequence }: { sequence: TraceSequence }) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {sequence.participants.map((name) => (
-              <Badge key={name} variant="secondary" className="max-w-full truncate">
+              <Badge key={name} variant="secondary" className="h-auto max-w-full whitespace-normal break-all md:h-5 md:truncate md:whitespace-nowrap md:break-normal">
                 {name}
               </Badge>
             ))}
@@ -159,7 +190,7 @@ export function SequenceView({ sequence }: { sequence: TraceSequence }) {
               <TableBody>
                 {sequence.edges.map((edge) => (
                   <TableRow key={`${edge.from}-${edge.to}`}>
-                    <TableCell className="whitespace-normal text-xs">
+                    <TableCell className="whitespace-normal break-all text-xs md:break-normal">
                       {edge.from} → {edge.to}
                     </TableCell>
                     <TableCell className="text-right text-xs">{edge.count}×</TableCell>
@@ -200,7 +231,7 @@ export function ArchitectureView({ architecture }: { architecture: TraceArchitec
             <TableBody>
               {architecture.nodes.map((node) => (
                 <TableRow key={node.key}>
-                  <TableCell className="whitespace-normal text-sm">{node.label}</TableCell>
+                  <TableCell className="whitespace-normal break-all text-sm md:break-normal">{node.label}</TableCell>
                   <TableCell className="text-right">
                     <Badge variant="outline">{ROLE_LABELS[node.role]}</Badge>
                   </TableCell>

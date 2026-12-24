@@ -127,7 +127,7 @@ export function PairSetup({ initialState }: { initialState: LanguageProfilesStat
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 sm:h-9"
+                    className="h-11 max-w-full max-md:whitespace-normal md:h-9"
                     disabled={busy}
                     onClick={() => {
                       setBusy(true);

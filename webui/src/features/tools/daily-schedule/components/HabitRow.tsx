@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { HabitStore } from "../hooks/useHabitStore";
-import { amountOn, COLOR_CLASSES, describeFrequency, isDone, isScheduled } from "../lib/habits";
+import { amountOn, COLOR_CLASSES, describeFrequency, formatTime, isDone, isScheduled } from "../lib/habits";
 import { currentStreak, longestStreak, weekCount } from "../lib/metrics";
 import type { Habit } from "../types";
 
@@ -17,9 +17,11 @@ interface HabitRowProps {
   /** The day being logged. */
   day: string;
   isToday: boolean;
+  /** "open": its time has passed today and it is not done. "next": the next one coming up. */
+  timing?: "open" | "next";
 }
 
-export function HabitRow({ store, habit, day, isToday }: HabitRowProps) {
+export function HabitRow({ store, habit, day, isToday, timing }: HabitRowProps) {
   const { data } = store;
   const done = isDone(data, habit, day);
   const amount = amountOn(data, habit, day);
@@ -42,7 +44,7 @@ export function HabitRow({ store, habit, day, isToday }: HabitRowProps) {
         type="button"
         onClick={toggle}
         aria-pressed={done}
-        aria-label={`${habit.name}: ${done ? "done, tap to undo" : "tap to mark done"}`}
+        aria-label={`${habit.name}, ${habit.time ? formatTime(habit.time) : "any time"}${timing === "next" ? ", up next" : timing === "open" ? ", still open" : ""}: ${done ? "done, tap to undo" : "tap to mark done"}`}
         className="flex min-h-16 w-full items-center gap-3 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
       >
         {done ? (
@@ -50,12 +52,25 @@ export function HabitRow({ store, habit, day, isToday }: HabitRowProps) {
         ) : (
           <Circle className="size-7 shrink-0 text-muted-foreground" aria-hidden />
         )}
+        <span className="w-16 shrink-0 text-sm font-medium tabular-nums">
+          {habit.time ? formatTime(habit.time) : <span className="text-muted-foreground">Any time</span>}
+        </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{habit.name}</span>
           <span className="block text-sm text-muted-foreground">
             <Progress store={store} habit={habit} day={day} isToday={isToday} />
           </span>
         </span>
+        {timing ? (
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+              timing === "next" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+            )}
+          >
+            {timing === "next" ? "Up next" : "Still open"}
+          </span>
+        ) : null}
         <span className={cn("size-2.5 shrink-0 rounded-full", colors.bar)} aria-hidden />
       </button>
 

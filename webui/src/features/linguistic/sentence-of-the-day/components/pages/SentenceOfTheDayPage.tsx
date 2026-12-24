@@ -52,6 +52,17 @@ async function requestSentence(values: SentenceFormValues): Promise<SentenceResp
   return response.data;
 }
 
+function ExampleSentence() {
+  return (
+    <div className="space-y-1 rounded-lg bg-muted/50 p-4">
+      <p className="text-xs text-muted-foreground">Example (Spanish)</p>
+      <p lang="es" className="text-lg font-semibold">Me estás tomando el pelo.</p>
+      <p className="text-sm">You’re pulling my leg.</p>
+      <p className="text-sm text-muted-foreground">Word for word: you are taking my hair.</p>
+    </div>
+  );
+}
+
 function EmptyState() {
   return (
     <Card className="border-dashed">
@@ -60,12 +71,7 @@ function EmptyState() {
         <p className="text-sm font-medium">
           Press “{SUBMIT_LABEL}”. You get one sentence to hear, understand, and remember.
         </p>
-        <div className="space-y-1 rounded-lg bg-muted/50 p-4">
-          <p className="text-xs text-muted-foreground">Example (Spanish)</p>
-          <p lang="es" className="text-lg font-semibold">Me estás tomando el pelo.</p>
-          <p className="text-sm">You’re pulling my leg.</p>
-          <p className="text-sm text-muted-foreground">Word for word: you are taking my hair.</p>
-        </div>
+        <ExampleSentence />
       </CardContent>
     </Card>
   );
@@ -152,7 +158,7 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4 lg:mb-0">
           <ToolLanguagePair />
           <SelectField
             label="Situation"
@@ -185,6 +191,14 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
             submitPendingLabel={BUSY_LABEL}
           />
         </form>
+      }
+      history={
+        // Below lg the empty result page cannot be opened on a first visit, so show the example here.
+        !result && history.length === 0 ? (
+          <div className="lg:hidden">
+            <ExampleSentence />
+          </div>
+        ) : null
       }
       result={
         <div className="space-y-4">

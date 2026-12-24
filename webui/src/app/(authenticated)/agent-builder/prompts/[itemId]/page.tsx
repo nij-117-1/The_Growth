@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Bot, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import {
   deletePromptAction,
@@ -26,20 +27,21 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ i
   const current = latestVersion(item);
 
   return (
-    <div className="space-y-6">
+    <div className={PHONE_PAGE}>
       <PageHeader
         icon={ScrollText}
         title={current.body.name}
         description={`Version ${current.version} of ${item.versions.length} · updated ${new Date(item.updatedAt).toLocaleString()}`}
         actions={
           <>
-            <Button asChild variant="outline" size="sm" className="h-11 md:h-8">
+            {/* Phones use the breadcrumb to go back. */}
+            <Button asChild variant="outline" size="sm" className="h-11 max-md:hidden md:h-8">
               <Link href="/agent-builder/prompts">
                 <ArrowLeft aria-hidden="true" />
                 All prompts
               </Link>
             </Button>
-            <Button asChild size="sm" className="h-11 md:h-8">
+            <Button asChild size="sm" className="h-11 max-md:border-border max-md:bg-background max-md:text-foreground max-sm:w-full md:h-8">
               <Link href={`/agent-builder/setup/new?prompt=${item.id}`}>
                 <Bot aria-hidden="true" />
                 Use in a new agent

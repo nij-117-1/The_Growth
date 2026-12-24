@@ -82,6 +82,7 @@ export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
           <Input
             id="obs_image_search"
             type="search"
+            enterKeyHint="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}

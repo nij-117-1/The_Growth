@@ -151,7 +151,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 md:h-8")}>
+        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
@@ -167,13 +167,13 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         </Button>
       </div>
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 max-md:flex-col">
         <div className="min-w-0 space-y-1">
           <h1 className="break-words text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
           <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
         </div>
         {editing ? null : (
-          <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 shrink-0 md:h-8" onClick={openEdit}>
+          <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 shrink-0 sm:h-11 md:h-8" onClick={openEdit}>
             <Pencil className="size-4" />
             Edit details
           </Button>
@@ -192,7 +192,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       ) : null}
 
       {coverage !== null ? (
-        <Card className="sm:sticky top-[var(--navbar-height,4rem)] z-20 gap-1 bg-card/95 p-4 backdrop-blur">
+        <Card className="md:sticky top-[var(--navbar-height,4rem)] z-20 gap-1 bg-card/95 p-4 backdrop-blur">
           <p className="text-base font-semibold">About {coverage}% of the day-to-day work</p>
           <p className="text-xs text-muted-foreground">
             These topics are a rough estimate. They overlap, so treat the number as a guide.
@@ -226,7 +226,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       {list.result.skipForNow.length > 0 ? (
         <Collapsible>
           <Card className="p-4">
-            <CollapsibleTrigger className="flex min-h-11 w-full scroll-mb-28 items-center justify-between rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:scroll-mb-0">
+            <CollapsibleTrigger className="flex min-h-11 w-full scroll-mb-28 items-center justify-between rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring md:scroll-mb-0">
               <span className="flex items-center gap-2 font-semibold">
                 <Archive className="size-4 text-muted-foreground" />
                 Leave for later
@@ -265,8 +265,8 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         {finding ? "Finding more topics. This can take a minute." : ""}
       </p>
 
-      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-        <Button className="h-11 w-full md:h-8" onClick={findMore} disabled={finding || editing}>
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <Button className="h-11 w-full sm:h-11 md:h-8" onClick={findMore} disabled={finding || editing}>
           <ListChecks className="size-4" />
           {finding ? "Finding topics…" : "Find more topics"}
         </Button>
@@ -279,8 +279,8 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
             <AlertDialogDescription>{`"${list.form.field}" and its topics will be removed.`}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={remove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -305,7 +305,7 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
           aria-label={`Keep ${name}`}
           disabled={disabled}
           onClick={onToggle}
-          className="-m-2 flex size-11 shrink-0 scroll-mb-28 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring sm:scroll-mb-0"
+          className="-m-2 flex size-11 shrink-0 scroll-mb-28 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring md:scroll-mb-0"
         >
           {topic.kept ? (
             <CircleCheck className="size-6 text-primary" />
@@ -337,7 +337,7 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
 
       {topic.keyIdeas.length > 0 ? (
         <Collapsible>
-          <CollapsibleTrigger className="flex min-h-11 w-full scroll-mb-28 items-center justify-between rounded text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:scroll-mb-0">
+          <CollapsibleTrigger className="flex min-h-11 w-full scroll-mb-28 items-center justify-between rounded text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:scroll-mb-0">
             <span className="flex items-center gap-2 font-medium">
               <ListChecks className="size-4 text-muted-foreground" />
               Key ideas
@@ -378,7 +378,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <Button variant="outline" size="sm" className="h-11 max-sm:size-11 max-sm:px-0 md:h-7" aria-label={label} onClick={copy}>
+    <Button variant="outline" size="sm" className="h-11 sm:h-11 max-sm:size-11 max-sm:px-0 md:h-7" aria-label={label} onClick={copy}>
       <Copy className="size-4" />
       <span className="max-sm:sr-only">Copy</span>
     </Button>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
 import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions, type ChoiceItem } from "../options";
@@ -29,7 +30,11 @@ function ChoiceGroup<T extends string | number>({
   return (
     <div className="grid gap-2">
       <span className="text-sm font-semibold">{label}</span>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      <div
+        className={cn("flex flex-wrap gap-2 max-md:grid", options.length === 4 && typeof options[0]?.value === "number" ? "max-md:grid-cols-4" : options.length === 3 ? "max-md:grid-cols-3" : "max-md:grid-cols-2")}
+        role="group"
+        aria-label={label}
+      >
         {options.map((option) => {
           const selected = option.value === value;
           return (
@@ -38,7 +43,7 @@ function ChoiceGroup<T extends string | number>({
               type="button"
               size="sm"
               variant={selected ? "default" : "outline"}
-              className="h-11 rounded-full sm:h-7"
+              className="h-11 sm:h-11 rounded-full md:h-7 max-md:h-auto max-md:min-h-11 max-md:px-1 max-md:whitespace-normal"
               aria-pressed={selected}
               disabled={disabled}
               onClick={() => onChange(option.value)}
@@ -102,12 +107,12 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
 
   return (
     <Card>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5 max-md:space-y-4 max-md:px-3">
         <div className="grid gap-1.5">
           <Label htmlFor="ch-topic">Topic or skill</Label>
           <VoiceInput
             id="ch-topic"
-            className="h-11 sm:h-8"
+            className="h-11 sm:h-11 md:h-8"
             placeholder="e.g. Python list comprehensions"
             value={form.topic}
             disabled={pending}
@@ -124,7 +129,7 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-11 rounded-full sm:h-7"
+                  className="h-11 sm:h-11 rounded-full md:h-7"
                   disabled={pending}
                   onClick={() => update("topic", example)}
                 >

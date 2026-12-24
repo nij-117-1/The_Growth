@@ -41,7 +41,7 @@ type Errors = Partial<Record<keyof Values, string>>;
 
 function chipClass(selected: boolean): string {
   return cn(
-    "min-h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "min-h-11 max-md:min-w-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted",
   );
 }
@@ -211,8 +211,8 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={busy} className="min-h-11">
+      <div className="flex flex-wrap items-center gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-card max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Button type="submit" disabled={busy} className="min-h-11 max-md:flex-1">
           {busy ? busyLabel : submitLabel}
         </Button>
         {onCancel && (

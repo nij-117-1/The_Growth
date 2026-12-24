@@ -7,7 +7,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -42,9 +43,11 @@ interface NodePanelProps {
   error?: string | null;
   onGenerate: (path: string[], count: number, focus: string) => void;
   onClose: () => void;
+  /** Phones use a bottom sheet. */
+  side?: "right" | "bottom";
 }
 
-export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, error, onGenerate, onClose }: NodePanelProps) {
+export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, error, onGenerate, onClose, side = "right" }: NodePanelProps) {
   const [editing, setEditing] = useState(false);
   const [count, setCount] = useState(DEFAULT_CHILDREN);
   const [focus, setFocus] = useState("");
@@ -56,15 +59,30 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
 
   return (
     <Sheet open={open} onOpenChange={(value) => !value && onClose()}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side={side}
+        showCloseButton={side === "right"}
+        className={
+          side === "right"
+            ? "w-full overflow-y-auto sm:max-w-md"
+            : "max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-xl pb-[env(safe-area-inset-bottom)]"
+        }
+      >
         {node && (
           <>
             <SheetHeader>
-              <SheetTitle className="pr-8 text-left">{node.title}</SheetTitle>
+              <SheetTitle className={side === "right" ? "pr-8 text-left" : "break-words pr-12 text-left"}>{node.title}</SheetTitle>
               <SheetDescription className="text-left">
                 {breadcrumb.length > 1 ? breadcrumb.join(" › ") : "Main point"}
               </SheetDescription>
             </SheetHeader>
+            {side === "bottom" && (
+              <SheetClose asChild>
+                <Button type="button" variant="ghost" size="icon-sm" className="absolute right-2 top-2 size-11" aria-label="Close">
+                  <X className="h-5 w-5" aria-hidden />
+                </Button>
+              </SheetClose>
+            )}
 
             <div className="space-y-6 px-4 pb-6">
               <section className="space-y-3">
@@ -83,7 +101,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-11 w-full justify-start gap-2 sm:h-8"
+                    className="h-11 sm:h-11 w-full justify-start gap-2 md:h-8"
                     disabled={disabled}
                     onClick={() => setEditing(true)}
                   >
@@ -125,7 +143,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                     onChange={(event) => setCount(Number(event.target.value))}
                     aria-invalid={!countValid}
                     aria-describedby={countValid ? undefined : "node-count-hint"}
-                    className="h-11 w-24 sm:h-8"
+                    className="h-11 sm:h-11 w-24 md:h-8"
                     disabled={generating}
                   />
                   <Label htmlFor="node-focus" className="text-sm">
@@ -137,13 +155,13 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                     onChange={(event) => setFocus(event.target.value)}
                     placeholder="Optional, e.g. practical exercises"
                     maxLength={300}
-                    className="h-11 sm:h-8"
+                    className="h-11 sm:h-11 md:h-8"
                     disabled={generating}
                   />
                 </div>
                 <Button
                   type="button"
-                  className="h-11 w-full gap-2 sm:h-9"
+                  className="h-11 sm:h-11 w-full gap-2 md:h-9"
                   disabled={disabled || generating || !countValid}
                   onClick={() => onGenerate(path, count, focus.trim())}
                 >
@@ -189,7 +207,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-11 w-full gap-2 text-destructive hover:text-destructive sm:h-9"
+                  className="h-11 sm:h-11 w-full gap-2 text-destructive hover:text-destructive md:h-9"
                   disabled={disabled || generating}
                   onClick={() => setConfirmingDelete(true)}
                 >

@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
@@ -35,6 +36,8 @@ interface TesterLayoutProps<TForm extends FieldValues> {
   extra?: ReactNode;
   hasResult: boolean;
   result: ReactNode;
+  /** Quick starts. Below lg the empty result panel is not shown, so they sit under the form. */
+  examples: { label: string; onSelect: () => void }[];
 }
 
 export function TesterLayout<TForm extends FieldValues>({
@@ -57,6 +60,7 @@ export function TesterLayout<TForm extends FieldValues>({
   extra,
   hasResult,
   result,
+  examples,
 }: TesterLayoutProps<TForm>) {
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
   const name = (field: string) => field as Path<TForm>;
@@ -139,6 +143,26 @@ export function TesterLayout<TForm extends FieldValues>({
             submitPendingLabel={pendingLabel}
           />
           <p className="text-xs text-muted-foreground">{privacyNote}</p>
+          {!hasResult && (
+            <div className="space-y-2 lg:hidden">
+              <p className="text-xs text-muted-foreground">Or start with an example:</p>
+              <div className="flex flex-wrap gap-2">
+                {examples.map((example) => (
+                  <Button
+                    key={example.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11"
+                    disabled={isPending || !pairChosen}
+                    onClick={example.onSelect}
+                  >
+                    {example.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </form>
       }
       result={result}

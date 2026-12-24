@@ -20,8 +20,8 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
   const authors = paper.authors.slice(0, 4).join(", ") + (paper.authors.length > 4 ? " et al." : "");
   return (
     <li className="space-y-2 rounded-md border border-border bg-card p-3">
-      <h3 className="font-medium">{paper.title}</h3>
-      <p className="text-xs text-muted-foreground">
+      <h3 className="font-medium break-words">{paper.title}</h3>
+      <p className="text-xs break-words text-muted-foreground">
         {authors || "Authors not listed"} · {formatDate(paper.published)} · {paper.primary_category} · {paper.id}
       </p>
       {paper.why_read && (
@@ -31,18 +31,18 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
         </div>
       )}
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Abstract</summary>
+        <summary className="cursor-pointer text-muted-foreground hover:text-foreground max-md:min-h-11 max-md:content-center">Abstract</summary>
         <p className="mt-1">{paper.abstract}</p>
       </details>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/learning/arxiv/paper/${paper.id}`} className={buttonVariants({ size: "sm" })}>
+        <Link href={`/learning/arxiv/paper/${paper.id}`} className={`${buttonVariants({ size: "sm" })} max-md:h-11 max-md:flex-1`}>
           Read and chat
         </Link>
         <a
           href={paper.abs_url}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ size: "sm", variant: "outline" })}
+          className={`${buttonVariants({ size: "sm", variant: "outline" })} max-md:h-11 max-md:px-4`}
         >
           On arXiv
           <ExternalLink aria-hidden="true" className="ml-1 h-3 w-3" />
@@ -66,7 +66,7 @@ export function ArxivSuggestResult({ result }: { result: SuggestResponse }) {
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{result.interest}</h2>
         <p className="text-xs text-muted-foreground">
-          {result.papers.length} {result.papers.length === 1 ? "paper" : "papers"} · Search: <code className="rounded bg-muted px-1 py-0.5">{result.query_used}</code>
+          {result.papers.length} {result.papers.length === 1 ? "paper" : "papers"} · Search: <code className="rounded bg-muted px-1 py-0.5 break-all">{result.query_used}</code>
         </p>
       </div>
       {result.note && (

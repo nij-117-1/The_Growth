@@ -180,7 +180,7 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
 
       {rows.map((row) => (
         <div key={row.id} className="space-y-3 rounded-lg border p-3">
-          <div className="grid gap-3 sm:grid-cols-[1fr_2fr_1fr]">
+          <div className="grid gap-3 *:min-w-0 max-md:grid-cols-1 sm:grid-cols-[1fr_2fr_1fr]">
             <div className="space-y-1">
               <Label htmlFor={`${row.id}-name`}>Server name</Label>
               <Input
@@ -188,6 +188,8 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                 id={`${row.id}-name`}
                 value={row.name}
                 placeholder="calc"
+                autoCapitalize="none"
+                autoCorrect="off"
                 maxLength={40}
                 aria-invalid={row.name && !/^[A-Za-z0-9_-]+$/.test(row.name) ? true : undefined}
                 onChange={(event) =>
@@ -201,6 +203,8 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                 className="h-11 text-base md:h-8 md:text-sm"
                 id={`${row.id}-url`}
                 type="url"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={row.url}
                 placeholder="http://localhost:6755/mcp"
                 onChange={(event) =>
@@ -245,7 +249,7 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                 <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={() => setAll(row.id, false)}>
                   Clear
                 </Button>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground max-md:order-last max-md:w-full">
                   {row.selected.length} of {row.tools.length} tools enabled
                 </span>
               </>
@@ -264,7 +268,7 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
             </Button>
           </div>
 
-          {row.error && <p role="alert" className="text-sm text-destructive">{row.error}</p>}
+          {row.error && <p role="alert" className="break-words text-sm text-destructive">{row.error}</p>}
 
           {row.tools && row.tools.length === 0 && (
             <p className="text-sm text-muted-foreground">This server reported no tools.</p>
@@ -281,7 +285,7 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                   const selected = row.selected.includes(tool.key);
                   const level = row.approvals[tool.key];
                   return (
-                    <li key={tool.key} className="flex flex-wrap items-center gap-2 rounded-md p-2 hover:bg-muted">
+                    <li key={tool.key} className="flex flex-wrap items-center gap-2 rounded-md p-2 hover:bg-muted max-md:border">
                       <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2 md:min-h-0">
                         <input
                           type="checkbox"
@@ -292,7 +296,7 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                         <span className="min-w-0">
                           <span className="block break-all font-mono text-xs">{tool.key}</span>
                           {tool.description && (
-                            <span className="block text-xs text-muted-foreground">{tool.description}</span>
+                            <span className="block text-xs text-muted-foreground max-md:break-words">{tool.description}</span>
                           )}
                         </span>
                       </label>
@@ -301,12 +305,12 @@ export function McpServersField({ agentId, initial, onEdit }: McpServersFieldPro
                         onValueChange={(value) => setApproval(row.id, tool.key, value as ApprovalChoice)}
                         disabled={!selected}
                       >
-                        <SelectTrigger size="sm" className="h-11 w-full bg-background text-xs sm:w-52 md:h-8" aria-label={`Approval for ${tool.key}`}>
+                        <SelectTrigger size="sm" className="h-11 w-full bg-background text-xs max-md:data-[size=sm]:h-11 sm:w-52 md:h-8" aria-label={`Approval for ${tool.key}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {APPROVAL_CHOICES.map((choice) => (
-                            <SelectItem key={choice.value} value={choice.value} className="text-xs">
+                            <SelectItem key={choice.value} value={choice.value} className="text-xs max-md:min-h-11 max-md:text-sm">
                               {choice.label}
                             </SelectItem>
                           ))}

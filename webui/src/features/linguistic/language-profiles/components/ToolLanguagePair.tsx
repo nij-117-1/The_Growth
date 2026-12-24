@@ -15,9 +15,9 @@ export function ToolLanguagePair() {
 
   if (!chosen) {
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted p-3">
-        <p className="text-sm">Choose a language pair before using this tool.</p>
-        <Button asChild size="sm" className="h-11 sm:h-8">
+      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted p-3 max-md:flex-nowrap max-md:py-1 max-md:pr-1">
+        <p className="text-sm max-md:min-w-0 max-md:flex-1">Choose a language pair before using this tool.</p>
+        <Button asChild size="sm" className="h-11 md:h-8">
           <Link href="/linguistic">Choose a pair</Link>
         </Button>
       </div>

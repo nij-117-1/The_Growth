@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/lib/metrics.ts
+// src/features/tools/daily-schedule/lib/metrics.ts
 /**
  * Pure metrics for the Habit Tracker: streaks, completion rates, daily and weekday series, and
  * the yearly heatmap. Each habit is judged by its own schedule:
@@ -197,7 +197,30 @@ export function weekdayAverages(data: HabitData, habits: Habit[], today: string,
   }));
 }
 
+/**
+ * Runs of days where everything due was done. Days with nothing due neither add to nor break a
+ * run, and an unfinished today does not break it.
+ */
+export function perfectDayStreaks(data: HabitData, habits: Habit[], today: string): { current: number; longest: number } {
+  const from = dateKey(addDays(parseDateKey(today), -STREAK_LOOKBACK_DAYS));
+  let run = 0;
+  let longest = 0;
+  for (const day of dayRange(from, today)) {
+    const { done, scheduled } = dayScore(data, habits, day);
+    if (scheduled === 0) continue;
+    if (done === scheduled) run += 1;
+    else if (day !== today) run = 0;
+    longest = Math.max(longest, run);
+  }
+  return { current: run, longest };
+}
+
 export interface OverviewMetrics {
+  todayDone: number;
+  todayDue: number;
+  rate7: number | null;
+  dayStreak: number;
+  longestDayStreak: number;
   rate30: number | null;
   perfectDays30: number;
   bestCurrentStreak: number;
@@ -222,12 +245,18 @@ export function overviewMetrics(data: HabitData, allHabits: Habit[], today: stri
   let doneSum = 0;
   let scheduledSum = 0;
   let perfectDays30 = 0;
-  for (const day of last30) {
+  let done7 = 0;
+  let scheduled7 = 0;
+  for (const [index, day] of last30.entries()) {
     const { done, scheduled } = dayScore(data, habits, day);
     doneSum += done;
     // An unfinished today only adds what is already done, so it cannot lower the rate.
     scheduledSum += day === today ? done : scheduled;
     if (scheduled > 0 && done === scheduled) perfectDays30 += 1;
+    if (index >= last30.length - 7) {
+      done7 += done;
+      scheduled7 += day === today ? done : scheduled;
+    }
   }
 
   const weekdays = weekdayAverages(data, habits, today);
@@ -256,7 +285,15 @@ export function overviewMetrics(data: HabitData, allHabits: Habit[], today: stri
     { streak: 0, unit: "day" },
   );
 
+  const todayScore = dayScore(data, habits, today);
+  const streaks = perfectDayStreaks(data, habits, today);
+
   return {
+    todayDone: todayScore.done,
+    todayDue: todayScore.scheduled,
+    rate7: scheduled7 === 0 ? null : Math.round((done7 / scheduled7) * 100),
+    dayStreak: streaks.current,
+    longestDayStreak: streaks.longest,
     rate30: scheduledSum === 0 ? null : Math.round((doneSum / scheduledSum) * 100),
     perfectDays30,
     bestCurrentStreak: top.streak,

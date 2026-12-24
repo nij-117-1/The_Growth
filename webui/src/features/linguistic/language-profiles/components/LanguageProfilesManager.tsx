@@ -111,6 +111,9 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
     toastIdRef.current = toast(`Deleted profile ${profile.name}`, {
       description: nextPair ? `Your tools now use ${describePair(nextPair)}.` : undefined,
       duration: UNDO_MS,
+      // Phones: the toast would cover the "Add profile" bar at the bottom, so show it at the top.
+      ...(window.matchMedia("(max-width: 767.98px)").matches && { position: "top-center" as const }),
+      classNames: { actionButton: "max-md:!h-11 max-md:!px-4" },
       action: { label: "Undo", onClick: () => undoDelete(profile.id) },
       onDismiss: () => void commitPending(profile.id),
       onAutoClose: () => void commitPending(profile.id),
@@ -204,20 +207,20 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="mx-auto w-full max-w-2xl space-y-6 max-md:space-y-3">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold tracking-tight focus:outline-none">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none md:text-3xl">
             {title}
           </h1>
           {!editing && (
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground max-md:text-sm">
               Tap a pair to use it in every language tool. Add another if you learn more than one language.
             </p>
           )}
         </div>
         {!editing && (
-          <Button onClick={startAdd} disabled={busy} aria-label="Add profile" className="max-sm:h-11">
+          <Button onClick={startAdd} disabled={busy} aria-label="Add profile" className="max-md:hidden">
             <Plus className="size-4" aria-hidden />
             Add profile
           </Button>
@@ -225,7 +228,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
       </header>
 
       {/* Always mounted so screen readers announce the confirmation after a save or switch. */}
-      <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground max-md:empty:min-h-0">
         {!editing && notice && (
           <>
             {notice}{" "}
@@ -240,10 +243,10 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
       </p>
 
       {draft ? (
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="max-md:overflow-visible max-md:bg-transparent max-md:py-0 max-md:ring-0">
+          <CardContent className="pt-6 max-md:px-0 max-md:pt-0">
             <form
-              className="space-y-6"
+              className="space-y-6 max-md:flex max-md:flex-col max-md:gap-5 max-md:space-y-0"
               noValidate
               onSubmit={(event) => {
                 event.preventDefault();
@@ -289,7 +292,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 max-md:contents">
                 {draft.id ? (
                   <Button
                     type="button"
@@ -298,19 +301,21 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                     disabled={busy}
                     aria-label={`Delete profile ${draft.name}`}
                     title="Delete profile"
-                    className="max-sm:size-11 max-sm:px-0"
+                    className="max-md:h-11 max-md:w-full"
                   >
                     <Trash2 className="size-4" aria-hidden />
-                    <span className="max-sm:sr-only">Delete</span>
+                    <span>
+                      Delete<span className="md:hidden"> profile</span>
+                    </span>
                   </Button>
                 ) : (
-                  <span />
+                  <span className="max-md:hidden" />
                 )}
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" onClick={closeEditor} disabled={busy} className="max-sm:h-11">
+                <div className="flex gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
+                  <Button type="button" variant="outline" onClick={closeEditor} disabled={busy} className="max-md:h-12 max-md:flex-1">
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={busy} className="max-sm:h-11">
+                  <Button type="submit" disabled={busy} className="max-md:h-12 max-md:flex-[2] max-md:text-base">
                     {busy ? "Saving…" : draft.id ? "Save changes" : "Save and use"}
                   </Button>
                 </div>
@@ -354,7 +359,7 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-11 sm:size-8"
+                        className="size-11 md:size-8"
                         disabled={busy}
                         onClick={() => startEdit(profile)}
                         aria-label={`Edit profile ${profile.name}`}
@@ -367,6 +372,13 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
               </ul>
             </CardContent>
           </Card>
+          {/* Phones: the add button sits at the bottom, within thumb reach. */}
+          <div className="sticky bottom-0 z-10 bg-background/95 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+            <Button onClick={startAdd} disabled={busy} className="h-12 w-full text-base">
+              <Plus className="size-4" aria-hidden />
+              Add profile
+            </Button>
+          </div>
         </>
       )}
     </div>

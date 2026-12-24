@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/lib/dates.ts
+// src/features/tools/daily-schedule/lib/dates.ts
 /** Calendar-day helpers. A day key is a YYYY-MM-DD string in the browser's local time zone. */
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

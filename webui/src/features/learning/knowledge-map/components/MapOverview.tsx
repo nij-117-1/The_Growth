@@ -32,7 +32,7 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
         <ul>
           {list.map((node) => (
             <li key={node.id}>
-              <Button type="button" variant="ghost" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left sm:min-h-8" onClick={() => onSelect(node.id)}>
+              <Button type="button" variant="ghost" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left md:min-h-8 max-md:min-h-11" onClick={() => onSelect(node.id)}>
                 {node.title}
               </Button>
             </li>
@@ -54,14 +54,14 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
         </p>
       </div>
       {root.subtopics.length === 0 && (
-        <Button type="button" className="h-11 w-full gap-2 sm:h-9" onClick={() => onSelect(root.id)}>
+        <Button type="button" className="h-11 sm:h-11 w-full gap-2 md:h-9" onClick={() => onSelect(root.id)}>
           <Sparkles className="size-4" aria-hidden /> Write what you know
         </Button>
       )}
       {points("Cruxes", cruxes, "Pin the points the rest depends on.")}
       {points("Where your knowledge runs out", next, "Every branch end has notes. Go one level deeper.")}
       <section className="space-y-2">
-        <Button type="button" variant="outline" className="h-11 w-full gap-2 sm:h-9" disabled={busy || locked || (root.subtopics.length === 0 && !root.notes)} onClick={onSynthesise}>
+        <Button type="button" variant="outline" className="h-11 sm:h-11 w-full gap-2 md:h-9" disabled={busy || locked || (root.subtopics.length === 0 && !root.notes)} onClick={onSynthesise}>
           <Sparkles className="size-4" aria-hidden /> {root.synthesis ? "Summarise the map again" : "Summarise the map"}
         </Button>
         <p className="text-xs text-muted-foreground">Sends the map&apos;s titles, notes, and reference text to the AI model.</p>

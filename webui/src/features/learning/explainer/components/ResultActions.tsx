@@ -64,16 +64,16 @@ export function ResultActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Result actions">
-      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={copy} disabled={copyDisabled ?? disabled}>
+      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-11 md:h-8" onClick={copy} disabled={copyDisabled ?? disabled}>
         {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
         <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
       </Button>
-      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={download} disabled={downloadDisabled ?? disabled}>
+      <Button type="button" variant="outline" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-11 md:h-8" onClick={download} disabled={downloadDisabled ?? disabled}>
         <Download className="h-4 w-4" />
         <span className="max-sm:sr-only">Download</span>
       </Button>
       {onRegenerate && (
-        <Button type="button" variant="ghost" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-8" onClick={onRegenerate} disabled={regenerateDisabled ?? disabled}>
+        <Button type="button" variant="ghost" className="h-11 gap-1.5 max-sm:size-11 max-sm:px-0 sm:h-11 md:h-8" onClick={onRegenerate} disabled={regenerateDisabled ?? disabled}>
           <RefreshCw className="h-4 w-4" />
           <span className="max-sm:sr-only">Regenerate</span>
         </Button>

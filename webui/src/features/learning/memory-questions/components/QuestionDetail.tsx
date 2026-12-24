@@ -105,7 +105,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
     <div className="mx-auto w-full max-w-2xl space-y-5">
       <Link
         href="/learning/memory-questions"
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All questions
@@ -161,11 +161,11 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                   <span>{editError}</span>
                 </div>
               )}
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={isPending} onClick={() => setEditing(false)}>
+              <div className="flex flex-col gap-2 max-md:flex-col-reverse sm:flex-row sm:justify-end">
+                <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="h-11 sm:h-9" disabled={!canSave}>
+                <Button type="submit" className="h-11 sm:h-11 md:h-9" disabled={!canSave}>
                   {isPending ? "Saving…" : "Save changes"}
                 </Button>
               </div>
@@ -182,7 +182,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                       <MarkdownContent content={question.answer} listen={false} />
                     </div>
                   </div>
-                  <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" onClick={() => setRevealed(false)}>
+                  <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" onClick={() => setRevealed(false)}>
                     <EyeOff className="h-4 w-4" aria-hidden />
                     Hide answer
                   </Button>
@@ -198,7 +198,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                 <p className="text-sm text-muted-foreground" role="status">
                   {reviewed ? `Recalled ${question.timesCorrect} of ${question.timesAsked} times` : "Not quizzed yet"}
                 </p>
-                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={startEdit}>
+                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={startEdit}>
                   <Pencil className="h-4 w-4" aria-hidden />
                   Edit question
                 </Button>
@@ -222,10 +222,10 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
               Delete &ldquo;{deletePreview}&rdquo;? This cannot be undone.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={isPending} onClick={() => setConfirmingDelete(false)}>
+              <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={() => setConfirmingDelete(false)}>
                 Keep question
               </Button>
-              <Button type="button" variant="destructive" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={remove}>
+              <Button type="button" variant="destructive" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={remove}>
                 <Trash2 className="h-4 w-4" aria-hidden />
                 Delete question
               </Button>
@@ -233,7 +233,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
           </div>
         ) : (
           <div className="flex justify-end">
-            <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-9" disabled={isPending} onClick={askDelete}>
+            <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={askDelete}>
               <Trash2 className="h-4 w-4" aria-hidden />
               Delete question
             </Button>

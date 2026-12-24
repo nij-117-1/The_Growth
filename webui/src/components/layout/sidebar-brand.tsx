@@ -31,12 +31,12 @@ export function SidebarBrand({ title, subtitle, icon: Icon, href, linkLabel }: S
     </>
   );
 
-  const baseClass = "flex min-w-0 flex-1 items-center gap-2 rounded-md group-data-[collapsible=icon]:flex-none";
+  const baseClass = "flex min-w-0 flex-1 items-center gap-2 rounded-md group-data-[collapsible=icon]:flex-none pointer-coarse:min-h-11";
   const linkClass = `${baseClass} outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring`;
 
   return (
     <SidebarHeader>
-      <div className="flex items-center gap-2 px-2 py-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:px-0">
+      <div className="flex items-center gap-2 px-2 py-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:px-0 max-md:pr-12">
         {href ? (
           <Link href={href} aria-label={linkLabel ?? title} className={linkClass}>
             {brand}

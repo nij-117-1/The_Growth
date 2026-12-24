@@ -61,7 +61,7 @@ export function AccountSecurity() {
             <PasswordInput id="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} aria-invalid={field === "next"} aria-describedby="new-password-rules" />
             <PasswordRules id="new-password-rules" password={next} />
           </div>
-          <Button type="submit" disabled={pending} className="h-11 w-full sm:h-9 sm:w-auto">
+          <Button type="submit" disabled={pending} className="h-11 w-full sm:h-9 sm:w-auto max-lg:pointer-coarse:h-11">
             {pending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             Change password
           </Button>
@@ -80,7 +80,7 @@ export function AccountSecurity() {
         )}
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={pending} className="h-11 w-full sm:h-9 sm:w-auto">Sign out other devices</Button>
+            <Button variant="outline" disabled={pending} className="h-11 w-full sm:h-9 sm:w-auto max-lg:pointer-coarse:h-11">Sign out other devices</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -88,8 +88,8 @@ export function AccountSecurity() {
               <AlertDialogDescription>They will need your password to get back in.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="h-11 sm:h-9">Cancel</AlertDialogCancel>
-              <AlertDialogAction className="h-11 sm:h-9" onClick={() => startTransition(async () => setSessionNote(await signOutOtherSessions()))}>
+              <AlertDialogCancel className="h-11 sm:h-9 max-lg:pointer-coarse:h-11">Cancel</AlertDialogCancel>
+              <AlertDialogAction className="h-11 sm:h-9 max-lg:pointer-coarse:h-11" onClick={() => startTransition(async () => setSessionNote(await signOutOtherSessions()))}>
                 Sign them out
               </AlertDialogAction>
             </AlertDialogFooter>

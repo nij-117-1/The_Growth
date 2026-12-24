@@ -265,6 +265,7 @@ export function PuzzlePage() {
           <InputField
             label="Theme (optional)"
             htmlFor="puzzle_topic"
+            className="md:max-lg:h-11 md:max-lg:text-base"
             placeholder="e.g. Ancient Egypt, space travel"
             disabled={generate.isPending}
             hint="Leave blank for a surprise."

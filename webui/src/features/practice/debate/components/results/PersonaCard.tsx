@@ -109,7 +109,7 @@ export function PersonaCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
+                className="h-11 lg:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
                 aria-label="Edit persona"
                 title="Edit persona"
                 disabled={regenPending}
@@ -122,7 +122,7 @@ export function PersonaCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
+                className="h-11 lg:h-7 gap-1.5 max-sm:size-11 max-sm:px-0"
                 aria-label="Regenerate persona"
                 title="Regenerate persona"
                 disabled={regenPending}
@@ -143,7 +143,7 @@ export function PersonaCard({
             <p className="text-sm capitalize">{persona.overall_stance}</p>
           </div>
           <details className="group rounded-md border">
-            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:min-h-8">
               Priorities, values and quirks
               <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
             </summary>
@@ -178,7 +178,7 @@ export function PersonaCard({
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto max-sm:max-h-[calc(100dvh-1rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               Edit {SIDE_NAME[side]} persona
@@ -192,6 +192,7 @@ export function PersonaCard({
             <div className="space-y-1.5">
               <Label htmlFor={`persona_name_${side}`}>Name</Label>
               <VoiceInput
+                className="md:h-11 md:text-base lg:h-8 lg:text-sm"
                 id={`persona_name_${side}`}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -200,7 +201,7 @@ export function PersonaCard({
             <div className="space-y-1.5">
               <Label htmlFor={`persona_stance_${side}`}>Overall stance</Label>
               <Select value={stance} onValueChange={(value) => setStance(value as RhetoricalStance)}>
-                <SelectTrigger id={`persona_stance_${side}`} className="h-11 w-full sm:h-8">
+                <SelectTrigger id={`persona_stance_${side}`} className="h-11 w-full md:data-[size=default]:h-11 lg:data-[size=default]:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -219,7 +220,7 @@ export function PersonaCard({
                 value={priorities}
                 onChange={(event) => setPriorities(event.target.value)}
                 placeholder="One per line"
-                className="min-h-16 resize-none bg-transparent"
+                className="min-h-16 resize-none bg-transparent md:text-base lg:text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -229,7 +230,7 @@ export function PersonaCard({
                 value={coreValues}
                 onChange={(event) => setCoreValues(event.target.value)}
                 placeholder="One per line"
-                className="min-h-16 resize-none bg-transparent"
+                className="min-h-16 resize-none bg-transparent md:text-base lg:text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -239,7 +240,7 @@ export function PersonaCard({
                 value={quirks}
                 onChange={(event) => setQuirks(event.target.value)}
                 placeholder="One per line"
-                className="min-h-16 resize-none bg-transparent"
+                className="min-h-16 resize-none bg-transparent md:text-base lg:text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -248,18 +249,18 @@ export function PersonaCard({
                 id={`persona_prompt_${side}`}
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}
-                className="min-h-32 resize-none bg-transparent"
+                className="min-h-32 resize-none bg-transparent md:text-base lg:text-sm"
               />
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="max-sm:sticky max-sm:-bottom-4 max-sm:z-10 max-sm:bg-muted">
             {/* Regenerating replaces the persona, so close the dialog. Otherwise Save would write the
                 old text back over the new persona. */}
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1.5 sm:h-8"
+              className="h-11 gap-1.5 sm:h-11 lg:h-8"
               disabled={regenPending}
               onClick={() => {
                 setOpen(false);
@@ -273,7 +274,7 @@ export function PersonaCard({
               )}
               Regenerate with AI
             </Button>
-            <Button type="button" className="h-11 sm:h-8" onClick={save}>
+            <Button type="button" className="h-11 sm:h-11 lg:h-8" onClick={save}>
               Save persona
             </Button>
           </DialogFooter>

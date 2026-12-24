@@ -23,7 +23,7 @@ export function NavbarSlot({ className }: { className?: string }) {
   return (
     <div
       id={NAVBAR_SLOT_ID}
-      className={cn("flex shrink-0 items-center gap-0.5 empty:hidden sm:gap-2", className)}
+      className={cn("flex shrink-0 items-center gap-0.5 empty:hidden sm:gap-2 max-lg:[&>button]:min-h-11 max-lg:[&>button]:min-w-11", className)}
     />
   );
 }

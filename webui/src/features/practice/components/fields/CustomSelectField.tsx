@@ -96,7 +96,7 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
               >
                 <SelectTrigger
                   id={htmlFor}
-                  className="w-full"
+                  className="w-full md:data-[size=default]:h-11 lg:data-[size=default]:h-8"
                   aria-invalid={!!error}
                   aria-describedby={error || hint ? `${htmlFor}-note` : undefined}
                 >
@@ -104,16 +104,16 @@ export function CustomSelectField<TFieldValues extends FieldValues>({
                 </SelectTrigger>
                 <SelectContent>
                   {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
+                    <SelectItem key={option.value} value={option.value} className="max-lg:min-h-11">
                       {option.label}
                     </SelectItem>
                   ))}
-                  <SelectItem value={CUSTOM_VALUE}>{customLabel}</SelectItem>
+                  <SelectItem value={CUSTOM_VALUE} className="max-lg:min-h-11">{customLabel}</SelectItem>
                 </SelectContent>
               </Select>
               {isCustom && (
                 <Input
-                  className="bg-transparent"
+                  className="bg-transparent md:h-11 md:text-base lg:h-8 lg:text-sm"
                   aria-label={`Custom ${label}`}
                   aria-invalid={!!error}
                   aria-describedby={error || hint ? `${htmlFor}-note` : undefined}

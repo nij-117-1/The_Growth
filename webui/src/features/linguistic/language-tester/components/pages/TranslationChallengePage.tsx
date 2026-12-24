@@ -31,6 +31,11 @@ export function TranslationChallengePage() {
   });
   const pair = { native: t.pair.nativeLanguage, target: t.pair.targetLanguage };
 
+  const examples = ["Asking for directions", "A doctor's appointment", "Negotiating a rent"].map((scenario) => ({
+    label: scenario,
+    onSelect: () => t.runWith({ scenario }),
+  }));
+
   return (
     <TesterLayout
       title="Translation Challenge"
@@ -61,6 +66,7 @@ export function TranslationChallengePage() {
           disabled={t.tool.isPending}
         />
       }
+      examples={examples}
       hasResult={Boolean(t.result)}
       result={
         t.result ? (
@@ -91,10 +97,7 @@ export function TranslationChallengePage() {
             title="Your challenge appears here"
             description="Write your translation, press Check for corrections, then improve it and check again."
             disabled={t.tool.isPending || !t.pair.chosen}
-            examples={["Asking for directions", "A doctor's appointment", "Negotiating a rent"].map((scenario) => ({
-              label: scenario,
-              onSelect: () => t.runWith({ scenario }),
-            }))}
+            examples={examples}
           />
         )
       }

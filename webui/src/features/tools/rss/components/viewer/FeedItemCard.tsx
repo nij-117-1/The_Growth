@@ -26,7 +26,7 @@ export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
       aria-current={selected ? "true" : undefined}
       className={cn(
         "flex min-h-11 w-full flex-col gap-1 rounded-lg border p-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
-        selected ? "border-primary/50 bg-primary/5" : "border-border bg-card"
+        selected ? "border-primary/50 bg-primary/5 max-lg:border-border max-lg:bg-card" : "border-border bg-card"
       )}
     >
       <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

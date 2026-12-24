@@ -76,7 +76,7 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         <div className="grid gap-2">
           <Label htmlFor={`${scope}-model`}>Model name</Label>
           <Input
-            className="h-11 text-base md:h-8 md:text-sm"
+            className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
             id={`${scope}-model`}
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}
@@ -87,7 +87,7 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         <div className="grid gap-2">
           <Label htmlFor={`${scope}-base`}>Base URL (optional)</Label>
           <Input
-            className="h-11 text-base md:h-8 md:text-sm"
+            className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
             inputMode="url"
             id={`${scope}-base`}
             value={baseUrl}
@@ -108,14 +108,14 @@ export function AiSettingsForm({ scope, initial, onSave, onClear }: AiSettingsFo
         </div>
       </CardContent>
       <CardFooter className="flex flex-col-reverse justify-between gap-2 sm:flex-row">
-        <div>
+        <div className="max-sm:empty:hidden">
           {onClear && settings.hasApiKey && (
-            <Button variant="outline" className="h-11 w-full sm:w-auto md:h-8" onClick={() => { if (window.confirm("Remove the saved key?")) clear(); }} disabled={pending}>
+            <Button variant="outline" className="h-11 w-full sm:w-auto md:h-8 max-lg:pointer-coarse:h-11" onClick={() => { if (window.confirm("Remove the saved key?")) clear(); }} disabled={pending}>
               Remove key
             </Button>
           )}
         </div>
-        <Button className="h-11 w-full sm:w-auto md:h-8" onClick={submit} disabled={pending}>
+        <Button className="h-11 w-full sm:w-auto md:h-8 max-lg:pointer-coarse:h-11" onClick={submit} disabled={pending}>
           {pending ? "Saving..." : "Save"}
         </Button>
       </CardFooter>

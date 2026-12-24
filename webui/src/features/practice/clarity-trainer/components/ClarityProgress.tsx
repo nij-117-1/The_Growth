@@ -48,7 +48,7 @@ export function ClarityProgress({ history, onClear }: ClarityProgressProps) {
             {fillers.map((item) => `${item.word} (${item.count})`).join(", ")}
           </p>
         )}
-        <Button type="button" variant="ghost" className="h-11 gap-1.5 sm:h-8" onClick={onClear}>
+        <Button type="button" variant="ghost" className="h-11 sm:h-11 gap-1.5 lg:h-8" onClick={onClear}>
           <Trash2 className="h-4 w-4" />
           Clear progress
         </Button>

@@ -45,6 +45,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
   return (
     <form onSubmit={handleSubmit(onStart)} className="space-y-4" noValidate>
       <InputField
+        className="md:max-lg:h-11"
         label="Job you are interviewing for"
         htmlFor="interview_role"
         placeholder="e.g. Senior Backend Engineer"
@@ -52,7 +53,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
         {...register("position_role")}
         error={errors.position_role?.message}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <SelectField
           label="Level"
           name="position_level"
@@ -80,6 +81,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
         error={errors.candidate_experience?.message}
       />
       <InputField
+        className="md:max-lg:h-11"
         label="Your skills"
         htmlFor="interview_skills"
         hint="Comma-separated"
@@ -109,6 +111,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
         <div className="space-y-4 border-t border-border p-3">
           <div className="grid grid-cols-2 gap-3">
             <InputField
+              className="md:max-lg:h-11"
               label="Questions"
               htmlFor="interview_max_questions"
               type="number"
@@ -120,6 +123,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
               error={errors.max_questions?.message}
             />
             <InputField
+              className="md:max-lg:h-11"
               label="Minutes"
               htmlFor="interview_duration"
               type="number"
@@ -140,6 +144,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
             disabled={isPending}
           />
           <InputField
+            className="md:max-lg:h-11"
             label="Interviewer"
             htmlFor="interviewer_role"
             placeholder="e.g. Tech Lead"
@@ -148,12 +153,14 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
             error={errors.interviewer_role?.message}
           />
           <InputField
+            className="md:max-lg:h-11"
             label="Company (optional)"
             htmlFor="interview_company"
             disabled={isPending}
             {...register("position_company")}
           />
           <InputField
+            className="md:max-lg:h-11"
             label="Skills the job requires (optional)"
             htmlFor="interview_position_skills"
             hint="Comma-separated"
@@ -161,6 +168,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
             {...register("position_skills")}
           />
           <InputField
+            className="md:max-lg:h-11"
             label="Candidate name (optional)"
             htmlFor="interview_name"
             disabled={isPending}

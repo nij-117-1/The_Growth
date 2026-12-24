@@ -101,8 +101,8 @@ export function SessionBar({ className }: { className?: string }) {
         </Button>
       </SheetTrigger>
 
-      <SheetContent side={wide ? "right" : "bottom"} className="max-h-[85dvh] gap-0 p-0 md:max-h-none">
-        <SheetHeader className="border-b p-4">
+      <SheetContent side={wide ? "right" : "bottom"} className="max-h-[85dvh] gap-0 p-0 max-md:[&>[data-slot=sheet-close]]:size-11 md:max-h-none">
+        <SheetHeader className="border-b p-4 max-md:pr-14">
           <SheetTitle>Sessions</SheetTitle>
           <SheetDescription>
             Each {label} session keeps its own inputs and results. Sessions are saved to your account, so they follow you to any device.
@@ -119,7 +119,7 @@ export function SessionBar({ className }: { className?: string }) {
           <Button
             type="button"
             disabled={sessions.busy}
-            className="h-11 w-full gap-2 sm:h-9"
+            className="h-11 sm:h-11 w-full gap-2 md:h-9"
             onClick={() => {
               sessions.create();
               setOpen(false);
@@ -157,17 +157,17 @@ export function SessionBar({ className }: { className?: string }) {
                       onChange={(event) => setDraftName(event.target.value)}
                       aria-label="Session name"
                       wrapperClassName="min-w-0 flex-1"
-                      className="h-11 sm:h-9"
+                      className="h-11 sm:h-11 md:h-8"
                       maxLength={60}
                     />
-                    <Button type="submit" size="icon" className="size-11 sm:size-9" aria-label="Save name">
+                    <Button type="submit" size="icon" className="size-11 md:size-9" aria-label="Save name">
                       <Check className="h-4 w-4" />
                     </Button>
                     <Button
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="size-11 sm:size-9"
+                      className="size-11 md:size-9"
                       aria-label="Cancel rename"
                       onClick={() => setEditingId(null)}
                     >
@@ -197,7 +197,7 @@ export function SessionBar({ className }: { className?: string }) {
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="size-11 sm:size-8"
+                      className="size-11 md:size-8"
                       aria-label={`Rename ${session.name}`}
                       onClick={() => startRename(session.id, session.name)}
                     >
@@ -207,7 +207,7 @@ export function SessionBar({ className }: { className?: string }) {
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="size-11 sm:size-8"
+                      className="size-11 md:size-8"
                       aria-label={`Duplicate ${session.name}`}
                       onClick={() => {
                         sessions.duplicate(session.id);
@@ -220,7 +220,7 @@ export function SessionBar({ className }: { className?: string }) {
                       type="button"
                       size={confirming ? "default" : "icon"}
                       variant={confirming ? "destructive" : "ghost"}
-                      className={cn(confirming ? "h-11 px-3 sm:h-8" : "size-11 sm:size-8")}
+                      className={cn(confirming ? "h-11 sm:h-11 px-3 md:h-8" : "size-11 md:size-8")}
                       aria-label={confirming ? `Confirm deleting ${session.name}` : `Delete ${session.name}`}
                       onClick={() => {
                         if (confirming) {

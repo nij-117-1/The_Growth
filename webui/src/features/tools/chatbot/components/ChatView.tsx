@@ -41,7 +41,9 @@ export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; 
 
       <Card
         className={cn(
-          "h-[calc(100dvh-16rem)] min-h-[26rem] min-w-0 gap-0 py-0 max-sm:-mx-3 lg:h-[calc(100dvh-13rem)]",
+          "h-[calc(100dvh-11.25rem)] min-h-[18rem] min-w-0 gap-0 py-0 max-sm:-mx-3 sm:h-[calc(100dvh-16rem)] lg:h-[calc(100dvh-13rem)] lg:min-h-[26rem]",
+          // Short screens (landscape): after a little page scroll the conversation fills the window.
+          "max-lg:[@media(max-height:500px)]:h-[calc(100dvh-5rem)]!",
           panelOpen && "hidden lg:flex",
         )}
       >
@@ -74,7 +76,7 @@ export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; 
                   <Button
                     key={starter}
                     variant="outline"
-                    className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left sm:min-h-8"
+                    className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left lg:min-h-8"
                     onClick={() => {
                       chat.setDraft(starter);
                       composerRef.current?.focus();
@@ -84,7 +86,7 @@ export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; 
                   </Button>
                 ))}
               </div>
-              <Button variant="link" className="h-11 sm:h-8" onClick={onManagePersonas}>
+              <Button variant="link" className="h-11 sm:h-11 lg:h-8" onClick={onManagePersonas}>
                 Make your own persona
               </Button>
             </div>
@@ -112,7 +114,7 @@ export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; 
           {!sending && !opening && activeThreadId && last?.role === "user" && (
             <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
               No reply yet.
-              <Button variant="outline" className="h-11 sm:h-8" onClick={chat.regenerate}>Get reply</Button>
+              <Button variant="outline" className="h-11 sm:h-11 lg:h-8" onClick={chat.regenerate}>Get reply</Button>
             </div>
           )}
         </div>

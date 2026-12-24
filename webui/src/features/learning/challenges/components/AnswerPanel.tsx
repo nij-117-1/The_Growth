@@ -53,11 +53,11 @@ export function AnswerPanel({
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" className="h-11 sm:h-8" disabled={empty || giver.checkingId !== null}>
+        <Button type="submit" className="h-11 sm:h-11 md:h-8 max-md:w-full" disabled={empty || giver.checkingId !== null}>
           {checking ? <Loader2 className="motion-safe:animate-spin" /> : <CircleCheck />}
           {checking ? "Checking…" : feedback ? "Check again" : "Check my answer"}
         </Button>
-        <p id={`${id}-hint`} className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="min-w-0 flex-1 max-md:basis-full text-xs text-muted-foreground">
           Your answer is saved and sent to an AI model when you check it.
         </p>
       </div>

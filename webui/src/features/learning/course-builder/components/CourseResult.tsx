@@ -91,6 +91,18 @@ export function CourseResult({
   // Rename closes its input on save or cancel, which unmounts the focused field. Focus returns to that row's rename button.
   const restoreFocusTo = useRef<number | null>(null);
 
+  // Phones: the outline starts closed once there is a chapter to read, and its row tools show only while editing.
+  const [outlineToggle, setOutlineToggle] = useState<boolean | null>(null);
+  const outlineOpen = outlineToggle ?? readCount === 0;
+  const [outlineTools, setOutlineTools] = useState(false);
+
+  // Phones: the write button is fixed to the bottom, so a failed write may report off screen.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!error || !window.matchMedia("(max-width: 767px)").matches) return;
+    errorRef.current?.scrollIntoView({ block: "center" });
+  }, [error]);
+
   useEffect(() => {
     if (!copyStatus) return;
     const timer = setTimeout(() => setCopyStatus(null), 2000);
@@ -171,8 +183,8 @@ export function CourseResult({
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
+    <div className="space-y-4 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0">
+      <Card className="max-md:shrink-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ListOrdered className="h-4 w-4 text-primary" />
@@ -182,9 +194,32 @@ export function CourseResult({
               {skippedCount > 0 ? `, ${skippedCount} skipped` : ""}
             </span>
           </CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-2 h-11 sm:h-11 w-full gap-2 md:hidden"
+            aria-expanded={outlineOpen}
+            aria-controls="course-outline-body"
+            onClick={() => setOutlineToggle(!outlineOpen)}
+          >
+            <ChevronDown className={cn("h-4 w-4", outlineOpen && "rotate-180")} aria-hidden />
+            {outlineOpen ? "Hide outline" : "Show outline and export"}
+          </Button>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent id="course-outline-body" className={cn("space-y-4", !outlineOpen && "max-md:hidden")}>
           <p className="text-xs text-muted-foreground">AI-written, so check anything important.</p>
+          {entries.some((entry) => entry.status !== "read") && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="h-11 gap-2 md:hidden"
+              aria-pressed={outlineTools}
+              onClick={() => setOutlineTools((on) => !on)}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+              {outlineTools ? "Done editing" : "Edit chapters"}
+            </Button>
+          )}
           <ol className="space-y-1 text-sm">
             {entries.map((entry, index) => {
               const number = index + 1;
@@ -192,7 +227,7 @@ export function CourseResult({
               const isNext = index === nextIndex;
               const isEditing = editing?.index === index;
               return (
-                <li key={`${index}-${entry.title}`} className="flex flex-wrap items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/30">
+                <li key={`${index}-${entry.title}`} className="flex flex-wrap items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/30 max-md:py-1.5">
                   {entry.status === "read" && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
                   {entry.status === "skipped" && <SkipForward className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
                   {entry.status === "pending" && (
@@ -214,13 +249,13 @@ export function CourseResult({
                         maxLength={TITLE_MAX}
                         onChange={(event) => setEditing({ index, value: event.target.value })}
                         onKeyDown={onEditKeyDown}
-                        className="h-11 min-w-0 flex-1 md:h-8"
+                        className="h-11 sm:h-11 min-w-0 flex-1 md:h-8"
                       />
-                      <Button type="submit" size="sm" disabled={editing.value.trim() === ""} className="h-11 gap-1 md:h-7">
+                      <Button type="submit" size="sm" disabled={editing.value.trim() === ""} className="h-11 sm:h-11 gap-1 md:h-7">
                         <Check className="h-3.5 w-3.5" aria-hidden />
                         Save
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="h-11 md:h-7">
+                      <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="h-11 sm:h-11 md:h-7">
                         Cancel
                       </Button>
                     </form>
@@ -237,7 +272,7 @@ export function CourseResult({
                   )}
 
                   {!isEditing && !locked && (
-                    <div className="flex items-center gap-2 md:gap-0.5">
+                    <div className={cn("flex items-center gap-2 max-md:w-full max-md:justify-end md:gap-0.5", !outlineTools && "max-md:hidden")}>
                       <IconButton
                         id={`course-rename-${index}`}
                         label={`Rename chapter ${number}`}
@@ -272,7 +307,7 @@ export function CourseResult({
                   )}
 
                   {entry.status === "skipped" && !isEditing && (
-                    <Button size="sm" variant="outline" disabled={busyNow} onClick={() => onReadNow(index)} className="h-11 md:h-7">
+                    <Button size="sm" variant="outline" disabled={busyNow} onClick={() => onReadNow(index)} className="h-11 sm:h-11 md:h-7">
                       Read now
                     </Button>
                   )}
@@ -298,9 +333,9 @@ export function CourseResult({
                   value={newChapter}
                   maxLength={TITLE_MAX}
                   onChange={(event) => setNewChapter(event.target.value)}
-                  className="h-11 md:h-8"
+                  className="h-11 sm:h-11 md:h-8"
                 />
-                <Button type="submit" variant="outline" disabled={busyNow || !newChapter.trim() || duplicate} className="h-11 md:h-8">
+                <Button type="submit" variant="outline" disabled={busyNow || !newChapter.trim() || duplicate} className="h-11 sm:h-11 md:h-8">
                   Add
                 </Button>
               </div>
@@ -321,11 +356,11 @@ export function CourseResult({
 
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
             <span className="mr-auto text-xs text-muted-foreground">Export the outline and the chapters read so far</span>
-            <Button size="sm" variant="outline" onClick={copyMarkdown} className="h-11 gap-1.5 md:h-7">
+            <Button size="sm" variant="outline" onClick={copyMarkdown} className="h-11 sm:h-11 gap-1.5 md:h-7">
               {copyStatus === "copied" ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
               {copyStatus === "copied" ? "Copied" : "Copy Markdown"}
             </Button>
-            <Button size="sm" variant="outline" onClick={downloadMarkdown} className="h-11 gap-1.5 md:h-7">
+            <Button size="sm" variant="outline" onClick={downloadMarkdown} className="h-11 sm:h-11 gap-1.5 md:h-7">
               <Download className="h-3.5 w-3.5" aria-hidden />
               Download .md
             </Button>
@@ -369,15 +404,15 @@ export function CourseResult({
       })}
 
       {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div ref={errorRef} role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {hasNext ? (
-        <Card>
-          <CardContent className="space-y-3 pt-6">
+        <Card className="max-md:contents">
+          <CardContent className="space-y-3 pt-6 max-md:contents">
             <div>
               <label htmlFor="next-chapter-request" className="text-sm font-medium">
                 What do you expect in the next chapter? <span className="font-normal text-muted-foreground">(optional)</span>
@@ -391,28 +426,32 @@ export function CourseResult({
                 disabled={writingNext}
                 aria-describedby="next-chapter-request-count"
                 placeholder="e.g. Show a small code example and compare it with the previous chapter"
-                className="mt-1.5 text-base md:text-sm"
+                className="mt-1.5 scroll-mb-28 text-base md:text-sm"
               />
               <p id="next-chapter-request-count" className="mt-1 text-right text-xs text-muted-foreground">
                 {nextRequest.length}/{LEARNER_REQUEST_MAX}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:flex-nowrap max-md:border-t max-md:border-border max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
               <Button
                 onClick={onNext}
                 disabled={busyNow}
-                className="h-auto min-h-11 max-w-full gap-2 py-2 text-left whitespace-normal md:min-h-8"
+                className="h-auto min-h-11 max-w-full gap-2 py-2 text-left whitespace-normal max-md:min-w-0 max-md:flex-1 md:min-h-8"
               >
                 {writingNext ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" /> : <ArrowRight className="h-4 w-4 shrink-0" />}
-                {writingNext
-                  ? "Writing chapter…"
-                  : readCount === 0
-                    ? `Write chapter ${nextIndex + 1}: ${entries[nextIndex].title}`
-                    : `Write next chapter: ${entries[nextIndex].title}`}
+                <span className="max-md:line-clamp-2">
+                  {writingNext
+                    ? "Writing chapter…"
+                    : readCount === 0
+                      ? `Write chapter ${nextIndex + 1}: ${entries[nextIndex].title}`
+                      : `Write next chapter: ${entries[nextIndex].title}`}
+                </span>
               </Button>
-              <Button variant="outline" onClick={() => onSkip(nextIndex)} disabled={busyNow} className="h-11 gap-2 md:h-8">
+              <Button variant="outline" onClick={() => onSkip(nextIndex)} disabled={busyNow} className="h-11 sm:h-11 gap-2 max-md:h-auto max-md:min-h-11 md:h-8">
                 <SkipForward className="h-4 w-4" aria-hidden />
-                Skip this chapter
+                <span>
+                  Skip<span className="max-md:sr-only"> this chapter</span>
+                </span>
               </Button>
             </div>
           </CardContent>
@@ -481,12 +520,12 @@ function ChapterCard({
           className="flex min-h-11 cursor-pointer list-none scroll-mt-20 items-center gap-2 rounded-md px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
         >
           <BookOpenText className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 break-words max-md:py-2">
             Chapter {number}: {title}
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />
         </summary>
-        <CardContent className="space-y-4 pt-3">
+        <CardContent className="space-y-4 pt-3 max-md:px-3">
           {chapter.learner_request && (
             <p className="text-xs text-muted-foreground">You asked for: {chapter.learner_request}</p>
           )}

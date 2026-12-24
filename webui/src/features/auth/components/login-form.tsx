@@ -71,6 +71,7 @@ export function LoginForm({ next }: { next: string }) {
         <Label htmlFor="username">Username</Label>
         <Input
           id="username"
+          className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
           name="username"
           required
           autoComplete="username"
@@ -86,7 +87,7 @@ export function LoginForm({ next }: { next: string }) {
         <PasswordInput id="password" name="password" required autoComplete="current-password" enterKeyHint="go" />
       </div>
 
-      <Button type="submit" className="h-11 w-full" disabled={isPending || limited}>
+      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={isPending || limited}>
         {isPending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
         {isPending ? 'Signing in...' : 'Sign in'}
       </Button>

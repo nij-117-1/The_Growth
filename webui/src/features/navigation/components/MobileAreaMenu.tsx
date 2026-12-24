@@ -48,9 +48,9 @@ function Row({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="border-t border-border pt-3">
+    <section aria-label={title} className={cn("border-t border-border pt-3", className)}>
       <h2 className={HEADING}>{title}</h2>
       {children}
     </section>
@@ -75,23 +75,30 @@ export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
   // Read once: the drawer body mounts each time it opens, always on the client.
   const [recent] = useState(() => readRecentRoutes().filter((route) => route.href !== pathname).slice(0, 3));
 
+  // Phones list this area's pages first, so they start above the fold.
+  const [phone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+
+  const areaNav = (
+    <nav aria-label="Areas" className="grid grid-cols-2 gap-1">
+      {links.map((link) => (
+        <Row
+          key={link.key}
+          href={link.href}
+          label={link.label}
+          icon={link.icon}
+          current={link === area}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </nav>
+  );
+
   return (
     <div className="space-y-4 px-2 pb-4">
-      <nav aria-label="Areas" className="grid grid-cols-2 gap-1">
-        {links.map((link) => (
-          <Row
-            key={link.key}
-            href={link.href}
-            label={link.label}
-            icon={link.icon}
-            current={link === area}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </nav>
+      {!phone && areaNav}
 
       {area && groups.length > 0 && (
-        <Section title={`In ${area.label}`}>
+        <Section title={`In ${area.label}`} className={phone ? "border-t-0 pt-0" : undefined}>
           <Accordion
             type="multiple"
             defaultValue={groups
@@ -117,6 +124,12 @@ export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
               );
             })}
           </Accordion>
+        </Section>
+      )}
+
+      {phone && (
+        <Section title="Areas" className={area && groups.length > 0 ? undefined : "border-t-0 pt-0"}>
+          {areaNav}
         </Section>
       )}
 

@@ -42,7 +42,7 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
           <Button
             type="button"
             variant={selfTest ? "secondary" : "outline"}
-            className="h-11 sm:h-8"
+            className="h-11 md:h-8"
             aria-pressed={selfTest}
             onClick={toggleSelfTest}
           >
@@ -65,7 +65,7 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
                   <Button
                     type="button"
                     variant="link"
-                    className="h-11 px-0 sm:h-6"
+                    className="h-11 px-0 md:h-6"
                     aria-label={`Show the meaning of ${item.idiom}`}
                     onClick={() => setRevealed((current) => new Set(current).add(item.id))}
                   >
@@ -76,13 +76,13 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
                     {item.meaning}
                   </p>
                 )}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2 md:gap-1">
                   <span className="mr-auto text-xs text-muted-foreground">{item.targetLanguage}</span>
                   {lesson && (
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-11 sm:h-8"
+                      className="h-11 md:h-8"
                       aria-label={`Open the lesson for ${item.idiom}`}
                       disabled={disabled}
                       onClick={() => onOpen(lesson)}
@@ -90,12 +90,12 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
                       Open
                     </Button>
                   )}
-                  <ListenButton text={item.idiom} language={item.targetLanguage} label={item.idiom} className="h-11 shrink-0 sm:h-8" />
+                  <ListenButton text={item.idiom} language={item.targetLanguage} label={item.idiom} className="h-11 shrink-0 md:h-8" />
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-11 sm:size-8"
+                    className="size-11 md:size-8"
                     aria-label={`Remove ${item.idiom} from saved`}
                     onClick={() => onRemove(item.id)}
                   >
@@ -107,7 +107,7 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
           })}
         </ul>
         {items.length > PREVIEW_COUNT && (
-          <Button type="button" variant="ghost" className="h-11 w-full sm:h-8" onClick={() => setShowAll((v) => !v)}>
+          <Button type="button" variant="ghost" className="h-11 w-full md:h-8" onClick={() => setShowAll((v) => !v)}>
             {showAll ? "Show fewer" : `Show all ${items.length}`}
           </Button>
         )}

@@ -49,7 +49,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
         <div className="space-y-2">
           <Label htmlFor="chatbot-default-persona">Default persona</Label>
           <Select value={personas.some((p) => p.id === draft.defaultPersonaId) ? draft.defaultPersonaId : chat.defaultPersonaId ?? ""} onValueChange={(value) => setDraft({ ...draft, defaultPersonaId: value })}>
-            <SelectTrigger id="chatbot-default-persona" className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
+            <SelectTrigger id="chatbot-default-persona" className="w-full h-11 sm:h-11 lg:h-8 data-[size=default]:h-11 lg:data-[size=default]:h-8">
               <SelectValue placeholder="Choose a persona" />
             </SelectTrigger>
             <SelectContent>
@@ -64,7 +64,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
 
         <div className="space-y-2">
           <Label htmlFor="chatbot-history">History length</Label>
-          <Input className="h-11 md:h-8"
+          <Input className="h-11 md:h-11 lg:h-8"
             id="chatbot-history"
             type="number"
             inputMode="numeric"
@@ -84,7 +84,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
         </div>
 
         <div className="flex min-h-11 items-center justify-between gap-4">
-          <Label htmlFor="chatbot-autospeak">Speak replies automatically</Label>
+          <Label htmlFor="chatbot-autospeak" className="max-lg:min-h-11 max-lg:flex-1">Speak replies automatically</Label>
           <Switch
             id="chatbot-autospeak"
             checked={draft.autoSpeak}
@@ -93,7 +93,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
         </div>
 
         {error && <p id="chatbot-settings-error" role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button className="h-11 md:h-9" onClick={save} disabled={saving}>
+        <Button className="h-11 sm:h-11 lg:h-9" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save settings"}
         </Button>
       </CardContent>

@@ -74,7 +74,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 md:size-10 2xl:w-auto 2xl:gap-2 2xl:border 2xl:border-border 2xl:bg-muted/50 2xl:px-3 2xl:text-muted-foreground"
+        className="size-11 shrink-0 md:size-10 md:max-lg:pointer-coarse:size-11 2xl:w-auto 2xl:gap-2 2xl:border 2xl:border-border 2xl:bg-muted/50 2xl:px-3 2xl:text-muted-foreground"
         aria-label="Search pages"
         aria-keyshortcuts="Control+K Meta+K"
         title="Search pages (Ctrl/⌘+K)"
@@ -87,7 +87,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
 
       <Dialog open={open} onOpenChange={change}>
         <DialogContent
-          className="top-[8%] max-w-[calc(100%-1rem)] -translate-y-0 gap-2 sm:top-[15%] sm:max-w-xl"
+          className="top-[8%] max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)] max-w-[calc(100%-1rem)] -translate-y-0 gap-2 sm:top-[15%] sm:max-w-xl"
           showCloseButton={false}
           aria-describedby={undefined}
         >
@@ -124,7 +124,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
           {!query.trim() && results.length > 0 && (
             <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recently opened</p>
           )}
-          <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50dvh] overflow-y-auto overscroll-contain">
+          <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50dvh] overflow-y-auto overscroll-contain max-sm:max-h-[40dvh]">
             {results.map((entry, i) => (
               <li
                 key={entry.href}

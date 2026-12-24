@@ -60,6 +60,7 @@ export function ProfileEditor({ profile, busy, onSave, onSaved, onCancel }: Prof
       <InputField
         label="Profile name"
         htmlFor="profile_name"
+        className="md:max-lg:h-11"
         placeholder="e.g. Asha, backend track"
         disabled={locked}
         {...form.register("name")}
@@ -76,6 +77,7 @@ export function ProfileEditor({ profile, busy, onSave, onSaved, onCancel }: Prof
       <InputField
         label="Skills"
         htmlFor="profile_skills"
+        className="md:max-lg:h-11"
         hint="Comma-separated"
         placeholder="Python, AWS, Kafka"
         disabled={locked}
@@ -90,10 +92,10 @@ export function ProfileEditor({ profile, busy, onSave, onSaved, onCancel }: Prof
       )}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={locked} className="h-11 sm:h-8">
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={locked} className="h-11 sm:h-11 lg:h-8">
           Cancel
         </Button>
-        <Button type="submit" disabled={locked} className="h-11 gap-1.5 sm:h-8">
+        <Button type="submit" disabled={locked} className="h-11 sm:h-11 gap-1.5 lg:h-8">
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           {saving ? "Saving…" : "Save profile"}
         </Button>

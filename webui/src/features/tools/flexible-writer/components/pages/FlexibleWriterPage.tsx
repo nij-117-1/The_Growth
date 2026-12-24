@@ -116,7 +116,7 @@ export function FlexibleWriterPage() {
             <Button
               type="button"
               variant="link"
-              className="h-11 px-0 sm:h-8"
+              className="h-11 px-0 lg:h-8"
               disabled={tool.isPending}
               onClick={() => {
                 fill("input_data", EXAMPLE.input_data);
@@ -151,7 +151,7 @@ export function FlexibleWriterPage() {
                   type="button"
                   variant={instruction === quick.instruction ? "secondary" : "outline"}
                   aria-pressed={instruction === quick.instruction}
-                  className="h-11 rounded-full px-3 text-xs sm:h-8"
+                  className="h-11 rounded-full px-3 text-xs lg:h-8"
                   disabled={tool.isPending}
                   onClick={() => fill("additional_user_input", quick.instruction)}
                 >

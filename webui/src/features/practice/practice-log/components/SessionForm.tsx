@@ -102,11 +102,11 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
+    <form onSubmit={submit} className="space-y-4 max-lg:[&_input]:scroll-mb-20 max-lg:[&_textarea]:scroll-mb-20" aria-busy={pending}>
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-base font-semibold">{editing ? "Edit session" : "Log a session"}</h2>
         {editing ? (
-          <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onCancel} disabled={pending}>
+          <Button type="button" variant="ghost" className="h-11 lg:h-8" onClick={onCancel} disabled={pending}>
             <X /> Cancel edit
           </Button>
         ) : null}
@@ -120,7 +120,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
           </p>
           <p className="mt-0.5 break-words">{carry.text}</p>
           {focus !== carry.text.slice(0, LIMITS.focus) ? (
-            <Button type="button" variant="outline" className="mt-2 h-11 sm:h-8" onClick={() => setFocus(carry.text.slice(0, LIMITS.focus))} disabled={pending}>
+            <Button type="button" variant="outline" className="mt-2 h-11 lg:h-8" onClick={() => setFocus(carry.text.slice(0, LIMITS.focus))} disabled={pending}>
               Use as focus
             </Button>
           ) : null}
@@ -128,7 +128,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
       ) : null}
 
       <Field label="Minutes" htmlFor="pl-minutes">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-5">
           <Input
             id="pl-minutes"
             ref={minutesRef}
@@ -142,10 +142,10 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
             placeholder="e.g. 45"
             required
             disabled={pending}
-            className="h-11 w-24 md:h-8"
+            className="h-11 w-24 max-sm:col-span-5 max-sm:w-full md:h-8 md:max-lg:h-11 md:max-lg:text-base"
           />
           {QUICK_MINUTES.map((m) => (
-            <Button key={m} type="button" variant={minutes === String(m) ? "default" : "outline"} aria-pressed={minutes === String(m)} aria-label={`${m} minutes`} className="h-11 min-w-11 md:h-8" onClick={() => setMinutes(String(m))} disabled={pending}>
+            <Button key={m} type="button" variant={minutes === String(m) ? "default" : "outline"} aria-pressed={minutes === String(m)} aria-label={`${m} minutes`} className="h-11 min-w-11 md:h-8 md:max-lg:h-11" onClick={() => setMinutes(String(m))} disabled={pending}>
               {m}
             </Button>
           ))}
@@ -153,7 +153,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
       </Field>
 
       <Field label="Focus (optional)" htmlFor="pl-focus">
-        <Input id="pl-focus" value={focus} maxLength={LIMITS.focus} onChange={(e) => setFocus(e.target.value)} placeholder="What you worked on" disabled={pending} />
+        <Input id="pl-focus" className="md:max-lg:h-11 md:max-lg:text-base" value={focus} maxLength={LIMITS.focus} onChange={(e) => setFocus(e.target.value)} placeholder="What you worked on" disabled={pending} />
       </Field>
 
       <Field label={`Effort (RPE): ${effort} of 10`} htmlFor="pl-effort" hint="1 is very easy, 10 is the hardest you can do.">
@@ -195,7 +195,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
       </fieldset>
 
       <Field label="Next time, work on (optional)" htmlFor="pl-next" hint="One thing. It is shown to you when you log the next session.">
-        <Input id="pl-next" value={next} maxLength={LIMITS.focus} onChange={(e) => setNext(e.target.value)} placeholder="e.g. keep my hands up after the kick" disabled={pending} />
+        <Input id="pl-next" className="md:max-lg:h-11 md:max-lg:text-base" value={next} maxLength={LIMITS.focus} onChange={(e) => setNext(e.target.value)} placeholder="e.g. keep my hands up after the kick" disabled={pending} />
       </Field>
 
       {/* A hidden invalid field cannot be focused by the browser, so open the section for it. */}
@@ -213,10 +213,10 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
         <div className="space-y-4 border-t border-border p-3">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Date" htmlFor="pl-date">
-              <Input id="pl-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required disabled={pending} />
+              <Input id="pl-date" className="md:max-lg:h-11 md:max-lg:text-base" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required disabled={pending} />
             </Field>
             <Field label="Type" htmlFor="pl-type">
-              <select id="pl-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as PracticeType)} disabled={pending}>
+              <select id="pl-type" className={`${selectClass} md:max-lg:h-11 md:max-lg:text-base`} value={type} onChange={(e) => setType(e.target.value as PracticeType)} disabled={pending}>
                 {PRACTICE_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {PRACTICE_TYPE_LABEL[t]}
@@ -226,7 +226,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
             </Field>
           </div>
           <Field label="Skill" htmlFor="pl-subject" hint="Add a sub-skill if you like, e.g. “Thai boxing: clinch”.">
-            <Input id="pl-subject" list="pl-skills" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} required disabled={pending} />
+            <Input id="pl-subject" className="md:max-lg:h-11 md:max-lg:text-base" list="pl-skills" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} required disabled={pending} />
             <datalist id="pl-skills">
               {skills.map((k) => (
                 <option key={k} value={k} />
@@ -234,7 +234,7 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
             </datalist>
           </Field>
           <Field label="Notes" htmlFor="pl-notes">
-            <Textarea id="pl-notes" value={notes} maxLength={LIMITS.notes} onChange={(e) => setNotes(e.target.value)} placeholder="What went well, what felt off, anything to remember" disabled={pending} />
+            <Textarea id="pl-notes" className="md:max-lg:text-base" value={notes} maxLength={LIMITS.notes} onChange={(e) => setNotes(e.target.value)} placeholder="What went well, what felt off, anything to remember" disabled={pending} />
           </Field>
         </div>
       </details>
@@ -250,10 +250,13 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
         </p>
       ) : null}
 
-      <Button type="submit" className="h-11 w-full sm:h-9 sm:w-auto" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <Save />}
-        {pending ? "Saving…" : editing ? "Save changes" : "Save session"}
-      </Button>
+      {/* Phones and tablets: Save stays at the bottom of the screen while the form is in view. */}
+      <div className="max-lg:[@media(min-height:501px)]:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-card max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <Button type="submit" className="h-11 w-full sm:w-auto lg:h-9 max-lg:sm:w-full" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Saving…" : editing ? "Save changes" : "Save session"}
+        </Button>
+      </div>
     </form>
   );
 }

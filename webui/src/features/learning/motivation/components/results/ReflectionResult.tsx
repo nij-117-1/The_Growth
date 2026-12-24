@@ -44,7 +44,7 @@ function PromptCopyButton({ text, label }: { text: string; label: string }) {
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 sm:size-8"
+        className="size-11 shrink-0 md:size-8 max-md:size-11"
         onClick={copy}
         aria-label={label}
       >
@@ -103,10 +103,10 @@ export function ReflectionResult({ result, onAnswer, onRegenerate }: ReflectionR
               {result.prompts.map((prompt, index) => (
                 <li
                   key={`${index}-${prompt}`}
-                  className="flex items-start gap-2 rounded-md border border-border bg-background p-3"
+                  className="flex items-start gap-2 rounded-md border border-border bg-background p-3 max-md:relative max-md:flex-col max-md:items-stretch"
                 >
-                  <span className="pt-0.5 text-sm font-medium tabular-nums text-muted-foreground">{index + 1}.</span>
-                  <div className="min-w-0 flex-1 space-y-2 text-sm leading-relaxed">
+                  <span className="pt-0.5 text-sm font-medium tabular-nums text-muted-foreground max-md:flex max-md:h-11 max-md:items-center max-md:pt-0">{index + 1}.</span>
+                  <div className="min-w-0 flex-1 space-y-2 text-sm leading-relaxed max-md:flex-none">
                     <MarkdownContent content={prompt} listen={false} />
                     <Textarea
                       value={result.answers?.[index] ?? ""}
@@ -117,7 +117,9 @@ export function ReflectionResult({ result, onAnswer, onRegenerate }: ReflectionR
                       maxLength={5000}
                     />
                   </div>
-                  <PromptCopyButton text={prompt} label={`Copy prompt ${index + 1}`} />
+                  <div className="contents max-md:absolute max-md:right-1.5 max-md:top-3 max-md:block">
+                    <PromptCopyButton text={prompt} label={`Copy prompt ${index + 1}`} />
+                  </div>
                 </li>
               ))}
             </ol>

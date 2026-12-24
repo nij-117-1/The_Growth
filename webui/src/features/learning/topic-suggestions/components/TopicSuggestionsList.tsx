@@ -193,7 +193,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
           {!noSubject && doneCount > 0 ? (
             <Button
               variant="outline"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8"
               disabled={clearing}
               onClick={() => setPendingClearDone(true)}
             >
@@ -206,7 +206,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
       {noSubject ? (
         <Card className="items-center gap-2 p-8 text-center">
           <p className="text-sm text-muted-foreground">Choose a master subject to see its topic list.</p>
-          <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-8")}>
+          <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-11 md:h-8")}>
             Go to Learning
           </Link>
         </Card>
@@ -227,15 +227,15 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search topics"
                 aria-label="Search topics"
-                className="h-11 pl-9 sm:h-8"
+                className="h-11 pl-9 sm:h-11 md:h-8"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground max-md:text-sm">
               Sort
               <select
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value as SortOrder)}
-                className="h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+                className="h-11 sm:h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:flex-1 max-md:text-base md:h-8"
               >
                 {(Object.keys(SORT_LABELS) as SortOrder[]).map((order) => (
                   <option key={order} value={order}>
@@ -270,10 +270,10 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                       rows={3}
                     />
                     <div className="flex justify-end gap-2">
-                      <Button variant="outline" className="h-11 sm:h-8" disabled={busy} onClick={() => setEditing(null)}>
+                      <Button variant="outline" className="h-11 sm:h-11 md:h-8" disabled={busy} onClick={() => setEditing(null)}>
                         Cancel
                       </Button>
-                      <Button className="h-11 sm:h-8" disabled={busy || unchanged} onClick={() => void saveReason(topic)}>
+                      <Button className="h-11 sm:h-11 md:h-8" disabled={busy || unchanged} onClick={() => void saveReason(topic)}>
                         {busy ? "Saving..." : "Save reason"}
                       </Button>
                     </div>
@@ -317,7 +317,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11 shrink-0 sm:size-8"
+                    className="size-11 shrink-0 md:size-8"
                     aria-label={`Edit reason for ${topic.topicName}`}
                     disabled={busy}
                     onClick={() => startEdit(topic)}
@@ -327,7 +327,7 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="mx-1 size-11 shrink-0 sm:size-8"
+                    className="mx-1 size-11 shrink-0 md:size-8"
                     aria-label={`Remove topic ${topic.topicName}`}
                     disabled={busy}
                     onClick={() => setPendingRemove(topic)}
@@ -356,8 +356,8 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRemove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmRemove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Remove
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -373,8 +373,8 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmClearDone()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmClearDone()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Clear done
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -42,7 +42,7 @@ function ListSection({ icon: Icon, title, items }: { icon: typeof BookOpen; titl
   if (items.length === 0) return null;
   return (
     <AccordionItem value={title}>
-      <AccordionTrigger className="text-base">
+      <AccordionTrigger className="text-base max-md:min-h-11 max-md:items-center">
         <span className="flex items-center gap-2">
           <Icon className="h-4 w-4 text-primary" />
           {title}
@@ -109,12 +109,12 @@ function ProjectCard({
           <MarkdownContent content={project.description.trim()} listen={false} className="text-sm text-muted-foreground" />
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-md:*:flex-1">
           {onSave && (
             <Button
               type="button"
               variant={saved ? "secondary" : "outline"}
-              className="h-11 gap-2 sm:h-8"
+              className="h-11 sm:h-11 gap-2 md:h-8"
               onClick={onSave}
               disabled={saved || saving}
               aria-label={saved ? `${project.title} is saved` : `Save ${project.title}`}
@@ -126,21 +126,21 @@ function ProjectCard({
           <Button
             type="button"
             variant="outline"
-            className="h-11 gap-2 sm:h-8"
+            className="h-11 sm:h-11 gap-2 md:h-8"
             onClick={copyBrief}
             aria-label={`Copy brief for ${project.title}`}
           >
             <Copy className="h-4 w-4" aria-hidden />
             {copied ? "Copied" : "Copy brief"}
           </Button>
-          <span role="status" className="sr-only">
+          <span role="status" className="sr-only max-md:!flex-none">
             {copied ? `Brief for ${project.title} copied` : ""}
           </span>
           {onReject && !choosingReason && (
             <Button
               type="button"
               variant="ghost"
-              className="h-11 gap-2 sm:h-8"
+              className="h-11 sm:h-11 gap-2 md:h-8"
               onClick={() => setChoosingReason(true)}
               aria-expanded={choosingReason}
               aria-label={`Not for me: ${project.title}`}
@@ -159,13 +159,13 @@ function ProjectCard({
                   key={reason.id}
                   type="button"
                   variant="outline"
-                  className="h-11 sm:h-8"
+                  className="h-11 sm:h-11 md:h-8"
                   onClick={() => onReject(reason.label)}
                 >
                   {reason.label}
                 </Button>
               ))}
-              <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => setChoosingReason(false)}>
+              <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-8" onClick={() => setChoosingReason(false)}>
                 Cancel
               </Button>
             </div>
@@ -220,12 +220,15 @@ function ProjectCarousel({
   const total = projects.length;
 
   return (
-    <section aria-roledescription="carousel" aria-label="Generated projects" className="space-y-3">
-      <nav aria-label="Project navigation" className="flex items-center justify-between gap-2">
+    <section aria-roledescription="carousel" aria-label="Generated projects" className="space-y-3 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0">
+      <nav
+        aria-label="Project navigation"
+        className="flex items-center justify-between gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:order-last max-md:border-t max-md:border-border max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur"
+      >
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-1 sm:h-8"
+          className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
           disabled={current === 0}
           onClick={() => setPosition(current - 1)}
         >
@@ -238,7 +241,7 @@ function ProjectCarousel({
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-1 sm:h-8"
+          className="h-11 sm:h-11 gap-1 max-md:min-w-11 md:h-8"
           disabled={current >= total - 1}
           onClick={() => setPosition(current + 1)}
         >

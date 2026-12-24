@@ -22,7 +22,7 @@ export function CoachCard({ statement, disabled, pending, error, onCoach }: Coac
     <div className="space-y-2">
       {notes ? (
         <details open className="rounded-xl border bg-card p-3">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold sm:min-h-0">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold lg:min-h-0">
             <GraduationCap className="h-4 w-4 text-primary" aria-hidden />
             Coach on your last argument
             <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">{notes.rating}/5</span>
@@ -47,7 +47,7 @@ export function CoachCard({ statement, disabled, pending, error, onCoach }: Coac
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 gap-1.5 sm:h-11 lg:h-8"
           onClick={() => onCoach(statement.id)}
           disabled={disabled || pending}
         >

@@ -45,12 +45,12 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
     <div className="flex min-w-0 items-center gap-2">
       <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Subject</span>
       <Select value={state.activeId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 md:h-8 2xl:w-44" aria-label="Master subject">
+        <SelectTrigger className="h-11 w-36 min-w-0 max-md:w-full md:h-8 md:max-lg:w-28 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-44" aria-label="Master subject">
           <SelectValue placeholder="Choose a subject" />
         </SelectTrigger>
-        <SelectContent align="end">
+        <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
           {state.subjects.map((subject) => (
-            <SelectItem key={subject.id} value={subject.id}>
+            <SelectItem key={subject.id} value={subject.id} className="max-lg:min-h-11">
               <span className="truncate">{subject.name}</span>
               <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
                 {KIND_INFO[subject.kind].label}

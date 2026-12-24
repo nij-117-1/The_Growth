@@ -89,7 +89,7 @@ export function MotivationHistory<T>({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-11 shrink-0 sm:size-8"
+                  className="size-11 shrink-0 md:size-8 max-md:size-11"
                   aria-pressed={entry.starred}
                   aria-label="Favourite"
                   onClick={() => onToggleFavourite(entry.id)}
@@ -115,7 +115,7 @@ export function MotivationHistory<T>({
                   type="button"
                   variant="destructive"
                   size="sm"
-                  className="h-11 sm:h-8"
+                  className="h-11 sm:h-11 md:h-8 max-md:h-11"
                   onClick={confirmClear}
                   disabled={disabled}
                   aria-describedby={confirmId}
@@ -127,7 +127,7 @@ export function MotivationHistory<T>({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-11 sm:h-8"
+                  className="h-11 sm:h-11 md:h-8 max-md:h-11"
                   onClick={() => setPendingClear(null)}
                   aria-describedby={confirmId}
                 >
@@ -141,7 +141,7 @@ export function MotivationHistory<T>({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 sm:h-8"
+                className="h-11 sm:h-11 md:h-8 max-md:h-11"
                 onClick={() => requestClear("unstarred")}
                 disabled={disabled || unstarred === 0}
               >
@@ -152,7 +152,7 @@ export function MotivationHistory<T>({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-11 text-destructive sm:h-8"
+                  className="h-11 sm:h-11 text-destructive md:h-8 max-md:h-11"
                   onClick={() => requestClear("all")}
                   disabled={disabled}
                 >

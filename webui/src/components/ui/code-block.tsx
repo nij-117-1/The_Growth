@@ -78,7 +78,7 @@ export function CodeBlock({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 gap-1.5 text-zinc-300 hover:bg-white/10 hover:text-white max-sm:h-11"
+          className="h-8 shrink-0 gap-1.5 text-zinc-300 hover:bg-white/10 hover:text-white max-lg:h-11 sm:max-lg:h-11"
           onClick={handleCopy}
           aria-label={status === "idle" ? "Copy code" : label}
         >

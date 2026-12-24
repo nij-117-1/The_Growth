@@ -2,13 +2,14 @@
 /**
  * Top bar of the chat. The agent dropdown is the place to switch agents (the
  * equivalent of a model picker). On a branch, a link leads back to the conversation
- * it came from. Memory and new chat are buttons on wide screens and move into the
- * overflow menu on phones.
+ * it came from. Phones get one bar with the chat list, the agent and conversation
+ * title, and new chat; the agent picker and the other actions open as bottom sheets.
  */
 "use client";
 
-import { Brain, ChevronDown, Download, GitBranch, MoreHorizontal, PanelLeft, Pencil, Plus, Undo2 } from "lucide-react";
+import { Brain, Check, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, Undo2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,6 +17,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useBackLayer } from "../use-back-layer";
+import { PhoneSheet, SHEET_ROW } from "./phone-sheet";
 
 export interface HeaderAgent {
   id: string;
@@ -61,13 +64,18 @@ export function ChatHeader({
 }: ChatHeaderProps) {
   const active = agents.find((agent) => agent.id === activeAgentId);
   const hasAgent = Boolean(active);
+  const [agentsOpen, setAgentsOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const agentsLayer = useBackLayer(() => setAgentsOpen(false));
+  const actionsLayer = useBackLayer(() => setActionsOpen(false));
+  const modelName = active?.kind === "a2a" ? "Remote agent" : active?.model;
 
   return (
     <header className="shrink-0 border-b bg-background">
-      <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-1">
+      <div className="flex h-14 items-center justify-between gap-2 px-1.5 md:px-4">
+        <div className="flex min-w-0 items-center gap-1 max-md:flex-1">
           <Button variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenHistory} aria-label="Open conversation history">
-            <PanelLeft />
+            <MessagesSquare />
           </Button>
           {onToggleSidebar && (
             <Button variant="ghost" size="icon" className="hidden size-9 md:inline-flex" onClick={onToggleSidebar} aria-label="Show or hide conversation list" title="Show or hide conversation list">
@@ -75,16 +83,34 @@ export function ChatHeader({
             </Button>
           )}
 
+          {/* Phones: agent name over the conversation title, one large target that opens the picker. */}
+          <button
+            type="button"
+            onClick={() => {
+              agentsLayer.enter();
+              setAgentsOpen(true);
+            }}
+            aria-label={`Switch agent. ${active ? active.name : "None chosen"}`}
+            aria-haspopup="dialog"
+            className="flex h-12 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent md:hidden"
+          >
+            <span className="flex w-full items-center gap-1 text-base font-semibold">
+              <span className="truncate">{active?.name ?? "Choose an agent"}</span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </span>
+            {active && <span className="w-full truncate text-xs text-muted-foreground">{title || modelName}</span>}
+          </button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-11 max-w-[11rem] gap-1.5 px-2.5 font-semibold sm:max-w-xs md:h-9" aria-label="Switch agent">
+              <Button variant="ghost" className="hidden h-9 max-w-xs gap-1.5 px-2.5 font-semibold md:inline-flex" aria-label="Switch agent">
                 <span className="truncate">{active?.name ?? "Choose an agent"}</span>
                 <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-56">
               {agents.map((agent) => (
-                <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-11 font-semibold md:min-h-8" : "min-h-11 md:min-h-8"}>
+                <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-8 font-semibold" : "min-h-8"}>
                   <span className="min-w-0 truncate">{agent.name}</span>
                   {(agent.kind === "a2a" || agent.model) && (
                     <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
@@ -121,27 +147,37 @@ export function ChatHeader({
             <Button variant="ghost" size="icon" className="size-11 md:hidden" onClick={onNewThread} aria-label="New chat">
               <Plus />
             </Button>
+            {/* Without anything to list there is no menu to open. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 md:hidden"
+              onClick={() => {
+                actionsLayer.enter();
+                setActionsOpen(true);
+              }}
+              aria-label="More actions"
+              aria-haspopup="dialog"
+              disabled={!onOpenMemory && !editHref && !onExport}
+            >
+              <MoreHorizontal />
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-11" aria-label="More actions">
+                <Button variant="ghost" size="icon" className="hidden size-11 md:inline-flex" aria-label="More actions">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {onOpenMemory && (
-                  <DropdownMenuItem onSelect={onOpenMemory} className="min-h-11 md:hidden">
-                    <Brain /> Memory
-                  </DropdownMenuItem>
-                )}
                 {editHref && (
-                  <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+                  <DropdownMenuItem asChild className="min-h-8">
                     <Link href={editHref}>
                       <Pencil /> Edit agent
                     </Link>
                   </DropdownMenuItem>
                 )}
                 {onExport && (
-                  <DropdownMenuItem onSelect={onExport} className="min-h-11 md:min-h-8">
+                  <DropdownMenuItem onSelect={onExport} className="min-h-8">
                     <Download /> Export as Markdown
                   </DropdownMenuItem>
                 )}
@@ -151,15 +187,8 @@ export function ChatHeader({
         )}
       </div>
 
-      {/* Phones have no room for the title in the bar, so it gets its own line. */}
-      {hasAgent && title && (
-        <p className="truncate border-t px-4 py-1 text-xs text-muted-foreground md:hidden" title={title}>
-          {title}
-        </p>
-      )}
-
       {onOpenParent && (
-        <div className="flex items-center gap-2 border-t bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 border-t bg-muted/40 px-4 text-xs md:py-1.5 text-muted-foreground">
           <GitBranch className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">
             Branch of <span className="font-medium text-foreground">{parentTitle || "conversation"}</span>
@@ -170,6 +199,57 @@ export function ChatHeader({
           </Button>
         </div>
       )}
+
+      <PhoneSheet open={agentsOpen} onOpenChange={(open) => !open && agentsLayer.leave()} title="Choose an agent" description="Your conversations are kept per agent.">
+        {agents.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">No agents yet</p>}
+        <ul>
+          {agents.map((agent) => (
+            <li key={agent.id}>
+              <button
+                type="button"
+                aria-current={agent.id === activeAgentId ? "true" : undefined}
+                className={SHEET_ROW}
+                onClick={() => agentsLayer.leave(agent.id !== activeAgentId ? () => onAgentChange(agent.id) : undefined)}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{agent.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {agent.kind === "a2a" ? "Remote agent" : agent.model}
+                  </span>
+                </span>
+                {agent.id === activeAgentId && <Check aria-hidden="true" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </PhoneSheet>
+
+      <PhoneSheet open={actionsOpen} onOpenChange={(open) => !open && actionsLayer.leave()} title={title || active?.name || "Chat"} description="Actions for this chat.">
+        {active && <p className="px-3 pb-2 text-xs text-muted-foreground">{active.name} · {modelName}</p>}
+        {onOpenMemory && (
+          <button
+            type="button"
+            className={SHEET_ROW}
+            onClick={() => actionsLayer.leave(onOpenMemory)}
+          >
+            <Brain aria-hidden="true" /> Memory
+          </button>
+        )}
+        {editHref && (
+          <Link href={editHref} replace className={SHEET_ROW}>
+            <Pencil className="size-5 text-muted-foreground" aria-hidden="true" /> Edit agent
+          </Link>
+        )}
+        {onExport && (
+          <button
+            type="button"
+            className={SHEET_ROW}
+            onClick={() => actionsLayer.leave(onExport)}
+          >
+            <Download aria-hidden="true" /> Export as Markdown
+          </button>
+        )}
+      </PhoneSheet>
     </header>
   );
 }

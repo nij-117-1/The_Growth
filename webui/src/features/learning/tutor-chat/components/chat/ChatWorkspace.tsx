@@ -6,9 +6,16 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ArrowLeft, Eraser, Loader2, MessagesSquare, Pencil, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Ellipsis, Eraser, Loader2, MessagesSquare, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { useTutorChat } from "../../hooks/useTutorChat";
+import { useIsPhone, chatHeightRef } from "../../hooks/usePhoneViewport";
 import { SettingsPanel } from "./SettingsPanel";
 import { RenameSessionDialog } from "./RenameSessionDialog";
 import { ChatTranscript } from "./ChatTranscript";
@@ -58,6 +66,9 @@ export function ChatWorkspace({ sessionId, onBackToList }: ChatWorkspaceProps) {
   } = useTutorChat(sessionId);
   const [clearOpen, setClearOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
+  // Phones keep the session tools in a bottom sheet so the conversation gets the screen.
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const isPhone = useIsPhone();
 
   if (isLoading) {
     return (
@@ -77,7 +88,7 @@ export function ChatWorkspace({ sessionId, onBackToList }: ChatWorkspaceProps) {
           description={loadError ?? "This session could not be loaded."}
         />
         <div className="text-center">
-          <Button variant="outline" className="h-11 sm:h-8" onClick={onBackToList}>
+          <Button variant="outline" className="h-11 sm:h-11 md:h-8" onClick={onBackToList}>
             Back to sessions
           </Button>
         </div>
@@ -88,50 +99,97 @@ export function ChatWorkspace({ sessionId, onBackToList }: ChatWorkspaceProps) {
   const displayName = session.title?.trim() || session.master_topic;
   const messageCount = session.chat_history.length;
 
-  return (
-    <div className="mx-auto w-full max-w-4xl space-y-3">
-      <header className="flex flex-wrap items-center gap-2">
+  const settingsPanel = (
+    <SettingsPanel
+      settings={{
+        master_topic: settings?.master_topic ?? session.master_topic,
+        additional_context: settings?.additional_context ?? session.additional_context,
+      }}
+      onUpdate={updateSettings}
+      status={settingsStatus}
+      error={settingsError}
+      disabled={isPending}
+    />
+  );
+
+  const sessionTools = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ExportTranscriptButtons session={session} disabled={isPending} />
         <Button
           variant="ghost"
           size="sm"
-          className="h-11 gap-1.5 sm:h-8"
+          className="h-11 sm:h-11 gap-1.5 text-destructive hover:text-destructive md:h-7"
+          onClick={() => {
+            setOptionsOpen(false);
+            setClearOpen(true);
+          }}
+          disabled={isPending || messageCount === 0}
+        >
+          <Eraser className="h-3.5 w-3.5" />
+          Clear chat
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        AI-generated replies can be wrong. Your topic, background, and recent messages are sent to the AI model.
+      </p>
+    </>
+  );
+
+  return (
+    <div
+      ref={chatHeightRef}
+      className="mx-auto w-full max-w-4xl space-y-3 max-md:-mx-4 max-md:-mt-6 max-md:-mb-[max(1.5rem,env(safe-area-inset-bottom))] max-md:flex max-md:h-[var(--chat-height,calc(100dvh_-_var(--navbar-height)))] max-md:min-h-72 max-md:w-auto max-md:flex-col max-md:space-y-0 max-md:sm:-mx-6 max-md:sm:-my-8"
+    >
+      <header className="flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:border-b max-md:border-border max-md:px-2 max-md:py-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-11 sm:h-11 gap-1.5 max-md:w-11 max-md:shrink-0 max-md:px-0 md:h-8"
           onClick={() => {
             flushSettings();
             onBackToList();
           }}
           disabled={isPending}
+          aria-label="Sessions"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Sessions
+          <span className="max-md:hidden">Sessions</span>
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold" title={displayName}>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold max-md:text-base" title={displayName}>
           {displayName}
         </h1>
         <Button
           variant="ghost"
           size="sm"
-          className="h-11 gap-1.5 sm:h-7"
+          className="h-11 sm:h-11 gap-1.5 max-md:hidden md:h-7"
           onClick={() => setRenameOpen(true)}
           disabled={isPending}
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
           Rename
         </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0 md:hidden"
+          onClick={() => setOptionsOpen(true)}
+          aria-label="Session options"
+          aria-haspopup="dialog"
+        >
+          <Ellipsis className="h-5 w-5" aria-hidden />
+        </Button>
       </header>
 
-      <SettingsPanel
-        settings={{
-          master_topic: settings?.master_topic ?? session.master_topic,
-          additional_context: settings?.additional_context ?? session.additional_context,
-        }}
-        onUpdate={updateSettings}
-        status={settingsStatus}
-        error={settingsError}
-        disabled={isPending}
-      />
+      {!isPhone && settingsPanel}
+      {isPhone && settingsError && (
+        <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+          Topic not saved: {settingsError}
+        </p>
+      )}
 
-      <Card className="overflow-visible py-0">
-        <CardContent className="p-0">
+      <Card className="overflow-visible py-0 max-md:min-h-0 max-md:flex-1 max-md:rounded-none max-md:ring-0">
+        <CardContent className="p-0 max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
           <ChatTranscript
             messages={session.chat_history}
             breakdowns={session.breakdowns}
@@ -157,7 +215,7 @@ export function ChatWorkspace({ sessionId, onBackToList }: ChatWorkspaceProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-11 shrink-0 gap-1.5 sm:h-7"
+                className="h-11 sm:h-11 shrink-0 gap-1.5 md:h-7"
                 onClick={cancelEdit}
                 disabled={isPending}
               >
@@ -178,22 +236,41 @@ export function ChatWorkspace({ sessionId, onBackToList }: ChatWorkspaceProps) {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ExportTranscriptButtons session={session} disabled={isPending} />
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-11 gap-1.5 text-destructive hover:text-destructive sm:h-7"
-          onClick={() => setClearOpen(true)}
-          disabled={isPending || messageCount === 0}
-        >
-          <Eraser className="h-3.5 w-3.5" />
-          Clear chat
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        AI-generated replies can be wrong. Your topic, background, and recent messages are sent to the AI model.
-      </p>
+      {!isPhone && sessionTools}
+
+      {isPhone && (
+        <Sheet open={optionsOpen} onOpenChange={setOptionsOpen}>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            className="max-h-[85dvh] gap-3 overflow-y-auto rounded-t-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            <SheetHeader className="flex-row items-center justify-between gap-2 p-0">
+              <SheetTitle>Session options</SheetTitle>
+              <Button variant="ghost" className="h-11" onClick={() => setOptionsOpen(false)}>
+                Done
+              </Button>
+              <SheetDescription className="sr-only">
+                Rename, edit the topic, export or clear this session.
+              </SheetDescription>
+            </SheetHeader>
+            <Button
+              variant="outline"
+              className="h-11 sm:h-11 w-full shrink-0 gap-2"
+              onClick={() => {
+                setOptionsOpen(false);
+                setRenameOpen(true);
+              }}
+              disabled={isPending}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+              Rename
+            </Button>
+            {settingsPanel}
+            {sessionTools}
+          </SheetContent>
+        </Sheet>
+      )}
 
       {renameOpen && (
         <RenameSessionDialog

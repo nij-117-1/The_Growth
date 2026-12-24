@@ -29,7 +29,7 @@ export function PastWords({ words, current, onOpen, disabled }: PastWordsProps) 
         <span className="flex-1">Past words: do you remember them? ({earlier.length})</span>
         <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
       </summary>
-      <ul className="max-h-96 divide-y overflow-y-auto border-t">
+      <ul className="divide-y overflow-y-auto md:max-h-96 border-t">
         {earlier.map((entry) => (
           <li key={`${entry.target_language}-${entry.word}`}>
             <details>
@@ -45,7 +45,7 @@ export function PastWords({ words, current, onOpen, disabled }: PastWordsProps) 
                 <p dir="auto" className="min-w-0 break-words text-sm">
                   {[entry.reading, entry.native_translation || entry.primary_definition].filter(Boolean).join(" · ")}
                 </p>
-                <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" disabled={disabled} onClick={() => onOpen(entry)}>
+                <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" disabled={disabled} onClick={() => onOpen(entry)}>
                   Open<span className="sr-only"> {entry.word}</span>
                 </Button>
               </div>

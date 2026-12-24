@@ -10,8 +10,8 @@ import {
   Bell,
   Bot,
   Brain,
+  CalendarClock,
   CheckSquare,
-  Flame,
   KeyRound,
   MessagesSquare,
   Network,
@@ -29,7 +29,7 @@ export const TASKS_TOOL_ITEMS = [
   { label: "Promise Land", href: "/tasks/promise-land", icon: Target },
   { label: "Reminders", href: "/tasks/reminders", icon: Bell },
   { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },
-  { label: "Habits", href: "/tasks/habits", icon: Flame },
+  { label: "Daily Schedule", href: "/tasks/daily-schedule", icon: CalendarClock },
 ];
 
 const TASKS_GROUPS: NavGroup[] = [{ items: [{ label: "Task list", href: "/tasks", icon: CheckSquare }, ...TASKS_TOOL_ITEMS] }];

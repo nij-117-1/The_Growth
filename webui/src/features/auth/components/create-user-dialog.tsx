@@ -40,15 +40,15 @@ export function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onD
           {error && <FormMessage tone="error">{error}</FormMessage>}
           <div className="space-y-2">
             <Label htmlFor="cu-username">Username</Label>
-            <Input id="cu-username" autoComplete="off" autoCapitalize="none" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+            <Input className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id="cu-username" autoComplete="off" autoCapitalize="none" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="cu-email">Email</Label>
-            <Input id="cu-email" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id="cu-email" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="cu-password">Temporary password</Label>
-            <PasswordInput id="cu-password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} aria-describedby="cu-rules" />
+            <PasswordInput className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id="cu-password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} aria-describedby="cu-rules" />
             <PasswordRules id="cu-rules" password={form.password} />
           </div>
           <label className="flex min-h-11 items-start gap-2 text-sm">
@@ -58,7 +58,7 @@ export function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onD
               <span className="block text-muted-foreground">They can manage users, pages and shared settings.</span>
             </span>
           </label>
-          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+          <Button type="submit" className="h-11 w-full sm:h-9 max-lg:pointer-coarse:h-11" disabled={pending}>
             {pending ? 'Creating...' : 'Create user'}
           </Button>
         </form>

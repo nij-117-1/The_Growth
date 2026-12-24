@@ -86,16 +86,16 @@ export function DrawioEditor({ xml, onSave }: DrawioEditorProps) {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg max-lg:flex-wrap bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <p className="flex-1">
+        <p className="flex-1 max-lg:basis-3/4">
           Your edits are kept as you work. <span className="font-medium text-foreground">Save</span> adds a
           version. Needs internet (diagrams.net).
         </p>
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 gap-1.5 h-11 sm:h-8"
+          className="h-11 shrink-0 gap-1.5 max-lg:w-full max-lg:border max-lg:border-border max-lg:bg-background max-lg:text-foreground lg:h-8"
           onClick={() => setExpanded(true)}
         >
           <Maximize2 className="h-3.5 w-3.5" />
@@ -107,12 +107,12 @@ export function DrawioEditor({ xml, onSave }: DrawioEditorProps) {
           ref={inlineRef}
           src={INLINE_URL}
           title="Draw.io editor"
-          className="h-[560px] w-full rounded-lg border border-border bg-white"
+          className="h-[560px] max-lg:h-[min(560px,60svh)] w-full rounded-lg border border-border bg-white"
           allowFullScreen
         />
       )}
       <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent className="flex h-[90dvh] w-[calc(100%-2rem)] flex-col gap-3 pt-10 sm:max-w-none">
+        <DialogContent className="flex h-[90dvh] max-h-dvh w-[calc(100%-2rem)] flex-col gap-3 pt-10 sm:max-w-none max-lg:h-dvh max-lg:w-full max-lg:max-w-none max-lg:gap-0 max-lg:rounded-none max-lg:p-1 max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pb-[max(0.25rem,env(safe-area-inset-bottom))] max-lg:[&>button]:top-[calc(0.5rem+env(safe-area-inset-top))] max-lg:[&>button]:size-11">
           <DialogTitle className="sr-only">Draw.io editor</DialogTitle>
           <iframe
             ref={dialogRef}

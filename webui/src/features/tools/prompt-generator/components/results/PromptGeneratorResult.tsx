@@ -51,7 +51,7 @@ export function PromptGeneratorResult({ result, onRefine, onReuseSeed, disabled 
   }
 
   return (
-    <Card>
+    <Card className="max-sm:py-0">
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">AI-generated system prompt. Test it before you rely on it.</p>
@@ -59,11 +59,11 @@ export function PromptGeneratorResult({ result, onRefine, onReuseSeed, disabled 
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" className="h-11 gap-1.5 sm:h-8" variant="outline" onClick={copy}>
+          <Button type="button" className="h-11 md:h-11 gap-1.5 lg:h-8" variant="outline" onClick={copy}>
             {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
             {copied ? "Copied" : "Copy prompt"}
           </Button>
-          <Button type="button" className="h-11 sm:h-8" variant="ghost" aria-pressed={raw} onClick={() => setRaw((value) => !value)}>
+          <Button type="button" className="h-11 md:h-11 lg:h-8" variant="ghost" aria-pressed={raw} onClick={() => setRaw((value) => !value)}>
             {raw ? "Show formatted" : "Show raw text"}
           </Button>
         </div>
@@ -87,7 +87,7 @@ export function PromptGeneratorResult({ result, onRefine, onReuseSeed, disabled 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="persona-change"
-              className="h-11 sm:h-9"
+              className="h-11 md:h-11 lg:h-8"
               placeholder="e.g. Stricter about giving legal advice"
               value={change}
               disabled={disabled}
@@ -99,7 +99,7 @@ export function PromptGeneratorResult({ result, onRefine, onReuseSeed, disabled 
                 }
               }}
             />
-            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-9" disabled={disabled || !change.trim()} onClick={refine}>
+            <Button type="button" variant="outline" className="h-11 md:h-11 gap-1.5 lg:h-9" disabled={disabled || !change.trim()} onClick={refine}>
               <Wand2 className="h-4 w-4" aria-hidden />
               Refine prompt
             </Button>
@@ -114,7 +114,7 @@ export function PromptGeneratorResult({ result, onRefine, onReuseSeed, disabled 
             <Button
               type="button"
               variant="ghost"
-              className="h-11 gap-1.5 px-2 sm:h-8"
+              className="h-11 md:h-11 gap-1.5 px-2 lg:h-8"
               disabled={disabled}
               onClick={() => {
                 onReuseSeed();

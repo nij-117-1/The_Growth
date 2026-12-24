@@ -149,6 +149,7 @@ export function TranslatorPage() {
             label={`Text in ${from}`}
             htmlFor="text_to_translate"
             dir="auto"
+            className="max-md:min-h-36"
             placeholder={`Type or paste ${from} text…`}
             hint={`${text.length.toLocaleString("en-US")} / ${TEXT_MAX.toLocaleString("en-US")} characters`}
             disabled={tool.isPending}
@@ -158,14 +159,14 @@ export function TranslatorPage() {
           {examples.length > 0 && (
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Try an example</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 max-md:-m-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:p-1 max-md:[scrollbar-width:none]">
                 {examples.map((example) => (
                   <Button
                     key={example}
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-auto min-h-11 whitespace-normal text-left font-normal sm:min-h-8"
+                    className="h-auto min-h-11 whitespace-normal text-left font-normal sm:min-h-8 max-md:max-w-[75%] max-md:py-2 sm:max-md:min-h-11"
                     disabled={tool.isPending}
                     onClick={() =>
                       form.setValue("text_to_translate", example, { shouldDirty: true, shouldValidate: true })

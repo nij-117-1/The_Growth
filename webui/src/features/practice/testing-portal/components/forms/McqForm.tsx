@@ -224,7 +224,7 @@ export function McqForm() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-11 sm:h-8"
+                    className="h-11 lg:h-8"
                     disabled={busy}
                     onClick={() => {
                       // Fills the Topic field only; the user still presses Generate.

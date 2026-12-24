@@ -97,11 +97,11 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/learning/topic-of-the-day/${broadId}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+        <Link href={`/learning/topic-of-the-day/${broadId}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
-        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => setResetOpen(true)} disabled={pending} aria-label="Reset topic form">
+        <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-8" onClick={() => setResetOpen(true)} disabled={pending} aria-label="Reset topic form">
           <RotateCcw className="size-4" />
           Reset
         </Button>
@@ -118,7 +118,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
         <Label htmlFor="totd-level">Level</Label>
         <VoiceInput
           id="totd-level"
-          className="h-11 scroll-mb-48 sm:h-8"
+          className="h-11 scroll-mb-48 sm:h-11 md:h-8"
           list="totd-level-presets"
           placeholder="Choose a preset or type your own"
           value={form.level}
@@ -139,7 +139,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <Label htmlFor="totd-focus">Focus (optional)</Label>
           <VoiceInput
             id="totd-focus"
-            className="h-11 scroll-mb-48 sm:h-8"
+            className="h-11 scroll-mb-48 sm:h-11 md:h-8"
             placeholder="e.g. Cell division, Recursion, Budgeting for beginners"
             value={form.focus}
             maxLength={TOPIC_OF_THE_DAY_LIMITS.focus}
@@ -153,7 +153,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           <Label htmlFor="totd-context">Context (optional)</Label>
           <VoiceInput
             id="totd-context"
-            className="h-11 scroll-mb-48 sm:h-8"
+            className="h-11 scroll-mb-48 sm:h-11 md:h-8"
             placeholder="e.g. I have a biology exam next week"
             value={form.context}
             maxLength={TOPIC_OF_THE_DAY_LIMITS.context}
@@ -188,7 +188,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
             {pending ? "Choosing today's topic. This can take a little while, and your inputs stay on screen." : notice}
           </p>
           {pending ? (
-            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={cancel}>
+            <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-8" onClick={cancel}>
               Cancel
             </Button>
           ) : null}
@@ -198,7 +198,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
             {error}
           </p>
         ) : null}
-        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+        <Button type="submit" className="h-11 w-full sm:h-11 md:h-9" disabled={pending}>
           <CalendarDays className="size-4" />
           {pending ? "Choosing today's topic…" : "Get topic of the day"}
         </Button>
@@ -213,8 +213,8 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={reset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={reset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Clear form
             </AlertDialogAction>
           </AlertDialogFooter>

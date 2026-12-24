@@ -37,7 +37,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="sticky bottom-0 z-10 flex items-end gap-2 border-t bg-card p-3">
+    <div className="sticky bottom-0 z-10 flex items-end gap-2 border-t bg-card p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <VoiceTextarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -47,12 +47,12 @@ export function ChatComposer({
         disabled={isPending}
         aria-label={placeholder}
         wrapperClassName="flex-1"
-        className="min-h-16 max-h-40 w-full resize-none bg-transparent"
+        className="min-h-16 max-h-40 w-full resize-none bg-transparent md:text-base lg:text-sm"
       />
       <Button
         type="button"
         size="icon"
-        className="size-11 sm:size-8"
+        className="size-11 lg:size-8"
         onClick={onSubmit}
         disabled={!canSubmit}
         aria-label="Send message"

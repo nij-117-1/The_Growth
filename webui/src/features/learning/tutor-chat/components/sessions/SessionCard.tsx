@@ -68,7 +68,7 @@ export function SessionCard({ session, asOf, onOpen, onDelete, disabled }: Sessi
           variant="ghost"
           size="icon-sm"
           aria-label={`Delete session ${session.title || session.master_topic}`}
-          className="size-11 shrink-0 text-muted-foreground hover:text-destructive sm:size-7"
+          className="size-11 shrink-0 text-muted-foreground hover:text-destructive md:size-7"
           disabled={disabled}
           onClick={() => onDelete(session)}
         >

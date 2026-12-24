@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/lib/ids.ts
+// src/features/tools/daily-schedule/lib/ids.ts
 
 /** Client-side id for a new habit. Works on plain http, where crypto.randomUUID is unavailable. */
 export function newId(now: number = Date.now()): string {

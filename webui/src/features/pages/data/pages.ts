@@ -17,11 +17,11 @@ export const pages: Page[] = [
   },
   {
     id: "habits",
-    title: "Habits",
-    description: "Track daily, weekday, and weekly habits, or count toward a target. See streaks, a year heatmap, and charts.",
-    href: "/tasks/habits",
+    title: "Daily Schedule",
+    description: "Set recurring daily tasks at the times you choose. The list resets at midnight, with streaks, completion rates, and charts.",
+    href: "/tasks/daily-schedule",
     category: "Tools",
-    tags: ["habits", "streaks", "charts", "metrics", "productivity"]
+    tags: ["daily schedule", "routine", "habits", "streaks", "charts", "metrics", "productivity"]
   },
   {
     id: "notes",

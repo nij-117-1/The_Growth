@@ -74,7 +74,7 @@ export function ConceptualBridgeResult({
 
         <div className="flex flex-wrap items-center gap-2">
           <ResultActions getText={() => `${markdown}\n`} filename="conceptual-bridge" />
-          <Button type="button" variant="secondary" size="sm" className="h-11 gap-1.5 sm:h-8" disabled={busy} onClick={onAnotherAngle}>
+          <Button type="button" variant="secondary" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={busy} onClick={onAnotherAngle}>
             <RefreshCw className="h-4 w-4" aria-hidden />
             Another angle
           </Button>

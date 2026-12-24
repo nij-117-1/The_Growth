@@ -25,7 +25,7 @@ export function MapThisButton({ source, disabled }: { source: ImportRef; disable
     });
 
   return (
-    <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" disabled={disabled || creating} onClick={create}>
+    <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-11 md:h-8" disabled={disabled || creating} onClick={create}>
       {creating ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Network className="size-4" aria-hidden />}
       {creating ? "Creating map…" : "Map this"}
     </Button>

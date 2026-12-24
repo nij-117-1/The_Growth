@@ -119,7 +119,7 @@ export function BattlegroundBoard({
       <Card>
         <CardContent className="space-y-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1 max-sm:basis-44">
               <h2 className="text-base font-semibold first-letter:uppercase">{context.domain}</h2>
               <p className="text-xs text-muted-foreground">
                 {session.isActive ? `Round ${session.roundNumber}` : `${rounds.length} ${rounds.length === 1 ? "round" : "rounds"} played`} ·{" "}
@@ -193,7 +193,7 @@ export function BattlegroundBoard({
                 <p role={openingError ? "alert" : "status"} className="text-sm">
                   {openingError ?? "The first challenge has not been prepared yet. Your setup is saved."}
                 </p>
-                <Button type="button" onClick={onRetryOpening} className="h-11 gap-1.5 sm:h-8">
+                <Button type="button" onClick={onRetryOpening} className="h-11 sm:h-11 gap-1.5 lg:h-8">
                   <RotateCw className="h-4 w-4" />
                   Prepare the first challenge
                 </Button>
@@ -204,7 +204,8 @@ export function BattlegroundBoard({
       )}
 
       {challenge && session.isActive && (
-        <Card>
+        // Phones: the card must not clip, so the move box can stick to the bottom while reading.
+        <Card className="max-sm:overflow-visible">
           <CardContent className="space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
               <Crosshair className="h-4 w-4 text-primary" />
@@ -231,7 +232,7 @@ export function BattlegroundBoard({
               </Disclosure>
             )}
 
-            <div className="space-y-2 border-t border-border pt-3">
+            <div className="space-y-2 border-t border-border pt-3 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-card max-sm:px-4 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               <Label htmlFor="battle_move" className="text-sm font-medium">
                 Your move
               </Label>
@@ -244,20 +245,20 @@ export function BattlegroundBoard({
                 disabled={isPending}
                 maxLength={4000}
                 rows={4}
-                className="min-h-24 resize-y bg-transparent"
+                className="min-h-24 resize-y bg-transparent max-lg:text-base max-sm:max-h-32 max-sm:min-h-16"
               />
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-muted-foreground">
+                <p className={`text-xs text-muted-foreground ${session.draft.length > 3500 ? "" : "max-sm:hidden"}`}>
                   {session.draft.length > 3500
                     ? `${4000 - session.draft.length} characters left.`
                     : "Say what you do and why. Ctrl or ⌘ + Enter commits."}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-sm:*:w-full">
                   <Button
                     type="button"
                     onClick={commit}
                     disabled={!canCommit}
-                    className="h-11 gap-1.5 sm:h-8"
+                    className="h-11 sm:h-11 gap-1.5 lg:h-8"
                   >
                     {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
                     {isPending ? "Adjudicating…" : "Commit this move"}

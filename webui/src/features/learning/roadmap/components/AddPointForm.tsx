@@ -44,9 +44,9 @@ export function AddPointForm({
         aria-label={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
-        className="h-11 bg-transparent sm:h-8"
+        className="h-11 sm:h-11 bg-transparent md:h-8"
       />
-      <Button type="submit" variant="secondary" className="h-11 shrink-0 sm:h-8" disabled={disabled || !value.trim()}>
+      <Button type="submit" variant="secondary" className="h-11 sm:h-11 shrink-0 md:h-8" disabled={disabled || !value.trim()}>
         <Plus className="h-4 w-4" />
         {submitLabel}
       </Button>

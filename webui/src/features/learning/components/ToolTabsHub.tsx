@@ -35,11 +35,15 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
   // there are more tabs off-screen, so the cue never covers a tab that already fits.
   const listRef = useRef<HTMLDivElement>(null);
   const [moreToRight, setMoreToRight] = useState(false);
+  const [moreToLeft, setMoreToLeft] = useState(false);
 
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    const update = () => setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 2);
+    const update = () => {
+      setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 2);
+      setMoreToLeft(el.scrollLeft > 2);
+    };
     // ResizeObserver fires once after observe(), so the first measurement is not synchronous.
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -49,6 +53,25 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
       el.removeEventListener("scroll", update);
     };
   }, [tabs.length]);
+
+  // A deep link can select a tab that is off-screen. Move only the tab row, never the page.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const reveal = () => {
+      const tab = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!tab) return;
+      const row = el.getBoundingClientRect();
+      const box = tab.getBoundingClientRect();
+      // Leave room for the edge fade.
+      if (box.left < row.left + 32) el.scrollLeft -= row.left + 32 - box.left;
+      else if (box.right > row.right - 32) el.scrollLeft += box.right - (row.right - 32);
+    };
+    // Fires once after observe(), and again if the row changes size (fonts, rotation).
+    const observer = new ResizeObserver(reveal);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [active, tabs.length]);
 
   return (
     <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
@@ -74,18 +97,24 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
           <div className="relative">
             <TabsList
               ref={listRef}
-              className="h-9 w-full flex-wrap max-sm:h-[3.25rem] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto"
+              className="h-9 w-full flex-wrap max-md:h-[3.25rem]! max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto"
             >
               {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="max-sm:h-11 max-sm:flex-none max-sm:px-4">
+                <TabsTrigger key={tab.value} value={tab.value} className="max-md:h-11 max-md:flex-none max-md:px-4">
                   {tab.label}
                 </TabsTrigger>
               ))}
             </TabsList>
+            {moreToLeft && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-background to-transparent md:hidden"
+              />
+            )}
             {moreToRight && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent sm:hidden"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent md:hidden"
               />
             )}
           </div>

@@ -63,10 +63,10 @@ export function RecallPractice({ sentence, meaning, lang, language, onClose }: R
           }}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" className="h-11 sm:h-9" disabled={!attempt.trim()}>
+          <Button type="submit" className="h-11 max-md:flex-1 md:h-9" disabled={!attempt.trim()}>
             Check
           </Button>
-          <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={onClose}>
+          <Button type="button" variant="ghost" className="h-11 md:h-9" onClick={onClose}>
             Show the sentence
           </Button>
         </div>
@@ -96,7 +96,7 @@ export function RecallPractice({ sentence, meaning, lang, language, onClose }: R
                       </span>
                     ))}
               </p>
-              <ListenButton text={sentence} language={language} rate={0.9} label="sentence" className="h-11 shrink-0 sm:h-8" />
+              <ListenButton text={sentence} language={language} rate={0.9} label="sentence" className="h-11 shrink-0 md:h-8" />
             </div>
           </div>
         )}

@@ -61,7 +61,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
     return (
       <div className="space-y-4">
         <EmptyState title="Broader topic not found" hint="It may have been deleted. Go back to the list." />
-        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-8")}>
+        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           Back to broader topics
         </Link>
@@ -69,10 +69,23 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
     );
   }
 
+  // Rendered in the header on desktop and in the bottom bar on phones. It holds no state.
+  const primaryAction = selecting ? (
+    <Button variant="destructive" className="h-11 max-md:w-full sm:h-11 md:h-8" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
+      <Trash2 className="size-4" />
+      {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
+    </Button>
+  ) : (
+    <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
+      <CalendarDays className="size-4" />
+      New topic
+    </Link>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All broader topics
         </Link>
@@ -80,24 +93,14 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
           {topics.length > 0 ? (
             <Button
               variant="ghost"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8"
               onClick={selecting ? leaveSelection : () => setSelecting(true)}
               aria-label={selecting ? "Cancel selection" : "Select topics"}
             >
               {selecting ? "Cancel" : "Select"}
             </Button>
           ) : null}
-          {selecting ? (
-            <Button variant="destructive" className="h-11 sm:h-8" disabled={selected.length === 0 || pending} onClick={() => setConfirmOpen(true)}>
-              <Trash2 className="size-4" />
-              {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
-            </Button>
-          ) : (
-            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-8")}>
-              <CalendarDays className="size-4" />
-              New topic
-            </Link>
-          )}
+          <div className="max-md:hidden md:contents">{primaryAction}</div>
         </div>
       </div>
 
@@ -114,7 +117,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
-            className="h-11 text-primary sm:h-8"
+            className="h-11 text-primary sm:h-11 md:h-8"
             onClick={() => setSelected(allSelected ? [] : topics.map((topic) => topic.id))}
           >
             {allSelected ? "Clear selection" : "Select all"}
@@ -130,7 +133,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
           title="No topics yet"
           hint="Get a focused topic for today inside this area, for example Cell division at Beginner level."
           action={
-            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-8")}>
+            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-11 md:h-8")}>
               <CalendarDays className="size-4" />
               New topic
             </Link>
@@ -190,6 +193,12 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
         </div>
       )}
 
+      {topics.length > 0 ? (
+        <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/60 bg-background/95 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+          {primaryAction}
+        </div>
+      ) : null}
+
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -199,8 +208,8 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={deleteSelected} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteSelected} disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

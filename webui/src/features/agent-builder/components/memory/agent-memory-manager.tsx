@@ -1,7 +1,7 @@
 // src/features/agent-builder/components/memory/agent-memory-manager.tsx
 /**
- * Memory page content. Pick an agent on the left to view and edit what it
- * remembers about you. Agents with memory turned off show a hint to enable it
+ * Memory page content. Pick an agent (a list on wider screens, a native picker on
+ * phones) to view and edit what it remembers about you. Agents with memory turned off show a hint to enable it
  * in the agent editor.
  */
 "use client";
@@ -44,8 +44,23 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-      <Card className="h-fit">
+    <div className="grid gap-4 md:gap-6 lg:grid-cols-[280px_1fr]">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium md:hidden">
+        Agent
+        <select
+          value={selectedId}
+          onChange={(event) => setSelectedId(event.target.value)}
+          className="h-11 w-full min-w-0 truncate rounded-lg border border-input bg-background px-2.5 text-base font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {agents.map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {agent.name} ({agent.memoryEnabled ? "memory on" : "memory off"})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <Card className="h-fit max-md:hidden">
         <CardHeader>
           <CardTitle className="text-base">Agents</CardTitle>
         </CardHeader>
@@ -72,11 +87,12 @@ export function AgentMemoryManager({ agents }: AgentMemoryManagerProps) {
         </CardContent>
       </Card>
 
+      {/* Not clipped on phones, so the editor's action bar can stick to the screen. */}
       {selected && (
-        <Card>
+        <Card className="min-w-0 max-md:overflow-visible">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Brain className="size-4 text-primary" aria-hidden="true" />
+            <CardTitle className="flex items-center gap-2 text-base wrap-anywhere">
+              <Brain className="size-4 shrink-0 text-primary" aria-hidden="true" />
               Memory for {selected.name}
             </CardTitle>
             <CardDescription>

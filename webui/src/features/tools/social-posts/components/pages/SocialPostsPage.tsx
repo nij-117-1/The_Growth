@@ -112,7 +112,7 @@ export function SocialPostsPage() {
       form={
         <form onSubmit={submit} className="space-y-4" noValidate>
           {!topic && !voice && (
-            <Button type="button" variant="link" className="h-11 px-0 sm:h-8" onClick={useExample} disabled={tool.isPending}>
+            <Button type="button" variant="link" className="h-11 md:h-11 px-0 lg:h-8" onClick={useExample} disabled={tool.isPending}>
               Try an example
             </Button>
           )}

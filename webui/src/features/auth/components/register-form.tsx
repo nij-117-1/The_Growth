@@ -66,7 +66,7 @@ export function RegisterForm() {
         <p className="text-sm text-muted-foreground">
           An admin needs to activate <span className="font-medium text-foreground">{username.trim()}</span> before you can sign in.
         </p>
-        <Button asChild className="h-11 w-full">
+        <Button asChild className="h-11 w-full max-lg:pointer-coarse:h-11">
           <Link href="/login">Go to sign in</Link>
         </Button>
       </div>
@@ -87,6 +87,7 @@ export function RegisterForm() {
         <Label htmlFor="username">Username</Label>
         <Input
           id="username"
+          className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
           name="username"
           autoComplete="username"
           autoCapitalize="none"
@@ -115,7 +116,7 @@ export function RegisterForm() {
 
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" aria-invalid={invalid('email')} aria-describedby={invalid('email') ? 'email-error' : undefined} />
+        <Input id="email" className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" name="email" type="email" autoComplete="email" aria-invalid={invalid('email')} aria-describedby={invalid('email') ? 'email-error' : undefined} />
         {fieldError('email')}
       </div>
 
@@ -139,7 +140,7 @@ export function RegisterForm() {
         {fieldError('captcha')}
       </div>
 
-      <Button type="submit" className="h-11 w-full" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={isPending}>
         {isPending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
         {isPending ? 'Creating account...' : 'Create account'}
       </Button>

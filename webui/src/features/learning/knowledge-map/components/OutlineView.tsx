@@ -41,19 +41,19 @@ function Row({ node, selectedId, collapsed, onSelect, onToggle }: Omit<OutlineVi
             onClick={() => onToggle(node.id)}
             aria-expanded={open}
             aria-label={`${open ? "Hide" : "Show"} the branches under ${node.title}`}
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-8"
           >
             {open ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
           </button>
         ) : (
-          <span className="size-11 shrink-0 sm:size-8" aria-hidden />
+          <span className="size-11 shrink-0 md:size-8" aria-hidden />
         )}
         <button
           type="button"
           onClick={() => onSelect(node.id)}
           aria-current={selectedId === node.id ? "true" : undefined}
           className={cn(
-            "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-transparent px-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8",
+            "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-transparent px-2 text-left text-sm max-md:py-1.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
             tentative && "border-dashed border-border",
             selectedId === node.id && "bg-muted font-semibold",
           )}
@@ -66,7 +66,7 @@ function Row({ node, selectedId, collapsed, onSelect, onToggle }: Omit<OutlineVi
         </button>
       </div>
       {hasChildren && open && (
-        <ul className="ml-4 border-l border-border pl-1 sm:ml-3">
+        <ul className="ml-4 border-l border-border pl-1 sm:ml-3 max-md:ml-3 max-md:pl-0">
           {node.subtopics.map((child) => (
             <Row key={child.id} node={child} selectedId={selectedId} collapsed={collapsed} onSelect={onSelect} onToggle={onToggle} />
           ))}

@@ -86,7 +86,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: str
           <Button
             type="button"
             variant="outline"
-            className="h-11 gap-1.5 sm:h-8"
+            className="h-11 max-lg:h-11! gap-1.5 lg:h-8"
             onClick={() => onUse(review.suggested_rewrite)}
           >
             <Wand2 className="h-4 w-4" />
@@ -148,7 +148,7 @@ export function CoachPanel({ reviews, isPending, error, onUseRewrite }: CoachPan
         )}
 
         {earlier.length > 0 && (
-          <Disclosure title={`Earlier reviews (${earlier.length})`}>
+          <Disclosure title={`Earlier reviews (${earlier.length})`} className="max-lg:[&>summary]:min-h-11">
             <div className="space-y-4">
               {earlier.map((item) => (
                 <div key={item.id} className="space-y-3 border-b border-border pb-4 last:border-b-0 last:pb-0">

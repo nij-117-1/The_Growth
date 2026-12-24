@@ -27,7 +27,7 @@ export function SceneCard({ title, persona, level, language, reached, showExampl
   const goal = goalFrom(persona);
   return (
     <section aria-label="Current scene" className="space-y-2 rounded-xl border border-border bg-card p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 max-md:hidden">
         <h2 dir="auto" className="min-w-0 break-words text-sm font-semibold">{title}</h2>
         <p className="text-xs text-muted-foreground">{language} · {level}</p>
       </div>

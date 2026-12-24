@@ -100,14 +100,14 @@ export function AdminContainer() {
       <div className="flex flex-wrap items-center gap-2">
         <Button
           onClick={() => { setEditingPage(null); setDialogOpen(true); }}
-          className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
+          className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none max-lg:pointer-coarse:h-11"
         >
           <Plus className="h-4 w-4" /> Add Page
         </Button>
         <Button
           variant="outline"
           size="icon"
-          className="size-11 sm:size-9"
+          className="size-11 sm:size-9 max-lg:pointer-coarse:size-11"
           onClick={loadPages}
           disabled={isLoading}
           aria-label="Refresh pages"
@@ -126,18 +126,18 @@ export function AdminContainer() {
             type="search"
             aria-label="Search pages"
             placeholder="Search by title, description or tags..."
-            className="h-11 pl-9 text-base sm:h-9 sm:text-sm"
+            className="h-11 pl-9 text-base sm:h-9 md:text-sm max-lg:pointer-coarse:h-11"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="h-11 w-full sm:h-9" aria-label="Filter by category">
+          <SelectTrigger className="h-11 w-full sm:h-9 max-lg:pointer-coarse:data-[size=default]:h-11" aria-label="Filter by category">
             <SelectValue placeholder="Filter Category" />
           </SelectTrigger>
           <SelectContent>
             {categories.map(cat => (
-              <SelectItem key={cat} value={cat} className="capitalize">
+              <SelectItem key={cat} value={cat} className="capitalize max-lg:pointer-coarse:min-h-11">
                 {cat === 'all' ? 'All Categories' : cat}
               </SelectItem>
             ))}
@@ -147,7 +147,7 @@ export function AdminContainer() {
           variant="ghost"
           onClick={resetFilters}
           disabled={!isFiltered}
-          className="h-11 gap-2 text-muted-foreground sm:h-9"
+          className="h-11 gap-2 text-muted-foreground max-sm:disabled:hidden sm:h-9 max-lg:pointer-coarse:h-11"
         >
           <FilterX aria-hidden className="h-4 w-4" /> Reset
         </Button>

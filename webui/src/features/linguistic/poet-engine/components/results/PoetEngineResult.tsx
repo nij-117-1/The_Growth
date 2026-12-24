@@ -48,7 +48,7 @@ export function PoetEngineResult({ result, fallbackWord }: PoetEngineResultProps
             <h2 dir="auto" className="min-w-0 break-words text-2xl font-bold tracking-tight">
               {word}
             </h2>
-            {word && <ListenButton className="h-11 shrink-0 sm:h-8" text={word} language={result.target_language} label="the word" />}
+            {word && <ListenButton className="h-11 shrink-0 sm:h-8 sm:max-md:h-11" text={word} language={result.target_language} label="the word" />}
           </div>
           {result.pronunciation && (
             <p className="text-sm italic text-muted-foreground">{plain(result.pronunciation)}</p>
@@ -59,12 +59,12 @@ export function PoetEngineResult({ result, fallbackWord }: PoetEngineResultProps
         </div>
 
         {poem && (
-          <section aria-label="Poem" className="space-y-3 rounded-lg bg-muted/40 p-4">
+          <section aria-label="Poem" className="space-y-3 rounded-lg bg-muted/40 p-4 max-md:p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-muted-foreground">
                 {result.poetic_style || "Poem"}
               </h3>
-              <ListenButton className="h-11 shrink-0 sm:h-8" text={poem} language={result.target_language} label="the poem" />
+              <ListenButton className="h-11 shrink-0 sm:h-8 sm:max-md:h-11" text={poem} language={result.target_language} label="the poem" />
             </div>
             <p dir="auto" className="whitespace-pre-line break-words text-lg leading-9">{poem}</p>
             {romanized && (

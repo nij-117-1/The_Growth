@@ -120,7 +120,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
         {session.focus ? <span className="font-normal text-muted-foreground"> · Focus: {session.focus}</span> : null}
       </p>
 
-      <ol ref={logRef} role="log" aria-live="polite" aria-label="Conversation" className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
+      <ol ref={logRef} role="log" aria-live="polite" aria-label="Conversation" className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1 max-lg:portrait:max-h-[40dvh]">
         {messages.map((message, index) => (
           <li key={index} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
             <div

@@ -2,6 +2,7 @@
 /**
  * A2A agent list with add, refresh, chat, and remove actions. Agents come in as
  * props from the A2A page; mutations refresh the page through revalidatePath.
+ * Below lg the table becomes cards, and connected agents are shown above the add form.
  */
 "use client";
 
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { addA2AAgentAction, refreshA2AAgentAction, removeA2AAgentAction } from "../../actions/a2a-agent-actions";
 import type { A2AAgentConfig } from "../../lib/a2a-agent-store";
 import { TwoTapDeleteButton } from "../two-tap-delete-button";
@@ -75,11 +77,11 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
   }
 
   return (
-    <>
-      <Card>
+    <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+      <Card className="min-w-0 shrink-0">
         <CardHeader>
           <CardTitle>Add an A2A agent</CardTitle>
-          <CardDescription>
+          <CardDescription className="wrap-anywhere">
             Enter the address where the agent runs, such as http://localhost:8000. The agent card is read from
             /.well-known/agent-card.json.
           </CardDescription>
@@ -99,6 +101,10 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
               aria-label="A2A agent address"
               className="h-11 text-base md:h-8 md:text-sm"
               inputMode="url"
+              enterKeyHint="go"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               disabled={adding}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "a2a-error" : undefined}
@@ -116,7 +122,8 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      {/* With agents connected, chatting is the main task on small screens. */}
+      <Card className={cn("min-w-0 shrink-0", agents.length > 0 && "max-lg:order-first")}>
         <CardHeader>
           <CardTitle>Connected agents</CardTitle>
           <CardDescription>
@@ -127,25 +134,44 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
         </CardHeader>
         {agents.length > 0 && (
           <CardContent>
-            <ul className="grid gap-3 md:hidden">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:hidden">
               {agents.map((agent) => {
                 const busy = busyId === agent.id;
                 return (
-                  <li key={agent.id} className="space-y-3 rounded-lg border p-4">
+                  <li key={agent.id} className="min-w-0 space-y-3 rounded-lg border p-3 sm:p-4">
                     <div className="min-w-0">
-                      <h3 className="truncate font-medium">{agent.name}</h3>
-                      <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description || "No description"}</p>
+                      <h3 className="font-medium wrap-anywhere">{agent.name}</h3>
+                      <p className="line-clamp-2 text-sm text-muted-foreground wrap-anywhere">{agent.description || "No description"}</p>
                       <p className="mt-1 break-all text-xs text-muted-foreground">{agent.endpointUrl}</p>
                     </div>
                     {agent.skills.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {agent.skills.map((skill) => (
-                          <Badge key={skill.id || skill.name} variant="outline">{skill.name || skill.id}</Badge>
+                          <Badge key={skill.id || skill.name} variant="outline" className="h-auto max-w-full whitespace-normal wrap-anywhere">
+                            {skill.name || skill.id}
+                          </Badge>
                         ))}
                       </div>
                     )}
+                    <details className="text-sm">
+                      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        Details
+                      </summary>
+                      <div className="space-y-2 text-muted-foreground wrap-anywhere">
+                        {agent.description && <p>{agent.description}</p>}
+                        {agent.skills.map((skill) => (
+                          <p key={skill.id || skill.name}>
+                            <span className="font-medium text-foreground">{skill.name || skill.id}</span>
+                            {skill.description && `: ${skill.description}`}
+                          </p>
+                        ))}
+                        <p className="text-xs" suppressHydrationWarning>
+                          Version {agent.version || "—"} · Updated {new Date(agent.updatedAt).toLocaleString()}
+                        </p>
+                      </div>
+                    </details>
                     <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-                      <Button variant="outline" className="h-11" asChild>
+                      <Button className="h-11" asChild>
                         <Link href={`/chat?agent=${agent.id}`}>
                           <MessageSquare aria-hidden="true" />
                           Chat
@@ -155,13 +181,13 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                         {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
                         <span className="sr-only">Refresh</span>
                       </Button>
-                      <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact />
+                      <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact className="md:min-h-11 md:min-w-11" />
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -221,6 +247,6 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
           </CardContent>
         )}
       </Card>
-    </>
+    </div>
   );
 }

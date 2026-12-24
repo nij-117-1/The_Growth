@@ -4,7 +4,7 @@
 
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { MessageSquareText, Sparkles } from "lucide-react";
+import { ArrowDown, MessageSquareText, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -142,12 +142,16 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
       // On desktop the result sits beside the form, so only phones scroll down to it.
       requestAnimationFrame(() => {
         if (window.matchMedia("(min-width: 1024px)").matches) return;
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        resultRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        showResult();
       });
     } else {
       setError(result.error);
     }
+  }
+
+  function showResult() {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
 
   /** Clears the saved result. A pending hand edit is dropped first so it cannot write the old text back. */
@@ -187,7 +191,14 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
           Turn a rough draft into a message you can send: the tone you want, with your facts kept.
         </p>
       </header>
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
+      {/* Phones and tablets: the result sits under the form, so offer a way straight to it. */}
+      {saved ? (
+        <Button type="button" variant="outline" className="h-11 lg:hidden" onClick={showResult}>
+          View last result
+          <ArrowDown />
+        </Button>
+      ) : null}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
       <Card>
         <CardHeader className="sr-only">
           <CardTitle>Your message</CardTitle>
@@ -204,7 +215,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
             <VoiceTextarea
               ref={messageRef}
               id="mr-message"
-              className="min-h-40"
+              className="min-h-40 max-lg:max-h-[40dvh]"
               placeholder="e.g. Hi, can we move our call to later? I'm stuck in another meeting."
               value={form.message}
               onChange={(event) => {
@@ -241,7 +252,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
                     role="radio"
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
-                    className="h-11 sm:h-8"
+                    className="h-11 lg:h-8"
                     variant={selected ? "default" : "outline"}
                     disabled={disabled}
                     onClick={() => update("tone", option.value)}
@@ -258,7 +269,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-audience">Who is it for? (optional)</Label>
               <VoiceInput
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 id="mr-audience"
                 placeholder="e.g. my manager, a new client, a friend"
                 value={form.audience}
@@ -270,7 +281,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
             <div className="flex flex-col gap-2">
               <Label htmlFor="mr-goal">What should it achieve? (optional)</Label>
               <VoiceInput
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 id="mr-goal"
                 placeholder="e.g. get a reply by Friday, confirm the meeting"
                 value={form.goal}
@@ -290,7 +301,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
           ) : null}
 
           <div className="flex flex-col gap-2">
-            <Button type="button" onClick={onRefine} disabled={disabled || editing} className="h-11 w-full sm:h-8 sm:w-auto">
+            <Button type="button" onClick={onRefine} disabled={disabled || editing} className="h-11 w-full sm:w-auto lg:h-8">
               <Sparkles />
               {pending ? "Refining…" : "Refine message"}
             </Button>
@@ -334,7 +345,7 @@ export function MessageRefinerPage({ owner }: { owner: string }) {
             <Button
               type="button"
               variant="outline"
-              className="h-11 text-foreground sm:h-8"
+              className="h-auto min-h-11 whitespace-normal text-foreground lg:h-8 lg:min-h-0"
               disabled={hasDraft}
               onClick={() => {
                 setForm(EXAMPLE);

@@ -6,6 +6,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -19,7 +20,17 @@ const VIEWS = [
 ] as const;
 
 const SUMMARY_CLASS =
-  "flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8";
+  "flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:justify-between sm:min-h-8 sm:max-md:min-h-11";
+
+/** Phones: a flex summary has no native marker, so show that it opens. */
+function Chevron() {
+  return (
+    <ChevronDown
+      className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 md:hidden"
+      aria-hidden
+    />
+  );
+}
 
 function Changes({ segments }: { segments: DiffSegment[] }) {
   return (
@@ -74,7 +85,7 @@ export function RewriterResult({ result, actions }: RewriterResultProps) {
               Rewritten text <span className="font-normal text-muted-foreground">(AI-generated)</span>
             </h2>
             {original && (
-              <div role="group" aria-label="View" className="flex rounded-lg border border-border p-0.5">
+              <div role="group" aria-label="View" className="flex rounded-lg border border-border p-0.5 max-md:w-full">
                 {VIEWS.map((option) => (
                   <Button
                     key={option.value}
@@ -82,7 +93,7 @@ export function RewriterResult({ result, actions }: RewriterResultProps) {
                     size="sm"
                     variant={view === option.value ? "secondary" : "ghost"}
                     aria-pressed={view === option.value}
-                    className="h-11 sm:h-7"
+                    className="h-11 max-md:flex-1 sm:h-7 sm:max-md:h-11"
                     onClick={() => setView(option.value)}
                   >
                     {option.label}
@@ -105,7 +116,7 @@ export function RewriterResult({ result, actions }: RewriterResultProps) {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
             {actions}
-            <ListenButton text={rewritten} label="rewritten text" className="h-11 sm:h-8" />
+            <ListenButton text={rewritten} label="rewritten text" className="h-11 sm:h-8 sm:max-md:h-11" />
           </div>
 
           {original && rewritten && (
@@ -133,14 +144,20 @@ export function RewriterResult({ result, actions }: RewriterResultProps) {
             <p className="text-sm text-muted-foreground">No changes were listed.</p>
           )}
           {result.rationale.trim() && (
-            <details>
-              <summary className={SUMMARY_CLASS}>The overall approach</summary>
+            <details className="group">
+              <summary className={SUMMARY_CLASS}>
+                The overall approach
+                <Chevron />
+              </summary>
               <MarkdownContent content={result.rationale} layout="prose" size="compact" listen={false} enableMath={false} />
             </details>
           )}
           {original && (
-            <details>
-              <summary className={SUMMARY_CLASS}>Original text</summary>
+            <details className="group">
+              <summary className={SUMMARY_CLASS}>
+                Original text
+                <Chevron />
+              </summary>
               <p dir="auto" className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
                 {original}
               </p>

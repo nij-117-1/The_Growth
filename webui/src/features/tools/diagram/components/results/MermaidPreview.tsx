@@ -15,6 +15,8 @@ import { RenderError } from "./RenderError";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 5;
+/** Phones and tablets: a wide diagram opens at least this large and is panned, not shrunk to fit. */
+const MIN_READABLE_SCALE = 0.6;
 
 let mermaidInitialized = false;
 
@@ -81,13 +83,14 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const svgContainerRef = useRef<HTMLDivElement>(null);
   const renderCounter = useRef(0);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
   const panStart = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const [renderState, setRenderState] = useState<RenderState>({ code: "", status: "ready" });
   const [view, setView] = useState<ViewState>({ x: 0, y: 0, scale: 1 });
   const [exportError, setExportError] = useState(false);
 
-  const fitView = useCallback(() => {
+  const fitView = useCallback((whole = false) => {
     const viewport = viewportRef.current;
     const svg = svgContainerRef.current?.querySelector("svg");
     // A hidden panel has no size yet; the resize observer fits it when it shows.
@@ -99,11 +102,15 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
     if (!svgWidth || !svgHeight) return;
 
     const pad = 24;
-    const scale = clamp(Math.min((viewport.clientWidth - pad * 2) / svgWidth, (viewport.clientHeight - pad * 2) / svgHeight));
+    const fit = clamp(Math.min((viewport.clientWidth - pad * 2) / svgWidth, (viewport.clientHeight - pad * 2) / svgHeight));
+    const small = !whole && window.matchMedia("(max-width: 1023.98px)").matches;
+    const scale = small ? Math.max(fit, MIN_READABLE_SCALE) : fit;
+    // Centred when it fits; otherwise start at the left or top edge.
+    const place = (space: number, size: number) => (size > space ? pad : (space - size) / 2);
     setView({
       scale,
-      x: (viewport.clientWidth - svgWidth * scale) / 2,
-      y: (viewport.clientHeight - svgHeight * scale) / 2,
+      x: place(viewport.clientWidth, svgWidth * scale),
+      y: place(viewport.clientHeight, svgHeight * scale),
     });
   }, []);
 
@@ -176,7 +183,7 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(fitView);
+    const observer = new ResizeObserver(() => fitView());
     observer.observe(el);
     return () => observer.disconnect();
   }, [fitView]);
@@ -193,22 +200,44 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
+  const startPan = (x: number, y: number) => {
+    panStart.current = { x, y, vx: view.x, vy: view.y };
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    panStart.current = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (pointers.current.size === 1) startPan(event.clientX, event.clientY);
+    else panStart.current = null;
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!panStart.current) return;
-    setView((prev) => ({
-      ...prev,
-      x: panStart.current!.vx + (event.clientX - panStart.current!.x),
-      y: panStart.current!.vy + (event.clientY - panStart.current!.y),
-    }));
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    const next = { x: event.clientX, y: event.clientY };
+    pointers.current.set(event.pointerId, next);
+
+    // Two fingers: zoom around their midpoint and move with it.
+    if (pointers.current.size === 2) {
+      const other = [...pointers.current].find(([id]) => id !== event.pointerId)![1];
+      const before = Math.hypot(previous.x - other.x, previous.y - other.y);
+      const after = Math.hypot(next.x - other.x, next.y - other.y);
+      const rect = event.currentTarget.getBoundingClientRect();
+      setView((prev) => ({ ...prev, x: prev.x + (next.x - previous.x) / 2, y: prev.y + (next.y - previous.y) / 2 }));
+      if (before) zoomAt((next.x + other.x) / 2 - rect.left, (next.y + other.y) / 2 - rect.top, after / before);
+      return;
+    }
+
+    const start = panStart.current;
+    if (!start) return;
+    setView((prev) => ({ ...prev, x: start.vx + (next.x - start.x), y: start.vy + (next.y - start.y) }));
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    panStart.current = null;
+    pointers.current.delete(event.pointerId);
+    const [rest] = pointers.current.values();
+    if (rest && pointers.current.size === 1) startPan(rest.x, rest.y);
+    else panStart.current = null;
     event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
@@ -255,26 +284,26 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
+          <Button variant="outline" size="icon" className="size-11 lg:size-8" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
             <Minus className="h-3.5 w-3.5" />
           </Button>
-          <span className="w-12 text-center text-xs tabular-nums text-muted-foreground">
+          <span className="w-12 text-center text-xs tabular-nums text-muted-foreground max-sm:hidden">
             {Math.round(view.scale * 100)}%
           </span>
-          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={zoomIn} disabled={status !== "ready"} aria-label="Zoom in">
+          <Button variant="outline" size="icon" className="size-11 lg:size-8" onClick={zoomIn} disabled={status !== "ready"} aria-label="Zoom in">
             <Plus className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={fitView} disabled={status !== "ready"} aria-label="Fit to view">
+          <Button variant="outline" size="icon" className="size-11 lg:size-8" onClick={() => fitView(true)} disabled={status !== "ready"} aria-label="Fit to view">
             <Maximize2 className="h-3.5 w-3.5" />
           </Button>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5 h-11 sm:h-8" onClick={downloadPng} disabled={status !== "ready"}>
-            <ImageDown className="h-3.5 w-3.5" />
+          <Button variant="outline" size="sm" className="h-11 min-w-11 gap-1.5 max-sm:px-2 lg:h-8 lg:min-w-0" onClick={downloadPng} disabled={status !== "ready"}>
+            <ImageDown className="h-3.5 w-3.5 max-sm:hidden" />
             PNG
           </Button>
-          <Button variant="outline" size="sm" className="gap-1.5 h-11 sm:h-8" onClick={downloadSvg} disabled={status !== "ready"}>
-            <FileDown className="h-3.5 w-3.5" />
+          <Button variant="outline" size="sm" className="h-11 min-w-11 gap-1.5 max-sm:px-2 lg:h-8 lg:min-w-0" onClick={downloadSvg} disabled={status !== "ready"}>
+            <FileDown className="h-3.5 w-3.5 max-sm:hidden" />
             SVG
           </Button>
         </div>
@@ -302,7 +331,7 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "relative h-[360px] w-full touch-none sm:h-[480px] select-none overflow-hidden rounded-lg border border-border bg-white",
+          "relative h-[min(360px,70svh)] w-full touch-none sm:h-[min(480px,70svh)] lg:h-[480px] select-none overflow-hidden rounded-lg border border-border bg-white",
           status === "ready" && "cursor-grab active:cursor-grabbing",
           status === "error" && "hidden"
         )}

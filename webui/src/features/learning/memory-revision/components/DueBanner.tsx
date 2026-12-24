@@ -29,7 +29,7 @@ export function DueBanner({ queue, totalSets }: { queue: DueQueueView; totalSets
               </p>
             </div>
           </div>
-          <Link href={`/learning/memory-revision/${first.id}`} className={buttonVariants({ className: "h-11 sm:h-9" })}>
+          <Link href={`/learning/memory-revision/${first.id}`} className={buttonVariants({ className: "h-11 sm:h-11 md:h-9" })}>
             Start review
           </Link>
         </CardContent>

@@ -82,7 +82,7 @@ export function PlanPanel({
   if (!plan) {
     return (
       <Card>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4 pt-6 max-md:pt-0">
           <div className="space-y-1">
             <p className="font-medium">No plan yet</p>
             <p className="text-sm text-muted-foreground">
@@ -91,7 +91,7 @@ export function PlanPanel({
             </p>
           </div>
           {error && <PlanError message={error} />}
-          <Button onClick={onBuild} disabled={busy !== null} className="min-h-11">
+          <Button onClick={onBuild} disabled={busy !== null} className="min-h-11 max-md:w-full">
             {busy === "plan" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
             {busy === "plan" ? "Building your plan" : "Build my plan"}
           </Button>
@@ -259,7 +259,7 @@ function AskCoach({
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
+      <CardContent className="space-y-3 pt-6 max-md:pt-0">
         <label htmlFor="op-revise" className="text-sm font-medium">
           Ask the coach to change the plan
         </label>
@@ -277,7 +277,7 @@ function AskCoach({
             ? "Finish the current step or review the proposal above first."
             : "The coach proposes changes. Nothing changes until you accept them."}
         </p>
-        <Button onClick={() => void ask()} disabled={disabled || busy || request.trim().length === 0} className="min-h-11">
+        <Button onClick={() => void ask()} disabled={disabled || busy || request.trim().length === 0} className="min-h-11 max-md:w-full">
           {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
           {busy ? "Asking the coach" : "Ask the coach"}
         </Button>
@@ -318,7 +318,7 @@ function ProposalReview({
 
   return (
     <Card className="border-primary/40">
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 pt-6 max-md:pt-0">
         <div className="space-y-1">
           <p className="text-sm font-medium">The coach proposes these changes</p>
           <div className="text-sm text-muted-foreground">
@@ -372,7 +372,7 @@ function ProposalReview({
 
         <div className="flex flex-wrap gap-2">
           {changed.length > 0 && (
-            <Button onClick={() => void apply()} disabled={busy || accepted.length === 0} className="min-h-11">
+            <Button onClick={() => void apply()} disabled={busy || accepted.length === 0} className="min-h-11 max-md:w-full">
               {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
               {decided ? `Apply ${accepted.length} accepted` : `Apply ${accepted.length} accepted so far`}
             </Button>

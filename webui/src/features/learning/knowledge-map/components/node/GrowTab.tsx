@@ -63,7 +63,7 @@ export function GrowTab({ c }: { c: NodeController }) {
         />
         {ui.busy === "grow" && <Working>Adding branches from your text…</Working>}
         <Notice value={ui.notice.grow} />
-        <Button type="submit" className="h-11 w-full gap-2 sm:h-9" disabled={!canGrow}>
+        <Button type="submit" className="h-11 sm:h-11 w-full gap-2 md:h-9" disabled={!canGrow}>
           <Sparkles className="size-4" aria-hidden /> Add branches from my words
         </Button>
       </form>
@@ -78,7 +78,7 @@ export function GrowTab({ c }: { c: NodeController }) {
             <label
               key={mode}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center rounded-full border border-border px-3 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring sm:min-h-8",
+                "flex min-h-11 cursor-pointer items-center rounded-full border border-border px-3 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring md:min-h-8 max-md:min-h-11",
                 ui.mode === mode && "border-primary bg-primary/10 font-medium",
               )}
             >
@@ -93,16 +93,16 @@ export function GrowTab({ c }: { c: NodeController }) {
           value={ui.focus}
           maxLength={500}
           onChange={(event) => patch({ focus: event.target.value })}
-          className="h-11 sm:h-9"
+          className="h-11 sm:h-11 md:h-8 max-md:h-11"
         />
-        <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-6">
+        <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-6 max-md:min-h-11">
           <Checkbox checked={ui.depth === 2} onCheckedChange={(value) => patch({ depth: value === true ? 2 : 1 })} />
           Go two levels deep
         </label>
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full gap-2 sm:h-9"
+          className="h-11 sm:h-11 w-full gap-2 md:h-9"
           disabled={busy || c.locked || full}
           onClick={() => void c.suggest()}
         >
@@ -127,7 +127,7 @@ export function GrowTab({ c }: { c: NodeController }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto min-h-11 w-full justify-between gap-2 whitespace-normal text-left sm:min-h-8"
+                  className="h-auto min-h-11 w-full justify-between gap-2 whitespace-normal text-left md:min-h-8 max-md:min-h-11"
                   onClick={() => c.select(child.id)}
                 >
                   <span className="min-w-0 break-words">{child.title}</span>
@@ -184,7 +184,7 @@ function Picker({ c, items }: { c: NodeController; items: Suggestion[] }) {
       <ul className="space-y-2">
         {fresh.map((item) => (
           <li key={item.title}>
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <label className="flex cursor-pointer items-start gap-2 text-sm max-md:min-h-11 max-md:gap-3 max-md:py-1">
               <Checkbox
                 className="mt-0.5"
                 checked={picked.has(item.title)}
@@ -208,10 +208,10 @@ function Picker({ c, items }: { c: NodeController; items: Suggestion[] }) {
       </ul>
       {size > c.room && <p className="text-sm text-destructive">Only {c.room} more points fit. Untick some.</p>}
       <div className="flex gap-2">
-        <Button type="button" className="h-11 flex-1 sm:h-8" disabled={chosen.length === 0 || size > c.room || c.locked} onClick={addChosen}>
+        <Button type="button" className="h-11 sm:h-11 flex-1 md:h-8" disabled={chosen.length === 0 || size > c.room || c.locked} onClick={addChosen}>
           Add {chosen.length} selected
         </Button>
-        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => c.patch({ suggestions: null })}>
+        <Button type="button" variant="ghost" className="h-11 sm:h-11 md:h-8 max-md:h-11" onClick={() => c.patch({ suggestions: null })}>
           Dismiss
         </Button>
       </div>

@@ -16,15 +16,15 @@ export function Synthesis({ node, busy, notice }: { node: KnowledgeNode; busy: b
       <Notice value={notice} />
       {node.synthesis && !busy && (
         <details open className="rounded-lg border border-border p-3">
-          <summary className="min-h-6 cursor-pointer text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <summary className="min-h-6 max-md:min-h-11 max-md:content-center cursor-pointer text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Summary (AI-generated)
           </summary>
           <NodeMarkdown content={node.synthesis} listen />
           <div className="mt-2 flex gap-2">
-            <Button type="button" variant="outline" size="sm" className="h-11 gap-1.5 sm:h-7" onClick={() => void copyText(node.synthesis, "Summary copied.")}>
+            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-7" onClick={() => void copyText(node.synthesis, "Summary copied.")}>
               <Copy className="size-3.5" aria-hidden /> Copy
             </Button>
-            <Button type="button" variant="outline" size="sm" className="h-11 gap-1.5 sm:h-7" onClick={() => downloadText(`${node.title}-summary`, node.synthesis)}>
+            <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-7" onClick={() => downloadText(`${node.title}-summary`, node.synthesis)}>
               <Download className="size-3.5" aria-hidden /> Download
             </Button>
           </div>

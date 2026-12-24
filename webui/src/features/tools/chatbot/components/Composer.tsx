@@ -40,7 +40,7 @@ export function Composer({ chat, inputRef }: { chat: ChatbotController; inputRef
           aria-describedby="chatbot-composer-hint"
           placeholder="Type a message"
           rows={1}
-          className="max-h-40 min-h-11 min-w-0 resize-none border-0 py-2.5 shadow-none focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent"
+          className="max-h-40 max-lg:[@media(max-height:500px)]:max-h-20 min-h-11 min-w-0 resize-none border-0 py-2.5 shadow-none focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -64,7 +64,7 @@ export function Composer({ chat, inputRef }: { chat: ChatbotController; inputRef
             {voice.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
           </Button>
         )}
-        <Button type="button" className="size-11 shrink-0" onClick={send} disabled={sending || opening || !length || tooLong} aria-label="Send message">
+        <Button type="button" className="size-11 shrink-0 sm:h-11 lg:h-8" onClick={send} disabled={sending || opening || !length || tooLong} aria-label="Send message">
           <Send className="size-4" />
         </Button>
       </div>

@@ -169,7 +169,7 @@ export function AnswerForm() {
                   key={question}
                   type="button"
                   variant="outline"
-                  className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left sm:h-auto sm:min-h-8"
+                  className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left lg:h-auto lg:min-h-8"
                   disabled={tool.isPending}
                   onClick={() => {
                     persisted.form.setValue("question", question, { shouldDirty: true, shouldValidate: true });

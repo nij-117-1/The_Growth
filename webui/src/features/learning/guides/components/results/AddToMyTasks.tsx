@@ -39,7 +39,7 @@ export function AddToMyTasks({ tasks, disabled }: { tasks: GuideTask[]; disabled
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" className="h-11 sm:h-8" onClick={add} disabled={disabled || pending || message !== null}>
+        <Button type="button" className="h-11 sm:h-11 md:h-8 max-md:h-auto max-md:min-h-11 max-md:w-full max-md:whitespace-normal" onClick={add} disabled={disabled || pending || message !== null}>
           {pending ? "Adding…" : `Add ${tasks.length === 1 ? "this task" : `all ${tasks.length} tasks`} to My Tasks`}
         </Button>
         {message && (

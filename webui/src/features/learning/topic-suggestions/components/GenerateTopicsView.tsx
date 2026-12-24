@@ -4,7 +4,7 @@
  * The suggest panel above the saved list. One field is enough; the rest sits under More options.
  * Each suggestion is added to the list with one tap. The form and the open suggestions stay in this browser.
  */
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Plus, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,14 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
   const [error, setError] = useState<string | null>(null);
   const [busy, startFind] = useTransition();
   const [adding, startAdd] = useTransition();
+  // Set by a search, so only fresh suggestions (not a restored draft) are scrolled to.
+  const scrollToBatch = useRef(false);
+
+  function revealBatch(node: HTMLElement | null) {
+    if (!node || !scrollToBatch.current) return;
+    scrollToBatch.current = false;
+    if (window.matchMedia("(max-width: 767.98px)").matches) node.scrollIntoView({ block: "start" });
+  }
 
   function update<K extends keyof TopicFormValues>(key: K, value: TopicFormValues[K]) {
     setError(null);
@@ -51,6 +59,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
         setError("No new topics came back. Try a narrower interest.");
         return;
       }
+      scrollToBatch.current = true;
       setDraft((prev) => ({ ...prev, batch: result.data.map((topic) => ({ ...topic, kept: false })) }));
     });
   }
@@ -81,7 +90,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="min-w-0 flex-1">
               <VoiceInput
-                className="h-11 sm:h-9"
+                className="h-11 sm:h-11 md:h-8"
                 id="ts-broad"
                 placeholder="e.g. Cybersecurity"
                 value={form.broaderTopic}
@@ -92,7 +101,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
                 onChange={(event) => update("broaderTopic", event.target.value)}
               />
             </div>
-            <Button type="submit" className="h-11 sm:h-9" disabled={busy}>
+            <Button type="submit" className="h-11 sm:h-11 md:h-9" disabled={busy}>
               <Sparkles className="size-4" />
               {busy ? "Finding topics…" : "Suggest topics"}
             </Button>
@@ -103,7 +112,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
           <div className="space-y-2">
             <Label htmlFor="ts-interest">Specific interest (optional)</Label>
             <VoiceInput
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8"
               id="ts-interest"
               placeholder="e.g. Web application security"
               value={form.specificInterest}
@@ -127,7 +136,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
           <div className="space-y-2">
             <Label htmlFor="ts-level">Level</Label>
             <Select value={form.topicLevel} onValueChange={(value) => update("topicLevel", value as TopicLevel)} disabled={busy}>
-              <SelectTrigger id="ts-level" className="h-11 w-full sm:h-8">
+              <SelectTrigger id="ts-level" className="h-11 w-full sm:h-11 md:h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -167,21 +176,21 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
       </p>
 
       {batch.length > 0 ? (
-        <section aria-labelledby="ts-suggested" className="space-y-2 border-t pt-3">
+        <section ref={revealBatch} aria-labelledby="ts-suggested" className="space-y-2 border-t pt-3 max-md:scroll-mt-36">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="ts-suggested" className="text-sm font-semibold">
               Suggested (AI-generated)
             </h2>
             <div className="flex gap-1">
               {batch.length > 1 ? (
-                <Button variant="outline" className="h-11 sm:h-8" disabled={adding} onClick={() => add(batch)}>
+                <Button variant="outline" className="h-11 sm:h-11 md:h-8" disabled={adding} onClick={() => add(batch)}>
                   Add all
                 </Button>
               ) : null}
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11 sm:size-8"
+                className="size-11 md:size-8"
                 aria-label="Dismiss suggestions"
                 disabled={adding}
                 onClick={() => setDraft((prev) => ({ ...prev, batch: null }))}
@@ -199,7 +208,7 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
                 </div>
                 <Button
                   variant="outline"
-                  className="h-11 shrink-0 sm:h-8"
+                  className="h-11 shrink-0 sm:h-11 md:h-8"
                   aria-label={`Add ${topic.topicName} to my list`}
                   disabled={adding}
                   onClick={() => add([topic])}

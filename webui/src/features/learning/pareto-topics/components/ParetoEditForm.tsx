@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
+import { cn } from "@/lib/utils";
 import { PARETO_LEVEL_PRESETS } from "../options";
 import { FIELD_MAX, GOAL_MAX, INSTRUCTIONS_MAX, LEVEL_MAX } from "../lib/validate";
 import type { ParetoFormValues } from "../types";
@@ -58,7 +59,7 @@ export function ParetoEditForm({ initial, keptCount, pending, error, onCancel, o
           <Label htmlFor="pt-edit-field">Field or subject</Label>
           <VoiceInput
             id="pt-edit-field"
-            className="h-11 scroll-mb-28 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-28 md:h-8"
             placeholder="e.g. Data analysis"
             value={values.field}
             maxLength={FIELD_MAX}
@@ -73,7 +74,7 @@ export function ParetoEditForm({ initial, keptCount, pending, error, onCancel, o
           <Label htmlFor="pt-edit-goal">Your goal</Label>
           <VoiceInput
             id="pt-edit-goal"
-            className="h-11 scroll-mb-28 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-28 md:h-8"
             placeholder="e.g. Get a first job as an analyst"
             value={values.goal}
             maxLength={GOAL_MAX}
@@ -87,7 +88,7 @@ export function ParetoEditForm({ initial, keptCount, pending, error, onCancel, o
           <Label htmlFor="pt-edit-level">Level to achieve</Label>
           <VoiceInput
             id="pt-edit-level"
-            className="h-11 scroll-mb-28 md:h-8"
+            className="h-11 sm:h-11 scroll-mb-28 md:h-8"
             list="pt-edit-level-presets"
             placeholder="Choose a preset or type your own"
             value={values.level}
@@ -127,11 +128,11 @@ export function ParetoEditForm({ initial, keptCount, pending, error, onCancel, o
         </p>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" className="h-11 md:h-8" disabled={pending} onClick={onCancel}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-8" disabled={pending} onClick={onCancel}>
             <X className="size-4" />
             Cancel
           </Button>
-          <Button type="submit" className="h-11 md:h-8" disabled={pending}>
+          <Button type="submit" className="h-11 sm:h-11 md:h-8" disabled={pending}>
             <Save className="size-4" />
             Save details
           </Button>
@@ -147,11 +148,11 @@ export function ParetoEditForm({ initial, keptCount, pending, error, onCancel, o
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className={buttonVariants({ variant: "outline" })} onClick={() => onSave(values, false)}>
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")} onClick={() => onSave(values, false)}>
               Save only
             </AlertDialogAction>
-            <AlertDialogAction onClick={() => onSave(values, true)}>Find new topics</AlertDialogAction>
+            <AlertDialogAction className="max-md:h-11" onClick={() => onSave(values, true)}>Find new topics</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

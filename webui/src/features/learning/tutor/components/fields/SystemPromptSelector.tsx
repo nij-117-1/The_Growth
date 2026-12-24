@@ -58,7 +58,7 @@ export function SystemPromptSelector({
       <Select value={shownValue} onValueChange={handleSelect} disabled={disabled}>
         <SelectTrigger
           id="prompt_template"
-          className="w-full text-base md:text-sm"
+          className="w-full text-base max-md:data-[size=default]:h-11 md:text-sm"
           aria-describedby={error ? "prompt_template_error" : undefined}
         >
           <SelectValue
@@ -69,14 +69,14 @@ export function SystemPromptSelector({
           <SelectGroup>
             <SelectLabel>Built-in</SelectLabel>
             {options.slice(0, STARTER_PERSONAS.length).map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              <SelectItem key={o.value} value={o.value} className="max-md:min-h-11">{o.label}</SelectItem>
             ))}
           </SelectGroup>
           {options.length > STARTER_PERSONAS.length && (
             <SelectGroup>
               <SelectLabel>Saved templates</SelectLabel>
               {options.slice(STARTER_PERSONAS.length).map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                <SelectItem key={o.value} value={o.value} className="max-md:min-h-11">{o.label}</SelectItem>
               ))}
             </SelectGroup>
           )}

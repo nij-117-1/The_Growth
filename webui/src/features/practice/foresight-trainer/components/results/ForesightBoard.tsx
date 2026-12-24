@@ -192,7 +192,7 @@ export function ForesightBoard({
                       maxLength={CUSTOM_CHOICE_MAX}
                       onChange={(event) => onDraftChange({ customChoice: event.target.value })}
                       placeholder={session.customOptionPrompt}
-                      className="min-h-16 bg-transparent"
+                      className="min-h-16 bg-transparent max-lg:text-base"
                     />
                   </div>
                 )}
@@ -211,7 +211,7 @@ export function ForesightBoard({
                   onChange={(event) => onDraftChange({ reasoning: event.target.value })}
                   placeholder="I expect… The risk is… After that…"
                   disabled={busy}
-                  className="min-h-24 bg-transparent"
+                  className="min-h-24 bg-transparent max-lg:text-base"
                 />
               </div>
 
@@ -223,7 +223,7 @@ export function ForesightBoard({
                     onClick={onReview}
                     disabled={!ready}
                     aria-describedby="foresight-next-step"
-                    className="h-11 gap-2 sm:h-9"
+                    className="h-11 sm:h-11 gap-2 lg:h-9"
                   >
                     {pending === "review" ? (
                       <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
@@ -241,7 +241,7 @@ export function ForesightBoard({
                     }}
                     disabled={!ready}
                     aria-describedby="foresight-next-step"
-                    className="h-11 gap-2 sm:h-9"
+                    className="h-11 sm:h-11 gap-2 lg:h-9"
                   >
                     {pending === "commit" ? (
                       <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
@@ -265,7 +265,7 @@ export function ForesightBoard({
                               : "Checking is free to repeat. Committing locks your choice and moves the story."))}
                   </p>
                   {pending === "review" && (
-                    <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" onClick={onStopReview}>
+                    <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 lg:h-8" onClick={onStopReview}>
                       Stop waiting
                     </Button>
                   )}

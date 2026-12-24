@@ -131,16 +131,16 @@ export function TopicDetail({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0">
       <div className="flex items-center justify-between gap-3">
-        <Link href={backHref} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+        <Link href={backHref} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 sm:size-8"
+          className="size-11 md:size-8"
           aria-label={`Delete topic ${topic.title || "Untitled topic"}`}
           disabled={deleting}
           onClick={() => setConfirmOpen(true)}
@@ -164,24 +164,24 @@ export function TopicDetail({
         ) : null}
       </Card>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" className="h-11 sm:h-8" onClick={() => openEdit(topic)} disabled={regenerating}>
+      <div className="flex flex-wrap items-center gap-2 max-md:order-1 max-md:grid max-md:grid-cols-1 max-md:border-t max-md:pt-4">
+        <Button variant="outline" className="h-11 sm:h-11 md:h-8" onClick={() => openEdit(topic)} disabled={regenerating}>
           <Pencil className="size-4" />
           Edit focus
         </Button>
         <MapThisButton source={{ module: "topic-of-the-day", id: topic.id }} disabled={regenerating} />
         {regenerating ? (
-          <Button variant="outline" className="h-11 sm:h-8" onClick={cancel}>
+          <Button variant="outline" className="h-11 sm:h-11 md:h-8" onClick={cancel}>
             Cancel
           </Button>
         ) : (
-          <Button variant="outline" className="h-11 sm:h-8" onClick={() => void regenerate(topic)}>
+          <Button variant="outline" className="h-11 sm:h-11 md:h-8" onClick={() => void regenerate(topic)}>
             <RefreshCw className="size-4" />
             Get another topic
           </Button>
         )}
       </div>
-      <p role="status" className="text-sm text-muted-foreground">
+      <p role="status" className="text-sm text-muted-foreground max-md:order-1 max-md:empty:sr-only">
         {regenerating ? "Choosing a new topic. This can take a little while." : notice}
       </p>
 
@@ -202,7 +202,7 @@ export function TopicDetail({
               <Label htmlFor="topic-focus-edit">Focus</Label>
               <VoiceInput
                 id="topic-focus-edit"
-                className="h-11 sm:h-8"
+                className="h-11 sm:h-11 md:h-8"
                 value={focusDraft}
                 placeholder="e.g. Cell division"
                 maxLength={TOPIC_OF_THE_DAY_LIMITS.focus}
@@ -221,7 +221,7 @@ export function TopicDetail({
               ) : null}
             </div>
             <DialogFooter>
-              <Button type="submit" className="h-11 sm:h-8" disabled={focusSaving}>
+              <Button type="submit" className="h-11 sm:h-11 md:h-8" disabled={focusSaving}>
                 {focusSaving ? "Saving…" : "Save focus"}
               </Button>
             </DialogFooter>
@@ -236,8 +236,8 @@ export function TopicDetail({
             <AlertDialogDescription>{`"${topic.title || "Untitled topic"}" will be removed. This cannot be undone.`}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void deleteTopic(topic)} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="max-md:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void deleteTopic(topic)} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-md:h-11">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -34,7 +34,7 @@ export default async function LearningPage() {
 
       <MasterSubjectPicker initial={initial} />
 
-      <nav aria-label="Next step" className="flex flex-wrap gap-2 border-t border-border pt-4">
+      <nav aria-label="Next step" className="flex flex-wrap gap-2 border-t border-border pt-4 max-md:flex-col">
         <Button asChild variant="outline" className="min-h-11">
           <Link href="/learning/tools">Find a learning tool</Link>
         </Button>

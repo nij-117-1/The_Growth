@@ -28,6 +28,11 @@ export function FibPage() {
     action: fibGenerateAction,
   });
 
+  const examples = ["At the pharmacy", "Booking a hotel room", "Shopping for clothes"].map((scenario) => ({
+    label: scenario,
+    onSelect: () => t.runWith({ scenario }),
+  }));
+
   return (
     <TesterLayout
       title="Fill in the Blank"
@@ -46,6 +51,7 @@ export function FibPage() {
       privacyNote="Your language pair and these settings are sent to the AI model. An answer that is not an exact match is sent too, to be graded."
       personaName="user_details"
       withCount
+      examples={examples}
       hasResult={Boolean(t.result)}
       result={
         t.result ? (
@@ -77,10 +83,7 @@ export function FibPage() {
             title="Your sentences appear here"
             description="Each sentence has one gap and a translation. Press Enter to check, or show the answer if you are stuck."
             disabled={t.tool.isPending || !t.pair.chosen}
-            examples={["At the pharmacy", "Booking a hotel room", "Shopping for clothes"].map((scenario) => ({
-              label: scenario,
-              onSelect: () => t.runWith({ scenario }),
-            }))}
+            examples={examples}
           />
         )
       }

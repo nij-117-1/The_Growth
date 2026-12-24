@@ -30,7 +30,7 @@ export default async function ChatPage() {
 
   // The authenticated layout pads <main>; cancel that so the chat fills the window.
   return (
-    <div className="-mx-4 -my-6 h-[calc(100svh-var(--navbar-height))] sm:-mx-6 sm:-my-8 md:-mx-8 lg:-mx-12">
+    <div className="-mx-4 -my-6 h-[calc(100svh-var(--navbar-height))] max-md:h-[calc(100dvh-var(--navbar-height)-1px)] sm:-mx-6 sm:-my-8 md:-mx-8 lg:-mx-12">
       <ChatWorkspace agents={options} canEditAgents={identity.groups?.includes("admin") ?? false} noAgentsHint="No agents are available yet. Ask an administrator to add one." />
     </div>
   );

@@ -1,10 +1,10 @@
-// src/features/tools/habit-tracker/components/HabitTrackerPage.tsx
+// src/features/tools/daily-schedule/components/HabitTrackerPage.tsx
 "use client";
 
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHabitStore } from "../hooks/useHabitStore";
-import { useToday } from "../hooks/useToday";
+import { useNow } from "../hooks/useToday";
 import type { HabitData, HabitView } from "../types";
 import { InsightsView } from "./InsightsView";
 import { ManageView } from "./ManageView";
@@ -15,10 +15,11 @@ interface HabitTrackerPageProps {
   initialData: HabitData;
 }
 
-/** Habit Tracker: log today's habits, read the charts and metrics, or add and edit habits. */
+/** Daily Schedule: tick off today's tasks in time order, read the dashboard, or add and edit tasks. */
 export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
   const store = useHabitStore(initialData);
-  const today = useToday();
+  const now = useNow();
+  const today = now?.today;
   const [view, setView] = useState<HabitView>("today");
   const [addOnOpen, setAddOnOpen] = useState(false);
 
@@ -36,12 +37,12 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
         }}>
         <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
           <TabsTrigger value="today" className="h-full">Today</TabsTrigger>
-          <TabsTrigger value="insights" className="h-full">Insights</TabsTrigger>
+          <TabsTrigger value="insights" className="h-full">Dashboard</TabsTrigger>
           <TabsTrigger value="manage" className="h-full">Manage</TabsTrigger>
         </TabsList>
 
         <TabsContent value="today" className="mt-4">
-          {today ? <TodayView store={store} today={today} onAdd={openForm} /> : <p className="text-sm text-muted-foreground">Loading habits…</p>}
+          {now ? <TodayView store={store} today={now.today} time={now.time} onAdd={openForm} /> : <p className="text-sm text-muted-foreground">Loading your schedule…</p>}
         </TabsContent>
 
         <TabsContent value="insights" className="mt-4">

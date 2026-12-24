@@ -40,7 +40,7 @@ export function KpiStrip({ openTasks, overdueTasks, openGoals, overdueGoals, aiM
   return (
     <ul aria-label="Overview" className={cn("grid grid-cols-2 gap-2 sm:gap-3", tiles.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
       {tiles.map((tile) => (
-        <li key={tile.label} className="min-w-0">
+        <li key={tile.label} className="min-w-0 max-lg:[&:last-child:nth-child(odd)]:col-span-2">
           <Link
             href={tile.href}
             className="block h-full rounded-xl border border-border bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-4"

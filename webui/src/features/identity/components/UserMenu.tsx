@@ -45,7 +45,7 @@ export function UserMenu({ identity }: UserMenuProps) {
     <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative size-11 rounded-full border sm:size-10" aria-label={`Account menu for ${identity.username}`}>
+        <Button variant="ghost" className="relative size-11 rounded-full border sm:size-10 sm:max-lg:pointer-coarse:size-11" aria-label={`Account menu for ${identity.username}`}>
           <Avatar className="h-9 w-9">
             <AvatarFallback className="bg-primary text-primary-foreground font-bold">
               {initial}
@@ -56,8 +56,8 @@ export function UserMenu({ identity }: UserMenuProps) {
       <DropdownMenuContent className="w-64" align="end">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{identity.username}</p>
-            <p className="text-xs leading-none text-muted-foreground">
+            <p className="text-sm font-medium leading-none max-lg:break-all max-lg:leading-tight">{identity.username}</p>
+            <p className="text-xs leading-none text-muted-foreground max-lg:break-all max-lg:leading-tight">
               {identity.email}
             </p>
           </div>
@@ -79,20 +79,20 @@ export function UserMenu({ identity }: UserMenuProps) {
         </div>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8">
+        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
           <Link href="/settings/account">
             <UserCog className="mr-2 h-4 w-4" />
             <span>Account and security</span>
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8">
+        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
           <Link href="/settings/ai">
             <KeyRound className="mr-2 h-4 w-4" />
             <span>AI Settings (models and keys)</span>
           </Link>
         </DropdownMenuItem>
         {/* Keyboard shortcuts only help where there is a keyboard. */}
-        <DropdownMenuItem onSelect={() => setShortcutsOpen(true)} className="min-h-11 cursor-pointer pointer-coarse:hidden sm:min-h-8">
+        <DropdownMenuItem onSelect={() => setShortcutsOpen(true)} className="min-h-11 cursor-pointer pointer-coarse:hidden sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
           <Keyboard className="mr-2 h-4 w-4" />
           <span>Keyboard shortcuts</span>
         </DropdownMenuItem>
@@ -100,7 +100,7 @@ export function UserMenu({ identity }: UserMenuProps) {
         <DropdownMenuItem 
           onClick={handleLogout}
           disabled={isPending}
-          className="min-h-11 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive sm:min-h-8"
+          className="min-h-11 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11"
         >
           <LogOut className="mr-2 h-4 w-4" />
           <span>{isPending ? 'Signing out...' : 'Sign out'}</span>

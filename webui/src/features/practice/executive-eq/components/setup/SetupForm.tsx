@@ -49,7 +49,7 @@ export function SetupForm({ form, isPending, error, hasSimulation, onStart, onSt
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       {hasSimulation && (
-        <Button type="button" variant="ghost" className="h-11 gap-2 px-2 sm:h-9" onClick={onBack} disabled={isPending}>
+        <Button type="button" variant="ghost" className="h-11 max-lg:h-11! gap-2 px-2 lg:h-9" onClick={onBack} disabled={isPending}>
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to your meeting
         </Button>
@@ -77,9 +77,9 @@ export function SetupForm({ form, isPending, error, hasSimulation, onStart, onSt
         </p>
       </div>
 
-      <Card>
+      <Card className="max-lg:overflow-visible">
         <CardContent className="p-4 sm:p-5">
-          <form onSubmit={form.handleSubmit(onStart)} className="space-y-4" noValidate>
+          <form onSubmit={form.handleSubmit(onStart)} className="space-y-4 max-lg:[&_input]:scroll-mb-20 max-lg:[&_textarea]:scroll-mb-20 max-lg:[&_[data-slot=select-trigger]]:h-11!" noValidate>
             <CustomSelectField
               {...field}
               label="What do you need to pull off?"
@@ -111,7 +111,10 @@ export function SetupForm({ form, isPending, error, hasSimulation, onStart, onSt
                 error={errors.difficulty_level?.message}
               />
             </div>
-            <Disclosure title={hasMore ? "Your role and industry (set)" : "Your role and industry (optional)"}>
+            <Disclosure
+              title={hasMore ? "Your role and industry (set)" : "Your role and industry (optional)"}
+              className="max-lg:[&>summary]:min-h-11"
+            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <CustomSelectField
                   {...field}
@@ -141,16 +144,19 @@ export function SetupForm({ form, isPending, error, hasSimulation, onStart, onSt
               </p>
             )}
 
-            <Button type="submit" size="lg" className="h-12 w-full gap-2 text-base sm:h-10 sm:text-sm" disabled={isPending}>
-              {isPending ? (
-                <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
-              ) : (
-                <Play className="h-4 w-4" aria-hidden />
-              )}
-              {isPending ? "Setting the scene…" : "Start the meeting"}
-            </Button>
+            {/* Phones: the start button stays at the bottom of the screen while the choices are scrolled. */}
+            <div className="max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-card max-lg:px-1 max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <Button type="submit" size="lg" className="h-12 max-lg:h-12! w-full gap-2 text-base lg:h-10 lg:text-sm" disabled={isPending}>
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden />
+                )}
+                {isPending ? "Setting the scene…" : "Start the meeting"}
+              </Button>
+            </div>
             {isPending && (
-              <Button type="button" variant="ghost" className="h-11 w-full sm:h-9" onClick={onStop}>
+              <Button type="button" variant="ghost" className="h-11 max-lg:h-11! w-full lg:h-9" onClick={onStop}>
                 Stop waiting
               </Button>
             )}

@@ -104,7 +104,7 @@ export function TutorResult({ result, onRegenerate, onReply, busy = false }: Tut
                   className="min-h-20 bg-background"
                 />
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="submit" className="h-11 sm:h-9" disabled={busy || !reply.trim()}>
+                  <Button type="submit" className="h-11 sm:h-11 max-md:w-full md:h-9" disabled={busy || !reply.trim()}>
                     Check my answer
                   </Button>
                   {QUICK_REPLIES.map((quick) => (
@@ -112,7 +112,7 @@ export function TutorResult({ result, onRegenerate, onReply, busy = false }: Tut
                       key={quick.label}
                       type="button"
                       variant="outline"
-                      className="h-11 sm:h-9"
+                      className="h-11 sm:h-11 md:h-9"
                       disabled={busy}
                       onClick={() => onReply(quick.reply)}
                     >

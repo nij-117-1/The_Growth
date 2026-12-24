@@ -28,7 +28,7 @@ export default async function LiveTranscriptionPage() {
 
       <header className="space-y-2">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Live Transcription</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground max-sm:sr-only">
           Listen instead of typing: record a lecture, meeting, or your own thinking, read it as text, and turn it into
           notes.
         </p>

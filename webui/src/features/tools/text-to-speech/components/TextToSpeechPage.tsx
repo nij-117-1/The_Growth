@@ -23,7 +23,7 @@ import { toSpeechParts } from "../lib/parts";
 
 const DEFAULT_VOICE = "__default__";
 const RATES = ["0.75", "1", "1.25", "1.5", "2"];
-const SELECT_CLASS = "h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8";
+const SELECT_CLASS = "h-11 w-full sm:h-11 lg:h-8 data-[size=default]:h-11 lg:data-[size=default]:h-8";
 
 /** Voices in the browser's language come first, then the rest by language. */
 function sortedVoices(): SpeechSynthesisVoice[] {
@@ -234,7 +234,7 @@ export function TextToSpeechPage() {
               <span className="hidden md:inline"> · Ctrl+Enter reads aloud</span>
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+          <div className="grid gap-4 max-sm:grid-cols-[minmax(0,1fr)_6rem] max-sm:gap-2 sm:grid-cols-[1fr_8rem]">
             <div className="min-w-0 space-y-2">
               <Label htmlFor="tts-voice">Voice</Label>
               <Select value={voiceValue} onValueChange={changeVoice}>
@@ -281,11 +281,11 @@ export function TextToSpeechPage() {
           </p>
           <div className="sticky bottom-0 -mx-1 flex flex-wrap gap-2 border-t bg-card/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {speaking ? (
-              <Button onClick={pause} className="h-11 flex-1 sm:flex-none">
+              <Button onClick={pause} className="h-11 flex-1 sm:h-11 sm:flex-none lg:h-8">
                 <Pause className="size-4" /> Pause
               </Button>
             ) : paused ? (
-              <Button onClick={resume} className="h-11 flex-1 sm:flex-none">
+              <Button onClick={resume} className="h-11 flex-1 sm:h-11 sm:flex-none lg:h-8">
                 <Play className="size-4" /> Resume
               </Button>
             ) : (
@@ -293,17 +293,17 @@ export function TextToSpeechPage() {
                 onClick={() => read(text)}
                 disabled={!supported || !text.trim() || tooLong}
                 aria-keyshortcuts="Control+Enter Meta+Enter"
-                className="h-11 flex-1 sm:flex-none"
+                className="h-11 flex-1 sm:h-11 sm:flex-none lg:h-8"
               >
                 <Volume2 className="size-4" /> Read aloud
               </Button>
             )}
             {busy && (
-              <Button variant="outline" className="h-11" onClick={stop}>
+              <Button variant="outline" className="h-11 sm:h-11 lg:h-8" onClick={stop}>
                 <Square className="size-4" /> Stop
               </Button>
             )}
-            <Button variant="ghost" className="h-11" onClick={() => changeText("")} disabled={!text || speaking}>
+            <Button variant="ghost" className="h-11 sm:h-11 lg:h-8" onClick={() => changeText("")} disabled={!text || speaking}>
               Clear text
             </Button>
           </div>
@@ -316,7 +316,7 @@ export function TextToSpeechPage() {
           <CardAction className="self-center">
           <Button
             variant={confirmClear ? "destructive" : "ghost"}
-            className="h-11"
+            className="h-11 max-lg:min-w-11 sm:h-11 lg:h-8"
             aria-label={confirmClear ? "Tap again to clear recent speech" : "Clear recent speech"}
             onClick={clearHistory}
             disabled={history.length === 0 || pending}
@@ -334,7 +334,7 @@ export function TextToSpeechPage() {
             <Alert variant="destructive" role="alert">
               <AlertDescription className="space-y-2">
                 <span className="block">{historyError}</span>
-                <Button variant="outline" className="h-11 sm:h-8" onClick={retryHistory}>
+                <Button variant="outline" className="h-11 sm:h-11 lg:h-8" onClick={retryHistory}>
                   Try again
                 </Button>
               </AlertDescription>
@@ -354,7 +354,7 @@ export function TextToSpeechPage() {
                   </span>
                   <Button
                     variant="outline"
-                    className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
+                    className="h-11 w-11 shrink-0 sm:h-11 lg:h-8 lg:w-8"
                     disabled={!supported || speaking}
                     aria-label={`Read again: ${entry.text.slice(0, 60)}`}
                     onClick={() => {

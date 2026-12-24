@@ -49,7 +49,7 @@ export function LearningTaskListPage() {
   );
   if (state.noSubject) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 p-4 max-md:p-0 md:p-6">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
         <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
       </div>
@@ -83,14 +83,14 @@ export function LearningTaskListPage() {
   }
 
   const generateLink = (
-    <Link href="/learning/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-8")}>
+    <Link href="/learning/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-11 md:h-8 max-md:h-11")}>
       {state.tasks.length > 0 ? <Plus /> : <Sparkles />}
       Generate tasks
     </Link>
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 max-md:p-0 md:p-6">
       <div className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
         <p className="text-sm text-muted-foreground">Learn by doing: the practical tasks that move you toward your goal.</p>
@@ -112,7 +112,7 @@ export function LearningTaskListPage() {
                   type="button"
                   size="sm"
                   variant={filter === value ? "secondary" : "ghost"}
-                  className="h-11 flex-1 sm:h-7 sm:flex-none"
+                  className="h-11 sm:h-11 flex-1 md:h-7 sm:flex-none max-md:h-11"
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
                 >
@@ -126,7 +126,7 @@ export function LearningTaskListPage() {
                 aria-label="Sort tasks"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as TaskSortMode)}
-                className="h-11 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-7"
+                className="h-11 sm:h-11 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-7 max-md:h-11 max-md:text-base"
               >
                 <option value="saved">Saved order</option>
                 <option value="open-first">Open first</option>
@@ -152,7 +152,7 @@ export function LearningTaskListPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="h-11 sm:h-7"
+            className="h-11 sm:h-11 md:h-7 max-md:h-11"
             onClick={() => {
               state.dismissSaveFailure();
               if (editOrphaned) setEdit(null);
@@ -166,7 +166,7 @@ export function LearningTaskListPage() {
       {state.error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
           <span>{state.error}</span>
-          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={state.reload}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={state.reload}>
             Try again
           </Button>
         </div>
@@ -197,13 +197,13 @@ export function LearningTaskListPage() {
               aria-invalid={addError ? true : undefined}
               aria-describedby={addError ? "new-task-error" : undefined}
               enterKeyHint="done"
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 md:h-8 max-md:h-11"
               onChange={(event) => {
                 setNewTitle(event.target.value);
                 setAddError(null);
               }}
             />
-            <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={adding || newTitle.trim() === ""}>
+            <Button type="submit" variant="outline" className="h-11 sm:h-11 md:h-8 max-md:h-11" disabled={adding || newTitle.trim() === ""}>
               {adding ? "Adding…" : "Add"}
             </Button>
           </div>

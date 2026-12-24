@@ -73,7 +73,7 @@ function OpenPaperForm() {
           aria-describedby={error ? "paper-ref-error" : undefined}
           className="h-11 lg:h-9"
         />
-        <Button type="submit" variant="outline" className="h-11 lg:h-9">
+        <Button type="submit" variant="outline" className="h-11 sm:h-11 md:h-8 lg:h-9">
           Open
         </Button>
       </div>

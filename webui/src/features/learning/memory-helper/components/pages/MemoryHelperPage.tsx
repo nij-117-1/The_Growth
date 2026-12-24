@@ -239,24 +239,27 @@ export function MemoryHelperPage() {
       }
       result={
         result ? (
-          <div className="space-y-3">
+          <div className="space-y-3 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0">
             {progressError && (
               <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
                 <AlertTriangle className="h-4 w-4" aria-hidden />
                 {progressError}
               </p>
             )}
-            <SaveSetButton
-              topic={generatedFrom?.topic ?? topic}
-              technique={generatedFrom?.technique ?? technique}
-              result={resultToSave ?? result}
-              completedSteps={result.completed_steps}
-              savedId={savedSetId}
-              onSaved={(id) => {
-                setSavedSetId(id);
-                writeSavedSetId(id);
-              }}
-            />
+            {/* Phones: saving is the next step, so it is pinned at the bottom within thumb reach. */}
+            <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:-mx-6 sm:max-md:px-6 max-md:order-last">
+              <SaveSetButton
+                topic={generatedFrom?.topic ?? topic}
+                technique={generatedFrom?.technique ?? technique}
+                result={resultToSave ?? result}
+                completedSteps={result.completed_steps}
+                savedId={savedSetId}
+                onSaved={(id) => {
+                  setSavedSetId(id);
+                  writeSavedSetId(id);
+                }}
+              />
+            </div>
             <MemoryProcessResult
               result={result}
               setName={generatedFrom?.topic ?? topic}

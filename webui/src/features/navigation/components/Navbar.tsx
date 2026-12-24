@@ -3,7 +3,7 @@
  * Main Navigation Bar - Server Component.
  * Below xl: menu drawer, brand with the current location under it, search, user.
  * From xl: brand, area links with the current area marked, search, model, theme, user.
- * Phones keep subject, model and theme inside the drawer.
+ * Below md, subject, model and theme are inside the drawer.
  */
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
@@ -46,22 +46,28 @@ export async function Navbar() {
       <div className="flex h-16 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4">
           <MobileNavigation pages={pages} isAdmin={isAdmin}>
-            <div className="sm:hidden">
-              <MasterSubjectSwitcher initial={masterSubjects} />
+            {/* A switcher renders nothing until it has loaded, so its label hides with it. */}
+            <div className="flex items-center gap-2 [&:has(>div:empty)]:hidden">
+              <span className="w-14 shrink-0 text-xs text-muted-foreground">Subject</span>
+              <div className="min-w-0 flex-1">
+                <MasterSubjectSwitcher initial={masterSubjects} />
+              </div>
             </div>
-            <div className="sm:hidden">
-              <ModelProfileSwitcher />
-            </div>
-            {/* Phones: the theme toggle lives here so the bar has room for page controls. */}
-            <div className="flex items-center justify-between sm:hidden">
-              <span className="text-sm text-muted-foreground">Theme</span>
-              <ThemeToggle />
+            <div className="flex items-center gap-2 [&:has(>div:empty)>span]:invisible">
+              <span className="w-14 shrink-0 text-xs text-muted-foreground">Model</span>
+              <div className="min-w-0 flex-1">
+                <ModelProfileSwitcher />
+              </div>
+              {/* The theme toggle lives here so the bar has room for page controls. */}
+              <div className="shrink-0 [&_button]:size-11">
+                <ThemeToggle />
+              </div>
             </div>
           </MobileNavigation>
           <div className="min-w-0 xl:shrink-0">
             <Link
               href="/dashboard"
-              className="block w-fit min-w-6 rounded-md text-lg font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
+              className="block w-fit min-w-6 max-w-full truncate rounded-md text-lg max-[400px]:text-base font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
             >
               {APP_NAME}
             </Link>
@@ -73,13 +79,13 @@ export async function Navbar() {
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
           <NavbarSlot />
           <NavSearch isAdmin={isAdmin} pages={pages} />
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             <MasterSubjectSwitcher initial={masterSubjects} />
           </div>
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             <ModelProfileSwitcher />
           </div>
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             <ThemeToggle />
           </div>
           <UserMenu identity={identity} />

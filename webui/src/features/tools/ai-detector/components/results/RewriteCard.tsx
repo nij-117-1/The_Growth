@@ -17,7 +17,7 @@ interface RewriteCardProps {
 
 export function RewriteCard({ result, disabled, onEdit }: RewriteCardProps) {
   return (
-    <Card>
+    <Card className="max-sm:py-0">
       <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -26,7 +26,7 @@ export function RewriteCard({ result, disabled, onEdit }: RewriteCardProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ResultActions getText={() => result.humanized_text} filename="rewritten-text" />
-            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" disabled={disabled} onClick={onEdit}>
+            <Button type="button" variant="outline" className="h-11 gap-1.5 lg:h-8" disabled={disabled} onClick={onEdit}>
               <Pencil className="h-4 w-4" aria-hidden />
               Edit in text box
             </Button>
@@ -36,7 +36,7 @@ export function RewriteCard({ result, disabled, onEdit }: RewriteCardProps) {
           role="region"
           tabIndex={0}
           aria-label="Rewritten text"
-          className="max-h-96 overflow-y-auto rounded-lg bg-muted/40 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="max-h-96 overflow-y-auto rounded-lg bg-muted/40 p-3 max-lg:max-h-none sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {/* pre-line keeps the single line breaks of plain text (sign-offs, verse). */}
           <MarkdownContent

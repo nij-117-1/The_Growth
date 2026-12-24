@@ -58,7 +58,7 @@ export function SessionList({ sessions, selectedId, recordingId, locked, onSelec
             <Button
               variant="ghost"
               size="icon"
-              className="size-11 text-muted-foreground hover:text-destructive sm:size-8"
+              className="size-11 text-muted-foreground hover:text-destructive sm:size-11 lg:size-8"
               aria-label={`Delete ${session.title}`}
               disabled={recording}
               onClick={() => onDelete(session.id)}

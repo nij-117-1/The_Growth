@@ -84,7 +84,7 @@ export function GuessGameBoard({
   };
 
   const left = Math.max(0, session.maxGuesses - session.guesses.length);
-  const helperClass = "min-h-11 gap-2 sm:min-h-9";
+  const helperClass = "min-h-11 gap-2 sm:h-11 lg:h-8 lg:min-h-9";
 
   return (
     <div className="space-y-4">
@@ -121,7 +121,7 @@ export function GuessGameBoard({
             <p className="mt-2 text-xs tabular-nums text-muted-foreground">{gameSummary(session)}</p>
             <Button
               type="button"
-              className="mt-3 min-h-11 gap-2 whitespace-normal sm:min-h-9"
+              className="mt-3 min-h-11 gap-2 whitespace-normal sm:h-11 lg:h-8 lg:min-h-9"
               onClick={onPlayAgain}
               disabled={isPending}
             >
@@ -146,7 +146,7 @@ export function GuessGameBoard({
               <p role="status" className="min-w-0 flex-1 font-medium">
                 {pendingLabel ?? "Working…"}
               </p>
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={onStop}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 lg:min-h-8" onClick={onStop}>
                 Stop waiting
               </Button>
             </div>
@@ -176,7 +176,7 @@ export function GuessGameBoard({
                   aria-label="Your question or guess"
                   aria-describedby="guess-help"
                   wrapperClassName="flex-1"
-                  className="h-11 w-full bg-transparent sm:h-9"
+                  className="h-11 w-full bg-transparent md:max-lg:h-11 md:max-lg:text-base"
                 />
                 <div className="grid grid-cols-2 gap-2 sm:flex">
                   <Button

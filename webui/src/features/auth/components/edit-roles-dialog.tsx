@@ -36,9 +36,9 @@ export function EditRolesDialog({ user, isSelf, onClose, onDone }: EditRolesDial
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-lg:max-h-[90dvh] max-lg:overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Roles for {user.username}</DialogTitle>
+          <DialogTitle className="max-sm:pr-10 max-sm:leading-snug max-sm:[overflow-wrap:anywhere]">Roles for {user.username}</DialogTitle>
           <DialogDescription>Changes apply on their next click. No new sign-in needed.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
@@ -54,10 +54,10 @@ export function EditRolesDialog({ user, isSelf, onClose, onDone }: EditRolesDial
           </label>
           <div className="space-y-2">
             <Label htmlFor="er-others">Other roles (optional, comma separated)</Label>
-            <Input id="er-others" value={others} onChange={(e) => setOthers(e.target.value)} aria-describedby="er-hint" />
+            <Input className="max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" id="er-others" value={others} onChange={(e) => setOthers(e.target.value)} aria-describedby="er-hint" />
             <p id="er-hint" className="text-xs text-muted-foreground">Labels only. They do not grant extra access.</p>
           </div>
-          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+          <Button type="submit" className="h-11 w-full sm:h-9 max-lg:pointer-coarse:h-11" disabled={pending}>
             {pending ? 'Saving...' : 'Save roles'}
           </Button>
         </form>

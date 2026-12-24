@@ -76,7 +76,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
     <div className="space-y-5">
       <Link
         href="/learning/knowledge-map?tool=skills"
-        className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+        className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to skill trees
@@ -100,8 +100,8 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
                 <Badge variant="outline">Updated {tree.updated_at.slice(0, 10)}</Badge>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" className="h-11 gap-2 sm:h-7" onClick={() => void copyChecklist()}>
+            <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:w-full max-md:grid-cols-1 min-[360px]:max-md:grid-cols-2">
+              <Button variant="outline" size="sm" className="h-11 sm:h-11 gap-2 md:h-7 max-md:h-11" onClick={() => void copyChecklist()}>
                 <Copy className="h-4 w-4" aria-hidden />
                 Copy checklist
               </Button>
@@ -135,7 +135,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
           <Button
             variant="outline"
             size="sm"
-            className="h-11 gap-2 text-destructive sm:h-7"
+            className="h-11 sm:h-11 gap-2 text-destructive md:h-7 max-md:h-11 max-md:w-full"
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2 className="h-4 w-4" />
@@ -154,9 +154,9 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="max-md:h-11" disabled={isDeleting}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
+              className={buttonVariants({ variant: "destructive", className: "max-md:h-11" })}
               disabled={isDeleting}
               onClick={handleDelete}
             >

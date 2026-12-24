@@ -105,7 +105,7 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
           <p>{error}</p>
           {jokes === null && (
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={retryLoad}>
+            <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={retryLoad}>
               Try again
             </Button>
           )}
@@ -134,14 +134,14 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
             </div>
             <p className="whitespace-pre-line break-words text-sm">{joke.joke}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" className="h-11 gap-1.5 sm:h-8" onClick={() => onUse(joke.joke)}>
+              <Button type="button" className="h-11 gap-1.5 sm:h-11 lg:h-8" onClick={() => onUse(joke.joke)}>
                 <PenLine className="h-4 w-4" aria-hidden />
                 Work on it
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 gap-1.5 sm:h-8"
+                className="h-11 gap-1.5 sm:h-11 lg:h-8"
                 onClick={() => copy(joke)}
               >
                 {copiedId === joke.id ? (
@@ -154,7 +154,7 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
               <Button
                 type="button"
                 variant={confirmId === joke.id ? "destructive" : "ghost"}
-                className="h-11 gap-1.5 sm:h-8"
+                className="h-11 gap-1.5 sm:h-11 lg:h-8"
                 onClick={() => remove(joke.id)}
                 disabled={busyId === joke.id}
                 aria-label={
@@ -167,7 +167,7 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
                 {busyId === joke.id ? "Deleting…" : confirmId === joke.id ? "Confirm delete" : "Delete"}
               </Button>
               {confirmId === joke.id && busyId !== joke.id && (
-                <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => setConfirmId(null)}>
+                <Button type="button" variant="ghost" className="h-11 sm:h-11 lg:h-8" onClick={() => setConfirmId(null)}>
                   Cancel
                 </Button>
               )}

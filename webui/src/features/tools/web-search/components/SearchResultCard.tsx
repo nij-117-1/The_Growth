@@ -18,8 +18,8 @@ interface SearchResultCardProps {
 
 export function SearchResultCard({ result, rank }: SearchResultCardProps) {
   return (
-    <Card className="transition-colors hover:border-foreground/20">
-      <CardContent className="flex gap-3 p-4">
+    <Card className="transition-colors hover:border-foreground/20 max-sm:py-0">
+      <CardContent className="flex gap-3 p-4 max-sm:gap-2 max-sm:p-3">
         <span className="mt-0.5 text-xs tabular-nums text-muted-foreground" aria-hidden>
           {rank}.
         </span>

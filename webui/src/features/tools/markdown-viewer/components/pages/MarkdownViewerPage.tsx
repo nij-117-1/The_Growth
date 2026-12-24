@@ -8,7 +8,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Copy, Download, FileText, RotateCcw, Upload } from "lucide-react";
+import { BookOpen, Copy, Download, FileText, MoreVertical, RotateCcw, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -20,6 +20,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
@@ -204,7 +211,8 @@ export function MarkdownViewerPage() {
     target.scrollIntoView({ block: "start" });
   };
 
-  const toolbarButton = "h-11 sm:h-8";
+  const toolbarButton = "h-8";
+  const menuItem = "min-h-11 gap-2 px-3";
   const stats = `${countWords(content)} words · ${content.length} chars`;
 
   return (
@@ -216,7 +224,7 @@ export function MarkdownViewerPage() {
             Read a Markdown file properly formatted, or write one and check how it looks. Your document stays in this browser.
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center lg:shrink-0 lg:flex-nowrap" role="group" aria-label="Document actions">
+        <div className="hidden lg:flex lg:shrink-0 lg:flex-nowrap lg:items-center lg:gap-2" role="group" aria-label="Document actions">
           <Button variant="outline" className={toolbarButton} onClick={handleUploadClick}>
             <Upload className="size-4" />
             Open file
@@ -251,25 +259,58 @@ export function MarkdownViewerPage() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Editor or preview" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:hidden">
-        {(["edit", "preview"] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            id={`md-tab-${tab}`}
-            aria-selected={view === tab}
-            aria-controls={`md-panel-${tab}`}
-            onClick={() => setView(tab)}
-            className={cn(
-              "flex h-11 items-center justify-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              view === tab ? "bg-background shadow-sm" : "text-muted-foreground"
-            )}
-          >
-            {tab === "edit" ? <FileText className="size-4" /> : <BookOpen className="size-4" />}
-            {tab === "edit" ? "Editor" : "Preview"}
-          </button>
-        ))}
+      {/* Phones and tablets: one row with the view switch, Open file and the other actions. */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <div role="tablist" aria-label="Editor or preview" className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+          {(["edit", "preview"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`md-tab-${tab}`}
+              aria-selected={view === tab}
+              aria-controls={`md-panel-${tab}`}
+              onClick={() => setView(tab)}
+              className={cn(
+                "flex h-11 items-center justify-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                view === tab ? "bg-background shadow-sm" : "text-muted-foreground"
+              )}
+            >
+              {tab === "edit" ? <FileText className="size-4 max-sm:hidden" /> : <BookOpen className="size-4 max-sm:hidden" />}
+              {tab === "edit" ? "Editor" : "Preview"}
+            </button>
+          ))}
+        </div>
+        <Button variant="outline" className="h-11 shrink-0 gap-1.5 sm:h-11" onClick={handleUploadClick} aria-label="Open file">
+          <Upload className="size-4" />
+          Open
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="More document actions">
+              <MoreVertical className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem className={menuItem} onSelect={handleCopy}>
+              <Copy />
+              Copy
+            </DropdownMenuItem>
+            <DropdownMenuItem className={menuItem} onSelect={handleDownload}>
+              <Download />
+              Download
+            </DropdownMenuItem>
+            <DropdownMenuItem className={menuItem} onSelect={() => askBeforeReplacing("sample")}>
+              <RotateCcw />
+              Sample
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className={menuItem} variant="destructive" onSelect={() => askBeforeReplacing("clear")}>
+              <Trash2 />
+              Clear
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
@@ -293,7 +334,7 @@ export function MarkdownViewerPage() {
             readOnly={!hydrated}
             dir="auto"
             aria-label="Markdown source"
-            className="field-sizing-fixed h-[55dvh] resize-y font-mono text-base leading-relaxed md:text-sm lg:h-[65dvh]"
+            className="field-sizing-fixed h-[55dvh] resize-y font-mono text-base leading-relaxed lg:h-[65dvh] lg:text-sm"
             spellCheck={false}
           />
         </section>
@@ -331,7 +372,7 @@ export function MarkdownViewerPage() {
               <div className="space-y-3 text-sm text-muted-foreground">
                 <p>Type or paste Markdown, or open a .md file, to read it formatted here. For example:</p>
                 <pre className="rounded-md bg-muted p-3 font-mono text-xs">{"## Trip plan\n- [x] Book train\n- [ ] Pack **charger**"}</pre>
-                <Button variant="outline" className="h-11 sm:h-8" onClick={() => replaceDocument(SAMPLE)}>
+                <Button variant="outline" className="h-11 sm:h-11 lg:h-8" onClick={() => replaceDocument(SAMPLE)}>
                   Show the sample document
                 </Button>
               </div>
@@ -363,10 +404,10 @@ export function MarkdownViewerPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 sm:h-8">Keep my text</AlertDialogCancel>
+            <AlertDialogCancel className="h-11 sm:h-11 lg:h-8">Keep my text</AlertDialogCancel>
             <AlertDialogAction
               variant={confirm === "clear" ? "destructive" : "default"}
-              className="h-11 sm:h-8"
+              className="h-11 sm:h-11 lg:h-8"
               onClick={handleConfirmed}
             >
               {confirm === "clear" ? "Clear" : "Replace"}

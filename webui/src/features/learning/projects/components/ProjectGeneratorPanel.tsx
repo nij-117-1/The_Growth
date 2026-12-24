@@ -324,7 +324,7 @@ export function ProjectGeneratorPanel({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 gap-2 sm:h-8"
+                    className="h-11 sm:h-11 gap-2 max-md:flex-1 md:h-8"
                     disabled={busy}
                     onClick={() => persisted.form.handleSubmit((values) => generate("more", values))()}
                   >
@@ -334,7 +334,7 @@ export function ProjectGeneratorPanel({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 gap-2 sm:h-8"
+                    className="h-11 sm:h-11 gap-2 max-md:flex-1 md:h-8"
                     disabled={busy || unsaved.length === 0}
                     onClick={() => saveProjects(unsaved)}
                   >
@@ -359,14 +359,14 @@ export function ProjectGeneratorPanel({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" className="h-11 sm:h-9">
+              <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9">
                 Keep them
               </Button>
             </DialogClose>
             <Button
               type="button"
               variant="destructive"
-              className="h-11 sm:h-9"
+              className="h-11 sm:h-11 md:h-9"
               onClick={() => {
                 const values = pendingFresh;
                 setPendingFresh(null);

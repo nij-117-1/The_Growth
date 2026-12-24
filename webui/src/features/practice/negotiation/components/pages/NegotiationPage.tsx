@@ -292,6 +292,8 @@ export function NegotiationPage() {
       title="Negotiation Practice"
       description="Rehearse a talk about pay, price or terms before the real one. The other side has hidden limits, a coach checks your lines, and the debrief shows what you could have got."
       hasResult={Boolean(current)}
+      backLabel="Back to setup"
+      resultLabel={current?.complete ? "View debrief" : "Back to negotiation"}
       busy={generate.isPending}
       busyLabel="Setting the scene…"
       onStop={generate.cancel}
@@ -306,7 +308,10 @@ export function NegotiationPage() {
       }
       form={
         <>
-          <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
+          <form
+            onSubmit={persisted.form.handleSubmit(handleGenerate)}
+            className="space-y-4 max-lg:[&_[data-slot=select-trigger]]:h-11!"
+          >
             <div className="space-y-2">
               <TextareaField
                 label="What do you want to practise? (optional)"
@@ -324,7 +329,7 @@ export function NegotiationPage() {
                     key={example.label}
                     type="button"
                     variant="outline"
-                    className="h-11 rounded-full text-xs sm:h-7"
+                    className="h-11 max-lg:h-11! rounded-full text-xs lg:h-7"
                     disabled={generate.isPending}
                     onClick={() => persisted.form.setValue("user_context", example.text, { shouldDirty: true })}
                   >

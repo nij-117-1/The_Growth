@@ -34,8 +34,8 @@ export function PageDialog({
 }: PageDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto max-lg:max-h-[90dvh] max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:content-start max-sm:rounded-none max-sm:overscroll-contain max-sm:scroll-pb-32 max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pr-[max(1rem,env(safe-area-inset-right))] max-sm:pb-0 max-sm:pl-[max(1rem,env(safe-area-inset-left))] max-sm:[&>[data-slot=dialog-close]]:top-[max(0.5rem,env(safe-area-inset-top))]">
+        <DialogHeader className="max-sm:pr-10">
           <DialogTitle>
             {mode === "create" ? "Add New Page" : "Edit Page"}
           </DialogTitle>

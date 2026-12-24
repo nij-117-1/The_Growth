@@ -46,7 +46,7 @@ function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm">
       {items.map((item, index) => (
-        <li key={`${index}-${item}`}>
+        <li key={`${index}-${item}`} className="break-words">
           <MarkdownContent size="compact" content={item} enableMath={false} listen={false} />
         </li>
       ))}
@@ -60,8 +60,8 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
   const matches = result.avoid_matches ?? [];
 
   return (
-    <Card>
-      <CardContent className="space-y-5 p-5">
+    <Card className="max-sm:py-0">
+      <CardContent className="space-y-5 p-5 max-sm:p-4">
         <p className="text-sm text-muted-foreground sm:text-xs">
           AI-generated estimate, not medical advice. It can misread or miss things: check the label yourself,
           especially for allergens.

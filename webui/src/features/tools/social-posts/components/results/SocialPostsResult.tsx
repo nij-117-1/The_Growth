@@ -63,7 +63,7 @@ export function SocialPostsResult({ result, onLike }: SocialPostsResultProps) {
         const length = characterCount(post.content);
         const over = limit !== null && length > limit;
         return (
-          <Card key={`${index}-${post.variant_id}`}>
+          <Card key={`${index}-${post.variant_id}`} className="max-sm:py-0">
             <CardContent className="space-y-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-semibold">Post {index + 1}</h2>
@@ -78,7 +78,7 @@ export function SocialPostsResult({ result, onLike }: SocialPostsResultProps) {
                   type="button"
                   variant="outline"
                   aria-label={`Copy post ${index + 1}`}
-                  className="h-11 gap-1.5 sm:h-8"
+                  className="h-11 md:h-11 gap-1.5 lg:h-8"
                   onClick={() => copyPost(index, post.content)}
                 >
                   {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
@@ -88,7 +88,7 @@ export function SocialPostsResult({ result, onLike }: SocialPostsResultProps) {
                   type="button"
                   variant="ghost"
                   aria-label={`More like post ${index + 1}`}
-                  className="h-11 gap-1.5 sm:h-8"
+                  className="h-11 md:h-11 gap-1.5 lg:h-8"
                   onClick={() =>
                     setNotice(
                       onLike(post.content)
@@ -102,7 +102,7 @@ export function SocialPostsResult({ result, onLike }: SocialPostsResultProps) {
                 </Button>
               </div>
               <details className="border-t pt-1 text-sm text-muted-foreground">
-                <summary className="min-h-11 cursor-pointer py-3 font-medium text-foreground sm:min-h-8 sm:py-1.5">
+                <summary className="min-h-11 cursor-pointer py-3 font-medium text-foreground lg:min-h-8 lg:py-1.5">
                   Why it works
                 </summary>
                 <MarkdownContent content={post.designer_notes} layout="prose" size="compact" enableMath={false} listen={false} />

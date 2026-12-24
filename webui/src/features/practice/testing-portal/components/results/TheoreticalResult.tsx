@@ -67,21 +67,23 @@ export function TheoreticalResult({
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:[&>*]:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:contents">
+        <div className="flex items-center gap-2 max-sm:col-start-1 max-sm:row-start-1">
           <FileQuestion className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">
             {result.questions.length} question{result.questions.length === 1 ? "" : "s"}
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewModeToggle mode={mode} onChange={setMode} />
+        <div className="flex flex-wrap items-center gap-2 max-sm:contents">
+          <div className="max-sm:justify-self-start">
+            <ViewModeToggle mode={mode} onChange={setMode} />
+          </div>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="h-11 sm:h-7 gap-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            className="h-11 lg:h-7 gap-2 max-sm:order-last max-sm:col-span-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
             // aria-disabled, not disabled: a disabled button drops keyboard focus while it runs.
             aria-disabled={isGeneratingMore || undefined}
             onClick={() => {
@@ -99,21 +101,23 @@ export function TheoreticalResult({
       </div>
 
       {generateMoreError && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive max-sm:order-last max-sm:col-span-2">
           Couldn&apos;t add more questions. {generateMoreError} Your current questions are unchanged.
         </p>
       )}
-      <ResultActions
-        filename="theoretical-questions"
-        getText={() =>
-          result.questions
-            .map(
-              (q, i) =>
-                `${i + 1}. ${q.question_text}\n\n   **Focus:** ${q.focus_area}\n   **Criteria:** ${q.evaluation_criteria}`
-            )
-            .join("\n\n")
-        }
-      />
+      <div className="max-sm:!col-start-2 max-sm:!col-end-3 max-sm:row-start-1">
+        <ResultActions
+          filename="theoretical-questions"
+          getText={() =>
+            result.questions
+              .map(
+                (q, i) =>
+                  `${i + 1}. ${q.question_text}\n\n   **Focus:** ${q.focus_area}\n   **Criteria:** ${q.evaluation_criteria}`
+              )
+              .join("\n\n")
+          }
+        />
+      </div>
       <AiNotice />
 
       {mode === "step" && (

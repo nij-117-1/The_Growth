@@ -65,7 +65,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-[90rem] space-y-5 sm:space-y-8">
       {/* The h1 below already names the page; an empty navbar title avoids repeating it.
           It must still be set, because the title persists from the previous page. */}
       <SetPageTitle title="" />
@@ -80,12 +80,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           {masterSubject ? (
             <>
               Studying <span className="font-medium text-foreground">{masterSubject.name}</span>.{" "}
-              <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline">
+              <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                 Change subject
               </Link>
             </>
           ) : (
-            <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
               Choose a master subject
             </Link>
           )}
@@ -98,7 +98,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {account?.mustChangePassword && (
         <FormMessage tone="info">
           An admin set your password.{" "}
-          <Link href="/settings/account" className="font-medium text-primary underline underline-offset-4">Change it now</Link>.
+          <Link href="/settings/account" className="font-medium text-primary underline underline-offset-4 pointer-coarse:py-3.5">Change it now</Link>.
         </FormMessage>
       )}
       {announcement && <AnnouncementBanner markdown={announcement.markdown} />}
@@ -127,12 +127,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
           Settings
         </h2>
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 max-md:divide-y max-md:divide-border max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:border-border md:grid-cols-2 md:gap-3">
           {SETTINGS_LINKS.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+                className="group flex items-center gap-3 bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring max-md:focus-visible:ring-inset sm:gap-4 sm:p-5 md:rounded-2xl md:border md:border-border"
               >
                 <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl border", item.accent)}>
                   <item.icon className="size-5" aria-hidden="true" />

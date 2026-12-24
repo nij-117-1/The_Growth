@@ -60,7 +60,7 @@ export function SaveToNotesButton({ baseTitle, markdown }: { baseTitle: string; 
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11 sm:min-h-8"
+        className="min-h-11 md:min-h-8"
         onClick={save}
         disabled={saving || savedThis}
         aria-busy={saving}

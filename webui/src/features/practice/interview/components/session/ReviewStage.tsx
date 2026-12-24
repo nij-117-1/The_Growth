@@ -73,12 +73,12 @@ export function ReviewStage({
       actions={
         editing ? (
           <>
-            <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setDraft(null)} disabled={isPending}>
+            <Button type="button" variant="ghost" className="h-11 sm:h-11 lg:h-9" onClick={() => setDraft(null)} disabled={isPending}>
               Cancel
             </Button>
             <Button
               type="button"
-              className="h-11 gap-1.5 sm:h-9"
+              className="h-11 sm:h-11 gap-1.5 lg:h-9"
               disabled={isPending || !draft.trim()}
               onClick={() => {
                 setPrevious(review.overall_score);
@@ -95,14 +95,14 @@ export function ReviewStage({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1.5 sm:h-9"
+              className="h-11 sm:h-11 gap-1.5 lg:h-9"
               disabled={isPending}
               onClick={() => setDraft(submittedAnswer)}
             >
               <Pencil className="h-4 w-4" aria-hidden />
               Answer again
             </Button>
-            <Button type="button" className="h-11 gap-1.5 sm:h-9" onClick={onNext} disabled={isPending}>
+            <Button type="button" className="h-11 sm:h-11 gap-1.5 lg:h-9" onClick={onNext} disabled={isPending}>
               {isPending ? (
                 <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
               ) : (
@@ -122,7 +122,7 @@ export function ReviewStage({
         ) : null}
       </p>
       {question ? (
-        <Disclosure title="The question">
+        <Disclosure title="The question" className="max-lg:[&>summary]:min-h-11">
           <MarkdownContent content={question.question} listen={false} size="compact" />
         </Disclosure>
       ) : null}
@@ -138,7 +138,7 @@ export function ReviewStage({
         </div>
       ) : null}
 
-      <Disclosure title="Score breakdown and what they looked for">
+      <Disclosure title="Score breakdown and what they looked for" className="max-lg:[&>summary]:min-h-11">
         {SCORE_ROWS.map(({ key, label }) => (
           <div key={key} className="space-y-1">
             <div className="flex items-center justify-between">
@@ -162,7 +162,7 @@ export function ReviewStage({
           <VoiceTextarea
             id="review_answer_edit"
             autoFocus
-            className="min-h-32 resize-y bg-transparent"
+            className="min-h-32 resize-y bg-transparent max-lg:scroll-mb-24"
             maxLength={10000}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

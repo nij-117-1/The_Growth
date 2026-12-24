@@ -12,9 +12,12 @@ export default function RoleplayRoutePage() {
   return (
     <>
       <SetPageTitle title="Roleplay Chat" />
-      <ToolSessions toolId="linguistic.roleplay" label="roleplay" picker>
-        <RoleplayPage />
-      </ToolSessions>
+      {/* Phones: the chat header has its own "All sessions" button, so hide the wrapper's row. */}
+      <div className="max-md:[&>div:has(+.contents)]:hidden max-md:[&>p]:mb-6">
+        <ToolSessions toolId="linguistic.roleplay" label="roleplay" picker>
+          <RoleplayPage />
+        </ToolSessions>
+      </div>
     </>
   );
 }

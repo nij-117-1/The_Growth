@@ -20,7 +20,7 @@ export function SelectBox({ className, ...props }: SelectHTMLAttributes<HTMLSele
     <select
       {...props}
       className={cn(
-        "h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:h-8 md:text-sm",
+        "h-11 sm:h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:h-8 md:text-sm",
         className,
       )}
     />
@@ -69,16 +69,16 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive, onConfirm, children }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-md:max-h-[90dvh] max-md:overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-11 sm:min-h-8">Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="min-h-11 md:min-h-8">Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className={cn("min-h-11 sm:min-h-8", destructive && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+            className={cn("min-h-11 md:min-h-8", destructive && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
             onClick={onConfirm}
           >
             {confirmLabel}

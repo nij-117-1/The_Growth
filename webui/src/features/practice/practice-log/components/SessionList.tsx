@@ -46,7 +46,7 @@ export function SessionList({ sessions, editingId, onEdit, onData }: Props) {
         ))}
       </ul>
       {sessions.length > shown ? (
-        <Button type="button" variant="outline" className="h-11 w-full sm:h-8 sm:w-auto" onClick={() => setShown((n) => n + PAGE)}>
+        <Button type="button" variant="outline" className="h-11 w-full sm:w-auto lg:h-8" onClick={() => setShown((n) => n + PAGE)}>
           Show more ({sessions.length - shown} older)
         </Button>
       ) : null}
@@ -142,16 +142,16 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => onEdit(s)} disabled={busy} aria-label={`Edit session ${label}`}>
+        <Button type="button" variant="outline" className="h-11 lg:h-8" onClick={() => onEdit(s)} disabled={busy} aria-label={`Edit session ${label}`}>
           <Pencil /> Edit
         </Button>
-        <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={debrief} disabled={busy} aria-label={`${s.debrief ? "Redo" : "Get"} AI debrief for ${label}`}>
+        <Button type="button" variant="outline" className="h-11 lg:h-8" onClick={debrief} disabled={busy} aria-label={`${s.debrief ? "Redo" : "Get"} AI debrief for ${label}`}>
           <Sparkles /> {s.debrief ? "Redo debrief" : "AI debrief"}
         </Button>
         <Button
           type="button"
           variant={del.armed ? "destructive" : "ghost"}
-          className="h-11 sm:h-8"
+          className="h-11 max-sm:ml-auto lg:h-8"
           onClick={remove}
           onBlur={del.disarm}
           disabled={busy}

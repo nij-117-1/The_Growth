@@ -69,7 +69,7 @@ function ReplyFeedback({
   onRateReason?: (reason: FeedbackReason) => void;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-md:contents max-md:space-y-0">
       <div className="flex items-center gap-0.5 text-muted-foreground" role="group" aria-label="Rate this reply">
         <Button
           variant="ghost"
@@ -95,7 +95,7 @@ function ReplyFeedback({
         </Button>
       </div>
       {rating === "down" && onRateReason && (
-        <fieldset className="space-y-1.5">
+        <fieldset className="space-y-1.5 max-md:w-full">
           <legend className="text-xs text-muted-foreground">What went wrong? (optional)</legend>
           <div className="flex flex-wrap gap-1.5">
             {FEEDBACK_REASONS.map((option) => (
@@ -220,7 +220,7 @@ export function MessageBubble({
     return (
       <div className="group flex flex-col items-end gap-1">
         {editing ? (
-          <div className="w-full max-w-[90%] space-y-2 rounded-3xl border bg-card p-3 shadow-sm sm:max-w-[80%]">
+          <div className="w-full space-y-2 rounded-3xl border bg-card p-3 shadow-sm md:max-w-[80%]">
             <VoiceTextarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -241,7 +241,7 @@ export function MessageBubble({
             </div>
           </div>
         ) : (
-          <div className="max-w-[90%] whitespace-pre-wrap break-words rounded-3xl bg-muted px-4 py-2.5 text-base leading-relaxed text-foreground md:text-[15px] sm:max-w-[80%]">
+          <div className="max-w-[90%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-3xl bg-muted px-4 py-2.5 text-base leading-relaxed text-foreground md:text-[15px] sm:max-w-[80%]">
             {text}
           </div>
         )}
@@ -252,7 +252,8 @@ export function MessageBubble({
 
   return (
     <div className="group flex gap-3">
-      <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+      {/* Phones give the reply the full width; the name line identifies the agent. */}
+      <div className="mt-0.5 flex size-7 max-md:hidden shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Bot className="size-3.5" aria-hidden="true" />
       </div>
       {/* Prose is capped near 65 characters a line on wide screens, as the desktop template asks. */}
@@ -276,10 +277,13 @@ export function MessageBubble({
           // One document: the automatic card layout would collapse parts of a reply while it streams.
           return <MarkdownContent key={index} content={part.text} layout="prose" size="base" className="text-base leading-relaxed md:text-[15px]" />;
         })}
-        {actions}
-        {text && onRate && (
-          <ReplyFeedback rating={rating} reason={reason} onRate={onRate} onRateReason={onRateReason} />
-        )}
+        {/* One row on phones: copy, regenerate and the two ratings. */}
+        <div className="space-y-3 max-md:flex max-md:flex-wrap max-md:items-center max-md:space-y-0">
+          {actions}
+          {text && onRate && (
+            <ReplyFeedback rating={rating} reason={reason} onRate={onRate} onRateReason={onRateReason} />
+          )}
+        </div>
       </div>
     </div>
   );

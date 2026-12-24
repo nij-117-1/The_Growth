@@ -64,7 +64,7 @@ export function ProjectBlueprintResult({
       <CardContent className="space-y-4 p-4 sm:p-5">
         <ResultActions getText={() => markdown} filename="project-blueprint" onRegenerate={onRegenerate} disabled={busy} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" className="h-11 sm:h-8" onClick={onSave} disabled={busy || saving || saved || !result.project_name.trim()}>
+          <Button type="button" className="h-11 sm:h-11 md:h-8 max-md:h-11 max-md:w-full" onClick={onSave} disabled={busy || saving || saved || !result.project_name.trim()}>
             {saved ? "Saved to My Projects" : saving ? "Saving…" : "Save to My Projects"}
           </Button>
           {saved && (

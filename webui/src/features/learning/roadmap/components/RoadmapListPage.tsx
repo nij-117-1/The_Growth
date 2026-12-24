@@ -86,7 +86,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learning Roadmap</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          <p className="max-w-2xl text-sm text-muted-foreground max-md:line-clamp-2 sm:text-base">
             Turn a goal into an ordered path from where you are to where you want
             to be, and always know the next step.
           </p>
@@ -101,7 +101,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
       )}
 
       {roadmaps.length > 3 && (
-        <div className="relative max-w-sm">
+        <div className="relative max-w-sm max-md:max-w-none">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <VoiceInput
             type="search"
@@ -109,7 +109,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search roadmaps…"
             aria-label="Search roadmaps"
-            className="h-11 pl-9 sm:h-8"
+            className="h-11 sm:h-11 pl-9 md:h-8"
           />
         </div>
       )}
@@ -125,7 +125,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
       ) : visible.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No roadmaps match “{query}”.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 max-md:gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((roadmap) => (
             <RoadmapCard key={roadmap.id} roadmap={roadmap} onDelete={setPendingDelete} />
           ))}

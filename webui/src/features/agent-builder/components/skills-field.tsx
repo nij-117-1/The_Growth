@@ -54,13 +54,14 @@ export function SkillsField({ rows, onChange, library }: SkillsFieldProps) {
 
       {rows.map((row) => (
         <div key={row.id} className="space-y-3 rounded-md border p-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 *:min-w-0 max-md:grid-cols-1 sm:grid-cols-2">
             <div className="space-y-1">
               <span className="text-xs font-medium text-muted-foreground">Name</span>
               <Input
                 value={row.name}
                 onChange={(event) => update(row.id, { name: event.target.value })}
                 placeholder="code-review"
+                autoCapitalize="none"
                 maxLength={64}
                 aria-label="Skill name"
               />
@@ -82,7 +83,7 @@ export function SkillsField({ rows, onChange, library }: SkillsFieldProps) {
               value={row.instructions}
               onChange={(event) => update(row.id, { instructions: event.target.value })}
               placeholder="When reviewing code: check correctness, style, and edge cases..."
-              className="min-h-24"
+              className="min-h-24 max-md:max-h-[50dvh]"
               aria-label="Skill instructions"
             />
           </div>
@@ -95,7 +96,7 @@ export function SkillsField({ rows, onChange, library }: SkillsFieldProps) {
         </div>
       ))}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-md:flex-col">
         <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => add()}>
           <Plus aria-hidden="true" />
           Write a skill

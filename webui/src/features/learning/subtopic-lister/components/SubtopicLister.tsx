@@ -38,7 +38,7 @@ const EMPTY_INPUT_HINT =
 /** Stops waiting for the in-flight request. The server call itself is not aborted. */
 function CancelButton({ onCancel }: { onCancel: () => void }) {
   return (
-    <Button type="button" variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" onClick={onCancel}>
+    <Button type="button" variant="outline" className="h-11 w-full sm:h-11 md:h-9 sm:w-auto" onClick={onCancel}>
       <X className="size-4" />
       Cancel
     </Button>
@@ -205,7 +205,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
             Leave empty to continue from what you have finished in your roadmaps.
           </p>
           <VoiceInput
-            className="h-11 sm:h-8"
+            className="h-11 sm:h-11 md:h-8"
             id="sl-topic"
             aria-describedby="sl-topic-hint"
             enterKeyHint="go"
@@ -225,7 +225,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
             }}
             disabled={pending}
           >
-            <SelectTrigger id="sl-level" className="h-11 w-full sm:h-8">
+            <SelectTrigger id="sl-level" className="h-11 w-full sm:h-11 md:h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -291,7 +291,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
           {EMPTY_INPUT_HINT}
         </p>
       ) : null}
-      <div data-form-actions className="flex flex-col gap-2 sm:flex-row">
+      <div data-form-actions className="flex flex-col gap-2 sm:flex-row max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-1 max-md:border-t max-md:border-border/60 max-md:bg-background/95 max-md:px-1 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
         {!showResult && error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -299,7 +299,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
         ) : null}
         <Button
           type="submit"
-          className="h-11 w-full sm:h-9"
+          className="h-11 w-full sm:h-11 md:h-9"
           disabled={pending || !canSuggest}
           aria-describedby={!canSuggest ? "sl-empty-hint" : undefined}
         >
@@ -311,6 +311,20 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
     </form>
   );
 
+  // Above the list on desktop, in the bottom bar on phones, so it stays in reach while ticking.
+  const keptRow = (
+    <>
+      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+        <Check className="size-3.5 text-primary" />
+        {kept} kept
+      </p>
+      <Button variant="outline" className="h-11 sm:h-11 md:h-8" disabled={adding} onClick={addToList}>
+        <Plus className="size-4" />
+        {adding ? "Adding…" : "Add to my topic list"}
+      </Button>
+    </>
+  );
+
   const resultPage = showResult ? (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -319,26 +333,15 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
           {draft.resultTopic ? `Subtopics of ${draft.resultTopic}` : "Next subtopics"}
         </h2>
         <div className="flex items-center gap-1">
-          <ListenButton text={plain} label="subtopics" className="h-11 sm:h-8" />
-          <Button variant="outline" size="sm" className="h-11 max-sm:size-11 max-sm:px-0 sm:h-7" onClick={() => copy(plain)}>
+          <ListenButton text={plain} label="subtopics" className="h-11 sm:h-11 md:h-8" />
+          <Button variant="outline" size="sm" className="h-11 max-sm:size-11 max-sm:px-0 sm:h-11 md:h-7" onClick={() => copy(plain)}>
             <Copy className="size-4" />
             <span className="max-sm:sr-only">{kept > 0 ? "Copy kept" : "Copy all"}</span>
           </Button>
         </div>
       </div>
 
-      {kept > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Check className="size-3.5 text-primary" />
-            {kept} kept
-          </p>
-          <Button variant="outline" className="h-11 sm:h-8" disabled={adding} onClick={addToList}>
-            <Plus className="size-4" />
-            {adding ? "Adding…" : "Add to my topic list"}
-          </Button>
-        </div>
-      ) : null}
+      {kept > 0 ? <div className="flex flex-wrap items-center justify-between gap-2 max-md:hidden">{keptRow}</div> : null}
 
       <div className="overflow-hidden rounded-lg border bg-card">
         {subtopics.map((item, index) => (
@@ -379,8 +382,9 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
       {noticeLine}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {!canSuggest && !pending ? <p className="text-sm text-muted-foreground">{EMPTY_INPUT_HINT}</p> : null}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button className="h-11 w-full sm:h-9" onClick={suggest} disabled={pending || !canSuggest}>
+      <div className="flex flex-col gap-2 md:flex-row max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-1 max-md:border-t max-md:border-border/60 max-md:bg-background/95 max-md:px-1 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
+        {kept > 0 ? <div className="flex items-center justify-between gap-2 md:hidden">{keptRow}</div> : null}
+        <Button className="h-11 w-full sm:h-11 md:h-9" onClick={suggest} disabled={pending || !canSuggest}>
           <Sparkles className="size-4" />
           {pending ? "Finding subtopics…" : "Find more"}
         </Button>
@@ -399,7 +403,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
         <Button
           variant={confirmReset ? "destructive" : "ghost"}
           size={confirmReset ? "sm" : "icon"}
-          className={confirmReset ? "h-11 sm:h-8" : "size-11 sm:size-8"}
+          className={confirmReset ? "h-11 sm:h-11 md:h-8" : "size-11 max-md:w-auto max-md:gap-1.5 max-md:px-3 md:size-8"}
           aria-label={confirmReset ? undefined : "Reset form and results"}
           onClick={() => (confirmReset ? reset() : setConfirmReset(true))}
           onBlur={() => setConfirmReset(false)}
@@ -408,7 +412,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
           }}
         >
           <RotateCcw className="size-4" />
-          {confirmReset ? "Reset form and results?" : null}
+          {confirmReset ? "Reset form and results?" : <span className="md:hidden">Reset</span>}
         </Button>
       }
       busy={pending}

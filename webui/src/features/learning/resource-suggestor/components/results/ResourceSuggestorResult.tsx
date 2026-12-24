@@ -57,8 +57,8 @@ function ResourceCard({
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
             {index + 1}
           </span>
-          <span className="min-w-0 flex-1">{resource.title}</span>
-          <Badge variant="secondary" className="ml-auto shrink-0 capitalize">
+          <span className="min-w-0 flex-1 max-md:basis-[calc(100%-2rem)] max-md:break-words">{resource.title}</span>
+          <Badge variant="secondary" className="ml-auto shrink-0 capitalize max-md:ml-0">
             {resource.type.replace(/_/g, " ")}
           </Badge>
           {resource.url && (
@@ -97,7 +97,7 @@ function ResourceCard({
             href={resource.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 max-w-full items-center gap-1.5 break-all rounded-md border border-border bg-card px-3 text-sm text-primary underline-offset-2 hover:bg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+            className="inline-flex min-h-11 max-w-full items-center gap-1.5 break-all rounded-md border border-border bg-card px-3 text-sm text-primary underline-offset-2 hover:bg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 max-md:min-h-11"
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-all">{resource.url}</span>
@@ -110,7 +110,7 @@ function ResourceCard({
             href={searchUrl(resource)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 max-md:min-h-11"
           >
             <Search className="h-3.5 w-3.5" aria-hidden />
             Search for it
@@ -125,7 +125,7 @@ function ResourceCard({
             size="sm"
             aria-pressed={saved}
             onClick={() => onProgress({ saved: !saved })}
-            className="min-h-11 gap-1.5 sm:min-h-8"
+            className="min-h-11 gap-1.5 md:min-h-8 max-md:min-h-11"
           >
             <Bookmark className={saved ? "fill-current" : undefined} aria-hidden />
             {saved ? "Saved" : "Save"}
@@ -136,7 +136,7 @@ function ResourceCard({
             size="sm"
             aria-pressed={done}
             onClick={() => onProgress({ done: !done })}
-            className="min-h-11 gap-1.5 sm:min-h-8"
+            className="min-h-11 gap-1.5 md:min-h-8 max-md:min-h-11"
           >
             <CheckCircle2 className={done ? "text-success" : undefined} aria-hidden />
             {done ? "Done" : "Mark done"}
@@ -144,7 +144,7 @@ function ResourceCard({
         </div>
 
         <details className="text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground sm:min-h-8">
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground md:min-h-8 max-md:min-h-11">
             Prerequisites and how to get it
           </summary>
           <div className="space-y-2 pb-1">
@@ -213,7 +213,7 @@ export function ResourceSuggestorResult({
           </p>
           {result.sources && result.sources.length > 0 && (
             <details className="rounded-md border border-border bg-card p-3">
-              <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground sm:min-h-0">
+              <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground md:min-h-0 max-md:min-h-11">
                 Search results used ({result.sources.length})
               </summary>
               <ul className="mt-2 space-y-2">
@@ -262,7 +262,7 @@ export function ResourceSuggestorResult({
                 size="sm"
                 disabled={busy}
                 onClick={() => onRefine(id)}
-                className="min-h-11 sm:min-h-8"
+                className="min-h-11 md:min-h-8 max-md:min-h-11"
               >
                 {REFINEMENTS[id].label}
               </Button>

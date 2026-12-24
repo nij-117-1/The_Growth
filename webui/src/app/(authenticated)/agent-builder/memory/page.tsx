@@ -4,6 +4,7 @@
  * memory each agent keeps about them.
  */
 import { Brain } from "lucide-react";
+import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentMemoryManager } from "@/features/agent-builder/components/memory/agent-memory-manager";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
@@ -19,7 +20,7 @@ export default async function AgentMemoryPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className={PHONE_PAGE}>
       <PageHeader
         icon={Brain}
         title="Agent Memory"

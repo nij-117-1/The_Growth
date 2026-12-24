@@ -68,7 +68,7 @@ export function PageAdminList({
             : "No pages yet. Add your first page to get started."}
         </p>
         {isFiltered && onResetFilters && (
-          <Button variant="outline" onClick={onResetFilters} className="h-11 gap-2 sm:h-8">
+          <Button variant="outline" onClick={onResetFilters} className="h-11 gap-2 sm:h-8 max-lg:pointer-coarse:h-11">
             <FilterX aria-hidden className="h-4 w-4" /> Reset filters
           </Button>
         )}
@@ -107,15 +107,15 @@ export function PageAdminList({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 sm:flex sm:items-center lg:flex-col xl:flex-row">
+              <div className="flex items-center gap-2 max-sm:justify-between max-sm:gap-4 max-sm:border-t max-sm:border-border max-sm:pt-3 sm:flex sm:items-center lg:flex-col xl:flex-row">
                 <Button
                   variant="outline"
                   onClick={() => onEdit(page)}
                   aria-label={`Edit ${page.title}`}
-                  className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
+                  className="h-11 gap-2 max-sm:flex-1 sm:h-8 max-lg:pointer-coarse:h-11"
                 >
                   <Edit aria-hidden className="h-4 w-4" />
-                  <span className="max-sm:sr-only">Edit</span>
+                  Edit
                 </Button>
 
                 <AlertDialog>
@@ -123,7 +123,7 @@ export function PageAdminList({
                     <Button
                       variant="destructive"
                       aria-label={`Delete ${page.title}`}
-                      className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
+                      className="h-11 gap-2 max-sm:px-4 sm:h-8 max-lg:pointer-coarse:h-11"
                       disabled={isDeleting === page.id}
                     >
                       {isDeleting === page.id ? (
@@ -131,22 +131,22 @@ export function PageAdminList({
                       ) : (
                         <Trash2 aria-hidden className="h-4 w-4" />
                       )}
-                      <span className="max-sm:sr-only">Delete</span>
+                      Delete
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent>
+                  <AlertDialogContent className="max-lg:max-h-[calc(100dvh-2rem)] max-lg:overflow-y-auto">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Delete this page?</AlertDialogTitle>
-                      <AlertDialogDescription>
+                      <AlertDialogDescription className="max-lg:wrap-anywhere">
                         Delete &ldquo;{page.title}&rdquo;? This cannot be undone. The page will be removed from the
                         dashboard and from search.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
+                      <AlertDialogCancel className="h-11 sm:h-8 max-lg:pointer-coarse:h-11">Cancel</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => onDelete(page.id)}
-                        className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90 sm:h-8"
+                        className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90 sm:h-8 max-lg:pointer-coarse:h-11"
                       >
                         Delete Page
                       </AlertDialogAction>

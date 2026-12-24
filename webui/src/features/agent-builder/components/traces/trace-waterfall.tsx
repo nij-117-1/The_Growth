@@ -5,10 +5,13 @@
  */
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check } from "lucide-react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import {
   flattenSpans,
@@ -22,6 +25,7 @@ import {
   traceOrigin,
   type TraceSpan,
 } from "../../lib/trace-view";
+import { useBackLayer } from "../use-back-layer";
 
 interface TraceWaterfallProps {
   spans: TraceSpan[];
@@ -35,8 +39,21 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
   const selected = rows.find((row) => row.span.span_id === selectedId)?.span ?? null;
   const inspectorRef = useRef<HTMLDivElement>(null);
 
+  // Phones show the span details in a sheet, so the list keeps its place.
+  const isPhone = useIsPhone();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const selectedIndex = rows.findIndex((row) => row.span.span_id === selectedId);
+
+  const sheetLayer = useBackLayer(() => setSheetOpen(false));
+
   function selectSpan(id: string) {
     setSelectedId(id);
+    if (isPhone) {
+      sheetLayer.enter();
+      setSheetOpen(true);
+      return;
+    }
     // Below xl the inspector sits under the list, so bring it into view.
     if (typeof window !== "undefined" && !window.matchMedia("(min-width: 1280px)").matches) {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,8 +66,9 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
       <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
         <div className="border-b px-4 py-2.5 text-xs font-medium text-muted-foreground">
           {rows.length} spans
+          <span className="md:hidden"> · tap one for details</span>
         </div>
-        <ul className="max-h-[50vh] divide-y overflow-y-auto xl:max-h-[70vh]">
+        <ul ref={listRef} className="divide-y md:max-h-[50vh] md:overflow-y-auto xl:max-h-[70vh]">
           {rows.map(({ span, depth }) => {
             const offsetMs = (span.start_time_ns - origin) / 1e6;
             const startPct = durationMs > 0 ? Math.min((offsetMs / durationMs) * 100, 100) : 0;
@@ -61,17 +79,19 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
               <li key={span.span_id}>
                 <button
                   type="button"
+                  data-span-id={span.span_id}
                   onClick={() => selectSpan(span.span_id)}
                   aria-current={isSelected ? "true" : undefined}
+                  aria-haspopup={isPhone ? "dialog" : undefined}
                   className={cn(
-                    "flex min-h-11 w-full flex-col justify-center gap-1.5 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    isSelected && "bg-accent",
+                    "flex min-h-11 w-full flex-col justify-center gap-1.5 py-2 pr-3 pl-[calc(0.75rem+min(var(--depth),5)*0.5rem)] text-left md:pl-[calc(0.75rem+var(--depth)*1rem)] transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    isSelected && "md:bg-accent",
                   )}
-                  style={{ paddingLeft: `${0.75 + depth * 1}rem` }}
+                  style={{ "--depth": depth } as CSSProperties}
                 >
                   <span className="flex min-w-0 items-center gap-2 text-xs">
-                    <span className="min-w-0 truncate font-mono font-medium">{span.name}</span>
-                    <Badge variant="outline" className="shrink-0 text-[10px]">
+                    <span className="line-clamp-2 min-w-0 break-all font-mono font-medium md:line-clamp-none md:truncate">{span.name}</span>
+                    <Badge variant="outline" className="hidden shrink-0 text-[10px] md:inline-flex">
                       {spanKindLabel(span)}
                     </Badge>
                     {failed && <AlertTriangle className="size-3.5 shrink-0 text-destructive" aria-label="Error" />}
@@ -79,7 +99,9 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
                       {formatDuration(span.duration_ms)}
                     </span>
                   </span>
-                  <span className="relative h-1.5 w-full rounded-full bg-muted">
+                  <span className="flex w-full items-center gap-2">
+                  <span className="w-20 shrink-0 truncate text-[11px] leading-none text-muted-foreground md:hidden">{spanKindLabel(span)}</span>
+                  <span className="relative h-1.5 min-w-0 flex-1 rounded-full bg-muted">
                     <span
                       className={cn(
                         "absolute inset-y-0 rounded-full",
@@ -88,6 +110,7 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
                       style={{ left: `${startPct}%`, width: `${widthPct}%` }}
                     />
                   </span>
+                  </span>
                 </button>
               </li>
             );
@@ -95,9 +118,58 @@ export function TraceWaterfall({ spans, durationMs }: TraceWaterfallProps) {
         </ul>
       </div>
 
-      <div ref={inspectorRef} className="min-w-0 scroll-mt-20">
-        {selected ? <SpanInspector span={selected} origin={origin} /> : null}
+      <div ref={inspectorRef} className="min-w-0 scroll-mt-20 max-md:hidden">
+        {selected && !isPhone ? <SpanInspector span={selected} origin={origin} /> : null}
       </div>
+
+      <Sheet open={isPhone && sheetOpen && selected !== null} onOpenChange={(open) => !open && sheetLayer.leave()}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="h-[92dvh]! gap-0 rounded-t-xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const row = listRef.current?.querySelector<HTMLElement>(`[data-span-id="${selectedId}"]`);
+            row?.focus({ preventScroll: true });
+            row?.scrollIntoView({ block: "nearest" });
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 border-b py-1 pr-2 pl-4">
+            <SheetTitle>
+              Span {selectedIndex + 1} of {rows.length}
+            </SheetTitle>
+            <SheetDescription className="sr-only">Input, output, token usage, and attributes of the selected span.</SheetDescription>
+            <Button type="button" variant="ghost" className="size-11" aria-label="Close span details" onClick={() => sheetLayer.leave()}>
+              <X aria-hidden="true" />
+            </Button>
+          </div>
+          <div key={selectedId} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {selected ? <SpanInspector span={selected} origin={origin} /> : null}
+          </div>
+          <div className="flex gap-2 border-t px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 flex-1"
+              disabled={selectedIndex <= 0}
+              onClick={() => setSelectedId(rows[selectedIndex - 1].span.span_id)}
+            >
+              <ChevronLeft aria-hidden="true" />
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 flex-1"
+              disabled={selectedIndex >= rows.length - 1}
+              onClick={() => setSelectedId(rows[selectedIndex + 1].span.span_id)}
+            >
+              Next
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -114,7 +186,7 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
   const finish = attrs["gen_ai.response.finish_reasons"];
 
   return (
-    <div className="space-y-4 rounded-lg border bg-card p-4">
+    <div className="space-y-4 p-4 md:rounded-lg md:border md:bg-card">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 break-all font-mono text-sm font-semibold">{span.name}</h2>
@@ -163,7 +235,7 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">
           All attributes ({Object.keys(attrs).length})
         </summary>
-        <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed">
+        <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed max-md:whitespace-pre-wrap max-md:break-all">
           {JSON.stringify(attrs, null, 2)}
         </pre>
       </details>
@@ -175,7 +247,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   return (
     <div className="min-w-0">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="truncate font-medium">{value || "-"}</dd>
+      <dd className="break-all font-medium md:truncate">{value || "-"}</dd>
     </div>
   );
 }

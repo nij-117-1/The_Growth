@@ -32,7 +32,7 @@ export function ArticleReader({ item, onBack }: ArticleReaderProps) {
 
   return (
     <article className="break-words space-y-4 rounded-xl border bg-card p-4 sm:p-6">
-      <Button type="button" variant="ghost" onClick={onBack} className="-ml-2 h-11 gap-1.5 lg:hidden">
+      <Button type="button" variant="ghost" onClick={onBack} className="-ml-2 h-11 gap-1.5 max-sm:-my-2 lg:hidden">
         <ArrowLeft className="h-4 w-4" />
         Back to articles
       </Button>

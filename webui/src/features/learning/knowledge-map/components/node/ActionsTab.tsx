@@ -34,11 +34,11 @@ export function ActionsTab({ c }: { c: NodeController }) {
     <div className="space-y-5">
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Make sense of it</h3>
-        <Button type="button" variant="outline" className="h-11 w-full justify-start gap-2 sm:h-9" disabled={ui.busy !== null || c.locked} onClick={() => void c.synthesise()}>
+        <Button type="button" variant="outline" className="h-11 sm:h-11 w-full justify-start gap-2 md:h-9" disabled={ui.busy !== null || c.locked} onClick={() => void c.synthesise()}>
           <Sparkles className="size-4" aria-hidden /> {node.synthesis ? "Summarise again" : "Summarise this branch"}
         </Button>
         <Synthesis node={node} busy={ui.busy === "synthesise"} notice={ui.notice.synthesise} />
-        <Button type="button" variant="outline" className="h-11 w-full justify-start gap-2 sm:h-9" onClick={c.focusHere} disabled={isRoot}>
+        <Button type="button" variant="outline" className="h-11 sm:h-11 w-full justify-start gap-2 md:h-9" onClick={c.focusHere} disabled={isRoot}>
           <Focus className="size-4" aria-hidden /> Show only this branch
         </Button>
       </section>
@@ -55,13 +55,13 @@ export function ActionsTab({ c }: { c: NodeController }) {
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Bring in and take out</h3>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-8" disabled={c.locked || c.room === 0} onClick={() => setImporting(true)}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 gap-2 md:h-8" disabled={c.locked || c.room === 0} onClick={() => setImporting(true)}>
             <Import className="size-4" aria-hidden /> Import here
           </Button>
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-8" onClick={() => void copyText(branchText(), "Branch copied as Markdown.")}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 gap-2 md:h-8" onClick={() => void copyText(branchText(), "Branch copied as Markdown.")}>
             <Copy className="size-4" aria-hidden /> Copy branch
           </Button>
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-8" onClick={() => downloadText(node.title, branchText())}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 gap-2 md:h-8" onClick={() => downloadText(node.title, branchText())}>
             <Download className="size-4" aria-hidden /> Download
           </Button>
         </div>
@@ -77,7 +77,7 @@ export function ActionsTab({ c }: { c: NodeController }) {
             { href: `/learning/memory-quiz?topic=${query}`, label: "Quiz" },
           ].map((link) => (
             <li key={link.href}>
-              <Link href={link.href} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 sm:min-h-7">
+              <Link href={link.href} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7 max-md:min-h-11">
                 {link.label}
               </Link>
             </li>
@@ -87,12 +87,12 @@ export function ActionsTab({ c }: { c: NodeController }) {
 
       <section className="space-y-2 border-t border-border pt-4">
         {prunable > 0 && (
-          <Button type="button" variant="outline" className="h-11 w-full justify-start gap-2 sm:h-9" disabled={c.locked} onClick={c.prune}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 w-full justify-start gap-2 md:h-9" disabled={c.locked} onClick={c.prune}>
             <Trash2 className="size-4" aria-hidden /> Prune {prunable} untouched AI {prunable === 1 ? "suggestion" : "suggestions"}
           </Button>
         )}
         {!isRoot && (
-          <Button type="button" variant="ghost" className="h-11 w-full justify-start gap-2 text-destructive hover:text-destructive sm:h-9" disabled={c.locked} onClick={c.remove}>
+          <Button type="button" variant="ghost" className="h-11 sm:h-11 w-full justify-start gap-2 text-destructive hover:text-destructive md:h-9" disabled={c.locked} onClick={c.remove}>
             <Trash2 className="size-4" aria-hidden /> Delete this branch
           </Button>
         )}
@@ -147,7 +147,7 @@ function Picker({
           value={valid ? value : ""}
           onChange={(event) => setValue(event.target.value)}
           disabled={disabled || options.length === 0}
-          className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:h-8"
+          className="h-11 sm:h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-8 max-md:h-11 max-md:text-base"
         >
           <option value="">{options.length ? "Choose a point…" : "No other place"}</option>
           {options.map((option) => (
@@ -156,7 +156,7 @@ function Picker({
             </option>
           ))}
         </select>
-        <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={disabled || !valid}>
+        <Button type="submit" variant="outline" className="h-11 sm:h-11 md:h-8 max-md:h-11" disabled={disabled || !valid}>
           {action}
         </Button>
       </div>

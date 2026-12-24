@@ -2,7 +2,7 @@
 /**
  * Navigation drawer below xl. Opened from the menu button in the navbar.
  * Empty search: areas, the current area's pages, recent pages and settings. Typing: matching
- * pages. `children` holds the phone-only controls that do not fit in the bar.
+ * pages. `children` holds the controls that do not fit in the bar below md.
  */
 "use client";
 
@@ -59,7 +59,7 @@ export function MobileNavigation({ pages, isAdmin, children }: MobileNavigationP
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="flex data-[side=left]:w-[min(20rem,88vw)] flex-col gap-0 p-0 pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]"
+        className="flex data-[side=left]:w-[min(20rem,88vw)] flex-col gap-0 p-0 pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] max-lg:[&>[data-slot=sheet-close]]:right-2 max-lg:[&>[data-slot=sheet-close]]:top-[calc(env(safe-area-inset-top)+0.5rem)] max-lg:[&>[data-slot=sheet-close]]:size-11 [@media(max-height:500px)]:max-lg:overflow-y-auto"
         // Do not raise the phone keyboard just because the drawer opened.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -83,7 +83,8 @@ export function MobileNavigation({ pages, isAdmin, children }: MobileNavigationP
           </div>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pb-[env(safe-area-inset-bottom)]">
+        <div // On short screens (phone landscape) the whole drawer scrolls instead.
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pb-[env(safe-area-inset-bottom)] [@media(max-height:500px)]:max-lg:flex-none [@media(max-height:500px)]:max-lg:overflow-visible">
           {results ? (
             results.length > 0 ? (
               <ul className="space-y-1 px-2">
@@ -110,8 +111,8 @@ export function MobileNavigation({ pages, isAdmin, children }: MobileNavigationP
           )}
         </div>
 
-        {/* Phones only: from sm these controls are in the navbar. */}
-        <SheetFooter className="mt-0 flex-row flex-wrap items-center justify-between gap-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+        {/* Below md only: from md these controls are in the navbar. */}
+        <SheetFooter className="mt-0 gap-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           {children}
         </SheetFooter>
       </SheetContent>

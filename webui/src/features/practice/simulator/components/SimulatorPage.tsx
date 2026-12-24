@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ArrowLeft, Plus, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { cn } from "@/lib/utils";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import {
   checkSessionGoalAction,
@@ -35,6 +36,8 @@ interface SimulatorPageProps {
   initialError: string | null;
 }
 
+type SessionView = "task" | "session";
+
 interface HintState {
   runId: string;
   /** Tasks given when the hint was asked. A hint only applies to that task. */
@@ -60,6 +63,8 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
   const [hint, setHint] = useState<HintState | null>(null);
   /** A short confirmation of a change the user may not see, such as a simulator moving into "Turned off". */
   const [notice, setNotice] = useState<string | null>(null);
+  /** Below lg the open session shows one of these at a time. From lg up both are on screen. */
+  const [view, setView] = useState<SessionView>("task");
   const busy = pending !== null;
 
   async function perform<T>(kind: Pending, action: () => Promise<ActionResult<T>>): Promise<T | null> {
@@ -92,6 +97,8 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     setError(null);
     setNotice(null);
     setActive(run);
+    // Read the goal first on a new session; resume straight in the conversation.
+    setView(run?.transcript.length ? "session" : "task");
     window.scrollTo({ top: 0 });
   }
 
@@ -101,6 +108,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
     setStartingId(null);
     if (run) {
       setHint(null);
+      setView("task");
       keep(run, true);
       window.scrollTo({ top: 0 });
     }
@@ -188,15 +196,15 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       {active ? (
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 max-sm:flex-nowrap max-sm:justify-start">
           <h1 className="min-w-0 break-words text-xl font-bold tracking-tight sm:text-2xl">
             {active.simulator.name}
             <span className="block text-sm font-normal text-muted-foreground">
               {active.simulator.field} · simulated by AI, not real
             </span>
           </h1>
-          <Button type="button" variant="outline" onClick={() => openSession(null)} disabled={busy} className="min-h-11 sm:min-h-9">
-            <ArrowLeft aria-hidden="true" /> All simulators
+          <Button type="button" variant="outline" onClick={() => openSession(null)} disabled={busy} className="min-h-11 max-sm:order-first max-sm:size-11 max-sm:shrink-0 max-sm:px-0 sm:min-h-9">
+            <ArrowLeft aria-hidden="true" /> <span className="max-sm:sr-only">All simulators</span>
           </Button>
         </header>
       ) : (
@@ -205,7 +213,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
             <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
               <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
             </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
+            <p className="max-w-2xl text-sm text-muted-foreground max-sm:hidden">
               Practise the real job where mistakes cost nothing: get a task, act on it, see what happens, and get judged on what
               you actually did.
             </p>
@@ -231,12 +239,37 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
 
       {active ? (
         <>
-          {/* On phones the task (goal, check, hint) comes first, so the goal is not pushed below a tall transcript. */}
+          {/* Phones and tablets: task and conversation are two views, so the input stays on screen. Both stay mounted. */}
+          <div role="group" aria-label="Session view" className="grid grid-cols-2 gap-1 rounded-lg border border-input p-1 lg:hidden">
+            {(["task", "session"] as const).map((value) => (
+              <Button
+                key={value}
+                type="button"
+                variant={view === value ? "default" : "ghost"}
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+                className="min-h-11"
+              >
+                {value === "task" ? (active.taskDone ? "Task · finished" : "Task") : "Terminal"}
+              </Button>
+            ))}
+          </div>
+
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-4">
-              <TerminalPanel key={active.id} run={active} pending={pending} error={sendError} onSend={sendInput} />
+            <div className={cn("min-w-0 space-y-4", view === "task" && !active.debrief && "max-lg:hidden")}>
+              <div className={cn(view === "task" && "max-lg:hidden")}>
+                <TerminalPanel
+                  key={active.id}
+                  run={active}
+                  pending={pending}
+                  error={sendError}
+                  shown={view === "session"}
+                  onShowTask={() => setView("task")}
+                  onSend={sendInput}
+                />
+              </div>
               {active.debrief ? (
-                <section aria-label="Debrief" className="space-y-2">
+                <section aria-label="Debrief" className={cn("space-y-2", view === "session" && "max-lg:hidden")}>
                   <h2 className="text-lg font-semibold">Debrief</h2>
                   <p className="text-xs text-muted-foreground">Written by AI. Check important details against a trusted source.</p>
                   <MarkdownContent content={active.debrief} layout="cards" listen={false} />
@@ -244,7 +277,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
               ) : null}
             </div>
             <TaskPanel
-              className="order-first lg:sticky lg:top-20 lg:order-none"
+              className={cn("max-lg:order-first lg:sticky lg:top-20", view === "session" && "max-lg:hidden")}
               run={active}
               pending={pending}
               hint={currentHint}
@@ -255,12 +288,14 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
               onNextTask={nextTask}
             />
           </div>
-          <TwoTapButton
-            label="Delete this session"
-            armedLabel={`Tap again to delete this ${active.simulator.name} session`}
-            onConfirm={removeSession}
-            disabled={busy}
-          />
+          <div className={cn(view === "session" && "max-lg:hidden")}>
+            <TwoTapButton
+              label="Delete this session"
+              armedLabel={`Tap again to delete this ${active.simulator.name} session`}
+              onConfirm={removeSession}
+              disabled={busy}
+            />
+          </div>
         </>
       ) : creating ? (
         <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />

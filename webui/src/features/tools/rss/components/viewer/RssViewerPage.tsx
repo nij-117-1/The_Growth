@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Newspaper, RefreshCw, Rss } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -69,21 +69,54 @@ export function RssViewerPage() {
   // Desktop always shows an article; phones show the list until one is picked.
   const reading = picked ?? filteredItems[0] ?? null;
 
+  // Below the two-pane width the article is its own screen: the browser's Back
+  // closes it, and the list returns to where the reader left it.
+  const listScroll = useRef<number | null>(null);
+  useEffect(() => {
+    const close = () => {
+      if (!window.history.state?.rssReader) setSelectedKey(null);
+    };
+    window.addEventListener("popstate", close);
+    return () => window.removeEventListener("popstate", close);
+  }, []);
+  useEffect(() => {
+    const top = listScroll.current;
+    if (selectedKey !== null || top === null) return;
+    listScroll.current = null;
+    requestAnimationFrame(() => window.scrollTo({ top }));
+  }, [selectedKey]);
+
+  const openItem = (key: string) => {
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      listScroll.current = window.scrollY;
+      window.history.pushState({ rssReader: true }, "");
+    }
+    setSelectedKey(key);
+    window.scrollTo({ top: 0 });
+  };
+  const closeItem = () => {
+    if (window.history.state?.rssReader) window.history.back();
+    else setSelectedKey(null);
+  };
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
+      {/* Phones: tabs and Refresh share one row; the navbar already names the page. */}
+      <div className={picked ? "max-lg:hidden sm:space-y-6" : "max-sm:flex max-sm:items-center max-sm:gap-2 sm:space-y-6"}>
       <RssTabs />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="max-sm:sr-only">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">RSS Viewer</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground max-lg:[@media(max-height:500px)]:hidden">
             New posts from the sites you follow, newest first, in one quiet place.
           </p>
         </div>
-        <Button variant="outline" className="h-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasEnabled || feedsLoading}>
+        <Button variant="outline" className="h-11 max-sm:size-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasEnabled || feedsLoading}>
           {refreshing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-          Refresh
+          <span className="max-sm:sr-only">Refresh</span>
         </Button>
+      </div>
       </div>
 
       {feedsLoading ? (
@@ -115,12 +148,14 @@ export function RssViewerPage() {
         </Card>
       ) : (
         <>
-          <FilterBar
-            feeds={enabledFeeds}
-            filters={filters}
-            availableCategories={availableCategories}
-            onFilterChange={setFilter}
-          />
+          <div className={picked ? "max-lg:hidden" : undefined}>
+            <FilterBar
+              feeds={enabledFeeds}
+              filters={filters}
+              availableCategories={availableCategories}
+              onFilterChange={setFilter}
+            />
+          </div>
 
           {error && (
             <Card role="alert" className="border-destructive/40 bg-destructive/5">
@@ -169,16 +204,13 @@ export function RssViewerPage() {
                       key={keyOf(item)}
                       item={item}
                       selected={reading !== null && keyOf(reading) === keyOf(item)}
-                      onSelect={() => {
-                        setSelectedKey(keyOf(item));
-                        window.scrollTo({ top: 0 });
-                      }}
+                      onSelect={() => openItem(keyOf(item))}
                     />
                   ))}
                 </div>
               </div>
               <div className={`min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto ${picked ? "" : "hidden lg:block"}`}>
-                <ArticleReader item={reading} onBack={() => setSelectedKey(null)} />
+                <ArticleReader item={reading} onBack={closeItem} />
               </div>
             </div>
           )}

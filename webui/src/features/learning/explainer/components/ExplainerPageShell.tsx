@@ -7,7 +7,8 @@
  *   1. Form page: the full form, with its own Generate button at the end.
  *   2. Result page: the output alone. "New query" at the bottom returns to the form, keeping the
  *      inputs so the next question is one edit away.
- *   A run moves the user to the result page. If a run fails, the user goes back to the form so the
+ *   A run moves the user to the result page. On phones the result page also has a back button at
+ *   the top, and switching pages scrolls to the start of the new one. If a run fails, the user goes back to the form so the
  *   error sits next to the button that caused it. A "View last result" button opens a result that
  *   was already generated.
  *
@@ -184,8 +185,6 @@ export function ExplainerPageShell({
 
     if (started) {
       setPhase("result");
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      resultRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     } else if (finished) {
       const failed = !!formRef.current?.querySelector(FORM_ALERT_SELECTOR);
       setPhase(hasResult && !failed ? "result" : "form");
@@ -205,6 +204,12 @@ export function ExplainerPageShell({
     if (stopNotice && !busy) stopNoticeRef.current?.focus();
   }, [stopNotice, busy]);
 
+  /** Narrow screens: switch page and show its start, not the old scroll position. */
+  function goTo(next: Phase) {
+    setPhase(next);
+    window.requestAnimationFrame(() => gridRef.current?.scrollIntoView({ block: "start" }));
+  }
+
   function stopWaiting() {
     setStopNotice(true);
     onStop?.();
@@ -219,6 +224,8 @@ export function ExplainerPageShell({
     }
     if (phase !== "result" || focusedRun.current || !window.matchMedia(NARROW_QUERY).matches) return;
     focusedRun.current = true;
+    // Scroll here, not when the run starts: until this render the result page was not displayed.
+    resultRef.current?.scrollIntoView({ block: "start" });
     resultRef.current?.focus({ preventScroll: true });
   }, [busy, phase]);
 
@@ -241,12 +248,13 @@ export function ExplainerPageShell({
             ref={descriptionRef}
             className={cn(
               "max-w-2xl text-sm text-muted-foreground",
-              !aboutOpen && "line-clamp-2 sm:line-clamp-none"
+              !aboutOpen && "line-clamp-2 sm:line-clamp-none",
+              onResultPage && "max-sm:hidden"
             )}
           >
             {description}
           </p>
-          {(clamped || aboutOpen) && (
+          {(clamped || aboutOpen) && !onResultPage && (
             <button
               type="button"
               className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
@@ -274,7 +282,7 @@ export function ExplainerPageShell({
         </p>
       )}
 
-      <div ref={gridRef} className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div ref={gridRef} className="grid max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <div
           ref={formRef}
           data-phase={phase}
@@ -289,8 +297,8 @@ export function ExplainerPageShell({
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full gap-2 lg:hidden"
-              onClick={() => setPhase("result")}
+              className="h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden"
+              onClick={() => goTo("result")}
             >
               {resultLabel}
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -304,8 +312,15 @@ export function ExplainerPageShell({
           ref={resultRef}
           data-phase={phase}
           tabIndex={-1}
-          className={cn("min-w-0 scroll-mt-(--sticky-top) space-y-4 outline-none", !onResultPage && "max-lg:hidden")}
+          className={cn(
+            "min-w-0 scroll-mt-(--sticky-top) space-y-4 outline-none max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))]",
+            !onResultPage && "max-lg:hidden"
+          )}
         >
+          <Button type="button" variant="ghost" className="h-11 gap-2 px-2 sm:h-11 md:hidden" onClick={() => goTo("form")} disabled={busy}>
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            {backLabel}
+          </Button>
           {busy && (busyLabel || onStop) && (
             <div
               role="status"
@@ -319,7 +334,7 @@ export function ExplainerPageShell({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-8"
+                  className="min-h-11 md:min-h-8"
                   onClick={stopWaiting}
                 >
                   Stop waiting
@@ -341,8 +356,8 @@ export function ExplainerPageShell({
           <Button
             type="button"
             variant="outline"
-            className="h-11 w-full gap-2 lg:hidden"
-            onClick={() => setPhase("form")}
+            className="h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden"
+            onClick={() => goTo("form")}
             disabled={busy}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />

@@ -55,7 +55,7 @@ export function PuzzleHistory({ past, current, disabled, onResume }: PuzzleHisto
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11 lg:h-8"
+                      className="h-11 sm:h-11 lg:h-8"
                       disabled={disabled}
                       onClick={() => onResume(round.id)}
                     >

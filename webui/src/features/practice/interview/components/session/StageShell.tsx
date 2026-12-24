@@ -30,7 +30,7 @@ export function StageShell({
   error,
 }: StageShellProps) {
   return (
-    <Card>
+    <Card className="max-lg:overflow-visible">
       <CardHeader className="space-y-1.5 pb-3">
         <div className="flex items-center gap-2">
           <span className="shrink-0 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
@@ -42,17 +42,22 @@ export function StageShell({
       </CardHeader>
       <CardContent className="space-y-4">
         {children}
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+        {error || actions ? (
+          // Phones and tablets: the actions stay at the bottom of the screen, with any error beside them.
+          <div className="space-y-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-4 max-lg:-mb-4 max-lg:space-y-2 max-lg:rounded-b-xl max-lg:bg-card max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+            {actions ? (
+              <div className="flex flex-row flex-wrap items-center justify-end gap-2 border-t pt-3 max-lg:[&>button]:h-11 max-lg:[&>button:last-child]:flex-1 max-[359px]:[&>button>svg]:hidden">{actions}</div>
+            ) : null}
           </div>
-        ) : null}
-        {actions ? (
-          <div className="flex flex-row-reverse flex-wrap justify-end gap-1.5 border-t pt-3 sm:flex-row sm:items-center sm:gap-2 max-sm:[&>button]:h-11 max-sm:[&>button:last-child]:w-full">{actions}</div>
         ) : null}
       </CardContent>
     </Card>

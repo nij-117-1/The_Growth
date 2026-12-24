@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/components/charts/Heatmap.tsx
+// src/features/tools/daily-schedule/components/charts/Heatmap.tsx
 /**
  * Calendar heatmap, one column per week and one row per weekday (Sunday at the top). Built with
  * plain CSS grid, so no chart library is needed for it.

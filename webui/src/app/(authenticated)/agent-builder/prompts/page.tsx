@@ -3,6 +3,7 @@
  * Prompt Studio: a library of prompts with a version history for each one.
  */
 import { ScrollText } from "lucide-react";
+import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { createPromptAction } from "@/features/agent-builder/actions/prompt-actions";
 import { StudioManager } from "@/features/agent-builder/components/studio/studio-manager";
@@ -15,7 +16,7 @@ export default async function PromptStudioPage() {
   const items = await prompts.list();
 
   return (
-    <div className="space-y-6">
+    <div className={PHONE_PAGE}>
       <PageHeader
         icon={ScrollText}
         title="Prompt Studio"

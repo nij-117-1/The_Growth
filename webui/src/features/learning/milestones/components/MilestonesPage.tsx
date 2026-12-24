@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, Plus, Target, Undo2 } from "lucide-react";
+import { Loader2, Plus, Sparkles, Target, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,6 +62,8 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
   const [form, setForm] = useState<FormTarget | null>(null);
   const [tab, setTab] = useState("ladder");
   const [addDraft, setAddDraft] = useState<MilestoneDraft | null>(null);
+  // Phones only: once a ladder exists, the suggest panel stays closed until asked for, so it is not buried under the list.
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const subject = data?.subject ?? null;
   const trees = data?.trees ?? [];
@@ -127,7 +129,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {loadError ?? "Milestones could not be loaded."}
         </p>
-        <Button type="button" className="min-h-11 sm:min-h-8" disabled={loading} onClick={() => void reload()}>
+        <Button type="button" className="min-h-11 md:min-h-8" disabled={loading} onClick={() => void reload()}>
           {loading ? "Loading…" : "Try again"}
         </Button>
       </div>
@@ -135,21 +137,22 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
   }
 
   const suggestFirst = milestones.length === 0 ? "order-first lg:order-none" : "";
+  const suggestPhone = milestones.length === 0 ? "" : suggestOpen ? "max-md:order-first" : "max-md:hidden";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 max-md:space-y-4">
       <header className="space-y-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Milestones & Portfolio</h1>
+          <h1 className="text-2xl font-semibold tracking-tight max-md:text-xl">Milestones & Portfolio</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Prove you are levelling up. Set things you can be seen to do, work on the next one, and keep the evidence as your portfolio.
+            <span className={milestones.length > 0 ? "max-md:hidden" : undefined}>Prove you are levelling up. Set things you can be seen to do, work on the next one, and keep the evidence as your portfolio.</span>
             {subject ? <> Subject: <span className="font-medium text-foreground">{subject.name}</span>.</> : null}
           </p>
         </div>
         {subject && milestones.length > 0 ? (
           <div className="max-w-xl space-y-1.5">
             <Progress value={pct} aria-label="Milestones achieved" />
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="text-sm text-muted-foreground max-md:[overflow-wrap:anywhere]">
               {achieved} of {milestones.length} achieved ({pct}%){next ? <> · Next: <span className="text-foreground">{next.title}</span></> : " · All done"}
             </p>
           </div>
@@ -174,7 +177,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
             <Button
               type="button"
               variant="outline"
-              className="min-h-11 sm:min-h-8"
+              className="min-h-11 md:min-h-8"
               disabled={busy}
               onClick={() => {
                 const target = milestones.find((m) => m.id === notice.undoId);
@@ -196,20 +199,26 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
         />
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="print:hidden">
-            <TabsTrigger value="ladder" className="min-h-11 sm:min-h-0">Milestones ({milestones.length})</TabsTrigger>
-            <TabsTrigger value="portfolio" className="min-h-11 sm:min-h-0">Portfolio ({achieved})</TabsTrigger>
+          <TabsList className="print:hidden max-md:h-12! max-md:w-full">
+            <TabsTrigger value="ladder" className="min-h-11 md:min-h-0">Milestones ({milestones.length})</TabsTrigger>
+            <TabsTrigger value="portfolio" className="min-h-11 md:min-h-0">Portfolio ({achieved})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="ladder" className="mt-4">
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+            <div className="grid gap-6 max-md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+              <div className="space-y-3 max-md:min-w-0">
+                <div className="flex items-center justify-between gap-2 max-md:flex-wrap">
                   <h2 className="text-base font-semibold">Your ladder</h2>
-                  <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={busy} onClick={() => setForm({ mode: "add", key: milestones.length })}>
+                  <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => setForm({ mode: "add", key: milestones.length })}>
                     <Plus className="mr-1.5 h-4 w-4" aria-hidden />
                     Add milestone
                   </Button>
+                  {milestones.length > 0 ? (
+                    <Button type="button" variant="secondary" className="min-h-11 w-full md:hidden" aria-expanded={suggestOpen} aria-controls="suggest-panel" onClick={() => setSuggestOpen((open) => !open)}>
+                      <Sparkles className="mr-1.5 h-4 w-4" aria-hidden />
+                      {suggestOpen ? "Hide suggestions" : "Suggest with AI"}
+                    </Button>
+                  ) : null}
                 </div>
                 {milestones.length === 0 ? (
                   <EmptyResult
@@ -240,7 +249,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
                   </ol>
                 )}
               </div>
-              <div className={`${suggestFirst} lg:sticky lg:top-4`}>
+              <div id="suggest-panel" className={`${suggestFirst} ${suggestPhone} lg:sticky lg:top-4`}>
                 <SuggestPanel
                   key={subject.id}
                   subject={subject}
@@ -290,7 +299,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
 
       {!subject ? (
         <p className="text-sm">
-          <Link href="/learning" className="text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href="/learning" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Go to Learning
           </Link>
         </p>

@@ -97,7 +97,7 @@ export function ExplainerChat({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
+          <p className={cn("max-w-2xl text-sm text-muted-foreground", turns.length > 0 && "max-md:hidden")}>{description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 empty:hidden sm:shrink-0 sm:justify-end">{headerAction}</div>
       </header>
@@ -118,7 +118,7 @@ export function ExplainerChat({
                 type="button"
                 variant={confirmingClear ? "destructive" : "ghost"}
                 size="sm"
-                className="min-h-11 sm:min-h-8"
+                className="min-h-11 md:min-h-8"
                 onClick={handleClear}
                 disabled={pending !== null}
               >
@@ -161,7 +161,7 @@ export function ExplainerChat({
           {askError && !pending && (
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               <span className="min-w-0 flex-1">{askError}</span>
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={onRetry}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={onRetry}>
                 Try again
               </Button>
             </div>
@@ -169,13 +169,15 @@ export function ExplainerChat({
         </section>
       )}
 
+      {/* The Card clips overflow, which keeps the submit button in place here: in this short form a
+          stuck button would cover the first field. */}
       <Card>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4 pt-6 max-md:pt-2">
           {turns.length > 0 && (
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ask something new</p>
           )}
           {empty && examples && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:p-1">
               <span className="text-sm text-muted-foreground">Try:</span>
               {examples.map((example) => (
                 <Button
@@ -183,7 +185,7 @@ export function ExplainerChat({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-auto min-h-11 whitespace-normal text-left sm:min-h-8"
+                  className="h-auto min-h-11 whitespace-normal text-left max-md:shrink-0 max-md:whitespace-nowrap md:min-h-8"
                   onClick={example.onPick}
                 >
                   {example.label}

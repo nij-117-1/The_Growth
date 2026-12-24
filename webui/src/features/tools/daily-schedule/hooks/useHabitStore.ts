@@ -1,4 +1,4 @@
-// src/features/tools/habit-tracker/hooks/useHabitStore.ts
+// src/features/tools/daily-schedule/hooks/useHabitStore.ts
 "use client";
 
 import { useCallback, useRef, useState } from "react";
@@ -26,7 +26,7 @@ export function useHabitStore(initial: HabitData) {
     setData(clean);
     saveHabitDataAction(clean)
       .then((result) => setSaveError(result.ok ? null : result.error))
-      .catch(() => setSaveError("Could not save habits. Check your connection."));
+      .catch(() => setSaveError("Could not save your schedule. Check your connection."));
   }, []);
 
   const addHabit = useCallback(

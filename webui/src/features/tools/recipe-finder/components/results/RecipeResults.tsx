@@ -26,7 +26,7 @@ function Chips({ items, empty }: { items: string[]; empty: string }) {
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((item, index) => (
-        <span key={`${index}-${item}`} className="rounded-md bg-muted px-2.5 py-1 text-sm">
+        <span key={`${index}-${item}`} className="max-w-full break-words rounded-md bg-muted px-2.5 py-1 text-sm">
           {item}
         </span>
       ))}
@@ -113,7 +113,7 @@ export function RecipeResults({
   busy?: boolean;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-lg:[&_[role=toolbar]_button]:h-11">
       <ResultActions
         filename="what-can-i-cook"
         getText={() => recipesToMarkdown(result)}

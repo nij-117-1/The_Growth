@@ -64,7 +64,7 @@ export function StartStoryForm() {
         <Textarea id="story-notes" rows={5} maxLength={MAX_NOTES} placeholder="Paste notes or docs. The facts in the story will come from them." value={notes} onChange={(e) => setNotes(e.target.value)} disabled={pending} />
       </details>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" className="h-11 w-full gap-2 sm:w-auto" disabled={pending}>
+      <Button type="submit" className="h-11 sm:h-11 w-full gap-2 sm:w-auto md:h-8" disabled={pending}>
         {pending ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
         {pending ? "Writing chapter 1…" : "Tell me the story"}
       </Button>

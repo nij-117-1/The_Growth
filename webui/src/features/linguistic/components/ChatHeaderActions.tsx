@@ -49,10 +49,10 @@ export function ChatHeaderActions({ newLabel, status, hasMessages, disabled, onN
         disabled={disabled || !hasMessages}
         aria-label={confirming ? "Tap again to discard chat" : newLabel}
         title={confirming ? "Tap again to discard chat" : newLabel}
-        className="size-11 gap-1.5 px-0 sm:h-8 sm:w-auto sm:px-2.5"
+        className="size-11 gap-1.5 px-0 md:h-8 md:w-auto md:px-2.5"
       >
-        <Eraser className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-        <span className={confirming ? "max-sm:sr-only" : "hidden sm:inline"}>
+        <Eraser className="h-4 w-4 md:h-3.5 md:w-3.5" />
+        <span className={confirming ? "max-md:sr-only" : "hidden md:inline"}>
           {confirming ? "Tap again to discard chat" : newLabel}
         </span>
       </Button>

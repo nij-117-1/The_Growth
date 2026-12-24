@@ -64,7 +64,7 @@ export function TodayPanel({
                 <>
                   <Link
                     href={`/learning/topic-of-the-day/${broad.id}/${topic.id}`}
-                    className="line-clamp-2 rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    className="line-clamp-2 rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
                   >
                     {topic.title || "Untitled topic"}
                   </Link>
@@ -72,11 +72,11 @@ export function TodayPanel({
                 </>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button className="h-11 sm:h-8" disabled={busyId !== null} onClick={() => void getTopic(broad.id)}>
+                  <Button className="h-11 sm:h-11 md:h-8" disabled={busyId !== null} onClick={() => void getTopic(broad.id)}>
                     <CalendarDays className="size-4" />
                     {busyId === broad.id ? "Choosing…" : "Get today's topic"}
                   </Button>
-                  <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-8")}>
+                  <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
                     Options
                   </Link>
                   <p role="status" className="sr-only">

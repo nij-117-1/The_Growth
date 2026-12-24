@@ -76,7 +76,7 @@ export function AddQuestionForm({ topics, onAdded }: AddQuestionFormProps) {
             {error}
           </p>
         )}
-        <Button type="submit" variant="outline" disabled={!canSave} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
+        <Button type="submit" variant="outline" disabled={!canSave} className="h-11 w-full gap-2 sm:h-11 md:h-9 sm:w-auto">
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
           {isPending ? "Adding…" : "Add question"}
         </Button>

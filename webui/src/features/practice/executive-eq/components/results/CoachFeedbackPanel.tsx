@@ -76,7 +76,7 @@ function FeedbackBody({ review, previousGrade, disabled, onUseRewrite }: Feedbac
         <Button
           type="button"
           variant="outline"
-          className="h-11 gap-2 sm:h-9"
+          className="h-11 max-lg:h-11! gap-2 lg:h-9"
           disabled={disabled}
           onClick={() => onUseRewrite(evaluation.the_rewritten_pro_move)}
         >
@@ -85,7 +85,7 @@ function FeedbackBody({ review, previousGrade, disabled, onUseRewrite }: Feedbac
         </Button>
       </div>
 
-      <Disclosure title="Why this grade">
+      <Disclosure title="Why this grade" className="max-lg:[&>summary]:min-h-11">
         <div className="space-y-1">
           <h3 className="text-sm font-semibold">Reading the subtext</h3>
           <MarkdownContent content={evaluation.subtext_accuracy} listen={false} className={BODY} />

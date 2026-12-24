@@ -7,7 +7,7 @@ import type { PracticeInsights } from "../types";
 
 function Stat({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <div className="rounded-xl border border-border bg-card p-4 text-card-foreground max-sm:p-3">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden>{icon}</span>
         {label}
@@ -53,7 +53,7 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Stat icon={<TrendingUp className="size-4" />} label="This week" value={`${current.minutes} min`} sub={`${current.sessions} ${current.sessions === 1 ? "session" : "sessions"}`} />
         <Stat
           icon={<Target className="size-4" />}
@@ -73,9 +73,9 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
         </div>
       ) : null}
 
-      <section aria-label="Minutes per week" className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+      <section aria-label="Minutes per week" className="rounded-xl border border-border bg-card p-4 text-card-foreground max-sm:p-3">
         <h2 className="text-base font-semibold">Minutes per week (last 8 weeks)</h2>
-        <ul className="mt-4 flex h-44 items-end gap-2">
+        <ul className="mt-4 flex h-44 items-end gap-2 max-sm:gap-1">
           {weeks.map((w, i) => {
             const isCurrent = i === weeks.length - 1;
             return (
@@ -85,7 +85,7 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
                   className={cn("w-full rounded-t-md", isCurrent ? "bg-primary" : "bg-primary/40")}
                   style={{ height: `${Math.max(w.minutes > 0 ? 4 : 1, (w.minutes / max) * 100)}%` }}
                 />
-                <span className="text-[0.7rem] text-muted-foreground">{shortDate(w.weekStart)}</span>
+                <span className="text-[0.7rem] text-muted-foreground max-sm:text-[0.65rem]">{shortDate(w.weekStart)}</span>
               </li>
             );
           })}
@@ -102,19 +102,19 @@ export function InsightsPanel({ insights, subjectName }: { insights: PracticeIns
           <caption className="sr-only">Sessions and average effort per week</caption>
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2 font-medium">Week of</th>
-              <th scope="col" className="px-3 py-2 font-medium">Minutes</th>
-              <th scope="col" className="px-3 py-2 font-medium">Sessions</th>
-              <th scope="col" className="px-3 py-2 font-medium">Avg effort</th>
+              <th scope="col" className="px-3 py-2 max-sm:px-2 font-medium">Week of</th>
+              <th scope="col" className="px-3 py-2 max-sm:px-2 font-medium">Minutes</th>
+              <th scope="col" className="px-3 py-2 max-sm:px-2 font-medium">Sessions</th>
+              <th scope="col" className="px-3 py-2 max-sm:px-2 font-medium">Avg effort</th>
             </tr>
           </thead>
           <tbody>
             {[...weeks].reverse().map((w) => (
               <tr key={w.weekStart} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 text-left font-normal">{w.weekStart}</th>
-                <td className="px-3 py-2 tabular-nums">{w.minutes}</td>
-                <td className="px-3 py-2 tabular-nums">{w.sessions}</td>
-                <td className="px-3 py-2 tabular-nums">{w.avgEffort ?? "–"}</td>
+                <th scope="row" className="px-3 py-2 max-sm:px-2 text-left font-normal">{w.weekStart}</th>
+                <td className="px-3 py-2 max-sm:px-2 tabular-nums">{w.minutes}</td>
+                <td className="px-3 py-2 max-sm:px-2 tabular-nums">{w.sessions}</td>
+                <td className="px-3 py-2 max-sm:px-2 tabular-nums">{w.avgEffort ?? "–"}</td>
               </tr>
             ))}
           </tbody>

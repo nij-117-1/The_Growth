@@ -43,8 +43,8 @@ export function IdiomResult({ lesson, targetLanguage }: { lesson: IdiomLesson; t
             <p className="break-words text-sm text-muted-foreground">{lesson.phonetic_pronunciation}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            <ListenButton text={idiom} language={targetLanguage} label="the idiom" caption="Hear it" className="h-11 shrink-0 sm:h-8" />
-            <ListenButton text={idiom} language={targetLanguage} rate={SLOW_RATE} label="the idiom slowly" caption="Slowly" className="h-11 shrink-0 sm:h-8" />
+            <ListenButton text={idiom} language={targetLanguage} label="the idiom" caption="Hear it" className="h-11 shrink-0 max-md:flex-1 max-md:border-border md:h-8" />
+            <ListenButton text={idiom} language={targetLanguage} rate={SLOW_RATE} label="the idiom slowly" caption="Slowly" className="h-11 shrink-0 max-md:flex-1 max-md:border-border md:h-8" />
           </div>
         </div>
 
@@ -65,7 +65,7 @@ export function IdiomResult({ lesson, targetLanguage }: { lesson: IdiomLesson; t
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className={HEADING}>In a conversation</h3>
-              <ListenButton text={lines.map((line) => line.text).join("\n")} language={targetLanguage} label="the dialogue" caption="Play dialogue" className="h-11 shrink-0 sm:h-8" />
+              <ListenButton text={lines.map((line) => line.text).join("\n")} language={targetLanguage} label="the dialogue" caption="Play dialogue" className="h-11 shrink-0 md:h-8" />
             </div>
             <Dialogue lines={lines} />
             {translation.length > 0 && (

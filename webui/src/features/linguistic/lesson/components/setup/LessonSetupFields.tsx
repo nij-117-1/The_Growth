@@ -109,7 +109,12 @@ export function LessonSetupFields({ toolId, topic, level, disabled, onTopicChang
         {canUndo ? `Suggested topic: ${topic}` : ""}
       </p>
       {!topic.trim() && (
-        <div role="group" aria-label="Example topics" className="flex flex-wrap gap-2">
+        // Phones: one swipeable row, so the level and the Start button stay near the topic field.
+        <div
+          role="group"
+          aria-label="Example topics"
+          className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-1 max-md:pl-1 max-md:pr-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+        >
           {EXAMPLE_TOPICS.map((example) => (
             <button
               key={example}
@@ -117,7 +122,7 @@ export function LessonSetupFields({ toolId, topic, level, disabled, onTopicChang
               onClick={() => onTopicChange(example)}
               disabled={disabled || isSuggesting}
               className={cn(
-                "min-h-11 rounded-full border border-border px-3 text-left text-xs text-muted-foreground md:min-h-8",
+                "min-h-11 rounded-full border border-border px-3 text-left text-xs text-muted-foreground md:min-h-8 max-md:shrink-0 max-md:whitespace-nowrap max-md:text-sm",
                 "outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               )}
             >

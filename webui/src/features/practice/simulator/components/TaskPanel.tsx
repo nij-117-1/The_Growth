@@ -81,7 +81,9 @@ export function TaskPanel({ run, pending, hint, error, className, onCheck, onHin
               <BookOpen aria-hidden="true" /> {pending === "debrief" ? "Writing the debrief…" : "Compare with an expert"}
             </Button>
           ) : (
-            <p className="text-xs text-muted-foreground">The debrief is below the session.</p>
+            <p className="text-xs text-muted-foreground">
+              The debrief is below<span className="max-lg:hidden"> the session</span>.
+            </p>
           )}
         </div>
       ) : (

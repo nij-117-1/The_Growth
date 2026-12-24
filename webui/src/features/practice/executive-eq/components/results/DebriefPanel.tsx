@@ -29,7 +29,7 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
 
   return (
     <Disclosure
-      className="bg-card"
+      className="bg-card max-lg:[&>summary]:min-h-11"
       title={debrief.averageGrade ? `Progress · average ${debrief.averageGrade} this meeting` : "Progress"}
     >
       {debrief.reviews > 0 && (
@@ -56,7 +56,7 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
               );
             })}
           </ol>
-          <Button type="button" variant="ghost" className="h-11 gap-2 px-2 sm:h-9" onClick={onClearProgress}>
+          <Button type="button" variant="ghost" className="h-11 max-lg:h-11! gap-2 px-2 lg:h-9" onClick={onClearProgress}>
             <Trash2 className="h-4 w-4" aria-hidden />
             Clear history
           </Button>

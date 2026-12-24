@@ -35,9 +35,9 @@ export function ChangePasswordDialog({ username, onClose, onDone }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Reset password for {username}</DialogTitle>
+      <DialogContent className="max-lg:max-h-[90dvh] max-lg:overflow-y-auto sm:max-w-md max-lg:pointer-coarse:*:data-[slot=dialog-close]:size-11">
+        <DialogHeader className="max-lg:pr-10">
+          <DialogTitle className="max-lg:leading-snug max-lg:wrap-anywhere">Reset password for {username}</DialogTitle>
           <DialogDescription>This signs them out everywhere and unlocks sign-in.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
@@ -47,7 +47,7 @@ export function ChangePasswordDialog({ username, onClose, onDone }: Props) {
             <PasswordInput id="rp-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="rp-rules" />
             <PasswordRules id="rp-rules" password={password} />
           </div>
-          <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
+          <Button type="submit" className="h-11 w-full sm:h-9 max-lg:pointer-coarse:h-11" disabled={pending}>
             {pending ? 'Resetting...' : 'Reset password'}
           </Button>
         </form>

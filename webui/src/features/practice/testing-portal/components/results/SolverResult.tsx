@@ -29,7 +29,7 @@ export function SolverResult({ result, options, onRegenerate, regenerating = fal
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-4 p-5 max-sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           <SearchCheck className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Solution</h2>

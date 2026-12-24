@@ -11,7 +11,7 @@ import type { RoleplayCoachFeedback } from "@/features/linguistic/roleplay/types
 export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback }) {
   return (
     <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-card-foreground">
-      <p className="flex items-center justify-between gap-2 text-xs font-medium">
+      <p className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
         <span className="flex items-center gap-1.5">
           <Target className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Coach Feedback
@@ -32,13 +32,13 @@ export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback })
           listen={false}
           dir="auto"
           size="compact"
-          className="text-xs leading-relaxed text-muted-foreground"
+          className="text-xs leading-relaxed text-muted-foreground max-md:text-sm"
         />
       )}
       {feedback.suggested_strategies.length > 0 && (
         <ul className="space-y-1">
           {feedback.suggested_strategies.map((strategy, index) => (
-            <li key={`${index}-${strategy}`} dir="auto" className="text-xs text-muted-foreground">
+            <li key={`${index}-${strategy}`} dir="auto" className="text-xs text-muted-foreground max-md:text-sm">
               • {strategy}
             </li>
           ))}

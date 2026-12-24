@@ -53,7 +53,7 @@ export function CreativeAssetsResult({ result, onLike }: CreativeAssetsResultPro
       {result.suggestions.map((item, index) => {
         const copied = copiedIndex === index;
         return (
-          <Card key={`${index}-${item.suggestion}`}>
+          <Card key={`${index}-${item.suggestion}`} className="max-sm:py-0">
             <CardContent className="space-y-2 p-4 sm:p-5">
               <h2 className="break-words text-base font-semibold">{item.suggestion}</h2>
               <div className="text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export function CreativeAssetsResult({ result, onLike }: CreativeAssetsResultPro
                   type="button"
                   variant="outline"
                   aria-label={`Copy suggestion ${index + 1}: ${item.suggestion}`}
-                  className="h-11 gap-1.5 sm:h-8"
+                  className="h-11 md:h-11 gap-1.5 lg:h-8"
                   onClick={() => copy(index, item.suggestion)}
                 >
                   {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
@@ -74,7 +74,7 @@ export function CreativeAssetsResult({ result, onLike }: CreativeAssetsResultPro
                   type="button"
                   variant="ghost"
                   aria-label={`More like suggestion ${index + 1}: ${item.suggestion}`}
-                  className="h-11 gap-1.5 sm:h-8"
+                  className="h-11 md:h-11 gap-1.5 lg:h-8"
                   onClick={() =>
                     setNotice(
                       onLike(item.suggestion)

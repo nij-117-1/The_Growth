@@ -49,12 +49,12 @@ export function RetentionPlanList({ steps, completed, onToggle }: RetentionPlanL
                 <MarkdownContent content={step.task} listen={false} />
               </div>
               {onToggle && (
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground sm:min-h-0">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground md:min-h-0">
                   <input
                     type="checkbox"
                     checked={isDone}
                     onChange={() => onToggle(index)}
-                    className="h-4 w-4 cursor-pointer accent-emerald-600"
+                    className="h-4 w-4 cursor-pointer accent-emerald-600 max-md:size-5"
                   />
                   <span>Mark as done</span>
                 </label>

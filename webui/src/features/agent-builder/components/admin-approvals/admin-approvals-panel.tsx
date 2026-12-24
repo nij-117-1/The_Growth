@@ -43,26 +43,26 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
+    <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm font-medium">{request.toolName}</span>
-        <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted-foreground">{request.agentName}</span>
-        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="min-w-0 font-mono text-sm font-medium wrap-anywhere">{request.toolName}</span>
+        <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted-foreground wrap-anywhere">{request.agentName}</span>
+        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" suppressHydrationWarning>
           <Clock className="size-3" aria-hidden="true" />
           {new Date(request.suspendedAt).toLocaleString()}
         </span>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground wrap-anywhere">
         Requested in a conversation by <span className="font-medium text-foreground">{request.resourceId ?? "unknown user"}</span>.
         The agent stays paused until you decide.
       </p>
 
       <details open className="space-y-1.5">
-        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">
           Arguments the agent sent
         </summary>
-        <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-xs leading-relaxed">
+        <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-xs leading-relaxed max-md:max-h-[40dvh] max-md:whitespace-pre-wrap max-md:wrap-anywhere">
           {JSON.stringify(request.args, null, 2)}
         </pre>
       </details>
@@ -71,14 +71,14 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
         <Textarea
           aria-label={`Reason for rejecting ${request.toolName}`}
           placeholder="Reason for the user (optional)"
-          className="min-h-16 text-base md:text-sm"
+          className="min-h-16 scroll-mb-24 text-base md:text-sm"
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           autoFocus
         />
       )}
 
-      <div className="flex gap-2 [&>button]:h-11 [&>button]:flex-1 sm:[&>button]:h-8 sm:[&>button]:flex-none">
+      <div className="flex gap-3 md:gap-2 [&>button]:h-11 [&>button]:flex-1 md:[&>button]:h-8 md:[&>button]:flex-none">
         {!rejecting ? (
           <>
             <Button onClick={() => decide(true)} disabled={pending} aria-label={`Approve ${request.toolName}`}>

@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { challengeCheckAction } from "../../actions/challenge";
 import { directionLabel } from "../../lib/options";
 import { ATTEMPT_MAX, directions, type ChallengeResult, type Direction } from "../../types";
 import { ListenButton } from "@/features/voice/components/ListenButton";
+import { showOnPhone } from "../quiz/QuizNav";
 
 type Progress = NonNullable<ChallengeResult["progress"]>;
 
@@ -32,6 +33,8 @@ interface Props {
 export function TranslationChallengeResult({ result, onProgress }: Props) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const answerRef = useRef<HTMLDivElement>(null);
   const { attempt, revealed, feedback, checkedAttempt } = result.progress ?? { attempt: "", revealed: false };
   const direction = directions.find((item) => item === result.test_type) as Direction | undefined;
   const target = result.pair?.target;
@@ -53,7 +56,10 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
         user_answer: submitted,
       });
       if (!response.ok) setError(response.error);
-      else onProgress((current) => ({ ...current, feedback: response.data, checkedAttempt: submitted }));
+      else {
+        onProgress((current) => ({ ...current, feedback: response.data, checkedAttempt: submitted }));
+        showOnPhone(() => feedbackRef.current, "nearest");
+      }
     } catch {
       setError("Could not check your attempt. It is still here, so try again.");
     } finally {
@@ -90,7 +96,8 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
+      {/* Visible overflow on phones, so the buttons can stick to the bottom of the screen. */}
+      <Card className="max-md:overflow-visible">
         <CardContent className="space-y-3 p-4 sm:p-5">
           <VoiceTextarea
             aria-label="Your answer"
@@ -107,14 +114,18 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
               }
             }}
           />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" className="h-11 gap-1.5 sm:h-9" disabled={!canCheck} onClick={() => void check()}>
+          <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <Button type="button" className="h-11 gap-1.5 max-md:flex-1 sm:h-9" disabled={!canCheck} onClick={() => void check()}>
               {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
               {checking ? "Checking…" : "Check my answer"}
             </Button>
-            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-9" aria-expanded={revealed} onClick={() => onProgress((current) => ({ ...current, revealed: !current.revealed }))}>
+            <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-9" aria-expanded={revealed} onClick={() => {
+              onProgress((current) => ({ ...current, revealed: !current.revealed }));
+              if (!revealed) showOnPhone(() => answerRef.current, "nearest");
+            }}>
               {revealed ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-              {revealed ? "Hide model answer" : "Show model answer"}
+              <span className="md:hidden">{revealed ? "Hide answer" : "Model answer"}</span>
+              <span className="max-md:hidden">{revealed ? "Hide model answer" : "Show model answer"}</span>
             </Button>
           </div>
 
@@ -125,7 +136,7 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
             </div>
           )}
 
-          <div role="status">
+          <div ref={feedbackRef} role="status" className="max-md:scroll-mb-20">
             {feedback && (
               <div className={cn("space-y-2 rounded-lg border p-3 text-sm", VERDICTS[feedback.verdict].style, outdated && "opacity-60")}>
                 <p className="font-medium">
@@ -148,7 +159,7 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
           </div>
 
           {revealed && (
-            <div className="rounded-lg border border-border bg-muted/50 p-3">
+            <div ref={answerRef} className="rounded-lg border border-border bg-muted/50 p-3 max-md:scroll-mb-20">
               <p className="text-xs font-medium text-muted-foreground">Model answer (other wordings can be right too)</p>
               <MarkdownContent content={result.correct_reference} listen={false} size="compact" dir="auto" className="mt-1" />
               {direction === "translate_to_target" && (

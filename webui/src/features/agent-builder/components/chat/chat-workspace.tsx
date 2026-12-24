@@ -9,10 +9,11 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bot, Loader2, MessageSquare } from "lucide-react";
+import { ArrowLeft, Bot, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { chatHeightRef, useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
 import {
   branchChatThread,
   createChatThread,
@@ -25,6 +26,7 @@ import type { AgentConfig } from "../../lib/agent-store";
 import { versionSetAt } from "../../lib/chat-branches";
 import { downloadText, exportFileName, threadToMarkdown } from "../../lib/chat-export";
 import type { ChatThread } from "../../lib/chat-threads";
+import { useBackLayer } from "../use-back-layer";
 import { ChatHeader } from "./chat-header";
 import { ChatSidebar } from "./chat-sidebar";
 import { Conversation } from "./conversation";
@@ -58,6 +60,9 @@ function chatUrl(agentId: string, threadId?: string) {
   return `?${params.toString()}`;
 }
 
+/** Marks the phone chat list as open in the URL, so the browser's back button closes it. */
+const HISTORY_PARAM = "&panel=history";
+
 interface PendingSend {
   threadId: string;
   text: string;
@@ -72,8 +77,11 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
   const supportsBranching = activeAgent?.kind === "agent";
 
   const [threadState, setThreadState] = useState<{ agentId: string; items: ChatThread[] } | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const historyInUrl = searchParams.get("panel") === "history";
+  const historyOpen = isPhone && historyInUrl;
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const memoryLayer = useBackLayer(() => setMemoryOpen(false));
   const [sidebarPref, setSidebarPref] = useState<SidebarPref>("auto");
   const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
   const threadsReady = threadState?.agentId === agentId;
@@ -106,17 +114,26 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
   // Open the most recent conversation when the agent has one but the URL names none.
   useEffect(() => {
     if (!agentId || !threadsReady || threadId || threads.length === 0) return;
-    router.replace(chatUrl(agentId, threads[0].id), { scroll: false });
-  }, [agentId, threadId, threadsReady, threads, router]);
+    router.replace(chatUrl(agentId, threads[0].id) + (historyInUrl ? HISTORY_PARAM : ""), { scroll: false });
+  }, [agentId, threadId, threadsReady, threads, historyInUrl, router]);
+
+  // A native history entry: nothing is refetched, and useSearchParams still follows it.
+  function openHistory() {
+    window.history.pushState(null, "", `${chatUrl(agentId, threadId)}${HISTORY_PARAM}`);
+  }
+
+  // Leaving the chat list for a conversation replaces its history entry instead of stacking on it.
+  function goTo(url: string) {
+    if (historyInUrl) router.replace(url, { scroll: false });
+    else router.push(url, { scroll: false });
+  }
 
   function selectAgent(id: string) {
-    setHistoryOpen(false);
-    router.push(chatUrl(id), { scroll: false });
+    goTo(chatUrl(id));
   }
 
   function selectThread(id: string) {
-    router.push(chatUrl(agentId, id), { scroll: false });
-    setHistoryOpen(false);
+    goTo(chatUrl(agentId, id));
   }
 
   async function newThread() {
@@ -126,8 +143,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
       setThreadState((current) =>
         current?.agentId === agentId ? { agentId, items: [thread, ...current.items] } : current,
       );
-      router.push(chatUrl(agentId, thread.id), { scroll: false });
-      setHistoryOpen(false);
+      goTo(chatUrl(agentId, thread.id));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create conversation");
     }
@@ -166,7 +182,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
           ? { agentId, items: current.items.filter((thread) => thread.id !== id) }
           : current,
       );
-      if (id === threadId) router.replace(chatUrl(agentId), { scroll: false });
+      if (id === threadId) router.replace(chatUrl(agentId) + (historyInUrl ? HISTORY_PARAM : ""), { scroll: false });
       toast.success("Conversation deleted");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to delete conversation");
@@ -225,7 +241,8 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
 
   return (
     <>
-      <div className="flex h-full min-h-[480px] overflow-hidden bg-background">
+      {/* On phones the height follows the visible screen, so the composer stays above the keyboard. */}
+      <div ref={chatHeightRef} className="flex h-full overflow-hidden bg-background max-md:h-[var(--chat-height,100%)] md:[@media(min-height:560px)]:min-h-[480px]">
         <aside aria-label="Conversation history" className={`hidden w-72 shrink-0 border-r lg:w-80 ${SIDEBAR_VISIBLE[sidebarPref]}`}>{sidebar}</aside>
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -236,9 +253,16 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
             parentTitle={parentThread ? parentThread.title : undefined}
             onOpenParent={parentThread ? () => selectThread(parentThread.id) : undefined}
             onAgentChange={selectAgent}
-            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenHistory={openHistory}
             onNewThread={newThread}
-            onOpenMemory={activeAgent?.kind === "agent" ? () => setMemoryOpen(true) : undefined}
+            onOpenMemory={
+              activeAgent?.kind === "agent"
+                ? () => {
+                    if (isPhone) memoryLayer.enter();
+                    setMemoryOpen(true);
+                  }
+                : undefined
+            }
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
             editHref={canEditAgents && activeAgent?.kind === "agent" ? `/agent-builder/setup/${activeAgent.id}` : undefined}
@@ -250,7 +274,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               agentName={activeAgent.name}
               enabled={activeAgent.memoryEnabled}
               open={memoryOpen}
-              onOpenChange={setMemoryOpen}
+              onOpenChange={(open) => (open ? setMemoryOpen(true) : memoryLayer.leave())}
             />
           )}
 
@@ -272,7 +296,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               onPendingSent={clearPending}
             />
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-6 py-8 text-center">
+            <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center] md:px-6">
               {!activeAgent ? (
                 agents.length === 0 ? (
                   <>
@@ -317,7 +341,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
                   <p className="max-w-sm text-xs text-muted-foreground">
                     Choose a conversation from history or start a fresh one.
                   </p>
-                  <Button size="sm" onClick={newThread}>
+                  <Button size="sm" className="max-md:h-11 max-md:px-5 max-md:text-base" onClick={newThread}>
                     Start new chat
                   </Button>
                 </>
@@ -327,13 +351,25 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
         </section>
       </div>
 
-      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent side="left" className="w-[min(22rem,90vw)] gap-0 p-0 md:hidden">
-          <SheetHeader className="sr-only">
-            <SheetTitle>Conversation history</SheetTitle>
-            <SheetDescription>Select a conversation.</SheetDescription>
-          </SheetHeader>
-          {sidebar}
+      {/* Phones: the conversation list is its own full screen. */}
+      <Sheet open={historyOpen} onOpenChange={(open) => !open && window.history.back()}>
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          className="gap-0 p-0 data-[side=left]:w-full data-[side=left]:sm:max-w-none md:hidden"
+        >
+          <div className="flex h-14 shrink-0 items-center gap-1 border-b px-1.5">
+            <Button variant="ghost" size="icon" className="size-11" onClick={() => window.history.back()} aria-label="Back to chat">
+              <ArrowLeft />
+            </Button>
+            <div className="min-w-0">
+              <SheetTitle>Chats</SheetTitle>
+              <SheetDescription className={activeAgent ? "truncate text-xs" : "sr-only"}>
+                {activeAgent ? activeAgent.name : "Select a conversation."}
+              </SheetDescription>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1">{sidebar}</div>
         </SheetContent>
       </Sheet>
     </>

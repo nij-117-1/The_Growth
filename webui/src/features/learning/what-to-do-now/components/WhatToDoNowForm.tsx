@@ -81,7 +81,7 @@ export function WhatToDoNowForm({ state, showErrors = false }: { state: WhatToDo
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 justify-self-start sm:h-7"
+              className="h-11 sm:h-11 justify-self-start md:h-7"
               disabled={pending || loadingRoadmaps || !state.ready}
               onClick={() => void addRoadmapSteps()}
             >
@@ -112,14 +112,14 @@ export function WhatToDoNowForm({ state, showErrors = false }: { state: WhatToDo
               aria-describedby={situationMissing ? "wtdn-situation-error" : undefined}
               onChange={(event) => update("situation", event.target.value)}
             />
-            <div role="group" aria-label="Add to your situation" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Add to your situation" className="flex flex-wrap gap-1.5 max-md:grid max-md:grid-cols-2 max-md:gap-2">
               {SITUATION_CHIPS.map((chip) => (
                 <Button
                   key={chip}
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-11 sm:h-7"
+                  className="h-11 sm:h-11 md:h-7"
                   disabled={pending}
                   onClick={() => addSituation(chip)}
                 >
@@ -162,7 +162,7 @@ export function WhatToDoNowForm({ state, showErrors = false }: { state: WhatToDo
               <Input
                 id="wtdn-datetime"
                 type="datetime-local"
-                className="h-11 sm:h-8"
+                className="h-11 sm:h-11 md:h-8"
                 value={isDateTimeValue(form.dateTime) ? form.dateTime.replace(" ", "T") : ""}
                 disabled={pending}
                 aria-describedby={legacyDate ? "wtdn-datetime-hint wtdn-datetime-legacy" : "wtdn-datetime-hint"}
@@ -176,7 +176,7 @@ export function WhatToDoNowForm({ state, showErrors = false }: { state: WhatToDo
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-11 justify-self-start sm:h-7"
+                  className="h-11 sm:h-11 justify-self-start md:h-7"
                   disabled={pending}
                   onClick={() => update("dateTime", "")}
                 >

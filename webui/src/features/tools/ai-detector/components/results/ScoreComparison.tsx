@@ -19,7 +19,7 @@ export function ScoreComparison({ before, after }: { before: AIDetectionResponse
   const delta = scoreDeltaPoints(before, after) ?? 0;
 
   return (
-    <Card>
+    <Card className="max-sm:py-0">
       <CardContent className="space-y-3 p-4 sm:p-5">
         <h2 className="text-sm font-semibold">{headline(delta)}</h2>
         <div className="grid gap-4 sm:grid-cols-2">

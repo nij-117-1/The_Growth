@@ -4,6 +4,7 @@
  * Only members of the admin group can review them.
  */
 import { ShieldCheck } from "lucide-react";
+import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AdminApprovalsPanel } from "@/features/agent-builder/components/admin-approvals/admin-approvals-panel";
 import { listAdminApprovals } from "@/features/agent-builder/actions/admin-approval-actions";
@@ -17,7 +18,7 @@ export default async function AdminApprovalsPage() {
   const requests = isAdmin ? await listAdminApprovals() : [];
 
   return (
-    <div className="space-y-6">
+    <div className={PHONE_PAGE}>
       <PageHeader
         icon={ShieldCheck}
         title="Admin Approvals"

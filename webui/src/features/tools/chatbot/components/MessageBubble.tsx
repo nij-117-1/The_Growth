@@ -52,7 +52,7 @@ export function MessageBubble({ message, avatar, isLast, busy, onRegenerate }: P
   }
 
   const again = isLast && onRegenerate && (
-    <Button type="button" variant={failed ? "outline" : "ghost"} size="sm" className="h-11 gap-1.5 sm:h-8" onClick={onRegenerate} disabled={busy}>
+    <Button type="button" variant={failed ? "outline" : "ghost"} size="sm" className="h-11 gap-1.5 sm:h-11 lg:h-8" onClick={onRegenerate} disabled={busy}>
       <RotateCcw className="size-4" /> {failed ? "Try again" : "Regenerate"}
     </Button>
   );
@@ -73,11 +73,11 @@ export function MessageBubble({ message, avatar, isLast, busy, onRegenerate }: P
           <>
             <MarkdownContent content={message.content} layout="prose" size="compact" listen={false} className="max-w-none break-words" />
             <div className="mt-1 flex flex-wrap items-center gap-1 text-muted-foreground">
-              <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 sm:h-8" onClick={copy} aria-label="Copy reply">
+              <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 sm:h-11 lg:h-8" onClick={copy} aria-label="Copy reply">
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
                 <span className="text-xs" role="status">{copied ? "Copied" : "Copy"}</span>
               </Button>
-              <ListenButton text={message.content} label="reply" className="h-11 sm:h-8" />
+              <ListenButton text={message.content} label="reply" className="h-11 sm:h-11 lg:h-8" />
               {again}
               <span className="ml-auto pl-2 text-xs">AI-generated</span>
             </div>

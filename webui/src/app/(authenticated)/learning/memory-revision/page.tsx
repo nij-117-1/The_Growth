@@ -5,6 +5,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { DueBanner } from "@/features/learning/memory-revision/components/DueBanner";
 import { loadDueQueueAction, loadMemorySetsAction } from "@/features/learning/memory-revision/actions/crud";
 
@@ -23,16 +24,23 @@ export default async function MemoryRevisionPage() {
   const ordered = [...sets].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 max-md:space-y-4">
       <SetPageTitle title="Memory Revision" />
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <header className="flex flex-col gap-3 max-md:flex-row max-md:items-center max-md:justify-between sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Revision</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className={cn("max-w-2xl text-sm text-muted-foreground", sets.length > 0 && "max-md:hidden")}>
             Test yourself on your saved mnemonic sets just before you would forget them.
           </p>
         </div>
-        <Button asChild className="h-11 sm:h-9">
+        <Button
+          asChild
+          className={cn(
+            "h-11 sm:h-11 md:h-9",
+            sets.length > 0 && "max-md:border-border max-md:bg-background max-md:text-foreground",
+            sets.length === 0 && "max-md:hidden",
+          )}
+        >
           <Link href="/learning/memory-helper">Create a set</Link>
         </Button>
       </header>
@@ -51,7 +59,7 @@ export default async function MemoryRevisionPage() {
             <p className="max-w-sm text-sm text-muted-foreground">
               Create mnemonics, then choose “Save for revision” to keep them here.
             </p>
-            <Button asChild variant="outline" className="mt-2 h-11 sm:h-9">
+            <Button asChild variant="outline" className="mt-2 h-11 max-md:w-full max-md:border-transparent max-md:bg-primary max-md:text-primary-foreground sm:h-11 md:h-9">
               <Link href="/learning/memory-helper">Go to Memory Helper</Link>
             </Button>
           </CardContent>

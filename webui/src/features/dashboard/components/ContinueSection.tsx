@@ -46,9 +46,11 @@ export function ContinueSection() {
         <History className="size-5 text-muted-foreground" aria-hidden="true" />
         Continue where you left off
       </h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
+      {/* Phones swipe one row, so the history does not push the rest of the page down.
+          The negative margin matches the layout's px-4, so tiles scroll to the screen edge. */}
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:p-0 lg:grid-cols-4 2xl:grid-cols-6">
         {routes.slice(0, 6).map((route, index) => (
-          <li key={route.href} className="min-w-0">
+          <li key={route.href} className="min-w-0 max-sm:w-44 max-sm:shrink-0 max-sm:snap-start">
             <Link
               href={route.href}
               className="group flex h-full min-h-14 items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 outline-none transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"

@@ -96,7 +96,7 @@ export function AiDetectorPage() {
                 <Button
                   type="button"
                   variant="link"
-                  className="h-11 px-0 text-xs sm:h-6"
+                  className="h-11 px-0 text-xs lg:h-6"
                   disabled={isBusy}
                   onClick={() => patch({ text: draft.originalText })}
                 >

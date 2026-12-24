@@ -7,7 +7,7 @@
 "use client";
 
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
-import { Check, CircleAlert, Loader2, ShieldAlert, Wrench, X } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Loader2, ShieldAlert, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,11 @@ function JsonBlock({ value }: { value: unknown }) {
       {JSON.stringify(value, null, 2)}
     </pre>
   );
+}
+
+/** The summary is a flex row, which drops the native triangle, so phones get a chevron. */
+function Chevron() {
+  return <ChevronRight className="ml-1 size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none md:hidden" aria-hidden="true" />;
 }
 
 function StatusLine({ part, waitingForAdmin }: { part: ToolCallCardProps["part"]; waitingForAdmin: boolean }) {
@@ -126,15 +131,15 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
       </div>
 
       {part.input !== undefined && (
-        <details className="mt-1.5">
-          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">Input</summary>
+        <details className="group mt-1.5">
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">Input<Chevron /></summary>
           <JsonBlock value={part.input} />
         </details>
       )}
 
       {output !== undefined && (
-        <details className="mt-1.5" open>
-          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">Result</summary>
+        <details className="group mt-1.5" open>
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">Result<Chevron /></summary>
           <JsonBlock value={output} />
         </details>
       )}
@@ -150,11 +155,11 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
 
       {needsUserDecision && approvalId && (
         <div className="mt-2.5 flex gap-2">
-          <Button className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => onApproval(approvalId, true)}>
+          <Button className="h-11 flex-1 md:h-8 md:flex-none" onClick={() => onApproval(approvalId, true)}>
             <Check aria-hidden="true" />
             Approve
           </Button>
-          <Button variant="outline" className="h-11 flex-1 sm:h-8 sm:flex-none" onClick={() => onApproval(approvalId, false)}>
+          <Button variant="outline" className="h-11 flex-1 md:h-8 md:flex-none" onClick={() => onApproval(approvalId, false)}>
             <X aria-hidden="true" />
             Reject
           </Button>

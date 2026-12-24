@@ -24,7 +24,7 @@ export function TwoTapButton({
   icon,
   disabled,
   variant = "outline",
-  className = "h-11 sm:h-8",
+  className = "h-11 sm:h-11 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-8",
 }: TwoTapButtonProps) {
   const tap = useTwoTap();
 

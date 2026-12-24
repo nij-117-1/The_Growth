@@ -66,7 +66,7 @@ export function ResultHistory({ entries, onOpen, onClear, disabled = false }: Re
           type="button"
           variant={confirmingClear ? "destructive" : "ghost"}
           size="sm"
-          className="h-11 sm:h-8"
+          className="h-11 sm:h-11 md:h-8"
           disabled={disabled}
           onClick={handleClearClick}
         >

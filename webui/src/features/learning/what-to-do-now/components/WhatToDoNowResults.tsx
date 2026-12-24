@@ -51,7 +51,7 @@ export function WhatToDoNowResults({
           <ListChecks className="size-4" />
           Next actions
         </h2>
-        <Button type="button" variant="outline" size="sm" className="max-sm:size-11 max-sm:px-0" onClick={() => copyPlan(result)}>
+        <Button type="button" variant="outline" size="sm" className="max-md:h-11 max-sm:size-11 max-sm:px-0" onClick={() => copyPlan(result)}>
           <Copy />
           <span className="max-sm:sr-only">Copy</span>
         </Button>
@@ -79,7 +79,7 @@ export function WhatToDoNowResults({
       {allDone && onNext ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
           <p role="status" className="min-w-0 flex-1 text-sm font-medium">All done. Nice work.</p>
-          <Button type="button" className="h-11 sm:h-8" onClick={onNext}>
+          <Button type="button" className="h-11 sm:h-11 md:h-8" onClick={onNext}>
             What&apos;s next?
           </Button>
         </div>
@@ -146,7 +146,7 @@ function ActionRow({ item, index, onToggle }: { item: NextAction; index: number;
     </label>
     {why.length > 0 ? (
       <details className="px-4 pb-2 pl-13">
-        <summary className="flex min-h-11 cursor-pointer items-center text-xs text-muted-foreground hover:text-foreground sm:min-h-6">
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs text-muted-foreground hover:text-foreground md:min-h-6">
           Why this
         </summary>
         <div className="space-y-1 pb-1 text-sm text-muted-foreground">

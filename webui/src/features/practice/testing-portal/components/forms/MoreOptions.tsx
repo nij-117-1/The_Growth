@@ -24,7 +24,7 @@ export function MoreOptions({ summary, hasError = false, children }: MoreOptions
   return (
     <Disclosure
       defaultOpen={hadError}
-      className="bg-muted/30"
+      className="bg-muted/30 max-lg:[&>summary]:min-h-11"
       title={
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="shrink-0">More options</span>

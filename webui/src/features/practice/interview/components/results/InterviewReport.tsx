@@ -77,7 +77,7 @@ function SaveLine({ status, onRetry }: { status: SaveStatus; onRetry: () => void
         <p role="alert" className="text-xs text-destructive">
           {status.message} Copy or download the report before you leave this page.
         </p>
-        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={onRetry}>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 lg:h-8" onClick={onRetry}>
           Try saving again
         </Button>
       </div>
@@ -157,8 +157,15 @@ export function InterviewReport({
 
   const unsaved = save.kind === "failed";
 
+  // Phones: "See my report" is pressed at the bottom of the last review, so show the report from its top.
+  // Does nothing while the result page is hidden.
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 1023.98px)").matches) topRef.current?.scrollIntoView({ block: "start" });
+  }, []);
+
   return (
-    <div className="space-y-4">
+    <div ref={topRef} className="space-y-4 max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))]">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Your interview report</CardTitle>
@@ -194,7 +201,7 @@ export function InterviewReport({
           {weakTopics.length > 0 ? (
             <Button
               type="button"
-              className="h-11 w-full gap-1.5 sm:h-9 sm:w-auto"
+              className="h-11 sm:h-11 w-full gap-1.5 sm:w-auto lg:h-9"
               disabled={save.kind === "saving" || unsaved}
               onClick={() =>
                 onPracticeWeak(
@@ -207,7 +214,7 @@ export function InterviewReport({
             </Button>
           ) : null}
           {report.history.length > 0 ? (
-            <Disclosure title="Scores by topic and question type">
+            <Disclosure title="Scores by topic and question type" className="max-lg:[&>summary]:min-h-11">
               <ScoreBreakdown title="Topics" scores={report.topic_scores} />
               <ScoreBreakdown title="Question types" scores={report.type_scores} />
             </Disclosure>
@@ -225,6 +232,7 @@ export function InterviewReport({
           ) : (
             report.history.map((entry, index) => (
               <Disclosure
+                className="max-lg:[&>summary]:min-h-11"
                 key={`${entry.question}-${index}`}
                 title={
                   <span className="flex items-center justify-between gap-3 py-2">
@@ -269,7 +277,7 @@ export function InterviewReport({
       {!state.profile_id && report.history.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
           <p className="text-sm text-muted-foreground">Keep this score and compare it with your next try.</p>
-          <Button type="button" variant="outline" className="h-11 sm:h-8" disabled={savingHistory} onClick={onSaveHistory}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-8" disabled={savingHistory} onClick={onSaveHistory}>
             {savingHistory ? "Saving…" : "Save to my history"}
           </Button>
         </div>
@@ -302,7 +310,7 @@ export function InterviewReport({
             armedLabel={unsaved ? "Tap again to discard the unsaved report" : "Tap again to close this report"}
             icon={<RotateCcw className="h-4 w-4" />}
             variant="outline"
-            className="h-11 gap-1.5 sm:h-8"
+            className="h-auto min-h-11 shrink gap-1.5 whitespace-normal lg:h-8 lg:min-h-0 lg:shrink-0 lg:whitespace-nowrap"
             onConfirm={onRestart}
           />
         </div>

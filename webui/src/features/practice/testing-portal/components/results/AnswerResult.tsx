@@ -35,7 +35,7 @@ export function AnswerResult({ result, onRegenerate, regenerating = false, onAsk
         </div>
         <MarkdownContent content={result.answer_text} layout={sectioned ? "cards" : "prose"} />
         {result.key_concepts_covered.length > 0 && (
-          <Disclosure title={`Key concepts (${result.key_concepts_covered.length})`}>
+          <Disclosure className="max-lg:[&>summary]:min-h-11" title={`Key concepts (${result.key_concepts_covered.length})`}>
             <ul className="list-disc space-y-1 pl-5">
               {result.key_concepts_covered.map((concept) => (
                 <li key={concept}>{concept}</li>
@@ -52,7 +52,7 @@ export function AnswerResult({ result, onRegenerate, regenerating = false, onAsk
                   key={question}
                   type="button"
                   variant="outline"
-                  className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left sm:h-auto sm:min-h-8"
+                  className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left lg:h-auto lg:min-h-8"
                   disabled={regenerating}
                   onClick={() => onAsk(question)}
                 >
@@ -82,7 +82,7 @@ export function AnswerResult({ result, onRegenerate, regenerating = false, onAsk
   if (sectioned) return <div className="space-y-4">{body}</div>;
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">{body}</CardContent>
+      <CardContent className="space-y-4 p-5 max-sm:p-4">{body}</CardContent>
     </Card>
   );
 }

@@ -106,7 +106,7 @@ export function ChatMessages({
       aria-busy={busy}
       className="h-full overflow-y-auto overscroll-y-contain"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-4 sm:px-6 md:gap-6 md:px-6 md:py-6">
         {loadingHistory && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -124,12 +124,12 @@ export function ChatMessages({
               {agentDescription && <p className="max-w-md text-sm text-muted-foreground">{agentDescription}</p>}
               <p className="text-sm text-muted-foreground">Ask a question or give it a task to begin.</p>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2 max-md:w-full">
               {(starters ?? []).map((prompt) => (
                 <Button
                   key={prompt}
                   variant="outline"
-                  className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left font-normal"
+                  className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left font-normal max-md:w-full max-md:justify-start max-md:rounded-xl"
                   onClick={() => onStarter(prompt)}
                 >
                   {prompt}
@@ -167,7 +167,7 @@ export function ChatMessages({
 
         {thinking && (
           <div className="flex items-center gap-3">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary max-md:size-6">
               <Bot className="size-3.5" aria-hidden="true" />
             </div>
             <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

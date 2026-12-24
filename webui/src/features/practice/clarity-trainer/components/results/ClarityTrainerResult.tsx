@@ -238,7 +238,7 @@ export function ClarityTrainerResult({
               }
               aria-describedby={target > 0 ? "clarity-word-count" : undefined}
               disabled={isPending}
-              className="min-h-32 resize-y bg-transparent"
+              className="min-h-32 resize-y bg-transparent max-lg:text-base"
             />
             {target > 0 && <SpeakingTimer key={attempts.length} targetSeconds={scenario.ideal_length_seconds} />}
             {/* Keyboard hint only: phones and tablets have no Ctrl or Cmd key. */}
@@ -259,7 +259,7 @@ export function ClarityTrainerResult({
               size="lg"
               disabled={!canSubmit}
               onClick={() => onEvaluate(draft)}
-              className="h-11 w-full gap-2"
+              className="h-11 w-full gap-2 sm:h-11 lg:h-9"
             >
               {isPending ? (
                 <>
@@ -328,7 +328,7 @@ export function ClarityTrainerResult({
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11 gap-2 sm:h-8"
+                      className="h-11 sm:h-11 gap-2 lg:h-8"
                       disabled={isRewritePending || isPending}
                       onClick={onRequestRewrite}
                     >
@@ -355,7 +355,7 @@ export function ClarityTrainerResult({
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 gap-2 sm:h-8"
+                  className="h-11 sm:h-11 gap-2 lg:h-8"
                   disabled={isGoldPending || isPending}
                   onClick={onRequestGold}
                 >
@@ -392,7 +392,7 @@ export function ClarityTrainerResult({
         <div className="flex flex-wrap items-center gap-2">
           {latest && <ResultActions filename="clarity-round" getText={toText} />}
           {/* Separated from the copy and download actions: it discards the scenario (confirmed first). */}
-          <Button type="button" variant="outline" className="h-11 gap-2 sm:ml-auto sm:h-8" onClick={onNewScenario}>
+          <Button type="button" variant="outline" className="h-11 sm:h-11 gap-2 sm:ml-auto lg:h-8" onClick={onNewScenario}>
             <Sparkles className="h-4 w-4" />
             New situation
           </Button>

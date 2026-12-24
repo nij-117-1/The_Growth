@@ -26,6 +26,9 @@ interface TranslationResultProps {
 }
 
 const ACTION_CLASS = "h-11 gap-1.5 sm:h-8";
+/** Phones: the actions are equal tiles, icon over label, three to a row. */
+const TOOLBAR_CLASS =
+  "flex flex-wrap items-center gap-2 max-md:items-stretch max-md:[&>button]:h-auto max-md:[&>button]:min-h-14 max-md:[&>button]:flex-1 max-md:[&>button]:basis-[28%] max-md:[&>button]:flex-col max-md:[&>button]:gap-1 max-md:[&>button]:px-1 max-md:[&>button]:py-1.5 max-md:[&>button]:text-xs max-md:[&>button]:whitespace-normal";
 
 function Notes({ title, content, open }: { title: string; content: string; open?: boolean }) {
   return (
@@ -120,7 +123,7 @@ export function TranslationResult({ result, studyLanguage, onRegenerate, disable
                 onChange={(event) => setAttempt(event.target.value)}
                 className="min-h-20"
               />
-              <Button type="button" className={ACTION_CLASS} onClick={() => setRevealed(true)}>
+              <Button type="button" className={`${ACTION_CLASS} max-md:w-full sm:max-md:h-11`} onClick={() => setRevealed(true)}>
                 <Eye className="size-4" aria-hidden />
                 Show answer
               </Button>
@@ -151,7 +154,7 @@ export function TranslationResult({ result, studyLanguage, onRegenerate, disable
           )}
         </section>
 
-        <div role="toolbar" aria-label="Translation actions" className="flex flex-wrap items-center gap-2">
+        <div role="toolbar" aria-label="Translation actions" className={TOOLBAR_CLASS}>
           {(!hidden || hearSource) && (
             <>
               <ListenButton text={listenText} language={listenLanguage} label="the text" className="h-11 shrink-0 sm:h-8" />

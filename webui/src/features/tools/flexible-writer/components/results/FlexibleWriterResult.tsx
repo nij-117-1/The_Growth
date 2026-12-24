@@ -52,7 +52,7 @@ export function FlexibleWriterResult({ result, onUseAsInput }: FlexibleWriterRes
 
   return (
     <div className="space-y-4">
-      <Card>
+      <Card className="max-sm:py-0">
         <CardContent className="space-y-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold">Result</h2>
@@ -60,18 +60,18 @@ export function FlexibleWriterResult({ result, onUseAsInput }: FlexibleWriterRes
           </div>
           <MarkdownContent content={keepLineBreaks(outputMarkdown(result.updated_data))} layout="prose" />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="h-11 gap-1.5 sm:h-8" variant="outline" onClick={copy}>
+            <Button type="button" className="h-11 gap-1.5 lg:h-8" variant="outline" onClick={copy}>
               {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
               {copied ? "Copied" : "Copy text"}
             </Button>
-            <Button type="button" className="h-11 gap-1.5 sm:h-8" variant="ghost" onClick={useAsInput}>
+            <Button type="button" className="h-11 gap-1.5 lg:h-8" variant="ghost" onClick={useAsInput}>
               <ArrowUpToLine className="h-4 w-4" aria-hidden />
               Use as input
             </Button>
             {undo && (
               <Button
                 type="button"
-                className="h-11 gap-1.5 sm:h-8"
+                className="h-11 gap-1.5 lg:h-8"
                 variant="ghost"
                 onClick={() => {
                   undo();

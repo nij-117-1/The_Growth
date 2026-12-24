@@ -263,7 +263,7 @@ export function ClarityTrainerPage() {
       title="Say It Straight"
       description="Learn to make your point first, in fewer words. Answer a work situation, see what to cut, and try again until it is tight."
       hasResult={Boolean(current)}
-      backLabel="New situation"
+      backLabel="Back to setup"
       busy={busy}
       busyLabel={busyLabel}
       onStop={stopWaiting}

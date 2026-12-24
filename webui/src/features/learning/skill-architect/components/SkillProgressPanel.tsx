@@ -200,7 +200,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
             <details
               key={`${level.level_name}-${levelIndex}`}
               open={levelIndex === openAtStart}
-              className="group space-y-2 rounded-lg border border-border px-3"
+              className="group space-y-2 rounded-lg border border-border px-3 max-md:px-2"
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
@@ -224,7 +224,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                           value={editing.value}
                           maxLength={SKILL_NAME_MAX}
                           disabled={busy}
-                          className="h-11 max-w-xs text-base sm:h-9 sm:text-sm"
+                          className="h-11 sm:h-11 max-w-xs text-base md:h-8 sm:text-sm max-md:h-11 max-md:max-w-none max-md:basis-full max-md:text-base"
                           onChange={(event) => setEditing({ skillId, value: event.target.value })}
                           onKeyDown={(event) => {
                             if (event.key === "Enter") {
@@ -238,7 +238,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                         <Button
                           type="button"
                           size="sm"
-                          className="h-11 sm:h-8"
+                          className="h-11 sm:h-11 md:h-8 max-md:h-11"
                           disabled={busy || editing.value.trim() === ""}
                           onClick={() => commitRename(skillId)}
                         >
@@ -248,7 +248,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="h-11 sm:h-8"
+                          className="h-11 sm:h-11 md:h-8 max-md:h-11"
                           disabled={busy}
                           onClick={() => setEditing(null)}
                         >
@@ -259,22 +259,22 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                   }
 
                   return (
-                    <li key={skillId} className="flex items-start gap-3">
+                    <li key={skillId} className="flex items-start gap-3 max-md:gap-1">
                       <Checkbox
                         id={checkId}
-                        className="mt-0.5"
+                        className="mt-0.5 max-md:mt-3.5 max-md:mr-2"
                         checked={done}
                         disabled={busy}
                         onCheckedChange={(checked) => toggle(skillId, checked === true)}
                       />
-                      <label htmlFor={checkId} className="min-w-0 flex-1 py-2.5 text-sm leading-snug sm:py-0">
+                      <label htmlFor={checkId} className="min-w-0 flex-1 break-words py-2.5 text-sm leading-snug sm:py-0 max-md:min-h-11 max-md:py-3">
                         {skill}
                       </label>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11 shrink-0 sm:size-7"
+                        className="size-11 shrink-0 md:size-7"
                         aria-label={`Rename ${skill}`}
                         disabled={busy}
                         onClick={() => setEditing({ skillId, value: skill })}
@@ -285,7 +285,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11 shrink-0 sm:size-7"
+                        className="size-11 shrink-0 md:size-7"
                         aria-label={`Remove ${skill}`}
                         disabled={busy}
                         onClick={() => removeSkill(skillId, skill, done)}
@@ -309,7 +309,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                   value={draft}
                   maxLength={SKILL_NAME_MAX}
                   disabled={busy}
-                  className="h-11 max-w-xs text-base sm:h-9 sm:text-sm"
+                  className="h-11 sm:h-11 max-w-xs text-base md:h-8 sm:text-sm max-md:h-11 max-md:max-w-none max-md:flex-1 max-md:basis-32 max-md:text-base"
                   onChange={(event) =>
                     setAdding((current) => ({ ...current, [levelIndex]: event.target.value }))
                   }
@@ -318,7 +318,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                   type="submit"
                   size="sm"
                   variant="outline"
-                  className="h-11 sm:h-8"
+                  className="h-11 sm:h-11 md:h-8 max-md:h-11"
                   disabled={busy || draft.trim() === ""}
                 >
                   Add skill
@@ -345,7 +345,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
             placeholder="e.g. Finished caching basics and built a small cache. Stuck on consistent hashing."
             className="min-h-20"
           />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 max-md:flex-col max-md:items-stretch">
             <span className="text-xs text-muted-foreground">
               {note.length}/{PROGRESS_NOTE_MAX}
             </span>
@@ -353,7 +353,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
               type="button"
               onClick={submitUpdate}
               disabled={busy || note.trim().length < PROGRESS_NOTE_MIN}
-              className="h-11 gap-2 sm:h-9"
+              className="h-11 sm:h-11 gap-2 md:h-9 max-md:h-11"
             >
               <Sparkles className="h-4 w-4" />
               {isUpdating ? "Working out next steps…" : "Get next steps"}

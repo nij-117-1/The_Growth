@@ -94,7 +94,7 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
         <div className="flex flex-wrap items-center gap-2">
           <ViewModeToggle mode={mode} onChange={setMode} />
           {answeredCount > 0 && !allAnswered && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleReset} className="h-11 gap-2 sm:h-7">
+            <Button type="button" variant="ghost" size="sm" onClick={handleReset} className="h-11 gap-2 lg:h-7">
               <RefreshCcw className="h-4 w-4" aria-hidden />
               Reset answers
             </Button>
@@ -142,12 +142,12 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
               </p>
               <div className="flex flex-wrap gap-2">
                 {score < questions.length && (
-                  <Button type="button" size="sm" onClick={handleRetryMissed} className="h-11 gap-2 sm:h-7">
+                  <Button type="button" size="sm" onClick={handleRetryMissed} className="h-11 gap-2 lg:h-7">
                     <RefreshCcw className="h-4 w-4" aria-hidden />
                     Retry the {questions.length - score} you missed
                   </Button>
                 )}
-                <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 sm:h-7">
+                <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-11 lg:h-7">
                   Start over
                 </Button>
               </div>
@@ -160,7 +160,7 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
                 variant={confirmingNewSet ? "destructive" : "ghost"}
                 size="sm"
                 onClick={handleNewSet}
-                className="h-11 gap-2 sm:h-7"
+                className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-7"
               >
                 <PlusCircle className="h-4 w-4" aria-hidden />
                 {confirmingNewSet

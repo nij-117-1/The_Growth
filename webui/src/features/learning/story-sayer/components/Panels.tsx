@@ -59,7 +59,7 @@ export function DotsPanel({ thread }: { thread: StoryThread }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show connections of one term">
         {entities.map((e) => (
-          <Button key={e.name} type="button" size="sm" className="h-11 sm:h-8" variant={focus === e.name ? "default" : "outline"} aria-pressed={focus === e.name} onClick={() => setFocus(focus === e.name ? null : e.name)}>
+          <Button key={e.name} type="button" size="sm" className="h-11 sm:h-11 md:h-8 max-md:h-auto max-md:min-h-11 max-md:max-w-full max-md:whitespace-normal" variant={focus === e.name ? "default" : "outline"} aria-pressed={focus === e.name} onClick={() => setFocus(focus === e.name ? null : e.name)}>
             {e.name}
           </Button>
         ))}

@@ -46,7 +46,7 @@ export function BattleOutcome({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             {canReview && (
-              <Button type="button" onClick={onReview} disabled={reviewPending || starting} className="h-11 gap-1.5 sm:h-9">
+              <Button type="button" onClick={onReview} disabled={reviewPending || starting} className="h-11 sm:h-11 gap-1.5 lg:h-9">
                 {reviewPending ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                 ) : (
@@ -60,7 +60,7 @@ export function BattleOutcome({
               variant={canReview ? "outline" : "default"}
               onClick={onPlayAgain}
               disabled={reviewPending || starting}
-              className="h-11 gap-1.5 sm:h-9"
+              className="h-11 sm:h-11 gap-1.5 lg:h-9"
             >
               <RotateCw className="h-4 w-4" />
               Play again

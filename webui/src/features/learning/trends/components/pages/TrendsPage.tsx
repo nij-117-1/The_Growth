@@ -113,14 +113,14 @@ export function TrendsPage() {
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          <div className="flex flex-wrap gap-2" aria-label="Example topics">
+          <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-1" aria-label="Example topics">
             {EXAMPLE_TOPICS.map((example) => (
               <button
                 key={example}
                 type="button"
                 disabled={tool.isPending}
                 onClick={() => persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true })}
-                className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="min-h-11 rounded-full border border-border bg-card px-3 text-xs max-md:shrink-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 {example}
               </button>
@@ -130,7 +130,7 @@ export function TrendsPage() {
             <p id="time-window-label" className="text-sm font-medium">
               Time window
             </p>
-            <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby="time-window-label">
+            <div className="grid gap-2 sm:grid-cols-2 max-md:grid-cols-2" role="group" aria-labelledby="time-window-label">
               {TIME_WINDOWS.map((option) => {
                 const selected = option.value === windowValue;
                 return (

@@ -7,6 +7,7 @@ import { getActiveProfile } from "@/features/linguistic/language-profiles/lib/pr
 import { ActiveLanguageNotice } from "@/features/linguistic/language-profiles/components/ActiveLanguageNotice";
 import { HubNextSteps } from "@/features/linguistic/language-profiles/components/HubNextSteps";
 import { PairSetup } from "@/features/linguistic/language-profiles/components/PairSetup";
+import { PhoneToolList } from "@/features/linguistic/language-profiles/components/PhoneToolList";
 
 export const metadata: Metadata = {
   title: "Linguistic",
@@ -41,10 +42,10 @@ export default async function LinguisticPage() {
   const profile = getActiveProfile(languages);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 max-md:space-y-4 md:space-y-8">
       <SetPageTitle title="Linguistic" />
 
-      <header className="space-y-2">
+      <header className="space-y-2 max-md:space-y-1">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Get better at <bdi>{profile.targetLanguage}</bdi>
         </h1>
@@ -61,7 +62,11 @@ export default async function LinguisticPage() {
         <h2 id="all-tools-heading" className="text-xl font-semibold">
           All tools
         </h2>
-        <ToolsDirectory sections={toolSections} />
+        {/* Phones: compact rows. Larger screens: the card directory. */}
+        <PhoneToolList sections={toolSections} />
+        <div className="max-md:hidden">
+          <ToolsDirectory sections={toolSections} />
+        </div>
       </section>
     </div>
   );

@@ -21,7 +21,7 @@ export function ChatbotPage() {
     body = (
       <div className="space-y-3">
         <p role="alert" className="text-sm text-destructive">Your chatbot data could not be loaded. {chat.error}</p>
-        <Button variant="outline" className="h-11 md:h-9" onClick={() => window.location.reload()}>Reload</Button>
+        <Button variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={() => window.location.reload()}>Reload</Button>
       </div>
     );
   }
@@ -29,12 +29,12 @@ export function ChatbotPage() {
   return (
     <Tabs value={tab} onValueChange={setTab} className="mx-auto w-full max-w-6xl gap-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
+        <div className="min-w-0 max-sm:sr-only">
           <h1 className="text-xl font-semibold tracking-tight">Chatbot</h1>
           <p className="text-sm text-muted-foreground">Chat with AI personas you set up, such as a tutor or an editor. Chats are saved.</p>
         </div>
         {!body && (
-          <TabsList className="w-full shrink-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:group-data-horizontal/tabs:h-9">
+          <TabsList className="w-full shrink-0 group-data-horizontal/tabs:h-[50px] sm:w-fit lg:group-data-horizontal/tabs:h-9">
             <TabsTrigger value="chat" className="h-full sm:px-3">Chat</TabsTrigger>
             <TabsTrigger value="personas" className="h-full sm:px-3">Personas</TabsTrigger>
             <TabsTrigger value="settings" className="h-full sm:px-3">Settings</TabsTrigger>

@@ -43,8 +43,8 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel }: 
   }
 
   return (
-    <div className="shrink-0 border-t border-transparent bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
-      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-card p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
+    <div className="shrink-0 border-t border-transparent bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-card p-1.5 md:p-2 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md">
         <VoiceTextarea
           wrapperClassName="flex-1 min-w-0"
           value={input}
@@ -54,7 +54,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel }: 
           aria-label="Message"
           enterKeyHint="send"
           disabled={disabled}
-          className="w-full max-h-40 min-h-11 resize-none border-0 bg-transparent px-3 pr-11 py-2.5 text-base leading-relaxed md:text-[15px] shadow-none focus-visible:ring-0"
+          className="w-full max-h-40 min-h-11 resize-none border-0 bg-transparent px-3 pr-11 py-2.5 text-base leading-relaxed md:text-[15px] shadow-none focus-visible:ring-0 max-md:dark:bg-transparent max-md:dark:disabled:bg-transparent"
           rows={1}
         />
         {busy ? (
@@ -76,7 +76,8 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel }: 
       {/* Shown on every screen: where messages go, and what editing or regenerating does. */}
       <p className="mx-auto mt-1.5 max-w-3xl px-2 text-center text-xs text-muted-foreground">
         {modelLabel && <>Sent to {modelLabel}. </>}
-        Editing or regenerating a reply creates a branch; the original stays.
+        <span className="md:hidden">Edits and retries make a branch.</span>
+        <span className="hidden md:inline">Editing or regenerating a reply creates a branch; the original stays.</span>
         <span className="hidden [@media(pointer:fine)]:inline"> Enter to send · Shift + Enter for a new line.</span>
       </p>
     </div>

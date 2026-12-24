@@ -179,14 +179,14 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="min-w-0 space-y-3">
-        <Button variant="outline" className="h-11 w-full sm:h-8" onClick={() => void newSession()} disabled={recording || busy || syncing}>
+      <aside className="min-w-0 space-y-3 max-lg:flex max-lg:flex-wrap max-lg:gap-2 max-lg:space-y-0">
+        <Button variant="outline" className="h-11 w-full max-lg:w-auto max-lg:flex-1 sm:h-11 lg:h-8" onClick={() => void newSession()} disabled={recording || busy || syncing}>
           <Plus className="size-4" aria-hidden /> New session
         </Button>
         {sessions.length > 0 && (
           <Button
             variant="ghost"
-            className="h-11 w-full justify-between lg:hidden"
+            className="h-11 w-full justify-between max-lg:w-auto max-lg:flex-1 sm:h-11 lg:hidden"
             aria-expanded={listOpen}
             aria-controls="transcription-sessions"
             onClick={() => setListOpen((open) => !open)}
@@ -195,7 +195,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
             <ChevronDown className={cn("size-4", listOpen && "rotate-180")} aria-hidden />
           </Button>
         )}
-        <div id="transcription-sessions" className={cn("max-h-[60vh] overflow-y-auto lg:block", !listOpen && "hidden")}>
+        <div id="transcription-sessions" className={cn("max-h-[60vh] overflow-y-auto max-lg:basis-full lg:block", !listOpen && "hidden")}>
           <SessionList
             sessions={sessions}
             selectedId={selectedId}
@@ -213,7 +213,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <div className="space-y-1">
               <p>{setupHint ?? "Transcription is not set up yet."}</p>
-              <Link href="/settings/ai" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-0">
+              <Link href="/settings/ai" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 lg:min-h-0">
                 Open AI Settings
               </Link>
             </div>
@@ -228,7 +228,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
             <Button
               variant="ghost"
               size="icon"
-              className="-m-2 size-11 shrink-0 sm:m-0 sm:size-6"
+              className="-m-2 size-11 shrink-0 lg:m-0 lg:size-6"
               aria-label="Dismiss message"
               onClick={() => setRecorderError(null)}
             >
@@ -296,7 +296,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                   notes to get the summary and key points.
                 </p>
               </div>
-              <Button className="h-11 sm:h-8" onClick={() => void newSession()} disabled={busy || syncing}>
+              <Button className="h-11 sm:h-11 lg:h-8" onClick={() => void newSession()} disabled={busy || syncing}>
                 <Plus className="size-4" aria-hidden /> New session
               </Button>
             </CardContent>
@@ -320,21 +320,21 @@ function RecordButton({
 }) {
   if (status === "listening") {
     return (
-      <Button variant="destructive" className="h-11 sm:h-8" onClick={onStop}>
+      <Button variant="destructive" className="h-11 sm:h-11 lg:h-8" onClick={onStop}>
         <Square className="size-4" aria-hidden /> Stop
       </Button>
     );
   }
   if (status === "starting" || status === "stopping") {
     return (
-      <Button disabled className="h-11 sm:h-8">
+      <Button disabled className="h-11 sm:h-11 lg:h-8">
         <Loader2 className="size-4 animate-spin" aria-hidden />
         {status === "starting" ? "Starting microphone" : "Saving last words"}
       </Button>
     );
   }
   return (
-    <Button onClick={onStart} disabled={disabled} className="h-11 sm:h-8">
+    <Button onClick={onStart} disabled={disabled} className="h-11 sm:h-11 lg:h-8">
       <Mic className="size-4" aria-hidden /> Record
     </Button>
   );
@@ -368,7 +368,7 @@ function SessionHeader({
         disabled={disabled}
         maxLength={120}
         className={cn(
-          "min-h-11 min-w-0 flex-1 bg-transparent text-2xl font-bold tracking-tight outline-none sm:min-h-0",
+          "min-h-11 min-w-0 flex-1 bg-transparent text-2xl font-bold max-sm:basis-full max-sm:text-lg tracking-tight outline-none lg:min-h-0",
           "focus-visible:ring-2 focus-visible:ring-ring rounded-md px-1",
         )}
       />

@@ -59,6 +59,7 @@ const CUISINE_OTHER = "__other__";
 // Tablets (md to lg) need the md data-size overrides, because the Select base sets its height there.
 const SELECT_CLASS = "h-11 w-full md:data-[size=default]:h-11 lg:h-8 lg:data-[size=default]:h-8";
 const INPUT_CLASS = "h-11 md:h-11 lg:h-8";
+const OPTION_CLASS = "max-lg:min-h-11";
 
 /**
  * Cuisine dropdown: Random (default), presets, and Other / Custom, which reveals a text box.
@@ -100,13 +101,13 @@ function CuisineField({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={RANDOM_CHOICE}>Random</SelectItem>
+          <SelectItem className={OPTION_CLASS} value={RANDOM_CHOICE}>Random</SelectItem>
           {CUISINE_OPTIONS.map((option) => (
-            <SelectItem key={option} value={option}>
+            <SelectItem key={option} className={OPTION_CLASS} value={option}>
               {option}
             </SelectItem>
           ))}
-          <SelectItem value={CUISINE_OTHER}>Other / Custom</SelectItem>
+          <SelectItem className={OPTION_CLASS} value={CUISINE_OTHER}>Other / Custom</SelectItem>
         </SelectContent>
       </Select>
       {isOther && (
@@ -150,7 +151,7 @@ function ChoiceField({
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
-            <SelectItem key={option} value={option}>
+            <SelectItem key={option} className={OPTION_CLASS} value={option}>
               {option}
             </SelectItem>
           ))}

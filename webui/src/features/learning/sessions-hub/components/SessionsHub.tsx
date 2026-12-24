@@ -11,6 +11,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { HUB_TOOLS, HUB_TOOL_LABEL, type HubItem, type HubToolId } from "../types";
 
@@ -49,13 +50,13 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 max-md:space-y-4">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My Sessions</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
           Pick up where you left off: your skill trees, How to Be 1% paths, courses, and explainer conversations.
         </p>
-        <Button asChild variant="outline" className="min-h-11 lg:hidden">
+        <Button asChild variant="outline" className="min-h-11 max-md:hidden lg:hidden">
           <a href="#sh-new">
             <Plus aria-hidden />
             Start something new
@@ -70,9 +71,9 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
         </p>
       )}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-8 md:mb-0 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="sh-saved" className="min-w-0 space-y-3">
-          <h2 id="sh-saved" className="text-lg font-semibold">
+          <h2 id="sh-saved" className="text-lg font-semibold max-md:sr-only">
             Saved sessions
           </h2>
 
@@ -95,7 +96,11 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
                 enterKeyHint="search"
                 className="h-11 md:h-10"
               />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by feature">
+              <div
+                className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:p-1 max-md:pr-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+                role="group"
+                aria-label="Filter by feature"
+              >
                 <FilterButton active={filter === "all"} onClick={() => choose("all")} label="All" count={items.length} />
                 {HUB_TOOLS.filter((tool) => counts[tool.id] > 0).map((tool) => (
                   <FilterButton
@@ -124,6 +129,7 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
                         <span className="min-w-0">
                           <span className="line-clamp-2 break-words font-medium">{item.title}</span>
                           <span className="block text-xs text-muted-foreground">
+                            {filter === "all" && <span className="md:hidden">{HUB_TOOL_LABEL[item.tool]} · </span>}
                             {item.detail}
                             {inBrowser && (
                               <>
@@ -139,7 +145,7 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
                           </span>
                         </span>
                         {filter === "all" && (
-                          <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">
+                          <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium max-md:hidden">
                             {HUB_TOOL_LABEL[item.tool]}
                           </span>
                         )}
@@ -157,29 +163,57 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
           )}
         </section>
 
-        <section id="sh-new" aria-labelledby="sh-new-title" className="scroll-mt-24 space-y-3">
+        <section id="sh-new" aria-labelledby="sh-new-title" className="scroll-mt-24 space-y-3 max-md:hidden">
           <h2 id="sh-new-title" className="text-lg font-semibold">
             Start something new
           </h2>
-          <ul className="space-y-2">
-            {HUB_TOOLS.map((tool) => (
-              <li key={tool.id}>
-                <Link
-                  href={tool.newHref}
-                  className="flex min-h-11 items-start gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Plus aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{tool.label}</span>
-                    <span className="block text-xs text-muted-foreground">{tool.description}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NewToolList />
         </section>
       </div>
+
+      {/* Phones: starting something new is one thumb tap away, and does not lengthen the page. */}
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 h-12 sm:h-12 w-full gap-2 text-base shadow-lg md:hidden">
+            <Plus aria-hidden />
+            Start something new
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] gap-0 [&>[data-slot=sheet-close]]:size-11"
+        >
+          <SheetHeader className="pr-14">
+            <SheetTitle>Start something new</SheetTitle>
+            <SheetDescription>Choose what to begin.</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <NewToolList />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
+  );
+}
+
+function NewToolList() {
+  return (
+    <ul className="space-y-2">
+      {HUB_TOOLS.map((tool) => (
+        <li key={tool.id}>
+          <Link
+            href={tool.newHref}
+            className="flex min-h-11 items-start gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">{tool.label}</span>
+              <span className="block text-xs text-muted-foreground">{tool.description}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

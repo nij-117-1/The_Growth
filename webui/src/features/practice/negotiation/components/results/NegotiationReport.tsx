@@ -56,7 +56,7 @@ export function NegotiationReport({ report, outcome, scenario, position, onRetry
           <p className="ml-auto max-w-xs sm:text-right text-sm text-muted-foreground">{outcome}</p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
           {Object.entries(report.scores_by_category).map(([key, value]) => (
             <div key={key} className="space-y-1.5">
               <div className="flex items-center justify-between text-sm">
@@ -74,8 +74,8 @@ export function NegotiationReport({ report, outcome, scenario, position, onRetry
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" className="h-11 gap-1.5 sm:h-8" onClick={onRetry}>
+        <div className="flex flex-wrap items-center gap-2 max-lg:[&_button]:min-h-11 max-lg:[&_button]:min-w-11">
+          <Button type="button" className="h-11 max-lg:h-11! gap-1.5 max-sm:w-full lg:h-8" onClick={onRetry}>
             <RotateCcw className="h-4 w-4" />
             Practise this again
           </Button>
