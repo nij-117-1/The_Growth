@@ -9,7 +9,7 @@
  */
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { EditorView } from "@codemirror/view";
-import { livePreviewPlugin, livePreviewTheme, wikilinkTarget } from "./live-preview";
+import { livePreviewPlugin, livePreviewTheme, liveTables, wikilinkTarget } from "./live-preview";
 import { taskKeyAssigner } from "./task-keys";
 
 export type ImageHandler = (file: File) => Promise<string | null>;
@@ -156,7 +156,7 @@ export function notesEditorExtensions(options: {
       },
     }),
   ];
-  if (options.live) extensions.push(livePreviewPlugin, livePreviewTheme);
+  if (options.live) extensions.push(livePreviewPlugin, liveTables, livePreviewTheme);
   return extensions;
 }
 

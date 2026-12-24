@@ -39,8 +39,16 @@
 - The list sorts by last edit (name is one click away, and remembered).
 
 ## Limits
-- Renaming a **folder** does not rewrite links written with a folder path, such as `[[Folder/Note]]`.
-- The writing view still shows callouts as `!NOTE`; the reading view shows a label.
+- Tables are edited as Markdown: click one to show its source.
+- Images show in the reading view, not in the writing view.
+
+## Second round: keeping your place, search and Obsidian files
+- Each note has its own address (`/notes?note=…`). Reload and Back keep your place.
+- On phones the title no longer shrinks away.
+- Search finds every word in any order and lists the best matches first.
+- `![[image]]` shows, images are found by file name, and the `---` settings block is no longer drawn as a heading. Its tags count.
+- The writing view draws tables and callout labels.
+- Moving a note or folder, or renaming a folder, updates links that would break.
 
 ## Tests
 From `webui/`:
@@ -48,4 +56,5 @@ From `webui/`:
 ```sh
 node -e "require('jiti')(process.cwd())('./src/features/notes/lib/markdown-prep.test.ts')"
 node -e "require('jiti')(process.cwd())('./src/features/notes/lib/note-tasks.test.ts')"
+node -e "require('jiti')(process.cwd())('./src/features/notes/lib/obsidian.test.ts')"
 ```

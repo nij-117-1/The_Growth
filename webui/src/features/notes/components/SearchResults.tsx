@@ -2,17 +2,22 @@
 
 // src/features/notes/components/SearchResults.tsx
 /** Full-text search results with the matching words marked. */
+import { searchTerms } from "../lib/search";
 import type { SearchHit } from "../types";
 
+/** Highlights every query word found in the text. */
 function Marked({ text, query }: { text: string; query: string }) {
-  const at = text.toLowerCase().indexOf(query.toLowerCase());
-  if (at === -1) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <mark className="rounded-sm bg-primary/20 text-foreground">{text.slice(at, at + query.length)}</mark>
-      {text.slice(at + query.length)}
-    </>
+  const terms = searchTerms(query).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (terms.length === 0) return text;
+  // The capture group makes split() return the matches at the odd positions.
+  return text.split(new RegExp(`(${terms.join("|")})`, "gi")).map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="rounded-sm bg-primary/20 text-foreground">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
   );
 }
 

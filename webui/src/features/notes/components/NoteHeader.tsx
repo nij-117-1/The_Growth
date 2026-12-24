@@ -75,7 +75,8 @@ function TitleField({
   }
 
   return (
-    <div className="min-w-0 flex-1">
+    // A minimum width: narrow screens wrap the buttons below instead of squeezing the title away.
+    <div className="min-w-40 flex-1">
       <label htmlFor="note-title" className="sr-only">
         Note title
       </label>

@@ -117,7 +117,7 @@ export async function createFolderAction(parent: string, name: string): Promise<
   return run((root) => createFolder(root, p.data, n.data));
 }
 
-/** Renames a note or folder. For a note, [[links]] to it are updated too. */
+/** Renames a note or folder. [[links]] to the renamed notes are updated too. */
 export async function renameEntryAction(
   path: string,
   newName: string,
@@ -128,16 +128,23 @@ export async function renameEntryAction(
   return run(async (root) => {
     const paths = (await listTree(root)).filter((e) => e.kind === "note").map((e) => e.path);
     const next = await renameEntry(root, p.data, n.data);
-    const updatedLinks = paths.includes(p.data) ? await updateLinks(root, paths, p.data, next) : 0;
-    return { path: next, updatedLinks };
+    return { path: next, updatedLinks: await updateLinks(root, paths, p.data, next) };
   });
 }
 
-export async function moveEntryAction(path: string, targetFolder: string): Promise<ActionResult<string>> {
+/** Moves a note or folder. [[links]] that would stop working are updated too. */
+export async function moveEntryAction(
+  path: string,
+  targetFolder: string,
+): Promise<ActionResult<{ path: string; updatedLinks: number }>> {
   const p = PathSchema.safeParse(path);
   const t = PathSchema.safeParse(targetFolder);
   if (!p.success || !t.success) return { ok: false, error: "Invalid move request." };
-  return run((root) => moveEntry(root, p.data, t.data));
+  return run(async (root) => {
+    const paths = (await listTree(root)).filter((e) => e.kind === "note").map((e) => e.path);
+    const next = await moveEntry(root, p.data, t.data);
+    return { path: next, updatedLinks: await updateLinks(root, paths, p.data, next) };
+  });
 }
 
 /** Moves an item to the trash. Returns the trash id, which is used for undo and restore. */

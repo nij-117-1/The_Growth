@@ -12,7 +12,7 @@ export interface RecentRoute {
 const KEY = "nav.recent-routes.v1";
 const MAX = 6;
 /** Pages that are navigation, not work, so they are not worth resuming. */
-const IGNORED = new Set(["/dashboard", "/learning", "/practice", "/linguistic", "/tools", "/admin", "/notes"]);
+const IGNORED = new Set(["/dashboard", "/learning", "/practice", "/linguistic", "/tools", "/admin", "/notes", "/reader"]);
 
 export function readRecentRoutes(): RecentRoute[] {
   try {

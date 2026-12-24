@@ -5,7 +5,7 @@
  * the server.
  */
 
-import { mapOutsideCode } from "./markdown-prep";
+import { blankFrontmatter, frontmatterLines, mapOutsideCode } from "./markdown-prep";
 
 export interface NoteHeading {
   level: number;
@@ -42,15 +42,33 @@ export function slugify(text: string): string {
     .replace(/\s+/g, "-");
 }
 
+/** Tags listed in the settings block: "tags: [a, b]", "tags: a, b" or a "- a" list. */
+function frontmatterTags(markdown: string): string[] {
+  const block = markdown.split("\n").slice(1, Math.max(1, frontmatterLines(markdown) - 1));
+  const at = block.findIndex((line) => /^tags:/i.test(line));
+  if (at === -1) return [];
+  const inline = block[at].slice(5).trim();
+  const values: string[] = inline ? inline.replace(/^\[|\]$/g, "").split(",") : [];
+  for (let i = at + 1; !inline && i < block.length; i += 1) {
+    const item = /^\s*-\s+(.+)$/.exec(block[i]);
+    if (!item) break;
+    values.push(item[1]);
+  }
+  return values.map((v) => v.trim().replace(/^["'#]+|["']+$/g, "")).filter(Boolean);
+}
+
 export function parseNoteMeta(markdown: string): NoteMeta {
-  const body = stripCode(markdown);
+  const body = stripCode(blankFrontmatter(markdown));
 
   const links = Array.from(body.matchAll(/\[\[([^\]\n]+?)\]\]/g))
     .map((m) => m[1].split("|")[0].split("#")[0].trim())
     .filter(Boolean);
 
   const tags = Array.from(
-    new Set(Array.from(body.matchAll(/(?:^|\s)#([A-Za-z][\w/-]{0,60})/g)).map((m) => m[1])),
+    new Set([
+      ...frontmatterTags(markdown),
+      ...Array.from(body.matchAll(/(?:^|\s)#([A-Za-z][\w/-]{0,60})/g), (m) => m[1]),
+    ]),
   );
 
   const headings: NoteHeading[] = [];

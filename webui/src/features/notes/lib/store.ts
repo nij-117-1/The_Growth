@@ -20,7 +20,8 @@ import {
   splitRelPath,
 } from "./paths";
 import { parseNoteMeta, type IndexedNote } from "./note-meta";
-import { renameLinks } from "./markdown-prep";
+import { relinkMoved } from "./markdown-prep";
+import { matchNote, searchTerms } from "./search";
 
 export const MAX_NOTE_BYTES = 1_000_000;
 const MAX_ENTRIES = 5000;
@@ -214,15 +215,22 @@ export async function renameEntry(root: string, rel: string, newName: string): P
 }
 
 /**
- * After a note is renamed, points the [[links]] in every note at its new name.
- * `paths` is the note list from before the rename. Returns how many notes changed.
+ * After a note or folder was renamed or moved from `from` to `to`, points the [[links]]
+ * in every note at the new places. `paths` is the note list from before the change.
+ * Returns how many notes changed.
  */
 export async function updateLinks(root: string, paths: string[], from: string, to: string): Promise<number> {
+  const moves = new Map<string, string>();
+  for (const p of paths) {
+    if (p === from) moves.set(p, to);
+    else if (p.startsWith(from + "/")) moves.set(p, to + p.slice(from.length));
+  }
+  if (moves.size === 0) return 0;
   let changed = 0;
-  for (const current of paths.map((p) => (p === from ? to : p))) {
+  for (const current of paths.map((p) => moves.get(p) ?? p)) {
     try {
       const doc = await readNote(root, current);
-      const next = renameLinks(doc.content, paths, from, to);
+      const next = relinkMoved(doc.content, paths, moves);
       if (next !== doc.content && (await saveNote(root, current, next, doc.mtimeMs)).ok) changed += 1;
     } catch {
       // A note that cannot be read or written keeps its old link.
@@ -348,14 +356,16 @@ export async function buildIndex(root: string, entries: TreeEntry[]): Promise<In
   return out;
 }
 
-/** Case-insensitive search over file names and note bodies. */
+/**
+ * Finds notes containing every word of the query, in any order, in the path or the text.
+ * Best matches come first: the whole phrase in the name, then in the text, then scattered words.
+ */
 export async function searchNotes(root: string, entries: TreeEntry[], query: string, limit = 50): Promise<SearchHit[]> {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return [];
-  const hits: SearchHit[] = [];
+  const terms = searchTerms(query);
+  if (terms.length === 0) return [];
+  const hits: (SearchHit & { rank: number })[] = [];
 
   for (const note of entries.filter((e) => e.kind === "note")) {
-    if (hits.length >= limit) break;
     const abs = absoluteFor(root, splitRelPath(note.path));
     let content = "";
     try {
@@ -364,14 +374,11 @@ export async function searchNotes(root: string, entries: TreeEntry[], query: str
     } catch {
       continue;
     }
-    const haystack = content.toLowerCase();
-    const at = haystack.indexOf(needle);
-    const nameMatch = note.name.toLowerCase().includes(needle);
-    if (at === -1 && !nameMatch) continue;
-
-    const start = Math.max(0, at === -1 ? 0 : at - 60);
-    const snippet = at === -1 ? content.slice(0, 120) : content.slice(start, at + needle.length + 60);
-    hits.push({ path: note.path, name: note.name, snippet: snippet.replace(/\s+/g, " ").trim() });
+    const match = matchNote(note.path, content, query);
+    if (match) hits.push({ path: note.path, name: note.name, ...match });
   }
-  return hits;
+  return hits
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, limit)
+    .map(({ path: hitPath, name, snippet }) => ({ path: hitPath, name, snippet }));
 }

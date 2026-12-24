@@ -113,6 +113,23 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+/** Each open note has its own address, so reload and the Back button keep your place. */
+function noteInUrl(): string | null {
+  return new URLSearchParams(window.location.search).get("note");
+}
+
+/** Steps taken within Notes since the list, kept in the history entry. */
+function notesDepth(): number {
+  return (window.history.state as { notesDepth?: number } | null)?.notesDepth ?? 0;
+}
+
+function setNoteUrl(path: string | null, how: "push" | "replace") {
+  if (noteInUrl() === path) return;
+  const url = path ? `?${new URLSearchParams({ note: path })}` : window.location.pathname;
+  if (how === "push") window.history.pushState({ notesDepth: notesDepth() + 1 }, "", url);
+  else window.history.replaceState({ notesDepth: notesDepth() }, "", url);
+}
+
 /** Folder paths for a note path, e.g. "a/b/c.md" -> ["a", "a/b"]. */
 function ancestorsOf(path: string): string[] {
   const parts = path.split("/").slice(0, -1);
@@ -318,8 +335,9 @@ export function NotesApp() {
   }, [persist]);
 
   const openNote = useCallback(
-    async (path: string) => {
+    async (path: string, history: "push" | "replace" = "push") => {
       if (docRef.current?.path === path) {
+        setNoteUrl(path, history);
         if (isNarrowScreen()) setTreeOpen(false);
         return;
       }
@@ -329,9 +347,11 @@ export function NotesApp() {
       }
       const res = await readNoteAction(path);
       if (!res.ok) {
-        setMessage(res.error);
+        setMessage(history === "replace" ? "That note could not be opened. It may have been moved or deleted." : res.error);
+        setNoteUrl(docRef.current?.path ?? null, "replace");
         return;
       }
+      setNoteUrl(res.data.path, history);
       dirtyRef.current = false;
       updateDoc(res.data);
       setSession((n) => n + 1);
@@ -365,11 +385,37 @@ export function NotesApp() {
       if (!cancelled && savedMode && VIEW_MODES.includes(savedMode)) setMode(savedMode);
       if (!cancelled && readStored(SORT_STORAGE_KEY) === "name") setSortBy("name");
       if (!cancelled) setLoading(false);
+      const linked = noteInUrl();
+      if (!cancelled && linked) void openNote(linked, "replace");
     })();
     return () => {
       cancelled = true;
     };
-  }, [refreshAll]);
+  }, [refreshAll, openNote]);
+
+  /** Shows the list with no note open, after saving. */
+  const closeNote = useCallback(async () => {
+    if (!(await flush())) {
+      setMessage("Your last changes could not be saved, so the note was kept open.");
+      setNoteUrl(docRef.current?.path ?? null, "replace");
+      return;
+    }
+    docRef.current = null;
+    setDoc(null);
+    setStatus("saved");
+    setTreeOpen(true);
+  }, [flush]);
+
+  // Back and Forward.
+  useEffect(() => {
+    const onPop = () => {
+      const path = noteInUrl();
+      if (path) void openNote(path, "replace");
+      else void closeNote();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [openNote, closeNote]);
 
   // Flush a pending save when the page is hidden or closed.
   useEffect(() => {
@@ -452,7 +498,10 @@ export function NotesApp() {
     const current = docRef.current;
     if (current) {
       const newPath = remapPath(current.path, from, to);
-      if (newPath !== current.path) updateDoc({ ...current, path: newPath });
+      if (newPath !== current.path) {
+        updateDoc({ ...current, path: newPath });
+        setNoteUrl(newPath, "replace");
+      }
     }
     setOpenFolders((prev) => new Set(Array.from(prev, (f) => remapPath(f, from, to))));
     setRecent((prev) => prev.map((p) => remapPath(p, from, to)));
@@ -582,12 +631,15 @@ export function NotesApp() {
     setFreshPath(null);
     void retargetNoteTasks(path, res.data.path);
     await applyRemap(path, res.data.path);
-    if (res.data.updatedLinks > 0) {
-      showNotice(`Renamed. Links updated in ${res.data.updatedLinks} note${res.data.updatedLinks === 1 ? "" : "s"}.`);
-      // The open note may be one of those rewritten.
-      if (!dirtyRef.current) await reloadIfChanged();
-    }
+    await reportLinks("Renamed", res.data.updatedLinks);
     return null;
+  }
+
+  async function reportLinks(done: string, count: number) {
+    if (count === 0) return;
+    showNotice(`${done}. Links updated in ${count} note${count === 1 ? "" : "s"}.`);
+    // The open note may be one of those rewritten.
+    if (!dirtyRef.current) await reloadIfChanged();
   }
 
   async function reloadIfChanged() {
@@ -607,8 +659,9 @@ export function NotesApp() {
     if (!res.ok) return res.error;
     if (toFolder) setOpenFolders((prev) => new Set([...prev, toFolder]));
     taskSigRef.current.clear();
-    void retargetNoteTasks(from, res.data);
-    await applyRemap(from, res.data);
+    void retargetNoteTasks(from, res.data.path);
+    await applyRemap(from, res.data.path);
+    await reportLinks("Moved", res.data.updatedLinks);
     return null;
   }
 
@@ -651,6 +704,7 @@ export function NotesApp() {
       setDoc(null);
       setStatus("saved");
       setTreeOpen(true);
+      setNoteUrl(null, "replace");
     }
     setOpenFolders((prev) => new Set(Array.from(prev).filter((f) => f !== path && !f.startsWith(path + "/"))));
     setRecent((prev) => prev.filter((p) => p !== path && !p.startsWith(path + "/")));
@@ -869,7 +923,15 @@ export function NotesApp() {
                 pinned={pins.includes(doc.path)}
                 treeOpen={treeOpen}
                 selectTitle={freshPath === doc.path}
-                onToggleTree={() => setTreeOpen((v) => !v)}
+                onToggleTree={() => {
+                  if (!isNarrowScreen()) setTreeOpen((v) => !v);
+                  // On a phone this is "back to the list": the same as the Back button.
+                  else if (notesDepth() > 0) window.history.go(-notesDepth());
+                  else {
+                    setNoteUrl(null, "replace");
+                    void closeNote();
+                  }
+                }}
                 onRename={(name) => handleRename(doc.path, name)}
                 onTitleDone={() => editorHandleRef.current?.focus()}
                 onMode={chooseMode}

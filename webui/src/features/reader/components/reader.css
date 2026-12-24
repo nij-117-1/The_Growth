@@ -1,0 +1,57 @@
+/* Mark colours are part of the document, so they stay the same in light and dark themes. */
+.margin-reader {
+  --mark-yellow: #facc15;
+  --mark-green: #4ade80;
+  --mark-blue: #60a5fa;
+  --mark-pink: #f472b6;
+}
+
+/* Text layer rules, reduced from pdf.js (Apache-2.0) web/pdf_viewer.css. */
+.margin-reader .textLayer {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+/* The text of a rotated page is laid out upright, then turned to match the drawing. */
+.margin-reader .textLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.margin-reader .textLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.margin-reader .textLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.margin-reader .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.margin-reader .textLayer > :not(.markedContent),
+.margin-reader .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.margin-reader .textLayer .markedContent {
+  display: contents;
+}
+.margin-reader .textLayer ::selection {
+  background: rgb(59 130 246 / 0.3);
+}

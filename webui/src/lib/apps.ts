@@ -5,7 +5,7 @@
  * `@subapps-registry-end` marker. Keep that marker in place.
  */
 
-import { LayoutDashboard, type LucideIcon } from "lucide-react";
+import { BookOpen, LayoutDashboard, type LucideIcon } from "lucide-react";
 
 export interface AppDefinition {
   name: string;
@@ -25,6 +25,14 @@ export const apps: AppDefinition[] = [
     category: "Examples",
     icon: LayoutDashboard,
     color: "text-violet-500",
+  },
+  {
+    name: "Margin",
+    description: "Read and annotate PDFs on any device.",
+    href: "/reader",
+    category: "Productivity",
+    icon: BookOpen,
+    color: "text-amber-500",
   },
   // @subapps-registry-end
 ];

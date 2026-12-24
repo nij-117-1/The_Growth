@@ -43,13 +43,36 @@ export async function saveImage(root: string, originalName: string, mime: string
   return `${ASSET_DIR}/${fileName}`;
 }
 
-/** Reads an image that lives under assets/. Rejects anything else. */
+/** Finds a file by name anywhere in the notes folder, skipping hidden folders such as .trash. */
+async function findByName(root: string, name: string): Promise<string[] | null> {
+  const queue: string[][] = [[]];
+  for (let seen = 0; queue.length > 0 && seen < 2000; seen += 1) {
+    const dir = queue.shift() as string[];
+    for (const entry of await fs.readdir(path.join(root, ...dir), { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      if (entry.isDirectory()) queue.push([...dir, entry.name]);
+      else if (entry.isFile() && entry.name.toLowerCase() === name) return [...dir, entry.name];
+    }
+  }
+  return null;
+}
+
+/**
+ * Reads an image from the notes folder. Only raster image types are served, and never
+ * from hidden folders. If nothing is at `rel` (Obsidian links images by name, and a
+ * moved note can leave a relative path behind), the first file with that name is used.
+ */
 export async function readImage(root: string, rel: string): Promise<{ bytes: Buffer; mime: string }> {
-  const segments = rel.split("/");
-  if (segments.length !== 2 || segments[0] !== ASSET_DIR) throw new Error("Not an image in this notes folder.");
   const mime = mimeForAsset(rel);
   if (!mime) throw new Error("Unsupported image type.");
-  const abs = absoluteFor(root, segments.map(cleanSegment));
+  let segments = rel.split("/").map(cleanSegment);
+  const exact = await fs.lstat(absoluteFor(root, segments)).catch(() => null);
+  if (!exact) {
+    const found = await findByName(root, segments[segments.length - 1].toLowerCase());
+    if (!found) throw new Error("Image not found.");
+    segments = found;
+  }
+  const abs = absoluteFor(root, segments);
   await assertNoSymlinks(root, abs);
   const stat = await fs.stat(abs);
   if (!stat.isFile() || stat.size > MAX_IMAGE_BYTES) throw new Error("Image not found.");

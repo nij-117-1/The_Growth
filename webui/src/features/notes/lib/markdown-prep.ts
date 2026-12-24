@@ -33,10 +33,41 @@ export function mapOutsideCode(markdown: string, transform: (text: string) => st
     .join("\n");
 }
 
+/** How many lines the settings block ("---" … "---") at the top of a note takes; 0 if none. */
+export function frontmatterLines(markdown: string): number {
+  const lines = markdown.split("\n");
+  if (lines[0]?.trimEnd() !== "---") return 0;
+  // It must start with a "key:" line, so a note that opens with a divider is left alone.
+  if (!/^[A-Za-z0-9_-]+:/.test(lines[1] ?? "")) return 0;
+  const end = lines.findIndex((line, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(line));
+  return end === -1 ? 0 : end + 1;
+}
+
+/** Empties the settings block but keeps its lines, so line numbers still match. */
+export function blankFrontmatter(markdown: string): string {
+  const count = frontmatterLines(markdown);
+  return count === 0 ? markdown : markdown.split("\n").map((line, i) => (i < count ? "" : line)).join("\n");
+}
+
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp)$/i;
+
+/**
+ * Obsidian-style embeds. "![[photo.png]]" becomes an ordinary image; any other
+ * "![[Note]]" becomes a plain [[link]].
+ */
+function rewriteEmbeds(text: string): string {
+  return text.replace(/!\[\[([^\]\n]+?)\]\]/g, (_, inner: string) => {
+    const target = inner.split("|")[0].trim();
+    if (!IMAGE_FILE.test(target)) return `[[${inner}]]`;
+    const url = encodeURIComponent(target).replace(/\(/g, "%28").replace(/\)/g, "%29");
+    return `![${target.split("/").pop()}](${url})`;
+  });
+}
+
 /** What the reading view and print show: no task keys, and "> [!NOTE]" drawn as a label. */
 export function prepareForReading(markdown: string): string {
-  return mapOutsideCode(markdown, (line) =>
-    line
+  return mapOutsideCode(blankFrontmatter(markdown), (line) =>
+    rewriteEmbeds(line)
       .replace(/\s+\^t-[a-z0-9]{4,12}\s*$/, "")
       .replace(/^(\s*>\s*)\[!(\w+)\][+-]?[ \t]*(.*)$/, (_, quote: string, kind: string, title: string) => {
         const label = kind.charAt(0).toUpperCase() + kind.slice(1).toLowerCase();
@@ -62,19 +93,28 @@ export function toggleTaskAtLine(content: string, index: number): string | null 
 const baseName = (path: string) => path.replace(/\.md$/i, "").split("/").pop() ?? path;
 
 /**
- * Rewrites [[links]] that pointed at `from` so they point at `to`. `paths` is the list of
- * note paths before the rename. Labels and "#heading" parts are kept.
+ * Rewrites [[links]] after notes were renamed or moved, so each still opens the same note.
+ * `paths` is the list of note paths before the change and `moves` maps old path to new.
+ * Links that still work are left alone. Labels and "#heading" parts are kept.
  */
-export function renameLinks(content: string, paths: string[], from: string, to: string): string {
-  const after = paths.map((p) => (p === from ? to : p));
+export function relinkMoved(content: string, paths: string[], moves: Map<string, string>): string {
+  const after = paths.map((p) => moves.get(p) ?? p);
   return mapOutsideCode(content, (line) =>
     line.replace(/\[\[([^\]\n|#]+)((?:[#|][^\]\n]*)?)\]\]/g, (all, target: string, rest: string) => {
-      if (resolveLink(target, paths) !== from) return all;
-      const short = baseName(to);
-      const usePath = target.includes("/") || resolveLink(short, after) !== to;
-      return `[[${usePath ? to.replace(/\.md$/i, "") : short}${rest}]]`;
+      const old = resolveLink(target, paths);
+      if (!old) return all;
+      const next = moves.get(old) ?? old;
+      if (resolveLink(target, after) === next) return all;
+      const short = baseName(next);
+      const usePath = target.includes("/") || resolveLink(short, after) !== next;
+      return `[[${usePath ? next.replace(/\.md$/i, "") : short}${rest}]]`;
     }),
   );
+}
+
+/** relinkMoved for a single renamed note. */
+export function renameLinks(content: string, paths: string[], from: string, to: string): string {
+  return relinkMoved(content, paths, new Map([[from, to]]));
 }
 
 /** Why a note or folder name cannot be used, or null when it is fine. Mirrors lib/paths.ts. */

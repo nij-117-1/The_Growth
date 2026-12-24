@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Swords,
   Wrench,
+  BookOpen,
   BookOpenText,
   ClipboardCheck,
   type LucideIcon,
@@ -82,6 +83,15 @@ export const HUBS: HubConfig[] = [
     href: "/tools",
     icon: Wrench,
     accent: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  {
+    key: "reader",
+    title: "Margin",
+    tagline: "Read and annotate",
+    description: "Your PDF library with highlights, notes and pen marks on any device.",
+    href: "/reader",
+    icon: BookOpen,
+    accent: "border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400",
   },
   {
     key: "agents",

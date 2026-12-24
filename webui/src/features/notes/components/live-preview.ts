@@ -9,7 +9,7 @@
  * Line-level only: tables, images and math stay as text here. Use Reading or Split to see them.
  */
 import { syntaxTree } from "@codemirror/language";
-import type { Range } from "@codemirror/state";
+import { StateField, type EditorState, type Range } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -18,6 +18,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
+import { frontmatterLines } from "../lib/markdown-prep";
 import { matchTaskLine } from "../lib/note-tasks";
 
 /* ---------- Widgets ---------- */
@@ -72,6 +73,99 @@ class BulletWidget extends WidgetType {
   }
 }
 
+class CalloutLabelWidget extends WidgetType {
+  constructor(readonly label: string) {
+    super();
+  }
+
+  eq(other: CalloutLabelWidget) {
+    return other.label === this.label;
+  }
+
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "cm-live-callout-label";
+    span.textContent = this.label;
+    return span;
+  }
+}
+
+/** Splits a table row into cells; "\\|" is a literal pipe. */
+function cellsOf(row: string): string[] {
+  return row
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|").replace(/\*\*|`|\[\[|\]\]/g, ""));
+}
+
+/** A table drawn as a table. Clicking it puts the cursor inside, which shows the Markdown again. */
+class TableWidget extends WidgetType {
+  constructor(readonly source: string) {
+    super();
+  }
+
+  eq(other: TableWidget) {
+    return other.source === this.source;
+  }
+
+  toDOM(view: EditorView) {
+    const wrap = document.createElement("div");
+    wrap.className = "cm-live-table";
+    wrap.title = "Click to edit the table";
+    const table = wrap.appendChild(document.createElement("table"));
+    this.source.split("\n").forEach((line, row) => {
+      if (row === 1) return; // The "| --- |" line.
+      const tr = table.insertRow();
+      for (const cell of cellsOf(line)) {
+        const el = document.createElement(row === 0 ? "th" : "td");
+        el.textContent = cell;
+        tr.appendChild(el);
+      }
+    });
+    wrap.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
+      view.focus();
+    });
+    return wrap;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
+}
+
+function buildTables(state: EditorState): DecorationSet {
+  const ranges: Range<Decoration>[] = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name !== "Table") return;
+      const first = state.doc.lineAt(node.from);
+      const last = state.doc.lineAt(node.to);
+      // Tables inside quotes or lists stay as text.
+      if (node.from !== first.from) return false;
+      const editing = state.selection.ranges.some((r) => r.from <= last.to && r.to >= first.from);
+      if (!editing) {
+        const widget = new TableWidget(state.sliceDoc(first.from, last.to));
+        ranges.push(Decoration.replace({ widget, block: true }).range(first.from, last.to));
+      }
+      return false;
+    },
+  });
+  return Decoration.set(ranges);
+}
+
+/** Block decorations must come from a state field, not from the view plugin below. */
+export const liveTables = StateField.define<DecorationSet>({
+  create: buildTables,
+  update(value, tr) {
+    const changed = tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state);
+    return changed ? buildTables(tr.state) : value;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
 const hide = Decoration.replace({});
 const BULLET = Decoration.replace({ widget: new BulletWidget() });
 const CHECKED_BOX = Decoration.replace({ widget: new CheckboxWidget(true) });
@@ -112,6 +206,11 @@ function buildLiveDecorations(view: EditorView): DecorationSet {
     }
   };
 
+  // The settings block at the top is shown as quiet text, not as headings and dividers.
+  const front = frontmatterLines(doc.sliceString(0, Math.min(doc.length, 4000)));
+  const frontEnd = front > 0 ? doc.line(front).to : -1;
+  for (let n = 1; n <= front; n += 1) ranges.push(Decoration.line({ class: "cm-live-front" }).range(doc.line(n).from));
+
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({
       from,
@@ -120,6 +219,11 @@ function buildLiveDecorations(view: EditorView): DecorationSet {
         const name = node.name;
         const line = doc.lineAt(node.from);
         const isActive = active.has(line.number);
+        if (name !== "Document" && node.from <= frontEnd) return;
+        // "[!NOTE]" parses as a link; the callout label below draws it instead.
+        if (name === "Link" && /^\s*>\s*\[!\w+\]/.test(line.text) && doc.sliceString(node.from, node.from + 2) === "[!") {
+          return false;
+        }
 
         const heading = /^ATXHeading([1-6])$/.exec(name);
         if (heading) {
@@ -209,6 +313,16 @@ function buildLiveDecorations(view: EditorView): DecorationSet {
       if (codeLines.has(line.number)) continue;
       const isActive = active.has(line.number);
 
+      const callout = isActive ? null : /^(\s*>\s*)\[!(\w+)\][+-]?[ \t]*/.exec(line.text);
+      if (callout) {
+        const [all, quote, kind] = callout;
+        // With a title of its own, only the marker is hidden.
+        const label = all.length < line.text.length ? "" : kind.charAt(0).toUpperCase() + kind.slice(1).toLowerCase();
+        ranges.push(
+          Decoration.replace({ widget: new CalloutLabelWidget(label) }).range(line.from + quote.length, line.from + all.length),
+        );
+      }
+
       if (line.text.includes("[[")) {
         for (const match of line.text.matchAll(WIKILINK)) {
           const start = line.from + (match.index ?? 0);
@@ -293,6 +407,16 @@ export const livePreviewTheme = EditorView.baseTheme({
     backgroundColor: "color-mix(in srgb, currentColor 8%, transparent)",
   },
   ".cm-live-fence": { opacity: "0.55" },
+  ".cm-live-front": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: "0.85em", opacity: "0.6" },
+  ".cm-live-front span": { fontWeight: "400 !important", textDecoration: "none !important" },
+  ".cm-live-callout-label": { fontWeight: "700" },
+  ".cm-live-table": { overflowX: "auto", padding: "4px 16px", cursor: "text" },
+  ".cm-live-table table": { borderCollapse: "collapse", minWidth: "50%" },
+  ".cm-live-table th, .cm-live-table td": {
+    border: "1px solid color-mix(in srgb, currentColor 25%, transparent)",
+    padding: "4px 10px",
+    textAlign: "left",
+  },
   ".cm-live-hr": { borderBottom: "1px solid color-mix(in srgb, currentColor 30%, transparent)" },
   ".cm-live-bullet": { display: "inline-block", width: "1.2em", textAlign: "center", opacity: "0.75" },
   ".cm-live-checkbox": {
