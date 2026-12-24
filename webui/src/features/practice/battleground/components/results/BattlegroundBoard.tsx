@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
 import { Brain, Crosshair, FileText, Flag, History, Info, Loader2, RotateCw, Swords } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { averageScorePercent } from "../../lib/archive";
 import type { BattlegroundSession } from "../../types";
@@ -219,9 +220,9 @@ export function BattlegroundBoard({
                     Opponent: {label(challenge.tactic_type)}
                   </Badge>
                 </div>
-                <p className="text-sm text-muted-foreground">{challenge.briefing}</p>
-                <p className="rounded-lg bg-primary/5 p-3 text-sm font-medium">{challenge.challenge}</p>
-                <p className="text-sm italic">{challenge.question}</p>
+                <MarkdownContent content={challenge.briefing} listen={false} className="text-sm text-muted-foreground" />
+                <MarkdownContent content={challenge.challenge} listen={false} className="rounded-lg bg-primary/5 p-3 text-sm font-medium" />
+                <MarkdownContent content={challenge.question} listen={false} className="text-sm italic" />
                 {challenge.constraints.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {challenge.constraints.map((constraint) => (
@@ -233,7 +234,7 @@ export function BattlegroundBoard({
                 )}
                 {challenge.intel.trim() && (
                   <Disclosure defaultOpen title="Intelligence to analyse">
-                    <p className="whitespace-pre-wrap text-sm text-muted-foreground">{challenge.intel}</p>
+                    <MarkdownContent content={challenge.intel} listen={false} className="text-sm text-muted-foreground" />
                   </Disclosure>
                 )}
 
@@ -296,7 +297,7 @@ export function BattlegroundBoard({
               </span>
             }
           >
-            <p className="text-sm">{session.missionObjective}</p>
+            <MarkdownContent content={session.missionObjective} listen={false} className="text-sm" />
             {session.rulesOfEngagement.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {session.rulesOfEngagement.map((rule) => (
@@ -318,20 +319,22 @@ export function BattlegroundBoard({
               }
             >
               {session.opponentStrategy.trim() && (
-                <p>
-                  <span className="font-medium">Plan:</span> {session.opponentStrategy}
-                </p>
+                <div className="space-y-1">
+                  <p className="font-medium">Plan:</p>
+                  <MarkdownContent content={session.opponentStrategy} listen={false} className="text-sm" />
+                </div>
               )}
               {session.opponentFirstImpression.trim() && (
-                <p>
-                  <span className="font-medium">First impression:</span> {session.opponentFirstImpression}
-                </p>
+                <div className="space-y-1">
+                  <p className="font-medium">First impression:</p>
+                  <MarkdownContent content={session.opponentFirstImpression} listen={false} className="text-sm" />
+                </div>
               )}
               {session.opponentLearningLog.trim() && (
-                <p className="whitespace-pre-wrap text-muted-foreground">
-                  <span className="font-medium text-foreground">Notes on you:</span>{" "}
-                  {session.opponentLearningLog}
-                </p>
+                <div className="space-y-1 text-muted-foreground">
+                  <p className="font-medium text-foreground">Notes on you:</p>
+                  <MarkdownContent content={session.opponentLearningLog} listen={false} className="text-sm text-muted-foreground" />
+                </div>
               )}
             </Disclosure>
           )}
@@ -359,10 +362,10 @@ export function BattlegroundBoard({
                 <Disclosure title="Your last move">
                   <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">{session.lastMove}</p>
                 </Disclosure>
-                <p className="text-sm">{lastEvaluation.feedback}</p>
+                <MarkdownContent content={lastEvaluation.feedback} listen={false} className="text-sm" />
                 <ListenButton text={lastEvaluation.feedback} label="round feedback" />
                 <Disclosure title="Narrative and impact">
-                  <p className="italic text-muted-foreground">{lastEvaluation.narrative}</p>
+                  <MarkdownContent content={lastEvaluation.narrative} listen={false} className="italic text-muted-foreground" />
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     <Badge variant="outline">
                       You: {lastEvaluation.hp_delta_user >= 0 ? "+" : ""}
@@ -373,7 +376,7 @@ export function BattlegroundBoard({
                       {lastEvaluation.hp_delta_opponent} HP
                     </Badge>
                   </div>
-                  <p className="text-muted-foreground">{lastEvaluation.battlefield_shift}</p>
+                  <MarkdownContent content={lastEvaluation.battlefield_shift} listen={false} className="text-muted-foreground" />
                 </Disclosure>
                 <ResultActions
                   filename="battleground-round"

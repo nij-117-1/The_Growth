@@ -1,22 +1,17 @@
 // src/features/learning/explainer/components/pages/SocraticToolPage.tsx
 /**
- * Socratic Mentor tool page. Prefilled, localStorage-persisted form wired to
- * the socratic Server Action. The mentor asks guiding questions instead of
- * giving answers; hints are revealed on demand.
+ * Socratic Mentor, as a conversation. Each request and its guiding questions is one exchange in
+ * the thread. The mentor asks questions instead of giving answers; hints are revealed on demand.
  */
 "use client";
 
 import type { z } from "zod";
 import { SocraticRequestSchema, SocraticResponse } from "../../types";
 import { socraticAction } from "../../actions/socratic";
-import { usePersistedForm } from "../../hooks/usePersistedForm";
-import { useResultHistory } from "../../hooks/useResultHistory";
-import { useToolRequest } from "../../hooks/useToolRequest";
-import { ExplainerPageShell } from "../ExplainerPageShell";
+import { useExplainerThread } from "../../hooks/useExplainerThread";
 import { DraftStatus } from "../DraftStatus";
 import { FormActions } from "../FormActions";
-import { EmptyResult } from "../EmptyResult";
-import { ResultHistory } from "../ResultHistory";
+import { ExplainerChat } from "../chat/ExplainerChat";
 import { CustomSelectField, InputField, SliderField, TextareaField } from "../fields";
 import { SocraticResult } from "../results/SocraticResult";
 import { expertiseLevelOptions, questionCategoryOptions } from "../../lib/options";
@@ -37,91 +32,68 @@ const DEFAULTS: SocraticFormValues = {
 };
 
 export function SocraticToolPage() {
-  const persisted = usePersistedForm<SocraticFormValues, SocraticResponse>({
+  const chat = useExplainerThread<SocraticFormValues, SocraticResponse>({
     schema: SocraticRequestSchema,
     storageKey: STORAGE_KEY,
+    historyKey: HISTORY_KEY,
     defaults: DEFAULTS,
-  });
-  const resultHistory = useResultHistory<SocraticFormValues, SocraticResponse>({
-    storageKey: HISTORY_KEY,
-    formSchema: SocraticRequestSchema,
-  });
-  const tool = useToolRequest<SocraticFormValues, SocraticResponse>({
     run: socraticAction,
-    onSuccess: (response, input) => {
-      persisted.setResult(response);
-      resultHistory.add(input.topic, input, response);
-    },
+    labelOf: (form) => form.topic,
+    detailsOf: (form) =>
+      `${form.level} · ${form.num_questions} ${form.num_questions === 1 ? "question" : "questions"}`,
+    renderAnswer: (result) => <SocraticResult result={result} />,
   });
 
-  function openFromHistory(id: string) {
-    const entry = resultHistory.entries.find((item) => item.id === id);
-    if (!entry) return;
-    persisted.form.reset(entry.form);
-    tool.reset();
-    persisted.setResult(entry.result);
-  }
-
-  const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const errors = chat.form.formState.errors;
 
   return (
-    <ExplainerPageShell
+    <ExplainerChat
       title="Socratic Mentor"
       description="Guided questions and hints that lead you to the crux of a topic, without giving the answer away."
       headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
-          disabled={tool.isPending}
-          confirmReset
-        />
+        <DraftStatus status={chat.status} onReset={chat.resetDraft} onClear={chat.clearDraft} disabled={chat.isPending} confirmReset />
       }
-      busy={tool.isPending}
+      turns={chat.turns}
+      pending={chat.pending}
+      stopped={chat.stopped}
       busyLabel="Asking questions…"
-      hasResult={Boolean(result)}
-      history={
-        <ResultHistory
-          entries={resultHistory.entries}
-          onOpen={openFromHistory}
-          onClear={resultHistory.clear}
-          disabled={tool.isPending}
-        />
-      }
-      form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+      onStop={chat.stop}
+      onClear={chat.clear}
+      emptyTitle="No session yet"
+      emptyDescription="Add a topic and some material below, then send it. The guiding questions appear here as a reply."
+      composer={
+        <form onSubmit={chat.send} className="space-y-4">
           <InputField
             label="Topic"
             htmlFor="topic"
             placeholder="e.g. Supply and demand equilibrium"
-            disabled={tool.isPending}
-            {...persisted.form.register("topic")}
+            disabled={chat.isPending}
+            {...chat.form.register("topic")}
             error={errors.topic?.message}
           />
           <TextareaField
             label="Context / Background Material"
             htmlFor="context"
             placeholder="Paste the material you want to be quizzed on"
-            disabled={tool.isPending}
-            {...persisted.form.register("context")}
+            disabled={chat.isPending}
+            {...chat.form.register("context")}
             error={errors.context?.message}
           />
           <TextareaField
             label="Special Instructions (optional)"
             htmlFor="user_instructions"
             placeholder="e.g. Focus on real-world pricing examples"
-            disabled={tool.isPending}
-            {...persisted.form.register("user_instructions")}
+            disabled={chat.isPending}
+            {...chat.form.register("user_instructions")}
             error={errors.user_instructions?.message}
           />
           <CustomSelectField
             label="Level"
             name="level"
             htmlFor="level"
-            control={persisted.form.control}
+            control={chat.form.control}
             options={expertiseLevelOptions}
-            disabled={tool.isPending}
+            disabled={chat.isPending}
             error={errors.level?.message}
             customPlaceholder="e.g. graduate"
           />
@@ -129,9 +101,9 @@ export function SocraticToolPage() {
             label="Question Category"
             name="question_category"
             htmlFor="question_category"
-            control={persisted.form.control}
+            control={chat.form.control}
             options={questionCategoryOptions}
-            disabled={tool.isPending}
+            disabled={chat.isPending}
             error={errors.question_category?.message}
             hint="Random picks a framework for you. Choose Other / Custom to type your own."
             customPlaceholder="e.g. analogy-first"
@@ -140,35 +112,21 @@ export function SocraticToolPage() {
             label="Number of Questions"
             name="num_questions"
             htmlFor="num_questions"
-            control={persisted.form.control}
+            control={chat.form.control}
             min={1}
             max={10}
-            disabled={tool.isPending}
+            disabled={chat.isPending}
             error={errors.num_questions?.message}
             formatValue={(value) => `${value} ${value === 1 ? "question" : "questions"}`}
           />
           <FormActions
-            isPending={tool.isPending}
-            error={tool.error}
-            submitLabel="Start Session"
+            isPending={chat.isPending}
+            error={chat.error}
+            submitLabel="Send"
             submitPendingLabel="Asking questions…"
             note="AI-generated. Your topic, material and instructions are sent to the AI model."
           />
         </form>
-      }
-      result={
-        result ? (
-          <SocraticResult
-            result={result}
-            busy={tool.isPending}
-            onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
-          />
-        ) : (
-          <EmptyResult
-            title="No session yet"
-            description="Add a topic and some material, then start a session to get guiding questions here."
-          />
-        )
       }
     />
   );

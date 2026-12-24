@@ -7,6 +7,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ArrowRight, Tags } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -90,7 +91,7 @@ export function ClassifyMode({ onSendTo }: ClassifyModeProps) {
               </div>
               <div>
                 <p className="mb-1 text-sm text-muted-foreground">Structure</p>
-                <p className="text-sm font-medium">{result.structure}</p>
+                <MarkdownContent content={result.structure} className="text-sm font-medium" listen={false} enableMath={false} />
               </div>
               <div>
                 <p className="mb-1.5 text-sm font-medium">Tags</p>

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ConfidenceLogState } from "../hooks/useConfidenceLog";
 import { ratingOptions } from "../options";
 import { REFLECTION_MAX } from "../lib/validate";
@@ -61,7 +62,7 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">{round.task.title}</CardTitle>
-        {round.task.why !== "" ? <CardDescription>{round.task.why}</CardDescription> : null}
+        {round.task.why !== "" ? <CardDescription><MarkdownContent content={round.task.why} listen={false} className="text-sm" /></CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {stage === "before" ? (
@@ -81,7 +82,10 @@ export function ActiveRoundCard({ state, round }: { state: ConfidenceLogState; r
             </div>
             <NumberedSteps items={round.task.steps} />
             {round.task.successSign !== "" ? (
-              <p className="text-sm text-muted-foreground">You will know it worked when: {round.task.successSign}</p>
+              <div className="text-sm text-muted-foreground">
+              <p className="font-medium">You will know it worked when:</p>
+              <MarkdownContent content={round.task.successSign} listen={false} className="text-sm text-muted-foreground" />
+            </div>
             ) : null}
             <p className="text-sm text-muted-foreground">
               You started at confidence {round.before}. Tap I did it when you finish.
@@ -236,7 +240,7 @@ export function NumberedSteps({ items }: { items: string[] }) {
       {items.map((item, index) => (
         <li key={`${item}-${index}`} className="flex gap-2">
           <span className="text-muted-foreground">{index + 1}.</span>
-          <span className="flex-1">{item}</span>
+          <MarkdownContent content={item} listen={false} className="min-w-0 flex-1 text-sm" />
         </li>
       ))}
     </ol>

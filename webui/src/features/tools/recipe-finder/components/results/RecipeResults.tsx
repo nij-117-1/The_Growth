@@ -47,7 +47,11 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
               {recipe.difficulty}
             </Badge>
           </div>
-          {recipe.why_it_fits && <p className="text-sm text-muted-foreground">{recipe.why_it_fits}</p>}
+          {recipe.why_it_fits && (
+            <div className="text-sm text-muted-foreground">
+              <MarkdownContent content={recipe.why_it_fits} enableMath={false} listen={false} />
+            </div>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -65,7 +69,9 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
           <h3 className="text-sm font-semibold">Steps</h3>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {recipe.steps.map((step, stepIndex) => (
-              <li key={`${stepIndex}-${step.slice(0, 24)}`}>{step}</li>
+              <li key={`${stepIndex}-${step.slice(0, 24)}`}>
+                <MarkdownContent content={step} enableMath={false} listen={false} />
+              </li>
             ))}
           </ol>
         </div>
@@ -73,7 +79,9 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
         {recipe.tips && (
           <div className="space-y-1 border-t pt-4">
             <h3 className="text-sm font-semibold">Tips</h3>
-            <p className="text-sm">{recipe.tips}</p>
+            <div className="text-sm">
+              <MarkdownContent content={recipe.tips} enableMath={false} listen={false} />
+            </div>
           </div>
         )}
       </CardContent>
@@ -107,7 +115,11 @@ export function RecipeResults({
             <h2 className="text-sm font-semibold">What I can see</h2>
             <Chips items={result.detected_items} empty="No food items were identified." />
           </div>
-          {result.pantry_summary && <p className="text-sm text-muted-foreground">{result.pantry_summary}</p>}
+          {result.pantry_summary && (
+            <div className="text-sm text-muted-foreground">
+              <MarkdownContent content={result.pantry_summary} enableMath={false} listen={false} />
+            </div>
+          )}
           <div className="space-y-2 border-t pt-4">
             <h2 className="text-sm font-semibold">Summary</h2>
             <MarkdownContent content={result.summary} />

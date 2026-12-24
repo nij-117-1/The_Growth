@@ -12,6 +12,7 @@ import { useState } from "react";
 import type { z } from "zod";
 import { TutorialRequestSchema, type TutorialChapter } from "@/features/learning/explainer/types";
 import { courseChapterAction, coursePlanAction } from "../actions/course";
+import { COURSE_BUILDER_TOOL_ID } from "../lib/tool-id";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -39,8 +40,7 @@ import {
 type CourseFormValues = z.infer<typeof TutorialRequestSchema>;
 type Busy = "plan" | "chapter" | null;
 
-/** Session list id for this tool. The route wraps the page in ToolSessions with this id. */
-export const COURSE_BUILDER_TOOL_ID = "learning.course-builder";
+export { COURSE_BUILDER_TOOL_ID };
 
 const STORAGE_KEY = "learning.explainer.atoz.v1";
 

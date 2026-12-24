@@ -10,6 +10,7 @@ import { Loader2, ShieldAlert, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { suggestMilestonesAction } from "../actions";
 import { LIMITS, type MilestoneDraft, type MilestoneSuggestion, type SubjectInfo, type SuggestionBatch, type TreeOption } from "../types";
 import { validateDraft } from "../lib/milestones";
@@ -167,12 +168,14 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
         <div className="space-y-4">
           <div className="space-y-2 rounded-md bg-muted/40 p-3 text-sm">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI-generated · check before you accept</p>
-            <p>{batch.reasoning}</p>
+            <MarkdownContent content={batch.reasoning} listen={false} />
             {batch.safetyNote ? (
-              <p className="flex gap-2 text-sm">
+              <div className="flex gap-2 text-sm">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <span>{batch.safetyNote}</span>
-              </p>
+                <div className="min-w-0 flex-1">
+                  <MarkdownContent content={batch.safetyNote} listen={false} />
+                </div>
+              </div>
             ) : null}
           </div>
           <ol className="space-y-3">
@@ -195,7 +198,12 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
                   disabled={busy || !row.include}
                   onChange={(draft) => setRows((all) => all.map((r, j) => (j === i ? { ...r, draft } : r)))}
                 />
-                {row.why ? <p className="text-xs text-muted-foreground">Why here: {row.why}</p> : null}
+                {row.why ? (
+                  <div className="text-xs text-muted-foreground">
+                    <span>Why here: </span>
+                    <MarkdownContent content={row.why} listen={false} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ol>

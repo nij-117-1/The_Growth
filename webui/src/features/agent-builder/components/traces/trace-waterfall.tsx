@@ -8,6 +8,7 @@
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import {
   flattenSpans,
@@ -108,6 +109,8 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
   const offsetMs = (span.start_time_ns - origin) / 1e6;
   const inputText = prettyValue(io.input);
   const outputText = prettyValue(io.output);
+  // Only a plain-text output (not JSON) can be model prose; JSON stays a raw block.
+  const outputIsProse = typeof io.output === "string" && isPlainText(io.output);
   const finish = attrs["gen_ai.response.finish_reasons"];
 
   return (
@@ -141,7 +144,7 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
       </dl>
 
       {inputText && <Block title="Input" text={inputText} />}
-      {outputText && <Block title="Output" text={outputText} />}
+      {outputText && (outputIsProse ? <ProseBlock title="Output" text={outputText} /> : <Block title="Output" text={outputText} />)}
 
       {span.events.length > 0 && (
         <div className="space-y-1.5">
@@ -177,6 +180,15 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
+function isPlainText(value: string): boolean {
+  try {
+    JSON.parse(value);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 function Block({ title, text }: { title: string; text: string }) {
   return (
     <details open className="space-y-1.5">
@@ -186,6 +198,20 @@ function Block({ title, text }: { title: string; text: string }) {
       <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 font-mono text-xs leading-relaxed">
         {text}
       </pre>
+    </details>
+  );
+}
+
+/** Model prose (a plain-text output) rendered as Markdown, with the same summary as Block. */
+function ProseBlock({ title, text }: { title: string; text: string }) {
+  return (
+    <details open className="space-y-1.5">
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">
+        {title}
+      </summary>
+      <div className="max-h-96 overflow-auto rounded-md bg-muted/60 p-3 text-sm">
+        <MarkdownContent content={text} listen={false} />
+      </div>
     </details>
   );
 }

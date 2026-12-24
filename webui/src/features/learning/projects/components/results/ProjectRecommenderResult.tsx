@@ -106,7 +106,7 @@ function ProjectCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {project.description.trim() && (
-          <p className="text-sm text-muted-foreground">{project.description.trim()}</p>
+          <MarkdownContent content={project.description.trim()} listen={false} className="text-sm text-muted-foreground" />
         )}
 
         <div className="flex flex-wrap gap-2">

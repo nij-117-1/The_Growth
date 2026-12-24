@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Label } from "@/components/ui/label";
 import { Loader2, Send } from "lucide-react";
 import { StageShell } from "./StageShell";
@@ -48,9 +49,7 @@ export function AnswerStage({ question, isPending, error, onSubmit }: AnswerStag
         </Button>
       }
     >
-      <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm font-medium leading-relaxed">
-        {question.question}
-      </p>
+      <MarkdownContent content={question.question} listen={false} className="rounded-lg border border-border bg-muted/30 p-3 text-sm font-medium leading-relaxed" />
       <ListenButton text={question.question} label="question" />
       <div className="space-y-1.5">
         <Label htmlFor="interview_answer">Your response</Label>

@@ -122,16 +122,16 @@ export function RewriteMode({ incoming, onSendTo }: RewriteModeProps) {
             <CardContent className="space-y-4 p-5">
               <div className="rounded-lg bg-primary/5 p-4">
                 <p className="text-sm font-medium">Rewritten joke</p>
-                <MarkdownContent content={result.rewritten_joke} className="mt-1 text-sm" />
+                <MarkdownContent content={result.rewritten_joke} className="mt-1 text-sm" enableMath={false} />
               </div>
               <div className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs text-muted-foreground">Setup</p>
-                  <MarkdownContent content={result.setup} className="mt-1 text-sm" />
+                  <MarkdownContent content={result.setup} className="mt-1 text-sm" enableMath={false} />
                 </div>
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs text-muted-foreground">Punchline</p>
-                  <MarkdownContent content={result.punchline} className="mt-1 text-sm" />
+                  <MarkdownContent content={result.punchline} className="mt-1 text-sm" enableMath={false} />
                 </div>
               </div>
               <div>
@@ -142,8 +142,8 @@ export function RewriteMode({ incoming, onSendTo }: RewriteModeProps) {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
-                {result.performance_notes}
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <MarkdownContent content={result.performance_notes} className="text-sm" enableMath={false} />
               </div>
               <AiLabel />
               <ResultActions

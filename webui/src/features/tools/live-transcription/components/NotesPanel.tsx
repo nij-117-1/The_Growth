@@ -8,6 +8,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { generateNotesAction } from "../actions/sessions";
 import type { SessionNotes, TranscriptSession } from "../types";
 import { useIsClient } from "../lib/use-is-client";
@@ -25,7 +26,9 @@ function Section({ title, items }: { title: string; items: string[] }) {
       <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item, i) => (
-          <li key={i}>{item}</li>
+          <li key={i}>
+            <MarkdownContent content={item} enableMath={false} listen={false} />
+          </li>
         ))}
       </ul>
     </section>
@@ -103,7 +106,7 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
             Generated{" "}
             <time dateTime={notes.generatedAt}>{mounted ? new Date(notes.generatedAt).toLocaleString("en-GB") : ""}</time>
           </p>
-            <p className="text-sm leading-relaxed">{notes.summary}</p>
+            <MarkdownContent content={notes.summary} enableMath={false} listen={false} />
             <Section title="Key points" items={notes.keyPoints} />
             <Section title="Action items" items={notes.actionItems} />
             <Section title="Open questions" items={notes.openQuestions} />

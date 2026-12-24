@@ -21,6 +21,7 @@ import { AlertTriangle, Brain, Check, Eye, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { answerAndPickNextAction, pickQuizQuestionAction } from "../actions/crud";
 import { bumpQuizSession, EMPTY_SESSION, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
 import type { MemoryQuestion, QuizMode, QuizPick, QuizPickParams } from "../types";
@@ -371,7 +372,9 @@ export function QuizPage() {
                     <p ref={answerLabelRef} tabIndex={-1} className="text-xs font-medium text-muted-foreground outline-none">
                       Answer
                     </p>
-                    <p className="mt-1 break-words">{current.answer}</p>
+                    <div className="mt-1 min-w-0 break-words">
+                      <MarkdownContent content={current.answer} listen={false} />
+                    </div>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Button type="button" variant="outline" className="h-12 gap-2" disabled={isPending} onClick={() => answer(false)}>

@@ -68,7 +68,7 @@ export function FeynmanResult({ result, onRegenerate, busy = false }: FeynmanRes
       )}
 
       <ResultCallout icon={MessageCircleHeart} title="Fun Analogy" tone="accent">
-        {result.fun_analogy}
+        <MarkdownContent content={result.fun_analogy} listen={false} />
       </ResultCallout>
     </div>
   );

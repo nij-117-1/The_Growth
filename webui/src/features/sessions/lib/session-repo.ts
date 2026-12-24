@@ -135,6 +135,12 @@ export async function openTool(
   };
 }
 
+/** Read-only: a tool's sessions, newest first. Unlike openTool, it never creates a session. */
+export async function listToolSessions(username: string, toolId: string): Promise<SessionMeta[]> {
+  const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
+  return byRecent(file.sessions);
+}
+
 export async function openSession(
   username: string,
   toolId: string,

@@ -106,9 +106,10 @@ export function TheoreticalQuestionCard({
               <span className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium">
                 {question.focus_area}
               </span>
-              <span className="text-xs text-muted-foreground">
-                Great answers cover: {question.evaluation_criteria}
-              </span>
+              <div className="w-full text-xs text-muted-foreground">
+                <p className="font-medium">Great answers cover:</p>
+                <MarkdownContent content={question.evaluation_criteria} listen={false} className="text-xs text-muted-foreground" />
+              </div>
             </div>
           </div>
         </div>

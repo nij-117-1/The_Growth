@@ -118,11 +118,11 @@ export function PuzzleResult({
               </span>
             }
           >
-            <p className="flex items-start gap-2 italic text-muted-foreground">
+            <div className="flex items-start gap-2 italic text-muted-foreground">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              {puzzle.puzzler_persona}
-            </p>
-            <p className="text-muted-foreground">{puzzle.cognitive_trigger}</p>
+              <MarkdownContent content={puzzle.puzzler_persona} listen={false} className="min-w-0 flex-1 italic text-muted-foreground" />
+            </div>
+            <MarkdownContent content={puzzle.cognitive_trigger} listen={false} className="text-muted-foreground" />
           </Disclosure>
 
           <p className="text-xs text-muted-foreground">
@@ -205,13 +205,13 @@ export function PuzzleResult({
               {latest.evaluation.hint_redirection && (
                 <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Nudge toward the right path</p>
-                  <p className="text-sm">{latest.evaluation.hint_redirection}</p>
+                  <MarkdownContent content={latest.evaluation.hint_redirection} listen={false} className="text-sm" />
                   <ListenButton text={latest.evaluation.hint_redirection} label="nudge" />
                 </div>
               )}
               <div className="space-y-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                 <p className="text-sm font-semibold">Rethink it</p>
-                <p className="text-sm">{latest.evaluation.metacognitive_prompt}</p>
+                <MarkdownContent content={latest.evaluation.metacognitive_prompt} listen={false} className="text-sm" />
                 <ListenButton text={latest.evaluation.metacognitive_prompt} label="prompt" />
               </div>
             </div>
@@ -289,7 +289,7 @@ export function PuzzleResult({
                   <ol className="list-inside list-decimal space-y-1.5 text-sm">
                     {hints.map((text, index) => (
                       <li key={index}>
-                        <span className="align-middle">{text}</span>
+                        <MarkdownContent content={text} listen={false} className="text-sm" />
                         <span className="ml-2 inline-block align-middle">
                           <ListenButton text={text} label={`hint ${index + 1}`} />
                         </span>

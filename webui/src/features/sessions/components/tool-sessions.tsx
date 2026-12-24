@@ -101,6 +101,11 @@ interface ToolSessionsProps {
    * session selector is not shown in the navbar in this mode.
    */
   picker?: boolean;
+  /**
+   * Session to open first, e.g. from the Sessions hub (?session=). When set, a picker page opens
+   * on that session instead of the session list. An unknown id falls back to the newest session.
+   */
+  initialSessionId?: string;
   children: ReactNode;
 }
 
@@ -152,10 +157,12 @@ function toMeta(id: string): SessionMeta {
   return { id, name: "Session 1", createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", picker = false, children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, initialSessionId, children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
-  const [view, setView] = useState<"list" | "work">(picker ? "list" : "work");
+  const [view, setView] = useState<"list" | "work">(picker && !initialSessionId ? "list" : "work");
+  // Read once, on the first load: the deep link opens one session, later changes stay in the page.
+  const initialRef = useRef(initialSessionId);
   const [status, setStatus] = useState<"loading" | "ready" | "offline">("loading");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -196,7 +203,8 @@ export function ToolSessions({ toolId, label = "session", picker = false, childr
 
   const load = useCallback(async () => {
     try {
-      const result = await openToolSessionsAction(toolId, readPreferred(toolId));
+      const result = await openToolSessionsAction(toolId, initialRef.current ?? readPreferred(toolId));
+      initialRef.current = undefined;
       setSessions(result.sessions);
       buildStorage(result.activeId, result.data, result.updatedAt);
       setStatus("ready");

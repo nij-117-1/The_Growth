@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import {
   addSavedProjectCommentAction,
@@ -344,7 +345,7 @@ export function SavedProjectCard({
         ) : (
           <>
             {project.description.trim() && (
-              <p className="text-sm text-muted-foreground whitespace-pre-line">{project.description.trim()}</p>
+              <MarkdownContent content={project.description.trim()} listen={false} className="text-sm text-muted-foreground" />
             )}
             <div className="space-y-2">
               <ListBlock title="Key concepts" items={project.key_concepts} />

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
 import { cn } from "@/lib/utils";
 import type { NextAction, WhatToDoNowResult } from "../types";
@@ -99,7 +100,9 @@ export function WhatToDoNowResults({
                     <p className="text-sm font-semibold">
                       {index + 1}. {item.goal.trim() || item.action}
                     </p>
-                    {item.reason.trim() !== "" ? <p className="text-sm text-muted-foreground">{item.reason}</p> : null}
+                    {item.reason.trim() !== "" ? (
+                      <MarkdownContent content={item.reason} listen={false} className="text-sm text-muted-foreground" />
+                    ) : null}
                   </div>
                 ))}
               </div>

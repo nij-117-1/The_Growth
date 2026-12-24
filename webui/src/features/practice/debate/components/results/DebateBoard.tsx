@@ -14,6 +14,7 @@ import { VoiceInput, VoiceTextarea, ListenButton } from "@/features/voice";
 import { Loader2, Gavel, Crosshair, GraduationCap, Pencil, Wand2 } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
   Select,
   SelectContent,
@@ -334,15 +335,15 @@ export function DebateBoard({
                 <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-lg bg-muted/50 p-3">
                     <p className="text-xs font-medium text-muted-foreground">Strength</p>
-                    <p className="mt-0.5">{lastTyped.coach.strength}</p>
+                    <MarkdownContent content={lastTyped.coach.strength} listen={false} className="mt-0.5 text-sm" />
                   </div>
                   <div className="rounded-lg bg-muted/50 p-3">
                     <p className="text-xs font-medium text-muted-foreground">Weakness</p>
-                    <p className="mt-0.5">{lastTyped.coach.weakness}</p>
+                    <MarkdownContent content={lastTyped.coach.weakness} listen={false} className="mt-0.5 text-sm" />
                   </div>
                   <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
                     <p className="text-xs font-medium text-primary">Try adding</p>
-                    <p className="mt-0.5">{lastTyped.coach.suggestion}</p>
+                    <MarkdownContent content={lastTyped.coach.suggestion} listen={false} className="mt-0.5 text-sm" />
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -398,15 +399,15 @@ export function DebateBoard({
               <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Opponent analysis</p>
-                  <p className="mt-0.5">{session.lastTurn.opponent_analysis}</p>
+                  <MarkdownContent content={session.lastTurn.opponent_analysis} listen={false} className="mt-0.5 text-sm" />
                 </div>
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Core claim</p>
-                  <p className="mt-0.5">{session.lastTurn.core_claim}</p>
+                  <MarkdownContent content={session.lastTurn.core_claim} listen={false} className="mt-0.5 text-sm" />
                 </div>
                 <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
                   <p className="text-xs font-medium text-primary">Closing question</p>
-                  <p className="mt-0.5">{session.lastTurn.closing_question}</p>
+                  <MarkdownContent content={session.lastTurn.closing_question} listen={false} className="mt-0.5 text-sm" />
                 </div>
               </div>
               <ListenButton

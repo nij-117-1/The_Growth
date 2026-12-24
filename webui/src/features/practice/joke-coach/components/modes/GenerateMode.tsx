@@ -116,15 +116,15 @@ export function GenerateMode({ onSendTo }: GenerateModeProps) {
             <CardContent className="space-y-4 p-5">
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Setup</p>
-                <MarkdownContent content={result.setup} className="text-sm" />
+                <MarkdownContent content={result.setup} className="text-sm" enableMath={false} />
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Punchline</p>
-                <MarkdownContent content={result.punchline} className="text-base font-medium" />
+                <MarkdownContent content={result.punchline} className="text-base font-medium" enableMath={false} />
               </div>
               <div className="rounded-lg bg-muted/50 p-4">
                 <p className="text-sm font-medium">The joke</p>
-                <MarkdownContent content={result.joke} className="mt-1 text-sm" />
+                <MarkdownContent content={result.joke} className="mt-1 text-sm" enableMath={false} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{humanize(result.humor_type)}</Badge>

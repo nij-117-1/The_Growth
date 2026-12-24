@@ -70,10 +70,10 @@ export function TrendsResult({ result }: { result: TrendsResponse }) {
                 </p>
                 {item.snippet && <p className="mt-1 text-sm">{item.snippet}</p>}
                 {item.why_it_matters && (
-                  <p className="mt-1 text-sm">
+                  <div className="mt-1 text-sm">
                     <span className="font-medium">Why it matters: </span>
-                    {item.why_it_matters}
-                  </p>
+                    <MarkdownContent content={item.why_it_matters} listen={false} />
+                  </div>
                 )}
               </li>
             ))}

@@ -58,7 +58,9 @@ function List({ title, items, empty }: { title: string; items: string[]; empty?:
       {items.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {items.map((item, index) => (
-            <li key={`${index}-${item}`}>{item}</li>
+            <li key={`${index}-${item}`}>
+              <MarkdownContent content={item} enableMath={false} listen={false} />
+            </li>
           ))}
         </ul>
       ) : (

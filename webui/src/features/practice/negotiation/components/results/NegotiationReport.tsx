@@ -6,6 +6,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Trophy } from "lucide-react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { EvaluateSessionResponse } from "../../types";
 
 interface NegotiationReportProps {
@@ -60,7 +61,7 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
           <p className="mb-1 text-sm font-medium">Strengths</p>
           <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
             {report.strengths.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
@@ -69,7 +70,7 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
           <p className="mb-1 text-sm font-medium">Areas for improvement</p>
           <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
             {report.areas_for_improvement.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
@@ -78,7 +79,7 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
           <p className="mb-1 text-sm font-medium">Key takeaways</p>
           <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
             {report.key_takeaways.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
@@ -87,7 +88,7 @@ export function NegotiationReport({ report, outcome }: NegotiationReportProps) {
           <p className="mb-1 text-sm font-medium">Suggested resources</p>
           <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
             {report.suggested_resources.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>

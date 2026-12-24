@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { CreativeAssetResponse } from "../../types";
 
 /** Copies one suggestion on its own, so the user can take the name or tag they chose. */
@@ -58,7 +59,9 @@ export function CreativeAssetsResult({ result }: { result: CreativeAssetResponse
               <h3 className="min-w-0 flex-1 break-words text-base font-semibold">{suggestion.suggestion}</h3>
               <CopySuggestionButton text={suggestion.suggestion} position={index + 1} />
             </div>
-            <p className="text-sm text-muted-foreground">{suggestion.explanation}</p>
+            <div className="text-sm text-muted-foreground">
+              <MarkdownContent content={suggestion.explanation} enableMath={false} listen={false} />
+            </div>
           </CardContent>
         </Card>
       ))}

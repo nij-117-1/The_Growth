@@ -143,7 +143,7 @@ export function McqQuestionCard({
         {revealed && question.explanation && (
           <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Why</p>
-            <p className="text-sm leading-relaxed">{question.explanation}</p>
+            <MarkdownContent content={question.explanation} listen={false} className="text-sm leading-relaxed" />
           </div>
         )}
 

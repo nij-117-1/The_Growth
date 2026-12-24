@@ -10,6 +10,7 @@ import { Bug, Check, ChevronDown, ChevronUp, Circle, CircleCheck, Clock, Copy, F
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { keptCount } from "../lib/kept";
 import { copyText } from "../lib/export";
@@ -81,7 +82,9 @@ export function ChallengeResults({
               <Lightbulb className="size-4" />
               Coach note
             </h2>
-            <p className="text-sm">{result.coachNote.trim()}</p>
+            <div className="text-sm">
+              <MarkdownContent content={result.coachNote.trim()} listen={false} />
+            </div>
             <div className="flex justify-end">
               <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(result.coachNote, "Copied coach note")}>
                 <Copy />
@@ -148,7 +151,11 @@ function ChallengeCard({
           </span>
         </label>
 
-        {prompt !== "" ? <p className="text-sm">{prompt}</p> : null}
+        {prompt !== "" ? (
+          <div className="text-sm">
+            <MarkdownContent content={prompt} listen={false} />
+          </div>
+        ) : null}
 
         <div className="flex justify-end">
           <Button type="button" variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => copyText(copy, `Copied ${name}`)}>
@@ -169,7 +176,9 @@ function ChallengeCard({
               {challenge.successCriteria.map((item, index) => (
                 <li key={`${item}-${index}`} className="flex gap-2 text-sm">
                   <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <span>{item}</span>
+                  <div className="min-w-0 flex-1">
+                    <MarkdownContent content={item} listen={false} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -187,7 +196,7 @@ function ChallengeCard({
             <ol className="space-y-2 pl-5">
               {challenge.hints.map((item, index) => (
                 <li key={`${item}-${index}`} className="list-decimal text-sm">
-                  {item}
+                  <MarkdownContent content={item} listen={false} />
                 </li>
               ))}
             </ol>

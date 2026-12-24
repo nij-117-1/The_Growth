@@ -72,7 +72,7 @@ function QuestionCard({ number, question }: { number: number; question: Socratic
       </CardHeader>
       <CardContent className="space-y-3">
         {question.cognitive_challenge.trim() !== "" && (
-          <p className="text-sm text-muted-foreground">{question.cognitive_challenge}</p>
+          <MarkdownContent content={question.cognitive_challenge} listen={false} className="text-sm text-muted-foreground" />
         )}
         {hasHint && (
           <>

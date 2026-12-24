@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { Check, RotateCcw, Target, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { recordInterviewAction } from "../../actions/profiles";
@@ -249,15 +250,15 @@ export function InterviewReport({ state, onRestart, onPracticeWeak, onProfileUpd
                   <p className="break-words leading-relaxed text-muted-foreground">{entry.answer}</p>
                 </div>
                 {entry.review.weaknesses.length > 0 ? (
-                  <p className="text-muted-foreground">
-                    <span className="font-medium text-foreground">To improve:</span>{" "}
-                    {entry.review.weaknesses.join("; ")}
-                  </p>
+                  <div className="space-y-1 text-muted-foreground">
+                    <p className="font-medium text-foreground">To improve:</p>
+                    <MarkdownContent content={entry.review.weaknesses.join("; ")} listen={false} className="text-sm text-muted-foreground" />
+                  </div>
                 ) : null}
                 {entry.review.improved_answer ? (
                   <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm leading-relaxed">
                     <p className="mb-1 font-medium text-success">A stronger answer</p>
-                    <p className="text-foreground/85">{entry.review.improved_answer}</p>
+                    <MarkdownContent content={entry.review.improved_answer} listen={false} className="text-foreground/85" />
                   </div>
                 ) : null}
               </Disclosure>

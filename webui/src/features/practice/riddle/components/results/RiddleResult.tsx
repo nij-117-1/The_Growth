@@ -112,7 +112,7 @@ export function RiddleResult({
               </span>
             }
           >
-            <p className="text-muted-foreground">{riddle.cognitive_trigger}</p>
+            <MarkdownContent content={riddle.cognitive_trigger} listen={false} className="text-muted-foreground" />
           </Disclosure>
 
           {attempts.length > 0 && (
@@ -174,7 +174,7 @@ export function RiddleResult({
               </div>
               <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <p className="text-sm font-semibold">Shift your perspective</p>
-                <p className="text-sm">{latest.evaluation.thought_redirection}</p>
+                <MarkdownContent content={latest.evaluation.thought_redirection} listen={false} className="text-sm" />
                 <ListenButton text={latest.evaluation.thought_redirection} label="nudge" />
               </div>
             </div>
@@ -209,7 +209,7 @@ export function RiddleResult({
                   <ol className="list-inside list-decimal space-y-1.5 text-sm">
                     {hints.map((text, index) => (
                       <li key={index}>
-                        <span className="align-middle">{text}</span>
+                        <MarkdownContent content={text} listen={false} className="text-sm" />
                         <span className="ml-2 inline-block align-middle">
                           <ListenButton text={text} label={`hint ${index + 1}`} />
                         </span>

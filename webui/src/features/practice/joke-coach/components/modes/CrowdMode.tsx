@@ -5,6 +5,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Users } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -143,8 +144,8 @@ export function CrowdMode() {
                   <p className="mt-1 text-sm">{result.alternative_punchline}</p>
                 </div>
               )}
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
-                {result.crowd_work_opportunity}
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <MarkdownContent content={result.crowd_work_opportunity} className="text-sm" enableMath={false} />
               </div>
               <AiLabel />
               <ResultActions

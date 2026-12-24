@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -179,7 +180,9 @@ export function EvaluateMode({ incoming, onSendTo }: EvaluateModeProps) {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-lg bg-muted/50 p-3 text-sm">{result.feedback}</div>
+              <div className="rounded-lg bg-muted/50 p-3">
+                <MarkdownContent content={result.feedback} className="text-sm" enableMath={false} />
+              </div>
               <AiLabel />
               <ResultActions
                 getText={() =>

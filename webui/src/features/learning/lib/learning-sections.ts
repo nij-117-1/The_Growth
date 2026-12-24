@@ -5,7 +5,7 @@
  * the All Tools page (/learning/tools) both read from here, so they always match.
  * To add or move a tool, edit this file only.
  */
-import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, BookOpenText, GraduationCap, Target } from "lucide-react";
+import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, BookOpenText, FolderOpen } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
@@ -39,24 +39,18 @@ const explainTool: LearningTool = {
   accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
 };
 
-const onePercentTool: LearningTool = {
-  id: "one-percent",
-  title: "How to Be 1%",
-  shortTitle: "How to Be 1%",
-  description: "Tell a coach the field you want to master. Get a plan based on what the most accomplished people do, and edit it.",
-  href: "/learning/how-to-be-1-percent",
-  icon: Target,
-  accent: "from-rose-500/15 to-amber-500/15 text-rose-500",
-};
-
-const courseBuilderTool: LearningTool = {
-  id: "course-builder",
-  title: "Course Builder",
-  shortTitle: "Course",
-  description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
-  href: "/learning/course-builder",
-  icon: GraduationCap,
-  accent: "from-violet-500/15 to-sky-500/15 text-violet-500",
+/**
+ * One entry for the three session-based features (Skill Architect, How to Be 1%, Course Builder).
+ * Their sessions and the feature picker live on this page.
+ */
+const sessionsTool: LearningTool = {
+  id: "sessions",
+  title: "My Sessions",
+  shortTitle: "Sessions",
+  description: "Skill trees, How to Be 1% paths, courses, and explainer conversations in one place. Pick a feature to start something new.",
+  href: "/learning/sessions",
+  icon: FolderOpen,
+  accent: "from-violet-500/15 to-rose-500/15 text-violet-500",
 };
 
 const keyPointsTool: LearningTool = {
@@ -131,7 +125,7 @@ export const learningSections: ToolSection[] = [
     id: "learn",
     label: "Learn",
     collapsible: true,
-    tools: [onePercentTool, explainTool, courseBuilderTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
+    tools: [sessionsTool, explainTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
   },
   {
     id: "next",

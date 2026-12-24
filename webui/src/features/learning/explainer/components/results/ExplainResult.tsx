@@ -28,7 +28,7 @@ export function ExplainResult({ result, onRegenerate, busy = false }: ExplainRes
         disabled={busy}
       />
       <ResultCallout icon={Lightbulb} title="Key Takeaway" tone="success">
-        {result.key_takeaway}
+        <MarkdownContent content={result.key_takeaway} listen={false} />
       </ResultCallout>
 
       <Card>

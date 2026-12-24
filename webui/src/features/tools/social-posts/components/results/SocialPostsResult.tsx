@@ -75,10 +75,10 @@ export function SocialPostsResult({ result }: { result: SocialPostResponse }) {
                 {copied ? `Post variant ${suggestion.variant_id} copied` : ""}
               </span>
               <MarkdownContent content={suggestion.content} />
-              <p className="border-t pt-3 text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">Designer notes:</span>{" "}
-                {suggestion.designer_notes}
-              </p>
+              <div className="space-y-1 border-t pt-3 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">Designer notes</p>
+                <MarkdownContent content={suggestion.designer_notes} enableMath={false} listen={false} />
+              </div>
             </CardContent>
           </Card>
         );

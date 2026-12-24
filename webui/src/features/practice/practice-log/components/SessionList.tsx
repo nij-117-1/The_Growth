@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { localDay } from "../lib/dates";
 import { debriefPracticeSessionAction, deletePracticeSessionAction } from "../actions";
 import { PRACTICE_TYPE_LABEL, type PracticeLogData, type PracticeSession } from "../types";
@@ -106,18 +107,18 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
             <span className="font-medium">Debrief</span>
             <Badge variant="outline">AI-generated</Badge>
           </div>
-          {s.debrief.reflection ? <p>{s.debrief.reflection}</p> : null}
+          {s.debrief.reflection ? <MarkdownContent content={s.debrief.reflection} listen={false} className="text-sm" /> : null}
           {s.debrief.keep ? (
-            <p>
-              <span className="font-medium">Keep: </span>
-              {s.debrief.keep}
-            </p>
+            <div>
+              <p className="font-medium">Keep</p>
+              <MarkdownContent content={s.debrief.keep} listen={false} className="text-sm" />
+            </div>
           ) : null}
           {s.debrief.adjust ? (
-            <p>
-              <span className="font-medium">Adjust next time: </span>
-              {s.debrief.adjust}
-            </p>
+            <div>
+              <p className="font-medium">Adjust next time</p>
+              <MarkdownContent content={s.debrief.adjust} listen={false} className="text-sm" />
+            </div>
           ) : null}
           <p className="text-xs text-muted-foreground">Not professional or medical advice. A coach can check your form.</p>
         </div>

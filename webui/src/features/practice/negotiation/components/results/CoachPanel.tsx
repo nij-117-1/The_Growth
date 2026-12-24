@@ -9,6 +9,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/features/practice/components/Disclosure";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { Check, GraduationCap, Loader2, Scissors, Wand2 } from "lucide-react";
 import type { DraftReview, SavedDraftReview } from "../../types";
@@ -45,7 +46,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: str
         </div>
       )}
 
-      <p className="text-sm text-muted-foreground">{review.coach_message}</p>
+      <MarkdownContent content={review.coach_message} listen={false} className="text-sm text-muted-foreground" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
@@ -55,7 +56,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: str
           {review.what_worked.length > 0 ? (
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {review.what_worked.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
               ))}
             </ul>
           ) : (
@@ -69,7 +70,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: str
           {review.what_to_change.length > 0 ? (
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {review.what_to_change.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
               ))}
             </ul>
           ) : (
@@ -80,7 +81,7 @@ function ReviewBody({ review, onUse }: { review: DraftReview; onUse?: (text: str
 
       <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Suggested rewrite</p>
-        <p className="whitespace-pre-wrap break-words text-sm">{review.suggested_rewrite}</p>
+        <MarkdownContent content={review.suggested_rewrite} listen={false} className="text-sm" />
         {onUse && (
           <Button
             type="button"

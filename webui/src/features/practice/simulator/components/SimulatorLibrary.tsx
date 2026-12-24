@@ -6,6 +6,7 @@
  */
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { SIMULATOR_DIFFICULTIES, type Simulator, type SimRun, type SimulatorDifficulty } from "../types";
 
@@ -49,7 +50,7 @@ export function SimulatorLibrary({
             </span>
           </div>
           <p className="text-xs text-muted-foreground">{simulator.field}</p>
-          <p className="text-sm">{simulator.summary}</p>
+          <MarkdownContent content={simulator.summary} listen={false} className="text-sm" />
           <p className="text-xs text-muted-foreground">
             {sessionCount(simulator)} {sessionCount(simulator) === 1 ? "session" : "sessions"}
           </p>

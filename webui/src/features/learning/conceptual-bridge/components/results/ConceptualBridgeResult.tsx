@@ -107,7 +107,10 @@ export function ConceptualBridgeResult({
         <div className="max-w-[65ch] space-y-3">
           <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
             <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-            <p className="font-medium">Think about this: {result.insight_question}</p>
+            <div className="min-w-0 font-medium">
+              <span>Think about this: </span>
+              <MarkdownContent content={result.insight_question} listen={false} className="inline-block align-top" />
+            </div>
           </div>
           {onAnswerChange && (
             <div className="space-y-1.5">

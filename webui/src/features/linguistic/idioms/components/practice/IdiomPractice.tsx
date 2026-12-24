@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { AlertTriangle, CheckCircle2, Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { idiomPracticeAction } from "../../actions/practice";
@@ -102,7 +103,9 @@ export function IdiomPractice({ idiom }: IdiomPracticeProps) {
               )}
               {feedback.uses_idiom_correctly ? "You used it well" : "Close — here is a tweak"}
             </p>
-            {feedback.feedback && <p className="text-sm">{feedback.feedback}</p>}
+            {feedback.feedback && (
+              <MarkdownContent content={feedback.feedback} listen={false} size="compact" className="text-sm" />
+            )}
             {feedback.improved_sentence && (
               <div>
                 <p className="text-xs font-medium uppercase text-muted-foreground">Natural version</p>

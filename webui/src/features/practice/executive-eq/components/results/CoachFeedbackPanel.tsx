@@ -8,6 +8,7 @@
 
 import { AlertTriangle, Check, Loader2, Scissors, Sparkles, Target, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { CoachReview, EvaluateResponse } from "../../types";
 
@@ -28,7 +29,7 @@ function ListBlock({ icon: Icon, title, items, tone }: { icon: LucideIcon; title
       </p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
         ))}
       </ul>
     </div>
@@ -58,7 +59,7 @@ function FeedbackBody({ review }: { review: CoachReview }) {
 
       <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Tip for the next turn</p>
-        <p className="text-sm">{evaluation.coaching_tip}</p>
+        <MarkdownContent content={evaluation.coaching_tip} listen={false} className="text-sm" />
       </div>
 
       <details className="group rounded-lg border border-border">
@@ -70,7 +71,7 @@ function FeedbackBody({ review }: { review: CoachReview }) {
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               <Target className="h-4 w-4 text-primary" /> Subtext
             </p>
-            <p className="text-sm">{evaluation.subtext_accuracy}</p>
+            <MarkdownContent content={evaluation.subtext_accuracy} listen={false} className="text-sm" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -80,7 +81,7 @@ function FeedbackBody({ review }: { review: CoachReview }) {
 
           <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
             <p className="text-sm font-semibold">A master negotiator&apos;s version</p>
-            <p className="text-sm">{evaluation.the_rewritten_pro_move}</p>
+            <MarkdownContent content={evaluation.the_rewritten_pro_move} listen={false} className="text-sm" />
           </div>
         </div>
       </details>

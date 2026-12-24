@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { AssessmentResponse, McqQuestion } from "../../types";
 
@@ -61,7 +62,7 @@ export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
             <h2 className="text-xl font-bold tracking-tight">{result.assessment_title}</h2>
           )}
           {result.level_rationale && (
-            <p className="text-sm text-muted-foreground">{result.level_rationale}</p>
+            <MarkdownContent content={result.level_rationale} listen={false} size="compact" className="text-sm text-muted-foreground" />
           )}
         </header>
       )}
@@ -209,7 +210,11 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
               {isCorrect ? "Correct" : `Not quite — the answer is ${question.correct}.`}
             </p>
             {question.explanation && (
-              <p className="mt-1 text-muted-foreground">{question.explanation}</p>
+              <MarkdownContent
+                content={question.explanation}
+                listen={false}
+                className="mt-1 text-muted-foreground"
+              />
             )}
           </div>
         )}

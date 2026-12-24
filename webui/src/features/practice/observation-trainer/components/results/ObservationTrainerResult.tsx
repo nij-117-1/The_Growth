@@ -40,7 +40,7 @@ function ListBlock({ title, items }: { title: string; items: string[] }) {
       <p className="text-sm font-semibold">{title}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
         ))}
       </ul>
     </div>
@@ -95,13 +95,13 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <Target className="h-4 w-4 text-success" /> Accuracy
               </p>
-              <p className="text-sm text-muted-foreground">{evaluation.accuracy_assessment}</p>
+              <MarkdownContent content={evaluation.accuracy_assessment} listen={false} className="text-sm text-muted-foreground" />
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <Target className="h-4 w-4 text-primary" /> Scenario relevance
               </p>
-              <p className="text-sm text-muted-foreground">{evaluation.scenario_relevance}</p>
+              <MarkdownContent content={evaluation.scenario_relevance} listen={false} className="text-sm text-muted-foreground" />
             </div>
           </div>
 
@@ -112,7 +112,7 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {evaluation.strengths.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                 ))}
               </ul>
             </div>
@@ -122,7 +122,7 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {evaluation.areas_for_improvement.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                 ))}
               </ul>
             </div>
@@ -131,7 +131,7 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
           <Section icon={Search} title="Scenario feedback" content={evaluation.scenario_feedback} />
           <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <p>{evaluation.feedback}</p>
+            <MarkdownContent content={evaluation.feedback} listen={false} className="min-w-0 flex-1 text-sm" />
           </div>
           <p className="text-sm text-muted-foreground sm:text-xs">
             AI-generated estimate. Check it against the image before you rely on it.
@@ -169,9 +169,10 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
               {hidden_details.missed_items.map((item, index) => (
                 <div key={index} className="rounded-lg border border-border bg-muted/40 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <p className="text-sm font-medium">
-                      <span className="capitalize text-muted-foreground">[{item.category}]</span> {item.detail}
-                    </p>
+                    <div className="text-sm font-medium">
+                      <span className="block capitalize text-muted-foreground">[{item.category}]</span>
+                      <MarkdownContent content={item.detail} listen={false} className="text-sm font-medium" />
+                    </div>
                     <span
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
@@ -185,7 +186,7 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
                       {item.scenario_priority}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.significance}</p>
+                  <MarkdownContent content={item.significance} listen={false} className="mt-1 text-sm text-muted-foreground" />
                 </div>
               ))}
             </div>
@@ -193,19 +194,20 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
               <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
                 <p className="text-sm font-semibold">Potential score</p>
                 <p className="text-sm">
-                  {hidden_details.potential_score}/10 if you notice these — <span className="text-muted-foreground">{hidden_details.skill_gap}</span>
+                  {hidden_details.potential_score}/10 if you notice these —
                 </p>
+                <MarkdownContent content={hidden_details.skill_gap} listen={false} className="text-sm text-muted-foreground" />
               </div>
               <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
                 <p className="text-sm font-semibold">Training tip</p>
-                <p className="text-sm">{hidden_details.training_tip}</p>
+                <MarkdownContent content={hidden_details.training_tip} listen={false} className="text-sm" />
               </div>
             </div>
             <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
               <p className="text-sm font-semibold">Practice exercise</p>
-              <p className="text-sm">{hidden_details.practice_exercise}</p>
+              <MarkdownContent content={hidden_details.practice_exercise} listen={false} className="text-sm" />
             </div>
-            <p className="italic text-muted-foreground">{hidden_details.encouragement}</p>
+            <MarkdownContent content={hidden_details.encouragement} listen={false} className="italic text-muted-foreground" />
         </Disclosure>
       )}
 

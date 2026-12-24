@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ChevronDown, RotateCcw, StepForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StageShell, StageBadge } from "./StageShell";
@@ -132,28 +133,28 @@ export function QuestionStage({
       <div className="space-y-2">
         {question.plan_reasoning ? (
           <CalibrationBlock title="Why this question">
-            <p>{question.plan_reasoning}</p>
+            <MarkdownContent content={question.plan_reasoning} listen={false} className="text-sm" />
             {question.focus_area ? <p className="mt-2">Focus: {question.focus_area}</p> : null}
           </CalibrationBlock>
         ) : null}
-        <CalibrationBlock title="Evaluation criteria">{question.evaluation_criteria}</CalibrationBlock>
+        <CalibrationBlock title="Evaluation criteria"><MarkdownContent content={question.evaluation_criteria} listen={false} className="text-sm" /></CalibrationBlock>
         {question.red_flags.length > 0 ? (
           <CalibrationBlock title={`Red flags (${question.red_flags.length})`}>
             <ul className="list-inside list-disc space-y-0.5">
               {question.red_flags.map((flag) => (
-                <li key={flag}>{flag}</li>
+                <li key={flag}><MarkdownContent content={flag} listen={false} className="text-sm" /></li>
               ))}
             </ul>
           </CalibrationBlock>
         ) : null}
         {question.sample_strong_answer ? (
           <CalibrationBlock title="What a strong answer looks like">
-            {question.sample_strong_answer}
+            <MarkdownContent content={question.sample_strong_answer} listen={false} className="text-sm" />
           </CalibrationBlock>
         ) : null}
         {question.sample_weak_answer ? (
           <CalibrationBlock title="What a weak answer looks like">
-            {question.sample_weak_answer}
+            <MarkdownContent content={question.sample_weak_answer} listen={false} className="text-sm" />
           </CalibrationBlock>
         ) : null}
       </div>

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea, ListenButton } from "@/features/voice";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Pencil, RotateCcw, StepForward } from "lucide-react";
 import { StageShell, StageBadge } from "./StageShell";
 import { useSyncedDraft } from "../../hooks/useSyncedDraft";
@@ -32,7 +33,7 @@ function BulletList({ title, items, tone }: { title: string; items: string[]; to
       <ul className="list-inside list-disc space-y-0.5 text-sm text-muted-foreground">
         {items.map((item) => (
           <li key={item} className={tone === "bad" ? "text-amber-600 dark:text-amber-500" : undefined}>
-            {item}
+            <MarkdownContent content={item} listen={false} className="text-sm" />
           </li>
         ))}
       </ul>
@@ -135,14 +136,14 @@ export function ReviewStage({
       {review.follow_up_suggestion ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <StageBadge className="border-sky-500/30 bg-sky-500/10 text-sky-600">follow-up</StageBadge>
-          {review.follow_up_suggestion}
+          <MarkdownContent content={review.follow_up_suggestion} listen={false} className="min-w-0 flex-1 text-sm" />
         </div>
       ) : null}
 
       {review.improved_answer ? (
         <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm leading-relaxed">
           <p className="mb-1 font-medium text-success">How an ideal answer looks</p>
-          <p className="text-foreground/85">{review.improved_answer}</p>
+          <MarkdownContent content={review.improved_answer} listen={false} className="text-foreground/85" />
           <ListenButton text={review.improved_answer} label="ideal answer" />
         </div>
       ) : null}

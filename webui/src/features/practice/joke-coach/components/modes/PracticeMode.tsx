@@ -10,6 +10,7 @@ import { useState, type FormEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ArrowRight, Dumbbell } from "lucide-react";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
@@ -239,7 +240,12 @@ export function PracticeMode() {
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Instructions</p>
-                <p className="whitespace-pre-line break-words text-sm">{session.exercise.exercise_instructions}</p>
+                <MarkdownContent
+                  content={session.exercise.exercise_instructions}
+                  className="text-sm"
+                  listen={false}
+                  enableMath={false}
+                />
               </div>
               {session.exercise.practice_joke && (
                 <div className="rounded-lg bg-muted/50 p-3">
@@ -249,7 +255,12 @@ export function PracticeMode() {
               )}
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <p className="text-xs font-medium text-primary">Drill prompt</p>
-                <p className="mt-0.5 text-sm">{session.exercise.drill_prompt}</p>
+                <MarkdownContent
+                  content={session.exercise.drill_prompt}
+                  className="mt-0.5 text-sm"
+                  listen={false}
+                  enableMath={false}
+                />
               </div>
 
               <details className="group rounded-md border p-3">
@@ -377,7 +388,7 @@ function AttemptFeedback({ entry, number }: { entry: PracticeAttempt; number: nu
           Score {feedback.score}/10
         </Badge>
       </div>
-      <p className="text-sm">{feedback.feedback}</p>
+      <MarkdownContent content={feedback.feedback} className="text-sm" enableMath={false} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg bg-muted/50 p-3">
           <p className="text-xs font-medium text-muted-foreground">Working</p>
@@ -398,7 +409,12 @@ function AttemptFeedback({ entry, number }: { entry: PracticeAttempt; number: nu
       </div>
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-xs font-medium text-primary">Focus next</p>
-        <p className="mt-0.5 text-sm">{feedback.next_focus}</p>
+        <MarkdownContent
+          content={feedback.next_focus}
+          className="mt-0.5 text-sm"
+          listen={false}
+          enableMath={false}
+        />
       </div>
       <AiLabel />
     </div>

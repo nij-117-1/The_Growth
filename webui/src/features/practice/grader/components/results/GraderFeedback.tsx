@@ -79,7 +79,7 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {result.strengths.map((strength) => (
-                  <li key={strength}>{strength}</li>
+                  <li key={strength}><MarkdownContent content={strength} listen={false} className="text-sm" /></li>
                 ))}
               </ul>
             </div>
@@ -93,7 +93,7 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {result.weaknesses.map((weakness) => (
-                  <li key={weakness}>{weakness}</li>
+                  <li key={weakness}><MarkdownContent content={weakness} listen={false} className="text-sm" /></li>
                 ))}
               </ul>
             </div>
@@ -103,7 +103,7 @@ export function GraderFeedback({ result, onRegenerate, regenerateDisabled }: Gra
         {result.detailed_feedback.trim() && (
           <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <p>{result.detailed_feedback}</p>
+            <MarkdownContent content={result.detailed_feedback} listen={false} className="min-w-0 flex-1 text-sm" />
           </div>
         )}
         <ResultActions

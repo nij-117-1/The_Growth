@@ -4,6 +4,7 @@
  * by its time ("Day 3") and followed by the task to do then. Each step has a
  * done checkbox when `onToggle` is given.
  */
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { RetentionStep } from "../../types";
 
@@ -39,14 +40,14 @@ export function RetentionPlanList({ steps, completed, onToggle }: RetentionPlanL
             </div>
             <div className={cn("min-w-0 flex-1 space-y-1 pt-0.5", !isLast && "pb-5")}>
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">{step.when}</p>
-              <p
+              <div
                 className={cn(
-                  "break-words text-sm leading-relaxed",
+                  "min-w-0 break-words text-sm leading-relaxed",
                   isDone ? "text-muted-foreground line-through" : "text-foreground/90",
                 )}
               >
-                {step.task}
-              </p>
+                <MarkdownContent content={step.task} listen={false} />
+              </div>
               {onToggle && (
                 <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground sm:min-h-0">
                   <input

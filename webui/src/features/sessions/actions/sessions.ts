@@ -10,6 +10,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
   createSession,
   duplicateSession,
+  listToolSessions,
   openSession,
   openTool,
   removeSession,
@@ -31,6 +32,11 @@ async function owner(): Promise<string> {
 
 export async function openToolSessionsAction(toolId: string, preferredId?: string): Promise<OpenResult> {
   return openTool(await owner(), ToolId.parse(toolId), preferredId ? SessionId.parse(preferredId) : undefined);
+}
+
+/** Read-only list of a tool's sessions, newest first. Creates nothing. */
+export async function listToolSessionsAction(toolId: string): Promise<SessionMeta[]> {
+  return listToolSessions(await owner(), ToolId.parse(toolId));
 }
 
 export async function openSessionAction(toolId: string, sessionId: string) {

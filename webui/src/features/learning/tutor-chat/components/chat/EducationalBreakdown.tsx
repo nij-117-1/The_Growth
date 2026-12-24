@@ -6,6 +6,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { EducationalBreakdown as EducationalBreakdownItem } from "../../types";
 
 interface EducationalBreakdownProps {
@@ -27,7 +28,7 @@ export function EducationalBreakdown({ items }: EducationalBreakdownProps) {
           <div key={index}>
             <p className="text-sm font-semibold">{item.title}</p>
             {item.description.trim() && (
-              <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
+              <MarkdownContent content={item.description} listen={false} className="mt-0.5 text-sm text-muted-foreground" />
             )}
           </div>
         ))}

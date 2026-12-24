@@ -94,7 +94,9 @@ export function ReflectionResult({ result, onRegenerate }: { result: ReflectionR
                   className="flex items-start gap-2 rounded-md border border-border bg-background p-3"
                 >
                   <span className="pt-0.5 text-sm font-medium tabular-nums text-muted-foreground">{index + 1}.</span>
-                  <p className="min-w-0 flex-1 text-sm leading-relaxed whitespace-pre-wrap">{prompt}</p>
+                  <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                    <MarkdownContent content={prompt} listen={false} />
+                  </div>
                   <PromptCopyButton text={prompt} label={`Copy prompt ${index + 1}`} />
                 </li>
               ))}

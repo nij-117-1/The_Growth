@@ -4,6 +4,7 @@
  * and suggested phrasings. Shared by the linguistic roleplay screens.
  */
 import { Target } from "lucide-react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { RoleplayCoachFeedback } from "@/features/linguistic/roleplay/types";
 
@@ -26,7 +27,12 @@ export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback })
         </span>
       </p>
       {feedback.linguistic_critique && (
-        <p className="text-xs leading-relaxed text-muted-foreground">{feedback.linguistic_critique}</p>
+        <MarkdownContent
+          content={feedback.linguistic_critique}
+          listen={false}
+          size="compact"
+          className="text-xs leading-relaxed text-muted-foreground"
+        />
       )}
       {feedback.suggested_strategies.length > 0 && (
         <ul className="space-y-1">

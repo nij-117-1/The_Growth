@@ -2,16 +2,14 @@
 
 // src/features/notes/components/NotePreview.tsx
 /**
- * Live preview for a note. Markdown only: raw HTML in a note is not rendered
- * (no rehype-raw), so a note cannot inject markup into the page. [[wikilinks]]
- * open other notes through onOpenLink.
+ * Live preview for a note. Renders through the shared MarkdownContent (no second
+ * Markdown renderer). Raw HTML in a note is not rendered (no rehype-raw), so a note
+ * cannot inject markup into the page. [[wikilinks]] open other notes through onOpenLink,
+ * and relative images resolve through the notes asset route.
  */
 import React, { useMemo } from "react";
-import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import "katex/dist/katex.min.css";
+import { defaultUrlTransform, type Components } from "react-markdown";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { dirOf, resolveRelative, rewriteWikilinks, slugify } from "../lib/note-meta";
 
 /** Maps an image src to the notes asset route. Remote and data URLs are left as they are. */
@@ -92,17 +90,6 @@ export function NotePreview({ content, notePath, onOpenLink }: NotePreviewProps)
           </a>
         );
       },
-      pre({ children }) {
-        return <pre className="overflow-x-auto rounded-md bg-muted p-3 text-sm">{children}</pre>;
-      },
-      code({ className, children }) {
-        const isBlock = /language-/.test(className ?? "");
-        return (
-          <code className={isBlock ? `font-mono text-sm ${className ?? ""}` : "rounded bg-muted px-1 py-0.5 font-mono text-sm"}>
-            {children}
-          </code>
-        );
-      },
       img({ src, alt }) {
         const url = imageSrcFor(typeof src === "string" ? src : undefined, notePath);
         if (!url) {
@@ -116,27 +103,20 @@ export function NotePreview({ content, notePath, onOpenLink }: NotePreviewProps)
         // eslint-disable-next-line @next/next/no-img-element
         return <img src={url} alt={alt ?? ""} loading="lazy" className="my-4 max-w-full rounded-md" />;
       },
-      table({ children }) {
-        return (
-          <div className="my-4 overflow-x-auto">
-            <table className="w-full border-collapse text-sm">{children}</table>
-          </div>
-        );
-      },
     }),
     [onOpenLink, notePath],
   );
 
   return (
-    <article aria-label="Note preview" className="prose prose-slate mx-auto max-w-[65ch] dark:prose-invert">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-        urlTransform={(url) => (url.startsWith("wikilink:") ? url : defaultUrlTransform(url))}
-        components={components}
-      >
-        {rewriteWikilinks(content)}
-      </ReactMarkdown>
-    </article>
+    <MarkdownContent
+      content={rewriteWikilinks(content)}
+      layout="prose"
+      listen={false}
+      size="base"
+      ariaLabel="Note preview"
+      className="mx-auto max-w-[65ch]"
+      components={components}
+      urlTransform={(url) => (url.startsWith("wikilink:") ? url : defaultUrlTransform(url))}
+    />
   );
 }

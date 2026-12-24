@@ -3,6 +3,7 @@
 /** The current task, progress, the latest goal-check feedback, and the check, hint, next-task, and delete actions. */
 import { ArrowRight, CircleCheck, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { cn } from "@/lib/utils";
 import type { SimRun } from "../types";
@@ -27,7 +28,7 @@ export function TaskPanel({ run, busy, hint, className, onCheck, onHint, onNextT
           Task {run.pastTasks.length} · {run.tasksPassed} passed · {run.hintsUsed} hints · {run.goalChecks} checks
         </p>
         <h2 className="text-lg font-semibold">{run.task.title}</h2>
-        <p className="text-sm text-muted-foreground">{run.task.goal}</p>
+        <MarkdownContent content={run.task.goal} listen={false} className="text-sm text-muted-foreground" />
       </div>
 
       {run.taskDone ? (
@@ -39,7 +40,7 @@ export function TaskPanel({ run, busy, hint, className, onCheck, onHint, onNextT
       {run.feedback ? (
         <div className="rounded-md bg-muted/50 p-3 text-sm" role="status">
           <p className="mb-1 text-xs font-medium text-muted-foreground">Latest goal check</p>
-          {run.feedback}
+          <MarkdownContent content={run.feedback} listen={false} className="text-sm" />
         </div>
       ) : null}
 
@@ -48,7 +49,7 @@ export function TaskPanel({ run, busy, hint, className, onCheck, onHint, onNextT
           <p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted-foreground">
             <Lightbulb className="size-3.5" aria-hidden="true" /> Hint
           </p>
-          {hint}
+          <MarkdownContent content={hint} listen={false} className="text-sm" />
         </div>
       ) : null}
 

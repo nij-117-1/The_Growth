@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { cn } from "@/lib/utils";
 import { deleteParetoListAction, findMoreParetoTopicsAction, saveParetoListDetailsAction, toggleParetoTopicAction } from "../actions";
@@ -244,7 +245,9 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
             <Lightbulb className="size-4 text-primary" />
             Coach note
           </h2>
-          <p className="text-base leading-relaxed">{list.result.coachNote.trim()}</p>
+          <div className="text-base leading-relaxed">
+            <MarkdownContent content={list.result.coachNote.trim()} listen={false} />
+          </div>
           <div className="flex justify-end">
             <CopyButton text={list.result.coachNote} label="Copy coach note" />
           </div>
@@ -320,7 +323,11 @@ function TopicCard({ topic, disabled, onToggle }: { topic: ParetoTopic; disabled
         </div>
       </div>
 
-      {why !== "" ? <p className="text-base">{why}</p> : null}
+      {why !== "" ? (
+        <div className="text-base">
+          <MarkdownContent content={why} listen={false} />
+        </div>
+      ) : null}
 
       <div className="flex justify-end">
         <CopyButton text={copyText} label={`Copy ${name}`} />
@@ -350,7 +357,9 @@ function BulletList({ items }: { items: string[] }) {
       {items.map((item, index) => (
         <li key={`${item}-${index}`} className="flex gap-2 text-sm">
           <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span>{item}</span>
+          <div className="min-w-0 flex-1">
+            <MarkdownContent content={item} listen={false} />
+          </div>
         </li>
       ))}
     </ul>

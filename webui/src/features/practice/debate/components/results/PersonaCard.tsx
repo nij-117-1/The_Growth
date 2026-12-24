@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Pencil, RefreshCw } from "lucide-react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { rhetoricalStances, type DebateSide, type PersonaProfile, type RhetoricalStance } from "../../types";
 
@@ -156,7 +157,7 @@ export function PersonaCard({
                 <p className="text-xs font-semibold text-muted-foreground">Strategic priorities</p>
                 <ul className="list-inside list-disc text-sm text-muted-foreground">
                   {persona.strategic_priorities.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                   ))}
                 </ul>
               </div>
@@ -164,7 +165,7 @@ export function PersonaCard({
                 <p className="text-xs font-semibold text-muted-foreground">Core values</p>
                 <ul className="list-inside list-disc text-sm text-muted-foreground">
                   {persona.core_values.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                   ))}
                 </ul>
               </div>
@@ -172,7 +173,7 @@ export function PersonaCard({
                 <p className="text-xs font-semibold text-muted-foreground">Linguistic quirks</p>
                 <ul className="list-inside list-disc text-sm text-muted-foreground">
                   {persona.linguistic_quirks.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                   ))}
                 </ul>
               </div>

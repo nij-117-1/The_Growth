@@ -93,7 +93,7 @@ export function KeyPointsResult({ state, expanding, error, onExpand, busy, onReg
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{point.concept}</p>
-                      <p className="text-sm text-muted-foreground">{point.main_point}</p>
+                      <MarkdownContent content={point.main_point} listen={false} className="text-sm text-muted-foreground" />
                     </div>
                     <Button
                       variant="outline"

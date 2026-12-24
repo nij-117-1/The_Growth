@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertTriangle, Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { VoiceInput, ListenButton } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import type { EvaluationResponse, FibQuestion, FibResponse } from "../../types";
@@ -182,7 +183,9 @@ function FibQuestionCard({
               {!isCorrect && !isTypo && <X className="h-4 w-4 text-destructive" aria-hidden="true" />}
               {isTypo ? "Almost! Small typo." : isCorrect ? "Correct" : "Not quite."}
             </p>
-            {evaluation.feedback && <p className="text-muted-foreground">{evaluation.feedback}</p>}
+            {evaluation.feedback && (
+              <MarkdownContent content={evaluation.feedback} listen={false} size="compact" className="text-muted-foreground" />
+            )}
             {evaluation.improvement_tip && (
               <p className="text-xs text-muted-foreground">Tip: {evaluation.improvement_tip}</p>
             )}

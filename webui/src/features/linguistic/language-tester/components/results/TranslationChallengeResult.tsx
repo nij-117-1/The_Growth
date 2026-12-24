@@ -95,7 +95,11 @@ export function TranslationChallengeResult({ result }: { result: ChallengeRespon
           {revealed && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
               <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Reference answer</p>
-              <p className="mt-1 text-sm">{result.correct_reference}</p>
+              <MarkdownContent
+                content={result.correct_reference}
+                listen={false}
+                className="mt-1 text-sm"
+              />
               <ListenButton label="reference answer" text={result.correct_reference} className="mt-1" />
             </div>
           )}

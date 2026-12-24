@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { AIDetectionResponse } from "../../types";
 import { ScoreBar } from "./ScoreBar";
@@ -44,7 +45,9 @@ function PatternList({
             className="flex gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm leading-relaxed"
           >
             <span aria-hidden className="text-muted-foreground">•</span>
-            <span>{item}</span>
+            <div className="min-w-0 flex-1">
+              <MarkdownContent content={item} enableMath={false} listen={false} />
+            </div>
           </li>
         ))}
       </ul>
@@ -78,7 +81,9 @@ export function DetectionResultCard({ result, children }: DetectionResultCardPro
           caption="An estimate, not proof. Detectors make mistakes, so use this as a guide."
         />
 
-        <p className="text-sm leading-relaxed text-foreground/85">{result.reason}</p>
+        <div className="text-sm leading-relaxed text-foreground/85">
+          <MarkdownContent content={result.reason} enableMath={false} listen={false} />
+        </div>
 
         {result.flagged_patterns.length > 0 && (
           <PatternList

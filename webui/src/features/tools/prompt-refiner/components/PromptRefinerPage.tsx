@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
@@ -195,8 +196,13 @@ export function PromptRefinerPage() {
               <CardDescription>Check that it keeps your intent before you use it.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="whitespace-pre-wrap break-words rounded-lg border bg-background p-4 text-sm leading-6 select-text">
-                {result.refinedPrompt || "No refined prompt was returned."}
+              <div className="break-words rounded-lg border bg-background p-4 text-sm leading-6 select-text">
+                {result.refinedPrompt.trim() !== "" ? (
+                  // The refined prompt often uses headings and lists. Math is off so "$" amounts stay literal.
+                  <MarkdownContent content={result.refinedPrompt} enableMath={false} listen={false} />
+                ) : (
+                  "No refined prompt was returned."
+                )}
               </div>
               {result.refinedPrompt.trim() !== "" ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -234,7 +240,9 @@ export function PromptRefinerPage() {
               <CardContent>
                 <ul className="list-disc space-y-1 pl-5 text-sm">
                   {result.changes.map((change, index) => (
-                    <li key={index}>{change}</li>
+                    <li key={index}>
+                      <MarkdownContent content={change} enableMath={false} listen={false} />
+                    </li>
                   ))}
                 </ul>
               </CardContent>
@@ -252,7 +260,9 @@ export function PromptRefinerPage() {
               <CardContent>
                 <ul className="list-disc space-y-1 pl-5 text-sm">
                   {result.clarifyingQuestions.map((question, index) => (
-                    <li key={index}>{question}</li>
+                    <li key={index}>
+                      <MarkdownContent content={question} enableMath={false} listen={false} />
+                    </li>
                   ))}
                 </ul>
               </CardContent>

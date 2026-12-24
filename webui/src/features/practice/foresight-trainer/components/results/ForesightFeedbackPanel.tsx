@@ -9,6 +9,7 @@
 import { AlertTriangle, Check, Lightbulb, Loader2, RefreshCw, Scissors, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import { transcriptMarkdown } from "../../lib/session";
@@ -48,7 +49,7 @@ function ListBlock({ title, items, icon: Icon, tone }: { title: string; items: s
       </p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
         ))}
       </ul>
     </div>
@@ -74,7 +75,7 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
         <p className="flex items-center gap-1.5 text-sm font-semibold">
           <Lightbulb className="h-4 w-4 text-primary" /> A question to hold
         </p>
-        <p className="text-sm">{review.coaching_question}</p>
+        <MarkdownContent content={review.coaching_question} listen={false} className="text-sm" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -89,24 +90,24 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
         <dl className="space-y-2 border-t border-border p-3 text-sm">
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Thinking pattern</dt>
-            <dd>{review.thinking_pattern}</dd>
+            <dd><MarkdownContent content={review.thinking_pattern} listen={false} className="text-sm" /></dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-muted-foreground">One lesson</dt>
-            <dd>{review.one_lesson}</dd>
+            <dd><MarkdownContent content={review.one_lesson} listen={false} className="text-sm" /></dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Bias alert</dt>
-            <dd>{review.bias_alert}</dd>
+            <dd><MarkdownContent content={review.bias_alert} listen={false} className="text-sm" /></dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Growth edge</dt>
-            <dd>{review.growth_edge}</dd>
+            <dd><MarkdownContent content={review.growth_edge} listen={false} className="text-sm" /></dd>
           </div>
           {review.hidden_tradeoff && (
             <div>
               <dt className="text-xs font-medium text-muted-foreground">What that option gave up</dt>
-              <dd>{review.hidden_tradeoff}</dd>
+              <dd><MarkdownContent content={review.hidden_tradeoff} listen={false} className="text-sm" /></dd>
             </div>
           )}
         </dl>
@@ -120,12 +121,14 @@ function ReviewBody({ review, consequences }: { review: CoachReview; consequence
           <div className="space-y-3 border-t border-border p-3 text-sm">
             <ListBlock title="Right away" items={consequences.immediate_effects} icon={Check} tone="text-muted-foreground" />
             <ListBlock title="Later" items={consequences.delayed_effects} icon={Check} tone="text-muted-foreground" />
-            <p>
-              <span className="font-medium">Hidden variable revealed:</span> {consequences.hidden_reveal}
-            </p>
-            <p>
-              <span className="font-medium">New complication:</span> {consequences.new_complication}
-            </p>
+            <div>
+              <p className="font-medium">Hidden variable revealed:</p>
+              <MarkdownContent content={consequences.hidden_reveal} listen={false} className="text-sm" />
+            </div>
+            <div>
+              <p className="font-medium">New complication:</p>
+              <MarkdownContent content={consequences.new_complication} listen={false} className="text-sm" />
+            </div>
           </div>
         </details>
       )}
@@ -184,10 +187,10 @@ export function ForesightFeedbackPanel({ session, pending, reportError, onRate, 
                 Skill assessment: <span className="capitalize">{report.skill_assessment}</span>
               </p>
             </div>
-            <p className="text-sm">{report.overall_growth}</p>
+            <MarkdownContent content={report.overall_growth} listen={false} className="text-sm" />
             <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
               <p className="text-sm font-semibold">Work on next</p>
-              <p className="text-sm">{report.recommended_focus}</p>
+              <MarkdownContent content={report.recommended_focus} listen={false} className="text-sm" />
             </div>
             <details className="group rounded-lg border border-border">
               <summary className="min-h-11 cursor-pointer select-none rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-2">
@@ -196,23 +199,23 @@ export function ForesightFeedbackPanel({ session, pending, reportError, onRate, 
               <dl className="space-y-2 border-t border-border p-3 text-sm">
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Dominant pattern</dt>
-                  <dd>{report.dominant_pattern}</dd>
+                  <dd><MarkdownContent content={report.dominant_pattern} listen={false} className="text-sm" /></dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Critical blind spot</dt>
-                  <dd>{report.critical_blind_spot}</dd>
+                  <dd><MarkdownContent content={report.critical_blind_spot} listen={false} className="text-sm" /></dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Underused strengths</dt>
-                  <dd>{report.underused_strengths.join("; ")}</dd>
+                  <dd><MarkdownContent content={report.underused_strengths.join("; ")} listen={false} className="text-sm" /></dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Best moment</dt>
-                  <dd>{report.best_moment}</dd>
+                  <dd><MarkdownContent content={report.best_moment} listen={false} className="text-sm" /></dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Score trend</dt>
-                  <dd>{report.score_trend}</dd>
+                  <dd><MarkdownContent content={report.score_trend} listen={false} className="text-sm" /></dd>
                 </div>
               </dl>
             </details>

@@ -11,6 +11,7 @@ import { Check, Copy, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { HumanizerResponse } from "../../types";
 import { ScoreBar } from "./ScoreBar";
 
@@ -87,7 +88,9 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
                   className="flex gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm leading-relaxed"
                 >
                   <span aria-hidden className="text-muted-foreground">•</span>
-                  <span>{change}</span>
+                  <div className="min-w-0 flex-1">
+                    <MarkdownContent content={change} enableMath={false} listen={false} />
+                  </div>
                 </li>
               ))}
             </ul>

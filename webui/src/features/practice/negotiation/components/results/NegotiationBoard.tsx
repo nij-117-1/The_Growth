@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VoiceTextarea } from "@/features/voice";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Flag, GraduationCap, Gavel, Loader2, Send } from "lucide-react";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { Disclosure } from "@/features/practice/components/Disclosure";
@@ -127,27 +128,32 @@ export function NegotiationBoard({
           {/* Your brief stays open; the scenario and opponent details are one tap away, so the chat is reachable sooner. */}
           <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
             <p className="text-xs font-semibold text-muted-foreground">You: {scenario.your_role}</p>
-            <p>
-              <span className="font-medium">Goal:</span> {scenario.your_goal}
-            </p>
-            <p className="text-muted-foreground">
-              <span className="font-medium text-foreground">Constraints:</span> {scenario.your_constraints}
-            </p>
+            <div>
+              <p className="font-medium">Goal:</p>
+              <MarkdownContent content={scenario.your_goal} listen={false} className="text-sm" />
+            </div>
+            <div className="text-muted-foreground">
+              <p className="font-medium text-foreground">Constraints:</p>
+              <MarkdownContent content={scenario.your_constraints} listen={false} className="text-sm text-muted-foreground" />
+            </div>
           </div>
           <Disclosure title="Opponent, context and issues on the table">
-            <p className="text-muted-foreground">{scenario.context}</p>
+            <MarkdownContent content={scenario.context} listen={false} className="text-muted-foreground" />
             <div className="space-y-1 rounded-lg bg-muted/50 p-3">
               <p className="text-xs font-semibold text-muted-foreground">Opponent: {scenario.opponent_role}</p>
-              <p>
-                <span className="font-medium">Goal:</span> {scenario.opponent_goal}
-              </p>
-              <p className="text-muted-foreground">
-                <span className="font-medium text-foreground">Constraints:</span> {scenario.opponent_constraints}
-              </p>
+              <div>
+                <p className="font-medium">Goal:</p>
+                <MarkdownContent content={scenario.opponent_goal} listen={false} className="text-sm" />
+              </div>
+              <div className="text-muted-foreground">
+                <p className="font-medium text-foreground">Constraints:</p>
+                <MarkdownContent content={scenario.opponent_constraints} listen={false} className="text-sm text-muted-foreground" />
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">Issues on the table:</span> {scenario.key_issues.join(" · ")}
-            </p>
+            <div className="text-xs text-muted-foreground">
+              <p className="font-medium text-foreground">Issues on the table:</p>
+              <MarkdownContent content={scenario.key_issues.join(" · ")} listen={false} className="text-xs text-muted-foreground" />
+            </div>
           </Disclosure>
           <p className="text-xs text-muted-foreground">
             AI-generated negotiation. Your messages and drafts are sent to your AI model.

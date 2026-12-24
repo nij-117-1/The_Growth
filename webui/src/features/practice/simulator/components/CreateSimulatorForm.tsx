@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { createSimulatorAction, draftSimulatorAction } from "../actions";
 import type { ActionResult, Simulator, SimulatorFields } from "../types";
@@ -157,11 +158,11 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
           </label>
           <dl className="grid gap-3 text-sm">
             <Field label="Field" value={draft.field} />
-            <Field label="Summary" value={draft.summary} />
+            <Field label="Summary" value={draft.summary} markdown />
             <Field label="Your role" value={draft.role} />
-            <Field label="How the environment responds" value={draft.environmentRules} />
-            <Field label="What it tracks" value={draft.stateGuide} />
-            <Field label="Task style" value={draft.taskStyle} />
+            <Field label="How the environment responds" value={draft.environmentRules} markdown />
+            <Field label="What it tracks" value={draft.stateGuide} markdown />
+            <Field label="Task style" value={draft.taskStyle} markdown />
             <div>
               <dt className="font-medium">Example inputs</dt>
               <dd>
@@ -193,11 +194,18 @@ export function CreateSimulatorForm({ onSaved, onClose }: CreateSimulatorFormPro
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+/** `markdown` is for AI-drafted text. Plain fields (name, role) stay as typed. */
+function Field({ label, value, markdown = false }: { label: string; value: string; markdown?: boolean }) {
   return (
     <div>
       <dt className="font-medium">{label}</dt>
-      <dd className="whitespace-pre-wrap text-muted-foreground">{value}</dd>
+      {markdown ? (
+        <dd className="text-muted-foreground">
+          <MarkdownContent content={value} listen={false} className="text-sm text-muted-foreground" />
+        </dd>
+      ) : (
+        <dd className="whitespace-pre-wrap text-muted-foreground">{value}</dd>
+      )}
     </div>
   );
 }

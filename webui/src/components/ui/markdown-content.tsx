@@ -13,7 +13,7 @@
 
 import React from "react";
 import { ChevronDown } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -45,6 +45,21 @@ interface MarkdownContentProps {
   defaultOpen?: boolean;
   /** Text direction for the prose layout, for example "auto" for Urdu or Persian verse. */
   dir?: "auto" | "ltr" | "rtl";
+  /** Prose layout only: accessible name for the <article> (for example "Note preview"). */
+  ariaLabel?: string;
+  /**
+   * Prose layout only. "default" uses the sized prose classes (sm, md, lg). "base" uses plain
+   * `prose` so the host sets the size through className. "compact" stays at the sm size on every
+   * breakpoint, for feedback boxes and small cards.
+   */
+  size?: "default" | "base" | "compact";
+  /**
+   * Prose layout only. Extra element overrides merged over the built-in ones, so a caller can
+   * replace a tag (for example `a` for wikilinks or `img` for note-relative assets). Omit it for the default output.
+   */
+  components?: Components;
+  /** Prose layout only. Overrides react-markdown's URL check (for example to allow a custom scheme). */
+  urlTransform?: NonNullable<Options["urlTransform"]>;
 }
 
 const variantStyles = {
@@ -120,6 +135,10 @@ export function MarkdownContent({
   layout = "prose",
   defaultOpen = false,
   dir,
+  ariaLabel,
+  size = "default",
+  components: extraComponents,
+  urlTransform,
 }: MarkdownContentProps) {
   if (layout === "cards") {
     return (
@@ -134,7 +153,7 @@ export function MarkdownContent({
     );
   }
 
-  const components: Components = {
+  const defaultComponents: Components = {
     // Syntax-highlighted code blocks vs inline code
     code: ({ node, className: codeClassName, children, ...props }) => {
       const match = /language-(\w+)/.exec(codeClassName || "");
@@ -283,9 +302,18 @@ export function MarkdownContent({
     ),
   };
 
+  // Caller overrides win over the defaults. Without extraComponents the output is unchanged.
+  const components: Components = extraComponents
+    ? { ...defaultComponents, ...extraComponents }
+    : defaultComponents;
+
   const article = (
-    <article dir={dir} className={cn(
-      "prose prose-sm md:prose-base lg:prose-lg max-w-none",
+    <article aria-label={ariaLabel} dir={dir} className={cn(
+      size === "base"
+        ? "prose max-w-none"
+        : size === "compact"
+          ? "prose prose-sm max-w-none"
+          : "prose prose-sm md:prose-base lg:prose-lg max-w-none",
       "prose-headings:scroll-m-20 prose-headings:tracking-tight",
       "prose-a:text-primary prose-a:no-underline hover:prose-a:underline",
       "prose-code:rounded-md prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-sm prose-code:font-medium prose-code:before:content-none prose-code:after:content-none",
@@ -300,6 +328,7 @@ export function MarkdownContent({
         ]}
         rehypePlugins={enableMath ? [rehypeKatex] : []}
         components={components}
+        {...(urlTransform ? { urlTransform } : {})}
       >
         {content}
       </ReactMarkdown>

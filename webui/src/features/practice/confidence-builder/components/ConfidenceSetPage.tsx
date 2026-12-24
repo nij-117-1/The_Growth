@@ -21,6 +21,7 @@ import { focusLabelOf } from "../options";
 import { trendsByFocus } from "../lib/log";
 import type { ComfortLevel, ConfidenceSet, ConfidenceTask } from "../types";
 import { NumberedSteps } from "./ActiveRound";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { TwoTapButton } from "./TwoTapButton";
 
 /** The comfort level to try next, or null when the user is already at the top. */
@@ -221,11 +222,14 @@ function TaskCard({ task, disabled, onStart }: { task: ConfidenceTask; disabled:
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">{task.title}</CardTitle>
-        {task.why !== "" ? <CardDescription>{task.why}</CardDescription> : null}
+        {task.why !== "" ? <CardDescription><MarkdownContent content={task.why} listen={false} className="text-sm" /></CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {task.successSign !== "" ? (
-          <p className="text-sm text-muted-foreground">You will know it worked when: {task.successSign}</p>
+          <div className="text-sm text-muted-foreground">
+            <p className="font-medium">You will know it worked when:</p>
+            <MarkdownContent content={task.successSign} listen={false} className="text-sm text-muted-foreground" />
+          </div>
         ) : null}
         {task.steps.length > 0 ? (
           <details className="text-sm">

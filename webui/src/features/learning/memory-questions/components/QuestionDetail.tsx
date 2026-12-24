@@ -13,6 +13,7 @@ import { AlertTriangle, ArrowLeft, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteMemoryQuestionAction, editMemoryQuestionAction } from "../actions/crud";
 import type { MemoryQuestion } from "../types";
@@ -176,7 +177,9 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                 <div className="space-y-3">
                   <div className="rounded-lg border bg-muted/40 p-4">
                     <p className="text-xs font-medium text-muted-foreground">Answer</p>
-                    <p className="mt-1 break-words">{question.answer}</p>
+                    <div className="mt-1 min-w-0 break-words">
+                      <MarkdownContent content={question.answer} listen={false} />
+                    </div>
                   </div>
                   <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" onClick={() => setRevealed(false)}>
                     <EyeOff className="h-4 w-4" aria-hidden />

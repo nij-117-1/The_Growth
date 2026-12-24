@@ -11,6 +11,7 @@ import { Bot, Check, Copy, Lightbulb, Loader2, Send, Sparkles } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { VoiceTextarea } from "@/features/voice";
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { transcriptMarkdown } from "../../lib/debrief";
@@ -146,12 +147,12 @@ export function ExecutiveEqBoard({
           <CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
             <div className="space-y-1">
               <p className="text-xs font-semibold text-muted-foreground">The scene</p>
-              <p>{scenario.setting_description}</p>
-              <p className="pt-1 text-xs font-medium text-destructive">{scenario.initial_stakes}</p>
-              <p className="pt-1 text-xs">
-                <span className="font-medium">The scene now:</span>{" "}
-                <span className="text-muted-foreground">{session.scenarioContext}</span>
-              </p>
+              <MarkdownContent content={scenario.setting_description} listen={false} className="text-sm" />
+              <MarkdownContent content={scenario.initial_stakes} listen={false} className="pt-1 text-xs font-medium text-destructive" />
+              <div className="pt-1 text-xs">
+                <p className="font-medium">The scene now:</p>
+                <MarkdownContent content={session.scenarioContext} listen={false} className="text-xs text-muted-foreground" />
+              </div>
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
@@ -165,18 +166,18 @@ export function ExecutiveEqBoard({
                   Show personality, hidden motive and tell
                 </summary>
                 <div className="space-y-1 pt-1">
-                  <p>
-                    <span className="text-xs font-medium text-foreground">Personality:</span>{" "}
-                    <span className="text-muted-foreground">{npc.personality}</span>
-                  </p>
-                  <p>
-                    <span className="text-xs font-medium text-foreground">Hidden motive:</span>{" "}
-                    <span className="text-muted-foreground">{npc.hidden_motive}</span>
-                  </p>
-                  <p>
-                    <span className="text-xs font-medium text-foreground">Tell:</span>{" "}
-                    <span className="text-muted-foreground">{npc.tell}</span>
-                  </p>
+                  <div>
+                    <p className="text-xs font-medium text-foreground">Personality:</p>
+                    <MarkdownContent content={npc.personality} listen={false} className="text-xs text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-foreground">Hidden motive:</p>
+                    <MarkdownContent content={npc.hidden_motive} listen={false} className="text-xs text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-foreground">Tell:</p>
+                    <MarkdownContent content={npc.tell} listen={false} className="text-xs text-muted-foreground" />
+                  </div>
                 </div>
               </details>
             </div>
@@ -302,7 +303,7 @@ export function ExecutiveEqBoard({
                 {hintText && (
                   <div className="space-y-2 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
                     <p className="text-xs font-medium text-primary">Suggested reply · AI-generated · not sent</p>
-                    <p className="whitespace-pre-wrap text-sm">{hintText}</p>
+                    <MarkdownContent content={hintText} listen={false} className="text-sm" />
                     <Button
                       type="button"
                       variant="outline"

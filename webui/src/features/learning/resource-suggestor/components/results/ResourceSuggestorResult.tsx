@@ -106,7 +106,7 @@ function ResourceCard({
         </div>
 
         {resource.description.trim() && (
-          <p className="break-words text-sm text-muted-foreground">{resource.description.trim()}</p>
+          <MarkdownContent content={resource.description.trim()} listen={false} className="text-sm text-muted-foreground" />
         )}
 
         {resource.url && (
@@ -156,7 +156,7 @@ function ResourceCard({
               </span>
             </AccordionTrigger>
             <AccordionContent>
-              <p className="break-words text-sm text-muted-foreground">{resource.why_recommended}</p>
+              <MarkdownContent content={resource.why_recommended} listen={false} className="text-sm text-muted-foreground" />
             </AccordionContent>
           </AccordionItem>
 
@@ -168,7 +168,7 @@ function ResourceCard({
               </span>
             </AccordionTrigger>
             <AccordionContent>
-              <p className="break-words text-sm text-muted-foreground">{resource.prerequisite_knowledge}</p>
+              <MarkdownContent content={resource.prerequisite_knowledge} listen={false} className="text-sm text-muted-foreground" />
             </AccordionContent>
           </AccordionItem>
 

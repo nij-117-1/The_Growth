@@ -86,7 +86,9 @@ export function IngredientsResult({ result }: { result: IngredientAnalysisRespon
             <h2 className="text-sm font-semibold">Risk factors</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {result.risk_factors.map((risk) => (
-                <li key={risk}>{risk}</li>
+                <li key={risk}>
+                  <MarkdownContent content={risk} enableMath={false} listen={false} />
+                </li>
               ))}
             </ul>
           </div>

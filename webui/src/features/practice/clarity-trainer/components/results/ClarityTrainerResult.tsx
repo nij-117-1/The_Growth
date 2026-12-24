@@ -72,7 +72,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
         AI feedback. The score rates how well this answers the scenario&apos;s goal, how clear it is, and whether it
         says no more than it needs to. It is an estimate, not a grade.
       </p>
-      <p className="text-sm text-muted-foreground">{feedback.coach_message}</p>
+      <MarkdownContent content={feedback.coach_message} listen={false} className="text-sm text-muted-foreground" />
       <ListenButton text={feedback.coach_message} label="coach feedback" className="h-11 sm:h-8" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
@@ -81,7 +81,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {feedback.what_worked.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
@@ -91,7 +91,7 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {feedback.what_to_cut.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
@@ -101,16 +101,17 @@ function CoachFeedbackBlock({ feedback }: { feedback: CoachFeedback }) {
           <p className="text-sm font-semibold">What to add</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {feedback.what_to_add.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
             ))}
           </ul>
         </div>
       )}
       <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
         <p className="text-sm font-semibold">Make it punchier</p>
-        <p className="text-sm">{feedback.rewrite_suggestion}</p>
+        <MarkdownContent content={feedback.rewrite_suggestion} listen={false} className="text-sm" />
         <ListenButton text={feedback.rewrite_suggestion} label="suggestion" className="h-11 sm:h-8" />
-        <p className="pt-1 text-xs italic text-muted-foreground">Remember: {feedback.one_principle}</p>
+        <p className="pt-1 text-xs font-medium text-muted-foreground">Remember</p>
+        <MarkdownContent content={feedback.one_principle} listen={false} className="text-xs italic text-muted-foreground" />
       </div>
     </div>
   );
@@ -131,12 +132,12 @@ function GoldStandardBlock({ gold }: { gold: GoldStandard }) {
       </p>
       <div className="space-y-1.5">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Opening</p>
-        <p className="text-sm italic">{gold.opening}</p>
+        <MarkdownContent content={gold.opening} listen={false} className="text-sm italic" />
       </div>
       <MarkdownContent content={gold.full_response} className="text-sm" />
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {gold.why_ideal.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
         ))}
       </ul>
     </div>
@@ -270,17 +271,18 @@ export function ClarityTrainerResult({
               </div>
             </div>
             <div className="space-y-2 text-sm">
-              <p className="max-w-prose text-muted-foreground">{scenario.situation}</p>
+              <MarkdownContent content={scenario.situation} listen={false} className="text-sm text-muted-foreground" />
               <p>
                 <span className="font-medium">Characters:</span> {scenario.characters.join(", ")}
               </p>
-              <p>
-                <span className="font-medium">Your goal:</span> {scenario.goal}
-              </p>
+              <div className="space-y-1">
+                <p className="font-medium">Your goal:</p>
+                <MarkdownContent content={scenario.goal} listen={false} />
+              </div>
               {scenario.constraints.length > 0 && (
                 <ul className="list-disc space-y-1 pl-5">
                   {scenario.constraints.map((constraint) => (
-                    <li key={constraint}>{constraint}</li>
+                    <li key={constraint}><MarkdownContent content={constraint} listen={false} className="text-sm" /></li>
                   ))}
                 </ul>
               )}
@@ -293,7 +295,7 @@ export function ClarityTrainerResult({
               )}
             </div>
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm font-medium">
-              {scenario.prompt_to_user}
+              <MarkdownContent content={scenario.prompt_to_user} listen={false} className="text-sm font-medium" />
             </div>
             <p className="text-xs text-muted-foreground">
               AI-generated scenario. Your responses are sent to your AI model to be evaluated.
@@ -453,13 +455,13 @@ export function ClarityTrainerResult({
                       {latest.evaluation.analysis.redundant_phrases.join(", ")}
                     </p>
                   )}
-                  <p>
-                    <span className="inline-flex items-center gap-1 font-medium">
+                  <div className="space-y-1">
+                    <p className="inline-flex items-center gap-1 font-medium">
                       <Target className="h-4 w-4 text-primary" /> Core message:
-                    </span>{" "}
-                    {latest.evaluation.analysis.core_message}
-                  </p>
-                  <p className="text-xs italic text-muted-foreground">{latest.evaluation.analysis.scenario_fit_note}</p>
+                    </p>
+                    <MarkdownContent content={latest.evaluation.analysis.core_message} listen={false} />
+                  </div>
+                  <MarkdownContent content={latest.evaluation.analysis.scenario_fit_note} listen={false} className="text-xs italic text-muted-foreground" />
                 </Disclosure>
 
                 {latest.rewrite ? (
@@ -474,7 +476,7 @@ export function ClarityTrainerResult({
                     </p>
                     <ul className="list-disc space-y-1 pl-5">
                       {latest.rewrite.why_better.map((item) => (
-                        <li key={item}>{item}</li>
+                        <li key={item}><MarkdownContent content={item} listen={false} className="text-sm" /></li>
                       ))}
                     </ul>
                   </Disclosure>

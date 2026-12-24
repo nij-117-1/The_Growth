@@ -266,7 +266,9 @@ function ProposalReview({
       <CardContent className="space-y-4 pt-6">
         <div className="space-y-1">
           <p className="text-sm font-medium">The coach proposes these changes</p>
-          <p className="text-sm text-muted-foreground">{proposal.summary}</p>
+          <div className="text-sm text-muted-foreground">
+            <MarkdownContent content={proposal.summary} listen={false} />
+          </div>
         </div>
 
         {changed.length === 0 ? (

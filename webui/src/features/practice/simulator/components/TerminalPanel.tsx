@@ -5,6 +5,7 @@
  * sent: an action, a question, a plan, a message, or pasted data. Enter sends; Shift+Enter adds a line.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { SimRun } from "../types";
 
 interface WorkspacePanelProps {
@@ -56,7 +57,11 @@ export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
       <div ref={scrollRef} role="log" aria-live="polite" className="max-h-[min(55dvh,560px)] flex-1 space-y-4 overflow-y-auto p-4 text-sm">
         {run.transcript.length === 0 ? (
           <div className="space-y-2 text-muted-foreground">
-            <p>{run.simulator.summary} Work the task in your own way: take actions, ask questions, write your plan, or paste what you have.</p>
+            <MarkdownContent
+              content={`${run.simulator.summary} Work the task in your own way: take actions, ask questions, write your plan, or paste what you have.`}
+              listen={false}
+              className="text-sm"
+            />
             {examples.length ? (
               <ul className="list-disc space-y-1 pl-5">
                 {examples.map((example) => (
@@ -74,7 +79,7 @@ export function TerminalPanel({ run, busy, onSend }: WorkspacePanelProps) {
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">{run.simulator.name}</p>
-                <pre className="whitespace-pre-wrap break-words font-sans text-foreground">{entry.output || "(no reply)"}</pre>
+                <MarkdownContent content={entry.output || "(no reply)"} className="text-sm" />
               </div>
             </div>
           ))

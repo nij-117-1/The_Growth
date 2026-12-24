@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { SuggestResponse, SuggestedPaper } from "../../types";
 
 function formatDate(value: string): string {
@@ -23,10 +24,10 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
         {authors || "Authors not listed"} · {formatDate(paper.published)} · {paper.primary_category} · {paper.id}
       </p>
       {paper.why_read && (
-        <p className="text-sm">
+        <div className="text-sm">
           <span className="font-medium">Why read it: </span>
-          {paper.why_read}
-        </p>
+          <MarkdownContent content={paper.why_read} listen={false} className="inline-block align-top" />
+        </div>
       )}
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Abstract</summary>
