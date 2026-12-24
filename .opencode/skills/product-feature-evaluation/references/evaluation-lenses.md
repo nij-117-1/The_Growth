@@ -58,7 +58,7 @@ Look for these, and keep only the ones that serve the user's main job:
 - **Collaboration:** share, comment, or export where it makes sense
 - **Feedback loop:** a light in-product way to rate a feature or tell the team what is missing
 
-Use web search for how comparable products handle the same problem before proposing something novel.
+Use web search for how comparable products handle the same problem to inform your ideas. A lack of precedent does not rule an idea out; label it as untested.
 
 ## 6. Prioritization
 Score each recommendation, then sort.

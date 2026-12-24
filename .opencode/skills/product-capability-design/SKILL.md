@@ -58,8 +58,10 @@ Status in the app: Have / Partly / Missing (with evidence)
 Effort: S / M / L    Value: High / Medium / Low    Confidence: seen in app / judgment call
 ```
 
+**New possibilities.** When designing or planning (not for a narrow question), step outside the expert's real-world method and ask what software or AI makes possible that no human expert could do. Offer at least 3 such ideas, labelled "untested idea", with what each would take. They need a clear benefit to the person, not proof or precedent.
+
 ### 5. Research when it adds value
-Use web search for how respected methods and comparable products handle the same job (for example "spaced repetition best practices for adult learners" or "milestone review practice for long goals"). Prefer established methods over trends and name the source. Never put the user's or the project's private details into search queries; describe the problem generically.
+Use web search for how respected methods and comparable products handle the same job (for example "spaced repetition best practices for adult learners" or "milestone review practice for long goals"). Prefer established methods over trends for how the job is done, and name the source. Research informs new ideas; it does not veto them. Never put the user's or the project's private details into search queries; describe the problem generically.
 
 ### 6. Suggest the next phase
 Turn the gaps into a plan the team can pick up. Rank each candidate by value for the user, effort, how many other capabilities depend on it, and how well it fits what exists. Then group into:
@@ -104,6 +106,9 @@ Use this structure and keep it readable by a non-technical founder:
 ## Next phase: what to build now
 <3-6 ranked items with outcome, dependencies, trade-off, effort>
 
+## New possibilities
+<the untested ideas from step 4, not ranked down for being new or large>
+
 ## Phase after / Later / Not now
 ## Finish or polish first
 <existing capabilities that are half-done>
@@ -120,8 +125,8 @@ Use this structure and keep it readable by a non-technical founder:
 - **Depth where it counts.** A complete product supports the whole cycle, not just the entry screen.
 - **Every capability earns its place** with a real-world reason. Say no to what adds weight without value.
 - **Next phase means few, finishable items.** A short, ordered list beats a long wish list.
-- **Proven methods over fashion.** Prefer techniques with a track record in the field and name them.
-- **Fit the app.** Reuse its patterns and vocabulary. Do not propose a rebuild unless the gap demands it.
+- **Proven methods over fashion.** Prefer techniques with a track record in the field and name them, and label untried ideas as such instead of dropping them.
+- **Fit the app.** Reuse its patterns and vocabulary. Do not propose a rebuild unless the gap or a clearly better idea justifies it; state the cost.
 - **Do not implement unless asked.** Hand off to `ui-ux-design-review` for screens, `nextjs-development` for building, and `project-planning` to turn the next phase into build steps.
 
 ## Related skills

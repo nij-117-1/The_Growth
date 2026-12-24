@@ -43,6 +43,8 @@ For each emotional low point, propose the smallest change that removes the pain.
 
 Each idea must say which feeling or need it serves, for example: "Reduces guilt after a missed day".
 
+Removing pain is only half the job. When designing or improving an experience (not for a narrow question), also ask what would make one key moment memorable, even if it needs a new flow or design. Offer 1 to 3 such ideas, labelled as judgment calls. The "smallest change" order above does not apply to them, and the ethics rules still do.
+
 ### 5. Research when it adds value
 Use web search to see how comparable products handle the same human problem (for example "streak recovery without guilt" or "onboarding for anxious beginners") and to check psychology claims you are unsure of. Cite sources by name. Never put the user's or the project's private details into search queries; describe the problem generically.
 
@@ -77,6 +79,7 @@ For each (ranked):
 
 ## Quick wins (words, defaults, small touches)
 ## Bigger bets
+## Memorable moments (new ideas, not ranked down for effort)
 ## How we would know it worked
 <behaviour and feeling signals: task completion, return rate, drop-off at the low point, a one-question satisfaction prompt>
 ## Questions to ask real users
@@ -92,7 +95,7 @@ Reference code as `path/to/file.tsx:line` when pointing at wording, states, or f
 - **Assumptions are not facts.** Personas and feelings you infer are hypotheses. Always end with questions to test them on real users.
 - **Be kind, not manipulative.** Do not recommend dark patterns: guilt-tripping copy, fake urgency, hidden cancel, streak anxiety, or notifications designed to nag. Motivation should feel like support. See the ethics section in `references/user-psychology.md`.
 - **Respect privacy.** Prefer ideas that need less personal data, and flag any that send the user's private content to an AI model without telling them.
-- **Fit the app.** Reuse existing patterns and components. Do not propose a redesign unless the pain demands it.
+- **Fit the app.** Reuse existing patterns and components. Do not propose a redesign unless the pain or a memorable-moment idea justifies it; state the cost.
 - **Do not implement unless asked.** Hand off to `ui-ux-design-review` for screens, `nextjs-development` for code, and `product-feature-evaluation` for the technical audit.
 
 ## Related skills

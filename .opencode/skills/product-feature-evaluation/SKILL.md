@@ -35,6 +35,8 @@ Use web search to check current best practice, for example how comparable produc
 ### 5. Score and prioritize
 Give each recommendation an impact (high/medium/low) and an effort (S/M/L) and a confidence level (evidence seen vs. judgment call). Rank with RICE-style reasoning (see `references/evaluation-lenses.md`). Put quick wins (high impact, small effort) first, then bigger bets, and put "nice to have" last. Never rank by how interesting an idea is.
 
+This ranking covers findings and practical recommendations. Put new or ambitious upgrade ideas in a separate "Bold ideas" section (up to 3), labelled as judgment calls and not ranked down for being new or large. Skip it for a narrow audit.
+
 ### 6. Report
 Use this structure:
 
@@ -55,6 +57,7 @@ Evidence points to a file path, a screen state, or a source.
 
 ## Quick wins (do this week)
 ## Bigger bets (plan next)
+## Bold ideas
 ## Ideas to park
 ## How to measure success
 <2 or 3 metrics from HEART that would show the change worked>
@@ -66,7 +69,7 @@ Reference code as `path/to/file.tsx:line` so findings are clickable.
 ## Principles
 - **Describe the user's experience, then the fix.** "A user who submits an empty form sees nothing happen" beats "add validation".
 - **Every finding needs evidence** (code, a screen you saw, or a cited source). Label guesses as guesses.
-- **Fit the app.** Recommend things consistent with the app's existing patterns and shared components rather than a redesign, unless the redesign is the point.
+- **Fit the app.** Recommend things consistent with the app's existing patterns and shared components rather than a redesign, unless the redesign is the point. Bold ideas may break with them; state the cost.
 - **Be honest about trade-offs.** If an upgrade adds complexity, say what it costs.
 - **Do not implement unless asked.** This skill produces an evaluation. When the user picks items to build, hand off to `nextjs-development`, `ui-ux-design-review`, or `mobile-responsive-audit`.
 - **Protect user data.** Suggest changes that reduce, not increase, collected personal data, and flag anything that sends user content to an AI model without telling the user.

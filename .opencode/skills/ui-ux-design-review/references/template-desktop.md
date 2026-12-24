@@ -4,7 +4,7 @@ Use this when designing, building, or reviewing a screen for desktop browsers. I
 
 How to use it:
 1. Copy section 1 into the design brief and fill it in.
-2. Pick a skeleton from section 2 and adapt it. Do not invent a layout when one fits.
+2. Use the section 2 skeletons as reference when they help. They are examples, not a menu: a different layout is fine if it passes section 7.
 3. Keep the cheat sheet and sections 3 to 6 open while building.
 4. Run section 7 before calling the work done. Use section 8 for a review.
 
