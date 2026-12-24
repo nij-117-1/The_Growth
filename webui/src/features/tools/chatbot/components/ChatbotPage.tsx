@@ -2,6 +2,8 @@
 
 // src/features/tools/chatbot/components/ChatbotPage.tsx
 /** Chatbot page: chat with a persona, manage personas, and change chatbot settings. */
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useChatbot } from "../hooks/useChatbot";
 import { ChatView } from "./ChatView";
@@ -10,28 +12,54 @@ import { PersonaManager } from "./PersonaManager";
 
 export function ChatbotPage() {
   const chat = useChatbot();
+  const [tab, setTab] = useState("chat");
 
-  if (!chat.loaded) return <p role="status" className="text-sm text-muted-foreground">Loading chatbot…</p>;
+  let body;
+  if (!chat.loaded) {
+    body = <p role="status" className="text-sm text-muted-foreground">Loading chatbot…</p>;
+  } else if (chat.loadFailed) {
+    body = (
+      <div className="space-y-3">
+        <p role="alert" className="text-sm text-destructive">Your chatbot data could not be loaded. {chat.error}</p>
+        <Button variant="outline" className="h-11 md:h-9" onClick={() => window.location.reload()}>Reload</Button>
+      </div>
+    );
+  }
 
-  // Errors show inside the chat card (ChatView), next to the composer, so they are not repeated here.
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <Tabs defaultValue="chat">
-        <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
-          <TabsTrigger value="chat" className="h-full">Chat</TabsTrigger>
-          <TabsTrigger value="personas" className="h-full">Personas</TabsTrigger>
-          <TabsTrigger value="settings" className="h-full">Settings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="chat" className="pt-4">
-          <ChatView chat={chat} />
-        </TabsContent>
-        <TabsContent value="personas" className="pt-4">
-          <PersonaManager chat={chat} />
-        </TabsContent>
-        <TabsContent value="settings" className="pt-4">
-          <ChatbotSettingsForm chat={chat} />
-        </TabsContent>
-      </Tabs>
-    </div>
+    <Tabs value={tab} onValueChange={setTab} className="mx-auto w-full max-w-6xl gap-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight">Chatbot</h1>
+          <p className="text-sm text-muted-foreground">Chat with AI personas you set up, such as a tutor or an editor. Chats are saved.</p>
+        </div>
+        {!body && (
+          <TabsList className="w-full shrink-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:group-data-horizontal/tabs:h-9">
+            <TabsTrigger value="chat" className="h-full sm:px-3">Chat</TabsTrigger>
+            <TabsTrigger value="personas" className="h-full sm:px-3">Personas</TabsTrigger>
+            <TabsTrigger value="settings" className="h-full sm:px-3">Settings</TabsTrigger>
+          </TabsList>
+        )}
+      </header>
+      {body ?? (
+        <>
+          <TabsContent value="chat">
+            <ChatView chat={chat} onManagePersonas={() => setTab("personas")} />
+          </TabsContent>
+          <TabsContent value="personas">
+            <PersonaManager
+              chat={chat}
+              onChat={(id) => {
+                if (id !== chat.activePersona?.id) chat.selectPersona(id);
+                setTab("chat");
+              }}
+            />
+          </TabsContent>
+          <TabsContent value="settings">
+            <ChatbotSettingsForm chat={chat} />
+          </TabsContent>
+        </>
+      )}
+    </Tabs>
   );
 }

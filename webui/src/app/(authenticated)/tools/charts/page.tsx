@@ -5,7 +5,7 @@ import { ChartsPage } from "@/features/tools/charts/components/pages/ChartsPage"
 
 export const metadata: Metadata = {
   title: "Chart.js Generator | Tools",
-  description: "Generate a Chart.js HTML/JS visualization from raw data and style instructions.",
+  description: "Turn your numbers into a chart you can download or paste into a web page.",
 };
 
 export default function ChartsRoutePage() {

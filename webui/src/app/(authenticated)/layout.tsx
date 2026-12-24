@@ -11,6 +11,7 @@ import { PageTitleProvider } from "@/features/navigation/components/page-title-c
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
+import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;
@@ -37,6 +38,8 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
       <div className="relative flex min-h-screen flex-col bg-background">
         {/* Global Application Navigation */}
         <Navbar />
+        {/* Reminder and countdown alerts on every page. */}
+        <GlobalAlerts />
         
         {/* Core Content Area 
           FIXED: Removed 'container mx-auto' to enable full-bleed edge-to-edge layouts.

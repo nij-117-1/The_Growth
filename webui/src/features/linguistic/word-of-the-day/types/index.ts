@@ -46,5 +46,41 @@ export const WotdResponseSchema = z.object({
   // Optional so results saved before this change still load.
   date: z.string().optional(),
   target_language: z.string().optional(),
+  native_language: z.string().optional(),
+  /** Romanized reading for non-Latin scripts. */
+  reading: z.string().optional(),
+  /** The example split in two, so the target sentence can be read aloud on its own. */
+  example_sentence: z.string().optional(),
+  example_translation: z.string().optional(),
+  /** Master subject the word was made for. Untagged words predate subjects. */
+  masterSubjectId: z.string().optional(),
 });
 export type WotdResponse = z.infer<typeof WotdResponseSchema>;
+
+/** Server Actions return errors as data: thrown messages are hidden in production builds. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export const PRACTICE_MAX = 300;
+
+export const PracticeSchema = z.object({
+  word: z.string().trim().min(1).max(200),
+  sentence: z
+    .string()
+    .trim()
+    .min(1, "Write a sentence first.")
+    .max(PRACTICE_MAX, `Keep it to ${PRACTICE_MAX} characters or fewer.`),
+});
+export type PracticeValues = z.infer<typeof PracticeSchema>;
+
+export const PracticeFeedbackSchema = z.object({
+  feedback: z
+    .string()
+    .describe("Two or three short sentences in the native language: what works and what to fix."),
+  corrected_sentence: z
+    .string()
+    .describe("A natural version of the learner's sentence in the target language."),
+  verdict: z
+    .enum(["correct", "almost", "try_again"])
+    .describe("Chosen after the feedback. Is the word used correctly and naturally?"),
+});
+export type PracticeFeedback = z.infer<typeof PracticeFeedbackSchema>;

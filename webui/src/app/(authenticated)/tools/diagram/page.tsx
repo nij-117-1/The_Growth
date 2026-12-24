@@ -5,7 +5,7 @@ import { DiagramPage } from "@/features/tools/diagram/components/pages/DiagramPa
 
 export const metadata: Metadata = {
   title: "Diagram Generator | Tools",
-  description: "Generate or refine Mermaid and Draw.io diagram code from natural language.",
+  description: "Describe a process or system in words and get an editable diagram.",
 };
 
 export default function DiagramRoutePage() {

@@ -1,32 +1,44 @@
 // src/features/tools/reminders/components/ReminderForm.tsx
 "use client";
 
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { FormSection } from "@/components/ui/form-layout";
+import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import type { ReminderDraftState } from "../hooks/useReminderDraft";
 import { UNIT_OPTIONS, WEEKDAY_ORDER } from "../lib/labels";
-import { NAME_MAX, UNIT_LIMITS } from "../lib/validate";
+import { NAME_MAX, UNIT_LIMITS, type ReminderField } from "../lib/validate";
+
+export interface FormError {
+  message: string;
+  field?: ReminderField;
+}
 
 interface ReminderFormProps {
   form: ReminderDraftState;
   pending: boolean;
-  error: string | null;
+  error: FormError | null;
   onSubmit: () => void;
+  /** Clears the error once the user starts fixing it. */
+  onEdit: () => void;
 }
 
-/** The add-reminder fields with validation hints. The footer holds the error and the primary button. */
-export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormProps) {
-  const { draft, update, toggleDay } = form;
+/** Add or edit fields. The footer holds the error and the one primary button. */
+export function ReminderForm({ form, pending, error, onSubmit, onEdit }: ReminderFormProps) {
+  const { draft, editingId, update, toggleDay } = form;
   const limits = UNIT_LIMITS[draft.unit];
+  const daily = draft.unit === "days";
+
+  const invalid = (field: ReminderField) =>
+    error?.field === field ? { "aria-invalid": true, "aria-describedby": "reminder-error" } : {};
 
   return (
     <form
-      className="space-y-5"
+      noValidate
+      onChange={onEdit}
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -35,92 +47,87 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
       <div className="space-y-2">
         <Label htmlFor="reminder-name">What to remember</Label>
         <VoiceInput
-          className="h-11 md:h-8"
           id="reminder-name"
           placeholder="e.g. Drink water"
           value={draft.name}
           onChange={(event) => update("name", event.target.value)}
           maxLength={NAME_MAX}
           disabled={pending}
+          {...invalid("name")}
         />
       </div>
 
-      <FormSection title="Schedule" description="How often, when, and on which days.">
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
-        <div className="space-y-2">
-          <Label htmlFor="reminder-every">Repeat every</Label>
+      <div className="space-y-2">
+        <Label htmlFor="reminder-every">Repeat every</Label>
+        <div className="flex flex-wrap gap-2">
           <Input
-          className="h-11 md:h-8"
+            className="w-20"
             id="reminder-every"
             inputMode="numeric"
-            placeholder="e.g. 2"
             value={draft.every}
             onChange={(event) => update("every", event.target.value)}
             maxLength={4}
             disabled={pending}
+            {...invalid("every")}
           />
-          <p className="text-xs text-muted-foreground">
-            Allowed: {limits.min} to {limits.max} {draft.unit}.
-          </p>
-        </div>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Unit</legend>
-          <div className="flex flex-wrap gap-2">
-            {UNIT_OPTIONS.map((option) => {
-              const selected = draft.unit === option.value;
-              return (
-                <Button
-                  key={option.value}
-                  type="button"
-                  variant={selected ? "default" : "outline"}
-                  aria-pressed={selected}
-                  disabled={pending}
-                  className="h-11 sm:h-8"
-                  onClick={() => update("unit", option.value)}
-                >
-                  {option.label}
-                </Button>
-              );
-            })}
-          </div>
-        </fieldset>
-      </div>
-
-      <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="reminder-start">Active from</Label>
-            <Input
-          className="h-11 md:h-8"
-              id="reminder-start"
-              placeholder="09:00"
-              value={draft.windowStart}
-              onChange={(event) => update("windowStart", event.target.value)}
-              maxLength={5}
-              disabled={pending}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="reminder-end">Active until</Label>
-            <Input
-          className="h-11 md:h-8"
-              id="reminder-end"
-              placeholder="21:00"
-              value={draft.windowEnd}
-              onChange={(event) => update("windowEnd", event.target.value)}
-              maxLength={5}
-              disabled={pending}
-            />
+          <div role="group" aria-label="Unit" className="flex gap-1">
+            {UNIT_OPTIONS.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                variant={draft.unit === option.value ? "default" : "outline"}
+                aria-pressed={draft.unit === option.value}
+                disabled={pending}
+                className="h-11 md:h-8"
+                onClick={() => update("unit", option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          24-hour time. Windows can cross midnight, such as 22:00 to 06:00.
+          {limits.min} to {limits.max} {draft.unit}.
         </p>
       </div>
 
-      <fieldset className="space-y-2">
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="reminder-start">{daily ? "At" : "From"}</Label>
+            <Input
+              type="time"
+              id="reminder-start"
+              value={draft.windowStart}
+              onChange={(event) => update("windowStart", event.target.value)}
+              disabled={pending}
+              {...invalid("window")}
+            />
+          </div>
+          {daily ? null : (
+            <div className="space-y-2">
+              <Label htmlFor="reminder-end">Until</Label>
+              <Input
+                type="time"
+                id="reminder-end"
+                value={draft.windowEnd}
+                onChange={(event) => update("windowEnd", event.target.value)}
+                disabled={pending}
+                {...invalid("window")}
+              />
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {daily
+            ? "Counted from the day you create it. A day you did not pick moves to the next one you did."
+            : "Times count from “From”: every 2 hours from 09:00 is 09:00, 11:00, and so on, before “Until”. The same time in both means all day."}
+        </p>
+      </div>
+
+      <fieldset className="space-y-2" {...invalid("weekdays")}>
         <legend className="text-sm font-medium">Days</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {WEEKDAY_ORDER.map((day) => {
             const selected = draft.weekdays.includes(day.value);
             return (
@@ -129,11 +136,10 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
                 type="button"
                 variant="outline"
                 aria-pressed={selected}
-                aria-label={day.label}
                 disabled={pending}
                 onClick={() => toggleDay(day.value)}
                 className={cn(
-                  "h-11 min-w-11 rounded-full sm:h-9",
+                  "h-11 min-w-11 rounded-full md:h-9",
                   selected && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
                 )}
               >
@@ -143,17 +149,16 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
           })}
         </div>
       </fieldset>
-      </FormSection>
 
       <div className="space-y-3">
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
+          <p id="reminder-error" role="alert" className="text-sm text-destructive">
+            {error.message}
           </p>
         ) : null}
-        <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
-          <Plus />
-          {pending ? "Adding…" : "Add reminder"}
+        <Button type="submit" className="h-11 w-full md:h-9" disabled={pending}>
+          {editingId ? <Check /> : <Plus />}
+          {pending ? "Adding…" : editingId ? "Save changes" : "Add reminder"}
         </Button>
       </div>
     </form>

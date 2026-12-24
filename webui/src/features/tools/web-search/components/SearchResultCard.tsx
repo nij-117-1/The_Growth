@@ -1,7 +1,7 @@
 // src/features/tools/web-search/components/SearchResultCard.tsx
 /**
  * Card for one web search result: host breadcrumb, the page title as an
- * external link, and the text snippet. Links open in a new tab. The card
+ * external link, the text snippet, and the full address. Links open in a new tab. The card
  * uses a neutral icon instead of a favicon, so the browser does not request
  * icons from a third-party service for each result host.
  */
@@ -35,7 +35,7 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
               href={result.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline-offset-4 transition-colors hover:underline"
+              className="block py-2 text-primary underline-offset-4 transition-colors hover:underline sm:inline sm:py-0"
             >
               {result.title}
               <span className="sr-only"> (opens in a new tab)</span>
@@ -46,17 +46,9 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
             <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{result.snippet}</p>
           )}
 
-          <p className="mt-1.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
-            <ExternalLink className="h-3 w-3 shrink-0" />
-            <a
-              href={result.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-w-0 truncate underline-offset-2 hover:underline"
-            >
-              {result.url}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+          <p className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="truncate">{result.url}</span>
           </p>
         </div>
       </CardContent>

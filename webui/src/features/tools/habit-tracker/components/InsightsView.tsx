@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import type { ChartConfiguration } from "chart.js";
-import { ChevronRight, Flame, Trophy, Calendar, CheckCheck, TrendingUp, Layers } from "lucide-react";
+import { ChevronRight, Flame, Trophy, Calendar, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { parseDateKey } from "../lib/dates";
@@ -105,23 +105,22 @@ export function InsightsView({ data, today }: InsightsViewProps) {
   if (habits.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-        No active habits yet. Add one on the Manage tab, then come back to see your metrics and charts.
+        No active habits yet. Add one on the Today tab, then come back to see your progress.
       </p>
     );
   }
 
+  const streakUnit = metrics.bestCurrentStreak === 1 ? metrics.bestStreakUnit : `${metrics.bestStreakUnit}s`;
   const summaryCards = [
-    { label: "Today", value: `${metrics.todayDone}/${metrics.todayScheduled}`, icon: CheckCheck },
     { label: "30-day rate", value: percentText(metrics.rate30), icon: TrendingUp },
     { label: "Perfect days (30)", value: String(metrics.perfectDays30), icon: Calendar },
-    { label: "Best current streak", value: `${metrics.bestCurrentStreak} ${metrics.bestCurrentStreak === 1 ? "day" : "days"}`, icon: Flame },
-    { label: "Total logged", value: metrics.totalLogged.toLocaleString(), icon: Layers },
+    { label: "Best current streak", value: `${metrics.bestCurrentStreak} ${streakUnit}`, icon: Flame },
     { label: "Best weekday", value: metrics.bestWeekday ?? "—", icon: Trophy },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {summaryCards.map((card) => (
           <Card key={card.label} size="sm">
             <CardContent className="flex flex-col gap-1">

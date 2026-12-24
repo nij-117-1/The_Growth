@@ -41,22 +41,30 @@ export function draftFromPersona(persona: Persona): PersonaDraft {
   };
 }
 
-export function validatePersonaDraft(draft: PersonaDraft): string | null {
+export type PersonaFieldErrors = Partial<Record<keyof PersonaDraft, string>>;
+
+/** One message per invalid field, in the order the editor shows them. */
+export function personaFieldErrors(draft: PersonaDraft): PersonaFieldErrors {
+  const errors: PersonaFieldErrors = {};
   const name = draft.name.trim();
-  if (!name) return "Give the persona a name.";
-  if (name.length > PERSONA_LIMITS.nameChars) return `Keep the name under ${PERSONA_LIMITS.nameChars} characters.`;
+  if (!name) errors.name = "Give the persona a name.";
+  else if (name.length > PERSONA_LIMITS.nameChars) errors.name = `Keep the name under ${PERSONA_LIMITS.nameChars} characters.`;
   if (draft.description.trim().length > PERSONA_LIMITS.descriptionChars) {
-    return `Keep the description under ${PERSONA_LIMITS.descriptionChars} characters.`;
+    errors.description = `Keep the description under ${PERSONA_LIMITS.descriptionChars} characters.`;
   }
   if (draft.systemPrompt.length > PERSONA_LIMITS.systemPromptChars) {
-    return `Keep the system prompt under ${PERSONA_LIMITS.systemPromptChars} characters.`;
+    errors.systemPrompt = `Keep the system prompt under ${PERSONA_LIMITS.systemPromptChars} characters.`;
   }
-  if (!(draft.temperature >= 0 && draft.temperature <= 2)) return "Temperature must be between 0 and 2.";
-  if (!(draft.topP > 0 && draft.topP <= 1)) return "Top P must be above 0 and at most 1.";
+  if (!(draft.temperature >= 0 && draft.temperature <= 2)) errors.temperature = "Temperature must be between 0 and 2.";
+  if (!(draft.topP > 0 && draft.topP <= 1)) errors.topP = "Top P must be above 0 and at most 1.";
   if (!Number.isInteger(draft.maxTokens) || draft.maxTokens < 0 || draft.maxTokens > PERSONA_LIMITS.maxTokens) {
-    return `Max tokens must be 0 (provider default) or a whole number up to ${PERSONA_LIMITS.maxTokens}.`;
+    errors.maxTokens = `Max tokens must be 0 (provider default) or a whole number up to ${PERSONA_LIMITS.maxTokens}.`;
   }
-  return null;
+  return errors;
+}
+
+export function validatePersonaDraft(draft: PersonaDraft): string | null {
+  return Object.values(personaFieldErrors(draft))[0] ?? null;
 }
 
 export function cleanStarters(lines: readonly string[]): string[] {

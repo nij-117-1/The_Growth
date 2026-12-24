@@ -1,35 +1,30 @@
-// src/features/linguistic/roleplay/components/pages/RoleplayPage.tsx
 /**
- * Roleplay Chat page: a multi-turn conversation with a persona defined by a system prompt. Each
- * learner line gets coach feedback under the character's reply. The scenario can come from the
- * AI or from the built-in random list. Settings live in the left column, the conversation
- * (persisted to localStorage, passed back to the backend each turn) in the right.
+ * Roleplay Chat: practise a conversation with a character in the target language. Each learner
+ * line gets coach feedback. The scene is chosen in the left column; the conversation is saved in
+ * the active session and sent to the model each turn.
  */
 "use client";
 
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Check, Copy, Theater, Undo2 } from "lucide-react";
 import { newSeed } from "@/lib/seed";
-import { useCallback, useEffect, useState, useTransition } from "react";
-import Link from "next/link";
-import { Dices, Sparkles, Theater, UserCog } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
 import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
-import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
-import { Button } from "@/components/ui/button";
 import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cefrLevelOptions } from "@/features/linguistic/language-tester/lib/options";
 import type { CefrLevel } from "@/features/linguistic/language-tester/types";
 import { roleplayChatAction } from "../../actions/chat";
-import { getRoleplayRoleAction, listRoleplayRolesAction } from "../../actions/roles";
+import { listRoleplayRolesAction } from "../../actions/roles";
 import { roleplayScenarioAction } from "../../actions/scenario";
-import { pickRandomScenario } from "../../lib/scenarios";
-import type { RoleplayUiMessage } from "../../types";
+import { pickRandomScenario, RANDOM_SCENARIOS } from "../../lib/scenarios";
+import { chatToMarkdown, MESSAGE_MAX, roleKey, roleLabel } from "../../lib/scene";
+import type { RoleplayUiMessage, RoleRecord } from "../../types";
 import { RoleplayTranscript } from "../chat/RoleplayTranscript";
+import { SceneCard } from "../chat/SceneCard";
+import { SceneForm } from "../chat/SceneForm";
 
 const SETTINGS_KEY = "linguistic.roleplay.settings.v1";
 const HISTORY_KEY = "linguistic.roleplay.history.v1";
@@ -42,347 +37,305 @@ interface RoleplaySettings {
   system_prompt: string;
   seed: string;
   additional_instructions: string;
+  /** Name of the chosen scene. Empty after the persona text is edited by hand. */
+  scene_title?: string;
 }
 
 const DEFAULT_SETTINGS: RoleplaySettings = {
   level: "B1",
-  system_prompt: "You are a grumpy Parisian waiter.",
+  system_prompt: RANDOM_SCENARIOS[0].systemPrompt,
   seed: "",
-  additional_instructions: "Be sarcastic but helpful.",
+  additional_instructions: "",
+  scene_title: RANDOM_SCENARIOS[0].title,
 };
 
+const NO_MESSAGES: RoleplayUiMessage[] = [];
+
 export function RoleplayPage() {
-  const settings = usePersistedState<RoleplaySettings>({
-    key: SETTINGS_KEY,
-    initialValue: DEFAULT_SETTINGS,
-  });
-  const history = usePersistedState<RoleplayUiMessage[]>({
-    key: HISTORY_KEY,
-    initialValue: [],
-  });
-  const draft = usePersistedState<string>({
-    key: DRAFT_KEY,
-    initialValue: "",
-  });
+  const settings = usePersistedState<RoleplaySettings>({ key: SETTINGS_KEY, initialValue: DEFAULT_SETTINGS });
+  const history = usePersistedState<RoleplayUiMessage[]>({ key: HISTORY_KEY, initialValue: NO_MESSAGES });
+  const draft = usePersistedState<string>({ key: DRAFT_KEY, initialValue: "" });
 
   const pair = useToolLanguagePair();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [sceneError, setSceneError] = useState<string | null>(null);
+  const [sceneStatus, setSceneStatus] = useState<string | null>(null);
+  const [isGenerating, startGenerating] = useTransition();
+  const [roles, setRoles] = useState<RoleRecord[] | null>(null);
+  const [copied, setCopied] = useState(false);
+  /** The chat that a scene change replaced, so it can be brought back. */
+  const [replaced, setReplaced] = useState<{ settings: RoleplaySettings; messages: RoleplayUiMessage[] } | null>(null);
 
-  const [scenarioHint, setScenarioHint] = useState("");
-  const [scenarioTitle, setScenarioTitle] = useState<string | null>(null);
-  const [scenarioError, setScenarioError] = useState<string | null>(null);
-  const [isScenarioPending, startScenarioTransition] = useTransition();
+  const messages = history.value;
+  const persona = settings.value.system_prompt;
+  const level = settings.value.level ?? DEFAULT_SETTINGS.level;
+  const title = settings.value.scene_title || "Your own scene";
+  const busy = isPending || isGenerating;
+  const chatLanguage = messages.find((message) => message.language)?.language;
+  const reached = messages.some((message) => message.feedback?.is_goal_achieved);
+  const hasUserLine = messages.some((message) => message.role === "user");
 
-  // Personas saved on the Roles page. Null while the list loads.
-  const [savedRoles, setSavedRoles] = useState<string[] | null>(null);
-  const [, startRolesTransition] = useTransition();
-
+  /** Loads a scene. A running chat belongs to the old character, so it is set aside. */
+  const applyScene = (sceneTitle: string, prompt: string) => {
+    if (prompt === persona) return;
+    if (messages.length > 0) {
+      setReplaced({ settings: settings.value, messages });
+      history.setValue([]);
+    }
+    settings.setValue((current) => ({ ...current, system_prompt: prompt, scene_title: sceneTitle, seed: "" }));
+    setError(null);
+    setSceneError(null);
+    setSceneStatus(`Loaded “${sceneTitle}”.`);
+  };
+  const applySceneRef = useRef(applyScene);
   useEffect(() => {
-    startRolesTransition(async () => {
-      try {
-        setSavedRoles(await listRoleplayRolesAction());
-      } catch {
-        // The chat still works without saved personas; the Roles page shows the full error.
-        setSavedRoles([]);
-      }
-    });
-  }, []);
+    applySceneRef.current = applyScene;
+  });
 
-  const applyScenario = useCallback(
-    (title: string, systemPrompt: string) => {
-      settings.setValue((current) => ({ ...current, system_prompt: systemPrompt }));
-      setScenarioTitle(title);
-      setScenarioError(null);
-    },
-    [settings],
-  );
+  const ready = settings.hydrated && history.hydrated;
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    void listRoleplayRolesAction()
+      .catch(() => null)
+      .then((result) => {
+        if (!active) return;
+        const list = result?.ok ? result.data : [];
+        setRoles(list);
+        // "Practise" on the personas page links here with ?persona=<key>.
+        const url = new URL(window.location.href);
+        const wanted = url.searchParams.get("persona");
+        if (!wanted) return;
+        const role = list.find((item) => roleKey(item.name) === wanted);
+        url.searchParams.delete("persona");
+        window.history.replaceState(window.history.state, "", url);
+        if (role) applySceneRef.current(roleLabel(role.name), role.prompt);
+        else setSceneError("That persona could not be loaded.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready]);
 
-  const handleRandomScenario = useCallback(() => {
-    const scenario = pickRandomScenario(scenarioTitle ?? undefined);
-    applyScenario(scenario.title, scenario.systemPrompt);
-  }, [applyScenario, scenarioTitle]);
-
-  const handleGenerateScenario = useCallback(() => {
-    if (isScenarioPending) return;
-    startScenarioTransition(async () => {
+  const handleGenerate = (hint: string) => {
+    setSceneError(null);
+    setSceneStatus(null);
+    startGenerating(async () => {
       const done = trackSessionWork(TOOL_ID);
       try {
-        const scenario = await roleplayScenarioAction({ hint: scenarioHint.trim() });
-        applyScenario(scenario.title, scenario.system_prompt);
-      } catch (err) {
-        setScenarioError(
-          err instanceof Error ? err.message : "Could not generate a scenario. Please try again.",
-        );
+        const result = await roleplayScenarioAction({ hint });
+        if (result.ok) applySceneRef.current(result.data.title, result.data.system_prompt);
+        else setSceneError(result.error);
+      } catch {
+        setSceneError("Could not reach the server. Please try again.");
       } finally {
         done();
       }
     });
-  }, [applyScenario, isScenarioPending, scenarioHint]);
+  };
 
-  const handleLoadPersona = useCallback(
-    (name: string) => {
-      if (isScenarioPending || isPending) return;
-      startScenarioTransition(async () => {
-        try {
-          const role = await getRoleplayRoleAction(name);
-          applyScenario(role.name, role.prompt);
-        } catch (err) {
-          setScenarioError(err instanceof Error ? err.message : "Could not load that persona.");
-        }
-      });
-    },
-    [applyScenario, isPending, isScenarioPending],
-  );
-
-  const handleSend = useCallback(() => {
-    const userInput = draft.value.trim();
-    if (!userInput || isPending) return;
-    if (!settings.value.system_prompt.trim()) {
-      setError("Set a system prompt (the persona) before starting the conversation.");
-      return;
+  const handleSend = () => {
+    const line = draft.value.trim();
+    if (!line || isPending) return;
+    if (!pair.chosen) return setError("Choose a language pair first. Your message is still in the box.");
+    if (!persona.trim()) return setError("Choose a scene or describe who you are talking to first.");
+    if (line.length > MESSAGE_MAX) {
+      return setError(`Keep one message under ${MESSAGE_MAX} characters (yours has ${line.length}).`);
     }
 
     const seed = settings.value.seed.trim() || newSeed("session");
-    if (!settings.value.seed.trim()) {
-      settings.setValue((current) => ({ ...current, seed }));
-    }
+    if (!settings.value.seed.trim()) settings.setValue((current) => ({ ...current, seed }));
 
-    const userMessage: RoleplayUiMessage = { role: "user", content: userInput };
-    const historyWithUser = [...history.value, userMessage];
-    history.setValue(historyWithUser);
+    const userMessage: RoleplayUiMessage = { role: "user", content: line, language: pair.targetLanguage };
+    const sent = [...messages, userMessage];
+    history.setValue(sent);
     draft.setValue("");
     setError(null);
+    setReplaced(null);
 
     startTransition(async () => {
       const done = trackSessionWork(TOOL_ID);
+      let failure: string | null = null;
       try {
-        const response = await roleplayChatAction({
-          system_prompt: settings.value.system_prompt.trim(),
-          history: historyWithUser.map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-          message: userInput,
+        const result = await roleplayChatAction({
+          system_prompt: persona.trim(),
+          history: sent.map(({ role, content }) => ({ role, content })),
+          message: line,
           language: pair.targetLanguage,
-          level: settings.value.level ?? DEFAULT_SETTINGS.level,
+          level,
           seed,
           additional_instructions: settings.value.additional_instructions.trim(),
         });
-        const assistantMessage: RoleplayUiMessage = {
-          role: "assistant",
-          content: response.response_message,
-          feedback: response.feedback,
-        };
-        history.setValue((current) => [...current, assistantMessage]);
-      } catch (err) {
-        // Take the unanswered line back out of the transcript and into the box, so the
-        // learner can edit it and send again without creating a duplicate.
-        history.setValue((current) => {
-          const last = current[current.length - 1];
-          return last && last.role === "user" && last.content === userInput ? current.slice(0, -1) : current;
-        });
-        draft.setValue((current) => (current.trim() === "" ? userInput : current));
-        const reason = err instanceof Error ? err.message : "Something went wrong.";
-        setError(`${reason} Your message was not sent. It is back in the box, so you can send it again.`);
+        if (result.ok) {
+          history.setValue((current) => [
+            ...current,
+            {
+              role: "assistant",
+              content: result.data.response_message,
+              feedback: result.data.feedback,
+              language: pair.targetLanguage,
+            },
+          ]);
+        } else {
+          failure = result.error;
+        }
+      } catch {
+        failure = "Could not reach the server.";
       } finally {
         done();
       }
+      if (failure) {
+        // Put the unanswered line back in the box, so sending again does not duplicate it.
+        history.setValue((current) => (current[current.length - 1] === userMessage ? current.slice(0, -1) : current));
+        draft.setValue((current) => (current.trim() === "" ? line : current));
+        setError(`${failure} Your message was not sent. It is back in the box.`);
+      }
     });
-  }, [draft, history, isPending, settings, pair.targetLanguage]);
+  };
 
-  const handleNewConversation = useCallback(() => {
+  const handleRetry = () => {
+    const index = messages.map((message) => message.role).lastIndexOf("user");
+    if (index < 0) return;
+    draft.setValue(messages[index].content);
+    history.setValue(messages.slice(0, index));
+    setError(null);
+  };
+
+  const handleNew = () => {
     history.setValue([]);
     draft.setValue("");
+    settings.setValue((current) => ({ ...current, seed: "" }));
     setError(null);
-  }, [history, draft]);
+    setReplaced(null);
+  };
+
+  const handleUndo = () => {
+    if (!replaced) return;
+    settings.setValue(replaced.settings);
+    history.setValue(replaced.messages);
+    setReplaced(null);
+    setSceneStatus(null);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(chatToMarkdown(title, messages));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Could not copy. Select the text and copy it by hand.");
+    }
+  };
 
   return (
     <ExplainerPageShell
       title="Roleplay Chat"
-      description="Step into a scene with any persona you describe. The character stays in role, and a coach comments on each of your lines."
+      description="Practise a real conversation in your target language. The character stays in role, and a coach corrects each of your lines."
       hasResult
-      backLabel="Back to settings"
+      backLabel="Change scene"
       resultLabel="Open chat"
       headerAction={
         <ChatHeaderActions
-          newLabel="New roleplay"
+          newLabel="Restart scene"
           status={history.status}
-          hasMessages={history.value.length > 0}
+          hasMessages={messages.length > 0}
           disabled={isPending}
-          onNew={handleNewConversation}
+          onNew={handleNew}
         />
       }
       form={
-        <div className="space-y-4">
-          <div className="space-y-3 rounded-lg border border-border bg-card p-3">
-            <div>
-              <p className="text-sm font-medium">Scenario</p>
-              <p className="text-xs text-muted-foreground">
-                Fill the persona below with an AI scenario or a random one.
-              </p>
-            </div>
-            <InputField
-              className="h-11 md:h-8"
-              label="Scenario idea (optional)"
-              htmlFor="scenario_hint"
-              placeholder="e.g. a train station lost-luggage office"
-              hint="Sent to the AI model, which builds the scene around it."
-              value={scenarioHint}
-              onChange={(event) => setScenarioHint(event.target.value)}
-              disabled={isScenarioPending || isPending}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 md:h-8"
-                onClick={handleGenerateScenario}
-                disabled={isScenarioPending || isPending}
-              >
-                <Sparkles aria-hidden="true" />
-                {isScenarioPending ? "Generating…" : "Generate with AI"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 md:h-8"
-                onClick={handleRandomScenario}
-                disabled={isScenarioPending || isPending}
-              >
-                <Dices aria-hidden="true" />
-                Random scenario
-              </Button>
-            </div>
-            <div className="space-y-1.5 border-t border-border pt-3">
-              <Label htmlFor="saved-persona" className="text-sm font-medium">
-                Saved personas
-              </Label>
-              {savedRoles === null ? (
-                <p className="text-xs text-muted-foreground">Loading your saved personas…</p>
-              ) : savedRoles.length > 0 ? (
-                <Select
-                  value=""
-                  onValueChange={handleLoadPersona}
-                  disabled={isPending || isScenarioPending}
-                >
-                  <SelectTrigger id="saved-persona" className="h-11 w-full md:h-8">
-                    <SelectValue placeholder="Load a saved persona" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {savedRoles.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        <span className="inline-flex items-center gap-2">
-                          <UserCog className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          {name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-xs text-muted-foreground">No saved personas yet.</p>
-              )}
-              <Button asChild variant="link" size="sm" className="h-11 px-0 md:h-8">
-                <Link href="/linguistic/roleplay/roles">Manage saved personas</Link>
-              </Button>
-            </div>
-            {scenarioTitle && !scenarioError && (
-              <p role="status" className="text-xs text-muted-foreground">
-                Loaded “{scenarioTitle}” into the persona below.
-                {history.value.length > 0 ? " Press New roleplay to start it fresh." : ""}
-              </p>
-            )}
-            {scenarioError && (
-              <p role="alert" className="text-xs text-destructive">
-                {scenarioError}
-              </p>
-            )}
-          </div>
-          <TextareaField
-            label="System Prompt"
-            htmlFor="system_prompt"
-            placeholder="e.g. You are a grumpy Parisian waiter."
-            hint="The character the AI plays. It is sent to the AI with every turn."
-            value={settings.value.system_prompt}
-            onChange={(event) =>
-              settings.setValue((current) => ({
-                ...current,
-                system_prompt: event.target.value,
-              }))
-            }
-            disabled={isPending}
-          />
-          <ToolLanguagePair />
-          <div className="space-y-1.5">
-            <Label htmlFor="level" className="text-sm font-medium">
-              Level
-            </Label>
-            <Select
-              value={settings.value.level ?? DEFAULT_SETTINGS.level}
-              onValueChange={(value) =>
-                settings.setValue((current) => ({ ...current, level: value as CefrLevel }))
-              }
-              disabled={isPending}
-            >
-              <SelectTrigger id="level" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
-                <SelectValue placeholder="Select a level" />
-              </SelectTrigger>
-              <SelectContent>
-                {cefrLevelOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <OptionalFields label="More options (instructions, seed)">
-            <TextareaField
-              label="Additional Instructions"
-              htmlFor="additional_instructions"
-              placeholder="e.g. Be sarcastic but helpful."
-              hint="Constraints for each turn."
-              value={settings.value.additional_instructions}
-              onChange={(event) =>
-                settings.setValue((current) => ({
-                  ...current,
-                  additional_instructions: event.target.value,
-                }))
-              }
-              disabled={isPending}
-            />
-            <InputField
-              className="h-11 md:h-8"
-              label="Session Seed"
-              htmlFor="seed"
-              placeholder="Leave blank to auto-generate"
-              hint="Keeps the character consistent across turns."
-              value={settings.value.seed}
-              onChange={(event) =>
-                settings.setValue((current) => ({ ...current, seed: event.target.value }))
-              }
-              disabled={isPending}
-            />
-          </OptionalFields>
-        </div>
+        <SceneForm
+          languageBar={<ToolLanguagePair />}
+          persona={persona}
+          level={level}
+          instructions={settings.value.additional_instructions}
+          roles={roles}
+          disabled={busy}
+          generating={isGenerating}
+          status={sceneStatus}
+          error={sceneError}
+          onPick={applyScene}
+          onSurprise={() => {
+            const scenario = pickRandomScenario(settings.value.scene_title);
+            applyScene(scenario.title, scenario.systemPrompt);
+          }}
+          onGenerate={handleGenerate}
+          onPersonaChange={(value) => {
+            setSceneStatus(null);
+            settings.setValue((current) => ({ ...current, system_prompt: value, scene_title: "" }));
+          }}
+          onLevelChange={(value) => settings.setValue((current) => ({ ...current, level: value }))}
+          onInstructionsChange={(value) =>
+            settings.setValue((current) => ({ ...current, additional_instructions: value }))
+          }
+        />
       }
       result={
-        <ChatSurface
-          icon={Theater}
-          emptyTitle="Start the scene"
-          emptyHint="Describe a persona, load a saved one, or pick a scenario in the settings above, then type your first message below."
-          hasMessages={history.value.length > 0}
-          transcript={<RoleplayTranscript messages={history.value} isPending={isPending} />}
-          pending={isPending}
-          error={error}
-          value={draft.value}
-          onChange={draft.setValue}
-          onSubmit={handleSend}
-          placeholder="Say something in character…"
-        />
+        <div className="space-y-3">
+          <SceneCard
+            title={title}
+            persona={persona}
+            level={level}
+            language={pair.targetLanguage}
+            reached={reached}
+            showExamples={messages.length === 0}
+            disabled={busy}
+            onPick={(scenario) => applyScene(scenario.title, scenario.systemPrompt)}
+          />
+          {replaced && messages.length === 0 && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+              <span>New scene. Your earlier chat was cleared.</span>
+              <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={handleUndo} disabled={busy}>
+                <Undo2 aria-hidden="true" />
+                Undo
+              </Button>
+            </div>
+          )}
+          {chatLanguage && pair.chosen && chatLanguage !== pair.targetLanguage && (
+            <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
+              This chat started in {chatLanguage}; new replies will be in {pair.targetLanguage}. Use “Restart scene” for a clean start.
+            </p>
+          )}
+          <ChatSurface
+            maxLength={MESSAGE_MAX}
+            icon={Theater}
+            emptyTitle="You speak first"
+            emptyHint={`Greet the character or ask for something, in ${pair.targetLanguage}. Mistakes are fine: that is what the coach is for.`}
+            hasMessages={messages.length > 0}
+            transcript={
+              <>
+                <RoleplayTranscript messages={messages} isPending={isPending} />
+                {!isPending && hasUserLine && (
+                  <div className="flex flex-wrap justify-end gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-11 md:h-8"
+                      onClick={handleRetry}
+                      disabled={draft.value.trim() !== ""}
+                      title={draft.value.trim() ? "Send or clear the message box first" : "Remove your last line and its reply, then say it again"}
+                    >
+                      <Undo2 aria-hidden="true" />
+                      Redo my last line
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-11 md:h-8" onClick={() => void handleCopy()}>
+                      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                      {copied ? "Copied" : "Copy chat"}
+                    </Button>
+                  </div>
+                )}
+              </>
+            }
+            pending={isPending}
+            error={error}
+            value={draft.value}
+            onChange={draft.setValue}
+            onSubmit={handleSend}
+            placeholder={`Say something in ${pair.targetLanguage}…`}
+          />
+        </div>
       }
     />
   );

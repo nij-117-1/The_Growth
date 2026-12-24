@@ -1,35 +1,51 @@
 // src/features/tools/text-to-speech/components/TextToSpeechPage.tsx
 /**
- * Type or paste text, then hear it read aloud with a browser voice. Keeps a
- * short history. States are always visible: idle, speaking (with Stop),
- * unsupported browser and error.
+ * Type or paste text, then hear it read aloud with a browser voice, at a chosen
+ * speed, with pause and resume. Keeps a short history. States are always
+ * visible: idle, speaking, paused, unsupported browser and error.
  */
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
-import { AudioLines, Loader2, Square, Trash2, Volume2 } from "lucide-react";
+import { AudioLines, Pause, Play, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { clearSpeechHistory, loadSpeechHistory, recordSpeech } from "../actions";
 import { isSpeechOutputSupported, listVoices, speakText, stopSpeaking } from "../lib/browser-speech";
 import { MAX_SPEECH_CHARS, validateSpeechText, type SpeechEntry } from "../lib/history";
+import { toSpeechParts } from "../lib/parts";
 
 const DEFAULT_VOICE = "__default__";
+const RATES = ["0.75", "1", "1.25", "1.5", "2"];
+const SELECT_CLASS = "h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8";
+
+/** Voices in the browser's language come first, then the rest by language. */
+function sortedVoices(): SpeechSynthesisVoice[] {
+  const mine = navigator.language.slice(0, 2);
+  const rank = (voice: SpeechSynthesisVoice) => (voice.lang.startsWith(mine) ? 0 : 1);
+  return [...listVoices()].sort((a, b) => rank(a) - rank(b) || a.lang.localeCompare(b.lang));
+}
+
+type Playback =
+  | { status: "idle" }
+  | { status: "speaking" | "paused"; source: string; index: number; total: number };
 
 const noSubscribe = () => () => undefined;
 const notSupportedOnServer = () => false;
 
 export function TextToSpeechPage() {
   const supported = useSyncExternalStore(noSubscribe, isSpeechOutputSupported, notSupportedOnServer);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listVoices());
-  const [voice, setVoice] = useState(DEFAULT_VOICE);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const voicePref = usePersistedState<string>({ key: "tools.text-to-speech.voice.v1", initialValue: DEFAULT_VOICE });
+  const ratePref = usePersistedState<string>({ key: "tools.text-to-speech.rate.v1", initialValue: "1" });
   const [text, setText] = useState("");
-  const [speaking, setSpeaking] = useState(false);
+  const [playback, setPlayback] = useState<Playback>({ status: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<SpeechEntry[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -45,7 +61,9 @@ export function TextToSpeechPage() {
 
   useEffect(() => {
     // Browsers load voices asynchronously and announce them with "voiceschanged".
-    const refreshVoices = () => setVoices(listVoices());
+    const refreshVoices = () => setVoices(sortedVoices());
+    // Some browsers have the voices ready already and never fire the event.
+    queueMicrotask(refreshVoices);
     window.speechSynthesis?.addEventListener("voiceschanged", refreshVoices);
     return () => {
       window.speechSynthesis?.removeEventListener("voiceschanged", refreshVoices);
@@ -55,15 +73,17 @@ export function TextToSpeechPage() {
 
   // Loads the recent list. Also used by the "Try again" button after a failed load.
   const fetchHistory = useCallback(() => {
-    loadSpeechHistory().then((result) => {
-      if (result.ok) {
-        setHistory(result.data);
-        setHistoryError(null);
-      } else {
-        setHistoryError(result.error);
-      }
-      setLoaded(true);
-    });
+    loadSpeechHistory()
+      .then((result) => {
+        if (result.ok) {
+          setHistory(result.data);
+          setHistoryError(null);
+        } else {
+          setHistoryError(result.error);
+        }
+      })
+      .catch(() => setHistoryError("Recent speech could not be loaded. Check your connection."))
+      .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -76,35 +96,81 @@ export function TextToSpeechPage() {
     fetchHistory();
   };
 
-  const voiceURI = voice === DEFAULT_VOICE ? undefined : voice;
-  const voiceName = voiceURI ? (voices.find((item) => item.voiceURI === voiceURI)?.name ?? voiceURI) : "System default";
+  // A saved voice that this device no longer has falls back to the system default.
+  const chosen = voices.find((item) => item.voiceURI === voicePref.value);
+  const voiceValue = chosen ? chosen.voiceURI : DEFAULT_VOICE;
+  const rate = RATES.includes(ratePref.value) ? ratePref.value : "1";
+  const speaking = playback.status === "speaking";
+  const paused = playback.status === "paused";
+  const busy = speaking || paused;
+  const tooLong = text.length > MAX_SPEECH_CHARS;
+
+  const play = (source: string, from: number, voiceURI = chosen?.voiceURI, speed = rate) => {
+    speakText(source, {
+      voiceURI,
+      rate: Number(speed),
+      from,
+      onPart: (index, total) => setPlayback({ status: "speaking", source, index, total }),
+      onEnd: () => setPlayback({ status: "idle" }),
+      onError: (message) => {
+        setPlayback({ status: "idle" });
+        setError(message);
+      },
+    });
+  };
 
   const read = (value: string) => {
-    const problem = validateSpeechText(value);
+    const problem = validateSpeechText(value) ?? (toSpeechParts(value).length ? null : "There are no words to read in this text.");
     if (problem) {
       setError(problem);
       return;
     }
     setError(null);
-    setSpeaking(true);
-    speakText(value, {
-      voiceURI,
-      onEnd: () => setSpeaking(false),
-      onError: (message) => {
-        setSpeaking(false);
-        setError(message);
-      },
-    });
+    play(value, 0);
+    if (!isSpeechOutputSupported()) return;
     startTransition(async () => {
-      const result = await recordSpeech({ text: value, voice: voiceName });
-      if (result.ok) setHistory(result.data);
-      else toast.error(result.error);
+      try {
+        const result = await recordSpeech({ text: value, voice: chosen?.name ?? "System default" });
+        if (result.ok) setHistory(result.data);
+        else toast.error(result.error);
+      } catch {
+        toast.error("Speech could not be saved to history.");
+      }
     });
+  };
+
+  // Pause stops the voice and remembers the passage: the browser's own pause is unreliable on phones.
+  const pause = () => {
+    stopSpeaking();
+    setPlayback((now) => (now.status === "idle" ? now : { ...now, status: "paused" }));
+  };
+
+  const resume = () => {
+    if (playback.status === "paused") play(playback.source, playback.index);
   };
 
   const stop = () => {
     stopSpeaking();
-    setSpeaking(false);
+    setPlayback({ status: "idle" });
+  };
+
+  const changeText = (value: string) => {
+    setText(value);
+    setError(null);
+    // The paused position belongs to the old text.
+    if (paused) setPlayback({ status: "idle" });
+  };
+
+  const changeVoice = (value: string) => {
+    voicePref.setValue(value);
+    if (playback.status === "speaking") {
+      play(playback.source, playback.index, value === DEFAULT_VOICE ? undefined : value);
+    }
+  };
+
+  const changeRate = (value: string) => {
+    ratePref.setValue(value);
+    if (playback.status === "speaking") play(playback.source, playback.index, chosen?.voiceURI, value);
   };
 
   const clearHistory = async () => {
@@ -113,9 +179,13 @@ export function TextToSpeechPage() {
       return;
     }
     setConfirmClear(false);
-    const result = await clearSpeechHistory();
-    if (result.ok) setHistory(result.data);
-    else toast.error(result.error);
+    try {
+      const result = await clearSpeechHistory();
+      if (result.ok) setHistory(result.data);
+      else toast.error(result.error);
+    } catch {
+      toast.error("History could not be cleared.");
+    }
   };
 
   return (
@@ -125,15 +195,11 @@ export function TextToSpeechPage() {
           <AudioLines className="size-5" aria-hidden /> Text to Speech
         </h1>
         <p className="text-sm text-muted-foreground">
-          Reads with a voice installed in your browser or device, up to {MAX_SPEECH_CHARS} characters. Voices marked online send the text to that voice&apos;s provider.
+          Listen instead of reading: paste an article, note or draft and hear it in your device&apos;s voice.
         </p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <Card>
-        <CardHeader className="sr-only">
-          <CardTitle>New speech</CardTitle>
-          <CardDescription>Choose a voice and enter text.</CardDescription>
-        </CardHeader>
         <CardContent className="space-y-4">
           {!supported && (
             <Alert>
@@ -141,72 +207,103 @@ export function TextToSpeechPage() {
             </Alert>
           )}
           <div className="space-y-2">
-            <Label htmlFor="tts-voice">Voice</Label>
-            <Select value={voice} onValueChange={setVoice}>
-              <SelectTrigger id="tts-voice" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={DEFAULT_VOICE}>System default</SelectItem>
-                {voices.map((item) => (
-                  <SelectItem key={item.voiceURI} value={item.voiceURI}>
-                    {item.name} ({item.lang}){item.localService ? "" : " · online"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
             <Label htmlFor="tts-text">Text to speak</Label>
             <VoiceTextarea
               id="tts-text"
               rows={8}
-              className="min-h-40 scroll-mb-24 text-base md:text-sm"
+              dir="auto"
+              className="max-h-[50dvh] min-h-40 scroll-mb-24 text-base md:text-sm"
               value={text}
-              maxLength={MAX_SPEECH_CHARS}
+              aria-invalid={tooLong || undefined}
+              aria-describedby="tts-count"
               placeholder="Type or paste text, for example: Good morning. Your meeting starts at ten."
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => changeText(event.target.value)}
               onKeyDown={(event) => {
                 // Ctrl+Enter (or Cmd+Enter) reads aloud, for people who use the keyboard.
                 if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                   event.preventDefault();
-                  if (supported && !speaking && text.trim()) read(text);
+                  if (!supported || speaking) return;
+                  if (paused) resume();
+                  else if (text.trim()) read(text);
                 }
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p id="tts-count" className={tooLong ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
               {text.length} / {MAX_SPEECH_CHARS}
+              {tooLong && ` · remove ${text.length - MAX_SPEECH_CHARS} characters`}
               <span className="hidden md:inline"> · Ctrl+Enter reads aloud</span>
             </p>
           </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="tts-voice">Voice</Label>
+              <Select value={voiceValue} onValueChange={changeVoice}>
+                <SelectTrigger id="tts-voice" aria-describedby="tts-voice-note" className={SELECT_CLASS}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DEFAULT_VOICE}>System default</SelectItem>
+                  {voices.map((item) => (
+                    <SelectItem key={item.voiceURI} value={item.voiceURI}>
+                      {item.name} ({item.lang}){item.localService ? "" : " · online"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tts-rate">Speed</Label>
+              <Select value={rate} onValueChange={changeRate}>
+                <SelectTrigger id="tts-rate" className={SELECT_CLASS}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {RATES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value}×
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <p id="tts-voice-note" className="text-xs text-muted-foreground">
+            Voices marked online send your text to that voice&apos;s provider.
+          </p>
           {error && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          <p role="status" aria-live="polite" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
-            {speaking && (
-              <>
-                <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> Speaking…
-              </>
-            )}
+          <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+            {playback.status !== "idle" &&
+              `${speaking ? "Speaking" : "Paused at"} part ${playback.index + 1} of ${playback.total}`}
           </p>
           <div className="sticky bottom-0 -mx-1 flex flex-wrap gap-2 border-t bg-card/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {speaking ? (
-              <Button onClick={stop} className="h-11 flex-1 sm:flex-none">
-                <Square className="size-4" /> Stop
+              <Button onClick={pause} className="h-11 flex-1 sm:flex-none">
+                <Pause className="size-4" /> Pause
+              </Button>
+            ) : paused ? (
+              <Button onClick={resume} className="h-11 flex-1 sm:flex-none">
+                <Play className="size-4" /> Resume
               </Button>
             ) : (
               <Button
                 onClick={() => read(text)}
-                disabled={!supported || !text.trim()}
+                disabled={!supported || !text.trim() || tooLong}
                 aria-keyshortcuts="Control+Enter Meta+Enter"
                 className="h-11 flex-1 sm:flex-none"
               >
                 <Volume2 className="size-4" /> Read aloud
               </Button>
             )}
-            <Button variant="ghost" className="h-11" onClick={() => setText("")} disabled={!text || speaking}>
+            {busy && (
+              <Button variant="outline" className="h-11" onClick={stop}>
+                <Square className="size-4" /> Stop
+              </Button>
+            )}
+            <Button variant="ghost" className="h-11" onClick={() => changeText("")} disabled={!text || speaking}>
               Clear text
             </Button>
           </div>
@@ -214,8 +311,9 @@ export function TextToSpeechPage() {
       </Card>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardHeader className="items-center">
           <CardTitle className="text-base">Recent</CardTitle>
+          <CardAction className="self-center">
           <Button
             variant={confirmClear ? "destructive" : "ghost"}
             className="h-11"
@@ -226,13 +324,14 @@ export function TextToSpeechPage() {
             <Trash2 className="size-4" />
             {confirmClear && "Tap again"}
           </Button>
+          </CardAction>
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-xs text-muted-foreground">
             Saved to your account: the text and voice name of your last 30 readings. Clear them at any time.
           </p>
           {historyError && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <AlertDescription className="space-y-2">
                 <span className="block">{historyError}</span>
                 <Button variant="outline" className="h-11 sm:h-8" onClick={retryHistory}>
@@ -243,12 +342,12 @@ export function TextToSpeechPage() {
           )}
           {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
           {loaded && !historyError && history.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nothing read yet. Type a sentence above and press Read aloud; it will appear here.</p>
+            <p className="text-sm text-muted-foreground">Nothing read yet. Paste a sentence and press Read aloud; it is kept here to replay.</p>
           )}
           <ul className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
             {history.map((entry) => (
               <li key={entry.id} className="rounded-md border p-2">
-                <p className="line-clamp-3 text-sm">{entry.text}</p>
+                <p dir="auto" className="line-clamp-3 break-words text-sm">{entry.text}</p>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">
                     {entry.voice || "System default"} · {new Date(entry.createdAt).toLocaleString()}
@@ -256,10 +355,12 @@ export function TextToSpeechPage() {
                   <Button
                     variant="outline"
                     className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
-                    disabled={speaking}
-                    aria-label="Play from the start"
+                    disabled={!supported || speaking}
+                    aria-label={`Read again: ${entry.text.slice(0, 60)}`}
                     onClick={() => {
-                      setText(entry.text);
+                      // Fill the box only when it is empty, so typed text is never replaced.
+                      if (!text.trim()) setText(entry.text);
+                      setPlayback({ status: "idle" });
                       read(entry.text);
                     }}
                   >

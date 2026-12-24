@@ -13,6 +13,8 @@ import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 export interface ChartVersion {
   code: string;
   savedAt: string;
+  /** The instruction that made it. Missing on versions saved before it was added. */
+  label?: string;
 }
 
 const HISTORY_KEY = "tools.charts.history.v1";
@@ -63,12 +65,14 @@ export function useChartHistory() {
     };
   }, [key, storage]);
 
-  const addVersion = useCallback((code: string) => {
+  const addVersion = useCallback((code: string, label?: string) => {
     const entry: ChartVersion = {
       code,
       savedAt: new Date().toISOString(),
+      label: label?.slice(0, 80),
     };
     setVersions((prev) => {
+      if (prev.at(-1)?.code === code) return prev;
       const next = [...prev, entry].slice(-MAX_VERSIONS);
       writeHistory(storage, key, next);
       return next;

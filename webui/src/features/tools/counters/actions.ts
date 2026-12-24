@@ -17,6 +17,7 @@ export async function saveCounterDataAction(input: unknown): Promise<ActionResul
     await writeUserData(identity.username, COUNTERS_NAMESPACE, data);
     return { ok: true, data };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not save counters." };
+    console.error("Could not save counters", error);
+    return { ok: false, error: "Could not save counters. Try again." };
   }
 }

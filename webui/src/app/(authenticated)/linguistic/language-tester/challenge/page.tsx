@@ -4,7 +4,7 @@ import { TranslationChallengePage } from "@/features/linguistic/language-tester/
 
 export const metadata: Metadata = {
   title: "Translation Challenge | Linguistic",
-  description: "Generate an active or passive translation challenge and compare with the reference answer.",
+  description: "Translate a real-life line and get your answer corrected.",
 };
 
 export default function TranslationChallengeRoutePage() {

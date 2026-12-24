@@ -2,261 +2,129 @@
 
 // src/features/tools/chatbot/components/ChatView.tsx
 /** Chat screen: persona and chat list on the side, the conversation and composer in the middle. */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { cn } from "@/lib/utils";
-import { ChevronDown, Mic, MicOff, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { History, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { useSpeechInput } from "@/features/tools/speech-input/hooks/useSpeechInput";
-import { formatUpdated } from "../lib/thread-model";
-import { appendTranscript } from "../lib/voice-text";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { ChatbotController } from "../hooks/useChatbot";
+import { ChatSidebar } from "./ChatSidebar";
+import { Composer } from "./Composer";
 import { MessageBubble } from "./MessageBubble";
 
-export function ChatView({ chat }: { chat: ChatbotController }) {
-  const { personas, activePersona, personaThreads, activeThreadId, messages, draft, setDraft, sending, error } = chat;
-  const [composerFocus, setComposerFocus] = useState(false);
-  // Touch screens: Enter must add a new line, because the on-screen keyboard has no Shift+Enter.
-  const finePointer = useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia("(pointer: fine)");
-      query.addEventListener("change", notify);
-      return () => query.removeEventListener("change", notify);
-    },
-    () => window.matchMedia("(pointer: fine)").matches,
-    () => false,
-  );
-  // Phones: persona + chat list live behind a toggle so the conversation gets the screen.
+export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; onManagePersonas: () => void }) {
+  const { activePersona, activeThreadId, messages, sending, regenerating, opening, error } = chat;
+  // Phones: the persona and chat list replace the conversation while open.
   const [panelOpen, setPanelOpen] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!confirmDeleteId) return;
-    const timer = setTimeout(() => setConfirmDeleteId(null), 4000);
-    return () => clearTimeout(timer);
-  }, [confirmDeleteId]);
+  const logRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const wasSending = useRef(false);
-  // Keep the newest message in view. Skipped on first render so opening the tab does not jump.
-  useEffect(() => {
-    if (messages.length === 0 && !sending) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }, [messages.length, sending]);
-  // The textarea and Send button are disabled while a reply is pending, which drops focus.
-  // Give it back to the composer when the send finishes, unless the user moved focus elsewhere.
-  useEffect(() => {
-    if (wasSending.current && !sending) {
-      const active = document.activeElement;
-      if (!active || active === document.body) composerRef.current?.focus();
-    }
-    wasSending.current = sending;
-  }, [sending]);
-  const voice = useSpeechInput((text) => setDraft((prev) => appendTranscript(prev, text)));
-  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  const avatar = activePersona?.avatar ?? "🤖";
+  const name = activePersona?.name ?? "The persona";
+  // While a reply is being rewritten, the old one is hidden so the two are not confused.
+  const shown = regenerating && messages[messages.length - 1]?.role === "assistant" ? messages.slice(0, -1) : messages;
+  const last = shown[shown.length - 1];
 
-  if (personas.length === 0) {
-    return (
-      <p role={chat.loadFailed ? "alert" : undefined} className="text-sm text-muted-foreground">
-        {chat.loadFailed
-          ? "Your chatbot data could not be loaded. Reload the page to try again."
-          : "No persona is available yet. Create one in the Personas tab."}
-      </p>
-    );
-  }
+  // Scroll only the conversation, never the page. A new reply is shown from its first line.
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log) return;
+    const reply = messages[messages.length - 1]?.role === "assistant" && !sending ? log.querySelector("[data-last]") : null;
+    log.scrollTop = reply
+      ? log.scrollTop + reply.getBoundingClientRect().top - log.getBoundingClientRect().top - 8
+      : log.scrollHeight;
+  }, [messages, sending, panelOpen]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 justify-between lg:hidden"
-        aria-expanded={panelOpen}
-        aria-controls="chatbot-side"
-        onClick={() => setPanelOpen((open) => !open)}
+    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <ChatSidebar chat={chat} open={panelOpen} onClose={() => setPanelOpen(false)} onManagePersonas={onManagePersonas} />
+
+      <Card
+        className={cn(
+          "h-[calc(100dvh-16rem)] min-h-[26rem] min-w-0 gap-0 py-0 max-sm:-mx-3 lg:h-[calc(100dvh-13rem)]",
+          panelOpen && "hidden lg:flex",
+        )}
       >
-        <span className="truncate">
-          {activePersona?.avatar} {activePersona?.name ?? "Persona"} · {personaThreads.length} chats
-        </span>
-        <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", panelOpen && "rotate-180")} />
-      </Button>
-      <Card id="chatbot-side" className={cn("h-fit", !panelOpen && "hidden lg:flex")}>
-        <CardHeader className="space-y-3">
-          <CardTitle className="text-base">Persona</CardTitle>
-          <Select
-            value={activePersona?.id ?? ""}
-            onValueChange={(id) => {
-              chat.selectPersona(id);
-              setPanelOpen(false);
-            }}
-            disabled={sending}
-          >
-            <SelectTrigger className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8" aria-label="Choose persona">
-              <SelectValue placeholder="Choose a persona" />
-            </SelectTrigger>
-            <SelectContent>
-              {personas.map((persona) => (
-                <SelectItem key={persona.id} value={persona.id}>
-                  {persona.avatar} {persona.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            className="h-11 w-full md:h-8"
-            onClick={() => {
-              chat.startNewChat();
-              setPanelOpen(false);
-            }}
-            disabled={sending}
-            aria-label="New chat"
-          >
-            <Plus className="size-4" /> New chat
+        <div className="flex items-center gap-2 border-b px-3 py-2 sm:px-4">
+          <span className="text-xl" aria-hidden>{avatar}</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-semibold">{name}</h2>
+            {activePersona?.description && <p className="truncate text-xs text-muted-foreground">{activePersona.description}</p>}
+          </div>
+          <Button type="button" variant="outline" size="icon" className="size-11 lg:hidden" aria-label="Personas and saved chats" onClick={() => setPanelOpen(true)}>
+            <History className="size-4" />
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          <p className="pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Chats</p>
-          {personaThreads.length === 0 && <p className="text-sm text-muted-foreground">No chats yet.</p>}
-          <ul className="max-h-80 space-y-1 overflow-y-auto">
-            {personaThreads.map((thread) => (
-              <li
-                key={thread.id}
-                className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1.5 ${thread.id === activeThreadId ? "bg-muted" : "hover:bg-muted/60"}`}
-              >
-                <button
-                  type="button"
-                  className="min-h-11 min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => {
-                    void chat.openThread(thread.id);
-                    setPanelOpen(false);
-                  }}
-                  disabled={sending}
-                >
-                  <span className="block truncate text-sm">{thread.title}</span>
-                  <span className="block text-xs text-muted-foreground">{formatUpdated(thread.updatedAt)}</span>
-                </button>
-                <Button
-                  variant={confirmDeleteId === thread.id ? "destructive" : "ghost"}
-                  size={confirmDeleteId === thread.id ? "default" : "icon"}
-                  className={confirmDeleteId === thread.id ? "h-11 md:h-8" : "size-11 md:size-8"}
-                  aria-label={confirmDeleteId === thread.id ? `Confirm deleting chat ${thread.title}` : `Delete chat ${thread.title}`}
-                  onClick={() => {
-                    if (confirmDeleteId === thread.id) {
-                      setConfirmDeleteId(null);
-                      chat.removeThread(thread.id);
-                    } else {
-                      setConfirmDeleteId(thread.id);
-                    }
-                  }}
-                  disabled={sending}
-                >
-                  <Trash2 className="size-3.5" />
-                  {confirmDeleteId === thread.id && "Delete?"}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+          <Button type="button" variant="outline" size="icon" className="size-11 lg:hidden" aria-label="New chat" onClick={chat.startNewChat} disabled={sending}>
+            <Plus className="size-4" />
+          </Button>
+        </div>
 
-      <Card className="flex min-h-[60dvh] flex-col lg:min-h-[560px]">
-        <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <span aria-hidden>{activePersona?.avatar}</span>
-            <h1 className="text-base font-semibold">Chatbot</h1>
-            <span className="font-normal text-muted-foreground">· {activePersona?.name}</span>
-          </CardTitle>
-          {activePersona?.description && <p className="text-sm text-muted-foreground">{activePersona.description}</p>}
-        </CardHeader>
+        <div ref={logRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4 sm:px-4" role="log" aria-label="Conversation" tabIndex={0}>
+          {opening && <p role="status" className="text-sm text-muted-foreground">Opening chat…</p>}
+          {!opening && shown.length === 0 && !sending && (
+            <div className="flex min-h-full flex-col items-center justify-center gap-3 text-center">
+              <p className="text-sm font-medium">Ask {name} anything</p>
+              <p className="max-w-md text-sm text-muted-foreground">
+                {activePersona?.starters.length
+                  ? "Pick a starter and edit it, or type your own."
+                  : "For example: “Explain compound interest with one worked example.”"}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {(activePersona?.starters ?? []).map((starter) => (
+                  <Button
+                    key={starter}
+                    variant="outline"
+                    className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left sm:min-h-8"
+                    onClick={() => {
+                      chat.setDraft(starter);
+                      composerRef.current?.focus();
+                    }}
+                  >
+                    {starter}
+                  </Button>
+                ))}
+              </div>
+              <Button variant="link" className="h-11 sm:h-8" onClick={onManagePersonas}>
+                Make your own persona
+              </Button>
+            </div>
+          )}
+          {shown.map((message, index) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              avatar={avatar}
+              isLast={index === shown.length - 1}
+              busy={sending}
+              onRegenerate={activeThreadId ? chat.regenerate : undefined}
+            />
+          ))}
+          {sending && (
+            <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="flex gap-1" aria-hidden>
+                {[0, 150, 300].map((delay) => (
+                  <span key={delay} className="size-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                ))}
+              </span>
+              {name} is writing a reply…
+            </div>
+          )}
+          {!sending && !opening && activeThreadId && last?.role === "user" && (
+            <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
+              No reply yet.
+              <Button variant="outline" className="h-11 sm:h-8" onClick={chat.regenerate}>Get reply</Button>
+            </div>
+          )}
+        </div>
 
-        <CardContent className="flex flex-1 flex-col gap-4 py-4">
+        <div className="space-y-2 border-t px-3 py-3 sm:px-4">
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-
-          <div className="flex-1 space-y-4 lg:max-h-[calc(100dvh-24rem)] lg:overflow-y-auto" role="log" aria-live="polite" aria-label="Conversation">
-            {messages.length === 0 && (
-              <div className="space-y-3 py-6 text-center">
-                <p className="text-sm text-muted-foreground">Try a prompt to start.</p>
-                <p className="text-xs text-muted-foreground">
-                  Your messages go to the AI model set in Settings &gt; AI, with the last {chat.settings.historyLimit} messages of this chat.
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {(activePersona?.starters ?? []).map((starter) => (
-                    <Button key={starter} variant="outline" className="h-auto min-h-11 whitespace-normal py-2 text-left sm:min-h-8" onClick={() => setDraft(starter)}>
-                      {starter}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} avatar={activePersona?.avatar ?? "🤖"} />
-            ))}
-            {sending && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {activePersona?.name ?? "The persona"} is writing a reply…
-              </p>
-            )}
-            <div ref={endRef} aria-hidden className="h-px scroll-mb-40 lg:scroll-mb-0" />
-          </div>
-
-          <div className="sticky bottom-0 -mx-4 space-y-2 border-t bg-card/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-            <div className={`flex items-end gap-2 rounded-md border p-2 ${composerFocus ? "ring-2 ring-ring/50" : ""}`}>
-              <Textarea
-                ref={composerRef}
-                aria-label="Message"
-                placeholder="Type a message"
-                rows={2}
-                className="min-h-11 resize-none border-0 text-base shadow-none focus-visible:ring-0 md:text-sm"
-                value={draft}
-                disabled={sending}
-                onFocus={() => setComposerFocus(true)}
-                onBlur={() => setComposerFocus(false)}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && finePointer) {
-                    event.preventDefault();
-                    void chat.send();
-                  }
-                }}
-              />
-              {voice.supported && (
-                <Button
-                  variant={voice.listening ? "destructive" : "outline"}
-                  size="icon"
-                  className="size-11 shrink-0"
-                  aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
-                  onClick={voice.listening ? voice.stop : voice.start}
-                  disabled={sending}
-                >
-                  {voice.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-                </Button>
-              )}
-              <Button className="size-11 shrink-0" onClick={() => void chat.send()} disabled={sending || !draft.trim()} aria-label="Send message">
-                <Send className="size-4" />
-              </Button>
-            </div>
-            {voice.error && <p role="alert" className="text-xs text-destructive">{voice.error}</p>}
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="min-w-0">
-                {finePointer && "Enter sends. Shift+Enter adds a line. "}Messages go to the AI model set in Settings &gt; AI.
-              </span>
-              {activeThreadId && (
-                <Button variant="ghost" className="h-11 shrink-0 sm:h-8" onClick={chat.regenerate} disabled={sending || !lastAssistant}>
-                  <RotateCcw className="size-3.5" /> {lastAssistant?.status === "error" ? "Try again" : "Regenerate"}
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
+          <Composer chat={chat} inputRef={composerRef} />
+        </div>
       </Card>
     </div>
   );

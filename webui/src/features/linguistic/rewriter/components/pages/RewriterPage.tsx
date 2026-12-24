@@ -1,184 +1,281 @@
 // src/features/linguistic/rewriter/components/pages/RewriterPage.tsx
 /**
- * Rewriter tool page. Prefilled, localStorage-persisted form wired to the
- * rewriter process Server Action with full loading/error UX.
+ * Rewriter tool page: paste text, pick what should change, read the rewrite and why.
+ * The draft and the last 20 rewrites are kept in the browser.
  */
 "use client";
 
-import type { z } from "zod";
+import { useMemo, useState } from "react";
 import { Wand2 } from "lucide-react";
 import { useWatch } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
+import { useResultHistory } from "@/features/learning/explainer/hooks/useResultHistory";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
+import { ResultHistory } from "@/features/learning/explainer/components/ResultHistory";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import {
-  CustomSelectField,
-  SelectField,
-  TextareaField,
-} from "@/features/learning/explainer/components/fields";
+import { CustomSelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import {
   ORIGINAL_TEXT_MAX,
   RewriteFormSchema,
+  RewriteOutcomeSchema,
+  type RewriteFormValues,
   type RewriteOutcome,
 } from "../../types";
 import { rewriterProcessAction } from "../../actions/process";
 import { RewriterResult } from "../results/RewriterResult";
-import { audienceOptions, toneOptions, transformationGoalOptions } from "../../lib/options";
-
-type RewriteFormValues = z.infer<typeof RewriteFormSchema>;
+import { KEEP_TONE, adjustments, audienceOptions, examples, goalOptions, toneOptions } from "../../lib/options";
 
 const STORAGE_KEY = "linguistic.rewriter.process.v1";
+const HISTORY_KEY = "linguistic.rewriter.process.history.v1";
 
 const DEFAULTS: RewriteFormValues = {
-  original_text: "This product is really good and works well.",
-  target_tone: "witty",
-  audience: "software engineers",
+  original_text: "",
+  target_tone: KEEP_TONE,
+  audience: "general readers",
   transformation_goal: "paraphrase",
   custom_instructions: "",
 };
 
-/**
- * Runs the Server Action and keeps the original text with the result, so the
- * result can show a comparison. Defined at module scope so its identity is stable.
- */
+/** Keeps the request with the result. Module scope, so its identity is stable. */
 async function runRewrite(values: RewriteFormValues): Promise<RewriteOutcome> {
-  const data = await rewriterProcessAction(values);
-  return { ...data, source_text: values.original_text };
+  const response = await rewriterProcessAction(values);
+  if (!response.ok) throw new Error(response.error);
+  return { ...response.data, source_text: values.original_text, request: values };
+}
+
+/** True when the form no longer matches what the shown result was made from. */
+function isStale(result: RewriteOutcome, form: Partial<RewriteFormValues>): boolean {
+  const made: Partial<RewriteFormValues> = result.request ?? { original_text: result.source_text };
+  return (Object.keys(made) as (keyof RewriteFormValues)[]).some(
+    (key) => made[key] !== undefined && made[key].trim() !== (form[key] ?? "").trim()
+  );
 }
 
 export function RewriterPage() {
+  // Bumped when a saved entry is reopened, so phones move to the result page.
+  const [openedKey, setOpenedKey] = useState(0);
   const persisted = usePersistedForm<RewriteFormValues, RewriteOutcome>({
     schema: RewriteFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const history = useResultHistory<RewriteFormValues, RewriteOutcome>({
+    storageKey: HISTORY_KEY,
+    formSchema: RewriteFormSchema,
+  });
   const tool = useToolRequest<RewriteFormValues, RewriteOutcome>({
     run: runRewrite,
-    onSuccess: persisted.setResult,
+    onSuccess: (next, input) => {
+      persisted.setResult(next);
+      history.add(input.original_text.replace(/\s+/g, " "), input, next);
+    },
   });
 
-  const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
-  const originalText = useWatch({ control: persisted.form.control, name: "original_text" }) ?? "";
+  const { form } = persisted;
+  const errors = form.formState.errors;
+  const values = useWatch({ control: form.control });
+  // Stored data is checked before use, so a damaged draft cannot break the page.
+  const result = useMemo(() => {
+    const parsed = RewriteOutcomeSchema.safeParse(persisted.result);
+    return parsed.success ? parsed.data : null;
+  }, [persisted.result]);
+
+  const length = values.original_text?.length ?? 0;
+  const goalHint = goalOptions.find((goal) => goal.value === values.transformation_goal)?.hint;
+  const submit = form.handleSubmit(tool.execute);
+
+  function fill(next: Partial<RewriteFormValues>) {
+    for (const [key, value] of Object.entries(next) as [keyof RewriteFormValues, string][]) {
+      form.setValue(key, value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+    }
+  }
+
+  function openFromHistory(id: string) {
+    const entry = history.entries.find((item) => item.id === id);
+    if (!entry) return;
+    tool.reset();
+    form.reset(entry.form, { keepDefaultValues: true });
+    persisted.setResult(entry.result);
+    setOpenedKey((key) => key + 1);
+  }
 
   return (
     <ExplainerPageShell
+      showResultKey={openedKey}
       title="Rewriter"
-      description="Rewrite text to improve quality, adjust tone, or change structure while preserving the original intent."
+      description="Make your writing clearer or change its tone, and see what was changed and why."
       hasResult={Boolean(result)}
-      backLabel="Edit original text"
+      backLabel="Back to my text"
       busy={tool.isPending}
       busyLabel="Rewriting your text…"
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={() => {
+            tool.reset();
+            persisted.resetDraft();
+          }}
+          onClear={() => {
+            tool.reset();
+            persisted.clearDraft();
+          }}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <TextareaField
-            label="Original Text"
-            htmlFor="original_text"
-            placeholder="Paste the text you want to rewrite…"
-            className="min-h-40"
-            disabled={tool.isPending}
-            hint={`${originalText.length} / ${ORIGINAL_TEXT_MAX} characters. Sent to the AI model when you rewrite.`}
-            {...persisted.form.register("original_text")}
-            error={errors.original_text?.message}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CustomSelectField
-              label="Target Tone"
-              name="target_tone"
-              htmlFor="target_tone"
-              control={persisted.form.control}
-              options={toneOptions}
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          <div className="space-y-2">
+            <TextareaField
+              label="Your text"
+              htmlFor="original_text"
+              placeholder="Paste or type an email, message, paragraph…"
+              className="min-h-40"
+              dir="auto"
               disabled={tool.isPending}
-              error={errors.target_tone?.message}
-              customPlaceholder="e.g. warm, playful"
+              hint={`${length} / ${ORIGINAL_TEXT_MAX} characters`}
+              {...form.register("original_text")}
+              error={errors.original_text?.message}
             />
+            {length === 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground sm:text-xs">Try an example:</span>
+                {examples.map((example) => (
+                  <Button
+                    key={example.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11 sm:h-8"
+                    disabled={tool.isPending}
+                    onClick={() => fill(example.values)}
+                  >
+                    {example.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <fieldset className="space-y-1.5" disabled={tool.isPending} aria-describedby="goal-hint">
+            <legend className="mb-1.5 text-sm font-medium">What should change?</legend>
+            <div className="flex flex-wrap gap-2">
+              {goalOptions.map((goal) => (
+                <label
+                  key={goal.value}
+                  className="flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-primary/10 has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50 sm:min-h-9"
+                >
+                  <input type="radio" value={goal.value} className="sr-only" {...form.register("transformation_goal")} />
+                  {goal.label}
+                </label>
+              ))}
+            </div>
+            <p id="goal-hint" className="text-sm text-muted-foreground sm:text-xs">
+              {goalHint}
+            </p>
+          </fieldset>
+
+          <CustomSelectField
+            label="Tone"
+            name="target_tone"
+            htmlFor="target_tone"
+            control={form.control}
+            options={toneOptions}
+            disabled={tool.isPending}
+            error={errors.target_tone?.message}
+            customPlaceholder="e.g. warm, playful"
+          />
+
+          <OptionalFields label="More options (audience, instructions)">
             <CustomSelectField
               label="Audience"
               name="audience"
               htmlFor="audience"
-              control={persisted.form.control}
+              control={form.control}
               options={audienceOptions}
               disabled={tool.isPending}
               error={errors.audience?.message}
-              customPlaceholder="e.g. investors, new hires"
+              customPlaceholder="e.g. new hires"
             />
-          </div>
-          <SelectField
-            label="Transformation Goal"
-            name="transformation_goal"
-            htmlFor="transformation_goal"
-            control={persisted.form.control}
-            options={transformationGoalOptions}
-            disabled={tool.isPending}
-            error={errors.transformation_goal?.message}
-            hint="Paraphrase keeps the length. Shorten and expand change it. Simplify uses plainer words."
-          />
-          <OptionalFields label="More options (instructions)">
             <TextareaField
-              label="Custom Instructions"
+              label="Instructions (optional)"
               htmlFor="custom_instructions"
-              placeholder="Optional — e.g. keep it under 15 words…"
-              hint="Optional. Specific constraints or rules. Sent to the AI model with your text."
+              placeholder="e.g. British English, under 50 words, keep the greeting"
+              dir="auto"
               disabled={tool.isPending}
-              {...persisted.form.register("custom_instructions")}
+              {...form.register("custom_instructions")}
               error={errors.custom_instructions?.message}
             />
           </OptionalFields>
+
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
             submitLabel="Rewrite"
             submitPendingLabel="Rewriting…"
+            note="Your text and these settings, plus your active master subject if set, are sent to an AI model."
           />
         </form>
+      }
+      history={
+        <ResultHistory
+          entries={history.entries}
+          onOpen={openFromHistory}
+          onClear={history.clear}
+          disabled={tool.isPending}
+        />
       }
       result={
         result ? (
           <div className="space-y-4">
-            <ResultActions
-              getText={() =>
-                resultToMarkdown(
-                  {
-                    rewritten_text: result.rewritten_text,
-                    rationale: result.rationale,
-                    improvements_made: result.improvements_made,
-                  },
-                  "Rewritten text"
-                )
-              }
-              filename="rewritten-text"
-              onRegenerate={persisted.form.handleSubmit(tool.execute)}
-              disabled={tool.isPending}
-            />
+            {isStale(result, values) && !tool.isPending && (
+              <p role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+                Your text or settings changed. This result is from before; press Rewrite to update it.
+              </p>
+            )}
             <RewriterResult
               result={result}
-              onUseAsInput={(text) =>
-                persisted.form.setValue("original_text", text, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
+              actions={
+                <ResultActions
+                  getText={() => result.rewritten_text.trim()}
+                  filename="rewritten-text"
+                  onRegenerate={() => void submit()}
+                  disabled={tool.isPending}
+                />
               }
             />
+            <div role="group" aria-label="Adjust the rewrite" className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Try again:</span>
+              {adjustments.map((adjustment) => (
+                <Button
+                  key={adjustment.label}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 sm:h-8"
+                  disabled={tool.isPending}
+                  onClick={() => {
+                    fill(adjustment.change);
+                    void submit();
+                  }}
+                >
+                  {adjustment.label}
+                </Button>
+              ))}
+            </div>
           </div>
         ) : (
           <EmptyResult
             icon={Wand2}
-            title="No rewrite yet"
-            description="The form has a sample sentence. Replace it with your text, pick a tone and audience, then press Rewrite."
+            title="Your rewrite will appear here"
+            description="Paste your text and press Rewrite. You get a version ready to copy, the changed words marked, and the reason for each change."
           />
         )
       }

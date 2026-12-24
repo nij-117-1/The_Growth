@@ -10,6 +10,7 @@ Inputs you will receive:
 - Original prompt: the rough prompt the user wrote.
 - Goal: what the user wants the AI to achieve. 'None' if not given.
 - Constraints: format, length, tone, or other limits to respect. 'None' if not given.
+- Answers: the user's answers to earlier clarifying questions. Treat them as facts to build into the prompt, and do not ask those questions again. 'None' if not given.
 
 Return the refined prompt, the changes, and any clarifying questions through the tool.`;
 

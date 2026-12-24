@@ -11,7 +11,7 @@ export const translatorTools: LearningTool[] = [
     title: "Translator",
     shortTitle: "Translator",
     description:
-      "Contextual translation with a chosen tone, reference material, and cultural notes.",
+      "Translate either way, hear it, learn the key phrases, and test yourself.",
     href: "/linguistic/translator",
     icon: ArrowRightLeft,
     accent: "from-indigo-500/15 to-violet-500/15 text-indigo-500",

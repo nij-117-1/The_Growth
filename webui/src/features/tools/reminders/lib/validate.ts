@@ -23,24 +23,28 @@ export interface ReminderInput {
   weekdays: number[];
 }
 
-export type ReminderCheck = { ok: true; value: Omit<Reminder, "id" | "createdAt" | "enabled"> } | { ok: false; error: string };
+export type ReminderField = "name" | "every" | "window" | "weekdays";
+
+export type ReminderCheck =
+  | { ok: true; value: Omit<Reminder, "id" | "createdAt" | "enabled"> }
+  | { ok: false; error: string; field: ReminderField };
 
 export function validateReminderInput(input: ReminderInput): ReminderCheck {
   const name = input.name.trim();
-  if (!name) return { ok: false, error: "Give the reminder a name." };
+  if (!name) return { ok: false, error: "Give the reminder a name.", field: "name" };
 
   const every = Number(input.every.trim());
   const limits = UNIT_LIMITS[input.unit];
   if (!Number.isInteger(every) || every < limits.min || every > limits.max) {
-    return { ok: false, error: `Repeat every ${limits.min} to ${limits.max} ${input.unit}.` };
+    return { ok: false, error: `Repeat every ${limits.min} to ${limits.max} ${input.unit}.`, field: "every" };
   }
 
   if (parseClock(input.windowStart) === null || parseClock(input.windowEnd) === null) {
-    return { ok: false, error: "Active times must look like 09:00." };
+    return { ok: false, error: "Choose both active times.", field: "window" };
   }
 
   const weekdays = [...new Set(input.weekdays.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b);
-  if (weekdays.length === 0) return { ok: false, error: "Pick at least one day." };
+  if (weekdays.length === 0) return { ok: false, error: "Pick at least one day.", field: "weekdays" };
 
   return {
     ok: true,

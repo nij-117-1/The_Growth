@@ -5,8 +5,10 @@
  * Ported from the React Native app's language-profiles/lib/profiles.ts.
  */
 import type { LanguageProfile, LanguageProfilesState } from "../types";
+import { LANGUAGE_OPTIONS } from "./options";
 
 export const PROFILE_TEXT_MAX = 100;
+export const PROFILES_MAX = 20;
 
 /** Thrown by pure state transitions when a request breaks a rule. The message is safe to show. */
 export class ProfileError extends Error {
@@ -37,6 +39,20 @@ export function languagePair(profile: LanguageProfile): { nativeLanguage: string
 
 export function describePair(profile: LanguageProfile): string {
   return `${profile.nativeLanguage} → ${profile.targetLanguage}`;
+}
+
+/** Trims and collapses spacing, and gives a typed preset name ("french") its usual spelling. */
+export function cleanLanguage(value: string): string {
+  const text = value.trim().replace(/\s+/g, " ");
+  return LANGUAGE_OPTIONS.find((option) => option.value.toLowerCase() === text.toLowerCase())?.value ?? text;
+}
+
+export function samePair(
+  a: { nativeLanguage: string; targetLanguage: string },
+  b: { nativeLanguage: string; targetLanguage: string },
+): boolean {
+  const key = (value: string) => cleanLanguage(value).toLowerCase();
+  return key(a.nativeLanguage) === key(b.nativeLanguage) && key(a.targetLanguage) === key(b.targetLanguage);
 }
 
 export function validateProfile(input: { name: string; nativeLanguage: string; targetLanguage: string }): string | null {
@@ -88,9 +104,21 @@ export function getActiveProfile(state: LanguageProfilesState): LanguageProfile 
   return state.profiles.find((profile) => profile.id === state.activeProfileId) ?? state.profiles[0];
 }
 
-/** Adds a profile, or replaces it when the id already exists. The active profile does not change. */
+/**
+ * Adds a profile, or replaces it when the id already exists. The active profile does not change.
+ * Throws ProfileError when a new or changed pair repeats another profile, or the list is full.
+ */
 export function upsertProfileInState(state: LanguageProfilesState, profile: LanguageProfile): LanguageProfilesState {
-  const exists = state.profiles.some((item) => item.id === profile.id);
+  const previous = state.profiles.find((item) => item.id === profile.id);
+  const exists = previous !== undefined;
+  // Older saved data may hold repeats, so renaming one of those is still allowed.
+  if (!previous || !samePair(previous, profile)) {
+    const repeat = state.profiles.find((item) => item.id !== profile.id && samePair(item, profile));
+    if (repeat) throw new ProfileError(`You already have this pair, saved as "${repeat.name}".`);
+  }
+  if (!exists && state.profiles.length >= PROFILES_MAX) {
+    throw new ProfileError(`You can keep up to ${PROFILES_MAX} profiles. Delete one first.`);
+  }
   const profiles = exists
     ? state.profiles.map((item) => (item.id === profile.id ? profile : item))
     : [...state.profiles, profile];

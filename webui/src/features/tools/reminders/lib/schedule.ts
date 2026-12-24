@@ -1,18 +1,19 @@
 // src/features/tools/reminders/lib/schedule.ts
 /**
- * Works out when a reminder fires. Times are computed in the browser's local time zone and only
- * inside the active window and on the allowed weekdays. A step that lands outside them is skipped.
+ * Works out when a reminder fires, in the browser's local time zone. Times are predictable:
+ * - Shorter than a day: counted from the window start, each day. "Every 2 hours, 09:00 to 21:00"
+ *   fires at 09:00, 11:00, ... 19:00. The window end itself is not included.
+ * - Whole days (days, or a multiple of 24 hours): at the window start, every N days counted from
+ *   the day the reminder was made. A day that is not allowed moves to the next allowed one.
+ * - Longer odd steps (for example 36 hours): counted from the first window start, and a time that
+ *   lands outside the window or weekdays is skipped.
+ * Nothing fires before the reminder was created.
  */
 import type { Reminder, ReminderUnit } from "../types";
 
-export const HORIZON_DAYS = 7;
-export const MAX_SCHEDULED = 60;
-/** Caps catch-up work after a long pause (for example a laptop asleep for weeks). */
-const MAX_CATCH_UP_STEPS = 500;
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MINUTES = 24 * 60;
+/** Missed times older than this are not reported (for example a laptop asleep for weeks). */
+const MAX_CATCH_UP_MS = 7 * DAY_MINUTES * 60_000;
 
 export function parseClock(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
@@ -34,78 +35,82 @@ export function inWindow(minuteOfDay: number, start: number, end: number): boole
   return start < end ? minuteOfDay >= start && minuteOfDay < end : minuteOfDay >= start || minuteOfDay < end;
 }
 
-export function stepMs(every: number, unit: ReminderUnit): number {
-  if (unit === "minutes") return every * MINUTE_MS;
-  if (unit === "hours") return every * HOUR_MS;
-  return every * DAY_MS;
+export function stepMinutes(every: number, unit: ReminderUnit): number {
+  if (unit === "minutes") return every;
+  if (unit === "hours") return every * 60;
+  return every * DAY_MINUTES;
 }
 
-/** The first moment at or after `from` that is on an allowed weekday and at the window start time. */
-function nextWindowStart(from: Date, startMinute: number, weekdays: number[]): Date | null {
-  for (let offset = 0; offset <= 8; offset += 1) {
-    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset, Math.floor(startMinute / 60), startMinute % 60);
-    if (weekdays.includes(day.getDay()) && day.getTime() >= from.getTime()) return day;
-  }
-  return null;
+/** A local calendar day as a whole number, so day differences ignore clock changes. */
+function dayNumber(date: Date): number {
+  return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (DAY_MINUTES * 60_000));
 }
 
-/** Upcoming times from `from` onward, anchored at `from` the way the RN app schedules them. Used for display. */
-export function occurrencesFor(reminder: Reminder, from: Date, horizon: Date): Date[] {
-  if (!reminder.enabled || reminder.weekdays.length === 0 || reminder.every < 1) return [];
-  const start = parseClock(reminder.windowStart);
-  const end = parseClock(reminder.windowEnd);
-  if (start === null || end === null) return [];
-
-  const interval = stepMs(reminder.every, reminder.unit);
-  const fromMinute = from.getHours() * 60 + from.getMinutes();
-  const canStartNow =
-    reminder.unit !== "days" && reminder.weekdays.includes(from.getDay()) && inWindow(fromMinute, start, end);
-
-  const anchor = canStartNow
-    ? new Date(Math.ceil(from.getTime() / MINUTE_MS) * MINUTE_MS)
-    : nextWindowStart(from, start, reminder.weekdays);
-  if (!anchor) return [];
-
-  const occurrences: Date[] = [];
-  for (let time = anchor.getTime(); time <= horizon.getTime() && occurrences.length < MAX_SCHEDULED; time += interval) {
-    const at = new Date(time);
-    if (reminder.weekdays.includes(at.getDay()) && inWindow(at.getHours() * 60 + at.getMinutes(), start, end)) {
-      occurrences.push(at);
-    }
-  }
-  return occurrences;
+/** `minutes` after local midnight of the day `offset` days from `base`. */
+function at(base: Date, offset: number, minutes: number): Date {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset, 0, minutes);
 }
 
-export function nextOccurrence(reminder: Reminder, now: Date): Date | null {
-  const horizon = new Date(now.getTime() + HORIZON_DAYS * DAY_MS);
-  return occurrencesFor(reminder, now, horizon)[0] ?? null;
-}
-
-/**
- * Times in (after, upTo] that the reminder should fire. The grid starts at the reminder's creation
- * time, so it does not move between checks. That keeps each occurrence firing exactly once.
- */
+/** Fire times in (after, upTo], oldest first. */
 export function occurrencesBetween(reminder: Reminder, after: Date, upTo: Date): Date[] {
   if (!reminder.enabled || reminder.weekdays.length === 0 || reminder.every < 1) return [];
   const start = parseClock(reminder.windowStart);
   const end = parseClock(reminder.windowEnd);
-  if (start === null || end === null) return [];
   const createdMs = Date.parse(reminder.createdAt);
-  if (Number.isNaN(createdMs)) return [];
+  if (start === null || end === null || Number.isNaN(createdMs)) return [];
 
-  const step = stepMs(reminder.every, reminder.unit);
-  const anchor = Math.ceil(createdMs / MINUTE_MS) * MINUTE_MS;
-  const lastIndex = Math.floor((upTo.getTime() - anchor) / step);
-  if (lastIndex < 0) return [];
-  const firstIndex = Math.max(Math.floor((after.getTime() - anchor) / step) + 1, lastIndex - MAX_CATCH_UP_STEPS + 1, 0);
-
+  const fromMs = Math.max(after.getTime(), createdMs, upTo.getTime() - MAX_CATCH_UP_MS);
+  const from = new Date(fromMs);
+  const step = stepMinutes(reminder.every, reminder.unit);
+  const created = new Date(createdMs);
   const due: Date[] = [];
-  for (let index = firstIndex; index <= lastIndex; index += 1) {
-    const at = new Date(anchor + index * step);
-    if (at.getTime() <= after.getTime()) continue;
-    if (reminder.weekdays.includes(at.getDay()) && inWindow(at.getHours() * 60 + at.getMinutes(), start, end)) {
-      due.push(at);
+  const add = (time: Date) => {
+    const ms = time.getTime();
+    if (ms > fromMs && ms <= upTo.getTime()) due.push(time);
+  };
+  const allowed = (date: Date) => reminder.weekdays.includes(date.getDay());
+
+  // Begin one day early so a window that crosses midnight is included.
+  const firstOffset = -1;
+  const lastOffset = dayNumber(upTo) - dayNumber(from);
+
+  if (step % DAY_MINUTES === 0) {
+    const every = step / DAY_MINUTES;
+    for (let offset = 0; offset <= lastOffset; offset += 1) {
+      const day = at(from, offset, start);
+      if (!allowed(day)) continue;
+      // Fires when a due day falls after the previous allowed day, up to and including this one.
+      let gap = 1;
+      while (!allowed(at(from, offset - gap, start))) gap += 1;
+      const since = dayNumber(day) - dayNumber(created);
+      if (since >= 0 && Math.floor(since / every) > Math.floor((since - gap) / every)) add(day);
+    }
+  } else if (step < DAY_MINUTES) {
+    const length = (end - start + DAY_MINUTES) % DAY_MINUTES || DAY_MINUTES;
+    for (let offset = firstOffset; offset <= lastOffset; offset += 1) {
+      for (let minute = 0; minute < length; minute += step) {
+        const time = at(from, offset, start + minute);
+        if (allowed(time)) add(time);
+      }
+    }
+  } else {
+    const anchor = at(created, 0, start).getTime();
+    const stepMs = step * 60_000;
+    for (let index = Math.max(0, Math.floor((fromMs - anchor) / stepMs)); anchor + index * stepMs <= upTo.getTime(); index += 1) {
+      const time = new Date(anchor + index * stepMs);
+      if (allowed(time) && inWindow(time.getHours() * 60 + time.getMinutes(), start, end)) add(time);
     }
   }
   return due;
+}
+
+/** The first fire time after `now`, looking far enough ahead for the longest repeat. */
+export function nextOccurrence(reminder: Reminder, now: Date): Date | null {
+  const span = Math.ceil(stepMinutes(reminder.every, reminder.unit) / DAY_MINUTES) * DAY_MINUTES * 60_000;
+  for (let week = 0; week * MAX_CATCH_UP_MS <= span + MAX_CATCH_UP_MS; week += 1) {
+    const from = new Date(now.getTime() + week * MAX_CATCH_UP_MS);
+    const next = occurrencesBetween(reminder, from, new Date(from.getTime() + MAX_CATCH_UP_MS))[0];
+    if (next) return next;
+  }
+  return null;
 }

@@ -5,11 +5,24 @@
  */
 import { z } from "zod";
 
-export const FlexibleWriterFormSchema = z.object({
-  system_prompt: z.string().trim().min(1, "System prompt is required").max(2000),
-  input_data: z.string().trim().min(1, "Input data is required").max(20000),
-  additional_user_input: z.string().trim().max(2000).default(""),
-});
+export const FlexibleWriterFormSchema = z
+  .object({
+    system_prompt: z.string().trim().max(2000, "Keep the persona under 2,000 characters.").default(""),
+    input_data: z
+      .string()
+      .trim()
+      .min(1, "Paste the text to work on.")
+      .max(20000, "Keep the text under 20,000 characters."),
+    additional_user_input: z
+      .string()
+      .trim()
+      .max(2000, "Keep the instruction under 2,000 characters.")
+      .default(""),
+  })
+  .refine((values) => values.system_prompt || values.additional_user_input, {
+    path: ["additional_user_input"],
+    message: "Say what to do with the text, or set a persona below.",
+  });
 export type FlexibleWriterFormValues = z.infer<typeof FlexibleWriterFormSchema>;
 
 export const FlexibleWriterRequestSchema = z.object({

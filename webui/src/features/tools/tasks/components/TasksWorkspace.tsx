@@ -37,7 +37,7 @@ function MenuRow() {
         aria-expanded={isMobile ? openMobile : open}
       >
         <PanelLeftIcon />
-        Views &amp; projects
+        Projects, labels &amp; tools
       </Button>
       <SidebarTrigger aria-label="Open or close the task menu" className="hidden md:inline-flex" />
     </div>

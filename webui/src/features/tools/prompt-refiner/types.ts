@@ -5,6 +5,8 @@ export interface PromptRefinerFormValues {
   originalPrompt: string;
   goal: string;
   constraints: string;
+  /** Answers to the model's clarifying questions, as question and answer lines. */
+  details?: string;
 }
 
 export interface PromptRefinerResult {

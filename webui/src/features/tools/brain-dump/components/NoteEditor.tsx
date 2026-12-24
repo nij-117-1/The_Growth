@@ -1,11 +1,11 @@
 "use client";
-// Note editor: title and text, the #tags found in them, pin, delete, and save.
-// Ported from the RN NoteEditForm and useNoteEditor hook. Delete asks for confirmation first, as the RN Alert did.
+// Note editor: title and text, the #tags found in them, pin, and delete. Changes save themselves.
+// Delete asks for confirmation first.
 
-import { useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Pin, Save, SearchX, Trash2 } from "lucide-react";
+import { ArrowLeft, Pin, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +18,10 @@ import type { Note } from "../types";
 /** Matches BODY_MAX in actions.ts. Longer text is cut on the server, so the editor stops it here and says so. */
 const BODY_MAX_LENGTH = 20000;
 const BODY_WARN_AT = 18000;
+const SAVE_DELAY_MS = 800;
+const OFFLINE = { ok: false as const, error: "Could not reach the server. Your text is still here." };
+
+type SaveStatus = "saved" | "unsaved" | "saving" | "failed";
 
 export function NoteEditor({ id }: { id: string }) {
   const router = useRouter();
@@ -27,15 +31,17 @@ export function NoteEditor({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    getNoteAction(id).then((result) => {
-      if (!active) return;
-      if (result.ok) {
-        setLoadError(null);
-        setNote(result.data);
-      } else {
-        setLoadError(result.error);
-      }
-    });
+    getNoteAction(id)
+      .catch(() => ({ ok: false as const, error: "Check your connection and try again." }))
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          setLoadError(null);
+          setNote(result.data);
+        } else {
+          setLoadError(result.error);
+        }
+      });
     return () => {
       active = false;
     };
@@ -68,7 +74,11 @@ export function NoteEditor({ id }: { id: string }) {
   }
 
   if (note === undefined) {
-    return <p className="text-sm text-muted-foreground">Loading note…</p>;
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading note…
+      </p>
+    );
   }
 
   if (note === null) {
@@ -90,53 +100,73 @@ export function NoteEditor({ id }: { id: string }) {
 function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void }) {
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
-  const [saved, setSaved] = useState({ title: note.title, body: note.body });
+  const [status, setStatus] = useState<SaveStatus>("saved");
   const [pinned, setPinned] = useState(note.pinned);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
 
-  const dirty = title !== saved.title || body !== saved.body;
+  const latest = useRef({ title: note.title, body: note.body });
+  const saved = useRef({ title: note.title.trim(), body: note.body.trim() });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deleted = useRef(false);
+
+  const empty = !title.trim() && !body.trim();
   const tags = extractTags(`${title}\n${body}`);
+
+  /** Saves the newest text if it differs from the stored text. An emptied note keeps its last saved version. */
+  const persist = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (deleted.current) return;
+    const next = { title: latest.current.title.trim(), body: latest.current.body.trim() };
+    if (next.title === saved.current.title && next.body === saved.current.body) {
+      setStatus("saved");
+      return;
+    }
+    if (!next.title && !next.body) return;
+    setStatus("saving");
+    const result = await updateNoteAction(note.id, next).catch(() => OFFLINE);
+    if (!result.ok) {
+      setStatus("failed");
+      setError(result.error);
+      return;
+    }
+    saved.current = next;
+    setError(null);
+    const current = latest.current;
+    setStatus(current.title.trim() === next.title && current.body.trim() === next.body ? "saved" : "unsaved");
+  }, [note.id]);
+
+  function change(patch: Partial<{ title: string; body: string }>) {
+    latest.current = { ...latest.current, ...patch };
+    setTitle(latest.current.title);
+    setBody(latest.current.body);
+    setStatus("unsaved");
+    setError(null);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void persist(), SAVE_DELAY_MS);
+  }
+
+  // Save anything still waiting when the editor closes.
+  useEffect(() => () => void persist(), [persist]);
 
   // Warn before the tab closes or reloads while there are unsaved edits.
   useEffect(() => {
-    if (!dirty) return;
+    if (status === "saved") return;
     function warnBeforeLeaving(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, [dirty]);
+  }, [status]);
 
   function confirmLeaving(event: MouseEvent<HTMLAnchorElement>) {
-    if (dirty && !window.confirm("Leave this note? Your unsaved changes will be lost.")) {
+    if (status === "failed" && !window.confirm("This note could not be saved. Leave and lose the latest changes?")) {
       event.preventDefault();
     }
   }
 
-  async function save() {
-    const nextTitle = title.trim();
-    const nextBody = body.trim();
-    if (!nextTitle && !nextBody) {
-      setError("A note needs a title or some text.");
-      return;
-    }
-    setPending(true);
-    setError(null);
-    const result = await updateNoteAction(note.id, { title: nextTitle, body: nextBody });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setTitle(nextTitle);
-    setBody(nextBody);
-    setSaved({ title: nextTitle, body: nextBody });
-    toast.success("Note saved.");
-  }
-
   async function togglePin() {
-    const result = await togglePinAction(note.id);
+    const result = await togglePinAction(note.id).catch(() => OFFLINE);
     if (!result.ok) {
       toast.error(result.error);
       return;
@@ -145,9 +175,11 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
   }
 
   async function remove() {
-    if (!window.confirm(`Delete "${displayTitle(note)}"? It cannot be recovered.`)) return;
-    const result = await deleteNoteAction(note.id);
+    if (!window.confirm(`Delete "${displayTitle({ ...note, title, body })}"? It cannot be recovered.`)) return;
+    deleted.current = true;
+    const result = await deleteNoteAction(note.id).catch(() => OFFLINE);
     if (!result.ok) {
+      deleted.current = false;
       toast.error(result.error);
       return;
     }
@@ -158,10 +190,10 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
     <div
       className="mx-auto flex w-full max-w-3xl flex-col gap-6"
       onKeyDown={(event) => {
-        // Ctrl+S or Cmd+S saves, as in a document editor.
+        // Ctrl+S or Cmd+S saves at once, for people who press it out of habit.
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
           event.preventDefault();
-          if (dirty && !pending) void save();
+          void persist();
         }
       }}
     >
@@ -194,13 +226,9 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
             <Label htmlFor="bd-title">Title (optional)</Label>
             <VoiceInput className="h-11 md:h-8"
               id="bd-title"
-              placeholder="e.g. Call the bank"
+              placeholder="Leave empty to use the first line"
               value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                setError(null);
-              }}
-              disabled={pending}
+              onChange={(event) => change({ title: event.target.value })}
               maxLength={200}
             />
           </div>
@@ -211,11 +239,9 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
               className="min-h-56"
               placeholder="Write it all down."
               value={body}
-              onChange={(event) => {
-                setBody(event.target.value);
-                setError(null);
-              }}
-              disabled={pending}
+              onChange={(event) => change({ body: event.target.value })}
+              aria-invalid={empty}
+              aria-describedby={empty ? "bd-empty" : undefined}
               maxLength={BODY_MAX_LENGTH}
             />
             {body.length >= BODY_WARN_AT ? (
@@ -228,26 +254,28 @@ function NoteEditorForm({ note, onDeleted }: { note: Note; onDeleted: () => void
         </CardContent>
       </Card>
 
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+      {empty ? (
+        <p id="bd-empty" role="alert" className="text-sm text-destructive">
+          A note needs a title or some text. The last saved version is kept until you type something.
         </p>
       ) : null}
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <p>Not saved. {error}</p>
+          <Button type="button" variant="outline" className="h-11 text-foreground sm:h-8" onClick={() => void persist()}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background py-3 sm:static sm:border-0 sm:bg-transparent sm:py-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="ghost" className="h-11 text-destructive sm:h-9" onClick={() => void remove()}>
           <Trash2 />
           Delete note
         </Button>
-        <div className="flex items-center gap-3">
-          <p role="status" className="text-sm text-muted-foreground">
-            {pending ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
-          </p>
-          <Button type="button" className="h-11 sm:h-9" onClick={() => void save()} disabled={!dirty || pending}>
-            <Save />
-            Save note
-          </Button>
-        </div>
+        <p role="status" className="text-sm text-muted-foreground">
+          {status === "saving" ? "Saving…" : status === "saved" ? "All changes saved" : "Not saved yet"}
+        </p>
       </div>
     </div>
   );

@@ -22,7 +22,8 @@ export const RecipeFinderResultSchema = z.object({
   recipes: z.array(RecipeSchema),
   summary: z.string(),
 });
-export type RecipeFinderResult = z.infer<typeof RecipeFinderResultSchema>;
+/** restrictions_used is what the user asked for. Results saved by older versions lack it. */
+export type RecipeFinderResult = z.infer<typeof RecipeFinderResultSchema> & { restrictions_used?: string };
 
 export interface RecipeFinderPayload {
   file: File | null;

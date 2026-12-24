@@ -11,7 +11,7 @@ export const languageTesterTools: LearningTool[] = [
     title: "Multiple-Choice Test",
     shortTitle: "MCQ Test",
     description:
-      "Generate a personalized multiple-choice assessment tuned to your CEFR level and scenario.",
+      "Check what you know with questions at your level, with every answer explained.",
     href: "/linguistic/language-tester",
     icon: ListChecks,
     accent: "from-emerald-500/15 to-teal-500/15 text-emerald-500",
@@ -21,7 +21,7 @@ export const languageTesterTools: LearningTool[] = [
     title: "Fill in the Blank",
     shortTitle: "Fill in the Blank",
     description:
-      "Generate sentence-completion questions and get answers evaluated for typos and grammar.",
+      "Type the missing word and get help with each mistake.",
     href: "/linguistic/language-tester/fib",
     icon: TextCursorInput,
     accent: "from-cyan-500/15 to-sky-500/15 text-cyan-500",
@@ -31,7 +31,7 @@ export const languageTesterTools: LearningTool[] = [
     title: "Translation Challenge",
     shortTitle: "Challenge",
     description:
-      "Generate an active or passive translation challenge and compare with the reference answer.",
+      "Translate a real-life line and get your answer corrected.",
     href: "/linguistic/language-tester/challenge",
     icon: Repeat,
     accent: "from-blue-500/15 to-indigo-500/15 text-blue-500",

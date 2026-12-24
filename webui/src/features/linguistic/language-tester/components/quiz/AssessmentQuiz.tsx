@@ -2,8 +2,8 @@
 /**
  * Interactive multiple-choice quiz rendered from an AssessmentResponse.
  * Each question is a radio group (arrow keys move between options). The user answers every
- * question, then checks; the answers are compared with the backend-provided correct letters
- * and the explanations are revealed.
+ * question, then checks; the explanations are revealed, and the missed questions can be retried.
+ * Answers are saved with the result, so a refresh keeps them.
  */
 "use client";
 
@@ -13,15 +13,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
-import type { AssessmentResponse, McqQuestion } from "../../types";
+import type { AssessmentResult, McqQuestion } from "../../types";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
 
-export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
+interface AssessmentQuizProps {
+  result: AssessmentResult;
+  onProgress: (progress: NonNullable<AssessmentResult["progress"]>) => void;
+}
+
+export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   // Answers are keyed by question position so duplicate AI-written ids cannot clash.
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [checked, setChecked] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, string>>(result.progress?.answers ?? {});
+  const [checked, setChecked] = useState(result.progress?.checked ?? false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
+  const justChecked = useRef(false);
 
   const total = result.questions.length;
   const unanswered = result.questions.filter((_, index) => answers[index] === undefined).length;
@@ -29,46 +35,56 @@ export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
 
   // The Check button is replaced once answers are checked, so move focus to the score.
   useEffect(() => {
-    if (checked) summaryRef.current?.focus();
+    if (checked && justChecked.current) summaryRef.current?.focus();
   }, [checked]);
 
+  const save = (nextAnswers: Record<string, string>, nextChecked: boolean) => {
+    setAnswers(nextAnswers);
+    setChecked(nextChecked);
+    onProgress({ answers: nextAnswers, checked: nextChecked });
+  };
+
   const selectOption = (index: number, letter: string) => {
-    if (checked) return;
-    setAnswers((current) => ({ ...current, [index]: letter }));
+    if (!checked) save({ ...answers, [index]: letter }, false);
   };
 
   const handleCheck = () => {
-    setChecked(true);
+    justChecked.current = true;
+    save(answers, true);
+  };
+
+  /** Keeps the right answers and clears the rest. */
+  const retryMissed = () => {
+    const kept = result.questions.flatMap((question, index) =>
+      answers[index] === question.correct ? [[String(index), question.correct]] : [],
+    );
+    save(Object.fromEntries(kept), false);
+    summaryRef.current?.focus();
   };
 
   const handleReset = () => {
-    setAnswers({});
-    setChecked(false);
-    // The Try Again button is replaced by a disabled Check button, so keep focus on the summary.
+    save({}, false);
     summaryRef.current?.focus();
   };
 
   let summary: string;
   if (checked) summary = `Score: ${score} / ${total}`;
-  else if (total === 0) summary = "This assessment has no questions. Generate it again.";
   else if (unanswered > 0) summary = `${unanswered} of ${total} left to answer.`;
   else summary = `All ${total} answered. Check when you are ready.`;
 
   return (
     <div className="space-y-4">
-      {(result.assessment_title || result.level_rationale) && (
-        <header className="space-y-1">
-          {result.assessment_title && (
-            <h2 className="text-xl font-bold tracking-tight">{result.assessment_title}</h2>
-          )}
-          {result.level_rationale && (
-            <MarkdownContent content={result.level_rationale} listen={false} size="compact" className="text-sm text-muted-foreground" />
-          )}
-        </header>
+      {result.assessment_title && (
+        <h2 dir="auto" className="text-lg font-semibold tracking-tight">
+          {result.assessment_title}
+        </h2>
       )}
-      <p className="text-xs text-muted-foreground">
-        AI-generated questions. If an explanation looks wrong, check it against your course material.
-      </p>
+      {result.level_rationale && (
+        <details className="rounded-lg border border-border/70 px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-9">Why these fit your level</summary>
+          <MarkdownContent content={result.level_rationale} listen={false} size="compact" dir="auto" className="pb-3 text-muted-foreground" />
+        </details>
+      )}
 
       {result.questions.map((question, index) => (
         <QuestionCard
@@ -95,12 +111,19 @@ export function AssessmentQuiz({ result }: { result: AssessmentResponse }) {
           {summary}
         </p>
         {checked ? (
-          <Button variant="outline" onClick={handleReset} className="h-11 gap-1.5 sm:h-9">
-            Try Again
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {score < total && (
+              <Button type="button" onClick={retryMissed} className="h-11 sm:h-9">
+                Retry missed ({total - score})
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={handleReset} className="h-11 sm:h-9">
+              Start over
+            </Button>
+          </div>
         ) : (
-          <Button onClick={handleCheck} disabled={total === 0 || unanswered > 0} className="h-11 sm:h-9">
-            Check Answers
+          <Button type="button" onClick={handleCheck} disabled={unanswered > 0} className="h-11 sm:h-9">
+            Check answers
           </Button>
         )}
       </div>
@@ -145,7 +168,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
       <CardHeader>
         <CardTitle id={titleId} className="text-base leading-relaxed">
           <span className="mr-2 text-muted-foreground">{index + 1}.</span>
-          {question.text}
+          <span dir="auto">{question.text}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -180,7 +203,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
                 )}
               >
                 <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">{letter}</span>
-                <span className="min-w-0 flex-1">{text}</span>
+                <span dir="auto" className="min-w-0 flex-1">{text}</span>
                 {checked && isThisCorrect && (
                   <>
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
@@ -213,6 +236,8 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
               <MarkdownContent
                 content={question.explanation}
                 listen={false}
+                size="compact"
+                dir="auto"
                 className="mt-1 text-muted-foreground"
               />
             )}

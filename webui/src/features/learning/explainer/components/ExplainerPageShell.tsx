@@ -47,6 +47,8 @@ interface ExplainerPageShellProps {
    * while busy. The server action keeps running, but its result is discarded on the client.
    */
   onStop?: () => void;
+  /** Change this value (for example a counter) to open the result, as when a saved item is reopened. */
+  showResultKey?: number;
 }
 
 type Phase = "form" | "result";
@@ -71,9 +73,12 @@ export function ExplainerPageShell({
   backLabel = "New query",
   resultLabel = "View last result",
   onStop,
+  showResultKey = 0,
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
   const gridRef = useRef<HTMLDivElement>(null);
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const [clamped, setClamped] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const stopNoticeRef = useRef<HTMLParagraphElement>(null);
@@ -83,7 +88,28 @@ export function ExplainerPageShell({
   const [aboutOpen, setAboutOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("form");
   const [stopNotice, setStopNotice] = useState(false);
+  const [shownKey, setShownKey] = useState(showResultKey);
+  if (showResultKey !== shownKey) {
+    setShownKey(showResultKey);
+    setPhase("result");
+  }
   const onResultPage = phase === "result";
+
+  useEffect(() => {
+    if (!showResultKey || !window.matchMedia(NARROW_QUERY).matches) return;
+    resultRef.current?.scrollIntoView({ block: "start" });
+    resultRef.current?.focus({ preventScroll: true });
+  }, [showResultKey]);
+
+  // Phones: offer "Read more" only when the two-line clamp really hides text. While open, the
+  // last answer is kept, so "Show less" stays.
+  useEffect(() => {
+    const el = descriptionRef.current;
+    if (!el || aboutOpen || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setClamped(el.scrollHeight > el.clientHeight + 1));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [aboutOpen, description]);
 
   // Desktop: cap the sticky form to the space visible below it.
   useEffect(() => {
@@ -212,6 +238,7 @@ export function ExplainerPageShell({
         <div className="min-w-0 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
           <p
+            ref={descriptionRef}
             className={cn(
               "max-w-2xl text-sm text-muted-foreground",
               !aboutOpen && "line-clamp-2 sm:line-clamp-none"
@@ -219,14 +246,16 @@ export function ExplainerPageShell({
           >
             {description}
           </p>
-          <button
-            type="button"
-            className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
-            aria-expanded={aboutOpen}
-            onClick={() => setAboutOpen((open) => !open)}
-          >
-            {aboutOpen ? "Show less" : "Read more"}
-          </button>
+          {(clamped || aboutOpen) && (
+            <button
+              type="button"
+              className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
+              aria-expanded={aboutOpen}
+              onClick={() => setAboutOpen((open) => !open)}
+            >
+              {aboutOpen ? "Show less" : "Read more"}
+            </button>
+          )}
         </div>
         {/* Empty (and hidden) when the action only portals into the navbar. */}
         <div className="flex flex-wrap items-center gap-2 empty:hidden lg:shrink-0 lg:justify-end">

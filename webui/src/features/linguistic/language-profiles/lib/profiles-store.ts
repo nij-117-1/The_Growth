@@ -8,14 +8,11 @@
  */
 import "server-only";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
-import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
+import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { getActiveProfile, languagePair, normalizeProfilesState, ProfileError } from "./profiles";
 import type { LanguageProfile, LanguageProfilesState } from "../types";
 
 const NAMESPACE = "language-profiles";
-
-// Serialises read-modify-write cycles so two quick changes cannot overwrite each other.
-let writeQueue: Promise<unknown> = Promise.resolve();
 
 export async function getLanguageProfilesForCurrentUser(): Promise<LanguageProfilesState> {
   const identity = await getCurrentIdentity();
@@ -45,12 +42,9 @@ export async function updateLanguageProfilesForCurrentUser(
   change: (current: LanguageProfilesState) => LanguageProfilesState,
 ): Promise<LanguageProfilesState> {
   const identity = await getCurrentIdentity();
-  const run = writeQueue.then(async () => {
-    const current = normalizeProfilesState(await readUserData<unknown>(identity.username, NAMESPACE, null));
-    const next = normalizeProfilesState(change(current));
-    await writeUserData(identity.username, NAMESPACE, next);
-    return next;
-  });
-  writeQueue = run.catch(() => undefined);
-  return run;
+  // The whole read-modify-write runs under the file lock, so two quick changes cannot overwrite each other.
+  const saved = await updateUserData<unknown>(identity.username, NAMESPACE, null, (raw) =>
+    normalizeProfilesState(change(normalizeProfilesState(raw))),
+  );
+  return normalizeProfilesState(saved);
 }

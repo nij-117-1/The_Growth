@@ -11,12 +11,18 @@ export type DiagramFormat = z.infer<typeof DiagramFormatSchema>;
 
 export const DiagramFormSchema = z.object({
   format: DiagramFormatSchema.default("mermaid"),
-  instruction: z.string().trim().min(1, "Instruction is required").max(2000),
-  context: z.string().trim().max(2000).default(""),
-  existing_mermaid: z.string().trim().max(20000).default(""),
-  existing_drawio: z.string().trim().max(20000).default(""),
+  instruction: z.string().trim().min(1, "Instruction is required").max(2000, "Keep the instruction under 2,000 characters"),
+  context: z.string().trim().max(2000, "Keep the context under 2,000 characters").default(""),
+  existing_mermaid: z.string().trim().max(60000, "The code is too long to send. Start a new diagram.").default(""),
+  existing_drawio: z.string().trim().max(100000, "The diagram is too large to send. Start a new diagram.").default(""),
 });
 export type DiagramFormValues = z.infer<typeof DiagramFormSchema>;
+
+/** What the action accepts: the form, plus the error to repair after a failed render. */
+export const DiagramActionInputSchema = DiagramFormSchema.extend({
+  render_error: z.string().max(2000).optional(),
+});
+export type DiagramActionInput = z.infer<typeof DiagramActionInputSchema>;
 
 export const DiagramRequestSchema = z.object({
   format: DiagramFormatSchema,
@@ -33,3 +39,5 @@ export const DiagramResponseSchema = z.object({
   status: z.string().default("success"),
 });
 export type DiagramResponse = z.infer<typeof DiagramResponseSchema>;
+
+export type DiagramActionResult = { ok: true; data: DiagramResponse } | { ok: false; error: string };

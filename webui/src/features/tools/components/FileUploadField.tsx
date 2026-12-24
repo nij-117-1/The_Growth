@@ -75,6 +75,7 @@ export function FileUploadField({
         accept={accept}
         className="sr-only"
         disabled={disabled}
+        aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? errorId : undefined}
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
@@ -130,6 +131,7 @@ export function FileUploadField({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           disabled={disabled}
+          aria-describedby={error || hint ? errorId : undefined}
           className={cn(
             "flex min-h-28 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-6 text-sm text-muted-foreground outline-none transition-colors",
             "hover:border-primary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",

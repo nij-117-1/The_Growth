@@ -9,9 +9,14 @@
  * Links wrapped in DDG redirectors (`/l/?uddg=…`) are unwrapped.
  */
 import type { SearchRequest, WebSearchResult } from "../types";
+import { SearchError } from "./search-error";
+import { safeHttpUrl } from "./safe-url";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_HTML_CHARS = 3_000_000;
+
+const BLOCKED =
+  "DuckDuckGo is asking this server to prove it is not a bot, so it returned no results. Wait a few minutes, or switch the engine to SearXNG.";
 
 const BROWSER_UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -36,16 +41,17 @@ export interface SearchProviderPage {
 // Parsing
 // ---------------------------------------------------------------------------
 
-/** Decodes HTML entities and strips nested tags from scraped text. */
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Strips nested tags and decodes HTML entities (once) in scraped text. */
 function cleanText(raw: string): string {
   return raw
     .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
+      if (name[0] !== "#") return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+      const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    })
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -54,27 +60,21 @@ function cleanText(raw: string): string {
 function resolveHref(href: string): string | null {
   let url = href.replace(/&amp;/g, "&");
   if (url.startsWith("//")) url = `https:${url}`;
+  else if (url.startsWith("/")) url = `https://duckduckgo.com${url}`;
 
-  const redirectParam = /[?&]uddg=([^&]+)/.exec(url);
-  if (redirectParam) {
-    try {
-      url = decodeURIComponent(redirectParam[1]);
-    } catch {
-      return null;
+  // Unwrap only DuckDuckGo's own redirector. A real result may have its own "uddg" parameter.
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "duckduckgo.com" || parsed.hostname.endsWith(".duckduckgo.com")) {
+      if (parsed.pathname === "/y.js") return null; // sponsored
+      url = parsed.searchParams.get("uddg") ?? url;
     }
+  } catch {
+    return null;
   }
 
   if (url.includes("duckduckgo.com/y.js")) return null; // sponsored
-  if (!/^https?:\/\//.test(url)) return null;
-  return url;
-}
-
-function toHost(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+  return safeHttpUrl(url)?.url ?? null;
 }
 
 /** First regex match group for `href="…"` inside a raw anchor tag. */
@@ -91,12 +91,14 @@ interface ParsedPage {
 function collectResults(page: ParsedPage, limit: number): WebSearchResult[] {
   const results: WebSearchResult[] = [];
   const seen = new Set<string>();
-  for (const hit of page.hits) {
+  for (const [index, hit] of page.hits.entries()) {
     if (results.length >= limit) break;
-    if (seen.has(hit.url)) continue;
+    if (seen.has(hit.url) || !hit.title) continue;
     seen.add(hit.url);
-    const snippet = page.snippets.find((item) => item.start > hit.end)?.text ?? "";
-    results.push({ title: hit.title, url: hit.url, host: toHost(hit.url), snippet });
+    // A snippet belongs to this result only if it comes before the next result.
+    const next = page.hits[index + 1]?.start ?? Infinity;
+    const snippet = page.snippets.find((item) => item.start > hit.end && item.start < next)?.text ?? "";
+    results.push({ title: hit.title, url: hit.url, host: safeHttpUrl(hit.url)?.host ?? "", snippet });
   }
   return results;
 }
@@ -149,9 +151,13 @@ function extractVqd(html: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
+/** DuckDuckGo's bot check page. The markers are specific, so a query word cannot trigger them. */
 function looksLikeChallenge(html: string): boolean {
-  const head = html.toLowerCase().slice(0, 3000);
-  return head.includes("anomaly") || head.includes("captcha") || head.includes("challenge");
+  return /anomaly-modal|anomaly\.js|challenge-form/.test(html);
+}
+
+function saysNoResults(html: string): boolean {
+  return /class=["'][^"']*\bno-results?\b|>\s*No results\./i.test(html);
 }
 
 // ---------------------------------------------------------------------------
@@ -186,18 +192,17 @@ async function fetchEndpoint(url: string, body: URLSearchParams): Promise<string
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    throw new Error(
-      `Unable to reach DuckDuckGo: ${error instanceof Error ? error.message : "network error"}`
-    );
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "request timed out" : "network error";
+    throw new SearchError(`Unable to reach DuckDuckGo (${reason}). Try again.`);
   }
 
   if (!response.ok) {
-    throw new Error(`DuckDuckGo request failed (HTTP ${response.status}).`);
+    throw new SearchError(`DuckDuckGo request failed (HTTP ${response.status}).`);
   }
 
   const text = await response.text();
   if (text.length > MAX_HTML_CHARS) {
-    throw new Error("DuckDuckGo returned an unexpectedly large page.");
+    throw new SearchError("DuckDuckGo returned an unexpectedly large page.");
   }
   return text;
 }
@@ -229,19 +234,22 @@ export async function searchDuckDuckGo(
   const body = buildRequestBody(request);
   const html = await fetchEndpoint("https://html.duckduckgo.com/html/", body);
 
-  if (!looksLikeChallenge(html)) {
-    const page = parseHtmlResults(html);
-    if (page.hits.length > 0) return finalizePage(page, request, limit, html);
-  }
+  const page = parseHtmlResults(html);
+  if (page.hits.length > 0) return finalizePage(page, request, limit, html);
+  if (saysNoResults(html)) return { results: [], nextStart: null };
 
   // Fallback: the lighter endpoint. Note: /lite honors q/kl/kp but not df.
   const liteBody = new URLSearchParams({ q: request.query, kl: request.region });
   liteBody.set("kp", request.safe_search);
   if (request.page > 1) liteBody.set("s", String((request.page - 1) * limit));
-  const lite = await fetchEndpoint("https://lite.duckduckgo.com/lite/", liteBody);
-  const results = parseLiteResults(lite);
-  if (results.hits.length === 0) {
-    throw new Error("No results found. DuckDuckGo may be rate-limiting us — try again shortly.");
+  // With a date filter the fallback would return unfiltered results, so do not use it.
+  if (request.time_range === "any") {
+    const lite = await fetchEndpoint("https://lite.duckduckgo.com/lite/", liteBody);
+    const results = parseLiteResults(lite);
+    if (results.hits.length > 0) return finalizePage(results, request, limit, lite);
+    if (saysNoResults(lite)) return { results: [], nextStart: null };
+    if (looksLikeChallenge(lite)) throw new SearchError(BLOCKED);
   }
-  return finalizePage(results, request, limit, lite);
+  if (looksLikeChallenge(html)) throw new SearchError(BLOCKED);
+  throw new SearchError("DuckDuckGo sent a page we could not read. Try again, or switch the engine to SearXNG.");
 }

@@ -7,24 +7,36 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { useTaskStore } from "../context/tasks-store-context";
-import { toastCompleted } from "../lib/completion-toast";
+import { toastCompleted, UNDO_TOAST_MS } from "../lib/completion-toast";
 import { addDays, dateKey } from "../lib/dates";
 import { scopeFromParams, scopeHref, scopeQuery, scopeTitle } from "../lib/scope";
-import { toggleTaskCompletion, type TaskSort } from "../lib/tasks";
-import type { Task } from "../types";
+import { filterTasks, toggleTaskCompletion, VIEW_LABELS, type TaskSort } from "../lib/tasks";
+import type { Task, TaskView } from "../types";
 import { BulkBar } from "./BulkBar";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ManageLists } from "./ManageLists";
 import { QUICK_ADD_ID, TaskComposer } from "./TaskComposer";
 import { TaskEditor } from "./TaskEditor";
-import { SEARCH_ID, TasksList } from "./TasksList";
+import { SAMPLE_TASK, SEARCH_ID, TasksList } from "./TasksList";
+
+const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
+
+/** One line under the title that says what each list is for. */
+const VIEW_PURPOSE: Record<TaskView, string> = {
+  inbox: "Every open task in one place. Jot it down now, sort it later.",
+  today: "What is due today or already late. Finish these first.",
+  upcoming: "Open tasks dated after today, soonest first.",
+  completed: "What you finished, newest first.",
+};
 
 /** Shortcuts: "n" adds a task, "/" searches. They are ignored while the user is typing somewhere. */
 function useTaskShortcuts() {
@@ -67,6 +79,7 @@ export function TasksPage() {
   const now = new Date();
   const today = dateKey(now);
 
+  const [draftTitle, setDraftTitle] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<TaskSort>("smart");
   /** Bulk selection. It belongs to one list (scopeKey), so it resets when the user changes list. */
@@ -94,7 +107,9 @@ export function TasksPage() {
   }
 
   /** Completes or reopens a task. A completion offers an Undo that restores the previous state. */
-  function toggleWithUndo(task: Task) {
+  function toggleWithUndo(stale: Task) {
+    // Read the newest copy: the editor may have saved changes a moment ago.
+    const task = store.getTask(stale.id) ?? stale;
     if (task.completed) {
       store.toggleTask(task.id);
       return;
@@ -104,6 +119,14 @@ export function TasksPage() {
     toastCompleted(task, after, today, () => {
       if (task.recurrence === "none") store.toggleTask(task.id);
       else store.updateTask(task.id, { dueDate: task.dueDate, reminderAt: task.reminderAt, subtasks: task.subtasks });
+    });
+  }
+
+  function moveToToday(tasks: Task[]) {
+    reschedule(tasks.map((task) => task.id), today);
+    toast.success(`Moved ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} to today`, {
+      duration: UNDO_TOAST_MS,
+      action: { label: "Undo", onClick: () => tasks.forEach((task) => store.updateTask(task.id, { dueDate: task.dueDate })) },
     });
   }
 
@@ -152,7 +175,7 @@ export function TasksPage() {
       <div role="status" aria-live="polite" className="mx-auto w-full max-w-3xl space-y-4">
         <span className="sr-only">Loading tasks…</span>
         <Skeleton className="h-11 w-full" />
-        <Card className="divide-y overflow-hidden p-0" aria-hidden="true">
+        <Card className="gap-0 divide-y overflow-hidden p-0" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((row) => (
             <div key={row} className="flex items-center gap-3 px-4 py-3.5">
               <Skeleton className="size-4 shrink-0 rounded-sm" />
@@ -190,11 +213,41 @@ export function TasksPage() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{scopeTitle(scope, store.projects, store.labels)}</h1>
-          <p className="hidden text-sm text-muted-foreground md:block">
-            Press <kbd className="rounded border px-1 text-xs">n</kbd> to add a task or <kbd className="rounded border px-1 text-xs">/</kbd> to search.
+          <p className="text-sm text-muted-foreground">
+            {scope.projectId ? "Open tasks in this project." : scope.labelId ? "Open tasks with this label." : VIEW_PURPOSE[scope.view]}
           </p>
         </header>
-        <TaskComposer store={store} onOpen={openTask} />
+        {/* Phones: switch views in one tap; projects and labels stay in the drawer. */}
+        <nav aria-label="Task views" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 md:hidden">
+          {VIEWS.map((view) => {
+            const active = !scope.projectId && !scope.labelId && scope.view === view;
+            const count = view === "completed" ? 0 : filterTasks(store.tasks, { view, projectId: null, labelId: null }, today).length;
+            return (
+              <Link
+                key={view}
+                href={`/tasks?view=${view}`}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 flex-col items-center justify-center rounded-md text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "bg-background font-semibold text-foreground shadow-sm" : "text-muted-foreground",
+                )}
+              >
+                {view === "completed" ? "Done" : VIEW_LABELS[view]}
+                {count > 0 ? <span className="tabular-nums">{count}</span> : null}
+              </Link>
+            );
+          })}
+        </nav>
+        {scope.view === "completed" ? null : (
+          <TaskComposer
+            key={scopeKey}
+            store={store}
+            scope={scope}
+            title={draftTitle}
+            onTitleChange={setDraftTitle}
+            onOpen={openTask}
+          />
+        )}
         {bulkActive ? (
           <BulkBar
             count={selectedTasks.length}
@@ -238,7 +291,15 @@ export function TasksPage() {
           onToggle={toggleWithUndo}
           onReschedule={(id, dueDate) => reschedule([id], dueDate)}
           onRequestDelete={(id) => setDeleting([id])}
+          onMoveToToday={moveToToday}
+          onTryExample={() => {
+            setDraftTitle(SAMPLE_TASK);
+            document.getElementById(QUICK_ADD_ID)?.focus();
+          }}
         />
+        <p className="hidden text-center text-xs text-muted-foreground md:block">
+          Press <kbd className="rounded border px-1">n</kbd> to add a task or <kbd className="rounded border px-1">/</kbd> to search.
+        </p>
       </div>
     );
   }
@@ -247,7 +308,7 @@ export function TasksPage() {
   const saveFailed = store.saveStatus.state === "error";
 
   return (
-    <div className="w-full space-y-4 p-4 md:p-6">
+    <div className="w-full space-y-4">
       <SetPageTitle title={pageTitle} />
       {saveFailed ? (
         <div

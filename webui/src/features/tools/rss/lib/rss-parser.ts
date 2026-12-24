@@ -6,6 +6,11 @@
  */
 import { XMLParser } from "fast-xml-parser";
 import type { RssFetchResult, RssFeedItem } from "../types";
+import { decodeEntities, htmlToText } from "./html-text";
+import { FeedError } from "./safe-get";
+
+const MAX_CONTENT = 10_000;
+const MAX_SUMMARY = 500;
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -23,12 +28,18 @@ function textOf(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") {
     return String(value).trim();
   }
+  if (Array.isArray(value)) return value.map(textOf).filter(Boolean).join(" ");
   if (typeof value === "object") {
     const obj = value as Record<string, unknown>;
-    if (typeof obj.__cdata === "string") return obj.__cdata.trim();
-    if (typeof obj["#text"] === "string") return obj["#text"].trim();
+    if (obj.__cdata !== undefined) return textOf(obj.__cdata);
+    if (obj["#text"] !== undefined) return textOf(obj["#text"]);
   }
   return "";
+}
+
+/** One-line plain text for titles, names, and labels. */
+function lineOf(value: unknown): string {
+  return decodeEntities(textOf(value)).replace(/\s+/g, " ").trim();
 }
 
 /** Normalizes any RSS/Atom date to ISO-8601 (or empty when unparseable). */
@@ -45,36 +56,53 @@ function asArray<T>(value: T | T[] | undefined | null): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
-/** Keeps only http(s) links so a feed cannot inject javascript: or data: hrefs. */
-function safeLink(value: string): string {
+/**
+ * Keeps only http(s) links so a feed cannot inject javascript: or data: URLs.
+ * Relative links resolve against the feed's own address, never against this app.
+ */
+function safeLink(value: string, base: string): string {
+  if (!value) return "";
   try {
-    const { protocol } = new URL(value);
-    return protocol === "http:" || protocol === "https:" ? value : "";
+    const url = new URL(value, base || undefined);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
   } catch {
     return "";
   }
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-interface EnclosureNode {
+interface MediaNode {
   "@_url"?: string;
   "@_type"?: string;
+  "@_medium"?: string;
 }
 
-/** Extracts the first media enclosure (RSS <enclosure> or Atom <link rel=alternate>). */
-function extractMedia(node: unknown): { url: string; type: string } | undefined {
-  const candidates = asArray<EnclosureNode>(node as EnclosureNode).filter(
-    (item) => item && typeof item["@_url"] === "string" && item["@_url"].length > 0
-  );
-  const first = candidates[0];
-  if (!first) return undefined;
-  return { url: first["@_url"] as string, type: textOf(first["@_type"]) };
+/** Extracts the first image among <enclosure>, <media:content>, and <media:thumbnail>. */
+function extractImage(base: string, ...nodes: unknown[]): { url: string; type: string } | undefined {
+  for (const node of nodes.flatMap((n) => asArray(n as MediaNode | MediaNode[] | undefined))) {
+    const type = textOf(node?.["@_type"]) || (node?.["@_medium"] === "image" ? "image" : "");
+    if (type && !type.startsWith("image")) continue;
+    const url = safeLink(textOf(node?.["@_url"]), base);
+    if (url) return { url, type: type || "image" };
+  }
+  return undefined;
+}
+
+/** Plain summary and full text from the feed's HTML fields. */
+function textFields(summaryHtml: string, contentHtml: string) {
+  const summary = htmlToText(summaryHtml);
+  const full = htmlToText(contentHtml);
+  const content = full.length >= summary.length ? full : summary;
+  return {
+    description: (summary || content).replace(/\s+/g, " ").slice(0, MAX_SUMMARY),
+    content: content.length > MAX_CONTENT ? `${content.slice(0, MAX_CONTENT)}…` : content,
+  };
+}
+
+/** Feed context every item needs. */
+interface Context {
+  feedId: string;
+  feedName: string;
+  base: string;
 }
 
 interface RssItemNode {
@@ -90,22 +118,22 @@ interface RssItemNode {
   category?: unknown;
   enclosure?: unknown;
   "media:content"?: unknown;
+  "media:thumbnail"?: unknown;
 }
 
-function parseRssItem(node: RssItemNode, feedName: string, feedId: string): RssFeedItem {
+function parseRssItem(node: RssItemNode, { feedId, feedName, base }: Context): RssFeedItem {
   const description = textOf(node.description);
-  const content = textOf(node["content:encoded"]) || description;
-  const guid = textOf(node.guid) || textOf(node.link);
+  const title = lineOf(node.title);
+  const link = safeLink(decodeEntities(textOf(node.link)), base);
   return {
-    guid: guid || `${feedId}-${description.slice(0, 64)}`,
-    title: textOf(node.title) || "Untitled",
-    link: safeLink(textOf(node.link)),
-    description: stripHtml(description),
-    content,
+    guid: textOf(node.guid) || link || `${feedId}-${title.slice(0, 64)}-${description.slice(0, 64)}`,
+    title: title || "Untitled",
+    link,
+    ...textFields(description, textOf(node["content:encoded"])),
     pubDate: normalizeDate(node.pubDate ?? node["dc:date"]),
-    author: textOf(node.author) || textOf(node["dc:creator"]),
-    categories: asArray(node.category).map((c) => textOf(c)).filter(Boolean),
-    media: extractMedia(node.enclosure) ?? extractMedia(node["media:content"]),
+    author: lineOf(node.author) || lineOf(node["dc:creator"]),
+    categories: asArray(node.category).map(lineOf).filter(Boolean),
+    media: extractImage(base, node.enclosure, node["media:content"], node["media:thumbnail"]),
     feedId,
     feedName,
   };
@@ -118,16 +146,14 @@ interface RssChannelNode {
   item?: unknown;
 }
 
-function parseRss(root: Record<string, unknown>, feedId: string, feedName: string): RssFetchResult {
+function parseRss(root: Record<string, unknown>, context: Context): RssFetchResult {
   const channel = root.channel as RssChannelNode | undefined;
-  const items = asArray<RssItemNode>(channel?.item as RssItemNode).map((node) =>
-    parseRssItem(node, feedName || textOf(channel?.title), feedId)
-  );
+  const items = asArray<RssItemNode>(channel?.item as RssItemNode).map((node) => parseRssItem(node, context));
   return {
     source: {
-      title: textOf(channel?.title),
-      link: safeLink(textOf(channel?.link)),
-      description: textOf(channel?.description),
+      title: lineOf(channel?.title),
+      link: safeLink(textOf(channel?.link), context.base),
+      description: htmlToText(textOf(channel?.description)),
     },
     items,
     fetchedAt: new Date().toISOString(),
@@ -147,25 +173,28 @@ interface AtomEntryNode {
   category?: unknown;
 }
 
-function parseAtom(root: Record<string, unknown>, feedId: string, feedName: string): RssFetchResult {
+/** The readable page among an Atom node's links: rel="alternate" or no rel. */
+function atomLink(node: unknown, base: string): string {
+  const links = asArray(node as { "@_href"?: string; "@_rel"?: string } | undefined);
+  const best = links.find((link) => !link["@_rel"] || link["@_rel"] === "alternate") ?? links[0];
+  return safeLink(best?.["@_href"] ?? "", base);
+}
+
+function parseAtom(root: Record<string, unknown>, { feedId, feedName, base }: Context): RssFetchResult {
   const feed = root.feed as Record<string, unknown> | undefined;
-  const linkNode = asArray<{ "@_href"?: string }>(feed?.link as { "@_href"?: string })[0];
   const entries = asArray<AtomEntryNode>(feed?.entry as AtomEntryNode).map((entry) => {
-    const title = textOf(entry.title);
-    const description = textOf(entry.summary) || textOf(entry.content);
-    const authorName = textOf(
-      (entry.author as { name?: unknown } | undefined)?.name ?? entry.author
-    );
+    const title = lineOf(entry.title);
+    const link = atomLink(entry.link, base);
+    const authorName = lineOf((asArray(entry.author)[0] as { name?: unknown } | undefined)?.name ?? entry.author);
     return {
-      guid: textOf(entry.id) || textOf(entry.link as unknown) || `${feedId}-${title.slice(0, 64)}`,
+      guid: textOf(entry.id) || link || `${feedId}-${title.slice(0, 64)}`,
       title: title || "Untitled",
-      link: safeLink(asArray<{ "@_href"?: string }>(entry.link as { "@_href"?: string })[0]?.["@_href"] ?? ""),
-      description: stripHtml(description),
-      content: textOf(entry.content) || description,
-      pubDate: normalizeDate(entry.updated ?? entry.published),
+      link,
+      ...textFields(textOf(entry.summary), textOf(entry.content)),
+      pubDate: normalizeDate(entry.published ?? entry.updated),
       author: authorName,
       categories: asArray(entry.category)
-        .map((c) => textOf((c as { "@_term"?: string })["@_term"]))
+        .map((c) => lineOf((c as { "@_term"?: string })["@_term"]))
         .filter(Boolean),
       media: undefined,
       feedId,
@@ -175,9 +204,9 @@ function parseAtom(root: Record<string, unknown>, feedId: string, feedName: stri
 
   return {
     source: {
-      title: textOf(feed?.title),
-      link: safeLink(linkNode?.["@_href"] ?? ""),
-      description: textOf(feed?.subtitle),
+      title: lineOf(feed?.title),
+      link: atomLink(feed?.link, base),
+      description: htmlToText(textOf(feed?.subtitle)),
     },
     items: entries,
     fetchedAt: new Date().toISOString(),
@@ -187,21 +216,28 @@ function parseAtom(root: Record<string, unknown>, feedId: string, feedName: stri
 
 /**
  * Parses an RSS or Atom XML document into a normalized RssFetchResult.
+ * `base` is the address the document came from, used for relative links.
  * @throws Error when the XML cannot be parsed or the document type is unknown.
  */
-export function parseFeedXml(xml: string, feedId: string, feedName: string): RssFetchResult {
+export function parseFeedXml(xml: string, feedId: string, feedName: string, base = ""): RssFetchResult {
   let root: Record<string, unknown>;
   try {
     root = parser.parse(xml) as Record<string, unknown>;
   } catch (error) {
-    throw new Error(`Failed to parse feed XML: ${error instanceof Error ? error.message : "unknown error"}`);
+    console.error("[RSS] XML parse failed:", error);
+    throw new FeedError("The feed could not be read: its XML is broken.");
   }
 
+  const context: Context = { feedId, feedName, base };
+  let result: RssFetchResult;
   if (root.rss && typeof root.rss === "object") {
-    return parseRss(root.rss as Record<string, unknown>, feedId, feedName);
+    result = parseRss(root.rss as Record<string, unknown>, context);
+  } else if (root.feed && typeof root.feed === "object") {
+    result = parseAtom(root, context);
+  } else {
+    throw new FeedError("That address is not an RSS or Atom feed. Look for a feed link, often /feed or /rss.");
   }
-  if (root.feed && typeof root.feed === "object") {
-    return parseAtom(root, feedId, feedName);
-  }
-  throw new Error("Unrecognized feed format: expected RSS 2.0 or Atom XML.");
+  // A repeated guid would collide in the list, so the first one wins.
+  const unique = new Map(result.items.map((item) => [item.guid, item]));
+  return { ...result, items: [...unique.values()].slice(0, 200) };
 }

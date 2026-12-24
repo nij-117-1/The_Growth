@@ -6,8 +6,10 @@
  */
 import "server-only";
 import type { z } from "zod";
+import { unstable_rethrow } from "next/navigation";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
+import type { ActionResult } from "../types";
 
 const DEFAULT_TEMPERATURE = 0.7;
 
@@ -32,4 +34,14 @@ export async function generateTester<S extends z.ZodType>(options: GenerateOptio
   });
   if (!result.ok) throw new Error(result.error);
   return result.data;
+}
+
+/** Runs an action body and returns its error as data, so the message reaches the browser. */
+export async function asResult<T>(run: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: error instanceof Error ? error.message : "Something went wrong. Please try again." };
+  }
 }

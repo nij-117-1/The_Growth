@@ -34,12 +34,29 @@ export function describeDays(weekdays: number[]): string {
 
 export function describeReminder(reminder: Reminder): string {
   const unit = reminder.every === 1 ? reminder.unit.replace(/s$/, "") : reminder.unit;
-  return `Every ${reminder.every} ${unit} · ${reminder.windowStart}–${reminder.windowEnd} · ${describeDays(reminder.weekdays)}`;
+  const repeat = reminder.every === 1 ? `Every ${unit}` : `Every ${reminder.every} ${unit}`;
+  const window =
+    reminder.unit === "days"
+      ? `at ${reminder.windowStart}`
+      : reminder.windowStart === reminder.windowEnd
+        ? "all day"
+        : `${reminder.windowStart}–${reminder.windowEnd}`;
+  return `${repeat} · ${window} · ${describeDays(reminder.weekdays)}`;
 }
 
+/** "Next: today 14:00", "Next: Tue 09:00", or a date when it is more than six days away. */
 export function describeNext(reminder: Reminder, now: Date): string {
   if (!reminder.enabled) return "Paused";
   const next = nextOccurrence(reminder, now);
-  if (!next) return "No upcoming times in the next week";
-  return `Next: ${WEEKDAY_SHORT[next.getDay()]} ${formatClock(next.getHours() * 60 + next.getMinutes())}`;
+  if (!next) return "No upcoming times. Check the days and hours.";
+  const days = Math.round((new Date(next).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  const day =
+    days === 0
+      ? "today"
+      : days === 1
+        ? "tomorrow"
+        : days < 7
+          ? WEEKDAY_SHORT[next.getDay()]
+          : next.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return `Next: ${day} ${formatClock(next.getHours() * 60 + next.getMinutes())}`;
 }

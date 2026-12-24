@@ -35,7 +35,9 @@ export function normalizeHistory(value: unknown): SpeechEntry[] {
 }
 
 export function addEntry(entries: SpeechEntry[], entry: SpeechEntry): SpeechEntry[] {
-  return [entry, ...entries].slice(0, HISTORY_LIMIT);
+  // Reading the same text with the same voice again moves it to the top instead of repeating it.
+  const rest = entries.filter((item) => item.text !== entry.text || item.voice !== entry.voice);
+  return [entry, ...rest].slice(0, HISTORY_LIMIT);
 }
 
 export function makeEntry(input: Pick<SpeechEntry, "text" | "voice">, now: Date = new Date()): SpeechEntry {

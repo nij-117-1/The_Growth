@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { saveCounterDataAction } from "../actions";
+import { announceAlertsChanged } from "@/features/tools/reminders/lib/alerts";
 import { adjustCount, MAX_ITEMS, NAME_MAX, type CounterData } from "../lib/counters";
 import { newId } from "../lib/ids";
 import { periodKeyFor, settleCounters, type RepeatingPeriod } from "../lib/periods";
@@ -18,10 +19,11 @@ export function useCounterStore(initial: CounterData) {
   const [data, setData] = useState<CounterData>(() => settleCounters(initial, new Date()));
   const latest = useRef<CounterData>(data);
 
-  const persist = useCallback((next: CounterData) => {
+  const persist = useCallback((next: CounterData, alertsChanged = false) => {
     saveCounterDataAction(next)
       .then((result) => {
         if (!result.ok) toast.error(result.error);
+        else if (alertsChanged) announceAlertsChanged();
       })
       .catch(() => toast.error("Could not save counters. Check your connection and try again."));
   }, []);
@@ -33,9 +35,10 @@ export function useCounterStore(initial: CounterData) {
 
   const commit = useCallback(
     (next: CounterData) => {
+      const previous = latest.current;
       latest.current = next;
       setData(next);
-      persist(next);
+      persist(next, next.countdowns !== previous.countdowns || next.timers !== previous.timers);
     },
     [persist],
   );
@@ -87,6 +90,20 @@ export function useCounterStore(initial: CounterData) {
     [commit],
   );
 
+  /** Renames a counter or changes its target. The count and streak history stay. */
+  const editCounter = useCallback(
+    (id: string, name: string, target: number) => {
+      const current = settled();
+      commit({
+        ...current,
+        counters: current.counters.map((counter) =>
+          counter.id === id ? { ...counter, name: name.trim().slice(0, NAME_MAX), target } : counter,
+        ),
+      });
+    },
+    [commit],
+  );
+
   const removeCounter = useCallback(
     (id: string) => {
       const current = settled();
@@ -113,7 +130,8 @@ export function useCounterStore(initial: CounterData) {
   const removeCountdown = useCallback(
     (id: string) => {
       const current = latest.current;
-      const { [id]: _removed, ...timers } = current.timers;
+      const timers = { ...current.timers };
+      delete timers[id];
       commit({ ...current, countdowns: current.countdowns.filter((countdown) => countdown.id !== id), timers });
     },
     [commit],
@@ -134,6 +152,7 @@ export function useCounterStore(initial: CounterData) {
     addCounter,
     changeCount,
     resetCount,
+    editCounter,
     removeCounter,
     addCountdown,
     removeCountdown,

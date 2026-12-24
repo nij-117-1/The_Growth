@@ -3,6 +3,9 @@
  * Calendar heatmap, one column per week and one row per weekday (Sunday at the top). Built with
  * plain CSS grid, so no chart library is needed for it.
  */
+"use client";
+
+import { useEffect, useRef } from "react";
 import { parseDateKey, weekdayOf } from "../../lib/dates";
 
 export interface HeatCellInput {
@@ -20,20 +23,26 @@ interface HeatmapProps {
 }
 
 function cellClass(ratio: number | null, tone: string): string {
-  if (ratio === null) return "bg-muted/40";
-  if (ratio <= 0) return "bg-muted";
+  if (ratio === null) return "bg-muted-foreground/10";
+  if (ratio <= 0) return "bg-muted-foreground/25";
   if (ratio < 0.5) return `${tone} opacity-30`;
   if (ratio < 1) return `${tone} opacity-65`;
   return tone;
 }
 
 export function Heatmap({ cells, tone = "bg-primary", summary }: HeatmapProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Start at the newest weeks, which is what a narrow screen should show first.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, []);
+
   if (cells.length === 0) return null;
   const lead = weekdayOf(cells[0].day);
   const padded: (HeatCellInput | null)[] = [...Array.from({ length: lead }, () => null), ...cells];
 
   return (
-    <div className="overflow-x-auto pb-1">
+    <div ref={scroller} className="overflow-x-auto pb-1">
       <div role="img" aria-label={summary} className="inline-grid auto-cols-max grid-flow-col gap-[3px]" style={{ gridTemplateRows: "repeat(7, minmax(0, 1fr))" }}>
         {padded.map((cell, index) =>
           cell ? (

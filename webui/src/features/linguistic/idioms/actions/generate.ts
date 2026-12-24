@@ -15,8 +15,10 @@ import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/langu
 import { choiceText } from "@/lib/random-choice";
 import {
   IdiomFormSchema,
+  MAX_AVOID,
+  type ActionOutcome,
   type IdiomGenerateInput,
-  type IdiomResponse,
+  type IdiomLesson,
 } from "../types";
 import {
   IDIOM_TOOL_DESCRIPTION,
@@ -26,18 +28,17 @@ import {
 } from "../lib/prompt";
 
 const TEMPERATURE = 0.7;
-const MAX_AVOID = 50;
-
-const AvoidSchema = z.array(z.string().trim().min(1).max(200)).max(MAX_AVOID).default([]);
+// One over-long or surplus entry must not throw away the whole list.
+const AvoidSchema = z
+  .array(z.string().trim().transform((idiom) => idiom.slice(0, 200)))
+  .transform((list) => list.filter(Boolean).slice(0, MAX_AVOID));
 
 export async function idiomGenerateAction(
   input: IdiomGenerateInput
-): Promise<IdiomResponse> {
+): Promise<ActionOutcome<IdiomLesson>> {
   const check = IdiomFormSchema.safeParse(input);
   if (!check.success) {
-    throw new Error(
-      `Invalid idiom lesson request: ${check.error.issues.map((i) => i.message).join(", ")}`
-    );
+    return { ok: false, error: check.error.issues.map((i) => i.message).join(", ") };
   }
   const avoid = AvoidSchema.safeParse(input.avoid_idioms ?? []);
   const avoidList = avoid.success ? avoid.data : [];
@@ -75,6 +76,13 @@ export async function idiomGenerateAction(
     toolDescription: IDIOM_TOOL_DESCRIPTION,
     temperature: TEMPERATURE,
   });
-  if (!result.ok) throw new Error(result.error);
-  return result.data;
+  if (!result.ok) return { ok: false, error: result.error };
+  return {
+    ok: true,
+    data: {
+      ...result.data,
+      target_language: values.target_language,
+      native_language: values.native_language,
+    },
+  };
 }

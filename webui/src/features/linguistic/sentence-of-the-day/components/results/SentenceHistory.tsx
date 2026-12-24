@@ -8,6 +8,7 @@
 import { ChevronDown, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SentenceResponse } from "../../types";
+import { speechLang } from "@/features/voice/lib/speech-lang";
 
 interface SentenceHistoryProps {
   entries: SentenceResponse[];
@@ -30,13 +31,13 @@ export function SentenceHistory({ entries, current, onOpen, disabled }: Sentence
           aria-hidden
         />
       </summary>
-      <ul className="divide-y border-t">
-        {entries.map((entry) => {
+      <ul className="max-h-80 divide-y overflow-y-auto border-t">
+        {entries.map((entry, index) => {
           const isCurrent = current !== null && current.date === entry.date && current.target_sentence === entry.target_sentence;
           return (
-            <li key={`${entry.date}-${entry.target_language}-${entry.target_sentence}`} className="flex items-center justify-between gap-3 px-4 py-2">
+            <li key={`${entry.date}-${index}-${entry.target_sentence}`} className="flex items-center justify-between gap-3 px-4 py-2">
               <div className="min-w-0">
-                <p className="line-clamp-2 break-words text-sm">{entry.target_sentence}</p>
+                <p dir="auto" lang={speechLang(entry.target_language)} className="line-clamp-2 break-words text-sm">{entry.target_sentence}</p>
                 <p className="text-xs text-muted-foreground">
                   {[entry.date, entry.target_language].filter(Boolean).join(" · ")}
                 </p>

@@ -67,18 +67,32 @@ export const HumanizerResponseSchema = z.object({
 export type HumanizerResponse = z.infer<typeof HumanizerResponseSchema>;
 
 // ---------------------------------------------------------------------------
-// Wizard state
+// Action results
+// ---------------------------------------------------------------------------
+
+/** Server actions return errors as values: production builds hide thrown messages. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+// ---------------------------------------------------------------------------
+// Saved draft
 // ---------------------------------------------------------------------------
 
 export type WizardStep = "detect" | "humanize" | "recheck";
 
+/** Same key and fields as the old 3-step wizard, so saved drafts still load. */
 export interface WizardDraft {
+  /** No longer read. Kept so the stored format stays the same. */
   step: WizardStep;
-  /** Text submitted in the detect step; reused as the humanize input. */
+  /** Text that was last checked. */
   originalText: string;
   detect: AIDetectionResponse | null;
   humanize: HumanizerResponse | null;
   recheck: AIDetectionResponse | null;
+  /** What is in the text box. Absent in old drafts (falls back to originalText). */
+  text?: string;
+  context?: string;
+  tone?: string;
+  instructions?: string;
 }
 
 export const WIZARD_STORAGE_KEY = "tools.ai-detector.wizard.v1";
@@ -99,11 +113,13 @@ export const TONE_OPTIONS = [
   { value: "witty", label: "Witty" },
 ] as const;
 
-/** Joins flagged patterns + suggested changes into the humanize feedback text. */
+const FEEDBACK_MAX = 5000;
+
+/** Joins flagged patterns + suggested changes into the humanize feedback text (within its limit). */
 export function formatDetectionFeedback(result: AIDetectionResponse): string {
   const flagged = result.flagged_patterns.map((pattern) => `Flagged: ${pattern}`);
   const suggested = result.suggested_changes.map((change) => `Suggested: ${change}`);
-  return [...flagged, ...suggested].join("\n");
+  return [...flagged, ...suggested].join("\n").slice(0, FEEDBACK_MAX);
 }
 
 /** Score delta (recheck − original) in percentage points, rounded. */
@@ -112,5 +128,12 @@ export function scoreDeltaPoints(
   recheck: AIDetectionResponse | null
 ): number | null {
   if (!original || !recheck) return null;
-  return Math.round((recheck.ai_score - original.ai_score) * 100);
+  return Math.round(recheck.ai_score * 100) - Math.round(original.ai_score * 100);
 }
+
+export function countWords(text: string): number {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+/** Below this, a detection score is close to a coin toss. */
+export const SHORT_TEXT_WORDS = 80;

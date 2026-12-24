@@ -70,6 +70,11 @@ export const SearchFormSchema = z.object({
 });
 export type SearchFormValues = z.infer<typeof SearchFormSchema>;
 
+export const SearchRequestSchema = SearchFormSchema.extend({
+  page: z.number().int().min(1).max(50).default(1),
+  vqd: z.string().regex(/^[\d-]{1,80}$/).optional(),
+});
+
 /** Full request for one page of results (page numbering starts at 1). */
 export interface SearchRequest extends SearchFormValues {
   page: number;
@@ -101,6 +106,9 @@ export const WebSearchResponseSchema = z.object({
   fetchedAt: z.string(),
 });
 export type WebSearchResponse = z.infer<typeof WebSearchResponseSchema>;
+
+/** Failures are values: production builds hide the message of an error thrown by a server action. */
+export type SearchOutcome = { ok: true; data: WebSearchResponse } | { ok: false; error: string };
 
 
 /** True when any advanced filter deviates from its default. */

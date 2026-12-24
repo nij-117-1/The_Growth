@@ -1,17 +1,18 @@
 // src/features/tools/recipe-finder/components/results/RecipeResults.tsx
 /**
- * Renders the What Can I Cook? output: the summary, the items the model saw,
- * and one card per recipe with what you have, what to buy, and the steps.
+ * Renders the What Can I Cook? output: warnings and summary, then one collapsible
+ * card per recipe (the first is open), and the items the model saw.
  */
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { cn } from "@/lib/utils";
 import type { Recipe, RecipeFinderResult } from "../../types";
-import { recipesToMarkdown } from "../../lib/markdown";
+import { plainStep, recipesToMarkdown } from "../../lib/markdown";
 
 // Theme tokens only. The label text carries the difficulty, so colour is not the only signal.
 const DIFFICULTY_CLASS: Record<Recipe["difficulty"], string> = {
@@ -35,24 +36,35 @@ function Chips({ items, empty }: { items: string[]; empty: string }) {
 
 function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
   return (
-    <Card>
-      <CardContent className="space-y-4 p-5">
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold leading-snug">
-            {index + 1}. {recipe.name}
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{recipe.total_time}</Badge>
-            <Badge variant="outline" className={cn("capitalize", DIFFICULTY_CLASS[recipe.difficulty])}>
-              {recipe.difficulty}
-            </Badge>
+    <Card className="py-0">
+      <CardContent className="p-0">
+      <details className="group" open={index === 0}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-xl p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0 flex-1 space-y-2">
+            <h2 className="break-words text-base font-semibold leading-snug">
+              {index + 1}. {recipe.name}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{recipe.total_time}</Badge>
+              <Badge variant="outline" className={cn("capitalize", DIFFICULTY_CLASS[recipe.difficulty])}>
+                {recipe.difficulty}
+              </Badge>
+              <Badge variant="outline">
+                {recipe.missing_items.length ? `${recipe.missing_items.length} to buy` : "Nothing to buy"}
+              </Badge>
+            </div>
           </div>
+          <ChevronDown
+            aria-hidden
+            className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="space-y-4 px-4 pb-4">
           {recipe.why_it_fits && (
             <div className="text-sm text-muted-foreground">
-              <MarkdownContent content={recipe.why_it_fits} enableMath={false} listen={false} />
+              <MarkdownContent size="compact" content={recipe.why_it_fits} enableMath={false} listen={false} />
             </div>
           )}
-        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -70,7 +82,7 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {recipe.steps.map((step, stepIndex) => (
               <li key={`${stepIndex}-${step.slice(0, 24)}`}>
-                <MarkdownContent content={step} enableMath={false} listen={false} />
+                <MarkdownContent size="compact" content={plainStep(step)} enableMath={false} listen={false} />
               </li>
             ))}
           </ol>
@@ -80,10 +92,12 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
           <div className="space-y-1 border-t pt-4">
             <h3 className="text-sm font-semibold">Tips</h3>
             <div className="text-sm">
-              <MarkdownContent content={recipe.tips} enableMath={false} listen={false} />
+              <MarkdownContent size="compact" content={recipe.tips} enableMath={false} listen={false} />
             </div>
           </div>
         )}
+        </div>
+      </details>
       </CardContent>
     </Card>
   );
@@ -106,26 +120,17 @@ export function RecipeResults({
         onRegenerate={onRegenerate}
         disabled={busy}
       />
-      <p className="text-xs text-muted-foreground">
-        AI-generated. Check ingredients, times, and steps before you rely on them.
+      <p className="text-sm text-muted-foreground sm:text-xs">
+        AI-generated. Check times and steps, and that your food is still good. Salt, pepper, oil, water, and basic
+        dried spices are assumed.
       </p>
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold">What I can see</h2>
-            <Chips items={result.detected_items} empty="No food items were identified." />
-          </div>
-          {result.pantry_summary && (
-            <div className="text-sm text-muted-foreground">
-              <MarkdownContent content={result.pantry_summary} enableMath={false} listen={false} />
-            </div>
-          )}
-          <div className="space-y-2 border-t pt-4">
-            <h2 className="text-sm font-semibold">Summary</h2>
-            <MarkdownContent content={result.summary} />
-          </div>
-        </CardContent>
-      </Card>
+      {result.restrictions_used && (
+        <p className="break-words rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <span className="font-semibold">Asked to respect: {result.restrictions_used}.</span> AI can miss hidden
+          ingredients. Check every label before you cook or eat.
+        </p>
+      )}
+      <MarkdownContent size="compact" content={result.summary} />
 
       {result.recipes.length ? (
         result.recipes.map((recipe, index) => (
@@ -138,6 +143,20 @@ export function RecipeResults({
           </CardContent>
         </Card>
       )}
+
+      <details className="rounded-lg border border-border px-4">
+        <summary className="cursor-pointer rounded-md py-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          What I can see ({result.detected_items.length})
+        </summary>
+        <div className="space-y-3 pb-4">
+          <Chips items={result.detected_items} empty="No food items were identified." />
+          {result.pantry_summary && (
+            <div className="text-sm text-muted-foreground">
+              <MarkdownContent size="compact" content={result.pantry_summary} enableMath={false} listen={false} />
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

@@ -1,8 +1,8 @@
 // src/features/tools/ingredients/components/results/IngredientsResult.tsx
 /**
- * Renders the Ingredients Checker output: a colored health-level badge with
- * its meaning, the extracted ingredients as chips, risk factors, and the
- * analysis summary.
+ * Renders the Ingredients Checker output, most important first: the health level,
+ * matches to avoid and allergens, what is uncertain, the reasons, and then the
+ * full ingredient list in a collapsed section.
  */
 "use client";
 
@@ -42,62 +42,103 @@ const HEALTH_LEVEL_INFO: Record<
   },
 };
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5 text-sm">
+      {items.map((item, index) => (
+        <li key={`${index}-${item}`}>
+          <MarkdownContent size="compact" content={item} enableMath={false} listen={false} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function IngredientsResult({ result }: { result: IngredientAnalysisResponse }) {
   const levelInfo = HEALTH_LEVEL_INFO[result.health_level];
+  const count = result.extracted_ingredients.length;
+  const matches = result.avoid_matches ?? [];
 
   return (
     <Card>
       <CardContent className="space-y-5 p-5">
         <p className="text-sm text-muted-foreground sm:text-xs">
-          AI-generated estimate, not medical advice. Check the label yourself, especially for allergens.
+          AI-generated estimate, not medical advice. It can misread or miss things: check the label yourself,
+          especially for allergens.
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <span
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm font-semibold",
-              levelInfo.className
-            )}
-          >
-            Health level {levelInfo.label}
-          </span>
-          <span className="text-sm text-muted-foreground">{levelInfo.description}</span>
-        </div>
 
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold">Detected ingredients</h2>
-          {result.extracted_ingredients.length ? (
-            <div className="flex flex-wrap gap-2">
-              {result.extracted_ingredients.map((ingredient) => (
-                <span
-                  key={ingredient}
-                  className="max-w-full break-words rounded-md bg-muted px-2.5 py-1 text-sm"
-                >
-                  {ingredient}
-                </span>
-              ))}
+        {count === 0 ? (
+          <p className="text-sm font-medium">
+            No ingredients could be read, so there is no score. Try a sharper, closer photo or type the list.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", levelInfo.className)}>
+              Health level {levelInfo.label}
+            </span>
+            <span className="text-sm text-muted-foreground">{levelInfo.description}</span>
+          </div>
+        )}
+
+        {result.checked_for &&
+          (matches.length ? (
+            <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+              <h2 className="break-words text-sm font-semibold text-destructive">
+                Found something you avoid ({result.checked_for})
+              </h2>
+              <Bullets items={matches} />
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No ingredients detected.</p>
-          )}
-        </div>
+            <p className="break-words rounded-lg border border-border p-3 text-sm">
+              <span className="font-semibold">No match spotted for: {result.checked_for}.</span> This is not a
+              guarantee. Read the label.
+            </p>
+          ))}
+
+        {result.allergens && count > 0 && (
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold">Allergens</h2>
+            {result.allergens.length ? (
+              <Bullets items={result.allergens} />
+            ) : (
+              <p className="text-sm text-muted-foreground">None spotted. This does not mean there are none.</p>
+            )}
+          </div>
+        )}
+
+        {result.uncertainty && (
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold">Not certain</h2>
+            <MarkdownContent size="compact" content={result.uncertainty} enableMath={false} listen={false} />
+          </div>
+        )}
 
         {result.risk_factors.length > 0 && (
           <div className="space-y-2">
             <h2 className="text-sm font-semibold">Risk factors</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {result.risk_factors.map((risk) => (
-                <li key={risk}>
-                  <MarkdownContent content={risk} enableMath={false} listen={false} />
-                </li>
-              ))}
-            </ul>
+            <Bullets items={result.risk_factors} />
           </div>
         )}
 
         <div className="space-y-2 border-t pt-4">
-          <h2 className="text-sm font-semibold">Analysis</h2>
-          <MarkdownContent content={result.summary_analysis} />
+          <h2 className="text-sm font-semibold">Why this score</h2>
+          <MarkdownContent size="compact" content={result.summary_analysis} />
         </div>
+
+        {count > 0 && (
+          <details className="border-t pt-2">
+            <summary className="cursor-pointer rounded-md py-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Ingredients read ({count})
+            </summary>
+            <ul className="flex flex-wrap gap-2 pt-1">
+              {result.extracted_ingredients.map((ingredient, index) => (
+                <li key={`${index}-${ingredient}`} className="max-w-full break-words rounded-md bg-muted px-2.5 py-1 text-sm">
+                  {ingredient}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </CardContent>
     </Card>
   );

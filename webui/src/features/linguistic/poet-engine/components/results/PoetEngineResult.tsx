@@ -1,71 +1,106 @@
-// src/features/linguistic/poet-engine/components/results/PoetEngineResult.tsx
 /**
- * Renders the poetic concept explanation as cards in reading order: etymology,
- * original poetry, soulful translation, philosophical reflection, and a visual
- * metaphor.
+ * One result, in learning order: the word and its plain meaning, the poem (read it first, then
+ * reveal the translation), and the background behind a tap.
  */
 "use client";
 
+import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { ListenButton } from "@/features/voice";
-import type { ConceptResponse } from "../../types";
+import type { ConceptOutcome } from "../../types";
+import { plain } from "../../lib/text";
+import { ListenButton } from "@/features/voice/components/ListenButton";
 
-/** One Markdown section, or "" when the body is empty. */
-function section(title: string, body: string): string {
-  const text = body.trim();
-  return text ? `## ${title}\n\n${text}` : "";
-}
-
-/**
- * The poem is in the learner's target language (Urdu, Persian, Japanese, ...), so it
- * gets its own block with `dir="auto"`. The Markdown cards cannot set a text direction,
- * so a right-to-left verse inside them would sit left-aligned with its punctuation in
- * the wrong place. Line breaks are kept as written.
- */
-function PoemBlock({ poem }: { poem: string }) {
+function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card>
-      <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
-        <h3 className="text-base font-semibold tracking-tight text-foreground">Original Poetry</h3>
-        <div dir="auto" className="whitespace-pre-line break-words text-lg leading-8 text-foreground/90">
-          {poem}
-        </div>
-      </CardContent>
-    </Card>
+    <details className="group rounded-lg border border-border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="min-w-0 px-4 pb-4 pt-1">{children}</div>
+    </details>
   );
 }
 
-export function PoetEngineResult({ result }: { result: ConceptResponse }) {
-  const poem = result.original_poetry.trim();
-  const head = section("Etymological Soul", result.etymological_soul);
-  const tail = [
-    section("Soulful Translation", result.soulful_translation),
-    section("Philosophical Reflection", result.philosophical_reflection),
-    section("Visual Metaphor", result.visual_metaphor),
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  // What the Listen control reads, in reading order (the poem is plain text here).
-  const spoken = [head, poem, tail].filter(Boolean).join("\n\n");
+function Prose({ content }: { content: string }) {
+  return <MarkdownContent content={content} layout="prose" size="base" listen={false} dir="auto" />;
+}
+
+interface PoetEngineResultProps {
+  result: ConceptOutcome;
+  /** Shown as the heading for results saved before the word was returned. */
+  fallbackWord: string;
+}
+
+export function PoetEngineResult({ result, fallbackWord }: PoetEngineResultProps) {
+  const word = plain(result.word) || fallbackWord;
+  const poem = plain(result.original_poetry);
+  const romanized = plain(result.poem_romanized);
+  const translation = plain(result.soulful_translation);
 
   return (
-    <Card>
-      <CardContent className="p-5">
-        <p className="mb-3 text-sm text-muted-foreground sm:text-xs">
-          AI-generated from the word and options you entered. Check the etymology in a dictionary or with a
-          scholar before you rely on it.
-        </p>
-        <div className="space-y-4">
-          {head && <MarkdownContent content={head} layout="cards" listen={false} />}
-          {poem && <PoemBlock poem={poem} />}
-          {tail && <MarkdownContent content={tail} layout="cards" listen={false} />}
-          {spoken && (
-            <div className="flex justify-end">
-              <ListenButton text={spoken} label="response" />
-            </div>
+    <Card className="min-w-0">
+      <CardContent className="min-w-0 space-y-5 p-4 sm:p-6">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 dir="auto" className="min-w-0 break-words text-2xl font-bold tracking-tight">
+              {word}
+            </h2>
+            {word && <ListenButton className="h-11 shrink-0 sm:h-8" text={word} language={result.target_language} label="the word" />}
+          </div>
+          {result.pronunciation && (
+            <p className="text-sm italic text-muted-foreground">{plain(result.pronunciation)}</p>
+          )}
+          {result.meaning && (
+            <p dir="auto" className="max-w-[65ch] break-words">{plain(result.meaning)}</p>
           )}
         </div>
+
+        {poem && (
+          <section aria-label="Poem" className="space-y-3 rounded-lg bg-muted/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-muted-foreground">
+                {result.poetic_style || "Poem"}
+              </h3>
+              <ListenButton className="h-11 shrink-0 sm:h-8" text={poem} language={result.target_language} label="the poem" />
+            </div>
+            <p dir="auto" className="whitespace-pre-line break-words text-lg leading-9">{poem}</p>
+            {romanized && (
+              <p className="whitespace-pre-line break-words text-sm italic text-muted-foreground">{romanized}</p>
+            )}
+          </section>
+        )}
+
+        {translation && (
+          // Keyed so a new poem starts with its translation hidden again.
+          <Disclosure key={poem} title="Show translation (try reading the poem first)">
+            <p dir="auto" className="whitespace-pre-line break-words leading-7">{translation}</p>
+          </Disclosure>
+        )}
+
+        <div className="space-y-2">
+          {result.etymological_soul && (
+            <Disclosure title="Where the word comes from">
+              <Prose content={result.etymological_soul} />
+            </Disclosure>
+          )}
+          {result.visual_metaphor && (
+            <Disclosure title="A picture to remember it by">
+              <Prose content={result.visual_metaphor} />
+            </Disclosure>
+          )}
+          {result.philosophical_reflection && (
+            <Disclosure title="Reflection">
+              <Prose content={result.philosophical_reflection} />
+            </Disclosure>
+          )}
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          AI-generated. Check the origin in a dictionary or with a speaker before you rely on it.
+        </p>
       </CardContent>
     </Card>
   );

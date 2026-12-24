@@ -7,35 +7,47 @@ import { z } from "zod";
 
 export const WOTD_TOOL_NAME = "create_word_of_the_day";
 export const WOTD_TOOL_DESCRIPTION =
-  "Return the word of the day with its translation, pronunciation, etymology, definition, usage, history, and synonyms.";
+  "Return the word of the day with its reading, pronunciation, meaning, example, etymology, history, and synonyms.";
 
-export const wotdInstructions = `You are a Master Etymologist and Linguist. Your goal is to provide a 'Deep Dive' Word of the Day. You bridge the gap between ancient linguistic roots and modern-day usage, providing translations and context in the user's native language to deepen understanding.
+export const wotdInstructions = `You are an etymologist and language teacher. Choose one real, useful Word of the Day in the target language and explain it to a learner.
 
 Input guidance:
-- Date: the current date (YYYY-MM-DD).
-- Target language: the language of the Word of the Day.
-- Native language: the user's primary language for explanations and translations.
-- Word type: basic, academic, poetic, or slang. Sets the register of the explanation.
-- Thematic focus: a theme such as 'Nature' or 'Technology'.
-- Seed: entropy for a unique daily selection.
-- User custom instructions: extra rules such as 'Untranslatable words only'.`;
+- Target language: the language of the word and of the example sentence.
+- Native language: write every explanation and translation in this language.
+- Word style: basic, academic, poetic, or slang. Choose a word of that kind.
+- Thematic focus: the theme the word belongs to.
+- Words already given: never choose any of these again.
+- User custom instructions: the learner's preference about which word to pick, such as "untranslatable words only". Follow it when it is about choosing or explaining the word.
+
+Writing rules:
+- Keep each field short: one to three sentences of plain text. No headings and no bold text.
+- Write the word in its native script.
+- If the origin is uncertain, say so instead of inventing roots.`;
 
 export const wotdOutputSchema = z.object({
-  word: z.string().describe("The chosen word."),
-  native_translation: z
+  word: z.string().describe("The chosen word, in the target language's script. The word only."),
+  reading: z
     .string()
-    .describe("The closest equivalent in the user's native language."),
-  phonetic_and_audio_guide: z.string().describe("Pronunciation guide."),
-  morphology_breakdown: z.string().describe("Etymological roots (Latin, Greek, etc.)."),
-  primary_definition: z
+    .describe("Romanized reading for non-Latin scripts, such as komorebi. Empty for Latin scripts."),
+  native_translation: z.string().describe("The closest short equivalent in the native language."),
+  phonetic_and_audio_guide: z
     .string()
-    .describe("Dictionary-style meaning in the native language."),
-  the_vibe_check: z.string().describe("The 'feeling' and social context of the word."),
-  historical_evolution: z
+    .describe("How to say it: syllables and stress, using native-language sounds."),
+  primary_definition: z.string().describe("Dictionary-style meaning in the native language."),
+  example_sentence: z
     .string()
-    .describe("How the meaning has shifted over the centuries."),
-  modern_usage_sentence: z
-    .string()
-    .describe("Example sentence in the target language with its native translation."),
-  synonym_web: z.array(z.string()).describe("3 to 5 related words or concepts."),
+    .describe("One natural sentence in the target language that uses the word. The sentence only."),
+  example_translation: z.string().describe("The example sentence in the native language."),
+  the_vibe_check: z.string().describe("When people use it, and how it feels or sounds."),
+  morphology_breakdown: z.string().describe("The parts and roots the word is built from."),
+  historical_evolution: z.string().describe("How the meaning has shifted over time."),
+  synonym_web: z.array(z.string()).describe("3 to 5 related words, each with a short gloss."),
 });
+
+export const PRACTICE_TOOL_NAME = "review_practice_sentence";
+export const PRACTICE_TOOL_DESCRIPTION =
+  "Return feedback on the learner's sentence, a natural version of it, and a verdict.";
+
+export const practiceInstructions = `You are a kind, precise language teacher. The learner wrote a sentence to practise one word.
+Check that the word is used with the right meaning and that the sentence is grammatical and natural in the target language.
+Write the feedback in the native language. Be specific and brief. If the sentence is already good, repeat it unchanged as the corrected sentence.`;

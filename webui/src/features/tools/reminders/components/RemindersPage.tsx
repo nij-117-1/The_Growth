@@ -2,151 +2,164 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useReminderDraft } from "../hooks/useReminderDraft";
-import { useReminderScheduler } from "../hooks/useReminderScheduler";
 import { useReminderStore } from "../hooks/useReminderStore";
 import { getNotifyPermission, requestNotifyPermission, type NotifyPermission } from "../lib/browser-notify";
+import type { ReminderDraft } from "../lib/draft";
 import { MAX_REMINDERS, validateReminderInput } from "../lib/validate";
 import type { Reminder } from "../types";
+import { AlertStatus } from "./AlertStatus";
 import { ReminderCard } from "./ReminderCard";
-import { ReminderForm } from "./ReminderForm";
+import { ReminderForm, type FormError } from "./ReminderForm";
+
+const EXAMPLES: { label: string; preset: Partial<ReminderDraft> }[] = [
+  { label: "Drink water, every 2 hours", preset: { name: "Drink water", every: "2", unit: "hours" } },
+  {
+    label: "Stretch, every 45 minutes on workdays",
+    preset: { name: "Stand up and stretch", every: "45", unit: "minutes", weekdays: [1, 2, 3, 4, 5] },
+  },
+  { label: "Review the day, daily at 20:00", preset: { name: "Review the day", every: "1", unit: "days", windowStart: "20:00" } },
+];
 
 interface RemindersPageProps {
   initialReminders: Reminder[];
 }
 
-/** Reminders: the saved list, an add dialog, and in-app or browser alerts while the page is open. */
+/** Reminders: the saved list, an add or edit dialog, and what alerts can reach the user. */
 export function RemindersPage({ initialReminders }: RemindersPageProps) {
   const store = useReminderStore(initialReminders);
   const form = useReminderDraft();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [permission, setPermission] = useState<NotifyPermission>("default");
+  const [error, setError] = useState<FormError | null>(null);
+  const [permission, setPermission] = useState<NotifyPermission | null>(null);
   const [now, setNow] = useState<Date | null>(null);
-
-  useReminderScheduler(store.reminders);
 
   useEffect(() => {
     const refresh = () => {
       setNow(new Date());
       setPermission(getNotifyPermission());
     };
-    refresh();
-    const id = setInterval(refresh, 60_000);
-    return () => clearInterval(id);
+    const first = setTimeout(refresh, 0);
+    const id = setInterval(refresh, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, []);
 
   const full = store.reminders.length >= MAX_REMINDERS;
+  const editing = form.editingId !== null;
 
-  async function handleAdd() {
+  function openNew(preset?: Partial<ReminderDraft>) {
+    form.openNew(preset);
+    setError(null);
+    setOpen(true);
+  }
+
+  function openEdit(reminder: Reminder) {
+    form.openEdit(reminder);
+    setError(null);
+    setOpen(true);
+  }
+
+  async function handleSubmit() {
     const check = validateReminderInput(form.draft);
     if (!check.ok) {
-      setError(check.error);
+      setError({ message: check.error, field: check.field });
       return;
     }
     setError(null);
+    if (form.editingId) {
+      store.updateReminder(form.editingId, check.value);
+      setNow(new Date());
+      setOpen(false);
+      toast.success("Reminder updated");
+      return;
+    }
     setPending(true);
     // Asked from the click, before the await, so browsers accept it as a user gesture.
-    void requestNotifyPermission();
+    void requestNotifyPermission().then(() => setPermission(getNotifyPermission()));
     const addError = await store.addReminder(form.draft);
     setPending(false);
     if (addError) {
-      setError(addError);
+      setError({ message: addError });
       return;
     }
     form.update("name", "");
+    setNow(new Date());
     toast.success("Reminder added");
     setOpen(false);
-    setPermission(getNotifyPermission());
-  }
-
-  async function enableNotifications() {
-    await requestNotifyPermission();
-    setPermission(getNotifyPermission());
   }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Reminders</h1>
           <p className="text-sm text-muted-foreground">
-            Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.
+            Get nudged to repeat a small habit while you work, only in the hours and on the days you choose.
           </p>
         </div>
-        <Dialog
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) setError(null);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button disabled={full} className="h-11 sm:h-8">
-              <Plus />
-              {full ? `Limit of ${MAX_REMINDERS} reminders reached` : "Add reminder"}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>New reminder</DialogTitle>
-              <DialogDescription>Reminders alert you while this page is open.</DialogDescription>
-            </DialogHeader>
-            <ReminderForm form={form} pending={pending} error={error} onSubmit={() => void handleAdd()} />
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      {permission === "default" ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">Allow browser notifications so reminders can reach you outside this tab.</p>
-          <Button variant="outline" className="h-11 sm:h-8" onClick={() => void enableNotifications()}>
-            <Bell />
-            Allow notifications
+        {store.reminders.length > 0 ? (
+          <Button disabled={full} className="h-11 md:h-8" onClick={() => openNew()}>
+            <Plus />
+            {full ? `Limit of ${MAX_REMINDERS} reached` : "Add reminder"}
           </Button>
-        </div>
-      ) : null}
-
-      {store.reminders.length > 0 && permission === "denied" ? (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          Notifications are turned off for this site. Turn them on in your browser settings so reminders can alert you.
-        </p>
-      ) : null}
+        ) : null}
+      </header>
 
       {store.reminders.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No reminders yet. For example, &quot;Drink water&quot; every 2 hours.
-        </p>
+        <div className="space-y-4 rounded-xl border border-dashed p-6 text-center">
+          <p className="text-sm text-muted-foreground">No reminders yet. Start from an example, or make your own.</p>
+          <div className="flex flex-col justify-center gap-2 lg:flex-row">
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.label}
+                variant="outline"
+                className="h-auto min-h-11 whitespace-normal md:min-h-8"
+                onClick={() => openNew(example.preset)}
+              >
+                {example.label}
+              </Button>
+            ))}
+          </div>
+          <Button className="h-11 md:h-8" onClick={() => openNew()}>
+            <Plus />
+            Add reminder
+          </Button>
+        </div>
       ) : (
-        <>
-          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-            {store.reminders.map((reminder) => (
+        <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
+          {store.reminders.map((reminder) => (
+            <li key={reminder.id}>
               <ReminderCard
-                key={reminder.id}
                 reminder={reminder}
                 now={now}
                 onToggle={() => store.toggleReminder(reminder.id)}
+                onEdit={() => openEdit(reminder)}
                 onDelete={() => store.removeReminder(reminder.id)}
               />
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Reminders fire while this page is open in your browser. Keep the tab open, or leave the browser running in the background.
-          </p>
-        </>
+            </li>
+          ))}
+        </ul>
       )}
+
+      {permission ? <AlertStatus permission={permission} onPermissionChange={() => setPermission(getNotifyPermission())} /> : null}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
+            <DialogDescription>It alerts you on any page while the app is open in a tab.</DialogDescription>
+          </DialogHeader>
+          <ReminderForm form={form} pending={pending} error={error} onSubmit={() => void handleSubmit()} onEdit={() => setError(null)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

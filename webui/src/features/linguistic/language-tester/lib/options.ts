@@ -4,6 +4,7 @@
  */
 import type { FieldOption } from "@/features/learning/explainer/components/fields";
 import { presetOptions, withRandom } from "@/lib/random-choice";
+import type { Direction, Pair } from "../types";
 
 export const scenarioOptions: FieldOption[] = withRandom(
   presetOptions([
@@ -37,3 +38,14 @@ export const cefrLevelOptions: FieldOption[] = [
   { value: "C1", label: "C1 — Advanced" },
   { value: "C2", label: "C2 — Proficient" },
 ];
+
+export function directionLabel(direction: string, pair?: Pair): string {
+  const native = pair?.native ?? "your language";
+  const target = pair?.target ?? "the target language";
+  const labels: Record<Direction, string> = {
+    translate_to_target: `Translate into ${target}`,
+    translate_to_native: `Translate into ${native}`,
+    explain_meaning: "Explain the meaning and nuance",
+  };
+  return labels[direction as Direction] ?? direction;
+}

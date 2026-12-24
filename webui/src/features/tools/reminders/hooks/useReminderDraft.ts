@@ -3,33 +3,48 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { REMINDER_DRAFT_DEFAULTS, REMINDER_FORM_KEY, restoreDraft, type ReminderDraft } from "../lib/draft";
+import type { Reminder } from "../types";
+
+function readSaved(): ReminderDraft {
+  try {
+    const raw = window.localStorage.getItem(REMINDER_FORM_KEY);
+    return restoreDraft(raw ? JSON.parse(raw) : null);
+  } catch {
+    return REMINDER_DRAFT_DEFAULTS;
+  }
+}
 
 /**
- * The add-reminder form draft. It is kept in localStorage as a UI cache only, so an unfinished
- * form survives a reload. Saved reminders live on the server.
+ * The reminder form. A new reminder's draft is cached in localStorage so an unfinished form
+ * survives a reload. Editing a saved reminder never touches that cache. The cache is read when
+ * the dialog opens, so server and client markup stay the same.
  */
 export function useReminderDraft() {
   const [draft, setDraft] = useState<ReminderDraft>(REMINDER_DRAFT_DEFAULTS);
-  const [loaded, setLoaded] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isNew, setIsNew] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(REMINDER_FORM_KEY);
-      setDraft(restoreDraft(raw ? JSON.parse(raw) : null));
-    } catch {
-      setDraft(REMINDER_DRAFT_DEFAULTS);
-    }
-    setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
+    if (!isNew) return;
     try {
       window.localStorage.setItem(REMINDER_FORM_KEY, JSON.stringify(draft));
     } catch {
       // Storage can be full or disabled. The form still works without the cache.
     }
-  }, [loaded, draft]);
+  }, [isNew, draft]);
+
+  /** Starts a new reminder from the cached draft, with any example values on top. */
+  const openNew = useCallback((preset?: Partial<ReminderDraft>) => {
+    setDraft({ ...readSaved(), ...preset });
+    setEditingId(null);
+    setIsNew(true);
+  }, []);
+
+  const openEdit = useCallback((reminder: Reminder) => {
+    setIsNew(false);
+    setEditingId(reminder.id);
+    setDraft(restoreDraft({ ...reminder, every: String(reminder.every) }));
+  }, []);
 
   const update = useCallback(<K extends keyof ReminderDraft>(key: K, value: ReminderDraft[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -42,9 +57,7 @@ export function useReminderDraft() {
     }));
   }, []);
 
-  const reset = useCallback(() => setDraft(REMINDER_DRAFT_DEFAULTS), []);
-
-  return { draft, loaded, update, toggleDay, reset };
+  return { draft, editingId, openNew, openEdit, update, toggleDay };
 }
 
 export type ReminderDraftState = ReturnType<typeof useReminderDraft>;

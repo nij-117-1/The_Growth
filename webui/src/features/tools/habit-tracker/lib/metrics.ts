@@ -27,10 +27,22 @@ function createdKey(habit: Habit): string {
   return Number.isNaN(created.getTime()) ? "0000-01-01" : dateKey(created);
 }
 
-/** The first day a habit can be judged on: its creation day, but never after today. */
-function habitStartKey(habit: Habit, today: string): string {
-  const start = createdKey(habit);
-  return start > today ? today : start;
+/**
+ * The first day a habit can be judged on: its creation day, or an earlier day the user filled in
+ * afterwards, and never after today.
+ */
+export function habitStartKey(data: HabitData, habit: Habit, today: string): string {
+  let start = createdKey(habit);
+  if (start > today) start = today;
+  for (const day of habit.target === null ? Object.keys(data.completions) : Object.keys(data.amounts)) {
+    if (day < start && amountOn(data, habit, day) > 0) start = day;
+  }
+  return start;
+}
+
+/** Days ticked in the Monday-to-Sunday week that contains `day`, up to and including that day. */
+export function weekCount(data: HabitData, habit: Habit, day: string): number {
+  return dayRange(weekStartKey(day), day).filter((key) => isDone(data, habit, key)).length;
 }
 
 /**
@@ -58,7 +70,9 @@ export function habitPeriods(data: HabitData, habit: Habit, from: string, to: st
   for (const [key, count] of perWeek) {
     const met = count >= habit.timesPerWeek;
     const current = key === currentWeek;
-    if (met || !current) periods.push({ key, met, current });
+    // A week the habit only partly covered (it started midweek) never counts as a miss.
+    const partial = key < habitStartKey(data, habit, today);
+    if (met || (!current && !partial)) periods.push({ key, met, current });
   }
   return periods;
 }
@@ -77,7 +91,7 @@ export function currentStreak(data: HabitData, habit: Habit, today: string): num
 
 /** The longest run of met periods since the habit was created. */
 export function longestStreak(data: HabitData, habit: Habit, today: string): number {
-  const periods = habitPeriods(data, habit, habitStartKey(habit, today), today, today);
+  const periods = habitPeriods(data, habit, habitStartKey(data, habit, today), today, today);
   let best = 0;
   let run = 0;
   for (const period of periods) {
@@ -93,7 +107,8 @@ export function longestStreak(data: HabitData, habit: Habit, today: string): num
  */
 export function completionRate(data: HabitData, habit: Habit, today: string, days: number): number | null {
   const windowStart = dateKey(addDays(parseDateKey(today), -(days - 1)));
-  const from = windowStart > habitStartKey(habit, today) ? windowStart : habitStartKey(habit, today);
+  const start = habitStartKey(data, habit, today);
+  const from = windowStart > start ? windowStart : start;
   const periods = habitPeriods(data, habit, from, today, today);
   if (periods.length === 0) return null;
   const met = periods.filter((period) => period.met).length;
@@ -128,10 +143,11 @@ export function dayScore(data: HabitData, habits: Habit[], day: string): { done:
   let scheduled = 0;
   for (const habit of habits) {
     if (habit.frequency === "perWeek") continue;
-    if (createdKey(habit) > day) continue;
     if (!isScheduled(habit, day)) continue;
+    const met = isDone(data, habit, day);
+    if (!met && createdKey(habit) > day) continue;
     scheduled += 1;
-    if (isDone(data, habit, day)) done += 1;
+    if (met) done += 1;
   }
   return { done, scheduled };
 }
@@ -157,6 +173,8 @@ export function dailyTrend(data: HabitData, habits: Habit[], today: string, days
   const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
   return dayRange(start, today).map((day) => {
     const { done, scheduled } = dayScore(data, habits, day);
+    // Today is still open, so an untouched today is a gap, not a zero.
+    if (day === today && done === 0) return { day, percent: null };
     return { day, percent: scheduled === 0 ? null : Math.round((done / scheduled) * 100) };
   });
 }
@@ -167,7 +185,7 @@ export function weekdayAverages(data: HabitData, habits: Habit[], today: string,
   const start = dateKey(addDays(parseDateKey(today), -(days - 1)));
   for (const day of dayRange(start, today)) {
     const { done, scheduled } = dayScore(data, habits, day);
-    if (scheduled === 0) continue;
+    if (scheduled === 0 || (day === today && done < scheduled)) continue;
     const bucket = totals[weekdayOf(day)];
     bucket.sum += done / scheduled;
     bucket.count += 1;
@@ -180,12 +198,11 @@ export function weekdayAverages(data: HabitData, habits: Habit[], today: string,
 }
 
 export interface OverviewMetrics {
-  todayDone: number;
-  todayScheduled: number;
   rate30: number | null;
   perfectDays30: number;
   bestCurrentStreak: number;
-  totalLogged: number;
+  /** "day" or "week", matching the habit that holds the best current streak. */
+  bestStreakUnit: "day" | "week";
   bestWeekday: string | null;
   habits: {
     id: string;
@@ -201,8 +218,6 @@ export interface OverviewMetrics {
 /** Summary numbers for the Insights tab, across active habits. */
 export function overviewMetrics(data: HabitData, allHabits: Habit[], today: string): OverviewMetrics {
   const habits = activeHabits(allHabits);
-  const todayScore = dayScore(data, habits, today);
-
   const last30 = dayRange(dateKey(addDays(parseDateKey(today), -29)), today);
   let doneSum = 0;
   let scheduledSum = 0;
@@ -210,7 +225,8 @@ export function overviewMetrics(data: HabitData, allHabits: Habit[], today: stri
   for (const day of last30) {
     const { done, scheduled } = dayScore(data, habits, day);
     doneSum += done;
-    scheduledSum += scheduled;
+    // An unfinished today only adds what is already done, so it cannot lower the rate.
+    scheduledSum += day === today ? done : scheduled;
     if (scheduled > 0 && done === scheduled) perfectDays30 += 1;
   }
 
@@ -220,6 +236,7 @@ export function overviewMetrics(data: HabitData, allHabits: Habit[], today: stri
     (top, entry) => (top === null || (entry.percent ?? 0) > (top.percent ?? 0) ? entry : top),
     null,
   );
+  const bestPercent = best?.percent ?? 0;
 
   const perHabit = habits.map((habit) => ({
     id: habit.id,
@@ -231,14 +248,20 @@ export function overviewMetrics(data: HabitData, allHabits: Habit[], today: stri
     total: totalLogged(data, habit),
   }));
 
+  const top = habits.reduce<{ streak: number; unit: "day" | "week" }>(
+    (acc, habit, index) =>
+      perHabit[index].current > acc.streak
+        ? { streak: perHabit[index].current, unit: habit.frequency === "perWeek" ? "week" : "day" }
+        : acc,
+    { streak: 0, unit: "day" },
+  );
+
   return {
-    todayDone: todayScore.done,
-    todayScheduled: todayScore.scheduled,
     rate30: scheduledSum === 0 ? null : Math.round((doneSum / scheduledSum) * 100),
     perfectDays30,
-    bestCurrentStreak: perHabit.reduce((best, habit) => Math.max(best, habit.current), 0),
-    totalLogged: perHabit.reduce((sum, habit) => sum + habit.total, 0),
-    bestWeekday: best ? best.weekday : null,
+    bestCurrentStreak: top.streak,
+    bestStreakUnit: top.unit,
+    bestWeekday: best && bestPercent > 0 ? best.weekday : null,
     habits: perHabit,
   };
 }

@@ -18,6 +18,12 @@ import { FeedFormDialog } from "./FeedFormDialog";
 import { useRssFeeds } from "../../hooks/useRssFeeds";
 import type { RssFeedConfig, RssFeedInput } from "../../types";
 
+const EXAMPLE_FEEDS = [
+  { label: "Hacker News", url: "https://hnrss.org/frontpage" },
+  { label: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { label: "NASA", url: "https://www.nasa.gov/feed/" },
+];
+
 function FeedSkeletons() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -50,7 +56,10 @@ export function RssManagerPage() {
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [editingFeed, setEditingFeed] = useState<RssFeedConfig | undefined>(undefined);
 
-  const openCreate = () => {
+  const [initialUrl, setInitialUrl] = useState("");
+
+  const openCreate = (url = "") => {
+    setInitialUrl(url);
     setMode("create");
     setEditingFeed(undefined);
     setDialogOpen(true);
@@ -63,13 +72,10 @@ export function RssManagerPage() {
   };
 
   const handleSave = async (input: RssFeedInput) => {
-    if (mode === "edit" && editingFeed) {
-      const updated = await updateFeed(editingFeed.id, input);
-      if (updated) setDialogOpen(false);
-    } else {
-      const created = await createFeed(input);
-      if (created) setDialogOpen(false);
-    }
+    const failure =
+      mode === "edit" && editingFeed ? await updateFeed(editingFeed.id, input) : await createFeed(input);
+    if (!failure) setDialogOpen(false);
+    return failure;
   };
 
   const handleToggleEnabled = (id: string, enabled: boolean) => {
@@ -84,10 +90,10 @@ export function RssManagerPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">RSS Manager</h1>
           <p className="text-sm text-muted-foreground">
-            Add the RSS and Atom feeds that the viewer reads.
+            Choose the blogs and news sites you follow. Their new posts show up in the Viewer.
           </p>
         </div>
-        <Button onClick={openCreate} className="h-11 sm:h-8">
+        <Button onClick={() => openCreate()} className="h-11 sm:h-8">
           <Plus />
           Add feed
         </Button>
@@ -110,14 +116,17 @@ export function RssManagerPage() {
             <div>
               <h2 className="text-base font-semibold">No feeds configured yet</h2>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                Add your first feed, such as a blog, news site, or any RSS or Atom feed, to start
-                reading.
+                Most blogs and news sites publish a feed. Try one of these, or add your own.
               </p>
             </div>
-            <Button onClick={openCreate} variant="outline" className="h-11 sm:h-8">
-              <Plus />
-              Add your first feed
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {EXAMPLE_FEEDS.map((example) => (
+                <Button key={example.url} onClick={() => openCreate(example.url)} variant="outline" className="h-11 sm:h-8">
+                  <Plus />
+                  {example.label}
+                </Button>
+              ))}
+            </div>
           </CardContent>
         </Card>
       ) : (
@@ -140,6 +149,7 @@ export function RssManagerPage() {
         onOpenChange={setDialogOpen}
         mode={mode}
         feed={editingFeed}
+        initialUrl={initialUrl}
         busy={busyId === editingFeed?.id || busyId === "new"}
         onSave={handleSave}
       />

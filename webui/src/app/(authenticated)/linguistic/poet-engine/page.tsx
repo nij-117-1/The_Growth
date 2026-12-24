@@ -4,7 +4,7 @@ import { PoetEnginePage } from "@/features/linguistic/poet-engine/components/pag
 
 export const metadata: Metadata = {
   title: "Poet Engine | Linguistic",
-  description: "Explain the 'Soul' of a word using AI-driven poetic philology.",
+  description: "Learn a word through its meaning, origin, and a short poem.",
 };
 
 export default function PoetEngineRoutePage() {

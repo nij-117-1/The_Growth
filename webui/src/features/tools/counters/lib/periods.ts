@@ -24,6 +24,13 @@ export const PERIOD_UNITS: Record<RepeatingPeriod, { one: string; many: string }
   monthly: { one: "month", many: "months" },
 };
 
+/** The current period in a sentence, for example "Goal reached today". */
+export const PERIOD_NOW: Record<RepeatingPeriod, string> = {
+  daily: "today",
+  weekly: "this week",
+  monthly: "this month",
+};
+
 /** Keeps the history bounded: about a year of daily periods. */
 export const MAX_MET = 400;
 

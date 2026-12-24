@@ -11,7 +11,7 @@ export const roleplayTools: LearningTool[] = [
     title: "Roleplay Chat",
     shortTitle: "Chat",
     description:
-      "Step into a scene with any persona you describe and hold an in-character conversation.",
+      "Practise a real conversation with a character in your target language, with coaching on every line.",
     href: "/linguistic/roleplay",
     icon: Theater,
     accent: "from-rose-500/15 to-red-500/15 text-rose-500",
@@ -21,7 +21,7 @@ export const roleplayTools: LearningTool[] = [
     title: "Roleplay Roles",
     shortTitle: "Roles",
     description:
-      "Create, edit, and delete the personas Roleplay Chat can use.",
+      "Save your own characters and practise with them again.",
     href: "/linguistic/roleplay/roles",
     icon: UserCog,
     accent: "from-slate-500/15 to-zinc-500/15 text-slate-500",

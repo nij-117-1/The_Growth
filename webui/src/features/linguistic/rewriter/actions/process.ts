@@ -1,55 +1,54 @@
 // src/features/linguistic/rewriter/actions/process.ts
 /**
- * Server Action for the Rewriter (replaces POST /linguistic/rewriter/process).
- * Rewrites text to improve quality, adjust tone, or change structure while
- * preserving the original intent.
+ * Server Action for the Rewriter. Errors are returned, not thrown: production builds replace
+ * the message of a thrown Server Action error, so the user would not see why it failed.
  */
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
-import {
-  RewriteFormSchema,
-  type RewriteFormValues,
-  type RewriteResponse,
-} from "../types";
+import { RewriteFormSchema, type RewriteActionResult, type RewriteFormValues } from "../types";
 import {
   REWRITER_TOOL_DESCRIPTION,
   REWRITER_TOOL_NAME,
+  goalInstructions,
   rewriterInstructions,
   rewriterOutputSchema,
 } from "../lib/prompt";
 
 const TEMPERATURE = 0.7;
+/** Proofreading should change as little as possible. */
+const PROOFREAD_TEMPERATURE = 0.2;
 
-export async function rewriterProcessAction(
-  input: RewriteFormValues
-): Promise<RewriteResponse> {
+export async function rewriterProcessAction(input: RewriteFormValues): Promise<RewriteActionResult> {
   const check = RewriteFormSchema.safeParse(input);
   if (!check.success) {
-    throw new Error(
-      `Invalid rewrite request: ${check.error.issues.map((i) => i.message).join(", ")}`
-    );
+    return { ok: false, error: check.error.issues.map((i) => i.message).join(" ") };
   }
   const values = check.data;
 
-  const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({
-    client,
-    modelName,
-    instructions: rewriterInstructions,
-    sections: [
-      { label: "Original text", value: values.original_text },
-      { label: "Target tone", value: values.target_tone },
-      { label: "Audience", value: values.audience },
-      { label: "Transformation goal", value: values.transformation_goal },
-      { label: "Custom instructions", value: values.custom_instructions },
-    ],
-    schema: rewriterOutputSchema,
-    toolName: REWRITER_TOOL_NAME,
-    toolDescription: REWRITER_TOOL_DESCRIPTION,
-    temperature: TEMPERATURE,
-  });
-  if (!result.ok) throw new Error(result.error);
-  return result.data;
+  try {
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: rewriterInstructions,
+      sections: [
+        { label: "Original text", value: values.original_text },
+        { label: "Target tone", value: values.target_tone },
+        { label: "Audience", value: values.audience },
+        { label: "Transformation goal", value: goalInstructions[values.transformation_goal] },
+        { label: "Custom instructions", value: values.custom_instructions },
+      ],
+      schema: rewriterOutputSchema,
+      toolName: REWRITER_TOOL_NAME,
+      toolDescription: REWRITER_TOOL_DESCRIPTION,
+      temperature: values.transformation_goal === "proofread" ? PROOFREAD_TEMPERATURE : TEMPERATURE,
+    });
+    return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, error: error instanceof Error ? error.message : "The rewrite failed. Please try again." };
+  }
 }

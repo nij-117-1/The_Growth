@@ -8,13 +8,16 @@ export function ChoiceChips<T extends string | number>({
   options,
   value,
   onChange,
+  label,
 }: {
+  /** Names the group for screen readers. */
+  label: string;
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
       {options.map((option) => {
         const selected = option.value === value;
         return (

@@ -13,7 +13,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
+import { Button } from "@/components/ui/button";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
@@ -22,19 +22,36 @@ import {
   type FlexibleWriterResponse,
 } from "../../types";
 import { transformDataAction } from "../../actions/transform";
+import { unwrapResult } from "@/features/tools/lib/action-result";
 import { FlexibleWriterResult } from "../results/FlexibleWriterResult";
+import { outputMarkdown, plainOutput } from "../../lib/output";
 
 type FlexibleWriterFormValues = z.infer<typeof FlexibleWriterFormSchema>;
 
 const STORAGE_KEY = "tools.flexible-writer.transform.v1";
 
 const DEFAULTS: FlexibleWriterFormValues = {
-  system_prompt:
-    "You are a strict AP-style copy editor. Rewrite text for clarity and concision.",
+  system_prompt: "",
+  input_data: "",
+  additional_user_input: "",
+};
+
+/** Filled in only when the user asks for it, so demo text is never sent by accident. */
+const EXAMPLE = {
   input_data:
     "The reason why we was unable to complete the task was due to the fact that it was raining.",
-  additional_user_input: "Make it under 12 words.",
+  additional_user_input: "Fix the grammar and make it under 12 words.",
 };
+
+const QUICK_INSTRUCTIONS = [
+  { label: "Fix grammar", instruction: "Fix spelling and grammar. Keep the meaning and tone." },
+  { label: "Shorter", instruction: "Make it shorter and clearer. Keep every key point." },
+  { label: "More formal", instruction: "Rewrite it in a polite, professional tone." },
+  { label: "Bullet points", instruction: "Turn it into concise bullet points." },
+  { label: "To table", instruction: "Organize the information into a Markdown table." },
+];
+
+const runAction = async (values: FlexibleWriterFormValues) => unwrapResult(await transformDataAction(values));
 
 export function FlexibleWriterPage() {
   const persisted = usePersistedForm<FlexibleWriterFormValues, FlexibleWriterResponse>({
@@ -43,67 +60,122 @@ export function FlexibleWriterPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<FlexibleWriterFormValues, FlexibleWriterResponse>({
-    run: transformDataAction,
+    run: runAction,
     onSuccess: persisted.setResult,
   });
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const [input, instruction] = persisted.form.watch(["input_data", "additional_user_input"]);
+  const submit = persisted.form.handleSubmit(tool.execute);
+
+  function fill(field: keyof FlexibleWriterFormValues, value: string) {
+    persisted.form.setValue(field, value, {
+      shouldDirty: true,
+      shouldValidate: persisted.form.formState.isSubmitted,
+    });
+  }
+
+  function useAsInput(text: string): (() => void) | null {
+    if (text.length > 20000) return null;
+    const previous = persisted.form.getValues("input_data");
+    fill("input_data", text);
+    return () => fill("input_data", previous);
+  }
+
+  // Reset and clear must also drop the output of the current run, not only the saved copy.
+  function resetAll() {
+    tool.reset();
+    persisted.resetDraft();
+  }
+  function clearAll() {
+    tool.reset();
+    persisted.clearDraft();
+  }
 
   return (
     <ExplainerPageShell
       title="Flexible Writer"
-      description="Set a persona and rules, paste your text or data, and get it transformed the way you ask."
+      description="Paste text, say what to do with it, and get it rewritten or reshaped."
       busy={tool.isPending}
-      busyLabel="Transforming your data…"
-      hasResult={Boolean(result)}
+      busyLabel="Transforming your text. This can take a few seconds."
+      onStop={tool.cancel}
+      hasResult={Boolean(result) && !tool.error}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={resetAll}
+          onClear={clearAll}
           disabled={tool.isPending}
+          confirmReset
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          {!input && !instruction && (
+            <Button
+              type="button"
+              variant="link"
+              className="h-11 px-0 sm:h-8"
+              disabled={tool.isPending}
+              onClick={() => {
+                fill("input_data", EXAMPLE.input_data);
+                fill("additional_user_input", EXAMPLE.additional_user_input);
+              }}
+            >
+              Try an example
+            </Button>
+          )}
           <TextareaField
-            label="Persona and rules"
-            htmlFor="system_prompt"
-            placeholder="You are a strict AP-style copy editor…"
-            disabled={tool.isPending}
-            {...persisted.form.register("system_prompt")}
-            error={errors.system_prompt?.message}
-          />
-          <TextareaField
-            label="Input data"
+            label="Your text"
             htmlFor="input_data"
-            placeholder="The text or content to transform…"
+            placeholder="Paste the text, notes or data to work on…"
             className="min-h-32"
-            hint="Up to 20,000 characters."
             disabled={tool.isPending}
             {...persisted.form.register("input_data")}
             error={errors.input_data?.message}
           />
-          {/* Open by default: the starter instruction is sent to the model, so it should be visible. */}
-          <OptionalFields label="More options (instructions)" defaultOpen>
+          <div className="space-y-2">
             <TextareaField
-              label="Additional instructions (optional)"
+              label="What should happen to it?"
               htmlFor="additional_user_input"
-              placeholder="Specific instructions or context…"
+              placeholder="e.g. Turn these notes into a short email"
               disabled={tool.isPending}
               {...persisted.form.register("additional_user_input")}
               error={errors.additional_user_input?.message}
             />
+            <div role="group" aria-label="Quick instructions" className="flex flex-wrap gap-2">
+              {QUICK_INSTRUCTIONS.map((quick) => (
+                <Button
+                  key={quick.label}
+                  type="button"
+                  variant={instruction === quick.instruction ? "secondary" : "outline"}
+                  aria-pressed={instruction === quick.instruction}
+                  className="h-11 rounded-full px-3 text-xs sm:h-8"
+                  disabled={tool.isPending}
+                  onClick={() => fill("additional_user_input", quick.instruction)}
+                >
+                  {quick.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <OptionalFields label="More options (persona and rules)">
+            <TextareaField
+              label="Persona and rules (optional)"
+              htmlFor="system_prompt"
+              placeholder="e.g. You are a strict AP-style copy editor."
+              disabled={tool.isPending}
+              {...persisted.form.register("system_prompt")}
+              error={errors.system_prompt?.message}
+            />
           </OptionalFields>
-          <p className="text-sm text-muted-foreground sm:text-xs">
-            Transforming sends your persona, input data and instructions to the AI model set up for your account. The result is AI-generated.
-          </p>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
             submitLabel="Transform"
             submitPendingLabel="Transforming…"
+            note="AI-generated. Your text, instruction and persona are sent to the AI model."
           />
         </form>
       }
@@ -111,23 +183,22 @@ export function FlexibleWriterPage() {
         result ? (
           <div className="space-y-4">
             <ResultActions
-              getText={() =>
-                resultToMarkdown(
-                  { answer_message: result.answer_message, updated_data: result.updated_data },
-                  "Flexible writer output (AI-generated)",
-                )
-              }
+              getText={() => `${plainOutput(result.updated_data)}\n`}
               filename="flexible-writer"
-              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              onRegenerate={submit}
               disabled={tool.isPending}
             />
-            <FlexibleWriterResult result={result} />
+            <FlexibleWriterResult
+              key={outputMarkdown(result.updated_data)}
+              result={result}
+              onUseAsInput={useAsInput}
+            />
           </div>
         ) : (
           <EmptyResult
             icon={PenTool}
-            title="No transformation yet"
-            description="The form already holds an example. Press Transform to see a rewrite, then change the persona or rules to try another."
+            title="No result yet"
+            description="For example, “The reason why we was unable to complete the task was due to the fact that it was raining” with “Fix the grammar, under 12 words” gives one clean sentence."
           />
         )
       }

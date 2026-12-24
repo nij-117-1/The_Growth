@@ -8,9 +8,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImageDown, Loader2, Maximize2, Minus, Plus, FileDown } from "lucide-react";
-import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { explainMermaidError, stripCodeFence } from "../../lib/code";
+import { RenderError } from "./RenderError";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 5;
@@ -26,6 +27,8 @@ async function getMermaid() {
       // sanitizer on and blocks script-capable labels and click handlers.
       securityLevel: "strict",
       theme: "default",
+      // Without this, a failed render leaves Mermaid's error graphic at the bottom of the page.
+      suppressErrorRendering: true,
     });
     mermaidInitialized = true;
   }
@@ -33,6 +36,27 @@ async function getMermaid() {
 }
 
 const clamp = (value: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, value));
+
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+
+function download(href: string, filename: string) {
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = filename;
+  anchor.click();
+}
+
+/** The drawing as a standalone SVG file, sized and on white. */
+function svgFile(svg: SVGSVGElement) {
+  const { x, y, width, height } = svg.viewBox.baseVal;
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [name, value] of Object.entries({ x, y, width, height, fill: "#ffffff" })) {
+    background.setAttribute(name, String(value));
+  }
+  copy.insertBefore(background, copy.firstChild);
+  return { width, height, xml: new XMLSerializer().serializeToString(copy) };
+}
 
 interface RenderState {
   code: string;
@@ -46,7 +70,14 @@ interface ViewState {
   scale: number;
 }
 
-export function MermaidPreview({ code }: { code: string }) {
+interface MermaidPreviewProps {
+  code: string;
+  /** Ask the model to repair code that failed with this error. */
+  onFix: (error: string) => void;
+  busy: boolean;
+}
+
+export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const svgContainerRef = useRef<HTMLDivElement>(null);
   const renderCounter = useRef(0);
@@ -54,11 +85,13 @@ export function MermaidPreview({ code }: { code: string }) {
 
   const [renderState, setRenderState] = useState<RenderState>({ code: "", status: "ready" });
   const [view, setView] = useState<ViewState>({ x: 0, y: 0, scale: 1 });
+  const [exportError, setExportError] = useState(false);
 
   const fitView = useCallback(() => {
     const viewport = viewportRef.current;
     const svg = svgContainerRef.current?.querySelector("svg");
-    if (!viewport || !svg) return;
+    // A hidden panel has no size yet; the resize observer fits it when it shows.
+    if (!viewport?.clientWidth || !svg) return;
 
     const viewBox = svg.viewBox.baseVal;
     const svgWidth = viewBox && viewBox.width > 0 ? viewBox.width : svg.clientWidth;
@@ -84,9 +117,20 @@ export function MermaidPreview({ code }: { code: string }) {
       try {
         const mermaid = await getMermaid();
         renderCounter.current += 1;
-        const { svg } = await mermaid.render(`mermaid-diagram-${renderCounter.current}`, code);
+        const { svg } = await mermaid.render(`mermaid-diagram-${renderCounter.current}`, stripCodeFence(code));
         if (cancelled) return;
-        if (svgContainerRef.current) svgContainerRef.current.innerHTML = svg;
+        const target = svgContainerRef.current;
+        if (target) {
+          target.innerHTML = svg;
+          // Mermaid sizes the SVG to its parent. Use the drawing's own size so zoom is exact.
+          const element = target.querySelector("svg");
+          const box = element?.viewBox.baseVal;
+          if (element && box?.width) {
+            element.setAttribute("width", String(box.width));
+            element.setAttribute("height", String(box.height));
+            element.style.maxWidth = "none";
+          }
+        }
         fitView();
         setRenderState({ code, status: "ready" });
       } catch (err) {
@@ -128,6 +172,15 @@ export function MermaidPreview({ code }: { code: string }) {
     zoomAt(rect ? rect.width / 2 : 0, rect ? rect.height / 2 : 0, 0.8);
   }, [zoomAt]);
 
+  // Refit when the panel appears (phones) or changes width.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fitView);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fitView]);
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -159,31 +212,36 @@ export function MermaidPreview({ code }: { code: string }) {
     event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
-  const downloadSvg = async () => {
+  const downloadSvg = () => {
     const svg = svgContainerRef.current?.querySelector("svg");
     if (!svg) return;
-    const xml = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${xml}`], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `diagram-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.svg`;
-    anchor.click();
+    const url = URL.createObjectURL(new Blob([svgFile(svg).xml], { type: "image/svg+xml" }));
+    download(url, `diagram-${stamp()}.svg`);
     URL.revokeObjectURL(url);
   };
 
-  const downloadPng = async () => {
+  const downloadPng = () => {
     const svg = svgContainerRef.current?.querySelector("svg");
     if (!svg) return;
-    const dataUrl = await toPng(svg as unknown as HTMLElement, {
-      pixelRatio: 2,
-      cacheBust: true,
-      backgroundColor: "#ffffff",
-    });
-    const anchor = document.createElement("a");
-    anchor.href = dataUrl;
-    anchor.download = `diagram-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
-    anchor.click();
+    const { width, height, xml } = svgFile(svg);
+    const image = new Image();
+    image.onload = () => {
+      // Browsers refuse very large canvases.
+      const scale = Math.min(2, 8000 / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      try {
+        download(canvas.toDataURL("image/png"), `diagram-${stamp()}.png`);
+        setExportError(false);
+      } catch {
+        setExportError(true);
+      }
+    };
+    image.onerror = () => setExportError(true);
+    // A data URL (not a blob URL) keeps the canvas readable.
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   };
 
   const status =
@@ -195,7 +253,7 @@ export function MermaidPreview({ code }: { code: string }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" className="size-11 sm:size-8" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
             <Minus className="h-3.5 w-3.5" />
@@ -222,6 +280,21 @@ export function MermaidPreview({ code }: { code: string }) {
         </div>
       </div>
 
+      {exportError && (
+        <p role="alert" className="text-sm text-destructive">
+          The PNG could not be made in this browser. Download the SVG instead.
+        </p>
+      )}
+
+      {status === "error" && (
+        <RenderError
+          {...explainMermaidError(renderState.error ?? "", stripCodeFence(code))}
+          detail={renderState.error ?? ""}
+          onFix={() => onFix(renderState.error ?? "")}
+          busy={busy}
+        />
+      )}
+
       <div
         ref={viewportRef}
         onPointerDown={handlePointerDown}
@@ -230,7 +303,8 @@ export function MermaidPreview({ code }: { code: string }) {
         onPointerCancel={handlePointerUp}
         className={cn(
           "relative h-[360px] w-full touch-none sm:h-[480px] select-none overflow-hidden rounded-lg border border-border bg-white",
-          status === "ready" && "cursor-grab active:cursor-grabbing"
+          status === "ready" && "cursor-grab active:cursor-grabbing",
+          status === "error" && "hidden"
         )}
       >
         <div
@@ -244,7 +318,7 @@ export function MermaidPreview({ code }: { code: string }) {
         </div>
 
         {status === "rendering" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-500">
             <Loader2 className="h-6 w-6 motion-safe:animate-spin" />
             <p className="text-sm">Rendering diagram…</p>
           </div>
@@ -252,18 +326,10 @@ export function MermaidPreview({ code }: { code: string }) {
 
         {status === "idle" && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">Nothing to render yet.</p>
+            <p className="text-sm text-zinc-500">Nothing to render yet.</p>
           </div>
         )}
 
-        {status === "error" && (
-          <div className="absolute inset-0 flex items-center justify-center p-6">
-            <div className="max-w-md space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-              <p className="text-sm font-medium text-destructive">Could not render this Mermaid code</p>
-              <p className="break-words font-mono text-xs text-muted-foreground">{renderState.error}</p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

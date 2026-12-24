@@ -11,7 +11,7 @@ export const lessonTools: LearningTool[] = [
     title: "Lesson Tutor",
     shortTitle: "Lesson Tutor",
     description:
-      "Pick a topic and an AI tutor teaches it step by step, with check questions and feedback.",
+      "Learn one language point in short steps: an AI tutor explains, asks, and corrects you.",
     href: "/linguistic/lesson",
     icon: GraduationCap,
     accent: "from-violet-500/15 to-purple-500/15 text-violet-500",

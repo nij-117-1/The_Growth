@@ -5,7 +5,7 @@ import { AiDetectorPage } from "@/features/tools/ai-detector/components/pages/Ai
 export const metadata: Metadata = {
   title: "AI Detector | Tools",
   description:
-    "Detect AI-written text, humanize it, then re-detect to verify — each step runs on click.",
+    "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
 };
 
 export default function AiDetectorRoutePage() {

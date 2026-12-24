@@ -5,7 +5,7 @@ import { WebSearchPage } from "@/features/tools/web-search/components/WebSearchP
 export const metadata: Metadata = {
   title: "Web Search | Tools",
   description:
-    "Search the web with DuckDuckGo — no API key needed — and get clean page links, titles, and snippets.",
+    "Get direct links to real pages, to check a fact or find a source.",
 };
 
 export default function WebSearchRoutePage() {

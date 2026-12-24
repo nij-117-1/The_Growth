@@ -19,7 +19,15 @@ Input guidance:
 - Native language: the language to use for explanations.
 - Seed: a unique string that makes the idiom selection varied.
 - Custom user request: preferences such as 'make it funny' or 'business context only'.
-- Idioms to avoid: idioms the learner has already saved. Do not choose any of them or a close variant.`;
+- Idioms to avoid: idioms the learner has already seen or saved. Do not choose any of them or a close variant.
+
+Quality rules:
+- Choose a real idiom that native speakers actually use today. Never invent one or translate one from another language.
+- Match the dialogue's difficulty to the user's proficiency.
+- Write every field as plain text. No Markdown: no headings, asterisks, or bullet points.
+- dialogue_scenario: 4 to 6 lines in the target language, one turn per line, written as "Name: what they say".
+- dialogue_translation: the same lines in the same order, in the native language.
+- equivalent_in_native_language: if the native language has no matching idiom, say the closest plain expression and that it is not an idiom.`;
 
 export const IDIOM_PRACTICE_TOOL_NAME = "grade_idiom_use";
 export const IDIOM_PRACTICE_TOOL_DESCRIPTION =
@@ -48,6 +56,7 @@ export const idiomOutputSchema = z.object({
     .string()
     .describe("Reasoning for selecting this specific idiom based on the seed and user request."),
   idiom_in_target_language: z.string().describe("The idiom written in the target language."),
+  literal_meaning: z.string().describe("Word-for-word translation of the idiom into the native language."),
   phonetic_pronunciation: z.string().describe("How to say it (IPA or phonetic spelling)."),
   figurative_meaning: z.string().describe("The actual meaning interpreted in the native language."),
   cultural_context: z
@@ -56,8 +65,11 @@ export const idiomOutputSchema = z.object({
   equivalent_in_native_language: z
     .string()
     .describe("A matching idiom in the user's native tongue."),
-  dialogue_scenario: z.string().describe("A short script showing the idiom in use."),
+  dialogue_scenario: z
+    .string()
+    .describe("A short script in the target language showing the idiom in use, one 'Name: line' per line."),
+  dialogue_translation: z.string().describe("The script translated into the native language, line by line."),
   practice_prompt: z
     .string()
-    .describe("A question asking the user to use the idiom in a new sentence."),
+    .describe("A question, in the native language, asking the user to use the idiom in a new sentence."),
 });

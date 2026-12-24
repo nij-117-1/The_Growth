@@ -53,6 +53,7 @@ export function RssViewerPage() {
     loading,
     refreshing,
     error,
+    failed,
     availableCategories,
     refreshAll,
   } = useFeedViewer(feeds);
@@ -76,7 +77,7 @@ export function RssViewerPage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">RSS Viewer</h1>
           <p className="text-sm text-muted-foreground">
-            Read the latest posts from your feeds.
+            New posts from the sites you follow, newest first, in one quiet place.
           </p>
         </div>
         <Button variant="outline" className="h-11 sm:h-8" onClick={refreshAll} disabled={refreshing || !hasEnabled || feedsLoading}>
@@ -104,11 +105,11 @@ export function RssViewerPage() {
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                 {hasFeeds
                   ? "Turn a feed back on in the Manager to see its articles here."
-                  : "Add a feed in the Manager, then come back here to read its articles."}
+                  : "Follow a blog or news site, such as Hacker News or BBC World, and read its new posts here."}
               </p>
             </div>
             <Button asChild variant="outline" className="h-11 sm:h-8">
-              <Link href="/tools/rss/manager">Open Manager</Link>
+              <Link href="/tools/rss/manager">{hasFeeds ? "Open Manager" : "Add your first feed"}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -125,6 +126,13 @@ export function RssViewerPage() {
             <Card role="alert" className="border-destructive/40 bg-destructive/5">
               <CardContent className="p-4 text-sm text-destructive">{error}</CardContent>
             </Card>
+          )}
+
+          {failed.length > 0 && (
+            <p role="status" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm break-words">
+              Could not load {failed.join(", ")}. Check the address in the{" "}
+              <Link href="/tools/rss/manager" className="underline underline-offset-4">Manager</Link>.
+            </p>
           )}
 
           {loading ? (

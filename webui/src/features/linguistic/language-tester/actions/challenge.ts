@@ -1,58 +1,83 @@
-// src/features/linguistic/language-tester/actions/challenge.ts
-/**
- * Server Action that generates an Active or Passive translation challenge (replaces
- * POST /linguistic/language_tester/translation/challenge). The test direction is chosen
- * from the seed, so the same seed always gives the same direction. A fresh seed is generated
- * when the user leaves it blank.
- */
+/** Server Actions for the translation challenge: write a challenge, and grade the learner's attempt. */
 "use server";
 
 import { newSeed } from "@/lib/seed";
-import { generateTester } from "../lib/generate";
-import { parseOrThrow } from "../lib/input";
-import { CHALLENGE_INSTRUCTIONS, challengeSchema } from "../lib/signatures";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { choiceText } from "@/lib/random-choice";
-import { ChallengeFormSchema, type ChallengeFormValues, type ChallengeResponse } from "../types";
+import { asResult, generateTester } from "../lib/generate";
+import { parseOrThrow } from "../lib/input";
+import { CHALLENGE_INSTRUCTIONS, CHECK_INSTRUCTIONS, CHECK_ORDER, challengeSchema, checkSchema } from "../lib/signatures";
+import { plain } from "../lib/text";
+import {
+  ChallengeCheckRequestSchema,
+  ChallengeFormSchema,
+  directions,
+  type ActionResult,
+  type ChallengeCheckRequest,
+  type ChallengeFeedback,
+  type ChallengeFormValues,
+  type ChallengeResult,
+} from "../types";
 
-const TEST_MODES = ["translate_to_target", "translate_to_native", "explain_meaning"] as const;
-type TestMode = (typeof TEST_MODES)[number];
+export async function challengeGenerateAction(input: ChallengeFormValues): Promise<ActionResult<ChallengeResult>> {
+  return asResult(async () => {
+    const form = parseOrThrow(ChallengeFormSchema, input, "Check the form and try again.");
+    const pair = await getChosenLanguagePairForCurrentUser();
+    const seed = newSeed("challenge");
+    const testType =
+      form.direction === "random" ? directions[Math.floor(Math.random() * directions.length)] : form.direction;
 
-/** FNV-1a hash of the seed, reduced to one test mode. Deterministic for a given seed. */
-function pickTestMode(seed: string): TestMode {
-  let hash = 0x811c9dc5;
-  for (const char of seed) {
-    hash ^= char.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return TEST_MODES[hash % TEST_MODES.length];
+    const data = await generateTester({
+      instructions: CHALLENGE_INSTRUCTIONS,
+      sections: [
+        { label: "Target language", value: pair.targetLanguage },
+        { label: "Native language", value: pair.nativeLanguage },
+        { label: "CEFR level", value: form.level },
+        { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic scenario for this level.") },
+        { label: "User persona", value: choiceText(form.user_persona, "Random: choose a plausible persona.") },
+        { label: "Test type", value: testType },
+        { label: "Seed", value: seed },
+        { label: "Custom instructions", value: form.custom_instructions },
+      ],
+      schema: challengeSchema,
+      toolName: "write_translation_challenge",
+      toolDescription: "Return the translation challenge: instruction, source text, reference, vocabulary, and cultural tip.",
+      temperature: 0.8,
+    });
+
+    return {
+      ...data,
+      challenge_instruction: plain(data.challenge_instruction),
+      source_text: plain(data.source_text),
+      vocabulary_highlights: data.vocabulary_highlights.map(plain),
+      test_type: testType,
+      id: seed,
+      pair: { native: pair.nativeLanguage, target: pair.targetLanguage },
+      level: form.level,
+    };
+  });
 }
 
-export async function challengeGenerateAction(input: ChallengeFormValues): Promise<ChallengeResponse> {
-  const parsed = parseOrThrow(ChallengeFormSchema, input, "Invalid translation challenge request");
-  // The languages come from the learner's saved pair, never from the browser.
-  const pair = await getChosenLanguagePairForCurrentUser();
-  const form = { ...parsed, target_language: pair.targetLanguage, native_language: pair.nativeLanguage };
-  const seed = form.seed.trim() || newSeed("challenge");
-  const testType = pickTestMode(seed);
+export async function challengeCheckAction(input: ChallengeCheckRequest): Promise<ActionResult<ChallengeFeedback>> {
+  return asResult(async () => {
+    const form = parseOrThrow(ChallengeCheckRequestSchema, input, "Write an attempt of 2000 characters or fewer.");
+    const pair = await getChosenLanguagePairForCurrentUser();
 
-  const data = await generateTester({
-    instructions: CHALLENGE_INSTRUCTIONS,
-    sections: [
-      { label: "Target language", value: form.target_language },
-      { label: "Native language", value: form.native_language },
-      { label: "CEFR level", value: form.level },
-      { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic scenario for this level.") },
-      { label: "User persona", value: choiceText(form.user_persona, "Random: choose a plausible persona.") },
-      { label: "Test type", value: testType },
-      { label: "Seed", value: seed },
-      { label: "Custom instructions", value: form.custom_instructions.trim() },
-    ],
-    schema: challengeSchema,
-    toolName: "write_translation_challenge",
-    toolDescription: "Return the translation challenge: instruction, source text, reference, vocabulary, and cultural tip.",
-    temperature: 0.8,
+    return generateTester({
+      instructions: CHECK_INSTRUCTIONS,
+      sections: [
+        { label: "Native language", value: pair.nativeLanguage },
+        { label: "Target language", value: pair.targetLanguage },
+        { label: "Test type", value: form.direction },
+        { label: "Source text", value: form.source_text },
+        { label: "Reference answer", value: form.correct_reference },
+        { label: "User attempt", value: form.user_answer },
+      ],
+      schema: checkSchema,
+      orderRule: CHECK_ORDER,
+      toolName: "grade_translation",
+      toolDescription: "Return the feedback, corrected version, tip, and verdict for the attempt.",
+      temperature: 0.2,
+    });
   });
-
-  return { test_type: testType, ...data };
 }

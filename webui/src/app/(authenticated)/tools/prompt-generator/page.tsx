@@ -4,7 +4,7 @@ import { PromptGeneratorPage } from "@/features/tools/prompt-generator/component
 
 export const metadata: Metadata = {
   title: "Prompt Generator | Tools",
-  description: "Generate or refine a full LLM system persona with a reproducible seed.",
+  description: "Describe the job you want an AI to do and get a system prompt you can paste in.",
 };
 
 export default function PromptGeneratorRoutePage() {

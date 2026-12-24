@@ -160,6 +160,11 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
           const partial = restorePartial(schema, defaultsRef.current, stored);
           // keepDefaultValues: "Reset to defaults" must still mean the curated defaults.
           if (partial) form.reset(partial, { keepDefaultValues: true });
+          // A half-filled form does not make the last result wrong, so keep it.
+          if (partial && stored && typeof stored === "object" && "result" in stored) {
+            resultRef.current = (stored.result as TResult | null) ?? null;
+            setResultState(resultRef.current);
+          }
         }
       }
     } catch (error) {

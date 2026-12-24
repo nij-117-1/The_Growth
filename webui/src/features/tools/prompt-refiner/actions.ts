@@ -5,7 +5,7 @@ import { AiNotConfiguredError, getLlmForCurrentUser } from "@/features/ai/lib/ll
 import { runStructured } from "@/features/ai/lib/structured";
 import { toPromptRefinerResult } from "./lib/normalise";
 import { PROMPT_REFINER_INSTRUCTIONS, promptRefinerSchema } from "./lib/schema";
-import { GOAL_MAX, optionalText, ORIGINAL_MAX, PROMPT_MAX, requireText } from "./lib/validate";
+import { DETAILS_MAX, GOAL_MAX, optionalText, ORIGINAL_MAX, PROMPT_MAX, requireText } from "./lib/validate";
 import type { ActionResult, PromptRefinerFormValues, PromptRefinerResult } from "./types";
 
 const TEMPERATURE = 0.4;
@@ -20,6 +20,7 @@ export async function refinePromptAction(values: PromptRefinerFormValues): Promi
       originalPrompt: requireText(asText(values?.originalPrompt), "Prompt", ORIGINAL_MAX),
       goal: optionalText(asText(values?.goal), GOAL_MAX) ?? "None",
       constraints: optionalText(asText(values?.constraints), PROMPT_MAX) ?? "None",
+      details: optionalText(asText(values?.details), DETAILS_MAX) ?? "None",
     };
     const { client, modelName } = await getLlmForCurrentUser();
     const result = await runStructured({
@@ -30,6 +31,7 @@ export async function refinePromptAction(values: PromptRefinerFormValues): Promi
         { label: "Original prompt", value: input.originalPrompt },
         { label: "Goal", value: input.goal },
         { label: "Constraints", value: input.constraints },
+        { label: "Answers", value: input.details },
       ],
       schema: promptRefinerSchema,
       toolName: "return_refined_prompt",

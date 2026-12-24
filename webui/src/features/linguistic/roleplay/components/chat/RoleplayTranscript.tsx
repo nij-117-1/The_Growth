@@ -1,8 +1,6 @@
-// src/features/linguistic/roleplay/components/chat/RoleplayTranscript.tsx
 /**
- * Message list for the Roleplay Chat. User messages are right-aligned bubbles;
- * persona messages render markdown in a left bubble. Built on the shared chat
- * parts (auto-scroll, typing indicator).
+ * Message list for the Roleplay Chat. Learner lines are on the right, the character's replies on
+ * the left. Coach feedback is open for the newest reply and folded for older ones.
  */
 "use client";
 
@@ -24,12 +22,30 @@ export function RoleplayTranscript({ messages, isPending }: RoleplayTranscriptPr
         return (
           <ChatBubble key={index} isUser={isUser}>
             {isUser ? (
-              <p className="whitespace-pre-wrap break-words text-base md:text-sm">{message.content}</p>
+              <p dir="auto" className="whitespace-pre-wrap break-words text-base md:text-sm">
+                {message.content}
+              </p>
             ) : (
               <div className="min-w-0 space-y-3">
                 <p className="text-xs font-medium text-muted-foreground">Character (AI-generated)</p>
-                <MarkdownContent content={message.content} enableMath className="max-w-none text-foreground" />
-                {message.feedback && <CoachFeedback feedback={message.feedback} />}
+                <MarkdownContent
+                  content={message.content}
+                  layout="prose"
+                  size="compact"
+                  dir="auto"
+                  className="text-foreground"
+                />
+                {message.feedback &&
+                  (index === messages.length - 1 ? (
+                    <CoachFeedback feedback={message.feedback} />
+                  ) : (
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer items-center rounded text-xs font-medium text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8">
+                        Coach notes · fluency {message.feedback.fluency_score}/10
+                      </summary>
+                      <CoachFeedback feedback={message.feedback} />
+                    </details>
+                  ))}
               </div>
             )}
           </ChatBubble>

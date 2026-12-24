@@ -11,7 +11,7 @@ export const aiDetectorTools: LearningTool[] = [
     title: "AI Detector",
     shortTitle: "AI Detector",
     description:
-      "Detect AI-written text, humanize it, then re-detect to verify — each step runs on click.",
+      "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
     href: "/tools/ai-detector",
     icon: ScanSearch,
     accent: "from-teal-500/15 to-emerald-600/15 text-teal-500",

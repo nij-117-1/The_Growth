@@ -24,7 +24,7 @@ function formatDate(iso: string): string {
 export function SessionList({ sessions, selectedId, recordingId, locked, onSelect, onDelete }: Props) {
   const mounted = useIsClient();
   if (sessions.length === 0) {
-    return <p className="px-1 text-sm text-muted-foreground">Your sessions will appear here.</p>;
+    return <p className="px-1 text-sm text-muted-foreground">Your recordings are saved here, one per session.</p>;
   }
 
   return (

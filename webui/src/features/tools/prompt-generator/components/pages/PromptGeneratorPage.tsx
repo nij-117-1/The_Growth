@@ -14,7 +14,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
+import { Button } from "@/components/ui/button";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -23,20 +23,30 @@ import {
 } from "@/features/learning/explainer/components/fields";
 import { PromptGeneratorFormSchema, type PersonaResponse } from "../../types";
 import { generatePersonaAction } from "../../actions/generate";
+import { unwrapResult } from "@/features/tools/lib/action-result";
 import { PromptGeneratorResult } from "../results/PromptGeneratorResult";
+import { personaToMarkdown } from "../../lib/to-markdown";
 
 type PromptGeneratorFormValues = z.infer<typeof PromptGeneratorFormSchema>;
 
 const STORAGE_KEY = "tools.prompt-generator.generate.v1";
 
 const DEFAULTS: PromptGeneratorFormValues = {
-  scenario: "Financial Advisor",
-  context: "Advises first-time investors",
-  user_instructions: "Use plain language, avoid jargon",
-  reference_samples: "Friendly, patient tone",
+  scenario: "",
+  context: "",
+  user_instructions: "",
+  reference_samples: "",
   past_prompt: "",
   seed: "",
 };
+
+/** Filled in only when the user asks for it, so demo text is never sent by accident. */
+const EXAMPLE = {
+  scenario: "Financial advisor for first-time investors",
+  user_instructions: "Use plain language, avoid jargon, be patient and friendly.",
+};
+
+const runAction = async (values: PromptGeneratorFormValues) => unwrapResult(await generatePersonaAction(values));
 
 export function PromptGeneratorPage() {
   const persisted = usePersistedForm<PromptGeneratorFormValues, PersonaResponse>({
@@ -45,23 +55,35 @@ export function PromptGeneratorPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<PromptGeneratorFormValues, PersonaResponse>({
-    run: generatePersonaAction,
+    run: runAction,
     onSuccess: persisted.setResult,
   });
 
-  // "More options" opens when a result action fills one of its fields. Remounting it with
-  // defaultOpen keeps the shared component unchanged; react-hook-form keeps the values.
+  // "More options" opens when "Reuse seed" fills its field. Remounting it with defaultOpen
+  // keeps the shared component unchanged; react-hook-form keeps the values.
   const [options, setOptions] = useState({ open: false, seq: 0 });
-
-  function openOptionsWith(field: "past_prompt" | "seed", value: string) {
-    persisted.form.setValue(field, value, { shouldDirty: true });
-    setOptions((current) => ({ open: true, seq: current.seq + 1 }));
-  }
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const [scenario, instructions] = persisted.form.watch(["scenario", "user_instructions"]);
+  const submit = persisted.form.handleSubmit(tool.execute);
 
-  // Reset and clear must also drop the output in the current run, not only the saved copy.
+  function fill(field: keyof PromptGeneratorFormValues, value: string) {
+    persisted.form.setValue(field, value, {
+      shouldDirty: true,
+      shouldValidate: persisted.form.formState.isSubmitted,
+    });
+  }
+
+  // The change and the current prompt go into the form, so the user sees what was sent.
+  function refine(current: PersonaResponse, change: string) {
+    const earlier = persisted.form.getValues("user_instructions").trim();
+    fill("past_prompt", current.generated_persona_system_prompt);
+    fill("user_instructions", earlier ? `${earlier}\n${change}` : change);
+    void submit();
+  }
+
+  // Reset and clear must also drop the output of the current run, not only the saved copy.
   function resetAll() {
     tool.reset();
     persisted.resetDraft();
@@ -75,9 +97,9 @@ export function PromptGeneratorPage() {
   return (
     <ExplainerPageShell
       title="Prompt Generator"
-      description="Generate or refine a full LLM system persona — name, system prompt, and a reproducible seed."
+      description="Describe the job you want an AI to do and get a system prompt you can paste in."
       busy={tool.isPending}
-      busyLabel="Crafting persona…"
+      busyLabel="Writing your prompt. This can take a few seconds."
       onStop={tool.cancel}
       hasResult={Boolean(result) && !tool.error}
       headerAction={
@@ -90,73 +112,85 @@ export function PromptGeneratorPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          {!scenario && !instructions && (
+            <Button
+              type="button"
+              variant="link"
+              className="h-11 px-0 sm:h-8"
+              disabled={tool.isPending}
+              onClick={() => {
+                fill("scenario", EXAMPLE.scenario);
+                fill("user_instructions", EXAMPLE.user_instructions);
+              }}
+            >
+              Try an example
+            </Button>
+          )}
           <InputField
-            className="h-11 md:h-8"
-            label="Scenario"
+            className="h-11 md:h-9"
+            label="What should the AI do?"
             htmlFor="scenario"
-            placeholder="e.g. Financial Advisor"
+            placeholder="e.g. Support agent for a bike shop"
+            voice
             disabled={tool.isPending}
             {...persisted.form.register("scenario")}
             error={errors.scenario?.message}
           />
-          <p id="ai-disclosure" className="text-sm text-muted-foreground sm:text-xs">
-            AI-generated output. When you generate, the values in this form (scenario, context,
-            instructions, samples, past prompt and seed) are sent to the AI model.
-          </p>
-          <OptionalFields
-            key={options.seq}
-            defaultOpen={options.open}
-            label="More options (context, samples, seed)"
-          >
           <TextareaField
-            label="Context (optional)"
-            htmlFor="context"
-            placeholder="Target audience or environment constraints…"
-            disabled={tool.isPending}
-            {...persisted.form.register("context")}
-            error={errors.context?.message}
-          />
-          <TextareaField
-            label="User Instructions (optional)"
+            label="Rules and style (optional)"
             htmlFor="user_instructions"
-            placeholder="Dos and don'ts, stylistic preferences, personality traits…"
+            placeholder="Dos and don'ts, tone, personality…"
             disabled={tool.isPending}
             {...persisted.form.register("user_instructions")}
             error={errors.user_instructions?.message}
           />
-          <TextareaField
-            label="Reference Samples (optional)"
-            htmlFor="reference_samples"
-            placeholder="One example per line of prompts or writing styles to emulate…"
-            disabled={tool.isPending}
-            {...persisted.form.register("reference_samples")}
-            error={errors.reference_samples?.message}
-          />
-          <TextareaField
-            label="Past Prompt (optional)"
-            htmlFor="past_prompt"
-            placeholder="A previous persona version to improve upon…"
-            disabled={tool.isPending}
-            {...persisted.form.register("past_prompt")}
-            error={errors.past_prompt?.message}
-          />
-          <InputField
-            className="h-11 md:h-8"
-            label="Seed (optional)"
-            htmlFor="seed"
-            placeholder="e.g. finadv2026"
-            disabled={tool.isPending}
-            {...persisted.form.register("seed")}
-            error={errors.seed?.message}
-            hint="A seed gives a similar persona, not identical text. Use the seed from a result to get close to it again."
-          />
+          <OptionalFields
+            key={options.seq}
+            defaultOpen={options.open}
+            label="More options (audience, samples, seed)"
+          >
+            <TextareaField
+              label="Audience and context (optional)"
+              htmlFor="context"
+              placeholder="Who it talks to and where it runs…"
+              disabled={tool.isPending}
+              {...persisted.form.register("context")}
+              error={errors.context?.message}
+            />
+            <TextareaField
+              label="Style samples (optional)"
+              htmlFor="reference_samples"
+              placeholder="Prompts or writing styles to copy, one per line…"
+              disabled={tool.isPending}
+              {...persisted.form.register("reference_samples")}
+              error={errors.reference_samples?.message}
+            />
+            <TextareaField
+              label="Prompt to improve (optional)"
+              htmlFor="past_prompt"
+              placeholder="Paste a prompt you already have…"
+              disabled={tool.isPending}
+              {...persisted.form.register("past_prompt")}
+              error={errors.past_prompt?.message}
+            />
+            <InputField
+              className="h-11 md:h-9"
+              label="Seed (optional)"
+              htmlFor="seed"
+              placeholder="e.g. finadv2026"
+              disabled={tool.isPending}
+              {...persisted.form.register("seed")}
+              error={errors.seed?.message}
+              hint="The same seed gives a similar prompt, not identical text."
+            />
           </OptionalFields>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Generate Persona"
-            submitPendingLabel="Crafting persona…"
+            submitLabel="Generate prompt"
+            submitPendingLabel="Writing prompt…"
+            note="AI-generated. Everything you type in this form is sent to the AI model."
           />
         </form>
       }
@@ -164,22 +198,26 @@ export function PromptGeneratorPage() {
         result ? (
           <div className="space-y-4">
             <ResultActions
-              getText={() => resultToMarkdown(result, "Generated prompt")}
-              filename="generated-prompt"
-              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              getText={() => personaToMarkdown(result)}
+              filename="system-prompt"
+              onRegenerate={submit}
               disabled={tool.isPending}
             />
-          <PromptGeneratorResult
-            result={result}
-            onRefine={() => openOptionsWith("past_prompt", result.generated_persona_system_prompt)}
-            onReuseSeed={() => openOptionsWith("seed", result.seed_used)}
-          />
+            <PromptGeneratorResult
+              result={result}
+              disabled={tool.isPending}
+              onRefine={(change) => refine(result, change)}
+              onReuseSeed={() => {
+                fill("seed", result.seed_used);
+                setOptions((current) => ({ open: true, seq: current.seq + 1 }));
+              }}
+            />
           </div>
         ) : (
           <EmptyResult
             icon={Bot}
-            title="No persona yet"
-            description="The form starts with an example: Financial Advisor for first-time investors. Press Generate Persona to try it."
+            title="No prompt yet"
+            description="For example, “Financial advisor for first-time investors” gives a named persona with its identity, tone, limits and rules, ready to paste."
           />
         )
       }

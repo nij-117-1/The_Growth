@@ -1,20 +1,16 @@
-// src/features/linguistic/poet-engine/actions/explain.ts
 /**
- * Server Action for the Poet Engine (replaces POST /linguistic/poet_engine/explain).
- * Explains the "Soul" of a word using AI-driven poetic philology.
+ * Server Action for the Poet Engine: a word's meaning, origin, a short poem, and its translation.
+ * Errors are returned, not thrown, so the message still reaches the user in production.
  */
 "use server";
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
-import { choiceText } from "@/lib/random-choice";
+import { choiceText, resolveChoice } from "@/lib/random-choice";
 import { newSeed } from "@/lib/seed";
-import {
-  ConceptFormSchema,
-  type ConceptFormValues,
-  type ConceptResponse,
-} from "../types";
+import { ConceptFormSchema, type ConceptActionResult, type ConceptFormValues } from "../types";
+import { poeticStyleOptions } from "../lib/options";
 import {
   POET_TOOL_DESCRIPTION,
   POET_TOOL_NAME,
@@ -24,45 +20,53 @@ import {
 
 const TEMPERATURE = 0.7;
 
-export async function poetExplainAction(
-  input: ConceptFormValues
-): Promise<ConceptResponse> {
+export async function poetExplainAction(input: ConceptFormValues): Promise<ConceptActionResult> {
   const check = ConceptFormSchema.safeParse(input);
   if (!check.success) {
-    throw new Error(
-      `Invalid concept explanation request: ${check.error.issues.map((i) => i.message).join(", ")}`
-    );
+    return { ok: false, error: check.error.issues.map((issue) => issue.message).join(". ") };
   }
-  // The languages come from the learner's saved pair, never from the browser.
-  const pair = await getChosenLanguagePairForCurrentUser();
-  const values = {
-    ...check.data,
-    target_language: pair.targetLanguage,
-    native_language: pair.nativeLanguage,
-  };
+  const values = check.data;
 
-  const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({
-    client,
-    modelName,
-    instructions: poetInstructions,
-    sections: [
-      { label: "Target language", value: values.target_language },
-      { label: "Native language", value: values.native_language },
-      { label: "Concept word", value: values.concept_word },
-      {
-        label: "Poetic style",
-        value: choiceText(values.poetic_style, "Random: choose the form that suits the word best."),
+  try {
+    // The languages come from the learner's saved pair, never from the browser.
+    const pair = await getChosenLanguagePairForCurrentUser();
+    // Random becomes one real form here, so the result can say which form it is.
+    const style = resolveChoice(values.poetic_style, poeticStyleOptions);
+
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: poetInstructions,
+      sections: [
+        { label: "Target language", value: pair.targetLanguage },
+        { label: "Native language", value: pair.nativeLanguage },
+        { label: "Concept word", value: values.concept_word },
+        { label: "Poetic style", value: style },
+        { label: "User mood", value: choiceText(values.user_mood, "Let the word decide.") },
+        { label: "Seed", value: newSeed("poet") },
+        { label: "User custom instruction", value: values.user_custom_instruction },
+      ],
+      schema: poetOutputSchema,
+      toolName: POET_TOOL_NAME,
+      toolDescription: POET_TOOL_DESCRIPTION,
+      temperature: TEMPERATURE,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+
+    return {
+      ok: true,
+      data: {
+        ...result.data,
+        target_language: pair.targetLanguage,
+        native_language: pair.nativeLanguage,
+        poetic_style: style,
       },
-      { label: "User mood", value: values.user_mood },
-      { label: "Seed", value: newSeed("poet") },
-      { label: "User custom instruction", value: values.user_custom_instruction },
-    ],
-    schema: poetOutputSchema,
-    toolName: POET_TOOL_NAME,
-    toolDescription: POET_TOOL_DESCRIPTION,
-    temperature: TEMPERATURE,
-  });
-  if (!result.ok) throw new Error(result.error);
-  return result.data;
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "The AI request failed. Please try again.",
+    };
+  }
 }

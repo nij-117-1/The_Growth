@@ -27,10 +27,10 @@ export default async function LiveTranscriptionPage() {
       <SetPageTitle title="Live Transcription" />
 
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Live Transcription</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Record a lecture, meeting, or your own thinking. Speech appears as you talk, the language is detected
-          automatically, and each session can become structured notes.
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Live Transcription</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Listen instead of typing: record a lecture, meeting, or your own thinking, read it as text, and turn it into
+          notes.
         </p>
       </header>
 

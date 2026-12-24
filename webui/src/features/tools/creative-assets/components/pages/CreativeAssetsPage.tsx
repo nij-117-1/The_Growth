@@ -13,7 +13,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
-import { resultToMarkdown } from "@/features/linguistic/lib/result-markdown";
+import { Button } from "@/components/ui/button";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -26,7 +26,9 @@ import {
   type CreativeAssetResponse,
 } from "../../types";
 import { generateCreativeAssetsAction } from "../../actions/generate";
+import { unwrapResult } from "@/features/tools/lib/action-result";
 import { taskTypeOptions } from "../../lib/options";
+import { assetsToMarkdown } from "../../lib/to-markdown";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { CreativeAssetsResult } from "../results/CreativeAssetsResult";
 
@@ -36,11 +38,20 @@ const STORAGE_KEY = "tools.creative-assets.generate.v1";
 
 const DEFAULTS: CreativeAssetsFormValues = {
   task_type: RANDOM_CHOICE,
-  user_query: "Eco-friendly bamboo toothbrushes",
-  context: "Targeting Gen Z on Instagram who care about zero-waste living.",
-  reference_examples: "#SustainableLiving\n#GreenRoutine",
-  number_of_suggestions: 3,
+  user_query: "",
+  context: "",
+  reference_examples: "",
+  number_of_suggestions: 5,
 };
+
+/** Filled in only when the user asks for it, so demo text is never sent by accident. */
+const EXAMPLE = {
+  task_type: "Product Names",
+  user_query: "Eco-friendly bamboo toothbrushes",
+  context: "Gen Z on Instagram who care about zero-waste living.",
+};
+
+const runAction = async (values: CreativeAssetsFormValues) => unwrapResult(await generateCreativeAssetsAction(values));
 
 export function CreativeAssetsPage() {
   const persisted = usePersistedForm<CreativeAssetsFormValues, CreativeAssetResponse>({
@@ -49,111 +60,136 @@ export function CreativeAssetsPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<CreativeAssetsFormValues, CreativeAssetResponse>({
-    run: generateCreativeAssetsAction,
+    run: runAction,
     onSuccess: persisted.setResult,
   });
 
   const errors = persisted.form.formState.errors;
   const result = tool.data ?? persisted.result;
+  const [topic, context] = persisted.form.watch(["user_query", "context"]);
+  const submit = persisted.form.handleSubmit(tool.execute);
+
+  function useExample() {
+    for (const key of ["task_type", "user_query", "context"] as const) {
+      persisted.form.setValue(key, EXAMPLE[key], { shouldDirty: true, shouldValidate: true });
+    }
+  }
+
+  function likeSuggestion(suggestion: string): boolean {
+    const examples = persisted.form.getValues("reference_examples");
+    if (examples.split("\n").includes(suggestion)) return true;
+    const next = examples ? `${examples}\n${suggestion}` : suggestion;
+    if (next.length > 3000) return false;
+    persisted.form.setValue("reference_examples", next, { shouldDirty: true });
+    return true;
+  }
+
+  // Reset and clear must also drop the output of the current run, not only the saved copy.
+  function resetAll() {
+    tool.reset();
+    persisted.resetDraft();
+  }
+  function clearAll() {
+    tool.reset();
+    persisted.clearDraft();
+  }
 
   return (
     <ExplainerPageShell
       title="Creative Assets"
-      description="Generate high-impact marketing assets — names, titles, hashtags, slogans — each with an explanation."
+      description="Get names, slogans, hashtags or titles to choose from, each with the reason it works."
       busy={tool.isPending}
-      busyLabel="Writing creative suggestions. This can take a few seconds."
+      busyLabel="Writing suggestions. This can take a few seconds."
+      onStop={tool.cancel}
       hasResult={Boolean(result) && !tool.error}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={resetAll}
+          onClear={clearAll}
           confirmReset
           disabled={tool.isPending}
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          {!topic && !context && (
+            <Button type="button" variant="link" className="h-11 px-0 sm:h-8" onClick={useExample} disabled={tool.isPending}>
+              Try an example
+            </Button>
+          )}
           <CustomSelectField
-            label="Task Type"
+            label="What do you need?"
             name="task_type"
             htmlFor="task_type"
             control={persisted.form.control}
             options={taskTypeOptions}
             disabled={tool.isPending}
             error={errors.task_type?.message}
-            hint="Random picks a task type for you. Choose Other / Custom to type your own."
+            hint="Random picks one. Other / Custom lets you type your own."
             customPlaceholder="e.g. App Store keywords"
           />
           <TextareaField
-            label="Topic / Product Description"
+            label="What is it for?"
             htmlFor="user_query"
-            placeholder="The primary topic or raw idea…"
+            placeholder="Your product, project or idea…"
             disabled={tool.isPending}
             {...persisted.form.register("user_query")}
             error={errors.user_query?.message}
           />
-          <OptionalFields label="More options (context, examples, count)">
+          <OptionalFields label="More options (audience, examples, count)">
             <TextareaField
-              label="Context (optional)"
+              label="Audience and tone (optional)"
               htmlFor="context"
-              placeholder="Target audience, tone, or marketing goals…"
+              placeholder="Who it is for and how it should sound…"
               disabled={tool.isPending}
               {...persisted.form.register("context")}
               error={errors.context?.message}
             />
             <TextareaField
-              label="Reference Examples (optional)"
+              label="Examples you like (optional)"
               htmlFor="reference_examples"
-              placeholder="One example per line of names/tags you like…"
+              placeholder="One name, tag or line per row…"
               disabled={tool.isPending}
               {...persisted.form.register("reference_examples")}
               error={errors.reference_examples?.message}
             />
             <SliderField
-              label="Number of Suggestions"
+              label="Number of suggestions"
               name="number_of_suggestions"
               htmlFor="number_of_suggestions"
               control={persisted.form.control}
               min={1}
               max={20}
-              formatValue={(value) => `${value} suggestion${value === 1 ? "" : "s"}`}
+              disabled={tool.isPending}
+              formatValue={(value) => `${value}`}
             />
           </OptionalFields>
-          <p className="text-sm text-muted-foreground sm:text-xs">
-            AI-generated. The task type, topic, context, reference examples, and count are sent to an AI
-            model. Check each suggestion before you use it.
-          </p>
-          {/* Phones: the submit row stays in the thumb zone while the long form scrolls. */}
-          <div className="max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-background/95 max-lg:px-1 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:backdrop-blur">
-            <FormActions
-              isPending={tool.isPending}
-              error={tool.error}
-              submitLabel="Generate Assets"
-              submitPendingLabel="Brainstorming…"
-            />
-          </div>
+          <FormActions
+            isPending={tool.isPending}
+            error={tool.error}
+            submitLabel="Generate ideas"
+            submitPendingLabel="Brainstorming…"
+            note="AI-generated. Everything you type in this form is sent to the AI model."
+          />
         </form>
       }
       result={
         result ? (
           <div className="space-y-4">
             <ResultActions
-              getText={() => resultToMarkdown(result, "Creative assets (AI-generated)")}
+              getText={() => assetsToMarkdown(result)}
               filename="creative-assets"
-              onRegenerate={persisted.form.handleSubmit(tool.execute)}
+              onRegenerate={submit}
               disabled={tool.isPending}
             />
-            <p className="text-xs text-muted-foreground">
-              AI-generated from the details you entered. Check the names and claims before you publish them.
-            </p>
-            <CreativeAssetsResult result={result} />
+            <CreativeAssetsResult result={result} onLike={likeSuggestion} />
           </div>
         ) : (
           <EmptyResult
             icon={Palette}
-            title="No assets yet"
-            description="Try Product Names with “Eco-friendly bamboo toothbrushes”: you get 3 names, each with a reason it fits your audience."
+            title="No ideas yet"
+            description="For example, Product Names for “Eco-friendly bamboo toothbrushes” gives a list of names, each with why it fits your audience."
           />
         )
       }

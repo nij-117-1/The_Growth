@@ -11,7 +11,7 @@ export const languageProfilesTools: LearningTool[] = [
     id: "language-profiles",
     title: "Language Profiles",
     shortTitle: "Profiles",
-    description: "Set the native and target language pair used by every language tool.",
+    description: "Choose your language and the one you are learning. Every language tool uses this pair.",
     href: "/linguistic/language-profiles",
     icon: Globe,
     accent: "from-teal-500/15 to-emerald-500/15 text-teal-500",

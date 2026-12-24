@@ -18,7 +18,7 @@ import {
 } from "../actions/fetch";
 import type { RssFeedConfig, RssFeedItem, RssFetchResult, RssTimeRange, RssViewerFilters } from "../types";
 import { DEFAULT_FILTERS } from "../types";
-import { errorMessage } from "./useRssFeeds";
+import { errorMessage, unwrap } from "./useRssFeeds";
 
 const TIME_WINDOW_MS: Record<Exclude<RssTimeRange, "all">, number> = {
   "24h": 24 * 60 * 60 * 1000,
@@ -63,12 +63,15 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
   // clock read happens during render.
   const [asOf, setAsOf] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const applyResult = useCallback((result: RssFetchResult) => {
     const fetched = Date.parse(result.fetchedAt);
     setAsOf(Number.isNaN(fetched) ? Date.now() : fetched);
     setItems(result.items);
+    setFailed(result.failed ?? []);
+    setError(null);
     setLoaded(true);
   }, []);
 
@@ -79,6 +82,7 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
         setItems([]);
         setLoaded(false);
         setError(null);
+        setFailed([]);
       }
     },
     []
@@ -88,7 +92,7 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
     if (!feeds || feeds.length === 0) return;
     let cancelled = false;
     const feedId = filters.feedId;
-    const request = feedId === "all" ? fetchAllFeedsAction() : fetchFeedAction(feedId);
+    const request = unwrap(feedId === "all" ? fetchAllFeedsAction() : fetchFeedAction(feedId));
     request
       .then((result) => {
         if (!cancelled) applyResult(result);
@@ -98,7 +102,6 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
           const message = errorMessage(cause);
           setError(message);
           setLoaded(true);
-          toast.error("Could not load feed items", { description: message });
         }
       });
     return () => {
@@ -111,8 +114,9 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
     setError(null);
     try {
       // "All channels" must bypass the TTL cache too, or Refresh shows stale posts.
-      const result =
-        filters.feedId === "all" ? await refreshAllFeedsAction() : await refreshFeedAction(filters.feedId);
+      const result = await unwrap(
+        filters.feedId === "all" ? refreshAllFeedsAction() : refreshFeedAction(filters.feedId)
+      );
       applyResult(result);
       toast.success("Feeds refreshed");
     } catch (cause) {
@@ -122,22 +126,21 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
     }
   }, [filters.feedId, applyResult]);
 
-  const availableCategories = useMemo(() => {
-    const fromConfigs = new Set((feeds ?? []).map((feed) => feed.category));
-    for (const item of items) {
-      for (const category of item.categories) {
-        if (category) fromConfigs.add(category);
-      }
-    }
-    return Array.from(fromConfigs).sort((a, b) => a.localeCompare(b));
-  }, [feeds, items]);
+  // Only the user's own categories: item tags from feeds would flood the list.
+  const availableCategories = useMemo(
+    () =>
+      Array.from(new Set((feeds ?? []).filter((feed) => feed.enabled).map((feed) => feed.category))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    [feeds]
+  );
 
   const hasFeeds = (feeds?.length ?? 0) > 0;
   const visibleItems = useMemo(() => (hasFeeds ? items : []), [hasFeeds, items]);
   const loading = hasFeeds && !loaded && error === null;
 
   // Maps each feed id to its configured category, so the category filter can
-  // match articles by the feed they came from as well as by item categories.
+  // match articles by the feed they came from.
   const categoryByFeed = useMemo(
     () => new Map((feeds ?? []).map((feed) => [feed.id, feed.category])),
     [feeds]
@@ -148,9 +151,7 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
       .filter((item) => withinWindow(item, filters.timeRange, asOf))
       .filter((item) => {
         if (filters.category === "all") return true;
-        return (
-          categoryByFeed.get(item.feedId) === filters.category || item.categories.includes(filters.category)
-        );
+        return categoryByFeed.get(item.feedId) === filters.category;
       })
       .filter((item) => !filters.search.trim() || matchesSearch(item, filters.search.trim()))
       .sort((a, b) => timeOf(b.pubDate) - timeOf(a.pubDate));
@@ -164,6 +165,7 @@ export function useFeedViewer(feeds: RssFeedConfig[] | null) {
     loading,
     refreshing,
     error,
+    failed,
     availableCategories,
     refreshAll,
   };

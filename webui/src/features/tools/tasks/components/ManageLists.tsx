@@ -4,9 +4,11 @@
 
 import { useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
+import { isNameTaken } from "../lib/named-items";
 import type { TaskStore } from "../hooks/useTasks";
 import type { NamedItem } from "../types";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -14,10 +16,16 @@ import { ConfirmDialog } from "./ConfirmDialog";
 export function ManageLists({ store, onBack }: { store: TaskStore; onBack: () => void }) {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onBack} aria-label="Back to tasks">
+      <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={onBack} >
         <ArrowLeft />
         Back to tasks
       </Button>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Projects and labels</h1>
+        <p className="text-sm text-muted-foreground">
+          A task has one project (where it belongs) and any number of labels (how you find it). In quick-add, type #name or @name, with “-” for spaces.
+        </p>
+      </header>
       <div className="grid gap-4 md:grid-cols-2">
         <NamedListPanel
           title="Projects"
@@ -55,9 +63,11 @@ interface NamedListPanelProps {
 function NamedListPanel({ title, noun, hint, items, onAdd, onRename, onRemove }: NamedListPanelProps) {
   const [name, setName] = useState("");
   const trimmed = name.trim();
+  const taken = isNameTaken(items, trimmed);
+  const errorId = `manage-${noun}-error`;
 
   function add() {
-    if (!trimmed) return;
+    if (!trimmed || taken) return;
     onAdd(trimmed);
     setName("");
   }
@@ -81,20 +91,28 @@ function NamedListPanel({ title, noun, hint, items, onAdd, onRename, onRemove }:
             className="h-11 md:h-8"
             maxLength={60}
             aria-label={`New ${noun}`}
+            aria-invalid={taken || undefined}
+            aria-describedby={taken ? errorId : undefined}
             placeholder={`New ${noun}`}
             onChange={(event) => setName(event.target.value)}
           />
-          <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={!trimmed}>
+          <Button type="submit" variant="outline" className="h-11 sm:h-8" disabled={!trimmed || taken}>
             <Plus />
             Add {noun}
           </Button>
         </form>
+        {taken ? (
+          <p id={errorId} role="alert" className="text-xs text-destructive">
+            A {noun} with this name already exists.
+          </p>
+        ) : null}
         {items.length === 0 ? <p className="text-xs text-muted-foreground">No {title.toLowerCase()} yet.</p> : null}
         {items.map((item) => (
           <NamedRow
             key={`${item.id}:${item.name}`}
             item={item}
             noun={noun}
+            items={items}
             onRename={(next) => onRename(item.id, next)}
             onRemove={() => onRemove(item.id)}
           />
@@ -107,10 +125,12 @@ function NamedListPanel({ title, noun, hint, items, onAdd, onRename, onRemove }:
 function NamedRow({
   item,
   noun,
+  items,
   onRename,
   onRemove,
 }: {
   item: NamedItem;
+  items: NamedItem[];
   noun: "project" | "label";
   onRename: (name: string) => void;
   onRemove: () => void;
@@ -124,7 +144,14 @@ function NamedRow({
       setDraft(item.name);
       return;
     }
-    if (next !== item.name) onRename(next);
+    if (next === item.name) return;
+    if (isNameTaken(items, next, item.id)) {
+      toast.error(`A ${noun} named “${next}” already exists.`);
+      setDraft(item.name);
+      return;
+    }
+    onRename(next);
+    toast.success(`Renamed to “${next}”`);
   }
 
   return (

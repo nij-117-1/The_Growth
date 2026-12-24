@@ -11,7 +11,7 @@ export const wordOfTheDayTools: LearningTool[] = [
     title: "Word of the Day",
     shortTitle: "Word of the Day",
     description:
-      "Discover a rich word from a target language with pronunciation, morphology, and history.",
+      "Learn one word a day: hear it, understand it, use it, and recall it later.",
     href: "/linguistic/word-of-the-day",
     icon: CalendarDays,
     accent: "from-amber-500/15 to-yellow-500/15 text-amber-500",

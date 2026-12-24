@@ -11,7 +11,7 @@ export const poetEngineTools: LearningTool[] = [
     title: "Poet Engine",
     shortTitle: "Poet Engine",
     description:
-      "Explore a word's history, poetry, and metaphors with AI.",
+      "Learn a word through its meaning, a short poem, and its story.",
     href: "/linguistic/poet-engine",
     icon: Feather,
     accent: "from-fuchsia-500/15 to-pink-500/15 text-fuchsia-500",

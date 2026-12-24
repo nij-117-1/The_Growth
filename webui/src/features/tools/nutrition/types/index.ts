@@ -23,7 +23,12 @@ export const NutritionAnalysisSchema = z.object({
   summary: z.string(),
   health_score: z.number().int().min(1).max(5),
 });
-export type NutritionAnalysis = z.infer<typeof NutritionAnalysisSchema>;
+/** Saved results from older versions lack the newer fields, so they are optional here. */
+export type NutritionAnalysis = z.infer<typeof NutritionAnalysisSchema> & {
+  basis?: "label" | "estimate" | "mixed";
+  portion_assumed?: string;
+  allergens?: string[];
+};
 
 export interface NutritionCheckPayload {
   file: File | null;

@@ -11,8 +11,31 @@ export function ingredientsResultToMarkdown(result: IngredientAnalysisResponse):
     "",
     "_AI-generated estimate, not medical advice._",
     "",
-    `## Health level ${result.health_level} / 5`,
+    result.extracted_ingredients.length
+      ? `## Health level ${result.health_level} / 5`
+      : "No ingredients could be read, so there is no score.",
     "",
+    ...(result.checked_for
+      ? [
+          `## Things to avoid: ${result.checked_for}`,
+          "",
+          ...(result.avoid_matches?.length
+            ? result.avoid_matches.map((match) => `- ${match}`)
+            : ["No match spotted. This is not a guarantee: read the label."]),
+          "",
+        ]
+      : []),
+    ...(result.allergens
+      ? [
+          "## Allergens",
+          "",
+          ...(result.allergens.length
+            ? result.allergens.map((allergen) => `- ${allergen}`)
+            : ["None spotted. This is not a guarantee: read the label."]),
+          "",
+        ]
+      : []),
+    ...(result.uncertainty ? ["## Not certain", "", result.uncertainty, ""] : []),
     "## Detected ingredients",
     "",
   ];

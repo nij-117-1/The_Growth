@@ -5,11 +5,15 @@ import { getSentenceHistoryForCurrentUser } from "@/features/linguistic/sentence
 
 export const metadata: Metadata = {
   title: "Sentence of the Day | Linguistic",
-  description: "Discover the daily featured sentence in a target language with grammar, culture, and variations.",
+  description: "One sentence a day: hear it, understand it, and say it from memory.",
 };
 
 export default async function SentenceOfTheDayRoutePage() {
-  const history = await getSentenceHistoryForCurrentUser();
+  // A damaged history file must not take the whole tool down.
+  const history = await getSentenceHistoryForCurrentUser().catch((error: unknown) => {
+    console.error("[sentence-of-the-day] Could not read history:", error);
+    return [];
+  });
   return (
     <>
       <SetPageTitle title="Sentence of the Day" />

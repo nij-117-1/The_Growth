@@ -20,10 +20,13 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const historyProblem = error !== null && validateHistoryLimit(draft.historyLimit) !== null;
+
   const save = async () => {
     const problem = validateHistoryLimit(draft.historyLimit);
     if (problem) {
       setError(problem);
+      document.getElementById("chatbot-history")?.focus();
       return;
     }
     setError(null);
@@ -45,7 +48,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
       <CardContent className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="chatbot-default-persona">Default persona</Label>
-          <Select value={draft.defaultPersonaId || personas[0]?.id || ""} onValueChange={(value) => setDraft({ ...draft, defaultPersonaId: value })}>
+          <Select value={personas.some((p) => p.id === draft.defaultPersonaId) ? draft.defaultPersonaId : chat.defaultPersonaId ?? ""} onValueChange={(value) => setDraft({ ...draft, defaultPersonaId: value })}>
             <SelectTrigger id="chatbot-default-persona" className="w-full h-11 md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
               <SelectValue placeholder="Choose a persona" />
             </SelectTrigger>
@@ -67,9 +70,13 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
             inputMode="numeric"
             min={HISTORY_LIMIT_RANGE.min}
             max={HISTORY_LIMIT_RANGE.max}
-            aria-describedby="chatbot-history-hint"
-            value={draft.historyLimit}
-            onChange={(event) => setDraft({ ...draft, historyLimit: Number(event.target.value) })}
+            aria-invalid={historyProblem ? true : undefined}
+            aria-describedby={historyProblem ? "chatbot-history-hint chatbot-settings-error" : "chatbot-history-hint"}
+            value={Number.isNaN(draft.historyLimit) ? "" : draft.historyLimit}
+            onChange={(event) => {
+              setError(null);
+              setDraft({ ...draft, historyLimit: event.target.valueAsNumber });
+            }}
           />
           <p id="chatbot-history-hint" className="text-xs text-muted-foreground">
             How many earlier messages are sent with each new one ({HISTORY_LIMIT_RANGE.min} to {HISTORY_LIMIT_RANGE.max}).
@@ -85,7 +92,7 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
           />
         </div>
 
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p id="chatbot-settings-error" role="alert" className="text-sm text-destructive">{error}</p>}
         <Button className="h-11 md:h-9" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save settings"}
         </Button>

@@ -18,6 +18,8 @@ export const ASSESSMENT_INSTRUCTIONS = `You are an Adaptive Language Examiner. G
 - Write each explanation in the native language and say why the correct option is correct.
 - Use "Scenario" and "User details" to personalise the questions.
 - Use "Seed" so this set differs from other runs.
+- Question text and options are plain text with no Markdown.
+- Explanations must not refer to options by letter, because the options are shuffled.
 - Follow "Custom instructions" where they do not conflict with the rules above.
 - Write level_rationale first: why these questions fit the CEFR level. Then write assessment_title.`;
 
@@ -43,16 +45,18 @@ export const FIB_INSTRUCTIONS = `You are a Language Tutor. Generate "Fill in the
 - Write exactly the number of sentences in "Number of questions".
 - sentence: the sentence in the target language with "____" in place of the missing part.
 - correct_word: the missing word or phrase.
-- hint: a clue written in the target language.
+- hint: a short clue written in the target language. It must not contain the missing word.
 - context_clue: a translation of the sentence in the native language (use English if no native language is known).
-- Use "User details" to make the sentences relatable and "Scenario" as the setting.`;
+- Use "User details" to make the sentences relatable and "Scenario" as the setting.
+- All fields are plain text with no Markdown.
+- Use "Seed" so this set differs from other runs. Follow "Custom instructions" where they do not conflict with the rules above.`;
 
 export function fibSchema(count: number) {
   return z.object({
     questions: z
       .array(
         z.object({
-          sentence: z.string().min(5).max(500),
+          sentence: z.string().min(5).max(500).regex(/_{3,}/, "The sentence must show the missing part as ____"),
           correct_word: z.string().min(1).max(200),
           hint: z.string().min(1).max(300),
           context_clue: z.string().min(1).max(500),
@@ -62,7 +66,8 @@ export function fibSchema(count: number) {
   });
 }
 
-export const EVALUATION_INSTRUCTIONS = `You are a Linguistic Grader. Compare the user's answer with the correct word, in the sentence where the word fits. Decide whether the answer is correct, a typo (close, or a partial answer), or incorrect. Give grammatical feedback.
+export const EVALUATION_INSTRUCTIONS = `You are a Linguistic Grader. Compare the user's answer with the correct word, in the sentence where the word fits. Another word that is equally correct in that sentence counts as correct. Decide whether the answer is correct, a typo (close, or a partial answer), or incorrect. Give grammatical feedback.
+- Write feedback and improvement_tip in the native language.
 - Write feedback first: the mistake, or the praise if the answer is right.
 - Then improvement_tip: a grammar rule for this specific error, or null if there is no error.
 - Then is_correct: true only if the answer is functionally correct.
@@ -80,13 +85,16 @@ export const EVALUATION_ORDER: OrderRule = {
   numeric: ["is_correct", "status"],
 };
 
-export const CHALLENGE_INSTRUCTIONS = `You are a Bilingual Assessment Expert. Generate a translation challenge that tests either Active Production (native to target), Passive Recognition (target to native), or the nuance of a phrase. The challenge must be relevant to the user's scenario, persona, and level.
-- "Test type" sets the direction: translate_to_target means native to target; translate_to_native means target to native; explain_meaning means explain the nuance.
-- challenge_instruction: a specific instruction for the user, for example "Translate this into Spanish".
-- source_text: the text the user has to process.
+export const CHALLENGE_INSTRUCTIONS = `You are a Bilingual Assessment Expert. Generate one translation challenge relevant to the user's scenario, persona, and CEFR level.
+- "Test type" sets the direction:
+  - translate_to_target: source_text is in the native language; correct_reference is in the target language.
+  - translate_to_native: source_text is in the target language; correct_reference is in the native language.
+  - explain_meaning: source_text is a phrase in the target language; correct_reference explains its meaning and nuance in the native language.
+- challenge_instruction: a specific instruction for the user, written in the native language. It must not give away the answer.
+- source_text: the text the user has to process, as plain text.
 - correct_reference: the ideal translation or explanation.
-- vocabulary_highlights: key words to pay attention to in this challenge.
-- cultural_tip: why this phrasing is used in the target culture, or null if there is nothing useful to add.
+- vocabulary_highlights: up to 6 key words from source_text to pay attention to, plain text, without their translations.
+- cultural_tip: in the native language, why this phrasing is used in the target culture, or null if there is nothing useful to add.
 - Use "Seed" to vary the sentences. Follow "Custom instructions" where they do not conflict with the rules above.`;
 
 export const challengeSchema = z.object({
@@ -97,23 +105,20 @@ export const challengeSchema = z.object({
   cultural_tip: z.string().max(1000).nullable(),
 });
 
-export const ROLEPLAY_TURN_INSTRUCTIONS = `You are a Language Immersion Coach. Your goal is to sustain a realistic conversation in the target language. You act as a specific character (for example a grumpy waiter or a helpful doctor). Evaluate the user's latest response for fluency while keeping the conversation moving forward naturally.
-- linguistic_critique: feedback on the user's grammar and vocabulary in the latest turn.
-- ai_character_response: the character's next line, in character, in the target language.
-- suggested_strategies: ways the user could have phrased things better.
-- fluency_score: a 1-10 score for the user's latest response. Write it after the reasoning.
-- is_goal_achieved: true only if the user has completed the goal of the scenario.
-- Use "Seed" to set the character's personality. Use "Chat history" for continuity.`;
+export const CHECK_INSTRUCTIONS = `You are a Bilingual Assessment Expert. Grade the user's attempt at a translation challenge. The reference answer is one good answer, not the only one: accept any answer with the same meaning and natural grammar.
+- Write feedback first, in the native language: what works, then what to change and why. Use short Markdown bullet points when there are several issues. Do not use headings.
+- corrected_version: the user's own attempt with only the mistakes fixed, or null if nothing needs fixing.
+- improvement_tip: one rule to remember, in the native language, or null.
+- verdict last: "correct", "close" (right meaning, small errors), or "incorrect".`;
 
-export const roleplayTurnSchema = z.object({
-  linguistic_critique: z.string().min(1).max(1500),
-  ai_character_response: z.string().min(1).max(1000),
-  suggested_strategies: z.array(z.string().min(1).max(300)).max(5),
-  fluency_score: z.number().int().min(1).max(10),
-  is_goal_achieved: z.boolean(),
+export const checkSchema = z.object({
+  feedback: z.string().min(1).max(2000),
+  corrected_version: z.string().max(2000).nullable(),
+  improvement_tip: z.string().max(500).nullable(),
+  verdict: z.enum(["correct", "close", "incorrect"]),
 });
 
-export const ROLEPLAY_TURN_ORDER: OrderRule = {
-  reasoning: ["linguistic_critique", "ai_character_response", "suggested_strategies"],
-  numeric: ["fluency_score", "is_goal_achieved"],
+export const CHECK_ORDER: OrderRule = {
+  reasoning: ["feedback", "corrected_version", "improvement_tip"],
+  numeric: ["verdict"],
 };

@@ -2,8 +2,10 @@
 /** Manage tab: add, edit, archive, restore, and delete habits. */
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ArchiveRestore, Archive, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,8 +25,8 @@ import { COLOR_CLASSES, describeFrequency, MAX_HABITS } from "../lib/habits";
 import type { Habit } from "../types";
 import { HabitForm } from "./HabitForm";
 
-export function ManageView({ store }: { store: HabitStore }) {
-  const [adding, setAdding] = useState(false);
+export function ManageView({ store, startAdding = false }: { store: HabitStore; startAdding?: boolean }) {
+  const [adding, setAdding] = useState(startAdding);
   const [editingId, setEditingId] = useState<string | null>(null);
   const full = store.habits.length >= MAX_HABITS;
   const active = store.habits.filter((habit) => habit.archivedAt === null);
@@ -63,7 +65,12 @@ export function ManageView({ store }: { store: HabitStore }) {
                   store.updateHabit(habit.id, input);
                   setEditingId(null);
                 }}
-                onArchive={() => store.setArchived(habit.id, true)}
+                onArchive={() => {
+                  store.setArchived(habit.id, true);
+                  toast(`Archived ${habit.name}. Its history is kept.`, {
+                    action: { label: "Undo", onClick: () => store.setArchived(habit.id, false) },
+                  });
+                }}
                 onDelete={() => store.removeOne(habit.id)}
               />
             ))}
@@ -126,7 +133,12 @@ function HabitItem({
         <CardContent className="flex items-center gap-3">
           <span className={cn("size-3 shrink-0 rounded-full", COLOR_CLASSES[habit.color].bar)} aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{habit.name}</p>
+            <Link
+              href={`/tasks/habits/${habit.id}`}
+              className="block truncate rounded-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {habit.name}
+            </Link>
             <p className="text-sm text-muted-foreground">
               {describeFrequency(habit)} · {tracking}
             </p>

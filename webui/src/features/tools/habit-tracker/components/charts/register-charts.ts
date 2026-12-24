@@ -24,3 +24,7 @@ Chart.register(
   PointElement,
   Tooltip,
 );
+
+// Mid-grey text and grid lines stay readable on both the light and the dark theme.
+Chart.defaults.color = "#8a8a8a";
+Chart.defaults.borderColor = "rgba(128, 128, 128, 0.2)";

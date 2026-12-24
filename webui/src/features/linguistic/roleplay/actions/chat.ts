@@ -5,11 +5,14 @@
  */
 "use server";
 
+import { toResult } from "../lib/action-result";
 import { roleplayReply } from "../lib/chat";
 import { parseOrThrow, priorTurns } from "../lib/input";
+import { HISTORY_LIMIT } from "../lib/scene";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import {
   RoleplayChatRequestSchema,
+  type ActionResult,
   type ChatMessage,
   type RoleplayChatRequest,
   type RoleplayChatResponse,
@@ -17,32 +20,27 @@ import {
 
 export async function roleplayChatAction(
   input: Omit<RoleplayChatRequest, "history"> & { history: ChatMessage[] },
-): Promise<RoleplayChatResponse> {
-  // The reply language is the learner's saved target language, never a browser value.
-  const pair = await getChosenLanguagePairForCurrentUser();
-  const request = parseOrThrow(
-    RoleplayChatRequestSchema,
-    {
-      system_prompt: input.system_prompt,
-      history: input.history,
-      message: input.message,
-      language: pair.targetLanguage,
-      level: input.level,
-      seed: input.seed,
-      additional_instructions: input.additional_instructions,
-    },
-    "Invalid roleplay chat payload",
-  );
+): Promise<ActionResult<RoleplayChatResponse>> {
+  return toResult(async () => {
+    // The languages come from the learner's saved pair, never from the browser.
+    const pair = await getChosenLanguagePairForCurrentUser();
+    const request = parseOrThrow(
+      RoleplayChatRequestSchema,
+      { ...input, language: pair.targetLanguage },
+      "That message or persona is empty or too long. Shorten it and try again.",
+    );
 
-  const turn = await roleplayReply({
-    systemPrompt: request.system_prompt,
-    history: priorTurns(request.history, request.message),
-    message: request.message,
-    language: request.language,
-    level: request.level,
-    seed: request.seed,
-    additionalInstructions: request.additional_instructions,
+    const turn = await roleplayReply({
+      systemPrompt: request.system_prompt,
+      history: priorTurns(request.history, request.message).slice(-HISTORY_LIMIT),
+      message: request.message,
+      language: request.language,
+      nativeLanguage: pair.nativeLanguage,
+      level: request.level,
+      seed: request.seed,
+      additionalInstructions: request.additional_instructions,
+    });
+
+    return { response_message: turn.reply, status: "success", feedback: turn.feedback };
   });
-
-  return { response_message: turn.reply, status: "success", feedback: turn.feedback };
 }

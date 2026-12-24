@@ -5,22 +5,26 @@
  */
 "use server";
 
+import { toResult } from "../lib/action-result";
 import { generateRoleplayScenario } from "../lib/scenario-generate";
 import { parseOrThrow } from "../lib/input";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import {
   RoleplayScenarioRequestSchema,
+  type ActionResult,
   type RoleplayScenarioResponse,
 } from "../types";
 
 export async function roleplayScenarioAction(input: {
   hint: string;
-}): Promise<RoleplayScenarioResponse> {
-  const pair = await getChosenLanguagePairForCurrentUser();
-  const request = parseOrThrow(
-    RoleplayScenarioRequestSchema,
-    { hint: input.hint, language: pair.targetLanguage },
-    "Invalid scenario request",
-  );
-  return generateRoleplayScenario(request);
+}): Promise<ActionResult<RoleplayScenarioResponse>> {
+  return toResult(async () => {
+    const pair = await getChosenLanguagePairForCurrentUser();
+    const request = parseOrThrow(
+      RoleplayScenarioRequestSchema,
+      { hint: input.hint, language: pair.targetLanguage },
+      "Invalid scenario request",
+    );
+    return generateRoleplayScenario(request);
+  });
 }

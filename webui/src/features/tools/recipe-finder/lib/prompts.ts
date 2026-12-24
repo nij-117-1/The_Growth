@@ -18,8 +18,14 @@ Rules:
 - Assume common staples are available: salt, black pepper, cooking oil, water, and
   basic dried spices. Do not list them as missing items.
 - uses_from_your_items must only name items from detected_items or the typed list.
+- Allergies and restrictions also apply to staples, spices, stocks, sauces, tips, and
+  substitutions. When a bought product often hides a restricted food, say "check the label"
+  in that recipe's tips. Never claim a recipe is
+  allergen-free, "nut-free", "gluten-free", or safe, in any field including summary.
+- summary: at most two short sentences. Do not invite a reply; this is not a chat.
+- A photo cannot show whether food is still fresh. Never say that it is.
 - missing_items lists only what the user must buy. Keep it short.
-- Give at most 5 recipes. Each has clear, numbered-style steps (one action per step),
+- Give at most 5 recipes. Each has clear steps (one action per step, without leading numbers),
   a realistic total_time such as "25 minutes", and a difficulty of easy, medium, or hard.
 - Suggest a safe way to use leftovers or substitutions in tips when useful.
 - If nothing sensible can be cooked from the items, return an empty recipes list and

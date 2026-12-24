@@ -1,37 +1,38 @@
 // src/features/linguistic/sentence-of-the-day/components/pages/SentenceOfTheDayPage.tsx
 /**
- * Sentence of the Day tool page. Prefilled, localStorage-persisted form wired
- * to the sentence of the day Server Action with full loading/error UX. The
- * day's sentence is stored per user on the server, and earlier ones can be reopened.
+ * Sentence of the Day tool page: two options and one button, then the sentence as a small
+ * lesson. The day's sentence is stored per user on the server, and earlier ones can be reopened.
  */
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { z } from "zod";
 import { Quote } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { SelectField } from "@/features/learning/explainer/components/fields";
+import { Card, CardContent } from "@/components/ui/card";
+import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { RANDOM_CHOICE } from "@/lib/random-choice";
 import {
-  SelectField,
-} from "@/features/learning/explainer/components/fields";
-import { SentenceFormSchema, type SentenceResponse } from "../../types";
+  SentenceFormSchema,
+  SentenceResponseSchema,
+  type SentenceFormValues,
+  type SentenceResponse,
+} from "../../types";
 import { sentenceOfTheDayAction } from "../../actions/generate";
 import { SentenceOfTheDayResult } from "../results/SentenceOfTheDayResult";
 import { SentenceHistory } from "../results/SentenceHistory";
 import { complexityLevelOptions, contextSettingOptions } from "../../lib/options";
-import { RANDOM_CHOICE } from "@/lib/random-choice";
-import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
-import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
-
-type SentenceFormValues = z.infer<typeof SentenceFormSchema>;
+import { localDateString } from "../../lib/format";
 
 const STORAGE_KEY = "linguistic.sentence-of-the-day.generate.v1";
 const BUSY_LABEL = "Choosing today's sentence…";
+const SUBMIT_LABEL = "Get today's sentence";
 
 const DEFAULTS: SentenceFormValues = {
   target_language: "Spanish",
@@ -40,53 +41,113 @@ const DEFAULTS: SentenceFormValues = {
   complexity_level: RANDOM_CHOICE,
 };
 
+// The learner's date is only known in the browser; the server render uses "".
+const subscribeNothing = () => () => {};
+const readToday = () => localDateString(new Date());
+const readServerToday = () => "";
+
+async function requestSentence(values: SentenceFormValues): Promise<SentenceResponse> {
+  const response = await sentenceOfTheDayAction({ ...values, today: readToday() });
+  if (!response.ok) throw new Error(response.error);
+  return response.data;
+}
+
+function EmptyState() {
+  return (
+    <Card className="border-dashed">
+      <CardContent className="space-y-3 p-4 sm:p-6">
+        <Quote className="h-7 w-7 text-muted-foreground/50" aria-hidden />
+        <p className="text-sm font-medium">
+          Press “{SUBMIT_LABEL}”. You get one sentence to hear, understand, and remember.
+        </p>
+        <div className="space-y-1 rounded-lg bg-muted/50 p-4">
+          <p className="text-xs text-muted-foreground">Example (Spanish)</p>
+          <p lang="es" className="text-lg font-semibold">Me estás tomando el pelo.</p>
+          <p className="text-sm">You’re pulling my leg.</p>
+          <p className="text-sm text-muted-foreground">Word for word: you are taking my hair.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface SentenceOfTheDayPageProps {
   /** The learner's stored sentences, newest first (read on the server). */
   history: SentenceResponse[];
 }
 
 export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
+  // Bumped when a saved entry is reopened, so phones move to the result page.
+  const [openedKey, setOpenedKey] = useState(0);
   const router = useRouter();
-  const { chosen } = useLanguagePair();
+  const { profile, chosen } = useLanguagePair();
+  const today = useSyncExternalStore(subscribeNothing, readToday, readServerToday);
   const persisted = usePersistedForm<SentenceFormValues, SentenceResponse>({
     schema: SentenceFormSchema,
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
   const { setResult } = persisted;
+  // An earlier sentence picked from the list.
+  const [opened, setOpened] = useState<SentenceResponse | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
   // A new sentence is stored on the server, so reload the history list too.
   const onSuccess = useCallback(
     (next: SentenceResponse) => {
+      setOpened(null);
       setResult(next);
       router.refresh();
     },
     [setResult, router]
   );
-  const tool = useToolRequest<SentenceFormValues, SentenceResponse>({
-    run: sentenceOfTheDayAction,
-    onSuccess,
-  });
+  const tool = useToolRequest<SentenceFormValues, SentenceResponse>({ run: requestSentence, onSuccess });
+
+  // A browser draft may come from an older version, so parse it before use.
+  const draft = useMemo(() => {
+    const parsed = SentenceResponseSchema.safeParse(persisted.result);
+    return parsed.success ? parsed.data : null;
+  }, [persisted.result]);
+
+  // After a language-pair change, do not show the other language's sentence as the current one.
+  const fitsPair = (entry: SentenceResponse) =>
+    !chosen ||
+    !entry.target_language ||
+    entry.target_language.toLowerCase() === profile.targetLanguage.toLowerCase();
+  const result = opened ?? (draft && fitsPair(draft) ? draft : history.find(fitsPair)) ?? null;
 
   const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
 
   function openEarlier(entry: SentenceResponse) {
     tool.reset();
-    setResult(entry);
+    setOpened(entry);
+    setOpenedKey((key) => key + 1);
+    resultRef.current?.scrollIntoView({ block: "start" });
+    resultRef.current?.focus({ preventScroll: true });
+  }
+
+  function forget(action: () => void) {
+    tool.reset();
+    setOpened(null);
+    action();
   }
 
   return (
     <ExplainerPageShell
+      showResultKey={openedKey}
       title="Sentence of the Day"
-      description="Discover the daily featured sentence in a target language — grammar, culture, and natural variations."
-      hasResult={Boolean(result)}
+      description="One useful sentence a day in the language you are learning: hear it, guess it, understand it, then say it from memory."
+      hasResult={Boolean(result) || history.length > 0}
+      resultLabel={result ? "View sentence" : "View earlier sentences"}
+      backLabel="Change options"
       busy={tool.isPending}
       busyLabel={BUSY_LABEL}
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
+          onReset={() => forget(persisted.resetDraft)}
+          onClear={() => forget(persisted.clearDraft)}
           disabled={tool.isPending}
         />
       }
@@ -94,7 +155,7 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
         <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
           <ToolLanguagePair />
           <SelectField
-            label="Context Setting"
+            label="Situation"
             name="context_setting"
             htmlFor="context_setting"
             control={persisted.form.control}
@@ -103,7 +164,7 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
             error={errors.context_setting?.message}
           />
           <SelectField
-            label="Complexity Level"
+            label="Level"
             name="complexity_level"
             htmlFor="complexity_level"
             control={persisted.form.control}
@@ -112,39 +173,38 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
             error={errors.complexity_level?.message}
           />
           <p className="text-xs text-muted-foreground">
-            AI-generated. The model receives your saved language pair, today&apos;s date, and the context and
-            level you choose. Each day and set of choices gives one sentence; changing a choice gives a different one.
+            The same choices give the same sentence all day. Change one for a different sentence.
+            The AI model receives your language pair, the date, these choices, and your active
+            study subject if you set one.
           </p>
           <FormActions
             isPending={tool.isPending}
             disabled={!chosen}
             error={tool.error}
-            submitLabel="Get Sentence of the Day"
+            submitLabel={SUBMIT_LABEL}
             submitPendingLabel={BUSY_LABEL}
           />
         </form>
       }
       result={
         <div className="space-y-4">
-          {/* Always mounted, so the "ready" message is announced when the result arrives. */}
-          <p role="status" className="sr-only">
-            {tool.data && !tool.isPending ? "Today's sentence is ready." : ""}
-          </p>
-          {result ? (
-            <SentenceOfTheDayResult result={result} />
-          ) : (
-            <EmptyResult
-              icon={Quote}
-              title="No sentence yet"
-              description="Pick a language, context, and level to get today's sentence with its full story. For example: a casual sentence for a beginner, or a business sentence for an advanced learner."
-            />
-          )}
-          <SentenceHistory
-            entries={history}
-            current={result}
-            onOpen={openEarlier}
-            disabled={tool.isPending}
-          />
+          <div ref={resultRef} tabIndex={-1} className="scroll-mt-(--sticky-top) space-y-3 outline-none">
+            {result && today && result.date && result.date !== today && (
+              <p className="rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">
+                This sentence is from {result.date}. Press “{SUBMIT_LABEL}” for a new one.
+              </p>
+            )}
+            {result ? (
+              <SentenceOfTheDayResult
+                key={`${result.date}|${result.target_sentence}`}
+                result={result}
+                today={today}
+              />
+            ) : (
+              <EmptyState />
+            )}
+          </div>
+          <SentenceHistory entries={history} current={result} onOpen={openEarlier} disabled={tool.isPending} />
         </div>
       }
     />

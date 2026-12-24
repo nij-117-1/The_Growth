@@ -1,15 +1,12 @@
-// src/features/tools/diagram/components/pages/DiagramPage.tsx
 /**
  * Diagram Generator tool page. Persisted form wired to the generate Server
- * Action. Generated code feeds back into "Existing Code" (with a localStorage
- * version history) so each run refines the last output, and Mermaid code gets
- * a live pan/zoom/download preview.
+ * Action. Generated code feeds back into "Diagram code" (with a version history)
+ * so each run changes the current diagram until the user starts a new one.
  */
 "use client";
 
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import type { z } from "zod";
 import { GitBranch, Plus } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -19,6 +16,7 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -29,32 +27,57 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DiagramFormSchema, type DiagramFormat, type DiagramResponse } from "../../types";
+import {
+  DiagramFormSchema,
+  type DiagramActionInput,
+  type DiagramFormat,
+  type DiagramFormValues,
+  type DiagramResponse,
+} from "../../types";
 import { generateDiagramAction } from "../../actions/generate";
 import { useDiagramHistory } from "../../lib/history";
 import { DiagramResult } from "../results/DiagramResult";
 
 const STORAGE_KEY = "tools.diagram.generate.v2";
 
-type DiagramFormValues = z.infer<typeof DiagramFormSchema>;
+const EXAMPLES = [
+  {
+    name: "Flowchart",
+    instruction: "Flowchart of the login flow",
+    context: "User enters credentials, the system validates them, then routes to dashboard or shows an error.",
+  },
+  {
+    name: "Sequence",
+    instruction: "Sequence diagram of an online card payment",
+    context: "Customer, web shop, payment provider and bank. Include a declined card.",
+  },
+  {
+    name: "Mind map",
+    instruction: "Mind map of how to prepare for a job interview",
+    context: "",
+  },
+];
 
 const DEFAULTS: DiagramFormValues = {
-  format: "mermaid" as DiagramFormat,
-  instruction: "Flowchart of the login flow",
-  context:
-    "User enters credentials, the system validates them, then routes to dashboard or shows an error.",
+  format: "mermaid",
+  instruction: EXAMPLES[0].instruction,
+  context: EXAMPLES[0].context,
   existing_mermaid: "",
   existing_drawio: "",
 };
 
-function formatLabel(format: string) {
-  return format === "mermaid" ? "Mermaid" : "Draw.io";
-}
+const formatLabel = (format: string) => (format === "mermaid" ? "Mermaid" : "Draw.io");
+const codeField = (format: string) => (format === "drawio" ? "existing_drawio" : "existing_mermaid");
 
-function codeSnippet(code: string) {
-  const firstLine = code.split("\n").find((line) => line.trim()) ?? "";
-  const trimmed = firstLine.trim();
-  return trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
+async function runDiagram(input: DiagramActionInput): Promise<DiagramResponse> {
+  const done = trackSessionWork("tools.diagram");
+  try {
+    const response = await generateDiagramAction(input);
+    if (!response.ok) throw new Error(response.error);
+    return response.data;
+  } finally {
+    done();
+  }
 }
 
 export function DiagramPage() {
@@ -63,102 +86,75 @@ export function DiagramPage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const { form, result, setResult } = persisted;
   const { versions, addVersion } = useDiagramHistory();
+  const [editorVersion, setEditorVersion] = useState(0);
+  const reloadEditor = () => setEditorVersion((version) => version + 1);
 
-  const tool = useToolRequest<DiagramFormValues, DiagramResponse>({
-    run: generateDiagramAction,
-    onSuccess: (data) => {
-      persisted.setResult(data);
-      if (data.format === "mermaid") {
-        persisted.form.setValue("existing_mermaid", data.code, { shouldDirty: true });
-      } else {
-        persisted.form.setValue("existing_drawio", data.code, { shouldDirty: true });
-      }
-      addVersion(data.code, data.format);
+  const tool = useToolRequest<DiagramActionInput, DiagramResponse>({
+    run: runDiagram,
+    onSuccess: (data, input) => {
+      form.setValue(codeField(data.format), data.code, { shouldDirty: true });
+      setResult(data);
+      reloadEditor();
+      addVersion(data.code, data.format, input.instruction);
     },
   });
 
-  const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
-
-  const format = useWatch({ control: persisted.form.control, name: "format" }) ?? "mermaid";
-  const isMermaid = format === "mermaid";
+  const errors = form.formState.errors;
+  const format = useWatch({ control: form.control, name: "format" }) ?? "mermaid";
+  const existingCode = useWatch({ control: form.control, name: codeField(format) }) ?? "";
+  const hasDiagram = existingCode.trim().length > 0;
   const formatVersions = versions.filter((version) => version.format === format);
-
-  const resultFormat = result?.format ?? "";
-  const resultKey = `${resultFormat}::${result?.code ?? ""}`;
-  const [lastResultKey, setLastResultKey] = useState(resultKey);
-  const [previewMermaid, setPreviewMermaid] = useState("");
-  const [previewDrawio, setPreviewDrawio] = useState("");
-  const [editorVersion, setEditorVersion] = useState(0);
-  if (resultKey !== lastResultKey) {
-    setLastResultKey(resultKey);
-    if (resultFormat === "mermaid") {
-      setPreviewMermaid(result?.code ?? "");
-    } else if (resultFormat === "drawio") {
-      setPreviewDrawio(result?.code ?? "");
-      setEditorVersion((version) => version + 1);
-    }
-  }
-
-  const previewCode = isMermaid ? previewMermaid : previewDrawio;
-
-  const handleRender = () => {
-    const customCode = persisted.form.getValues("existing_mermaid");
-    if (customCode.trim()) setPreviewMermaid(customCode);
-  };
-
-  const handleDrawioSave = (savedXml: string, kind: "save" | "autosave") => {
-    if (!savedXml.trim()) return;
-    if (savedXml !== previewDrawio) {
-      persisted.form.setValue("existing_drawio", savedXml, { shouldDirty: true });
-      setPreviewDrawio(savedXml);
-    }
-    // Autosave fires on every edit. Only an explicit save becomes a history version,
-    // so the 20-version list is not filled with near-identical copies.
-    if (kind === "save") addVersion(savedXml, "drawio");
-  };
-
-  const handleDrawioReload = () => {
-    const savedXml = persisted.form.getValues("existing_drawio");
-    if (savedXml.trim()) setPreviewDrawio(savedXml);
-    setEditorVersion((version) => version + 1);
-  };
-
-  const handleRestore = (savedAt: string) => {
-    const version = versions.find((entry) => entry.savedAt === savedAt);
-    if (!version) return;
-    if (version.format === "mermaid") {
-      persisted.form.setValue("existing_mermaid", version.code, { shouldDirty: true });
-      setPreviewMermaid(version.code);
-    } else {
-      persisted.form.setValue("existing_drawio", version.code, { shouldDirty: true });
-      setPreviewDrawio(version.code);
-      // The Draw.io iframe only loads XML on init, so remount it to show the restored diagram.
-      setEditorVersion((value) => value + 1);
-    }
-  };
-
-  const handleStartNew = () => {
-    persisted.form.setValue("existing_mermaid", "", { shouldDirty: true });
-    persisted.form.setValue("existing_drawio", "", { shouldDirty: true });
-    setPreviewMermaid("");
-    setPreviewDrawio("");
-    tool.reset();
-    persisted.setResult(null);
-  };
 
   // A result belongs to one format. Hide it on the other tab so the Draw.io editor
   // never opens empty next to a Mermaid result.
   const shownResult = result && result.format === format ? result : null;
 
+  /** Shows code that did not come from a run just now: an edit or an old version. */
+  const showCode = (code: string, codeFormat: string) => {
+    form.setValue(codeField(codeFormat), code, { shouldDirty: true });
+    setResult({ message: "", code, format: codeFormat, status: "success" });
+    reloadEditor();
+  };
+
+  const handleDrawioSave = (xml: string, kind: "save" | "autosave") => {
+    if (!xml.trim() || !shownResult) return;
+    if (xml !== shownResult.code) {
+      form.setValue("existing_drawio", xml, { shouldDirty: true });
+      setResult({ ...shownResult, code: xml });
+    }
+    // Autosave fires on every edit. Only an explicit save becomes a history version,
+    // so the 20-version list is not filled with near-identical copies.
+    if (kind === "save") addVersion(xml, "drawio", "Edited by hand");
+  };
+
+  const handleRestore = (savedAt: string) => {
+    const version = versions.find((entry) => entry.savedAt === savedAt);
+    if (version) showCode(version.code, version.format);
+  };
+
+  const handleStartNew = () => {
+    form.setValue("existing_mermaid", "", { shouldDirty: true });
+    form.setValue("existing_drawio", "", { shouldDirty: true });
+    tool.reset();
+    setResult(null);
+  };
+
+  const applyExample = (example: (typeof EXAMPLES)[number]) => {
+    handleStartNew();
+    form.setValue("instruction", example.instruction, { shouldDirty: true, shouldValidate: true });
+    form.setValue("context", example.context, { shouldDirty: true, shouldValidate: true });
+  };
+
   return (
     <ExplainerPageShell
       title="Diagram Generator"
-      description="Generate or refine Mermaid / Draw.io diagram code from a natural-language instruction."
+      description="Describe a process or system in plain words and get a diagram you can edit and download."
       hasResult={Boolean(shownResult)}
       busy={tool.isPending}
-      busyLabel={`Generating ${formatLabel(format)} code with the AI model…`}
+      busyLabel={`Drawing your ${formatLabel(format)} diagram…`}
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -168,14 +164,28 @@ export function DiagramPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(tool.execute)} className="space-y-4">
+          <div role="group" aria-label="Load an example" className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Examples:</span>
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.name}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 sm:h-8"
+                onClick={() => applyExample(example)}
+                disabled={tool.isPending}
+              >
+                {example.name}
+              </Button>
+            ))}
+          </div>
           <div className="space-y-1.5">
             <Label className="text-sm font-medium">Format</Label>
             <Tabs
               value={format}
-              onValueChange={(value) =>
-                persisted.form.setValue("format", value as DiagramFormat, { shouldDirty: true })
-              }
+              onValueChange={(value) => form.setValue("format", value as DiagramFormat, { shouldDirty: true })}
             >
               <TabsList aria-label="Diagram format" className="h-11 w-full sm:h-8">
                 <TabsTrigger value="mermaid" className="h-full flex-1" disabled={tool.isPending}>
@@ -186,79 +196,71 @@ export function DiagramPage() {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+            <p className="text-xs text-muted-foreground">
+              {format === "mermaid"
+                ? "Quick text-based diagrams for docs and READMEs."
+                : "Shapes you can drag around in the draw.io editor."}
+            </p>
           </div>
           <TextareaField
-            label="Instruction"
+            label={hasDiagram ? "What should change?" : "What should the diagram show?"}
             htmlFor="instruction"
             placeholder="e.g. Flowchart of the login flow"
             disabled={tool.isPending}
-            {...persisted.form.register("instruction")}
+            {...form.register("instruction")}
             error={errors.instruction?.message}
           />
-          <OptionalFields label="More options (context, existing code, versions)">
           <TextareaField
-            label="Context (optional)"
+            label="Details (optional)"
             htmlFor="context"
-            placeholder="Business logic or technical context…"
+            placeholder="Who is involved, the steps, the decisions…"
             disabled={tool.isPending}
-            {...persisted.form.register("context")}
+            {...form.register("context")}
             error={errors.context?.message}
           />
-          <div className={isMermaid ? "" : "hidden"}>
+          <OptionalFields label="Start from your own code">
+            {/* One field at a time, keyed so it registers the right value. */}
             <TextareaField
-              label="Existing Mermaid Code (optional)"
-              htmlFor="existing_mermaid"
-              placeholder="Paste existing Mermaid code to refine it…"
-              className="min-h-32"
+              key={format}
+              label={`${formatLabel(format)} code (optional)`}
+              htmlFor={codeField(format)}
+              placeholder={format === "mermaid" ? "Paste Mermaid code to change it…" : "Paste Draw.io XML to change it…"}
+              className="min-h-32 font-mono"
               disabled={tool.isPending}
-              {...persisted.form.register("existing_mermaid")}
-              error={errors.existing_mermaid?.message}
-              hint="Generated Mermaid code is fed back here, so each run refines the previous result."
+              {...form.register(codeField(format))}
+              error={errors[codeField(format)]?.message}
+              hint="Each run changes this code. New diagrams are filled in here."
             />
-          </div>
-          <div className={isMermaid ? "hidden" : ""}>
-            <TextareaField
-              label="Existing Draw.io Code (optional)"
-              htmlFor="existing_drawio"
-              placeholder="Paste existing Draw.io XML to refine it…"
-              className="min-h-32"
-              disabled={tool.isPending}
-              {...persisted.form.register("existing_drawio")}
-              error={errors.existing_drawio?.message}
-              hint="Generated Draw.io code is fed back here, so each run refines the previous result."
-            />
-          </div>
+          </OptionalFields>
           {formatVersions.length > 0 && (
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">
-                Restore a previous {formatLabel(format)} version
+              <Label htmlFor="restore-version" className="text-sm font-medium">
+                Earlier {formatLabel(format)} versions
               </Label>
-              <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger className="w-full h-11 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8">
-                  <SelectValue placeholder="Pick a past version…" />
+              <Select value="" onValueChange={handleRestore} disabled={tool.isPending}>
+                <SelectTrigger id="restore-version" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
+                  <SelectValue placeholder="Show an earlier diagram…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {formatVersions.map((version) => (
+                  {[...formatVersions].reverse().map((version) => (
                     <SelectItem key={version.savedAt} value={version.savedAt}>
-                      {formatLabel(version.format)} ·{" "}
-                      {new Date(version.savedAt).toLocaleTimeString([], {
+                      {new Date(version.savedAt).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
-                      {" — "}
-                      {codeSnippet(version.code)}
+                      {version.label ? ` · ${version.label.slice(0, 40)}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           )}
-          </OptionalFields>
           <p className="text-xs text-muted-foreground">
-            AI-generated. Your instruction, context and existing code are sent to the AI model when you
-            generate. Check the diagram before you rely on it.
+            AI-generated. Your instruction, details and diagram code are sent to the AI model.
           </p>
-          {result && (
+          {(hasDiagram || result) && (
             <Button
               type="button"
               variant="outline"
@@ -273,7 +275,7 @@ export function DiagramPage() {
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Generate Diagram"
+            submitLabel={hasDiagram ? "Update diagram" : "Generate diagram"}
             submitPendingLabel="Drawing…"
           />
         </form>
@@ -282,18 +284,23 @@ export function DiagramPage() {
         shownResult ? (
           <DiagramResult
             result={shownResult}
-            previewCode={previewCode}
-            isMermaid={isMermaid}
-            onRender={handleRender}
-            onDrawioSave={handleDrawioSave}
-            onDrawioReload={handleDrawioReload}
+            busy={tool.isPending}
             editorVersion={editorVersion}
+            onEdit={(code) => showCode(code, shownResult.format)}
+            onDrawioSave={handleDrawioSave}
+            onFix={(error) =>
+              tool.execute({
+                ...form.getValues(),
+                [codeField(format)]: shownResult.code,
+                render_error: error.slice(0, 2000),
+              })
+            }
           />
         ) : (
           <EmptyResult
             icon={GitBranch}
             title="No diagram yet"
-            description={`Describe a diagram and pick a format. For example: "Flowchart of the login flow".`}
+            description={'Say what to draw, for example "Flowchart of the login flow", and generate. Or pick an example.'}
           />
         )
       }

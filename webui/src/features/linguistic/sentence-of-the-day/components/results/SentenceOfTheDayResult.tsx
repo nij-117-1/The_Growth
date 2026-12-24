@@ -1,76 +1,157 @@
 // src/features/linguistic/sentence-of-the-day/components/results/SentenceOfTheDayResult.tsx
 /**
- * Renders the Sentence of the Day output as a composed Markdown document: the
- * featured sentence with its translations, grammar, cultural context, and
- * substitution options. Labelled as AI-generated, with copy and download.
+ * The sentence as a small lesson: read and hear it, guess the meaning, reveal the explanation,
+ * then practise it from memory. Give it a `key` per sentence so each one starts hidden.
  */
 "use client";
 
+import { useState, type ReactNode } from "react";
+import { Brain, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { SentenceResponse } from "../../types";
+import { sentenceToMarkdown } from "../../lib/format";
+import { speechLang } from "@/features/voice/lib/speech-lang";
+import { ListenButton } from "@/features/voice/components/ListenButton";
+import { RecallPractice } from "./RecallPractice";
 
-function bulletList(items: string[]): string {
-  return items.map((item) => `- ${item}`).join("\n");
-}
+type Stage = "guess" | "study" | "recall";
 
-/** Builds the document once so the rendered view and the copied text stay in step. */
-function buildMarkdown(result: SentenceResponse): string {
-  // Headings start at ## because the page title is the only h1.
-  const header: string[] = [`## ${result.target_sentence}`];
-  if (result.natural_translation.trim()) {
-    header.push(`*${result.natural_translation.trim()}*`);
-  }
-
-  const sections: string[] = [header.join("\n\n")];
-  if (result.literal_translation.trim()) {
-    sections.push(`**Literal translation:** ${result.literal_translation.trim()}`);
-  }
-  if (result.grammatical_highlight.trim()) {
-    sections.push(`### Grammatical Highlight\n\n${result.grammatical_highlight.trim()}`);
-  }
-  if (result.cultural_context.trim()) {
-    sections.push(`### Cultural Context\n\n${result.cultural_context.trim()}`);
-  }
-  sections.push(
-    result.substitution_options.length
-      ? `### Try These Variations\n\n${bulletList(result.substitution_options)}`
-      : "### Try These Variations\n\n_No variations returned._"
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2 border-t pt-4">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {children}
+    </section>
   );
-  return sections.join("\n\n---\n\n");
 }
 
-/** Plain-text export: the sentence, translations, and notes, without the page chrome. */
-function toPlainMarkdown(result: SentenceResponse): string {
-  const lines = [`# ${result.target_sentence}`];
-  if (result.natural_translation.trim()) lines.push(result.natural_translation.trim());
-  if (result.literal_translation.trim()) lines.push(`Literal translation: ${result.literal_translation.trim()}`);
-  if (result.grammatical_highlight.trim()) lines.push(`## Grammatical Highlight\n${result.grammatical_highlight.trim()}`);
-  if (result.cultural_context.trim()) lines.push(`## Cultural Context\n${result.cultural_context.trim()}`);
-  if (result.substitution_options.length) lines.push(`## Variations\n${bulletList(result.substitution_options)}`);
-  return lines.join("\n\n");
+function Note({ title, content }: { title: string; content: string }) {
+  if (!content.trim()) return null;
+  return (
+    <Section title={title}>
+      <div dir="auto" className="max-w-[65ch]">
+        <MarkdownContent content={content} layout="prose" size="compact" listen={false} />
+      </div>
+    </Section>
+  );
 }
 
-export function SentenceOfTheDayResult({ result }: { result: SentenceResponse }) {
-  // A result restored from an older browser draft has no target_language, so default it here.
-  const language = (result.target_language ?? "").trim();
+function optionLabel(value: string): string | null {
+  if (!value || value === "random") return null;
+  return value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ");
+}
+
+interface SentenceOfTheDayResultProps {
+  result: SentenceResponse;
+  /** The learner's calendar date, empty until known. */
+  today: string;
+}
+
+export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResultProps) {
+  const [stage, setStage] = useState<Stage>("guess");
+  const language = result.target_language.trim();
+  const lang = speechLang(language);
+  const meaning = result.natural_translation.trim() || result.literal_translation.trim();
   const meta = [
     "AI-generated",
-    language || null,
-    result.date ? `Featured on ${result.date}` : null,
+    language,
+    optionLabel(result.context_setting),
+    optionLabel(result.complexity_level),
+    result.date && (result.date === today ? "Today" : result.date),
   ].filter(Boolean);
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
-        {/* The AI label sits above the output, so it is read before the content. */}
+      <CardContent className="space-y-4 p-4 sm:p-6">
         <p className="text-xs font-medium text-muted-foreground">{meta.join(" · ")}</p>
-        <MarkdownContent content={buildMarkdown(result)} />
-        <ResultActions
-          getText={() => toPlainMarkdown(result)}
-          filename={`sentence-of-the-day-${result.date || "today"}`}
-        />
+
+        {stage === "recall" ? (
+          <RecallPractice
+            sentence={result.target_sentence}
+            meaning={meaning}
+            lang={lang}
+            language={language}
+            onClose={() => setStage("study")}
+          />
+        ) : (
+          <>
+            <div className="space-y-2">
+              <h2 dir="auto" lang={lang} className="break-words text-2xl font-bold leading-snug sm:text-3xl">
+                {result.target_sentence}
+              </h2>
+              {result.pronunciation.trim() && (
+                <p dir="auto" className="break-words text-sm italic text-muted-foreground">
+                  {result.pronunciation}
+                </p>
+              )}
+              <ListenButton className="h-11 shrink-0 sm:h-8" rate={0.9} text={result.target_sentence} language={language} label="sentence" />
+            </div>
+
+            {stage === "guess" ? (
+              <div className="space-y-2 border-t pt-4">
+                <p className="text-sm text-muted-foreground">
+                  Read it aloud and guess what it means. Then check.
+                </p>
+                <Button type="button" className="h-11 w-full gap-2 sm:h-9 sm:w-auto" onClick={() => setStage("study")}>
+                  <Eye className="h-4 w-4" aria-hidden />
+                  Show meaning
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1 border-t pt-4">
+                  <p dir="auto" className="break-words text-lg font-medium">{result.natural_translation}</p>
+                  {result.literal_translation.trim() && (
+                    <p dir="auto" className="break-words text-sm text-muted-foreground">
+                      Word for word: {result.literal_translation}
+                    </p>
+                  )}
+                </div>
+                <Note title="Grammar" content={result.grammatical_highlight} />
+                <Note title="Culture and when to say it" content={result.cultural_context} />
+                {result.substitution_options.length > 0 && (
+                  <Section title="Change one word">
+                    <ul className="divide-y">
+                      {result.substitution_options.map((variation, index) => (
+                        <li key={index} className="flex items-center justify-between gap-3 py-2">
+                          <div className="min-w-0">
+                            <p dir="auto" lang={lang} className="break-words">{variation.sentence}</p>
+                            {variation.meaning && (
+                              <p dir="auto" className="break-words text-sm text-muted-foreground">
+                                {variation.meaning}
+                              </p>
+                            )}
+                          </div>
+                          <ListenButton className="h-11 shrink-0 sm:h-8" rate={0.9} text={variation.sentence} language={language} label={`variation ${index + 1}`} />
+                        </li>
+                      ))}
+                    </ul>
+                  </Section>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {stage === "study" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+            {meaning ? (
+              <Button type="button" className="h-11 gap-2 sm:h-9" onClick={() => setStage("recall")}>
+                <Brain className="h-4 w-4" aria-hidden />
+                Say it from memory
+              </Button>
+            ) : (
+              <span />
+            )}
+            <ResultActions
+              getText={() => sentenceToMarkdown(result)}
+              filename={`sentence-of-the-day-${result.date || "saved"}`}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

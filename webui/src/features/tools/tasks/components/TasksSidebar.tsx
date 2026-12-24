@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Bell, CalendarDays, Check, Flame, Folder, Inbox, Plus, Search, Sun, Tag, Timer, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Check, Flame, Folder, Inbox, Plus, Search, Sun, Tag, Timer, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,9 +28,10 @@ import {
 } from "@/components/ui/sidebar";
 import { VoiceInput } from "@/features/voice";
 import { dateKey } from "../lib/dates";
+import { isNameTaken } from "../lib/named-items";
 import { scopeFromParams, scopeQuery, type TaskScope } from "../lib/scope";
 import { filterTasks, VIEW_LABELS } from "../lib/tasks";
-import type { TaskView } from "../types";
+import type { NamedItem, TaskView } from "../types";
 import { useTaskStore } from "../context/tasks-store-context";
 
 const VIEW_ICONS: Record<TaskView, LucideIcon> = {
@@ -63,8 +64,9 @@ export function TasksSidebar() {
   const viewActive = (view: TaskView) =>
     onTasksPage && !managing && scope.view === view && !scope.projectId && !scope.labelId;
 
-  /** Search keeps the current list; Add task opens the Inbox with the composer focused. */
+  /** Search and Add task keep the current list. Completed has no quick-add, so it falls back to Inbox. */
   const searchBase = onTasksPage && !managing ? scopeQuery(scope) : "view=inbox";
+  const addBase = scope.view === "completed" ? "view=inbox" : searchBase;
 
   return (
     <Sidebar collapsible="offcanvas" aria-label="Tasks navigation">
@@ -75,7 +77,7 @@ export function TasksSidebar() {
             className="h-11 w-full justify-start md:h-9"
             onClick={() => {
               close();
-              router.push(`/tasks?new=${Date.now()}`);
+              router.push(`/tasks?${addBase}&new=${Date.now()}`);
             }}
           >
             <Plus />
@@ -120,10 +122,6 @@ export function TasksSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupContent className="space-y-1">
-            <InlineAdd
-              noun="project"
-              onAdd={(name) => store.addProject(name)}
-            />
             <SidebarMenu>
               {store.projects.map((project) => (
                 <NavItem
@@ -137,12 +135,13 @@ export function TasksSidebar() {
                 />
               ))}
             </SidebarMenu>
+            <InlineAdd noun="project" items={store.projects} onAdd={store.addProject} />
             <Link
               href="/tasks?manage=1"
               onClick={close}
               aria-current={managing ? "page" : undefined}
               className={cn(
-                "block px-2 pt-1 text-xs underline-offset-4 hover:underline",
+                "flex min-h-11 items-center px-2 text-xs md:min-h-8 underline-offset-4 hover:underline",
                 managing ? "font-semibold text-foreground" : "text-muted-foreground",
               )}
             >
@@ -154,10 +153,6 @@ export function TasksSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel>Labels</SidebarGroupLabel>
           <SidebarGroupContent className="space-y-1">
-            <InlineAdd
-              noun="label"
-              onAdd={(name) => store.addLabel(name)}
-            />
             <SidebarMenu>
               {store.labels.map((label) => (
                 <NavItem
@@ -171,6 +166,7 @@ export function TasksSidebar() {
                 />
               ))}
             </SidebarMenu>
+            <InlineAdd noun="label" items={store.labels} onAdd={store.addLabel} />
           </SidebarGroupContent>
         </SidebarGroup>
 
@@ -214,38 +210,71 @@ function NavItem({
           <span className="truncate">{label}</span>
         </Link>
       </SidebarMenuButton>
-      {typeof count === "number" ? <SidebarMenuBadge>{count}</SidebarMenuBadge> : null}
+      {typeof count === "number" && count > 0 ? <SidebarMenuBadge>{count}</SidebarMenuBadge> : null}
     </SidebarMenuItem>
   );
 }
 
-/** Adds a project or label from the sidebar without opening the manage screen. */
-function InlineAdd({ noun, onAdd }: { noun: "project" | "label"; onAdd: (name: string) => void }) {
+/** Adds a project or label from the sidebar. The field shows only when asked for. */
+function InlineAdd({ noun, items, onAdd }: { noun: "project" | "label"; items: NamedItem[]; onAdd: (name: string) => void }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const trimmed = name.trim();
+  const taken = isNameTaken(items, trimmed);
+  const errorId = `new-${noun}-error`;
+
+  function reset() {
+    setName("");
+    setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <Button type="button" variant="ghost" className="h-11 w-full justify-start px-2 text-muted-foreground md:h-8" onClick={() => setOpen(true)}>
+        <Plus />
+        New {noun}
+      </Button>
+    );
+  }
 
   return (
     <form
-      className="flex items-center gap-1 px-2"
+      className="space-y-1 px-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!trimmed) return;
+        if (!trimmed || taken) return;
         onAdd(trimmed);
-        setName("");
+        reset();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") reset();
       }}
     >
-      <VoiceInput
-        wrapperClassName="min-w-0 flex-1"
-        value={name}
-        className="h-9 md:h-8"
-        maxLength={60}
-        aria-label={`New ${noun}`}
-        placeholder={`New ${noun}`}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <Button type="submit" variant="ghost" size="icon" className="size-9 shrink-0 md:size-8" disabled={!trimmed} aria-label={`Add ${noun}`}>
-        <Plus />
-      </Button>
+      <div className="flex items-center gap-1">
+        <VoiceInput
+          wrapperClassName="min-w-0 flex-1"
+          autoFocus
+          value={name}
+          className="h-11 md:h-8"
+          maxLength={60}
+          aria-label={`New ${noun} name`}
+          aria-invalid={taken || undefined}
+          aria-describedby={taken ? errorId : undefined}
+          placeholder={`${noun === "project" ? "Project" : "Label"} name`}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button type="submit" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" disabled={!trimmed || taken} aria-label={`Add ${noun}`}>
+          <Check />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" onClick={reset} aria-label="Cancel">
+          <X />
+        </Button>
+      </div>
+      {taken ? (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          A {noun} with this name already exists.
+        </p>
+      ) : null}
     </form>
   );
 }

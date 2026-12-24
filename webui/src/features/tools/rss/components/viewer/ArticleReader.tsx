@@ -1,6 +1,6 @@
 // src/features/tools/rss/components/viewer/ArticleReader.tsx
 /**
- * Reading pane for one RSS article. Shows the feed-provided summary as plain
+ * Reading pane for one RSS article. Shows the text the feed sent as plain
  * text (feed HTML is intentionally not rendered) at a comfortable line length,
  * with a link to the original page. On phones it replaces the list and offers
  * a Back button.
@@ -28,7 +28,7 @@ export function ArticleReader({ item, onBack }: ArticleReaderProps) {
     );
   }
 
-  const paragraphs = (item.description || "").split(/\n{2,}/).filter((part) => part.trim());
+  const paragraphs = (item.content || item.description || "").split(/\n{2,}/).filter((part) => part.trim());
 
   return (
     <article className="break-words space-y-4 rounded-xl border bg-card p-4 sm:p-6">
@@ -48,21 +48,21 @@ export function ArticleReader({ item, onBack }: ArticleReaderProps) {
 
       {item.media?.url && item.media.type.startsWith("image") ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.media.url} alt="" loading="lazy" className="max-h-72 w-full rounded-lg border object-cover" />
+        <img src={item.media.url} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-h-72 w-full rounded-lg border object-cover" />
       ) : null}
 
       <div className="max-w-[65ch] space-y-3 text-base leading-relaxed">
         {paragraphs.length > 0 ? (
-          paragraphs.map((text, index) => <p key={index}>{text}</p>)
+          paragraphs.map((text, index) => <p key={index} className="whitespace-pre-line">{text}</p>)
         ) : (
-          <p className="text-muted-foreground">This feed did not include a summary. Open the original to read it.</p>
+          <p className="text-muted-foreground">This feed did not include any text. Open the original to read it.</p>
         )}
       </div>
 
       {item.categories.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {item.categories.slice(0, 6).map((category) => (
-            <Badge key={category} variant="outline">
+          {item.categories.slice(0, 6).map((category, index) => (
+            <Badge key={`${category}-${index}`} variant="outline">
               {category}
             </Badge>
           ))}

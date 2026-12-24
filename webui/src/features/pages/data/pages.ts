@@ -138,7 +138,7 @@ export const pages: Page[] = [
   {
     id: "nutrition",
     title: "Vitamin & Nutrition Checker",
-    description: "Check the vitamins, minerals, and macros in a nutrition label, a meal photo, or a list of foods.",
+    description: "Check the vitamins, minerals, and macros in a label, a meal photo, or a list of foods.",
     href: "/tools/nutrition",
     category: "Tools",
     tags: ["tools", "nutrition", "vitamins", "minerals", "health", "food"]
@@ -146,7 +146,7 @@ export const pages: Page[] = [
   {
     id: "recipe-finder",
     title: "What Can I Cook?",
-    description: "Show a photo of your fridge or pantry, or list what you have, and get recipes you can make with it.",
+    description: "Show a photo of your fridge or pantry, or list what you have, and get recipes you can make.",
     href: "/tools/recipe-finder",
     category: "Tools",
     tags: ["tools", "recipes", "cooking", "food", "meals", "pantry"]
@@ -154,7 +154,7 @@ export const pages: Page[] = [
   {
     id: "social-posts",
     title: "Social Media Post Generator",
-    description: "Generate platform-specific social posts with designer notes, matched to your brand voice.",
+    description: "Turn one idea into ready-to-paste posts that fit the platform and sound like you.",
     href: "/tools/social-posts",
     category: "Tools",
     tags: ["tools", "social", "content", "marketing", "posts"]
@@ -162,7 +162,7 @@ export const pages: Page[] = [
   {
     id: "prompt-generator",
     title: "Prompt Generator",
-    description: "Generate or refine a full LLM system persona with a reproducible seed.",
+    description: "Describe the job you want an AI to do and get a system prompt you can paste in.",
     href: "/tools/prompt-generator",
     category: "Tools",
     tags: ["tools", "prompt", "persona", "llm", "writing"]
@@ -170,7 +170,7 @@ export const pages: Page[] = [
   {
     id: "flexible-writer",
     title: "Flexible Writer",
-    description: "Adopt any persona or rule set and transform your input data however you ask.",
+    description: "Paste text, say what to do with it, and get it rewritten or reshaped.",
     href: "/tools/flexible-writer",
     category: "Tools",
     tags: ["tools", "writer", "writing", "transform", "persona"]
@@ -178,7 +178,7 @@ export const pages: Page[] = [
   {
     id: "ai-detector",
     title: "AI Detector",
-    description: "Detect AI-written text, humanize it, then re-detect to verify — each step runs on click.",
+    description: "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
     href: "/tools/ai-detector",
     category: "Tools",
     tags: ["tools", "ai", "detect", "detector", "humanize", "rewrite", "writing"]
@@ -186,7 +186,7 @@ export const pages: Page[] = [
   {
     id: "diagram",
     title: "Diagram Generator",
-    description: "Generate or refine Mermaid and Draw.io diagram code from natural language.",
+    description: "Describe a process or system in words and get an editable diagram.",
     href: "/tools/diagram",
     category: "Tools",
     tags: ["tools", "diagram", "mermaid", "drawio", "visualization"]
@@ -194,7 +194,7 @@ export const pages: Page[] = [
   {
     id: "creative-assets",
     title: "Creative Assets",
-    description: "Generate names, hashtags, slogans, and SEO titles with explanations for each.",
+    description: "Get names, slogans, hashtags or titles to choose from, each with the reason it works.",
     href: "/tools/creative-assets",
     category: "Tools",
     tags: ["tools", "creative", "marketing", "branding", "content"]
@@ -202,7 +202,7 @@ export const pages: Page[] = [
   {
     id: "charts",
     title: "Chart.js Generator",
-    description: "Generate a Chart.js HTML/JS visualization from raw data and style instructions.",
+    description: "Turn your numbers into a chart you can download or paste into a web page.",
     href: "/tools/charts",
     category: "Tools",
     tags: ["tools", "charts", "chartjs", "data", "visualization"]
@@ -810,7 +810,7 @@ export const pages: Page[] = [
   {
     id: "text-to-speech",
     title: "Text to Speech",
-    description: "Type or paste text and hear it read aloud.",
+    description: "Type or paste text and hear it read aloud with your browser's voices. Each reading is saved to your speech history.",
     href: "/tools/text-to-speech",
     category: "Tools",
     tags: ["tools", "speech", "audio", "accessibility"]
@@ -818,7 +818,7 @@ export const pages: Page[] = [
   {
     id: "web-search",
     title: "Web Search",
-    description: "Search the web with DuckDuckGo — no API key needed — and get clean page links, titles, and snippets.",
+    description: "Get direct links to real pages, to check a fact or find a source.",
     href: "/tools/web-search",
     category: "Tools",
     tags: ["tools", "search", "web", "research"]
@@ -826,7 +826,7 @@ export const pages: Page[] = [
   {
     id: "rss",
     title: "RSS Reader",
-    description: "Read and manage your RSS feeds in one place.",
+    description: "Follow blogs and news sites and read their new posts in one quiet place.",
     href: "/tools/rss",
     category: "Tools",
     tags: ["tools", "rss", "feeds", "reading"]

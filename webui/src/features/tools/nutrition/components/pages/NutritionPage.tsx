@@ -48,8 +48,11 @@ export function NutritionPage() {
     { file: File | null; food_text: string; quantity: string; goal: string },
     NutritionAnalysis
   >({
-    run: ({ file: uploadFile, food_text, quantity, goal }) =>
-      analyzeNutritionAction(uploadFile, food_text, quantity, goal),
+    run: async ({ file: uploadFile, food_text, quantity, goal }) => {
+      const outcome = await analyzeNutritionAction(uploadFile, food_text, quantity, goal);
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.data;
+    },
     onSuccess: resultState.setValue,
   });
 
@@ -105,7 +108,7 @@ export function NutritionPage() {
   return (
     <ExplainerPageShell
       title="Vitamin & Nutrition Checker"
-      description="Photograph a nutrition label or a meal, or type the foods, and see the nutrients, vitamin coverage, and gaps."
+      description="See what a meal or packaged food gives you and what it lacks: nutrients, vitamins, and gaps for your goal."
       headerAction={
         <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} confirmReset />
       }
@@ -127,7 +130,7 @@ export function NutritionPage() {
             disabled={tool.isPending}
           />
           <TextareaField
-            label="Foods or label text"
+            label="Or type the foods or label text"
             htmlFor="nutrition_food_text"
             placeholder="e.g. 1 cup cooked oats, 1 banana, 200 ml milk"
             value={draft.value.food_text}
@@ -140,6 +143,7 @@ export function NutritionPage() {
             <InputField
               label="Quantity or serving (optional)"
               htmlFor="nutrition_quantity"
+              className="h-11 md:h-11 lg:h-8"
               placeholder="e.g. 1 bowl, 100 g, two slices"
               value={draft.value.quantity}
               onChange={(event) => update({ quantity: event.target.value })}
@@ -148,21 +152,19 @@ export function NutritionPage() {
             <InputField
               label="Your goal (optional)"
               htmlFor="nutrition_goal"
+              className="h-11 md:h-11 lg:h-8"
               placeholder="e.g. more iron, lower sodium, muscle building"
               value={draft.value.goal}
               onChange={(event) => update({ goal: event.target.value })}
               disabled={tool.isPending}
             />
           </OptionalSection>
-          <p className="text-sm text-muted-foreground sm:text-xs">
-            When you check, the photo and the text you typed are sent to an AI model to estimate the nutrients. Your
-            result and draft are saved to your account or this device.
-          </p>
           <FormActions
             isPending={tool.isPending || preparing}
             error={tool.error}
             submitLabel="Check Nutrients"
             submitPendingLabel="Checking nutrients…"
+            note="Your photo and text are sent to an AI model. The app does not keep the photo; your text and last result are saved as a draft."
           />
         </form>
       }

@@ -4,7 +4,7 @@ import { SocialPostsPage } from "@/features/tools/social-posts/components/pages/
 
 export const metadata: Metadata = {
   title: "Social Media Post Generator | Tools",
-  description: "Generate platform-specific social posts with designer notes, matched to your brand voice.",
+  description: "Turn one idea into ready-to-paste posts that fit the platform and sound like you.",
 };
 
 export default function SocialPostsRoutePage() {

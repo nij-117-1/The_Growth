@@ -15,10 +15,17 @@ import {
   listFeedsAction,
   updateFeedAction,
 } from "../actions/feeds";
-import type { RssFeedConfig, RssFeedInput } from "../types";
+import type { RssActionResult, RssFeedConfig, RssFeedInput } from "../types";
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
+}
+
+/** Returns the data of an action result, or throws its message on the client. */
+export async function unwrap<T>(request: Promise<RssActionResult<T>>): Promise<T> {
+  const result = await request;
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }
 
 export function useRssFeeds() {
@@ -28,22 +35,9 @@ export function useRssFeeds() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async (options?: { showLoading: boolean }) => {
-    if (options?.showLoading !== false) setLoading(true);
-    try {
-      setFeeds(await listFeedsAction());
-      setError(null);
-    } catch (error) {
-      setError(errorMessage(error));
-      toast.error("Failed to load feeds", { description: errorMessage(error) });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
-    listFeedsAction()
+    unwrap(listFeedsAction())
       .then((data) => {
         if (!cancelled) {
           setFeeds(data);
@@ -64,16 +58,16 @@ export function useRssFeeds() {
     };
   }, []);
 
+  /** Returns the error message to show in the form, or null on success. */
   const createFeed = useCallback(async (input: RssFeedInput) => {
     setBusyId("new");
     try {
-      const created = await createFeedAction(input);
+      const created = await unwrap(createFeedAction(input));
       setFeeds((prev) => [...(prev ?? []), created]);
       toast.success("Feed added", { description: `"${created.name}" is ready.` });
-      return created;
-    } catch (error) {
-      toast.error("Could not add feed", { description: errorMessage(error) });
       return null;
+    } catch (error) {
+      return errorMessage(error);
     } finally {
       setBusyId(null);
     }
@@ -82,13 +76,13 @@ export function useRssFeeds() {
   const updateFeed = useCallback(async (id: string, input: Partial<RssFeedInput>) => {
     setBusyId(id);
     try {
-      const updated = await updateFeedAction(id, input);
+      const updated = await unwrap(updateFeedAction(id, input));
       setFeeds((prev) => (prev ?? []).map((feed) => (feed.id === id ? updated : feed)));
       toast.success("Feed updated", { description: `"${updated.name}" saved.` });
-      return updated;
+      return null;
     } catch (error) {
       toast.error("Could not update feed", { description: errorMessage(error) });
-      return null;
+      return errorMessage(error);
     } finally {
       setBusyId(null);
     }
@@ -97,7 +91,7 @@ export function useRssFeeds() {
   const deleteFeed = useCallback(async (id: string) => {
     setBusyId(id);
     try {
-      await deleteFeedAction(id);
+      await unwrap(deleteFeedAction(id));
       setFeeds((prev) => (prev ?? []).filter((feed) => feed.id !== id));
       toast.success("Feed removed");
     } catch (error) {
@@ -107,5 +101,5 @@ export function useRssFeeds() {
     }
   }, []);
 
-  return { feeds, loading, error, busyId, load, createFeed, updateFeed, deleteFeed };
+  return { feeds, loading, error, busyId, createFeed, updateFeed, deleteFeed };
 }

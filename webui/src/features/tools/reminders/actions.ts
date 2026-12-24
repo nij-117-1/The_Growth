@@ -2,7 +2,8 @@
 "use server";
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
+import { COUNTERS_NAMESPACE, normalizeCounterData } from "@/features/tools/counters/lib/counters";
+import { readUserData, updateUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
 import type { ActionResult, Reminder } from "./types";
 import {
   MAX_REMINDERS,
@@ -24,25 +25,29 @@ export async function addReminderAction(input: unknown): Promise<ActionResult<Re
     const check = validateReminderInput(parsed);
     if (!check.ok) return { ok: false, error: check.error };
 
-    const current = normalizeReminders(await readUserData<unknown>(identity.username, REMINDERS_NAMESPACE, []));
-    if (current.length >= MAX_REMINDERS) {
-      return {
-        ok: false,
-        error: `You have reached the limit of ${MAX_REMINDERS} reminders. Delete one to add another.`,
-      };
-    }
-
     const reminder: Reminder = {
       ...check.value,
       id: crypto.randomUUID(),
       enabled: true,
       createdAt: new Date().toISOString(),
     };
-    const next = [...current, reminder];
-    await writeUserData(identity.username, REMINDERS_NAMESPACE, next);
-    return { ok: true, data: next };
+    // Read and write under one lock, so two adds at once cannot drop one.
+    let full = false;
+    const next = await updateUserData<unknown>(identity.username, REMINDERS_NAMESPACE, [], (stored) => {
+      const current = normalizeReminders(stored);
+      full = current.length >= MAX_REMINDERS;
+      return full ? current : [...current, reminder];
+    });
+    if (full) {
+      return {
+        ok: false,
+        error: `You have reached the limit of ${MAX_REMINDERS} reminders. Delete one to add another.`,
+      };
+    }
+    return { ok: true, data: normalizeReminders(next) };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not add the reminder." };
+    console.error("Could not add reminder", error);
+    return { ok: false, error: "Could not add the reminder. Try again." };
   }
 }
 
@@ -54,6 +59,39 @@ export async function saveRemindersAction(input: unknown): Promise<ActionResult<
     await writeUserData(identity.username, REMINDERS_NAMESPACE, data);
     return { ok: true, data };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not save reminders." };
+    console.error("Could not save reminders", error);
+    return { ok: false, error: "Could not save reminders. Your last change was undone." };
+  }
+}
+
+export interface AlertSources {
+  /** Switched-on reminders. */
+  reminders: Reminder[];
+  /** Countdowns that have an end time, whether still running or just finished. */
+  countdowns: { id: string; name: string; endsAt: number }[];
+}
+
+/** The little the app-wide alerts need, for the signed-in user only. */
+export async function getAlertSourcesAction(): Promise<ActionResult<AlertSources>> {
+  const identity = await validateIdentity();
+  try {
+    const [stored, counterData] = await Promise.all([
+      readUserData<unknown>(identity.username, REMINDERS_NAMESPACE, []),
+      readUserData<unknown>(identity.username, COUNTERS_NAMESPACE, null),
+    ]);
+    const { countdowns, timers } = normalizeCounterData(counterData);
+    return {
+      ok: true,
+      data: {
+        reminders: normalizeReminders(stored).filter((reminder) => reminder.enabled),
+        countdowns: countdowns.flatMap(({ id, name }) => {
+          const endsAt = timers[id]?.endsAt;
+          return endsAt ? [{ id, name, endsAt }] : [];
+        }),
+      },
+    };
+  } catch (error) {
+    console.error("Could not load alerts", error);
+    return { ok: false, error: "Could not load alerts." };
   }
 }

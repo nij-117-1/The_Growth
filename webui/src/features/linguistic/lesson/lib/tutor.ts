@@ -7,7 +7,7 @@
 import "server-only";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
-import type { LessonTutorMessage, LessonTutorTurnResponse } from "../types";
+import { MAX_HISTORY_MESSAGES, type LessonTutorMessage, type LessonTutorTurnResponse } from "../types";
 import {
   LESSON_TUTOR_INSTRUCTIONS,
   LESSON_TUTOR_TOOL_DESCRIPTION,
@@ -16,8 +16,7 @@ import {
 } from "./prompt";
 
 const TEMPERATURE = 0.6;
-const MAX_TOKENS = 900;
-const HISTORY_TURNS = 12;
+const MAX_TOKENS = 1600;
 
 export interface LessonTutorTurn {
   topic: string;
@@ -31,11 +30,11 @@ export interface LessonTutorTurn {
 
 /** The recent transcript as plain text, for the "Chat history" section. */
 function recentTranscript(history: LessonTutorMessage[]): string {
-  const recent = history.slice(-HISTORY_TURNS * 2);
+  const recent = history.slice(-MAX_HISTORY_MESSAGES);
   if (recent.length === 0) return "No earlier turns. This is the start of the lesson.";
   return recent
     .filter((item) => item.content.trim() !== "")
-    .map((item) => `${item.role.toLowerCase() === "assistant" ? "Tutor" : "Learner"}: ${item.content.trim()}`)
+    .map((item) => `${item.role === "assistant" ? "Tutor" : "Learner"}: ${item.content.trim()}`)
     .join("\n");
 }
 
@@ -61,5 +60,15 @@ export async function lessonTutorTurn(turn: LessonTutorTurn): Promise<LessonTuto
     maxTokens: MAX_TOKENS,
   });
   if (!result.ok) throw new Error(result.error);
-  return { message: result.data.message, feedback: result.data.feedback };
+  const { data } = result;
+  return {
+    message: data.message,
+    feedback: data.feedback.trim(),
+    phrases: data.phrases
+      .map((phrase) => ({ text: phrase.text.trim(), meaning: phrase.meaning.trim() }))
+      .filter((phrase) => phrase.text && phrase.meaning),
+    complete: data.lesson_complete,
+    nextTopic: data.lesson_complete ? data.next_topic.trim() : "",
+    targetLanguage: turn.targetLanguage,
+  };
 }

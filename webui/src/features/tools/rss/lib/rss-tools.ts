@@ -12,7 +12,7 @@ export const rssTools: LearningTool[] = [
     title: "RSS Feed",
     shortTitle: "RSS Feed",
     description:
-      "Subscribe to and configure RSS/Atom providers, then browse, search, and filter the latest articles.",
+      "Follow blogs and news sites and read their new posts in one quiet place.",
     href: "/tools/rss",
     icon: Rss,
     accent: "from-orange-500/15 to-amber-500/15 text-orange-500",

@@ -41,12 +41,17 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
   const mounted = useIsClient();
   const hasSpeech = session.segments.length > 0;
   const notes = session.notes;
+  const lastSpeech = session.segments.reduce((latest, s) => (s.createdAt > latest ? s.createdAt : latest), "");
+  const outdated = Boolean(notes) && lastSpeech > (notes?.generatedAt ?? "");
 
   function generate() {
     if (notes && !window.confirm(`Replace the saved notes for "${session.title}" with new ones?`)) return;
     setError(null);
     startTransition(async () => {
-      const result = await generateNotesAction(session.id);
+      const result = await generateNotesAction(session.id).catch(() => ({
+        ok: false as const,
+        error: "Could not reach the app server.",
+      }));
       if (!result.ok) {
         setError(result.error);
         toast.error(result.error);
@@ -80,7 +85,7 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
         {!notes && (
           <p className="text-sm text-muted-foreground">
             {disabled
-              ? "Stop recording to generate notes."
+              ? "Stop recording and wait for the last words to generate notes."
               : hasSpeech
                 ? "Generate notes when you are done. They cover the summary, key points, action items and open questions."
                 : "Notes are generated from the transcript. Record some speech first."}
@@ -102,6 +107,11 @@ export function NotesPanel({ session, disabled, onGenerated }: Props) {
         )}
         {notes && (
           <>
+            {outdated && (
+              <p role="status" className="rounded-md border border-border bg-muted p-3 text-sm">
+                These notes do not include the latest speech. Regenerate to add it.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
             Generated{" "}
             <time dateTime={notes.generatedAt}>{mounted ? new Date(notes.generatedAt).toLocaleString("en-GB") : ""}</time>

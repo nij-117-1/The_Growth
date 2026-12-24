@@ -14,7 +14,7 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { FileUploadField } from "../../../components/FileUploadField";
 import { prepareImageForUpload } from "../../../lib/prepare-image";
 import { ingredientsResultToMarkdown } from "../../lib/to-markdown";
@@ -33,6 +33,8 @@ export function IngredientsPage() {
     key: `${STORAGE_KEY}.manual_text`,
     initialValue: DEFAULT_MANUAL_TEXT,
   });
+  // Kept apart from the text so it stays for the next product.
+  const avoid = usePersistedState<string>({ key: `${STORAGE_KEY}.avoid`, initialValue: "" });
   const resultState = usePersistedState<IngredientAnalysisResponse | null>({
     key: `${STORAGE_KEY}.result`,
     initialValue: null,
@@ -41,9 +43,14 @@ export function IngredientsPage() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
 
+  const [preparing, setPreparing] = useState(false);
+
   const tool = useToolRequest<IngredientCheckPayload, IngredientAnalysisResponse>({
-    run: ({ file: uploadFile, manual_text: manualTextValue }) =>
-      checkIngredientsAction(uploadFile, manualTextValue),
+    run: async ({ file: uploadFile, manual_text: manualTextValue, avoid: avoidValue }) => {
+      const outcome = await checkIngredientsAction(uploadFile, manualTextValue, avoidValue);
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.data;
+    },
     onSuccess: resultState.setValue,
   });
 
@@ -57,14 +64,17 @@ export function IngredientsPage() {
     setFileError(null);
     let prepared: File | null = null;
     if (file) {
+      setPreparing(true);
       try {
         prepared = await prepareImageForUpload(file);
       } catch (error) {
         setFileError(error instanceof Error ? error.message : "Could not read this photo.");
         return;
+      } finally {
+        setPreparing(false);
       }
     }
-    tool.execute({ file: prepared, manual_text: manualText.value });
+    tool.execute({ file: prepared, manual_text: manualText.value, avoid: avoid.value });
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -74,7 +84,9 @@ export function IngredientsPage() {
 
   const reset = () => {
     manualText.setValue(DEFAULT_MANUAL_TEXT);
+    avoid.clear();
     resultState.clear();
+    tool.reset();
     setFile(null);
     setFileError(null);
     setInputError(null);
@@ -82,12 +94,16 @@ export function IngredientsPage() {
 
   const result = tool.data ?? resultState.value;
 
+  // After a reload the photo is gone, so there may be nothing to run again.
+  const canRegenerate = Boolean(file || manualText.value.trim());
+
   return (
     <ExplainerPageShell
       title="Ingredients Checker"
-      description="Upload a photo of a product's ingredients list and get a clear 1–5 health score with the reasons behind it."
+      description="Know what is in a packaged food before you buy or eat it: a 1–5 score, the reasons, and allergens to watch."
       busy={tool.isPending}
       busyLabel="Reading label…"
+      onStop={tool.cancel}
       hasResult={Boolean(resultState.value)}
       headerAction={
         <DraftStatus
@@ -100,9 +116,6 @@ export function IngredientsPage() {
       }
       form={
         <form onSubmit={handleSubmit} className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Your photo and text are sent to an AI model to read the label. The app does not keep the photo. Your text and last result are kept as a draft.
-          </p>
           <FileUploadField
             label="Ingredients photo (optional)"
             htmlFor="ingredients_file"
@@ -119,7 +132,7 @@ export function IngredientsPage() {
             disabled={tool.isPending}
           />
           <TextareaField
-            label="Ingredients text"
+            label="Or type the ingredients"
             htmlFor="manual_text"
             placeholder="e.g. water, sugar, citric acid"
             value={manualText.value}
@@ -130,8 +143,19 @@ export function IngredientsPage() {
             disabled={tool.isPending}
             hint="Type or paste the ingredient list. Use it alone or with a photo."
           />
+          <InputField
+            label="Things you avoid (optional)"
+            htmlFor="ingredients_avoid"
+            placeholder="e.g. peanuts, milk, gelatine"
+            className="h-11 md:h-11 lg:h-8"
+            value={avoid.value}
+            onChange={(event) => avoid.setValue(event.target.value)}
+            disabled={tool.isPending}
+            hint="Allergies or diet. Matches are shown first."
+          />
           <FormActions
-            isPending={tool.isPending}
+            note="Your photo and text are sent to an AI model. The app does not keep the photo; your text and last result are saved as a draft."
+            isPending={tool.isPending || preparing}
             error={inputError ?? tool.error}
             submitLabel="Analyze Ingredients"
             submitPendingLabel="Reading label…"
@@ -144,7 +168,7 @@ export function IngredientsPage() {
             <ResultActions
               getText={() => ingredientsResultToMarkdown(result)}
               filename="ingredients-check"
-              onRegenerate={() => void runCheck()}
+              onRegenerate={canRegenerate ? () => void runCheck() : undefined}
               disabled={tool.isPending}
             />
             <IngredientsResult result={result} />
@@ -153,7 +177,7 @@ export function IngredientsPage() {
           <EmptyResult
             icon={Apple}
             title="No analysis yet"
-            description="Upload a photo or paste the ingredients to get a health score. Try: water, sugar, citric acid."
+            description="Add a photo or paste the list. Try: wheat flour, sugar, palm oil, whey powder, soy lecithin."
           />
         )
       }

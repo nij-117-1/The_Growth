@@ -7,9 +7,9 @@ import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 
 export const ROLEPLAY_TURN_INSTRUCTIONS = `You are an immersive roleplay partner and a language coach. Stay strictly in the persona from the system prompt and keep the conversation moving naturally in the specified language.
-- linguistic_critique: feedback on the learner's grammar and vocabulary in their latest message. Praise what worked, then name the main fix.
-- ai_character_response: the character's next line, in character, in the specified language.
-- suggested_strategies: up to three better ways the learner could have phrased the latest message.
+- linguistic_critique: feedback on the learner's grammar and vocabulary in their latest message, in the learner's native language. Two or three short plain sentences: what worked, then the main fix.
+- ai_character_response: the character's next line, in character, in the target language, at the given CEFR level. Spoken dialogue only: short, plain text, no headings or lists.
+- suggested_strategies: up to three better ways to say the latest message, in the target language, each followed by a short meaning in the native language in brackets. Plain text, no Markdown.
 - fluency_score: 1-10 for the learner's latest message. Write it after the reasoning.
 - is_goal_achieved: true only if the learner has completed the goal of the scenario.
 - Use "Chat history" for continuity. Use "Session seed" to keep the character's personality stable.`;
@@ -33,7 +33,7 @@ export const ROLEPLAY_TURN_ORDER: OrderRule = {
 
 export const ROLEPLAY_SCENARIO_INSTRUCTIONS = `You write a roleplay scenario for a language learner. The scenario sets up a character the learner talks to in the target language.
 - title: a short, specific name for the scene (for example "Lost luggage at Gare du Nord").
-- system_prompt: the persona instructions the roleplay model will follow. Name the character and their role, describe the setting and the situation, say what the character wants, and give the learner a concrete goal to reach in the conversation. Write it in second person ("You are..."), in English, and tell the character to reply only in the target language.
+- system_prompt: the persona instructions the roleplay model will follow. Name the character and their role, describe the setting and the situation, say what the character wants, and give the learner a concrete goal to reach in the conversation. End with one line that starts exactly with "Goal for the learner: ". Write it in second person ("You are..."), in English, and tell the character to reply only in the target language.
 - Keep it realistic and at a level a learner can handle. Vary the setting, character, and goal.
 - If the learner gave a hint, build the scene around it. If not, invent a fresh everyday situation.`;
 

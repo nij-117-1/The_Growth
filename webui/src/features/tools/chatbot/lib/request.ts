@@ -6,6 +6,9 @@
 import type OpenAI from "openai";
 import type { ChatMessage, Persona } from "../types";
 
+/** Longest message the server accepts. The composer shows a counter near it. */
+export const MESSAGE_CHARS = 8000;
+
 export interface RequestMessage {
   role: "user" | "assistant";
   content: string;

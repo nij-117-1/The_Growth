@@ -12,3 +12,13 @@ export function normalizeNamedItems<T extends NamedItem>(value: unknown): T[] {
     return [{ id: raw.id, name: raw.name.trim(), createdAt } as T];
   });
 }
+
+/** How a project or label name is compared and typed: "Side project" is also "#side-project". */
+export function nameKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, "-");
+}
+
+/** True when another item already uses this name. */
+export function isNameTaken(items: NamedItem[], name: string, exceptId?: string): boolean {
+  return items.some((item) => item.id !== exceptId && nameKey(item.name) === nameKey(name));
+}

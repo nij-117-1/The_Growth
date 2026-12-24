@@ -8,16 +8,17 @@ import type { ChartConfiguration } from "chart.js";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { useHabitStore } from "../hooks/useHabitStore";
+import { useHabitStore, type HabitStore } from "../hooks/useHabitStore";
 import { useToday } from "../hooks/useToday";
-import { addDays, dateKey, parseDateKey } from "../lib/dates";
-import { amountOn, COLOR_CLASSES, describeFrequency, isDone, isScheduled } from "../lib/habits";
-import { completionRate, currentStreak, dailySeries, longestStreak, totalLogged } from "../lib/metrics";
+import { parseDateKey } from "../lib/dates";
+import { COLOR_CLASSES, describeFrequency } from "../lib/habits";
+import { completionRate, currentStreak, dailySeries, habitStartKey, longestStreak, totalLogged } from "../lib/metrics";
 import type { Habit, HabitData } from "../types";
 import { ChartCanvas } from "./charts/ChartCanvas";
 import { Heatmap } from "./charts/Heatmap";
+import { HabitRow } from "./HabitRow";
+import { SaveError } from "./SaveError";
 
 const HISTORY_DAYS = 60;
 const HEATMAP_DAYS = 365;
@@ -33,30 +34,15 @@ export function HabitDetail({ initialData, habitId }: HabitDetailProps) {
   const habit = store.habits.find((item) => item.id === habitId);
 
   if (!habit) return <p className="text-sm text-muted-foreground">This habit no longer exists.</p>;
-  if (!today) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!today) return <p role="status" className="text-sm text-muted-foreground">Loading…</p>;
 
-  return <Body habit={habit} data={store.data} today={today} onToggle={() => store.toggleDay(habit.id, today)} onLog={(value) => store.logAmount(habit.id, today, value)} />;
+  return <Body habit={habit} store={store} today={today} />;
 }
 
-function Body({
-  habit,
-  data,
-  today,
-  onToggle,
-  onLog,
-}: {
-  habit: Habit;
-  data: HabitData;
-  today: string;
-  onToggle: () => void;
-  onLog: (value: number) => void;
-}) {
+function Body({ habit, store, today }: { habit: Habit; store: HabitStore; today: string }) {
+  const { data } = store;
   const colors = COLOR_CLASSES[habit.color];
   const unit = habit.unit ? ` ${habit.unit}` : "";
-  const todayAmount = amountOn(data, habit, today);
-  const todayDone = isDone(data, habit, today);
-  const dueToday = isScheduled(habit, today);
-
   const rate30 = completionRate(data, habit, today, 30);
   const rate90 = completionRate(data, habit, today, 90);
   const current = currentStreak(data, habit, today);
@@ -64,14 +50,15 @@ function Body({
   const total = totalLogged(data, habit);
   const periodWord = habit.frequency === "perWeek" ? "week" : "day";
 
+  const start = habitStartKey(data, habit, today);
   const cells = useMemo(
     () =>
       dailySeries(data, habit, today, HEATMAP_DAYS).map((point) => ({
         day: point.day,
-        ratio: point.scheduled || point.done ? (point.done ? 1 : 0) : null,
+        ratio: point.done ? 1 : point.scheduled && point.day >= start ? 0 : null,
         title: `${parseDateKey(point.day).toLocaleDateString()}: ${point.amount}${unit}`,
       })),
-    [data, habit, today, unit],
+    [data, habit, today, unit, start],
   );
 
   const history = useMemo(() => dailySeries(data, habit, today, HISTORY_DAYS), [data, habit, today]);
@@ -112,7 +99,8 @@ function Body({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-5xl space-y-6">
+      <SaveError store={store} />
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="ghost" size="sm" className="h-11 md:h-8">
           <Link href="/tasks/habits">
@@ -133,35 +121,11 @@ function Body({
         </div>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{dueToday ? "Today" : "Today (not due)"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {habit.target === null ? (
-            <Button type="button" onClick={onToggle} aria-pressed={todayDone} className="h-11 w-full md:h-9 md:w-auto">
-              {todayDone ? "Done today — tap to undo" : "Mark done today"}
-            </Button>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <Input
-                type="number"
-                min={0}
-                aria-label={`Amount today${unit}`}
-                value={todayAmount}
-                onChange={(event) => {
-                  if (event.target.value === "") return;
-                  const next = Number(event.target.value);
-                  if (Number.isFinite(next)) onLog(next);
-                }}
-                className="h-11 w-28 md:h-8"
-              />
-              <span className="text-sm text-muted-foreground">of {habit.target}{unit}</span>
-              {todayDone ? <span className="text-sm font-medium text-primary">Target reached</span> : null}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <section aria-label="Today">
+        <ul>
+          <HabitRow store={store} habit={habit} day={today} isToday />
+        </ul>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {stats.map((stat) => (
@@ -182,7 +146,7 @@ function Body({
           <ChartCanvas
             config={historyConfig}
             label={`Bar chart of ${habit.name} for the last ${HISTORY_DAYS} days`}
-            summary={`Last ${HISTORY_DAYS} days: ${history.filter((p) => p.done).length} days met out of ${history.filter((p) => p.scheduled).length} scheduled.`}
+            summary={`Last ${HISTORY_DAYS} days: done on ${history.filter((p) => p.done).length} days.`}
           />
         </CardContent>
       </Card>
@@ -198,7 +162,7 @@ function Body({
             summary={`Heatmap of ${habit.name} for the last ${HEATMAP_DAYS} days. Darker squares are days it was done.`}
           />
           <p className="text-xs text-muted-foreground">
-            Starting {dateKey(addDays(parseDateKey(today), -(HEATMAP_DAYS - 1)))} · grey squares are days it was not done.
+            Coloured squares are days you did it. Faint squares are before you started or not due.
           </p>
         </CardContent>
       </Card>

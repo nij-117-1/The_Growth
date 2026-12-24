@@ -10,7 +10,7 @@ export const creativeAssetsTools: LearningTool[] = [
     id: "creative-assets",
     title: "Creative Assets",
     shortTitle: "Creative Assets",
-    description: "Generate names, hashtags, slogans, and SEO titles with explanations for each.",
+    description: "Get names, slogans, hashtags or titles to choose from, each with the reason it works.",
     href: "/tools/creative-assets",
     icon: Palette,
     accent: "from-rose-500/15 to-pink-500/15 text-rose-500",

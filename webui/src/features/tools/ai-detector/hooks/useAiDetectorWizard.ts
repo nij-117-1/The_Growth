@@ -1,14 +1,11 @@
-// src/features/tools/ai-detector/hooks/useAiDetectorWizard.ts
 /**
- * Orchestrates the 3-step AI Detector wizard (detect → humanize → recheck).
- * Owns the persisted draft (step + results + original text), wraps the three
- * Server Actions with useToolRequest for pending/error UX, and exposes the
- * button-driven step transitions and prefill values for each step form.
+ * State for the AI Detector: the saved draft (text, settings, results) and the
+ * two runs. "Check" scores the text. "Humanize" rewrites it and then scores the
+ * rewrite, so the user sees before and after from one click.
  */
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { useCallback } from "react";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { detectTextAction } from "../actions/detect";
@@ -17,151 +14,102 @@ import {
   formatDetectionFeedback,
   INITIAL_WIZARD_DRAFT,
   WIZARD_STORAGE_KEY,
-  type AIDetectionResponse,
+  type ActionResult,
   type DetectFormValues,
   type HumanizeFormValues,
-  type HumanizerResponse,
   type WizardDraft,
-  type WizardStep,
 } from "../types";
 
-function formatScore(score: number): string {
-  return `${Math.round(score * 100)}% AI`;
+/** Turns a returned error back into a client-side throw, which keeps its message. */
+function unwrap<T>(result: ActionResult<T>): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }
 
+const runDetect = async (values: DetectFormValues) => unwrap(await detectTextAction(values));
+const runHumanize = async (values: HumanizeFormValues) => unwrap(await humanizeTextAction(values));
+
 export function useAiDetectorWizard() {
-  const draftState = usePersistedState<WizardDraft>({
+  const { value: draft, setValue, status, clear, hydrated } = usePersistedState<WizardDraft>({
     key: WIZARD_STORAGE_KEY,
     initialValue: INITIAL_WIZARD_DRAFT,
   });
-  const draft = draftState.value;
-
-  // Ref keeps the latest draft available inside async success callbacks.
-  const draftRef = useRef(draft);
-  useEffect(() => {
-    draftRef.current = draft;
-  }, [draft]);
 
   const patch = useCallback(
-    (partial: Partial<WizardDraft>) => {
-      draftState.setValue({ ...draftRef.current, ...partial });
-    },
-    [draftState]
+    (partial: Partial<WizardDraft>) => setValue((previous) => ({ ...previous, ...partial })),
+    [setValue]
   );
 
-  const detectReq = useToolRequest<DetectFormValues, AIDetectionResponse>({
-    run: detectTextAction,
-    onSuccess: (result) => {
-      patch({ detect: result });
-      toast.success("Analysis complete", {
-        description: `${result.verdict} · ${formatScore(result.ai_score)}`,
-      });
+  const detect = useToolRequest({
+    run: runDetect,
+    onSuccess: (result, input) => {
+      // Older rewrite and re-check belong to other text.
+      patch({ detect: result, originalText: input.text_to_check, humanize: null, recheck: null });
     },
   });
 
-  const humanizeReq = useToolRequest<HumanizeFormValues, HumanizerResponse>({
-    run: humanizeTextAction,
+  const recheck = useToolRequest({
+    run: runDetect,
+    onSuccess: (result) => patch({ recheck: result }),
+  });
+
+  const humanize = useToolRequest({
+    run: runHumanize,
     onSuccess: (result) => {
-      // A new rewrite invalidates the previous re-check, which scored different text.
       patch({ humanize: result, recheck: null });
-      toast.success("Text humanized", {
-        description: `${Math.round(result.confidence * 100)}% confidence it reads as human-written.`,
-      });
+      recheck.execute({ text_to_check: result.humanized_text, additional_comments: "" });
     },
   });
 
-  const recheckReq = useToolRequest<DetectFormValues, AIDetectionResponse>({
-    run: detectTextAction,
-    onSuccess: (result) => {
-      patch({ recheck: result });
-      toast.success("Re-detection complete", {
-        description: `${result.verdict} · ${formatScore(result.ai_score)}`,
-      });
-    },
-  });
+  const text = draft.text ?? draft.originalText;
+  const tone = draft.tone ?? "conversational";
+  const instructions = draft.instructions ?? "";
 
-  const latestDetection = draft.recheck ?? draft.detect;
+  /** First rewrite uses the checked text; "again" improves the latest rewrite. */
+  function runRewrite(again: boolean) {
+    const source = again ? draft.humanize?.humanized_text : draft.originalText;
+    const feedback = again ? (draft.recheck ?? draft.detect) : draft.detect;
+    if (!source || !feedback) return;
+    recheck.reset();
+    humanize.execute({
+      ai_text: source,
+      target_tone: tone,
+      detection_feedback: formatDetectionFeedback(feedback),
+      additional_comments: instructions.slice(0, 2000),
+    });
+  }
 
-  const submitDetect = useCallback(
-    (values: DetectFormValues) => {
-      patch({ originalText: values.text_to_check });
-      detectReq.execute(values);
-    },
-    [patch, detectReq]
-  );
+  function recheckRewrite() {
+    if (!draft.humanize) return;
+    recheck.execute({ text_to_check: draft.humanize.humanized_text, additional_comments: "" });
+  }
 
-  const submitHumanize = useCallback(
-    (values: HumanizeFormValues) => {
-      humanizeReq.execute(values);
-    },
-    [humanizeReq]
-  );
-
-  const submitRecheck = useCallback(
-    (values: DetectFormValues) => {
-      recheckReq.execute(values);
-    },
-    [recheckReq]
-  );
-
-  // Step transitions: only reachable through explicit CTA button clicks.
-  const advanceToHumanize = useCallback(() => {
-    if (!draftRef.current.detect) return;
-    patch({ step: "humanize" });
-  }, [patch]);
-
-  const advanceToRecheck = useCallback(() => {
-    if (!draftRef.current.humanize) return;
-    patch({ step: "recheck" });
-  }, [patch]);
-
-  const humanizeAgain = useCallback(() => {
-    if (!draftRef.current.humanize) return;
-    patch({ step: "humanize" });
-  }, [patch]);
-
-  const goToDetect = useCallback(() => {
-    patch({ step: "detect" });
-  }, [patch]);
-
-  const startOver = useCallback(() => {
-    detectReq.reset();
-    humanizeReq.reset();
-    recheckReq.reset();
-    draftState.clear();
-  }, [detectReq, humanizeReq, recheckReq, draftState]);
+  function startOver() {
+    detect.reset();
+    humanize.reset();
+    recheck.reset();
+    clear();
+  }
 
   return {
-    step: draft.step as WizardStep,
     draft,
-    hydrated: draftState.hydrated,
-    persistStatus: draftState.status,
-    isBusy: detectReq.isPending || humanizeReq.isPending || recheckReq.isPending,
-    detect: {
-      isPending: detectReq.isPending,
-      error: detectReq.error,
-      submit: submitDetect,
+    hydrated,
+    persistStatus: status,
+    text,
+    tone,
+    instructions,
+    patch,
+    detect,
+    humanize,
+    recheck,
+    isBusy: detect.isPending || humanize.isPending || recheck.isPending,
+    runRewrite,
+    recheckRewrite,
+    cancel: () => {
+      detect.cancel();
+      humanize.cancel();
+      recheck.cancel();
     },
-    humanize: {
-      isPending: humanizeReq.isPending,
-      error: humanizeReq.error,
-      submit: submitHumanize,
-    },
-    recheck: {
-      isPending: recheckReq.isPending,
-      error: recheckReq.error,
-      submit: submitRecheck,
-    },
-    canHumanize: draft.detect !== null,
-    canRecheck: draft.humanize !== null,
-    latestDetection,
-    feedbackPrefill: latestDetection ? formatDetectionFeedback(latestDetection) : "",
-    humanizeTextPrefill: draft.humanize?.humanized_text || draft.originalText,
-    recheckTextPrefill: draft.humanize?.humanized_text || draft.originalText,
-    advanceToHumanize,
-    advanceToRecheck,
-    humanizeAgain,
-    goToDetect,
     startOver,
   };
 }

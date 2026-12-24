@@ -1,7 +1,7 @@
-// src/features/linguistic/language-tester/types/index.ts
 /**
- * Zod schemas + TypeScript types for the Language Tester API
- * (Backend/linguistic/language_tester/api.md).
+ * Zod schemas and types for the Language Tester: the form inputs, and the generated results as
+ * they are saved in the draft (with the learner's progress). Fields added later are optional, so
+ * older saved drafts still load.
  */
 import { z } from "zod";
 
@@ -9,79 +9,78 @@ export const cefrLevels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const CefrLevelSchema = z.enum(cefrLevels);
 export type CefrLevel = z.infer<typeof CefrLevelSchema>;
 
-export const ChatMessageSchema = z.object({
-  role: z.string(),
-  content: z.string(),
-});
-export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+/** Longest text accepted by the form and the server actions. */
+export const TEXT_MAX = 500;
+export const FOCUS_MAX = 1000;
+export const ANSWER_MAX = 500;
+export const ATTEMPT_MAX = 2000;
+
+const shortText = (name: string) =>
+  z.string().trim().min(1, `Enter ${name}, or pick Random`).max(TEXT_MAX, `Use ${TEXT_MAX} characters or fewer`);
+const focusText = z.string().trim().max(FOCUS_MAX, `Use ${FOCUS_MAX} characters or fewer`).default("");
+const count = z.number().int().min(1).max(10);
 
 export const AssessmentFormSchema = z.object({
-  target_language: z.string().trim().min(1, "Target language is required").max(100),
-  native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
   level: CefrLevelSchema.default("B1"),
-  num_questions: z.number().int().min(1).max(10).default(5),
-  scenario: z.string().trim().min(1, "Scenario is required").max(500),
-  user_details: z.string().trim().min(1, "User details are required").max(500),
-  seed: z.string().trim().max(200).default(""),
-  custom_instructions: z.string().trim().max(1000).default(""),
+  num_questions: count.default(5),
+  scenario: shortText("a situation"),
+  user_details: shortText("something about you"),
+  custom_instructions: focusText,
 });
 export type AssessmentFormValues = z.infer<typeof AssessmentFormSchema>;
 
-export const AssessmentRequestSchema = z.object({
-  target_language: z.string().trim().min(1),
-  native_language: z.string().trim().min(1),
-  level: CefrLevelSchema,
-  num_questions: z.number().int().min(1).max(10),
-  scenario: z.string().trim().min(1),
-  user_details: z.string().trim().min(1),
-  seed: z.string().trim().min(1),
-  custom_instructions: z.string().trim().optional(),
+export const FibFormSchema = z.object({
+  level: CefrLevelSchema.default("B1"),
+  num_questions: count.default(5),
+  scenario: shortText("a situation"),
+  user_details: shortText("something about you"),
+  custom_instructions: focusText,
 });
-export type AssessmentRequest = z.infer<typeof AssessmentRequestSchema>;
+export type FibFormValues = z.infer<typeof FibFormSchema>;
 
-export const McqOptionSchema = z.object({
-  A: z.string(),
-  B: z.string(),
-  C: z.string(),
-  D: z.string(),
+export const directions = ["translate_to_target", "translate_to_native", "explain_meaning"] as const;
+export type Direction = (typeof directions)[number];
+
+export const ChallengeFormSchema = z.object({
+  level: CefrLevelSchema.default("B1"),
+  scenario: shortText("a situation"),
+  user_persona: shortText("something about you"),
+  direction: z.enum(["random", ...directions]).default("random"),
+  custom_instructions: focusText,
 });
-export type McqOption = z.infer<typeof McqOptionSchema>;
+export type ChallengeFormValues = z.infer<typeof ChallengeFormSchema>;
+
+export const PairSchema = z.object({ native: z.string(), target: z.string() });
+export type Pair = z.infer<typeof PairSchema>;
+
+/** Set on every new result: which run it is, and the languages and level it was written for. */
+const meta = {
+  id: z.string().optional(),
+  pair: PairSchema.optional().catch(undefined),
+  level: CefrLevelSchema.optional().catch(undefined),
+};
 
 export const McqQuestionSchema = z.object({
   id: z.string(),
   text: z.string(),
-  options: McqOptionSchema,
+  options: z.object({ A: z.string(), B: z.string(), C: z.string(), D: z.string() }),
   correct: z.string(),
   explanation: z.string().default(""),
 });
 export type McqQuestion = z.infer<typeof McqQuestionSchema>;
 
-export const AssessmentResponseSchema = z.object({
+export const AssessmentResultSchema = z.object({
+  ...meta,
   assessment_title: z.string().default(""),
   level_rationale: z.string().default(""),
-  questions: z.array(McqQuestionSchema).default([]),
+  questions: z.array(McqQuestionSchema).min(1),
+  /** Answers are keyed by question position. */
+  progress: z
+    .object({ answers: z.record(z.string(), z.string()), checked: z.boolean() })
+    .optional()
+    .catch(undefined),
 });
-export type AssessmentResponse = z.infer<typeof AssessmentResponseSchema>;
-
-export const FibFormSchema = z.object({
-  target_language: z.string().trim().min(1, "Target language is required").max(100),
-  level: CefrLevelSchema.default("A2"),
-  num_questions: z.number().int().min(1).max(10).default(3),
-  scenario: z.string().trim().min(1, "Scenario is required").max(500),
-  user_details: z.string().trim().min(1, "User details are required").max(500),
-  seed: z.string().trim().max(200).default(""),
-});
-export type FibFormValues = z.infer<typeof FibFormSchema>;
-
-export const FibRequestSchema = z.object({
-  target_language: z.string().trim().min(1),
-  level: CefrLevelSchema,
-  num_questions: z.number().int().min(1).max(10),
-  scenario: z.string().trim().min(1),
-  user_details: z.string().trim().min(1),
-  seed: z.string().trim().min(1),
-});
-export type FibRequest = z.infer<typeof FibRequestSchema>;
+export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
 export const FibQuestionSchema = z.object({
   sentence: z.string(),
@@ -91,103 +90,71 @@ export const FibQuestionSchema = z.object({
 });
 export type FibQuestion = z.infer<typeof FibQuestionSchema>;
 
-export const FibResponseSchema = z.object({
-  questions: z.array(FibQuestionSchema).default([]),
-});
-export type FibResponse = z.infer<typeof FibResponseSchema>;
-
-export const EvaluationFormSchema = z.object({
-  sentence_context: z.string().trim().min(1).max(2000),
-  correct_word: z.string().trim().min(1).max(500),
-  user_answer: z.string().trim().min(1, "Enter your answer").max(500),
-});
-export type EvaluationFormValues = z.infer<typeof EvaluationFormSchema>;
-
-export const EvaluationRequestSchema = z.object({
-  sentence_context: z.string().trim().min(1),
-  correct_word: z.string().trim().min(1),
-  user_answer: z.string().trim().min(1),
-});
-export type EvaluationRequest = z.infer<typeof EvaluationRequestSchema>;
-
-export const EvaluationResponseSchema = z.object({
+export const EvaluationSchema = z.object({
   is_correct: z.boolean(),
   status: z.string(),
   feedback: z.string().default(""),
   improvement_tip: z.string().nullable().default(null),
 });
-export type EvaluationResponse = z.infer<typeof EvaluationResponseSchema>;
+export type Evaluation = z.infer<typeof EvaluationSchema>;
 
-export const ChallengeFormSchema = z.object({
-  target_language: z.string().trim().min(1, "Target language is required").max(100),
-  native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
-  level: CefrLevelSchema.default("B1"),
-  scenario: z.string().trim().min(1, "Scenario is required").max(500),
-  user_persona: z.string().trim().min(1, "User persona is required").max(500),
-  seed: z.string().trim().max(200).default(""),
-  custom_instructions: z.string().trim().max(1000).default(""),
+const FibAnswerSchema = z.object({
+  answer: z.string(),
+  evaluation: EvaluationSchema.optional(),
+  revealed: z.boolean().optional(),
 });
-export type ChallengeFormValues = z.infer<typeof ChallengeFormSchema>;
+export type FibAnswer = z.infer<typeof FibAnswerSchema>;
 
-export const ChallengeRequestSchema = z.object({
-  target_language: z.string().trim().min(1),
-  native_language: z.string().trim().min(1),
-  level: CefrLevelSchema,
-  scenario: z.string().trim().min(1),
-  user_persona: z.string().trim().min(1),
-  seed: z.string().trim().min(1),
-  custom_instructions: z.string().trim().optional(),
+export const FibResultSchema = z.object({
+  ...meta,
+  questions: z.array(FibQuestionSchema).min(1),
+  progress: z.record(z.string(), FibAnswerSchema).optional().catch(undefined),
 });
-export type ChallengeRequest = z.infer<typeof ChallengeRequestSchema>;
+export type FibResult = z.infer<typeof FibResultSchema>;
 
-export const ChallengeResponseSchema = z.object({
+export const ChallengeFeedbackSchema = z.object({
+  feedback: z.string(),
+  corrected_version: z.string().nullable(),
+  improvement_tip: z.string().nullable(),
+  verdict: z.enum(["correct", "close", "incorrect"]),
+});
+export type ChallengeFeedback = z.infer<typeof ChallengeFeedbackSchema>;
+
+export const ChallengeResultSchema = z.object({
+  ...meta,
   test_type: z.string(),
   challenge_instruction: z.string().default(""),
-  source_text: z.string(),
+  source_text: z.string().min(1),
   correct_reference: z.string().default(""),
   vocabulary_highlights: z.array(z.string()).default([]),
   cultural_tip: z.string().nullable().default(null),
-});
-export type ChallengeResponse = z.infer<typeof ChallengeResponseSchema>;
-
-export const RoleplayAssessFormSchema = z.object({
-  target_language: z.string().trim().min(1, "Target language is required").max(100),
-  level: CefrLevelSchema.default("B1"),
-  scenario: z.string().trim().min(1, "Scenario is required").max(500),
-  user_persona: z.string().trim().min(1, "User persona is required").max(500),
-  seed: z.string().trim().max(200).default(""),
-});
-export type RoleplayAssessFormValues = z.infer<typeof RoleplayAssessFormSchema>;
-
-export const RoleplayAssessRequestSchema = z.object({
-  target_language: z.string().trim().min(1),
-  level: CefrLevelSchema,
-  scenario: z.string().trim().min(1),
-  user_persona: z.string().trim().min(1),
-  chat_history: z.array(ChatMessageSchema).default([]),
-  user_latest_response: z.string().trim().min(1),
-  seed: z.string().trim().min(1),
-});
-export type RoleplayAssessRequest = z.infer<typeof RoleplayAssessRequestSchema>;
-
-export const RoleplayAssessResponseSchema = z.object({
-  linguistic_critique: z.string().default(""),
-  fluency_score: z.number().int().min(1).max(10),
-  ai_character_response: z.string(),
-  suggested_strategies: z.array(z.string()).default([]),
-  is_goal_achieved: z.boolean(),
-});
-export type RoleplayAssessResponse = z.infer<typeof RoleplayAssessResponseSchema>;
-
-/** A roleplay turn as stored in the UI (adds the coach feedback). */
-export const RoleplayAssessUiMessageSchema = ChatMessageSchema.extend({
-  feedback: z
+  progress: z
     .object({
-      linguistic_critique: z.string().default(""),
-      fluency_score: z.number().int().min(1).max(10).default(0),
-      suggested_strategies: z.array(z.string()).default([]),
-      is_goal_achieved: z.boolean().default(false),
+      attempt: z.string(),
+      revealed: z.boolean(),
+      feedback: ChallengeFeedbackSchema.optional(),
+      /** The attempt text the feedback was written for, so edits can mark it as out of date. */
+      checkedAttempt: z.string().optional(),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
 });
-export type RoleplayAssessUiMessage = z.infer<typeof RoleplayAssessUiMessageSchema>;
+export type ChallengeResult = z.infer<typeof ChallengeResultSchema>;
+
+export const EvaluationRequestSchema = z.object({
+  sentence_context: z.string().trim().min(1).max(2000),
+  correct_word: z.string().trim().min(1).max(500),
+  user_answer: z.string().trim().min(1).max(ANSWER_MAX),
+});
+export type EvaluationRequest = z.infer<typeof EvaluationRequestSchema>;
+
+export const ChallengeCheckRequestSchema = z.object({
+  direction: z.enum(directions),
+  source_text: z.string().trim().min(1).max(1000),
+  correct_reference: z.string().trim().max(2000),
+  user_answer: z.string().trim().min(1).max(ATTEMPT_MAX),
+});
+export type ChallengeCheckRequest = z.infer<typeof ChallengeCheckRequestSchema>;
+
+/** Server Actions return errors as data: thrown messages are hidden in production builds. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };

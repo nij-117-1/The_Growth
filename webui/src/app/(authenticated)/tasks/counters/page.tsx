@@ -7,7 +7,7 @@ import { readUserData } from "@/features/user-data/lib/user-data-store";
 
 export const metadata: Metadata = {
   title: "Counter & Countdown | Tasks",
-  description: "Count toward a target, such as 8 glasses of water, or run a timed countdown with pause and reset.",
+  description: "Count toward a target and keep a streak, or time a block of work with a countdown.",
 };
 
 export default async function TaskCountersRoutePage() {

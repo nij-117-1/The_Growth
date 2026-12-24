@@ -23,6 +23,8 @@ import {
 import { cn } from "@/lib/utils";
 import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import type { Components } from "react-markdown";
+import { findAnchorTarget, frontMatterAsCode } from "../../lib/preview";
 import { toast } from "sonner";
 
 const STORAGE_KEY = "tools.markdown-viewer.content.v1";
@@ -52,21 +54,14 @@ console.log(greeting);
 \`\`\`
 `;
 
-/**
- * The page owns the only <h1>. For the preview only, a level-1 heading in the
- * user's text is rendered one level lower (outside code fences); the source
- * text and downloads are untouched.
- */
-function demoteTopHeading(markdown: string): string {
-  let fenced = false;
-  return markdown
-    .split("\n")
-    .map((line) => {
-      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-      return !fenced && /^#\s/.test(line) ? `#${line}` : line;
-    })
-    .join("\n");
-}
+/** The page owns the only <h1>, so a "#" heading keeps its look but is exposed as level 2. */
+const previewComponents: Components = {
+  // `node` is taken out so it never reaches the DOM.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  h1: ({ node, ...props }) => (
+    <h2 {...props} className="mb-4 mt-8 scroll-m-20 text-2xl font-bold tracking-tight text-foreground first:mt-0" />
+  ),
+};
 
 function countWords(text: string) {
   const trimmed = text.trim();
@@ -198,6 +193,17 @@ export function MarkdownViewerPage() {
     else replaceDocument("");
   };
 
+  // Table-of-contents links such as "[Setup](#setup)": headings have no ids, so find them by text.
+  const handlePreviewClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const link = (event.target as HTMLElement).closest("a");
+    const href = link?.getAttribute("href");
+    if (!href?.startsWith("#")) return;
+    const target = findAnchorTarget(event.currentTarget, href.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ block: "start" });
+  };
+
   const toolbarButton = "h-11 sm:h-8";
   const stats = `${countWords(content)} words · ${content.length} chars`;
 
@@ -206,11 +212,11 @@ export function MarkdownViewerPage() {
       <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Markdown Viewer</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Write Markdown and see it rendered. Your document is saved in this browser.
+          <p className="max-w-md text-sm text-muted-foreground xl:max-w-2xl">
+            Read a Markdown file properly formatted, or write one and check how it looks. Your document stays in this browser.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Document actions">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center lg:shrink-0 lg:flex-nowrap" role="group" aria-label="Document actions">
           <Button variant="outline" className={toolbarButton} onClick={handleUploadClick}>
             <Upload className="size-4" />
             Open file
@@ -284,8 +290,10 @@ export function MarkdownViewerPage() {
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder="Write your Markdown here…"
+            readOnly={!hydrated}
+            dir="auto"
             aria-label="Markdown source"
-            className="min-h-[55dvh] resize-y font-mono text-base leading-relaxed md:text-sm lg:min-h-[65dvh]"
+            className="field-sizing-fixed h-[55dvh] resize-y font-mono text-base leading-relaxed md:text-sm lg:h-[65dvh]"
             spellCheck={false}
           />
         </section>
@@ -300,13 +308,33 @@ export function MarkdownViewerPage() {
             <BookOpen className="size-4" />
             Preview
           </h2>
-          <div className="min-h-[55dvh] overflow-auto rounded-lg border border-border/60 bg-background p-4 lg:max-h-[65dvh] lg:min-h-[65dvh]">
-            {content.trim() ? (
-              <MarkdownContent content={demoteTopHeading(content)} />
+          <div
+            role="region"
+            aria-label="Preview"
+            tabIndex={0}
+            onClick={handlePreviewClick}
+            className="min-h-[55dvh] overflow-auto rounded-lg border border-border/60 bg-background p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-[65dvh]"
+          >
+            {!hydrated ? (
+              <p role="status" className="text-sm text-muted-foreground">Loading your document…</p>
+            ) : content.trim() ? (
+              // One continuous document: the card layout would split it and fold "###" sections away.
+              <MarkdownContent
+                content={frontMatterAsCode(content)}
+                layout="prose"
+                size="base"
+                dir="auto"
+                ariaLabel="Rendered document"
+                components={previewComponents}
+              />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Nothing to preview yet. Type Markdown in the editor, or open a file.
-              </p>
+              <div className="space-y-3 text-sm text-muted-foreground">
+                <p>Type or paste Markdown, or open a .md file, to read it formatted here. For example:</p>
+                <pre className="rounded-md bg-muted p-3 font-mono text-xs">{"## Trip plan\n- [x] Book train\n- [ ] Pack **charger**"}</pre>
+                <Button variant="outline" className="h-11 sm:h-8" onClick={() => replaceDocument(SAMPLE)}>
+                  Show the sample document
+                </Button>
+              </div>
             )}
           </div>
         </section>

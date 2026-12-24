@@ -4,13 +4,14 @@
 /** The transcript as it arrives. Each segment is one spoken phrase, shown in order with its time. */
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Copy, Loader2 } from "lucide-react";
+import { Copy, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TranscriptSegment } from "../types";
+import type { TranscriptSession } from "../types";
+import { downloadFile, sessionToMarkdown } from "../lib/export";
 import { useIsClient } from "../lib/use-is-client";
 
 interface Props {
-  segments: TranscriptSegment[];
+  session: TranscriptSession;
   live: boolean;
   queued: number;
 }
@@ -19,7 +20,8 @@ function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-export function TranscriptPanel({ segments, live, queued }: Props) {
+export function TranscriptPanel({ session, live, queued }: Props) {
+  const { segments } = session;
   const endRef = useRef<HTMLDivElement>(null);
   const mounted = useIsClient();
 
@@ -39,10 +41,10 @@ export function TranscriptPanel({ segments, live, queued }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span role="status" className="flex items-center gap-2">
-          {live && <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />}
-          {live ? "Listening. Pauses end a segment." : segments.length ? "Not recording." : ""}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <span role="status" className="flex flex-wrap items-center gap-2">
+          {live && <span className="size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" aria-hidden />}
+          {live ? "Listening. Text appears after each pause." : segments.length ? "Not recording." : ""}
           {queued > 0 && (
             <span className="flex items-center gap-1">
               <Loader2 className="size-3 animate-spin" aria-hidden /> Transcribing {queued}
@@ -50,15 +52,28 @@ export function TranscriptPanel({ segments, live, queued }: Props) {
           )}
         </span>
         {segments.length > 0 && (
-          <Button variant="ghost" size="sm" className="h-11 sm:h-7" onClick={() => void copyAll()}>
-            <Copy className="size-4" aria-hidden /> Copy
-          </Button>
+          <span className="flex gap-1">
+            <Button variant="ghost" size="sm" className="h-11 sm:h-7" onClick={() => void copyAll()}>
+              <Copy className="size-4" aria-hidden /> Copy
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-11 sm:h-7"
+              onClick={() =>
+                downloadFile(`${session.title}.md`, new Blob([sessionToMarkdown(session)], { type: "text/markdown" }))
+              }
+            >
+              <Download className="size-4" aria-hidden /> Download
+            </Button>
+          </span>
         )}
       </div>
 
       {segments.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          Press record and start talking. Your words will appear here.
+          Press Record and say something like “Today we are covering three things.” Your words appear here after you
+          pause.
         </p>
       ) : (
         <ol

@@ -19,6 +19,13 @@ export const IngredientAnalysisResponseSchema = z.object({
   health_level: HealthLevelSchema,
   risk_factors: z.array(z.string()),
   summary_analysis: z.string(),
+  /** Common allergens read from the list. Optional: results saved by older versions lack it. */
+  allergens: z.array(z.string()).optional(),
+  /** What the user asked to avoid for this check, and the listed ingredients that matched. */
+  checked_for: z.string().optional(),
+  avoid_matches: z.array(z.string()).optional(),
+  /** What could not be read or judged. Empty when nothing was unclear. */
+  uncertainty: z.string().optional(),
   file_path: z.string(),
   status: z.string().default("success"),
 });
@@ -27,4 +34,5 @@ export type IngredientAnalysisResponse = z.infer<typeof IngredientAnalysisRespon
 export interface IngredientCheckPayload {
   file: File | null;
   manual_text: string;
+  avoid: string;
 }

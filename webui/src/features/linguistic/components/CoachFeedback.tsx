@@ -30,6 +30,7 @@ export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback })
         <MarkdownContent
           content={feedback.linguistic_critique}
           listen={false}
+          dir="auto"
           size="compact"
           className="text-xs leading-relaxed text-muted-foreground"
         />
@@ -37,7 +38,7 @@ export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback })
       {feedback.suggested_strategies.length > 0 && (
         <ul className="space-y-1">
           {feedback.suggested_strategies.map((strategy, index) => (
-            <li key={`${index}-${strategy}`} className="text-xs text-muted-foreground">
+            <li key={`${index}-${strategy}`} dir="auto" className="text-xs text-muted-foreground">
               • {strategy}
             </li>
           ))}

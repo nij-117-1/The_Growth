@@ -7,9 +7,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Loader2, PlugZap } from "lucide-react";
-import { toast } from "sonner";
 import { zodResolver } from "@/lib/zod-resolver";
 import {
   Dialog,
@@ -33,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { FormSection } from "@/components/ui/form-layout";
 import { fetchFeedUrlAction } from "../../actions/fetch";
+import { unwrap, errorMessage } from "../../hooks/useRssFeeds";
 import { formatInterval } from "../../lib/format";
 import { RssFeedInputSchema, type RssFeedConfig, type RssFeedInput } from "../../types";
 
@@ -50,21 +50,27 @@ interface FeedFormDialogProps {
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   feed?: RssFeedConfig;
+  /** Address to prefill when adding a suggested feed. */
+  initialUrl?: string;
   busy: boolean;
-  onSave: (input: RssFeedInput) => Promise<void>;
+  /** Resolves to an error message, or null when saved. */
+  onSave: (input: RssFeedInput) => Promise<string | null>;
 }
 
 interface PreviewState {
+  url: string;
   title: string;
   itemCount: number;
+  latest: string[];
 }
 
-export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }: FeedFormDialogProps) {
+export function FeedFormDialog({ open, onOpenChange, mode, feed, initialUrl, busy, onSave }: FeedFormDialogProps) {
   const {
     register,
     handleSubmit,
     control,
     getValues,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<RssFeedInput>({
@@ -80,6 +86,8 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
 
   const [testing, setTesting] = useState(false);
   const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const currentUrl = useWatch({ control, name: "url" });
 
   useEffect(() => {
     if (!open) return;
@@ -94,37 +102,43 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
           }
         : {
             name: "",
-            url: "",
+            url: initialUrl ?? "",
             category: "General",
             enabled: true,
             refreshIntervalMinutes: 60,
           }
     );
-  }, [open, feed, reset]);
+  }, [open, feed, initialUrl, reset]);
 
   const handleOpenChange = (next: boolean) => {
     setPreview(null);
+    setProblem(null);
     onOpenChange(next);
   };
 
   const runTestFetch = async () => {
     const url = getValues("url").trim();
+    setPreview(null);
     if (!url) {
-      toast.error("Enter a feed URL to test.");
+      setProblem("Enter a feed address to test.");
       return;
     }
+    setProblem(null);
     setTesting(true);
-    setPreview(null);
     try {
-      const result = await fetchFeedUrlAction(url);
+      const result = await unwrap(fetchFeedUrlAction(url));
       setPreview({
+        url,
         title: result.source.title || "Untitled feed",
         itemCount: result.items.length,
+        latest: result.items.slice(0, 3).map((item) => item.title),
       });
+      // Save typing: take the feed's own title when no name was given.
+      if (!getValues("name").trim() && result.source.title) {
+        setValue("name", result.source.title.slice(0, 120), { shouldValidate: true });
+      }
     } catch (error) {
-      toast.error("Test failed", {
-        description: error instanceof Error ? error.message : "Could not fetch the feed.",
-      });
+      setProblem(errorMessage(error));
     } finally {
       setTesting(false);
     }
@@ -136,30 +150,21 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
         <DialogHeader>
           <DialogTitle>{mode === "create" ? "Add feed" : "Edit feed"}</DialogTitle>
           <DialogDescription>
-            Configure an RSS or Atom source. Test it before saving to confirm it parses correctly.
+            Paste a feed address and test it. The test fills in the name for you.
           </DialogDescription>
         </DialogHeader>
 
         <form
           onSubmit={handleSubmit(async (values) => {
-            await onSave(values);
+            setProblem(null);
+            const failure = await onSave(values);
+            if (failure) setProblem(failure);
+            else setPreview(null);
           })}
+          noValidate
           className="grid gap-4"
         >
           <FormSection title="Source">
-          <div className="grid gap-2">
-            <Label htmlFor="rss-feed-name">Name</Label>
-            <VoiceInput className="h-11 md:h-8"
-              id="rss-feed-name"
-              placeholder="e.g. Hacker News"
-              aria-invalid={!!errors.name}
-              aria-describedby={errors.name ? "rss-feed-name-error" : undefined}
-              disabled={busy}
-              {...register("name")}
-            />
-            {errors.name && <p id="rss-feed-name-error" className="text-sm text-destructive">{errors.name.message}</p>}
-          </div>
-
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-url">Feed URL</Label>
             <Input className="h-11 md:h-8"
@@ -176,18 +181,40 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
             <p id="rss-feed-url-hint" className="text-xs text-muted-foreground">
               Paste the feed link. It usually ends in /rss, /feed or .xml.
             </p>
-            {errors.url && <p id="rss-feed-url-error" className="text-sm text-destructive">{errors.url.message}</p>}
+            {errors.url && <p role="alert" id="rss-feed-url-error" className="text-sm text-destructive">{errors.url.message}</p>}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
                 {testing ? <Loader2 className="animate-spin" /> : <PlugZap />}
                 Test feed
               </Button>
-              {preview && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {preview.title} · {preview.itemCount} items
-                </p>
-              )}
             </div>
+            {preview && preview.url === currentUrl?.trim() && (
+              <div role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                <p className="font-medium break-words">
+                  Works: {preview.title} · {preview.itemCount} posts
+                </p>
+                {preview.latest.length > 0 && (
+                  <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                    {preview.latest.map((title, index) => (
+                      <li key={index} className="break-words">{title}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="rss-feed-name">Name</Label>
+            <VoiceInput className="h-11 md:h-8"
+              id="rss-feed-name"
+              placeholder="e.g. Hacker News"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "rss-feed-name-error" : undefined}
+              disabled={busy}
+              {...register("name")}
+            />
+            {errors.name && <p role="alert" id="rss-feed-name-error" className="text-sm text-destructive">{errors.name.message}</p>}
           </div>
 
           </FormSection>
@@ -203,7 +230,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               disabled={busy}
               {...register("category")}
             />
-            {errors.category && <p id="rss-feed-category-error" className="text-sm text-destructive">{errors.category.message}</p>}
+            {errors.category && <p role="alert" id="rss-feed-category-error" className="text-sm text-destructive">{errors.category.message}</p>}
           </div>
 
           <div className="grid gap-2">
@@ -263,8 +290,12 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
           </div>
           </FormSection>
 
+          {problem && (
+            <p role="alert" className="text-sm text-destructive">{problem}</p>
+          )}
+
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => onOpenChange(false)} disabled={busy}>
+            <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => handleOpenChange(false)} disabled={busy}>
               Cancel
             </Button>
             <Button type="submit" className="h-11 sm:h-8" disabled={busy || testing}>

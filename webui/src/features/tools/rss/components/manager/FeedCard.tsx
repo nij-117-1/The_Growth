@@ -24,8 +24,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { refreshFeedAction } from "../../actions/fetch";
+import { unwrap } from "../../hooks/useRssFeeds";
 import type { RssFeedConfig } from "../../types";
-import { formatInterval, formatRelativeTime } from "../../lib/format";
+import { formatInterval } from "../../lib/format";
 
 interface FeedCardProps {
   feed: RssFeedConfig;
@@ -42,7 +43,7 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
   const runFetch = async () => {
     setFetching(true);
     try {
-      const result = await refreshFeedAction(feed.id);
+      const result = await unwrap(refreshFeedAction(feed.id));
       toast.success(`Fetched ${result.items.length} items`, {
         description: result.source.title || feed.name,
       });
@@ -76,7 +77,7 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <p className="mt-1 text-xs text-muted-foreground">
-              Refreshes every {formatInterval(feed.refreshIntervalMinutes)} · updated {formatRelativeTime(feed.updatedAt)}
+              Refreshes every {formatInterval(feed.refreshIntervalMinutes)}
             </p>
           </div>
 
@@ -92,7 +93,7 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
         <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3">
           <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={runFetch} disabled={busy || fetching}>
             {fetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-            Fetch
+            Check now
           </Button>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon-sm" className="size-11 sm:size-8" onClick={() => onEdit(feed)} disabled={busy} aria-label={`Edit ${feed.name}`}>
@@ -117,8 +118,8 @@ export function FeedCard({ feed, busy, onEdit, onDelete, onToggleEnabled }: Feed
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{feed.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the provider and its cached items. Existing posts in the viewer
-              disappear on the next refresh. This action cannot be undone.
+              You will stop following this feed and its posts leave the viewer. To read it
+              again you have to add it again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

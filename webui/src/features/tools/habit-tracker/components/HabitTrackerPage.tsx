@@ -8,6 +8,7 @@ import { useToday } from "../hooks/useToday";
 import type { HabitData, HabitView } from "../types";
 import { InsightsView } from "./InsightsView";
 import { ManageView } from "./ManageView";
+import { SaveError } from "./SaveError";
 import { TodayView } from "./TodayView";
 
 interface HabitTrackerPageProps {
@@ -19,10 +20,20 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
   const store = useHabitStore(initialData);
   const today = useToday();
   const [view, setView] = useState<HabitView>("today");
+  const [addOnOpen, setAddOnOpen] = useState(false);
+
+  function openForm() {
+    setAddOnOpen(true);
+    setView("manage");
+  }
 
   return (
-    <div className="w-full space-y-4 sm:space-y-6">
-      <Tabs value={view} onValueChange={(value) => setView(value as HabitView)}>
+    <div className="w-full max-w-5xl space-y-4">
+      <SaveError store={store} />
+      <Tabs value={view} onValueChange={(value) => {
+          setAddOnOpen(false);
+          setView(value as HabitView);
+        }}>
         <TabsList className="h-11 w-full sm:h-8 sm:w-fit">
           <TabsTrigger value="today" className="h-full">Today</TabsTrigger>
           <TabsTrigger value="insights" className="h-full">Insights</TabsTrigger>
@@ -30,7 +41,7 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
         </TabsList>
 
         <TabsContent value="today" className="mt-4">
-          {today ? <TodayView store={store} today={today} onManage={() => setView("manage")} /> : <p className="text-sm text-muted-foreground">Loading habits…</p>}
+          {today ? <TodayView store={store} today={today} onAdd={openForm} /> : <p className="text-sm text-muted-foreground">Loading habits…</p>}
         </TabsContent>
 
         <TabsContent value="insights" className="mt-4">
@@ -38,7 +49,7 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
         </TabsContent>
 
         <TabsContent value="manage" className="mt-4">
-          <ManageView store={store} />
+          <ManageView store={store} startAdding={addOnOpen} />
         </TabsContent>
       </Tabs>
     </div>

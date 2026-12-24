@@ -6,8 +6,7 @@
  */
 "use client";
 
-import { useForm, Controller, useWatch } from "react-hook-form";
-import { zodResolver } from "@/lib/zod-resolver";
+import { Controller, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { VoiceInput } from "@/features/voice";
 import { Badge } from "@/components/ui/badge";
@@ -23,10 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Control, FieldErrors, UseFormRegister } from "react-hook-form";
+import type { Control, FieldErrors, UseFormRegister, UseFormReturn } from "react-hook-form";
 import { ChevronDown } from "lucide-react";
 import {
-  SearchFormSchema,
   ENGINE_OPTIONS,
   SEARCH_REGIONS,
   SAFE_SEARCH_LEVELS,
@@ -36,9 +34,8 @@ import {
 } from "../types";
 
 interface SearchFormProps {
-  defaultQuery?: string;
+  form: UseFormReturn<SearchFormValues>;
   isPending: boolean;
-  error: string | null;
   onSubmit: (values: SearchFormValues) => void;
 }
 
@@ -105,10 +102,13 @@ function QueryField({
         autoComplete="off"
         disabled={isPending}
         aria-invalid={Boolean(errors.query)}
+        aria-describedby={errors.query ? "search-query-error" : undefined}
         {...register("query")}
       />
       {errors.query && (
-        <p className="text-xs text-destructive">{errors.query.message}</p>
+        <p id="search-query-error" role="alert" className="text-xs text-destructive">
+          {errors.query.message}
+        </p>
       )}
     </div>
   );
@@ -150,23 +150,13 @@ function FilterSelectField({ control, name, label, options, isPending }: FilterS
   );
 }
 
-export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchFormProps) {
+export function SearchForm({ form, isPending, onSubmit }: SearchFormProps) {
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<SearchFormValues>({
-    resolver: zodResolver(SearchFormSchema),
-    defaultValues: {
-      query: defaultQuery ?? "",
-      engine: "duckduckgo",
-      result_count: "10",
-      region: "wt-wt",
-      time_range: "any",
-      safe_search: "-1",
-    },
-  });
+  } = form;
 
   const formValues = useWatch({ control });
   const filtersActive = hasAdvancedFilters({
@@ -191,21 +181,14 @@ export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchF
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {formValues.engine === "searxng"
-          ? "Your search text is sent to your SearXNG server to get results."
-          : "Your search text is sent to DuckDuckGo to get results."}{" "}
-        This tool does not keep a history of your searches.
-      </p>
-
       <Collapsible>
         <CollapsibleTrigger asChild>
           <Button
             type="button"
             variant="ghost"
-            className="h-11 gap-2 text-xs text-muted-foreground md:h-8"
+            className="group h-11 gap-2 text-xs text-muted-foreground md:h-8"
           >
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
             Advanced filters
             {filtersActive && (
               <Badge variant="secondary" className="text-[10px]">
@@ -244,14 +227,6 @@ export function SearchForm({ defaultQuery, isPending, error, onSubmit }: SearchF
         </CollapsibleContent>
       </Collapsible>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-        >
-          <span>{error}</span>
-        </div>
-      )}
     </form>
   );
 }

@@ -7,16 +7,12 @@
  */
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
+import { roleKey } from "./scene";
 import { RoleRecordSchema, type RoleRecord } from "../types";
 
 const NAMESPACE = "linguistic.roleplay-roles";
 
 type RoleMap = Record<string, RoleRecord>;
-
-/** The storage key for a persona name. */
-export function roleKey(name: string): string {
-  return name.toLowerCase().replace(/ /g, "_");
-}
 
 function rolesFrom(raw: unknown): RoleMap {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -28,23 +24,20 @@ function rolesFrom(raw: unknown): RoleMap {
   return roles;
 }
 
-export async function listRoleNames(username: string): Promise<string[]> {
+/** All personas of one user, sorted by key. */
+export async function listRoles(username: string): Promise<RoleRecord[]> {
   const roles = rolesFrom(await readUserData<unknown>(username, NAMESPACE, {}));
-  return Object.keys(roles).sort();
+  return Object.keys(roles)
+    .sort()
+    .map((key) => roles[key]);
 }
 
-export async function getRole(username: string, name: string): Promise<RoleRecord> {
-  const role = rolesFrom(await readUserData<unknown>(username, NAMESPACE, {}))[roleKey(name)];
-  if (!role) throw new Error("Role not found");
-  return role;
-}
-
-/** Throws "Role already exists" when the name is taken. Nothing is written in that case. */
+/** Throws when the name is taken. Nothing is written in that case. */
 export async function createRole(username: string, role: RoleRecord): Promise<RoleRecord> {
   await updateUserData<unknown>(username, NAMESPACE, {}, (raw) => {
     const roles = rolesFrom(raw);
     const key = roleKey(role.name);
-    if (roles[key]) throw new Error("Role already exists");
+    if (Object.hasOwn(roles, key)) throw new Error("A persona with this name already exists.");
     return { ...roles, [key]: role };
   });
   return role;
@@ -56,7 +49,7 @@ export async function updateRole(username: string, name: string, prompt: string)
   await updateUserData<unknown>(username, NAMESPACE, {}, (raw) => {
     const roles = rolesFrom(raw);
     const key = roleKey(name);
-    const current = roles[key];
+    const current = Object.hasOwn(roles, key) ? roles[key] : undefined;
     if (!current) throw new Error("Role not found");
     updated = { ...current, prompt };
     return { ...roles, [key]: updated };
@@ -70,7 +63,7 @@ export async function deleteRole(username: string, name: string): Promise<void> 
   await updateUserData<unknown>(username, NAMESPACE, {}, (raw) => {
     const roles = rolesFrom(raw);
     const key = roleKey(name);
-    if (!roles[key]) throw new Error("Role not found");
+    if (!Object.hasOwn(roles, key)) throw new Error("Role not found");
     const rest: RoleMap = { ...roles };
     delete rest[key];
     return rest;

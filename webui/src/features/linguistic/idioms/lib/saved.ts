@@ -8,6 +8,7 @@
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { IdiomLessonSchema, type IdiomLesson } from "../types";
 
 const STORAGE_KEY = "linguistic.idioms.saved.v1";
 
@@ -17,6 +18,8 @@ const SavedIdiomSchema = z.object({
   meaning: z.string(),
   targetLanguage: z.string(),
   savedAt: z.string(),
+  /** The full lesson, so it can be reopened. Missing on entries saved by earlier versions. */
+  lesson: IdiomLessonSchema.optional().catch(undefined),
 });
 export type SavedIdiom = z.infer<typeof SavedIdiomSchema>;
 
@@ -35,7 +38,13 @@ export function useSavedIdioms() {
 
   // Drop anything malformed in storage rather than trusting it.
   const items = useMemo(
-    () => (Array.isArray(value) ? value.filter((item) => SavedIdiomSchema.safeParse(item).success) : EMPTY),
+    () =>
+      Array.isArray(value)
+        ? value.flatMap((item) => {
+            const parsed = SavedIdiomSchema.safeParse(item);
+            return parsed.success ? [parsed.data] : [];
+          })
+        : EMPTY,
     [value]
   );
 
@@ -46,13 +55,21 @@ export function useSavedIdioms() {
   );
 
   const save = useCallback(
-    (idiom: string, meaning: string, targetLanguage: string) => {
+    (lesson: IdiomLesson, targetLanguage: string) => {
+      const idiom = lesson.idiom_in_target_language;
       const id = idiomId(idiom, targetLanguage);
       setValue((prev) => {
         const current = Array.isArray(prev) ? prev : EMPTY;
         if (current.some((item) => item.id === id)) return current;
         return [
-          { id, idiom: idiom.trim(), meaning: meaning.trim(), targetLanguage, savedAt: new Date().toISOString() },
+          {
+            id,
+            idiom: idiom.trim(),
+            meaning: lesson.figurative_meaning.trim(),
+            targetLanguage,
+            savedAt: new Date().toISOString(),
+            lesson,
+          },
           ...current,
         ];
       });

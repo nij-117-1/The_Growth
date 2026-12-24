@@ -10,7 +10,7 @@ export const flexibleWriterTools: LearningTool[] = [
     id: "flexible-writer",
     title: "Flexible Writer",
     shortTitle: "Flexible Writer",
-    description: "Adopt any persona or rule set and transform your input data however you ask.",
+    description: "Paste text, say what to do with it, and get it rewritten or reshaped.",
     href: "/tools/flexible-writer",
     icon: PenTool,
     accent: "from-indigo-500/15 to-blue-600/15 text-indigo-500",

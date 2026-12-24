@@ -17,10 +17,21 @@ Input guidance:
 - Native language: the user's primary language.
 - Context setting: business, casual, literary, romantic, or travel.
 - Complexity level: beginner, intermediate, advanced, or native-level.
-- Seed: entropy for variety.`;
+- Seed: entropy for variety.
+
+Writing rules:
+- Give one sentence that a learner can say aloud, at most about 20 words.
+- Write the translations, meanings, grammar note, and cultural context in the native language.
+- The sentence, pronunciation, translations, and variations are plain text with no Markdown or quotation marks.
+- Keep the grammar note and cultural context short (2 to 4 sentences each). No headings.`;
 
 export const sentenceOutputSchema = z.object({
   target_sentence: z.string().describe("The sentence in the target language."),
+  pronunciation: z
+    .string()
+    .describe(
+      "Romanized pronunciation of the sentence (romaji, pinyin, and so on) when the target language does not use the Latin alphabet. Otherwise an empty string."
+    ),
   literal_translation: z.string().describe("Word-for-word translation in the native language."),
   natural_translation: z
     .string()
@@ -32,6 +43,11 @@ export const sentenceOutputSchema = z.object({
     .string()
     .describe("Where and why a native would say this. Any hidden social taboos or nuances."),
   substitution_options: z
-    .array(z.string())
+    .array(
+      z.object({
+        sentence: z.string().describe("The variation in the target language."),
+        meaning: z.string().describe("Its natural meaning in the native language."),
+      })
+    )
     .describe("2 to 3 variations of the sentence, each changing one key word."),
 });

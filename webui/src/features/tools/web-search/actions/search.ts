@@ -9,13 +9,15 @@
 "use server";
 
 import {
-  SearchFormSchema,
+  SearchRequestSchema,
   WebSearchResponseSchema,
+  type SearchOutcome,
   type SearchRequest,
   type WebSearchResponse,
 } from "../types";
 import { searchDuckDuckGo, type SearchProviderPage } from "../lib/duckduckgo";
 import { searchSearxNg } from "../lib/searxng";
+import { SearchError } from "../lib/search-error";
 
 const PROVIDERS: Record<
   SearchRequest["engine"],
@@ -25,28 +27,28 @@ const PROVIDERS: Record<
   searxng: searchSearxNg,
 };
 
-export async function searchWebAction(input: SearchRequest): Promise<WebSearchResponse> {
-  const parsed = SearchFormSchema.safeParse(input);
+export async function searchWebAction(input: SearchRequest): Promise<SearchOutcome> {
+  const parsed = SearchRequestSchema.safeParse(input);
   if (!parsed.success) {
-    throw new Error(parsed.error.issues.map((issue) => issue.message).join(", "));
+    return { ok: false, error: parsed.error.issues.map((issue) => issue.message).join(", ") };
   }
 
-  const request: SearchRequest = { ...parsed.data, page: Math.max(1, input.page ?? 1) };
-  const limit = Number(request.result_count);
-  const page = await PROVIDERS[request.engine](request, limit);
-
-  const response: WebSearchResponse = {
-    query: request.query,
-    engine: request.engine,
-    page: request.page,
-    results: page.results,
-    nextStart: page.nextStart,
-    vqd: page.vqd,
-    fetchedAt: new Date().toISOString(),
-  };
-  const validated = WebSearchResponseSchema.safeParse(response);
-  if (!validated.success) {
-    throw new Error(`Invalid search response: ${validated.error.issues.map((i) => i.message).join(", ")}`);
+  const request: SearchRequest = parsed.data;
+  try {
+    const page = await PROVIDERS[request.engine](request, Number(request.result_count));
+    const response: WebSearchResponse = {
+      query: request.query,
+      engine: request.engine,
+      page: request.page,
+      results: page.results,
+      nextStart: page.nextStart,
+      vqd: page.vqd,
+      fetchedAt: new Date().toISOString(),
+    };
+    return { ok: true, data: WebSearchResponseSchema.parse(response) };
+  } catch (error) {
+    if (error instanceof SearchError) return { ok: false, error: error.message };
+    console.error("Web search failed", error);
+    return { ok: false, error: "The search could not be completed. Try again." };
   }
-  return validated.data;
 }

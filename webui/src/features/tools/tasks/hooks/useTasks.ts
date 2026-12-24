@@ -147,6 +147,9 @@ export function useTasks() {
     [flush, show],
   );
 
+  /** The newest copy of one task, including changes made a moment ago in the same event. */
+  const getTask = useCallback((id: string) => docRef.current.tasks.find((task) => task.id === id), []);
+
   const addTask = useCallback((task: Task) => commit({ type: "taskAdd", task }), [commit]);
 
   const updateTask = useCallback(
@@ -227,6 +230,7 @@ export function useTasks() {
       error: saveError,
     },
     retrySave,
+    getTask,
     addTask,
     updateTask,
     toggleTask,

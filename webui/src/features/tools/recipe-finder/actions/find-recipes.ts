@@ -17,6 +17,9 @@ const TEMPERATURE = 0.4;
 const MAX_ITEMS_CHARS = 2000;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
+/** Errors are returned, not thrown: production builds hide the message of a thrown action error. */
+export type FindRecipesOutcome = { ok: true; data: RecipeFinderResult } | { ok: false; error: string };
+
 export async function findRecipesAction(
   file: File | null,
   itemsText: string,
@@ -28,22 +31,22 @@ export async function findRecipesAction(
     diet: string;
     cuisine: string;
   },
-): Promise<RecipeFinderResult> {
+): Promise<FindRecipesOutcome> {
   const trimmedItems = itemsText.trim();
   if (!file && !trimmedItems) {
-    throw new Error("Add a photo or list the food you have.");
+    return { ok: false, error: "Add a photo or list the food you have." };
   }
   if (trimmedItems.length > MAX_ITEMS_CHARS) {
-    throw new Error("Shorten the food list to 2,000 characters or fewer.");
+    return { ok: false, error: "Shorten the food list to 2,000 characters or fewer." };
   }
 
   let images: { mimeType: string; base64: string }[] = [];
   if (file) {
     if (!file.type.startsWith("image/")) {
-      throw new Error("File must be an image.");
+      return { ok: false, error: "File must be an image." };
     }
     if (file.size > MAX_PHOTO_BYTES) {
-      throw new Error("This photo is too large. Choose a photo under 10 MB.");
+      return { ok: false, error: "This photo is too large. Choose a photo under 10 MB." };
     }
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     images = [{ mimeType: file.type, base64 }];
@@ -80,8 +83,8 @@ export async function findRecipesAction(
 
   if (!result.ok) {
     console.error("Recipe search failed:", result.error);
-    throw new Error(result.error);
+    return { ok: false, error: result.error };
   }
 
-  return result.data;
+  return { ok: true, data: { ...result.data, restrictions_used: preferences.diet.trim() } };
 }

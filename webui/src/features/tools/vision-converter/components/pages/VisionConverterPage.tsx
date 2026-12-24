@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { FileImage } from "lucide-react";
 import { toast } from "sonner";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -54,8 +54,35 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
       if (!response.ok) throw new Error(response.error);
       return response.data;
     },
-    onSuccess: (result) => setMarkdown(result.markdownOutput),
+    onSuccess: (result) => {
+      setMarkdown(result.markdownOutput);
+      if (!result.saved) toast.error("The result could not be saved. Copy or download it before you leave.");
+    },
   });
+
+  const chooseFile = (next: File | null) => {
+    if (next && !next.type.startsWith("image/")) {
+      setFileError("That file is not an image. Choose a PNG, JPG, or WEBP.");
+      return;
+    }
+    setFile(next);
+    if (next) setFileError(null);
+  };
+
+  // Screenshots are usually on the clipboard: Ctrl+V picks the image without saving a file first.
+  useEffect(() => {
+    if (tool.isPending) return;
+    const handlePaste = (event: ClipboardEvent) => {
+      const pasted = Array.from(event.clipboardData?.files ?? []).find((item) => item.type.startsWith("image/"));
+      if (!pasted) return; // text pastes go to the focused field as usual
+      event.preventDefault();
+      setFile(pasted);
+      setFileError(null);
+      toast.success("Image pasted. Press Convert to Markdown.");
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [tool.isPending]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -86,7 +113,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
   return (
     <ExplainerPageShell
       title="Vision Converter"
-      description="Upload an image — a chart, report, whiteboard, or screenshot — and get clean, well-structured Markdown."
+      description="Stop retyping what is in a picture: turn a screenshot, photo of a page, table or whiteboard into Markdown you can copy and edit."
       hasResult={markdown !== null}
       busy={tool.isPending}
       busyLabel="Preparing and converting your image…"
@@ -104,12 +131,10 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
             label="Image"
             htmlFor="vision_file"
             value={file}
-            onChange={(next) => {
-              setFile(next);
-              if (next) setFileError(null);
-            }}
+            onChange={chooseFile}
+            accept="image/png,image/jpeg,image/webp"
             error={fileError ?? undefined}
-            hint="PNG, JPG, or WEBP. Resized in your browser before it is sent."
+            hint="PNG, JPG, or WEBP. You can also paste a screenshot with Ctrl+V. Resized in your browser before it is sent."
             disabled={tool.isPending}
           />
           <InputField
@@ -139,7 +164,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
           <EmptyResult
             icon={FileImage}
             title="No conversion yet"
-            description="Upload a photo or screenshot of a table, chart, whiteboard, or report. The converted Markdown appears here, ready to copy or download."
+            description="For example, a photo of a price list becomes a table: | Item | Price |. The Markdown appears here, ready to edit, copy or download."
           />
         )
       }

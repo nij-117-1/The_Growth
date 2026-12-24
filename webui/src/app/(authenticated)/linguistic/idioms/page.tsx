@@ -4,7 +4,7 @@ import { IdiomGeneratorPage } from "@/features/linguistic/idioms/components/page
 
 export const metadata: Metadata = {
   title: "Idioms | Linguistic",
-  description: "Learn an idiomatic expression in a target language with meaning and cultural context.",
+  description: "Learn real idioms: hear them, see them in a dialogue, and practise using them.",
 };
 
 export default function IdiomsRoutePage() {

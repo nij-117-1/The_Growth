@@ -11,7 +11,7 @@ export const rewriterTools: LearningTool[] = [
     title: "Rewriter",
     shortTitle: "Rewriter",
     description:
-      "Rewrite text to improve quality, adjust tone, or change structure while preserving intent.",
+      "Make your writing clearer or change its tone, and see what was changed and why.",
     href: "/linguistic/rewriter",
     icon: Wand2,
     accent: "from-sky-500/15 to-blue-500/15 text-sky-500",

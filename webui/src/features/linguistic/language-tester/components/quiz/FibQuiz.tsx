@@ -1,114 +1,138 @@
-// src/features/linguistic/language-tester/components/quiz/FibQuiz.tsx
 /**
- * Interactive fill-in-the-blank quiz rendered from a FibResponse. Each question lets the user
- * type an answer (Enter checks it) and checks it against the backend evaluation action, showing
- * correctness, feedback, and a grammar tip. The feedback takes focus so the result is announced.
+ * Fill-in-the-blank practice. Enter checks an answer: an exact match is marked right at once, any
+ * other answer is graded by the AI. The learner can show a hint or the answer, hear the finished
+ * sentence, and retry what was missed. Progress is saved with the result.
  */
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { AlertTriangle, Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import { VoiceInput, ListenButton } from "@/features/voice";
+import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
-import type { EvaluationResponse, FibQuestion, FibResponse } from "../../types";
 import { fibEvaluateAction } from "../../actions/fib";
+import { fillBlank, isExactAnswer } from "../../lib/text";
+import { ANSWER_MAX, type FibAnswer, type FibQuestion, type FibResult } from "../../types";
+import { ListenButton } from "@/features/voice/components/ListenButton";
 
-export function FibQuiz({ result }: { result: FibResponse }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<Record<string, EvaluationResponse>>({});
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  // Errors are kept per sentence so the message shows beside the card that failed.
-  const [errors, setErrors] = useState<Record<string, string>>({});
+type Change = (current: FibAnswer) => FibAnswer;
 
-  const handleCheck = async (question: FibQuestion) => {
-    const userAnswer = (answers[question.sentence] ?? "").trim();
-    if (!userAnswer || pendingId) return;
-    setPendingId(question.sentence);
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[question.sentence];
-      return next;
-    });
-    try {
-      const evaluation = await fibEvaluateAction({
-        sentence_context: question.sentence,
-        correct_word: question.correct_word,
-        user_answer: userAnswer,
-      });
-      setFeedback((current) => ({ ...current, [question.sentence]: evaluation }));
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to check your answer. Your answer is still here, so try again.";
-      setErrors((current) => ({ ...current, [question.sentence]: message }));
-    } finally {
-      setPendingId(null);
-    }
+interface FibQuizProps {
+  result: FibResult;
+  onAnswer: (index: number, change: Change) => void;
+  onRestart: (progress: Record<string, FibAnswer>) => void;
+}
+
+const isDone = (entry: FibAnswer | undefined) => Boolean(entry?.revealed || entry?.evaluation?.is_correct);
+
+export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
+  const progress = result.progress ?? {};
+  const total = result.questions.length;
+  const entries = result.questions.map((_, index) => progress[index]);
+  const correct = entries.filter((entry) => entry?.evaluation?.is_correct && !entry.revealed).length;
+  const done = entries.filter(isDone).length;
+  // Remounts the cards on restart, so pending and error state is dropped too.
+  const [round, setRound] = useState(0);
+
+  const restart = (keepCorrect: boolean) => {
+    const kept = entries.flatMap((entry, index) =>
+      keepCorrect && entry?.evaluation?.is_correct && !entry.revealed ? [[String(index), entry] as const] : [],
+    );
+    onRestart(Object.fromEntries(kept));
+    setRound((current) => current + 1);
   };
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
-        AI-generated sentences. Each check sends the sentence and your answer to the AI model to be graded,
-        so check unclear feedback with a teacher or dictionary.
-      </p>
-
       {result.questions.map((question, index) => (
-        <FibQuestionCard
-          key={question.sentence}
+        <FibCard
+          key={`${round}-${index}`}
           question={question}
           index={index}
-          answer={answers[question.sentence] ?? ""}
-          evaluation={feedback[question.sentence]}
-          error={errors[question.sentence]}
-          isChecking={pendingId === question.sentence}
-          onAnswerChange={(value) =>
-            setAnswers((current) => ({ ...current, [question.sentence]: value }))
-          }
-          onCheck={() => void handleCheck(question)}
+          entry={progress[index]}
+          language={result.pair?.target}
+          onChange={(change) => onAnswer(index, change)}
         />
       ))}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+        <p role="status" className="text-sm font-medium">
+          {correct} of {total} correct{done < total ? `, ${total - done} to go` : ""}
+        </p>
+        {done > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {done === total && correct < total && (
+              <Button type="button" className="h-11 sm:h-9" onClick={() => restart(true)}>
+                Retry missed ({total - correct})
+              </Button>
+            )}
+            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => restart(false)}>
+              Start over
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-interface FibQuestionCardProps {
+interface FibCardProps {
   question: FibQuestion;
   index: number;
-  answer: string;
-  evaluation: EvaluationResponse | undefined;
-  error: string | undefined;
-  isChecking: boolean;
-  onAnswerChange: (value: string) => void;
-  onCheck: () => void;
+  entry: FibAnswer | undefined;
+  language: string | undefined;
+  onChange: (change: Change) => void;
 }
 
-function FibQuestionCard({
-  question,
-  index,
-  answer,
-  evaluation,
-  error,
-  isChecking,
-  onAnswerChange,
-  onCheck,
-}: FibQuestionCardProps) {
-  const feedbackRef = useRef<HTMLDivElement>(null);
+function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const answer = entry?.answer ?? "";
+  const evaluation = entry?.evaluation;
+  const revealed = entry?.revealed === true;
   const isCorrect = evaluation?.is_correct === true;
   const isTypo = !isCorrect && evaluation?.status === "typo";
+  const done = isDone(entry);
 
-  // Move focus to the feedback. The Check button is disabled once the answer is right, which
-  // would otherwise drop focus to the page top.
-  useEffect(() => {
-    if (evaluation) feedbackRef.current?.focus();
-  }, [evaluation]);
+  const check = async () => {
+    const userAnswer = answer.trim();
+    if (!userAnswer || checking || done) return;
+    setError(null);
+    if (isExactAnswer(userAnswer, question.correct_word)) {
+      onChange((current) => ({
+        ...current,
+        evaluation: { is_correct: true, status: "correct", feedback: "", improvement_tip: null },
+      }));
+      return;
+    }
+    setChecking(true);
+    try {
+      const response = await fibEvaluateAction({
+        sentence_context: question.sentence,
+        correct_word: question.correct_word,
+        user_answer: userAnswer,
+      });
+      if (!response.ok) setError(response.error);
+      // Ignore the grade if the answer was edited or given up while it was being checked.
+      else {
+        onChange((current) =>
+          current.answer.trim() === userAnswer && !current.revealed ? { ...current, evaluation: response.data } : current,
+        );
+      }
+    } catch {
+      setError("Could not check your answer. It is still here, so try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    if (answer.trim() && !isCorrect && !isChecking) onCheck();
+    void check();
   };
 
   return (
@@ -116,87 +140,96 @@ function FibQuestionCard({
       <CardHeader>
         <CardTitle className="text-base leading-relaxed">
           <span className="mr-2 text-muted-foreground">{index + 1}.</span>
-          {question.sentence}
+          <span dir="auto">{done ? fillBlank(question.sentence, question.correct_word) : question.sentence}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {question.hint && (
-          <p className="text-xs text-muted-foreground">Hint: {question.hint}</p>
-        )}
         {question.context_clue && (
-          <p className="text-xs italic text-muted-foreground">{question.context_clue}</p>
+          <p dir="auto" className="text-sm text-muted-foreground">
+            {question.context_clue}
+          </p>
         )}
-        <div className="flex items-end gap-2">
+        {showHint && !done && (
+          <p dir="auto" className="text-sm text-muted-foreground">
+            Hint: {question.hint}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
           <VoiceInput
             wrapperClassName="flex-1 min-w-0"
-            className="w-full bg-transparent h-11 md:h-8"
-            aria-label={`Your answer for sentence ${index + 1}`}
-            placeholder="Type your answer…"
+            className="h-11 w-full bg-transparent md:h-9"
+            aria-label={`Missing word in sentence ${index + 1}`}
+            placeholder="Missing word…"
+            dir="auto"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            maxLength={ANSWER_MAX}
             value={answer}
-            onChange={(event) => onAnswerChange(event.target.value)}
+            // A new answer makes the old grade out of date.
+            onChange={(event) => onChange(() => ({ answer: event.target.value }))}
             onKeyDown={handleKeyDown}
-            disabled={isChecking || isCorrect}
+            readOnly={checking || done}
           />
-          <Button
-            variant="outline"
-            onClick={onCheck}
-            disabled={isChecking || isCorrect || !answer.trim()}
-            className="h-11 gap-1.5 md:h-9"
-          >
-            {isChecking ? (
-              <>
-                <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                Checking…
-              </>
-            ) : isCorrect ? (
-              "Checked"
-            ) : evaluation ? (
-              "Check again"
-            ) : (
-              "Check"
-            )}
+          <Button type="button" variant="outline" onClick={() => void check()} disabled={checking || done || !answer.trim()} className="h-11 gap-1.5 md:h-9">
+            {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
+            {checking ? "Checking…" : "Check"}
           </Button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {!done && question.hint && !showHint && (
+            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => setShowHint(true)}>
+              Show hint
+            </Button>
+          )}
+          {!done && (
+            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" disabled={checking} onClick={() => onChange((current) => ({ ...current, revealed: true }))}>
+              Show answer
+            </Button>
+          )}
+          {done && <ListenButton className="h-11 sm:h-8" text={fillBlank(question.sentence, question.correct_word)} language={language} label={`sentence ${index + 1}`} />}
+        </div>
+
         {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>{error}</span>
           </div>
         )}
-        {evaluation && (
-          <div
-            ref={feedbackRef}
-            tabIndex={-1}
-            role="status"
-            className={cn(
-              "space-y-1 rounded-lg border p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isCorrect && "border-success/30 bg-success/5",
-              isTypo && "border-border bg-muted/50",
-              !isCorrect && !isTypo && "border-destructive/30 bg-destructive/5"
-            )}
-          >
-            <p className="flex items-center gap-1.5 font-medium">
-              {isCorrect && <Check className="h-4 w-4 text-success" aria-hidden="true" />}
-              {!isCorrect && !isTypo && <X className="h-4 w-4 text-destructive" aria-hidden="true" />}
-              {isTypo ? "Almost! Small typo." : isCorrect ? "Correct" : "Not quite."}
+        <div role="status">
+          {revealed ? (
+            <p className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
+              Answer: <strong dir="auto">{question.correct_word}</strong>
             </p>
-            {evaluation.feedback && (
-              <MarkdownContent content={evaluation.feedback} listen={false} size="compact" className="text-muted-foreground" />
-            )}
-            {evaluation.improvement_tip && (
-              <p className="text-xs text-muted-foreground">Tip: {evaluation.improvement_tip}</p>
-            )}
-            <ListenButton
-              label="feedback"
-              text={[evaluation.feedback, evaluation.improvement_tip && `Tip: ${evaluation.improvement_tip}`]
-                .filter(Boolean)
-                .join(" ")}
-            />
-          </div>
-        )}
+          ) : (
+            evaluation && (
+              <div
+                className={cn(
+                  "space-y-1 rounded-lg border p-3 text-sm",
+                  isCorrect && "border-success/30 bg-success/5",
+                  isTypo && "border-border bg-muted/50",
+                  !isCorrect && !isTypo && "border-destructive/30 bg-destructive/5",
+                )}
+              >
+                <p className="flex items-center gap-1.5 font-medium">
+                  {isCorrect && <Check className="size-4 text-success" aria-hidden />}
+                  {!isCorrect && !isTypo && <X className="size-4 text-destructive" aria-hidden />}
+                  {isCorrect ? "Correct" : isTypo ? "Almost. Fix it and check again." : "Not quite. Try again."}
+                </p>
+                {evaluation.feedback && (
+                  <MarkdownContent content={evaluation.feedback} listen={false} size="compact" dir="auto" className="text-muted-foreground" />
+                )}
+                {evaluation.improvement_tip && (
+                  <p dir="auto" className="text-muted-foreground">
+                    Tip: {evaluation.improvement_tip}
+                  </p>
+                )}
+              </div>
+            )
+          )}
+        </div>
       </CardContent>
     </Card>
   );

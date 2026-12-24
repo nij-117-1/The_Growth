@@ -2,20 +2,27 @@
 
 // src/features/tools/live-transcription/components/LiveTranscriptionApp.tsx
 /** Live Transcription workspace: session list, live transcript with the recorder, and notes. */
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, Languages, Loader2, Mic, Plus, Square } from "lucide-react";
+import { AlertTriangle, ChevronDown, Languages, Loader2, Mic, Plus, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { createSessionAction, deleteSessionAction, renameSessionAction } from "../actions/sessions";
+import {
+  createSessionAction,
+  deleteSessionAction,
+  loadSessionsAction,
+  renameSessionAction,
+} from "../actions/sessions";
 import { useLiveRecorder } from "../hooks/use-live-recorder";
 import type { TranscriptSegment, TranscriptSession } from "../types";
 import { SessionList } from "./SessionList";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { NotesPanel } from "./NotesPanel";
+import { UnsentClips } from "./UnsentClips";
+import { dropSession, getServerState, getState, onSaved, subscribe } from "../lib/upload-queue";
 
 interface Props {
   initialSessions: TranscriptSession[];
@@ -23,9 +30,11 @@ interface Props {
   setupHint: string | null;
 }
 
-function nextIndexOf(session: TranscriptSession | undefined): number {
-  if (!session || session.segments.length === 0) return 0;
-  return Math.max(...session.segments.map((s) => s.index)) + 1;
+const OFFLINE = { ok: false as const, error: "Could not reach the app server. Check your connection." };
+
+function addSegment(session: TranscriptSession, segment: TranscriptSegment): TranscriptSession {
+  if (session.segments.some((x) => x.index === segment.index)) return session;
+  return { ...session, segments: [...session.segments, segment].sort((a, b) => a.index - b.index) };
 }
 
 export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setupHint }: Props) {
@@ -35,18 +44,43 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
   const [recorderError, setRecorderError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
 
+  const [syncing, setSyncing] = useState(true);
+  const [listOpen, setListOpen] = useState(false);
+  const queue = useSyncExternalStore(subscribe, getState, getServerState);
+
   const selected = useMemo(() => sessions.find((s) => s.id === selectedId) ?? null, [sessions, selectedId]);
 
+  useEffect(
+    () =>
+      onSaved((sessionId, segment) => {
+        setSessions((prev) => prev.map((s) => (s.id === sessionId ? addSegment(s, segment) : s)));
+      }),
+    [],
+  );
+
+  // The page may come from the router cache, so it can miss words saved after it was rendered.
+  useEffect(() => {
+    let cancelled = false;
+    void loadSessionsAction()
+      .catch(() => OFFLINE)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setSessions((prev) =>
+            result.data.map((fresh) =>
+              (prev.find((s) => s.id === fresh.id)?.segments ?? []).reduce(addSegment, fresh),
+            ),
+          );
+          setSelectedId((id) => (result.data.some((s) => s.id === id) ? id : (result.data[0]?.id ?? null)));
+        }
+        setSyncing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const recorder = useLiveRecorder({
-    onSegment: (sessionId, segment: TranscriptSegment) => {
-      setSessions((prev) =>
-        prev.map((s) => {
-          if (s.id !== sessionId || s.segments.some((x) => x.index === segment.index)) return s;
-          const segments = [...s.segments, segment].sort((a, b) => a.index - b.index);
-          return { ...s, segments };
-        }),
-      );
-    },
     onError: (message) => {
       setRecorderError(message);
       toast.error(message);
@@ -54,6 +88,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
   });
 
   const recording = recorder.status !== "idle";
+  const queuedHere = selected ? (queue.queued[selected.id] ?? 0) : 0;
 
   function upsert(updated: TranscriptSession) {
     setSessions((prev) => {
@@ -68,13 +103,14 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   /** Creates a session without leaving the current one, and selects it. Returns the new session. */
   async function newSession(): Promise<TranscriptSession | null> {
-    const result = await createSessionAction();
+    const result = await createSessionAction().catch(() => OFFLINE);
     if (!result.ok) {
       toast.error(result.error);
       return null;
     }
     upsert(result.data);
     setSelectedId(result.data.id);
+    setListOpen(false);
     return result.data;
   }
 
@@ -87,31 +123,37 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
     if (!session) return;
     setRecordingId(session.id);
     setRecorderError(null);
-    const started = await recorder.start(session.id, nextIndexOf(session));
+    const savedMax = session.segments.reduce((max, s) => Math.max(max, s.index), -1);
+    const started = await recorder.start(session.id, savedMax);
     if (!started) setRecordingId(null);
   }
 
   async function stopRecording() {
     await recorder.stop();
     setRecordingId(null);
-    toast.success("Recording stopped. Segments are saved as they are transcribed.");
+    if (getState().unsent.length > 0) toast.warning("Recording stopped. Some audio is not saved yet.");
+    else toast.success("Recording stopped and saved.");
   }
 
   function selectSession(id: string) {
     if (recording) return;
     setSelectedId(id);
+    setRecorderError(null);
+    setListOpen(false);
   }
 
   function removeSession(id: string) {
     if (recording && id === recordingId) return;
     const name = sessions.find((s) => s.id === id)?.title ?? "this session";
-    if (!window.confirm(`Delete "${name}" and its transcript and notes? This cannot be undone.`)) return;
+    const unsent = queue.unsent.some((c) => c.sessionId === id) ? " Its unsaved audio is discarded too." : "";
+    if (!window.confirm(`Delete "${name}" and its transcript and notes?${unsent} This cannot be undone.`)) return;
     startTransition(async () => {
-      const result = await deleteSessionAction(id);
+      const result = await deleteSessionAction(id).catch(() => OFFLINE);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
+      dropSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));
       if (selectedId === id) setSelectedId(sessions.find((s) => s.id !== id)?.id ?? null);
       toast.success("Session deleted.");
@@ -120,7 +162,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   function renameSession(id: string, title: string) {
     startTransition(async () => {
-      const result = await renameSessionAction(id, title);
+      const result = await renameSessionAction(id, title).catch(() => OFFLINE);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -137,7 +179,35 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <main className="min-w-0 space-y-6">
+      <aside className="min-w-0 space-y-3">
+        <Button variant="outline" className="h-11 w-full sm:h-8" onClick={() => void newSession()} disabled={recording || busy || syncing}>
+          <Plus className="size-4" aria-hidden /> New session
+        </Button>
+        {sessions.length > 0 && (
+          <Button
+            variant="ghost"
+            className="h-11 w-full justify-between lg:hidden"
+            aria-expanded={listOpen}
+            aria-controls="transcription-sessions"
+            onClick={() => setListOpen((open) => !open)}
+          >
+            Saved sessions ({sessions.length})
+            <ChevronDown className={cn("size-4", listOpen && "rotate-180")} aria-hidden />
+          </Button>
+        )}
+        <div id="transcription-sessions" className={cn("max-h-[60vh] overflow-y-auto lg:block", !listOpen && "hidden")}>
+          <SessionList
+            sessions={sessions}
+            selectedId={selectedId}
+            recordingId={recordingId}
+            locked={recording}
+            onSelect={selectSession}
+            onDelete={removeSession}
+          />
+        </div>
+      </aside>
+
+      <div className="min-w-0 space-y-6">
         {!transcriptionReady && (
           <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -147,6 +217,23 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                 Open AI Settings
               </Link>
             </div>
+          </div>
+        )}
+
+        <UnsentClips clips={queue.unsent} />
+
+        {recorderError && (
+          <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <p className="min-w-0 flex-1">{recorderError}</p>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-m-2 size-11 shrink-0 sm:m-0 sm:size-6"
+              aria-label="Dismiss message"
+              onClick={() => setRecorderError(null)}
+            >
+              <X className="size-4" aria-hidden />
+            </Button>
           </div>
         )}
 
@@ -160,13 +247,13 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
               onRename={(title) => renameSession(selected.id, title)}
             />
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0">
                 <CardTitle className="text-base">
                   <h2>Live transcript</h2>
                 </CardTitle>
                 <RecordButton
                   status={recorder.status}
-                  disabled={!transcriptionReady || (recording && recordingId !== selected.id)}
+                  disabled={!transcriptionReady || syncing || (recording && recordingId !== selected.id)}
                   onStart={() => void startRecording()}
                   onStop={() => void stopRecording()}
                 />
@@ -174,24 +261,27 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
               <CardContent className="space-y-4">
                 <p className="text-xs text-muted-foreground">
                   While recording, short audio clips are sent to your transcription service. Tell everyone who is
-                  speaking before you record them.
+                  speaking before you record them. Leaving this page stops the recording.
                 </p>
-                {recorderError && (
-                  <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                    {recorderError}
+                {recorder.status === "starting" && (
+                  <p role="status" className="text-sm">If the browser asks, allow microphone access.</p>
+                )}
+                {recorder.quiet && (
+                  <p role="status" className="rounded-md border border-border bg-muted p-3 text-sm">
+                    No speech heard yet. Check that the right microphone is selected and not muted, or move closer.
                   </p>
                 )}
                 <TranscriptPanel
-                  segments={selected.segments}
+                  session={selected}
                   live={recorder.status === "listening" && recordingId === selected.id}
-                  queued={recorder.queued}
+                  queued={queuedHere}
                 />
               </CardContent>
             </Card>
             <NotesPanel
               key={`notes-${selected.id}`}
               session={selected}
-              disabled={recording}
+              disabled={recording || queuedHere > 0}
               onGenerated={(notes) => patchSession(selected.id, (s) => ({ ...s, notes }))}
             />
           </>
@@ -201,29 +291,18 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
               <Mic className="size-10 text-muted-foreground" aria-hidden />
               <div className="space-y-1">
                 <p className="font-medium">No session yet</p>
-                <p className="text-sm text-muted-foreground">Start a session, then press record. Speech is transcribed as you talk.</p>
+                <p className="max-w-md text-sm text-muted-foreground">
+                  For example: start a session before a 30 minute lecture, press Record, and afterwards press Generate
+                  notes to get the summary and key points.
+                </p>
               </div>
-              <Button className="h-11 sm:h-8" onClick={() => void newSession()} disabled={busy}>
+              <Button className="h-11 sm:h-8" onClick={() => void newSession()} disabled={busy || syncing}>
                 <Plus className="size-4" aria-hidden /> New session
               </Button>
             </CardContent>
           </Card>
         )}
-      </main>
-
-      <aside className="space-y-3 lg:order-first">
-        <Button variant="outline" className="h-11 w-full sm:h-8" onClick={() => void newSession()} disabled={recording || busy}>
-          <Plus className="size-4" aria-hidden /> New session
-        </Button>
-        <SessionList
-          sessions={sessions}
-          selectedId={selectedId}
-          recordingId={recordingId}
-          locked={recording}
-          onSelect={selectSession}
-          onDelete={removeSession}
-        />
-      </aside>
+      </div>
     </div>
   );
 }
@@ -281,7 +360,7 @@ function SessionHeader({
         aria-label="Session name"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        onBlur={() => dirty && onRename(title.trim())}
+        onBlur={() => (dirty ? onRename(title.trim()) : setTitle(session.title))}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") setTitle(session.title);

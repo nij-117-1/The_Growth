@@ -2,7 +2,8 @@
 /**
  * Quick-add bar. Type a task in plain words: "Pay rent on friday p1 #Home @bills". The date,
  * priority, project, and labels are read from the text and shown as a preview before Enter.
- * The chips below the field are defaults for anything the text does not set.
+ * The chips below the field are defaults for anything the text does not set. They start from
+ * the open list, so a task added in Today or in a project shows up there.
  */
 "use client";
 
@@ -14,7 +15,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import { UNDO_TOAST_MS } from "../lib/completion-toast";
+import { nameKey } from "../lib/named-items";
 import { parseQuickAdd } from "../lib/quick-add";
+import type { TaskScope } from "../lib/scope";
+import { addDays, dateKey } from "../lib/dates";
 import { createTask, dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
 import type { TaskPriority } from "../types";
 import { ChoiceChips } from "./Chips";
@@ -24,21 +28,36 @@ export const QUICK_ADD_ID = "task-quick-add";
 /** Names typed as #name or @name that do not match an existing project or label. */
 function unknownNames(text: string, prefix: "#" | "@", existing: string[]): string[] {
   const pattern = prefix === "#" ? /(?:^|\s)#([^\s#@]+)/g : /(?:^|\s)@([^\s#@]+)/g;
-  const known = new Set(existing.map((name) => name.toLowerCase()));
+  const known = new Set(existing.map(nameKey));
   const found = new Set<string>();
   for (const match of text.matchAll(pattern)) {
     const name = match[1].replace(/[.,!?;:]+$/, "");
-    if (name && !known.has(name.toLowerCase())) found.add(name);
+    if (name && !known.has(nameKey(name))) found.add(name);
   }
   return [...found];
 }
 
-export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id: string) => void }) {
-  const [title, setTitle] = useState("");
+interface TaskComposerProps {
+  store: TaskStore;
+  scope: TaskScope;
+  title: string;
+  onTitleChange: (title: string) => void;
+  onOpen: (id: string) => void;
+}
+
+/** The date a new task starts with in this list, so that it appears there. */
+function defaultDueDate(scope: TaskScope): string | null {
+  if (scope.view === "today") return dateKey(new Date());
+  if (scope.view === "upcoming") return dateKey(addDays(new Date(), 1));
+  return null;
+}
+
+/** Mount with a key per list, so the chips reset when the user changes list. */
+export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: TaskComposerProps) {
   const [focused, setFocused] = useState(false);
-  const [dueDate, setDueDate] = useState<string | null>(null);
+  const [dueDate, setDueDate] = useState<string | null>(() => defaultDueDate(scope));
   const [priority, setPriority] = useState<TaskPriority>(4);
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(scope.projectId);
 
   const activeProject = store.projects.some((project) => project.id === projectId) ? projectId : null;
   const now = new Date();
@@ -58,8 +77,9 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
       projectId: parsed.projectId ?? activeProject,
       now,
     });
-    store.addTask({ ...task, labelIds: parsed.labelIds });
-    setTitle("");
+    const labelIds = scope.labelId ? [...new Set([scope.labelId, ...parsed.labelIds])] : parsed.labelIds;
+    store.addTask({ ...task, labelIds });
+    onTitleChange("");
     // The new task may sort below the fold, so confirm it and offer a way to open it.
     toast.success(`Added “${task.title}”`, {
       duration: UNDO_TOAST_MS,
@@ -80,7 +100,7 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
           <VoiceInput wrapperClassName="min-w-0 flex-1"
             id={QUICK_ADD_ID}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => onTitleChange(event.target.value)}
             onFocus={() => setFocused(true)}
             maxLength={200}
             placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
@@ -99,13 +119,15 @@ export function TaskComposer({ store, onOpen }: { store: TaskStore; onOpen: (id:
         {showOptions ? (
           <div className="space-y-3">
             <ChoiceChips
+              label="Due date"
               options={dueDateOptions(now)}
               value={dueDate ?? "none"}
               onChange={(value) => setDueDate(value === "none" ? null : value)}
             />
-            <ChoiceChips options={PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
+            <ChoiceChips label="Priority" options={PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
             {store.projects.length > 0 ? (
               <ChoiceChips
+                label="Project"
                 options={[{ value: "none", label: "No project" }, ...store.projects.map((p) => ({ value: p.id, label: p.name }))]}
                 value={activeProject ?? "none"}
                 onChange={(value) => setProjectId(value === "none" ? null : value)}

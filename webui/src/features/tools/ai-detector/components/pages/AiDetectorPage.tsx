@@ -1,101 +1,135 @@
-// src/features/tools/ai-detector/components/pages/AiDetectorPage.tsx
 /**
- * AI Detector tool page: a gated 3-step wizard (Detect → Humanize → Re-detect).
- * Renders the step indicator plus only the active step's form on the left and
- * routes results on the right; every transition requires an explicit click.
+ * AI Detector page: one text box on the left; the estimate, the rewrite and the
+ * before/after comparison on the right.
  */
 "use client";
 
+import { useState, type FormEvent } from "react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { LockedStepGuard } from "../LockedStepGuard";
-import { StepIndicator } from "../StepIndicator";
+import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { Button } from "@/components/ui/button";
 import { useAiDetectorWizard } from "../../hooks/useAiDetectorWizard";
-import { DetectStepForm } from "../steps/DetectStepForm";
-import { HumanizeStepForm } from "../steps/HumanizeStepForm";
-import { RecheckStepForm } from "../steps/RecheckStepForm";
+import { countWords, DetectFormSchema, SHORT_TEXT_WORDS } from "../../types";
 import { AiDetectorResultPanel } from "./AiDetectorResultPanel";
 
 export function AiDetectorPage() {
   const wizard = useAiDetectorWizard();
-  const { step, draft, hydrated } = wizard;
+  const { draft, hydrated, text, isBusy, patch } = wizard;
+  const [errors, setErrors] = useState<{ text_to_check?: string; additional_comments?: string }>({});
 
-  // Names the running step so the user knows which request is in flight.
-  const busyLabel = wizard.humanize.isPending
-    ? "Rewriting text (step 2 of 3)…"
-    : wizard.recheck.isPending
-      ? "Re-checking text (step 3 of 3)…"
-      : "Analyzing text (step 1 of 3)…";
+  const words = countWords(text);
+  const changed = draft.detect !== null && text.trim() !== draft.originalText.trim();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (isBusy || !hydrated) return;
+    const parsed = DetectFormSchema.safeParse({
+      text_to_check: text,
+      additional_comments: draft.context ?? "",
+    });
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      setErrors({
+        text_to_check: fields.text_to_check?.[0],
+        additional_comments: fields.additional_comments?.[0],
+      });
+      return;
+    }
+    setErrors({});
+    wizard.humanize.reset();
+    wizard.recheck.reset();
+    wizard.detect.execute(parsed.data);
+  }
 
   return (
     <ExplainerPageShell
       title="AI Detector"
-      description="Scan writing for AI patterns, humanize it, then re-detect to verify — each step only runs when you press its button."
-      busy={wizard.isBusy}
-      busyLabel={busyLabel}
-      backLabel="Edit this step"
-      hasResult={Boolean(step === "humanize" ? draft.humanize : step === "recheck" ? draft.recheck : draft.detect)}
+      description="See how AI-written your text reads and why, then rewrite it in a more natural voice. Detection is an estimate, never proof of who wrote something."
+      busy={isBusy}
+      busyLabel={
+        wizard.humanize.isPending
+          ? "Rewriting your text…"
+          : wizard.recheck.isPending
+            ? "Checking the rewrite…"
+            : "Checking your text…"
+      }
+      onStop={wizard.cancel}
+      backLabel="Edit text"
+      hasResult={draft.detect !== null}
       headerAction={
         <DraftStatus
           status={wizard.persistStatus}
           onReset={wizard.startOver}
           onClear={wizard.startOver}
-          disabled={wizard.isBusy}
+          disabled={isBusy}
           confirmReset
         />
       }
       form={
-        <div className="space-y-4">
-          <StepIndicator
-            step={step}
-            canHumanize={wizard.canHumanize}
-            canRecheck={wizard.canRecheck}
-            isBusy={wizard.isBusy}
-          />
-
-          {step === "detect" && (
-            <DetectStepForm
-              key={hydrated ? "detect-ready" : "detect-pending"}
-              defaultText={draft.originalText}
-              isPending={wizard.detect.isPending}
-              error={wizard.detect.error}
-              onSubmit={wizard.detect.submit}
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          <div className="space-y-1.5">
+            <TextareaField
+              label="Your text"
+              htmlFor="text_to_check"
+              placeholder="Paste an email, essay, post or report…"
+              className="min-h-48"
+              value={text}
+              onChange={(event) => {
+                patch({ text: event.target.value });
+                if (errors.text_to_check) setErrors({});
+              }}
+              disabled={!hydrated || isBusy}
+              hint={
+                words === 0
+                  ? "Longer samples (80 words or more) give a steadier estimate."
+                  : words < SHORT_TEXT_WORDS
+                    ? `${words} ${words === 1 ? "word" : "words"}. Short text is very hard to judge, so treat the score with extra caution.`
+                    : `${words.toLocaleString("en-US")} words`
+              }
+              error={errors.text_to_check}
             />
-          )}
-
-          {step === "humanize" &&
-            (wizard.canHumanize ? (
-              <HumanizeStepForm
-                aiTextPrefill={wizard.humanizeTextPrefill}
-                feedbackPrefill={wizard.feedbackPrefill}
-                isPending={wizard.humanize.isPending}
-                error={wizard.humanize.error}
-                onSubmit={wizard.humanize.submit}
+            {changed && (
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                <span role="status">Text changed since the last check.</span>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-11 px-0 text-xs sm:h-6"
+                  disabled={isBusy}
+                  onClick={() => patch({ text: draft.originalText })}
+                >
+                  Restore checked text
+                </Button>
+              </div>
+            )}
+          </div>
+          <details className="group rounded-lg border border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Add context (optional)
+            </summary>
+            <div className="p-3 pt-0">
+              <TextareaField
+                label="Context"
+                htmlFor="additional_comments"
+                placeholder="Where the text came from, or what worries you about it…"
+                value={draft.context ?? ""}
+                onChange={(event) => patch({ context: event.target.value })}
+                disabled={!hydrated || isBusy}
+                error={errors.additional_comments}
               />
-            ) : (
-              <LockedStepGuard
-                title="Humanize is locked"
-                description='Run the detect step first, then click "Continue to Humanize" on its result.'
-                onBack={wizard.goToDetect}
-              />
-            ))}
-
-          {step === "recheck" &&
-            (wizard.canRecheck ? (
-              <RecheckStepForm
-                textPrefill={wizard.recheckTextPrefill}
-                isPending={wizard.recheck.isPending}
-                error={wizard.recheck.error}
-                onSubmit={wizard.recheck.submit}
-              />
-            ) : (
-              <LockedStepGuard
-                title="Re-detect is locked"
-                description='Humanize the text first, then click "Re-detect this text" on its result.'
-                onBack={wizard.goToDetect}
-              />
-            ))}
-        </div>
+            </div>
+          </details>
+          <FormActions
+            isPending={wizard.detect.isPending}
+            disabled={!hydrated || isBusy}
+            error={wizard.detect.error}
+            submitLabel="Check text"
+            submitPendingLabel="Checking…"
+            note="Your text is sent to the AI model when you press Check."
+          />
+        </form>
       }
       result={<AiDetectorResultPanel wizard={wizard} />}
     />

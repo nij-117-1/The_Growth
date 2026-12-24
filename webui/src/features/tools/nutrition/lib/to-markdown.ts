@@ -29,6 +29,14 @@ export function nutritionToMarkdown(result: NutritionAnalysis): string {
     "",
     `Health score: ${result.health_score} / 5`,
     "",
+    ...(result.portion_assumed ? [`Amounts are for: ${result.portion_assumed}`, ""] : []),
+    ...(result.allergens
+      ? [
+          "## Allergens",
+          ...bullets(result.allergens, "None spotted. This is not a guarantee: check the packaging."),
+          "",
+        ]
+      : []),
     "## Foods checked",
     ...bullets(result.items_checked, "No foods were identified."),
     "",

@@ -27,11 +27,17 @@ export async function requestNotifyPermission(): Promise<boolean> {
   }
 }
 
-export function showBrowserNotification(title: string, body: string): void {
-  if (getNotifyPermission() !== "granted") return;
+/**
+ * Returns false when no system notification could be shown. A tag stops two open tabs from
+ * stacking the same alert.
+ */
+export function showBrowserNotification(title: string, body: string, tag?: string): boolean {
+  if (getNotifyPermission() !== "granted") return false;
   try {
-    new Notification(title, { body });
+    new Notification(title, { body, tag });
+    return true;
   } catch {
-    // Some browsers refuse notifications outside a service worker. The in-app toast still shows.
+    // Some browsers (Android) refuse notifications outside a service worker. The toast still shows.
+    return false;
   }
 }

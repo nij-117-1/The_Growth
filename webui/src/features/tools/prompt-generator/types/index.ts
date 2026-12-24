@@ -9,8 +9,8 @@ export const PromptGeneratorFormSchema = z.object({
   scenario: z
     .string()
     .trim()
-    .min(1, "Scenario is required")
-    .max(200, "Keep the scenario under 200 characters."),
+    .min(1, "Say what the AI should do.")
+    .max(200, "Keep it under 200 characters. Add detail under More options."),
   context: z.string().trim().max(2000, "Keep context under 2,000 characters.").default(""),
   user_instructions: z
     .string()
@@ -22,7 +22,7 @@ export const PromptGeneratorFormSchema = z.object({
     .trim()
     .max(3000, "Keep reference samples under 3,000 characters.")
     .default(""),
-  past_prompt: z.string().trim().max(5000, "Keep the past prompt under 5,000 characters.").default(""),
+  past_prompt: z.string().trim().max(20000, "Keep the prompt under 20,000 characters.").default(""),
   seed: z.string().trim().max(200, "Keep the seed under 200 characters.").default(""),
 });
 export type PromptGeneratorFormValues = z.infer<typeof PromptGeneratorFormSchema>;

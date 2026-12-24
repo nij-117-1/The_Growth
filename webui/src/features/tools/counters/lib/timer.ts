@@ -21,10 +21,13 @@ export function pauseTimer(state: TimerState, now: number): TimerState {
   return { status: "paused", remainingMs: Math.max(0, (state.endsAt ?? now) - now), endsAt: null };
 }
 
-/** Moves a running timer to "done" once its end time has passed. Other states are returned unchanged. */
+/**
+ * Moves a running timer to "done" once its end time has passed. Other states are returned unchanged.
+ * The end time is kept, so the app-wide alert still sees it.
+ */
 export function syncTimer(state: TimerState, now: number): TimerState {
   if (state.status !== "running" || state.endsAt === null || now < state.endsAt) return state;
-  return { status: "done", remainingMs: 0, endsAt: null };
+  return { status: "done", remainingMs: 0, endsAt: state.endsAt };
 }
 
 export function remainingMs(state: TimerState, now: number): number {

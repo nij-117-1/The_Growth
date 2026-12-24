@@ -4,7 +4,7 @@ import { CreativeAssetsPage } from "@/features/tools/creative-assets/components/
 
 export const metadata: Metadata = {
   title: "Creative Assets | Tools",
-  description: "Generate names, hashtags, slogans, and SEO titles with explanations for each.",
+  description: "Get names, slogans, hashtags or titles to choose from, each with the reason it works.",
 };
 
 export default function CreativeAssetsRoutePage() {

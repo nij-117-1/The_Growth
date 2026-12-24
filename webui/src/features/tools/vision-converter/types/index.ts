@@ -17,6 +17,8 @@ export interface VisionConvertInput {
 
 export interface VisionConvertResult {
   markdownOutput: string;
+  /** False when the result could not be saved to the account. */
+  saved: boolean;
 }
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };

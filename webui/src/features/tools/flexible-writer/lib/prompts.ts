@@ -13,12 +13,12 @@ Input sections: "System prompt" (the core persona and rules), "Input data" (the
 content to process or transform) and "Additional user input" (specific instructions
 or context from the user, optional).
 
-"answer_message" is a conversational summary of what you did. "updated_data" is the
-structured result or transformed version of the input data.`;
+"answer_message" is a short summary of what you did. "updated_data" is only the
+transformed version of the input data, ready to paste, as text. Keep its line breaks.
+When the user asks for JSON, CSV, code or another structured format, put it in one
+fenced code block with the language name.`;
 
 export const flexibleWriterSchema = z.object({
   answer_message: z.string().describe("A conversational summary of what was done."),
-  updated_data: z
-    .unknown()
-    .describe("The structured result or transformed version of the input data."),
+  updated_data: z.string().describe("The transformed input data, ready to paste."),
 });

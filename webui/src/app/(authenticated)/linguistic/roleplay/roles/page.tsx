@@ -4,7 +4,7 @@ import { RoleplayRolesPage } from "@/features/linguistic/roleplay/components/pag
 
 export const metadata: Metadata = {
   title: "Roleplay Roles | Linguistic",
-  description: "Management page for saving, editing and deleting the personas used in Roleplay Chat.",
+  description: "Save your own characters for Roleplay Chat and practise with them again.",
 };
 
 export default function RoleplayRolesRoutePage() {

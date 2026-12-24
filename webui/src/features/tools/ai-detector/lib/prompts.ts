@@ -64,8 +64,13 @@ Rules:
 - Add natural imperfections: occasional contractions, colloquial phrases,
   mild informality where appropriate.
 - Remove robotic transitions ("Furthermore", "Moreover", "In conclusion").
-- Add personality: opinions, anecdotes, rhetorical questions, or emotion.
-- Use specific examples instead of generic statements.
+- Give it a natural voice. Plain wording beats inflated wording.
+- Never invent facts, numbers, names, quotes, opinions or personal experiences
+  that are not in the original text. Where a generic claim has no detail, say it
+  more simply instead of making one up.
+- Do not add new examples, scenarios, advice or claims, and stay close to the
+  original length unless the user asks otherwise.
+- Keep the original language, and keep any Markdown headings, lists, links and code.
 - Break up uniform paragraph structures.
 - Keep the original meaning and key information intact.
 - Match the tone specified by the user (casual, professional, academic, etc.).

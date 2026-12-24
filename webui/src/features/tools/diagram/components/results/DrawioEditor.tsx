@@ -9,7 +9,7 @@
  *   - editor -> host: {event: 'autosave', xml}
  *   - editor -> host: {event: 'exit'}
  *
- * Diagram data stays client-side; it is never sent to the diagrams.net server.
+ * The diagram is passed to the frame in the browser; it is not uploaded.
  */
 "use client";
 
@@ -22,37 +22,37 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const EMBED_URL =
-  "https://embed.diagrams.net/?embed=1&ui=atlas&spin=1&proto=json&saveAndExit=1&modified=unsavedChanges&title=Diagram+Editor";
+const EMBED_ORIGIN = "https://embed.diagrams.net";
+const EMBED_URL = `${EMBED_ORIGIN}/?embed=1&ui=atlas&spin=1&proto=json&modified=unsavedChanges&title=Diagram+Editor`;
+// Inline there is nothing to exit to (it would leave a blank frame), so only the dialog offers it.
+const INLINE_URL = `${EMBED_URL}&saveAndExit=0&noSaveBtn=0&noExitBtn=1`;
+const DIALOG_URL = `${EMBED_URL}&saveAndExit=1`;
 
 interface DrawioEditorProps {
   /** Initial diagram XML (mxGraphModel / draw.io format) to load. */
   xml: string;
   /** Called whenever the user saves (or autosaves) an edited diagram. */
   onSave: (xml: string, kind: "save" | "autosave") => void;
-  /** Called when the user exits the editor. */
-  onClose: () => void;
 }
 
-export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const handlersRef = useRef({ onSave, onClose });
+export function DrawioEditor({ xml, onSave }: DrawioEditorProps) {
+  // Two refs: one shared ref is cleared by whichever frame unmounts last.
+  const inlineRef = useRef<HTMLIFrameElement>(null);
+  const dialogRef = useRef<HTMLIFrameElement>(null);
+  const onSaveRef = useRef(onSave);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    handlersRef.current = { onSave, onClose };
+    onSaveRef.current = onSave;
   });
 
   useEffect(() => {
-    const closeEditor = () => {
-      setExpanded(false);
-      handlersRef.current.onClose();
-    };
-
     const handleMessage = (event: MessageEvent) => {
-      const iframe = iframeRef.current;
-      if (!iframe || event.source !== iframe.contentWindow) return;
-      if (typeof event.data !== "string") return;
+      const source = [dialogRef.current, inlineRef.current].find(
+        (frame) => frame && frame.contentWindow === event.source
+      )?.contentWindow;
+      if (!source || event.origin !== EMBED_ORIGIN || typeof event.data !== "string") return;
+      const post = (message: object) => source.postMessage(JSON.stringify(message), EMBED_ORIGIN);
 
       let msg: { event?: string; xml?: string; exit?: boolean };
       try {
@@ -64,21 +64,18 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
 
       switch (msg.event) {
         case "init":
-          iframe.contentWindow?.postMessage(
-            JSON.stringify({ action: "load", xml, autosave: 1 }),
-            "*"
-          );
+          post({ action: "load", xml, autosave: 1 });
           break;
         case "save":
-          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml, "save");
+          if (typeof msg.xml === "string") onSaveRef.current(msg.xml, "save");
           // Save and Exit: close the expanded dialog so the user is not left inside it.
-          if (msg.exit) closeEditor();
+          if (msg.exit) setExpanded(false);
           break;
         case "autosave":
-          if (typeof msg.xml === "string") handlersRef.current.onSave(msg.xml, "autosave");
+          if (typeof msg.xml === "string") onSaveRef.current(msg.xml, "autosave");
           break;
         case "exit":
-          closeEditor();
+          setExpanded(false);
           break;
       }
     };
@@ -92,9 +89,8 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
       <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p className="flex-1">
-          Edit the diagram like you would on draw.io. Press{" "}
-          <span className="font-medium text-foreground">Save and Exit</span> to apply changes.
-          Requires internet — powered by diagrams.net.
+          Your edits are kept as you work. <span className="font-medium text-foreground">Save</span> adds a
+          version. Needs internet (diagrams.net).
         </p>
         <Button
           variant="ghost"
@@ -108,8 +104,8 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
       </div>
       {!expanded && (
         <iframe
-          ref={iframeRef}
-          src={EMBED_URL}
+          ref={inlineRef}
+          src={INLINE_URL}
           title="Draw.io editor"
           className="h-[560px] w-full rounded-lg border border-border bg-white"
           allowFullScreen
@@ -119,8 +115,8 @@ export function DrawioEditor({ xml, onSave, onClose }: DrawioEditorProps) {
         <DialogContent className="flex h-[90dvh] w-[calc(100%-2rem)] flex-col gap-3 pt-10 sm:max-w-none">
           <DialogTitle className="sr-only">Draw.io editor</DialogTitle>
           <iframe
-            ref={iframeRef}
-            src={EMBED_URL}
+            ref={dialogRef}
+            src={DIALOG_URL}
             title="Draw.io editor (expanded)"
             className="h-full w-full flex-1 rounded-lg border border-border bg-white"
             allowFullScreen

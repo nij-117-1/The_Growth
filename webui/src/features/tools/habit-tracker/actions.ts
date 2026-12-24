@@ -1,6 +1,7 @@
 // src/features/tools/habit-tracker/actions.ts
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { writeUserData } from "@/features/user-data/lib/user-data-store";
 import { HABIT_NAMESPACE, normalizeHabitData } from "./lib/habits";
@@ -15,6 +16,8 @@ export async function saveHabitDataAction(input: unknown): Promise<ActionResult<
   try {
     const data = normalizeHabitData(input);
     await writeUserData(identity.username, HABIT_NAMESPACE, data);
+    // Without this, browser Back can show cached habits, and the next tap would save over newer ones.
+    revalidatePath("/tasks/habits", "layout");
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not save habits." };

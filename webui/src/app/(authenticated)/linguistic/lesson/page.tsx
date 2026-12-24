@@ -5,7 +5,7 @@ import { LessonTutorPage } from "@/features/linguistic/lesson/components/pages/L
 
 export const metadata: Metadata = {
   title: "Lesson Tutor | Linguistic",
-  description: "Pick a topic and let an AI tutor teach it step by step, with check questions and feedback.",
+  description: "Learn one language point in short steps: an AI tutor explains, asks, and corrects you.",
 };
 
 export default function LessonRoutePage() {

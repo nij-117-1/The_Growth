@@ -24,6 +24,7 @@ export interface RoleplayTurn {
   history: ChatMessage[];
   message: string;
   language: string;
+  nativeLanguage: string;
   level: string;
   seed: string;
   additionalInstructions?: string;
@@ -44,6 +45,7 @@ export async function roleplayReply(turn: RoleplayTurn): Promise<RoleplayTurnRes
     sections: [
       { label: "Persona system prompt", value: turn.systemPrompt },
       { label: "Target language", value: turn.language },
+      { label: "Learner's native language", value: turn.nativeLanguage },
       { label: "CEFR level", value: turn.level },
       { label: "Session seed", value: turn.seed },
       { label: "Additional instructions for this turn", value: turn.additionalInstructions || "Be creative." },

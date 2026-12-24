@@ -2,7 +2,6 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
 import { saveHabitDataAction } from "../actions";
 import { MAX_HABITS, NAME_MAX, normalizeHabitData, removeHabit, setAmount, toggleCompletion } from "../lib/habits";
 import { newId } from "../lib/ids";
@@ -19,15 +18,15 @@ export function useHabitStore(initial: HabitData) {
   const [data, setData] = useState<HabitData>(initial);
   const latest = useRef<HabitData>(initial);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   const commit = useCallback((next: HabitData) => {
     const clean = normalizeHabitData(next);
     latest.current = clean;
     setData(clean);
     saveHabitDataAction(clean)
-      .then((result) => {
-        if (!result.ok) toast.error(result.error);
-      })
-      .catch(() => toast.error("Could not save habits. Check your connection and try again."));
+      .then((result) => setSaveError(result.ok ? null : result.error))
+      .catch(() => setSaveError("Could not save habits. Check your connection."));
   }, []);
 
   const addHabit = useCallback(
@@ -100,6 +99,8 @@ export function useHabitStore(initial: HabitData) {
     completions: data.completions,
     amounts: data.amounts,
     data,
+    saveError,
+    retrySave: () => commit(latest.current),
     addHabit,
     updateHabit,
     setArchived,

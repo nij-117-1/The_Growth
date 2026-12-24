@@ -2,7 +2,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Timer } from "lucide-react";
+import { Plus, Timer } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/features/voice";
@@ -12,85 +13,107 @@ import { MAX_ITEMS, NAME_MAX } from "../lib/counters";
 import { durationFromParts, idleTimer } from "../lib/timer";
 import { CountdownCard } from "./CountdownCard";
 
-export function CountdownTool({ store }: { store: CounterStore }) {
+const EXAMPLES = [
+  { name: "Focus", seconds: 25 * 60, label: "Focus, 25 min" },
+  { name: "Break", seconds: 5 * 60, label: "Break, 5 min" },
+  { name: "Tea", seconds: 3 * 60, label: "Tea, 3 min" },
+];
+
+export function CountdownTool({ store, now }: { store: CounterStore; now: number }) {
   const [name, setName] = useState("");
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
   const [seconds, setSeconds] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: "name" | "time"; message: string } | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const full = store.countdowns.length >= MAX_ITEMS;
+  const empty = store.countdowns.length === 0;
+  const showForm = !full && (empty || formOpen);
+
+  const invalid = (field: "name" | "time") =>
+    error?.field === field ? { "aria-invalid": true, "aria-describedby": "countdown-error" } : {};
+
+  function add(countdownName: string, durationSec: number) {
+    store.addCountdown(countdownName, durationSec);
+    toast.success(`Added ${countdownName}`);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (full) return;
     const durationSec = durationFromParts(hours, minutes, seconds);
-    if (name.trim() === "") {
-      setAdded(null);
-      setError("Give the countdown a name.");
-      return;
-    }
+    if (name.trim() === "") return setError({ field: "name", message: "Give the countdown a name." });
     if (durationSec === null) {
-      setAdded(null);
-      setError("Enter a time from 1 second to 99 hours. Minutes and seconds must be 0 to 59.");
-      return;
+      return setError({ field: "time", message: "Enter a time from 1 second to 99 hours. Minutes and seconds must be 0 to 59." });
     }
-    const countdownName = name.trim().slice(0, NAME_MAX);
-    store.addCountdown(countdownName, durationSec);
+    add(name.trim().slice(0, NAME_MAX), durationSec);
     setName("");
     setHours("");
     setMinutes("");
     setSeconds("");
     setError(null);
-    setAdded(`Added ${countdownName}.`);
+    setFormOpen(false);
   }
 
-  const message = full ? "You have reached the limit. Delete a countdown to add another." : error;
-
   return (
-    <div className="space-y-6">
-      <form onSubmit={submit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="countdown-name">Countdown name</Label>
-          <VoiceInput className="h-11 md:h-8"
-            id="countdown-name"
-            placeholder="e.g. Read"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={NAME_MAX}
+    <div className="space-y-4">
+      {!empty ? (
+        <div className="flex items-center justify-end">
+          <Button
+            variant={showForm ? "ghost" : "outline"}
+            className="h-11 w-full sm:w-auto md:h-8"
             disabled={full}
-          />
+            aria-expanded={showForm}
+            onClick={() => setFormOpen((value) => !value)}
+          >
+            {showForm ? null : <Plus />}
+            {full ? `Limit of ${MAX_ITEMS} reached` : showForm ? "Cancel" : "New countdown"}
+          </Button>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          <DurationField id="countdown-hours" label="Hours" placeholder="0" value={hours} onChange={setHours} disabled={full} />
-          <DurationField id="countdown-minutes" label="Minutes" placeholder="25" value={minutes} onChange={setMinutes} disabled={full} />
-          <DurationField id="countdown-seconds" label="Seconds" placeholder="0" value={seconds} onChange={setSeconds} disabled={full} />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Example: 0 hours, 25 minutes, 0 seconds for a 25-minute focus block. Up to 99 hours in total.
-        </p>
-        <div className="space-y-1">
-          {!error && added ? (
-            <p aria-live="polite" className="text-sm font-semibold text-primary">
-              {added}
-            </p>
-          ) : null}
-          {message ? (
-            <p role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
-          ) : null}
-        </div>
-        <Button type="submit" disabled={full}>
-          <Timer />
-          {full ? "Limit reached" : "Add countdown"}
-        </Button>
-      </form>
+      ) : null}
 
-      {store.countdowns.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No countdowns yet. For example, &quot;Read&quot; for 25 minutes.
-        </p>
+      {showForm ? (
+        <form noValidate onChange={() => setError(null)} onSubmit={submit} className="space-y-3 rounded-xl border p-4">
+          <div className="grid gap-3 lg:grid-cols-[1fr_18rem_auto] lg:items-end">
+            <div className="space-y-2">
+              <Label htmlFor="countdown-name">Countdown name</Label>
+              <VoiceInput
+                id="countdown-name"
+                placeholder="e.g. Read"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={NAME_MAX}
+                {...invalid("name")}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <DurationField id="countdown-hours" label="Hours" value={hours} onChange={setHours} {...invalid("time")} />
+              <DurationField id="countdown-minutes" label="Minutes" value={minutes} onChange={setMinutes} {...invalid("time")} />
+              <DurationField id="countdown-seconds" label="Seconds" value={seconds} onChange={setSeconds} {...invalid("time")} />
+            </div>
+            <Button type="submit" className="h-11 md:h-8">
+              <Timer />
+              Add countdown
+            </Button>
+          </div>
+          {error ? (
+            <p id="countdown-error" role="alert" className="text-sm text-destructive">
+              {error.message}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+
+      {empty ? (
+        <div className="space-y-3 rounded-xl border border-dashed p-6 text-center">
+          <p className="text-sm text-muted-foreground">No countdowns yet. Add your own above, or start with one of these.</p>
+          <div className="flex flex-col justify-center gap-2 sm:flex-row">
+            {EXAMPLES.map((example) => (
+              <Button key={example.name} variant="outline" className="h-11 md:h-8" onClick={() => add(example.name, example.seconds)}>
+                {example.label}
+              </Button>
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {store.countdowns.map((countdown) => (
@@ -98,12 +121,18 @@ export function CountdownTool({ store }: { store: CounterStore }) {
               key={countdown.id}
               countdown={countdown}
               timer={store.timers[countdown.id] ?? idleTimer(countdown.durationSec * 1000)}
+              now={now}
               onChange={(timer) => store.setTimer(countdown.id, timer)}
               onDelete={() => store.removeCountdown(countdown.id)}
             />
           ))}
         </div>
       )}
+
+      <p className="text-xs text-muted-foreground">
+        A countdown rings on any page while this app is open in a tab (a background tab can be late). With every tab
+        closed it keeps time, and tells you when you next open the app within 12 hours.
+      </p>
     </div>
   );
 }
@@ -111,30 +140,21 @@ export function CountdownTool({ store }: { store: CounterStore }) {
 function DurationField({
   id,
   label,
-  placeholder,
   value,
   onChange,
-  disabled,
+  ...aria
 }: {
   id: string;
   label: string;
-  placeholder: string;
   value: string;
   onChange: (value: string) => void;
-  disabled: boolean;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input className="h-11 md:h-8"
-        id={id}
-        inputMode="numeric"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        maxLength={2}
-        disabled={disabled}
-      />
+      <Input id={id} inputMode="numeric" placeholder="0" value={value} onChange={(event) => onChange(event.target.value)} maxLength={2} {...aria} />
     </div>
   );
 }

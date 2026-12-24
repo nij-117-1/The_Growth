@@ -1,7 +1,7 @@
 // src/features/tools/nutrition/components/results/NutritionResult.tsx
 /**
- * Renders the Vitamin & Nutrition Checker output: a 1-5 score, the foods
- * checked, a nutrient table grouped by category, highlights, gaps, and cautions.
+ * Renders the Vitamin & Nutrition Checker output: how reliable it is, a 1-5 score,
+ * summary, allergens and cautions, then foods, a nutrient table, highlights, and gaps.
  */
 "use client";
 
@@ -54,12 +54,12 @@ const STATUS_CLASS: Record<Nutrient["status"], string> = {
 function List({ title, items, empty }: { title: string; items: string[]; empty?: string }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h2 className="text-sm font-semibold">{title}</h2>
       {items.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {items.map((item, index) => (
             <li key={`${index}-${item}`}>
-              <MarkdownContent content={item} enableMath={false} listen={false} />
+              <MarkdownContent size="compact" content={item} enableMath={false} listen={false} />
             </li>
           ))}
         </ul>
@@ -81,14 +81,28 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
   const score = SCORE_INFO[result.health_score] ?? SCORE_INFO[3];
 
   return (
+    <div className="space-y-4">
+      <ResultActions
+        getText={() => nutritionToMarkdown(result)}
+        filename="nutrition-check"
+        onRegenerate={onRegenerate}
+        disabled={regenerating}
+      />
     <Card>
       <CardContent className="space-y-6 p-5">
         <div className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm">
-          <p className="font-medium">AI-generated estimate</p>
-          <p className="text-muted-foreground">
-            Based on the photo and text you sent. For general information only, not medical advice. Check labels and
-            talk to a clinician about specific needs.
+          <p className="font-medium">
+            {result.basis === "label" ? "AI reading of your label" : "AI-generated estimate"}
           </p>
+          <p className="text-muted-foreground">
+            {result.basis === "label"
+              ? "Values were read from the label and can be misread. "
+              : result.basis === "mixed"
+                ? "Some values were read from a label, others are typical estimates. "
+                : "Real amounts vary with recipe, brand, and portion. "}
+            General information, not medical advice.
+          </p>
+          {result.portion_assumed && <p className="break-words">Amounts are for: {result.portion_assumed}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -99,11 +113,26 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Foods checked</h3>
+          <h2 className="text-sm font-semibold">Summary</h2>
+          <MarkdownContent size="compact" content={result.summary} />
+        </div>
+
+        {result.allergens && (
+          <List
+            title="Allergens"
+            items={result.allergens}
+            empty="None spotted. This does not mean there are none: check the packaging."
+          />
+        )}
+
+        {result.cautions.length > 0 && <List title="Cautions" items={result.cautions} />}
+
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold">Foods checked</h2>
           {result.items_checked.length ? (
             <div className="flex flex-wrap gap-2">
               {result.items_checked.map((item) => (
-                <span key={item} className="rounded-md bg-muted px-2.5 py-1 text-sm">
+                <span key={item} className="max-w-full break-words rounded-md bg-muted px-2.5 py-1 text-sm">
                   {item}
                 </span>
               ))}
@@ -114,7 +143,7 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Nutrients</h3>
+          <h2 className="text-sm font-semibold">Nutrients</h2>
           {result.nutrients.length ? (
             CATEGORY_ORDER.map(({ key, label }) => {
               const rows = result.nutrients.filter((nutrient) => nutrient.category === key);
@@ -180,26 +209,8 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
           <List title="Likely gaps" items={result.likely_gaps} empty="No obvious gaps for this goal." />
         </div>
 
-        {result.cautions.length > 0 && (
-          <div className="border-t pt-5">
-            <List title="Cautions" items={result.cautions} />
-          </div>
-        )}
-
-        <div className="space-y-2 border-t pt-5">
-          <h3 className="text-sm font-semibold">Summary</h3>
-          <MarkdownContent content={result.summary} />
-        </div>
-
-        <div className="border-t pt-5">
-          <ResultActions
-            getText={() => nutritionToMarkdown(result)}
-            filename="nutrition-check"
-            onRegenerate={onRegenerate}
-            disabled={regenerating}
-          />
-        </div>
       </CardContent>
     </Card>
+    </div>
   );
 }

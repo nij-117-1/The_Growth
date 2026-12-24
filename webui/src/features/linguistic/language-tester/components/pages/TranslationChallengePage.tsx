@@ -1,163 +1,100 @@
-// src/features/linguistic/language-tester/components/pages/TranslationChallengePage.tsx
-/**
- * Language Tester (Translation Challenge) tool page. Prefilled,
- * localStorage-persisted form wired to the translation challenge Server
- * Action, rendering the challenge with a revealable reference answer.
- */
+/** Translation challenge: form on the left, the challenge and the learner's attempt on the right. */
 "use client";
 
-import { useMemo } from "react";
-import type { z } from "zod";
 import { Repeat } from "lucide-react";
-import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
-import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import {
-  InputField,
-  SelectField,
-  TextareaField,
-} from "@/features/learning/explainer/components/fields";
-import { ChallengeFormSchema, type ChallengeResponse } from "../../types";
-import { challengeGenerateAction } from "../../actions/challenge";
-import { TranslationChallengeResult } from "../results/TranslationChallengeResult";
-import { cefrLevelOptions, personaOptions, scenarioOptions } from "../../lib/options";
-import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
+import { SelectField } from "@/features/learning/explainer/components/fields";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
-import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
-
-type ChallengeFormValues = z.infer<typeof ChallengeFormSchema>;
-
-const STORAGE_KEY = "linguistic.language-tester.challenge.v1";
+import { ChallengeFormSchema, ChallengeResultSchema, directions, type ChallengeFormValues } from "../../types";
+import { challengeGenerateAction } from "../../actions/challenge";
+import { challengeMarkdown } from "../../lib/export";
+import { directionLabel } from "../../lib/options";
+import { useTester } from "../../hooks/useTester";
+import { TesterLayout } from "../TesterLayout";
+import { ResultHeader, TesterEmpty } from "../TesterParts";
+import { TranslationChallengeResult } from "../results/TranslationChallengeResult";
 
 const DEFAULTS: ChallengeFormValues = {
-  target_language: "Japanese",
-  native_language: "English",
   level: "B1",
   scenario: RANDOM_CHOICE,
   user_persona: RANDOM_CHOICE,
-  seed: "",
+  direction: "random",
   custom_instructions: "",
 };
 
 export function TranslationChallengePage() {
-  const persisted = usePersistedForm<ChallengeFormValues, ChallengeResponse>({
+  const t = useTester({
     schema: ChallengeFormSchema,
-    storageKey: STORAGE_KEY,
+    resultSchema: ChallengeResultSchema,
+    storageKey: "linguistic.language-tester.challenge.v1",
     defaults: DEFAULTS,
+    action: challengeGenerateAction,
   });
-  const tool = useToolRequest<ChallengeFormValues, ChallengeResponse>({
-    run: challengeGenerateAction,
-    onSuccess: persisted.setResult,
-  });
-
-  const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
-  // Keys the result view to its challenge so a new one starts with an empty attempt.
-  const resultKey = useMemo(() => (result ? JSON.stringify(result) : ""), [result]);
-
-  // Reset and clear must also drop the last run's result, which lives in tool state too.
-  const handleReset = () => {
-    tool.reset();
-    persisted.resetDraft();
-  };
-  const handleClear = () => {
-    tool.reset();
-    persisted.clearDraft();
-  };
+  const pair = { native: t.pair.nativeLanguage, target: t.pair.targetLanguage };
 
   return (
-    <ExplainerPageShell
+    <TesterLayout
       title="Translation Challenge"
-      description="Generate a translation challenge — active or passive, chosen from your seed — and compare your attempt with the reference answer."
-      hasResult={Boolean(result)}
-      busy={tool.isPending}
-      busyLabel="Crafting your challenge…"
-      headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={handleReset}
-          onClear={handleClear}
-          disabled={tool.isPending}
+      description="Translate one real-life line in your own words, then get it corrected and compare it with a model answer."
+      form={t.persisted.form}
+      status={t.persisted.status}
+      onReset={t.reset}
+      onClear={t.clear}
+      onSubmit={() => void t.submit()}
+      onStop={t.tool.cancel}
+      isPending={t.tool.isPending}
+      error={t.tool.error}
+      pairChosen={t.pair.chosen}
+      submitLabel="New challenge"
+      pendingLabel="Writing your challenge…"
+      privacyNote="Your language pair and these settings are sent to the AI model. Your attempt is sent only when you press Check."
+      personaName="user_persona"
+      extra={
+        <SelectField
+          label="Direction"
+          name="direction"
+          htmlFor="direction"
+          control={t.persisted.form.control}
+          options={[
+            { value: "random", label: "Random" },
+            ...directions.map((value) => ({ value, label: directionLabel(value, pair) })),
+          ]}
+          disabled={t.tool.isPending}
         />
       }
-      form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <ToolLanguagePair />
-          <SelectField
-            label="Level"
-            name="level"
-            htmlFor="level"
-            control={persisted.form.control}
-            options={cefrLevelOptions}
-            disabled={tool.isPending}
-            error={errors.level?.message}
-          />
-          <CustomSelectField
-            label="Scenario"
-            name="scenario"
-            htmlFor="scenario"
-            control={persisted.form.control}
-            options={scenarioOptions}
-            disabled={tool.isPending}
-            error={errors.scenario?.message}
-            hint="Random picks a scenario for you. Choose Other / Custom to type your own."
-            customPlaceholder="e.g. Discussing skyscraper blueprints"
-          />
-          <OptionalFields label="More options (persona, instructions, seed)">
-          <CustomSelectField
-            label="User Persona"
-            name="user_persona"
-            htmlFor="user_persona"
-            control={persisted.form.control}
-            options={personaOptions}
-            disabled={tool.isPending}
-            error={errors.user_persona?.message}
-            hint="Who you are in this challenge. Random picks one for you."
-            customPlaceholder="e.g. An International Architect"
-          />
-          <TextareaField
-            label="Custom Instructions"
-            htmlFor="custom_instructions"
-            placeholder="Optional — e.g. use informal pronouns…"
-            hint="Optional. Specific focus for the challenge."
-            disabled={tool.isPending}
-            {...persisted.form.register("custom_instructions")}
-            error={errors.custom_instructions?.message}
-          />
-          <InputField
-            className="h-11 md:h-8"
-            label="Seed (Variety)"
-            htmlFor="seed"
-            placeholder="Leave blank to auto-generate"
-            hint="Determines the challenge type and scenario consistency."
-            disabled={tool.isPending}
-            {...persisted.form.register("seed")}
-            error={errors.seed?.message}
-          />
-          </OptionalFields>
-          <FormActions
-            isPending={tool.isPending}
-            error={tool.error}
-            submitLabel="Generate Challenge"
-            submitPendingLabel="Crafting your challenge…"
-          />
-          <p className="text-xs text-muted-foreground">
-            Your language pair, level, scenario, and persona are sent to the AI model to write the challenge.
-          </p>
-        </form>
-      }
+      hasResult={Boolean(t.result)}
       result={
-        result ? (
-          <TranslationChallengeResult key={resultKey} result={result} />
+        t.result ? (
+          <div className="space-y-4">
+            <ResultHeader
+              pair={t.result.pair}
+              level={t.result.level}
+              currentPair={t.pair}
+              getText={() => challengeMarkdown(t.result!)}
+              filename="translation-challenge"
+              onNew={() => void t.submit()}
+              busy={t.tool.isPending}
+            />
+            <TranslationChallengeResult
+              key={t.key}
+              result={t.result}
+              onProgress={(change) =>
+                t.update((current) => ({
+                  ...current,
+                  progress: change(current.progress ?? { attempt: "", revealed: false }),
+                }))
+              }
+            />
+          </div>
         ) : (
-          <EmptyResult
+          <TesterEmpty
             icon={Repeat}
-            title="No challenge yet"
-            description="Pick a language, level, and scenario, for example Japanese at B1 discussing skyscraper blueprints, then generate."
+            title="Your challenge appears here"
+            description="Write your translation, press Check for corrections, then improve it and check again."
+            disabled={t.tool.isPending || !t.pair.chosen}
+            examples={["Asking for directions", "A doctor's appointment", "Negotiating a rent"].map((scenario) => ({
+              label: scenario,
+              onSelect: () => t.runWith({ scenario }),
+            }))}
           />
         )
       }

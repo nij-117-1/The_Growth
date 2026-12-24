@@ -12,22 +12,34 @@ import type { NutritionAnalysis } from "../types";
 import { nutritionInstructions, nutritionOrder, nutritionSchema } from "../lib/prompts";
 
 const TEMPERATURE = 0.1;
+// Server-side limits. The browser shrinks photos, but a caller can skip the browser.
+const MAX_TEXT_CHARS = 5000;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/** Errors are returned, not thrown: production builds hide the message of a thrown action error. */
+export type AnalyzeNutritionOutcome = { ok: true; data: NutritionAnalysis } | { ok: false; error: string };
 
 export async function analyzeNutritionAction(
   file: File | null,
   foodText: string,
   quantity: string,
   goal: string,
-): Promise<NutritionAnalysis> {
+): Promise<AnalyzeNutritionOutcome> {
   const trimmedText = foodText.trim();
   if (!file && !trimmedText) {
-    throw new Error("Add a photo or type the foods you want checked.");
+    return { ok: false, error: "Add a photo or type the foods you want checked." };
+  }
+  if (trimmedText.length > MAX_TEXT_CHARS || quantity.length > 200 || goal.length > 200) {
+    return { ok: false, error: "Shorten the text: 5,000 characters for foods, 200 for quantity and goal." };
   }
 
   let images: { mimeType: string; base64: string }[] = [];
   if (file) {
     if (!file.type.startsWith("image/")) {
-      throw new Error("File must be an image.");
+      return { ok: false, error: "File must be an image." };
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      return { ok: false, error: "This photo is too large. Choose a photo under 10 MB." };
     }
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     images = [{ mimeType: file.type, base64 }];
@@ -54,8 +66,8 @@ export async function analyzeNutritionAction(
 
   if (!result.ok) {
     console.error("Nutrition analysis failed:", result.error);
-    throw new Error(result.error);
+    return { ok: false, error: result.error };
   }
 
-  return result.data;
+  return { ok: true, data: result.data };
 }

@@ -8,6 +8,8 @@
  */
 import type { SearchRequest, WebSearchResult } from "../types";
 import type { SearchProviderPage } from "./duckduckgo";
+import { SearchError } from "./search-error";
+import { safeHttpUrl } from "./safe-url";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
@@ -37,14 +39,6 @@ const SAFE_SEARCH_MAP: Record<string, string> = {
   "1": "2",
 };
 
-function toHost(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
-
 function collectResults(entries: unknown[], limit: number, seen: Set<string>): WebSearchResult[] {
   const results: WebSearchResult[] = [];
   for (const entry of entries) {
@@ -52,12 +46,13 @@ function collectResults(entries: unknown[], limit: number, seen: Set<string>): W
     if (!entry || typeof entry !== "object") continue;
     const row = entry as Record<string, unknown>;
     if (typeof row.title !== "string" || typeof row.url !== "string") continue;
-    if (!/^https?:\/\//.test(row.url) || seen.has(row.url)) continue;
-    seen.add(row.url);
+    const link = safeHttpUrl(row.url);
+    if (!link || !row.title || seen.has(link.url)) continue;
+    seen.add(link.url);
     results.push({
       title: row.title,
-      url: row.url,
-      host: toHost(row.url),
+      url: link.url,
+      host: link.host,
       snippet: typeof row.content === "string" ? row.content : "",
     });
   }
@@ -95,23 +90,23 @@ export async function searchSearxNg(
     // Do not include the server URL: this message is shown to the user.
     const reason =
       error instanceof Error && error.name === "TimeoutError" ? "request timed out" : "network error";
-    throw new Error(`Unable to reach the SearXNG search server (${reason}). Check that it is running.`);
+    throw new SearchError(`Unable to reach the SearXNG search server (${reason}). Check that it is running.`);
   }
 
   if (!response.ok) {
-    throw new Error(`SearXNG request failed (HTTP ${response.status}).`);
+    throw new SearchError(`SearXNG request failed (HTTP ${response.status}).`);
   }
 
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
-    throw new Error("SearXNG returned a non-JSON response.");
+    throw new SearchError("SearXNG returned a non-JSON response.");
   }
 
   const body = payload as { results?: unknown[] };
   if (!body || !Array.isArray(body.results)) {
-    throw new Error("SearXNG returned an unexpected response shape.");
+    throw new SearchError("SearXNG returned an unexpected response shape.");
   }
 
   const seen = new Set<string>();

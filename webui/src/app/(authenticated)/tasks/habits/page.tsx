@@ -20,7 +20,7 @@ export default async function TaskHabitsRoutePage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Habits</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Log today&apos;s habits, read your streaks and charts, and manage what you track. Your habits are saved to your account.
+          Tick off small daily actions and watch them add up. Miss a day? Fill it in or just start again.
         </p>
       </header>
       <HabitTrackerPage initialData={normalizeHabitData(stored)} />

@@ -6,12 +6,13 @@
  *
  * Recognised words (case-insensitive, whole words only):
  *   today, tomorrow (or tmr), next week, in N day(s) / in N week(s), a weekday (mon, friday...),
- *   a date as YYYY-MM-DD, p1 to p4, #project and @label (must match an existing name).
+ *   a date as YYYY-MM-DD, p1 to p4, #project and @label (must match an existing name; use "-" for spaces).
  * Words that are not recognised stay in the title. Times such as "5pm" are kept in the title,
  * because tasks store a date only, not a time.
  */
 import type { Label, Project, TaskPriority } from "../types";
 import { addDays, dateKey, isDateKey } from "./dates";
+import { nameKey } from "./named-items";
 
 export interface QuickAddResult {
   title: string;
@@ -94,16 +95,16 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
         continue;
       }
     } else if (raw.startsWith("#") && raw.length > 1) {
-      const name = raw.slice(1).toLowerCase();
-      const project = context.projects.find((item) => item.name.toLowerCase() === name);
+      const name = nameKey(cleanWord(raw.slice(1)));
+      const project = context.projects.find((item) => nameKey(item.name) === name);
       if (project && projectId === null) {
         projectId = project.id;
         applied.push(`#${project.name}`);
         continue;
       }
     } else if (raw.startsWith("@") && raw.length > 1) {
-      const name = raw.slice(1).toLowerCase();
-      const label = context.labels.find((item) => item.name.toLowerCase() === name);
+      const name = nameKey(cleanWord(raw.slice(1)));
+      const label = context.labels.find((item) => nameKey(item.name) === name);
       if (label && !labelIds.includes(label.id)) {
         labelIds.push(label.id);
         applied.push(`@${label.name}`);

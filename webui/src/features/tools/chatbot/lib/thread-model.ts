@@ -36,7 +36,7 @@ export function threadsForPersona(threads: ChatThread[], personaId: string): Cha
 
 export function formatUpdated(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function normalizeThreads(value: unknown): ChatThread[] {

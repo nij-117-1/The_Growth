@@ -9,10 +9,9 @@
  */
 import "server-only";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
-import { readUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
+import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import {
   SentenceHistoryEntrySchema,
-  type SentenceHistoryEntry,
   type SentenceResponse,
 } from "../types";
 
@@ -34,14 +33,17 @@ function sentenceKey(parts: SentenceKeyParts): string {
     .join("|");
 }
 
-async function readEntries(username: string): Promise<SentenceHistoryEntry[]> {
-  const raw = await readUserData<unknown>(username, NAMESPACE, []);
+// Drop anything malformed in storage rather than trusting it.
+function parseEntries(raw: unknown) {
   if (!Array.isArray(raw)) return [];
-  // Drop anything malformed in storage rather than trusting it.
   return raw.flatMap((item) => {
     const parsed = SentenceHistoryEntrySchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+async function readEntries(username: string) {
+  return parseEntries(await readUserData<unknown>(username, NAMESPACE, []));
 }
 
 /** The sentence already generated for this day and option set, if any. */
@@ -54,16 +56,27 @@ export async function findStoredSentence(
   return entries.find((entry) => entry.key === key)?.result ?? null;
 }
 
-/** Stores a freshly generated sentence, newest first, replacing the same key. */
+/**
+ * Stores a freshly generated sentence, newest first, and returns the one to show. If another
+ * request stored the same key first (two tabs), that sentence wins, so the daily pick is stable.
+ */
 export async function storeSentence(
   parts: SentenceKeyParts,
   result: SentenceResponse
-): Promise<void> {
+): Promise<SentenceResponse> {
   const identity = await getCurrentIdentity();
   const key = sentenceKey(parts);
-  const entries = await readEntries(identity.username);
-  const next = [{ key, result }, ...entries.filter((entry) => entry.key !== key)].slice(0, MAX_ENTRIES);
-  await writeUserData(identity.username, NAMESPACE, next);
+  let kept = result;
+  await updateUserData<unknown>(identity.username, NAMESPACE, [], (raw) => {
+    const entries = parseEntries(raw);
+    const existing = entries.find((entry) => entry.key === key);
+    if (existing) {
+      kept = existing.result;
+      return entries;
+    }
+    return [{ key, result }, ...entries].slice(0, MAX_ENTRIES);
+  });
+  return kept;
 }
 
 /** Every stored sentence for the current user, newest first. */

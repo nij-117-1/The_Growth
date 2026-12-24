@@ -7,118 +7,83 @@
  */
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useState } from "react";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { searchWebAction } from "../actions/search";
-import {
-  hasAdvancedFilters,
-  type SearchEngine,
-  type SearchFormValues,
-  type SearchRequest,
-  type WebSearchResponse,
-  type WebSearchResult,
-} from "../types";
+import type { SearchFormValues, SearchRequest, WebSearchResponse, WebSearchResult } from "../types";
 
+/** The latest page loaded, with the request that produced it. */
 interface SearchMeta {
-  query: string;
-  engine: SearchEngine;
-  result_count: SearchFormValues["result_count"];
-  region: SearchFormValues["region"];
-  time_range: SearchFormValues["time_range"];
-  safe_search: SearchFormValues["safe_search"];
-  page: number;
+  input: SearchRequest;
   nextStart: number | null;
   vqd?: string;
+}
+
+/** Turns a failed outcome back into an Error on the client, where its message is kept. */
+async function runSearch(input: SearchRequest): Promise<WebSearchResponse> {
+  const outcome = await searchWebAction(input).catch(() => {
+    throw new Error("Could not reach the app server. Check your connection and try again.");
+  });
+  if (!outcome.ok) throw new Error(outcome.error);
+  return outcome.data;
 }
 
 export function useWebSearch() {
   /** Accumulated results across loaded pages, in order. */
   const [results, setResults] = useState<WebSearchResult[]>([]);
-  /** Latest page metadata (engine, filters, page number, next page state). */
   const [meta, setMeta] = useState<SearchMeta | null>(null);
+  /** The last request sent, so a failed one can be retried. */
+  const [attempt, setAttempt] = useState<SearchRequest | null>(null);
 
-  // useToolRequest's onSuccess only receives the response, so the request
-  // being executed is held here to reconstruct filter metadata on success.
-  const lastInputRef = useRef<SearchRequest | null>(null);
+  const onSuccess = useCallback((response: WebSearchResponse, input: SearchRequest) => {
+    setResults((prev) => {
+      if (response.page === 1) return response.results;
+      const seen = new Set(prev.map((item) => item.url));
+      return [...prev, ...response.results.filter((item) => !seen.has(item.url))];
+    });
+    setMeta({ input, nextStart: response.nextStart, vqd: response.vqd });
+  }, []);
 
-  const request = useToolRequest<SearchRequest, WebSearchResponse>({
-    run: searchWebAction,
-    onSuccess: (response) => {
-      const input = lastInputRef.current;
-      setResults((prev) => {
-        if (response.page === 1) return response.results;
-        const seen = new Set(prev.map((item) => item.url));
-        return [...prev, ...response.results.filter((item) => !seen.has(item.url))];
-      });
-      setMeta({
-        query: response.query,
-        engine: response.engine,
-        result_count: input?.result_count ?? "10",
-        region: input?.region ?? "wt-wt",
-        time_range: input?.time_range ?? "any",
-        safe_search: input?.safe_search ?? "-1",
-        page: response.page,
-        nextStart: response.nextStart,
-        vqd: response.vqd,
-      });
-      toast.success(response.page === 1 ? "Search complete" : "More results loaded", {
-        description: `${response.results.length} result${response.results.length === 1 ? "" : "s"} via ${response.engine === "searxng" ? "SearXNG" : "DuckDuckGo"} for "${response.query}".`,
-      });
+  const request = useToolRequest<SearchRequest, WebSearchResponse>({ run: runSearch, onSuccess });
+  const { execute } = request;
+
+  const send = useCallback(
+    (input: SearchRequest) => {
+      setAttempt(input);
+      execute(input);
     },
-  });
+    [execute]
+  );
 
   /** Runs a fresh search (resets any accumulated results). */
   const submit = useCallback(
     (values: SearchFormValues) => {
-      const input: SearchRequest = { ...values, page: 1 };
-      lastInputRef.current = input;
       setResults([]);
-      request.execute(input);
+      setMeta(null);
+      send({ ...values, page: 1 });
     },
-    [request]
+    [send]
   );
 
   /** Continues the current search with the next page of the same engine. */
   const loadMore = useCallback(() => {
     if (!meta || meta.nextStart === null) return;
-    const input: SearchRequest = {
-      query: meta.query,
-      engine: meta.engine,
-      result_count: meta.result_count,
-      region: meta.region,
-      time_range: meta.time_range,
-      safe_search: meta.safe_search,
-      page: meta.page + 1,
-      vqd: meta.vqd,
-    };
-    lastInputRef.current = input;
-    request.execute(input);
-  }, [meta, request]);
+    send({ ...meta.input, page: meta.input.page + 1, vqd: meta.vqd });
+  }, [meta, send]);
 
-  const clear = useCallback(() => {
-    request.reset();
-    setResults([]);
-    setMeta(null);
-  }, [request]);
-
-  const hasMore = meta !== null && meta.nextStart !== null;
+  const retry = useCallback(() => {
+    if (attempt) execute(attempt);
+  }, [attempt, execute]);
 
   return {
     results,
-    page: meta?.page ?? 0,
-    query: meta?.query ?? "",
-    engine: meta?.engine ?? null,
-    hasMore,
+    /** The request behind the results on screen. */
+    shown: meta?.input ?? null,
+    hasMore: meta !== null && meta.nextStart !== null,
     isPending: request.isPending,
-    hasQueried: meta !== null,
-    /** True when the current search uses region/time/safe-search filters. */
-    usedAdvanced: meta ? hasAdvancedFilters(meta as SearchFormValues) : false,
     error: request.error,
     submit,
     loadMore,
-    clear,
+    retry,
   };
 }
-
-export type WebSearch = ReturnType<typeof useWebSearch>;

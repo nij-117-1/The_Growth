@@ -215,7 +215,7 @@ export function MarkdownContent({
         tabIndex={0}
         className="my-6 w-full overflow-x-auto rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <table className="my-0 w-full border-collapse text-sm">{children}</table>
+        <table className="my-0! w-full border-collapse text-sm">{children}</table>
       </div>
     ),
     thead: ({ children }) => <thead className="border-b border-border bg-muted/50">{children}</thead>,

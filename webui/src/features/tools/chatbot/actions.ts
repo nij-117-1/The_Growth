@@ -21,15 +21,13 @@ import {
   PERSONA_WRITER_TOOL,
   personaWriterSchema,
 } from "./lib/persona-signature";
-import { buildRequestMessages, modelConfigFor, toChatMessages } from "./lib/request";
+import { MESSAGE_CHARS, buildRequestMessages, modelConfigFor, toChatMessages } from "./lib/request";
 import { loadMessages, loadState, saveMessages, updateState, clearMessages } from "./lib/store";
 import { replyOutcome } from "./lib/reply-outcome";
 import { makeId } from "./lib/ids";
 import { validateHistoryLimit, normalizeChatbotSettings } from "./lib/settings-model";
 import { createMessage, createThread, sortThreads, titleFrom } from "./lib/thread-model";
 import type { ActionResult, ChatMessage, ChatbotSettings, ChatbotState, ChatThread, Persona, PersonaDraft, TurnResult } from "./types";
-
-const MESSAGE_CHARS = 8000;
 
 function fail(error: string): { ok: false; error: string } {
   return { ok: false, error };
@@ -178,7 +176,10 @@ export async function sendChatMessage(input: { threadId: string | null; personaI
   }
 }
 
-/** Replaces the last assistant reply with a new one. */
+/**
+ * Replaces the last assistant reply with a new one, or answers a question that never got a reply.
+ * A finished reply is only replaced by another finished one, so a failed retry cannot lose it.
+ */
 export async function regenerateReply(threadId: string): Promise<ActionResult<TurnResult>> {
   try {
     const username = await currentUsername();
@@ -190,13 +191,14 @@ export async function regenerateReply(threadId: string): Promise<ActionResult<Tu
 
     const list = await loadMessages(username, threadId);
     const last = list[list.length - 1];
-    const history = list.slice(0, -1);
-    const lastUser = history[history.length - 1];
-    if (!last || last.role !== "assistant" || !lastUser || lastUser.role !== "user") {
-      return fail("There is no reply to regenerate.");
-    }
+    const previous = last?.role === "assistant" ? last : null;
+    const history = previous ? list.slice(0, -1) : list;
+    if (history[history.length - 1]?.role !== "user") return fail("There is no reply to regenerate.");
 
     const outcome = await replyFor(persona, state.settings.historyLimit, history);
+    if (outcome.status === "error" && previous?.status === "done") {
+      return fail(`${outcome.error} Your earlier reply was kept.`);
+    }
     const assistant = createMessage("assistant", outcome.content, outcome.status, new Date().toISOString(), outcome.error);
     const messages = [...history, assistant];
     await saveMessages(username, threadId, messages);

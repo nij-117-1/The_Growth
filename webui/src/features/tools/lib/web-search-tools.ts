@@ -12,7 +12,7 @@ export const webSearchTools: LearningTool[] = [
     title: "Web Search",
     shortTitle: "Web Search",
     description:
-      "Search the web with DuckDuckGo — no API key needed — and get clean page links, titles, and snippets.",
+      "Get direct links to real pages, to check a fact or find a source.",
     href: "/tools/web-search",
     icon: Globe,
     accent: "from-blue-500/15 to-sky-600/15 text-blue-500",

@@ -11,7 +11,7 @@ export const sentenceOfTheDayTools: LearningTool[] = [
     title: "Sentence of the Day",
     shortTitle: "Sentence of the Day",
     description:
-      "Discover the daily featured sentence in a target language with grammar, culture, and variations.",
+      "One sentence a day: hear it, understand it, and say it from memory.",
     href: "/linguistic/sentence-of-the-day",
     icon: Quote,
     accent: "from-teal-500/15 to-cyan-500/15 text-teal-500",

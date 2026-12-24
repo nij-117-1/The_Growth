@@ -45,6 +45,21 @@ export const RssFeedInputSchema = RssFeedConfigSchema.pick({
     .refine(isHttpUrl, "Feed URL must start with http:// or https://"),
 });
 
+/**
+ * Partial update. Built without the schema defaults: with them, a partial parse
+ * would reset `enabled` and the interval whenever another field changed.
+ */
+export const RssFeedPatchSchema = z
+  .object({
+    ...RssFeedInputSchema.shape,
+    enabled: z.boolean(),
+    refreshIntervalMinutes: z.number().int().min(1).max(1440),
+  })
+  .partial();
+
+/** Server Action result. Errors are values because production hides thrown messages. */
+export type RssActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
 export interface RssFeedConfig {
   id: string;
   name: string;
@@ -99,6 +114,7 @@ export const RssFetchResultSchema = z.object({
   items: z.array(RssFeedItemSchema).default([]),
   fetchedAt: z.string(),
   fromCache: z.boolean().default(false),
+  failed: z.array(z.string()).optional(),
 });
 
 export interface RssFetchResult {
@@ -106,6 +122,8 @@ export interface RssFetchResult {
   items: RssFeedItem[];
   fetchedAt: string;
   fromCache: boolean;
+  /** Names of feeds that could not be loaded in a merged fetch. */
+  failed?: string[];
 }
 
 /** Time-range filter options for the Viewer. */

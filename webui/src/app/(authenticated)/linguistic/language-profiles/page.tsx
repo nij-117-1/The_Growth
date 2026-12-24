@@ -5,7 +5,7 @@ import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/languag
 
 export const metadata: Metadata = {
   title: "Language Profiles | Linguistic",
-  description: "Set the native and target language pair used by every language tool.",
+  description: "Choose your language and the one you are learning. Every language tool uses this pair.",
 };
 
 export default async function LanguageProfilesPage() {

@@ -46,3 +46,16 @@ export async function writeFeeds(configs: RssFeedConfig[]): Promise<void> {
   await fs.writeFile(tempPath, JSON.stringify(configs, null, 2), "utf8");
   await fs.rename(tempPath, filePath);
 }
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Runs read-change-write one at a time, so quick edits do not overwrite each other. */
+export function updateFeeds<T>(change: (feeds: RssFeedConfig[]) => { feeds: RssFeedConfig[]; result: T }): Promise<T> {
+  const run = queue.then(async () => {
+    const { feeds, result } = change(await readFeeds());
+    await writeFeeds(feeds);
+    return result;
+  });
+  queue = run.catch(() => undefined);
+  return run;
+}

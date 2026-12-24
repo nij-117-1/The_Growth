@@ -21,7 +21,8 @@ lines with a clear hook for Instagram and TikTok captions).
 "user_message" is a friendly, conversational message explaining the strategy behind
 these posts. Each post suggestion has:
 - "variant_id": a number or label (e.g., "1").
-- "content": the actual post body.
+- "content": the actual post body, ready to paste: plain text with real line breaks,
+  no Markdown headings or bold.
 - "designer_notes": a brief explanation of why this post works for the platform.`;
 
 /** Output schema with exactly `count` post variants, as the request asks. */

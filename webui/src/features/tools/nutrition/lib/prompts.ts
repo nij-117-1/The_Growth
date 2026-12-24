@@ -2,6 +2,7 @@
 /**
  * Instructions, output schema, and order rule for the Vitamin & Nutrition Checker.
  */
+import { z } from "zod";
 import type { OrderRule } from "@/features/ai/lib/structured";
 import { NutritionAnalysisSchema } from "../types";
 
@@ -26,11 +27,22 @@ Rules:
 - If a goal is given, reflect it in likely_gaps and the summary. Otherwise assume general health.
 - cautions: note allergens, high sodium or added sugar, and anything a person with a
   medical condition should check with a clinician. This is general information, not medical advice.
-- Do not invent foods or values that appear in none of the sections.`;
+- basis: "label" if the values come from a printed or pasted label, "estimate" if from typical
+  values, "mixed" if both.
+- portion_assumed: the amount your numbers are for, in a few words (for example "1 cup oats,
+  1 medium banana, 200 ml whole milk").
+- allergens: common allergens present or likely in these foods. For a meal photo or a named
+  dish, include likely hidden ones and say "may contain".
+- Do not invent foods or values that appear in none of the sections. If nothing can be
+  identified, return empty lists and say so in the summary.`;
 
-export const nutritionSchema = NutritionAnalysisSchema;
+export const nutritionSchema = NutritionAnalysisSchema.extend({
+  basis: z.enum(["label", "estimate", "mixed"]),
+  portion_assumed: z.string(),
+  allergens: z.array(z.string()),
+});
 
 export const nutritionOrder: OrderRule = {
-  reasoning: ["items_checked", "nutrients", "vitamin_highlights", "likely_gaps", "cautions", "summary"],
+  reasoning: ["items_checked", "basis", "portion_assumed", "nutrients", "vitamin_highlights", "likely_gaps", "allergens", "cautions", "summary"],
   numeric: ["health_score"],
 };

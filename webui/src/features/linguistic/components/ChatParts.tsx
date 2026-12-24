@@ -27,7 +27,15 @@ export function ChatLog({ count, pending, children }: ChatLogProps) {
     previous.current = count;
     if (!grew && !pending) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
+    const behavior = reduce ? "auto" : "smooth";
+    // A long reply is read from its top. Anything short keeps the log pinned to the bottom.
+    const latest = endRef.current?.previousElementSibling;
+    if (!pending && latest instanceof HTMLElement && latest.offsetHeight > window.innerHeight * 0.5) {
+      latest.style.scrollMarginTop = "var(--sticky-top, 5rem)";
+      latest.scrollIntoView({ behavior, block: "start" });
+      return;
+    }
+    endRef.current?.scrollIntoView({ behavior, block: "end" });
   }, [count, pending]);
 
   return (

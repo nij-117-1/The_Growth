@@ -4,6 +4,8 @@
 export const ORIGINAL_MAX = 6000;
 export const GOAL_MAX = 1000;
 export const PROMPT_MAX = 1000;
+export const ANSWER_MAX = 300;
+export const DETAILS_MAX = 4000;
 
 export function requireText(value: string, label: string, max: number): string {
   const trimmed = value.trim();

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ChefHat } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -173,28 +173,28 @@ export function RecipeFinderPage() {
   const [formError, setFormError] = useState<string | null>(null);
   // A photo that cannot be read shows under the photo, not under the food list.
   const [photoError, setPhotoError] = useState<string | null>(null);
-  // The last payload that was sent, so "Regenerate" can run it again without re-entering inputs.
-  const lastPayload = useRef<RecipeFinderPayload | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   const tool = useToolRequest<RecipeFinderPayload, RecipeFinderResult>({
-    run: ({ file: uploadFile, items_text, meal, max_time, skill, servings, diet, cuisine }) =>
-      findRecipesAction(uploadFile, items_text, { meal, max_time, skill, servings, diet, cuisine }),
+    run: async ({ file: uploadFile, items_text, meal, max_time, skill, servings, diet, cuisine }) => {
+      const outcome = await findRecipesAction(uploadFile, items_text, {
+        meal,
+        max_time,
+        skill,
+        servings,
+        diet,
+        cuisine,
+      });
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.data;
+    },
     onSuccess: resultState.setValue,
   });
 
-  const startRun = (payload: RecipeFinderPayload) => {
-    lastPayload.current = payload;
-    tool.execute(payload);
-  };
-
-  const regenerate = () => {
-    if (lastPayload.current) tool.execute(lastPayload.current);
-  };
-
   const update = (patch: Partial<RecipeDraft>) => draft.setValue({ ...draft.value, ...patch });
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  // Shared by the form submit and "Regenerate", which uses what is in the form now.
+  const runSearch = async () => {
     if (!file && !draft.value.items_text.trim()) {
       setFormError("Add a photo or list the food you have.");
       return;
@@ -203,6 +203,7 @@ export function RecipeFinderPage() {
     setPhotoError(null);
     let prepared: File | null = null;
     if (file) {
+      setPreparing(true);
       try {
         prepared = await prepareImageForUpload(file);
       } catch (error) {
@@ -212,9 +213,11 @@ export function RecipeFinderPage() {
           document.getElementById("recipe_file-message")?.scrollIntoView({ block: "center" });
         }, 60);
         return;
+      } finally {
+        setPreparing(false);
       }
     }
-    startRun({
+    tool.execute({
       file: prepared,
       items_text: draft.value.items_text,
       meal: draft.value.meal,
@@ -227,11 +230,18 @@ export function RecipeFinderPage() {
     });
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void runSearch();
+  };
+
+  // After a reload the photo is gone, so there may be nothing to run again.
+  const canRegenerate = Boolean(file || draft.value.items_text.trim());
+
   const preferencesSummary = [
     draft.value.servings,
     draft.value.meal !== "Any meal" ? draft.value.meal : null,
     draft.value.max_time !== "No limit" ? draft.value.max_time : null,
-    draft.value.diet.trim() || null,
     draft.value.cuisine.trim() && draft.value.cuisine !== RANDOM_CHOICE ? draft.value.cuisine.trim() : null,
   ]
     .filter(Boolean)
@@ -240,6 +250,7 @@ export function RecipeFinderPage() {
   const reset = () => {
     draft.setValue(DEFAULT_DRAFT);
     resultState.clear();
+    tool.reset();
     setFile(null);
     setFormError(null);
     setPhotoError(null);
@@ -250,7 +261,7 @@ export function RecipeFinderPage() {
   return (
     <ExplainerPageShell
       title="What Can I Cook?"
-      description="Show a photo of your fridge or pantry, or list what you have, and get recipes you can make with it."
+      description="Decide what to eat with what is already at home, and see the little you would still need to buy."
       headerAction={
         <DraftStatus
           status={draft.status}
@@ -280,7 +291,7 @@ export function RecipeFinderPage() {
             disabled={tool.isPending}
           />
           <TextareaField
-            label="Food you have"
+            label="Or list the food you have"
             htmlFor="recipe_items_text"
             placeholder="e.g. eggs, spinach, rice, tomatoes, garlic, feta"
             value={draft.value.items_text}
@@ -288,6 +299,15 @@ export function RecipeFinderPage() {
             error={formError ?? undefined}
             disabled={tool.isPending}
             hint="Add anything the photo misses, or type the whole list."
+          />
+          <InputField
+            label="Allergies or diet (optional)"
+            htmlFor="recipe_diet"
+            placeholder="e.g. vegetarian, gluten-free, no nuts"
+            className={INPUT_CLASS}
+            value={draft.value.diet}
+            onChange={(event) => update({ diet: event.target.value })}
+            disabled={tool.isPending}
           />
           <OptionalSection title="Preferences" summary={preferencesSummary} disabled={tool.isPending}>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -324,15 +344,6 @@ export function RecipeFinderPage() {
                 disabled={tool.isPending}
               />
             </div>
-            <InputField
-              label="Diet or restrictions (optional)"
-              htmlFor="recipe_diet"
-              placeholder="e.g. vegetarian, gluten-free, no nuts"
-              className={INPUT_CLASS}
-              value={draft.value.diet}
-              onChange={(event) => update({ diet: event.target.value })}
-              disabled={tool.isPending}
-            />
             <CuisineField
               value={draft.value.cuisine}
               onChange={(next) => update({ cuisine: next })}
@@ -340,7 +351,7 @@ export function RecipeFinderPage() {
             />
           </OptionalSection>
           <FormActions
-            isPending={tool.isPending}
+            isPending={tool.isPending || preparing}
             error={tool.error}
             submitLabel="Find Recipes"
             submitPendingLabel="Finding recipes…"
@@ -350,7 +361,11 @@ export function RecipeFinderPage() {
       }
       result={
         result ? (
-          <RecipeResults result={result} onRegenerate={regenerate} busy={tool.isPending} />
+          <RecipeResults
+            result={result}
+            onRegenerate={canRegenerate ? () => void runSearch() : undefined}
+            busy={tool.isPending}
+          />
         ) : (
           <EmptyResult
             icon={ChefHat}

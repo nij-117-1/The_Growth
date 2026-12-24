@@ -1,7 +1,7 @@
 // src/features/tools/reminders/components/ReminderCard.tsx
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,27 +25,40 @@ interface ReminderCardProps {
   /** Null until the first client render, so the "next" time is never computed on the server. */
   now: Date | null;
   onToggle: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
-/** One reminder: its name, schedule, next time, an On/Off switch, and delete (which asks first). */
-export function ReminderCard({ reminder, now, onToggle, onDelete }: ReminderCardProps) {
-  const status = now ? describeNext(reminder, now) : reminder.enabled ? "" : "Paused";
+/** One reminder: what, when, the next time, an on/off switch, edit, and delete (which asks first). */
+export function ReminderCard({ reminder, now, onToggle, onEdit, onDelete }: ReminderCardProps) {
+  const status = !reminder.enabled ? "Paused" : now ? describeNext(reminder, now) : "\u00a0";
 
   return (
     <Card>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="truncate font-semibold">{reminder.name}</p>
+            <h2 className="font-semibold break-words">{reminder.name}</h2>
             <p className="text-sm text-muted-foreground">{describeReminder(reminder)}</p>
           </div>
-          <span className="flex size-11 shrink-0 items-center justify-center sm:size-8">
-            <Switch checked={reminder.enabled} onCheckedChange={() => onToggle()} aria-label={`Reminder ${reminder.name}: ${reminder.enabled ? "on" : "off"}`} />
+          <span className="relative flex size-11 shrink-0 items-center justify-center md:size-8">
+            {/* The pseudo-element widens the switch's tap area to the full 44px box. */}
+            <Switch
+              checked={reminder.enabled}
+              onCheckedChange={onToggle}
+              aria-label={`Reminder ${reminder.name}`}
+              className="after:absolute after:inset-0"
+            />
           </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <p className={cn("min-w-0 flex-1 text-sm", reminder.enabled ? "font-semibold" : "text-muted-foreground")}>{status}</p>
+          <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Edit reminder ${reminder.name}`} onClick={onEdit}>
+            <Pencil />
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 sm:size-8" aria-label={`Delete reminder ${reminder.name}`}>
+              <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Delete reminder ${reminder.name}`}>
                 <Trash2 className="text-destructive" />
               </Button>
             </AlertDialogTrigger>
@@ -63,12 +76,6 @@ export function ReminderCard({ reminder, now, onToggle, onDelete }: ReminderCard
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <p
-          aria-live="polite"
-          className={cn("text-sm font-semibold", reminder.enabled ? "text-foreground" : "text-muted-foreground")}
-        >
-          {status}
-        </p>
       </CardContent>
     </Card>
   );

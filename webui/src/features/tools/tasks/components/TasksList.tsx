@@ -12,13 +12,13 @@ import { Card } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import type { TaskScope } from "../lib/scope";
-import { dueDateOptions, filterTasks, searchTasks, SORT_LABELS, sortOpenTasks, sortTasks, type TaskSort } from "../lib/tasks";
+import { dueDateOptions, filterTasks, isOverdue, searchTasks, SORT_LABELS, sortOpenTasks, sortTasks, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
 import { TaskRow } from "./TaskRow";
 
 const SORTS = Object.keys(SORT_LABELS) as TaskSort[];
 export const SEARCH_ID = "task-search";
-const SAMPLE = "Try “Call Ravi tomorrow p1 #Work”";
+export const SAMPLE_TASK = "Pay the electricity bill friday p2";
 
 const VIEW_ICONS: Record<TaskView, LucideIcon> = {
   inbox: Inbox,
@@ -52,6 +52,10 @@ interface TasksListProps {
   onToggle: (task: Task) => void;
   onReschedule: (id: string, dueDate: string | null) => void;
   onRequestDelete: (id: string) => void;
+  /** Moves these overdue tasks to today. */
+  onMoveToToday: (tasks: Task[]) => void;
+  /** Puts the example line in the quick-add box. */
+  onTryExample: () => void;
 }
 
 export function TasksList({
@@ -72,6 +76,8 @@ export function TasksList({
   onToggle,
   onReschedule,
   onRequestDelete,
+  onMoveToToday,
+  onTryExample,
 }: TasksListProps) {
   const projectNames = new Map(store.projects.map((project) => [project.id, project.name]));
   const labelNames = new Map(store.labels.map((label) => [label.id, label.name]));
@@ -86,6 +92,9 @@ export function TasksList({
     : searched;
   const visible = sortTasks(ordered, sort);
 
+  const overdue =
+    !searching && !selecting && scope.view === "today" ? visible.filter((task) => isOverdue(task, today)) : [];
+
   const EmptyIcon = VIEW_ICONS[scope.view];
   const scoped = Boolean(scope.projectId || scope.labelId);
   let emptyText: string;
@@ -93,7 +102,7 @@ export function TasksList({
   else if (searching) emptyText = `No tasks match “${query.trim()}”.`;
   else if (scoped) emptyText = "No open tasks here yet. Add one with the box above.";
   else emptyText = EMPTY_TEXT[scope.view];
-  const firstRun = store.loaded && !searching && !scoped && scope.view === "inbox" && store.tasks.length === 0;
+  const showExample = store.loaded && !searching && scope.view !== "completed" && visible.length === 0;
 
   return (
     <div className="space-y-4">
@@ -107,7 +116,7 @@ export function TasksList({
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search all tasks (press / to focus)"
+            placeholder="Search"
             className="h-11 pl-9 md:h-8"
           />
         </div>
@@ -117,7 +126,7 @@ export function TasksList({
             value={sort}
             onChange={(event) => onSortChange(event.target.value as TaskSort)}
             aria-label="Sort tasks"
-            className="h-11 rounded-md border bg-background px-2 text-sm text-foreground md:h-8 md:px-3"
+            className="h-11 w-24 rounded-md border bg-background px-2 text-sm sm:w-auto text-foreground md:h-8 md:px-3"
           >
             {SORTS.map((option) => (
               <option key={option} value={option}>
@@ -129,13 +138,12 @@ export function TasksList({
         <Button
           type="button"
           variant={selecting ? "secondary" : "outline"}
-          className="h-11 md:h-8"
+          className="h-11 min-w-11 md:h-8"
           aria-pressed={selecting}
           onClick={onToggleSelecting}
         >
           <ListChecks />
           <span className="sr-only sm:not-sr-only">{selecting ? "Done selecting" : "Select"}</span>
-          <span aria-hidden className="sm:hidden">{selecting ? "Done" : "Select"}</span>
         </Button>
       </div>
 
@@ -143,6 +151,15 @@ export function TasksList({
         <p className="text-xs text-muted-foreground">
           Searching all tasks, including completed ones. Clear the search to go back to {scopeLabel}.
         </p>
+      ) : null}
+
+      {overdue.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p className="text-destructive">{overdue.length === 1 ? "1 task is overdue." : `${overdue.length} tasks are overdue.`}</p>
+          <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => onMoveToToday(overdue)}>
+            Move to today
+          </Button>
+        </div>
       ) : null}
 
       {visible.length === 0 ? (
@@ -153,10 +170,19 @@ export function TasksList({
           <p role="status" className="max-w-sm text-sm text-muted-foreground">
             {emptyText}
           </p>
-          {firstRun ? <p className="max-w-sm text-xs text-muted-foreground">{SAMPLE}. Use <kbd className="rounded border px-1">#</kbd> for a project and <kbd className="rounded border px-1">@</kbd> for a label.</p> : null}
+          {showExample ? (
+            <>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                Write it the way you would say it, for example “{SAMPLE_TASK}”. The date and priority are read for you.
+              </p>
+              <Button type="button" variant="outline" className="h-11 md:h-8" onClick={onTryExample}>
+                Try this example
+              </Button>
+            </>
+          ) : null}
         </div>
       ) : (
-        <Card className="divide-y overflow-hidden p-0">
+        <Card className="gap-0 divide-y overflow-hidden p-0">
           {visible.map((task) => (
             <TaskRow
               key={task.id}

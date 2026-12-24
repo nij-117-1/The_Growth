@@ -25,6 +25,8 @@ interface ChatSurfaceProps {
   onChange: (value: string) => void;
   onSubmit: () => void;
   placeholder: string;
+  /** Longest message the tool accepts. */
+  maxLength?: number;
 }
 
 export function ChatSurface({
@@ -39,6 +41,7 @@ export function ChatSurface({
   onChange,
   onSubmit,
   placeholder,
+  maxLength,
 }: ChatSurfaceProps) {
   const canSubmit = value.trim().length > 0 && !pending;
 
@@ -78,6 +81,8 @@ export function ChatSurface({
           <VoiceTextarea
             wrapperClassName="flex-1 min-w-0"
             value={value}
+            maxLength={maxLength}
+            dir="auto"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}

@@ -36,13 +36,13 @@ export async function getNoteAction(id: string): Promise<ActionResult<Note | nul
   }
 }
 
-/** Saves a new note from the capture box. The title is taken from the first line. */
+/** Saves a new note from the capture box. The title stays empty, so lists keep showing the current first line. */
 export async function createNoteAction(body: string): Promise<ActionResult<Note>> {
   try {
     const text = textOf(body, BODY_MAX).trim();
     if (!text) return { ok: false, error: "Type something first. Anything counts." };
     const identity = await getCurrentIdentity();
-    const note = createNote({ body: text });
+    const note = createNote({ title: "", body: text });
     await addStoredNote(identity.username, note);
     return { ok: true, data: note };
   } catch (error) {

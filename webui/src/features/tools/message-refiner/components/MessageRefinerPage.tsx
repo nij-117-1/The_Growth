@@ -18,7 +18,6 @@ import {
 } from "../actions";
 import { toneOptions } from "../options";
 
-const TONE_ARROW_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 import {
   MESSAGE_REFINER_DEFAULTS,
   MESSAGE_REFINER_FORM_KEY,
@@ -29,15 +28,29 @@ import { AUDIENCE_MAX, GOAL_MAX, MESSAGE_MAX } from "../lib/validate";
 import type { MessageRefinerFormValues } from "../types";
 import { MessageRefinerResultView } from "./MessageRefinerResultView";
 
+const TONE_ARROW_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SAVE_DELAY_MS = 600;
+const OFFLINE = { ok: false as const, error: "Could not reach the server. Your text is still here." };
+const EXAMPLE: MessageRefinerFormValues = {
+  message: "hey, cant make the 3pm, stuck in another thing. can we do it later? sorry",
+  tone: "professional",
+  audience: "a client",
+  goal: "agree a new time today or tomorrow",
+};
 
-export function MessageRefinerPage() {
+export function MessageRefinerPage({ owner }: { owner: string }) {
+  // One draft per signed-in user, so a shared browser never shows another person's message.
+  const draftKey = `${MESSAGE_REFINER_FORM_KEY}:${owner}`;
   const [form, setForm] = useState<MessageRefinerFormValues>(MESSAGE_REFINER_DEFAULTS);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [saved, setSaved] = useState<SavedMessageRefinement | null>(null);
   const [resultLoaded, setResultLoaded] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  // True while "Change it with AI" runs, so a new refine cannot race it.
+  const [editing, setEditing] = useState(false);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
 
   const pendingSave = useRef<SavedMessageRefinement | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,32 +60,38 @@ export function MessageRefinerPage() {
     // Hydration pattern: reading a client store into state after mount.
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      const raw = window.localStorage.getItem(MESSAGE_REFINER_FORM_KEY);
-      setForm(restoreForm(raw ? JSON.parse(raw) : null));
+      // A draft saved before drafts were per user moves to the current user, once.
+      const raw = window.localStorage.getItem(draftKey) ?? window.localStorage.getItem(MESSAGE_REFINER_FORM_KEY);
+      const restored = restoreForm(raw ? JSON.parse(raw) : null);
+      window.localStorage.setItem(draftKey, JSON.stringify(restored));
+      window.localStorage.removeItem(MESSAGE_REFINER_FORM_KEY);
+      setForm(restored);
     } catch {
       setForm(MESSAGE_REFINER_DEFAULTS);
     }
     setDraftLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [draftKey]);
 
   useEffect(() => {
     if (!draftLoaded) return;
     try {
-      window.localStorage.setItem(MESSAGE_REFINER_FORM_KEY, JSON.stringify(form));
+      window.localStorage.setItem(draftKey, JSON.stringify(form));
     } catch {
       // Storage may be full or disabled. The draft is only a convenience.
     }
-  }, [draftLoaded, form]);
+  }, [draftKey, draftLoaded, form]);
 
   useEffect(() => {
     let active = true;
-    loadMessageRefinementAction().then((result) => {
-      if (!active) return;
-      if (result.ok) setSaved(result.data);
-      else toast.error(result.error);
-      setResultLoaded(true);
-    });
+    loadMessageRefinementAction()
+      .catch(() => ({ ok: false as const, error: "Could not load your last refined message." }))
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) setSaved(result.data);
+        else toast.error(result.error);
+        setResultLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -105,9 +124,17 @@ export function MessageRefinerPage() {
   }
 
   async function onRefine() {
+    if (pending || editing) return;
+    if (!form.message.trim()) {
+      setMissing(true);
+      messageRef.current?.focus();
+      return;
+    }
+    // Write any waiting hand edit first, so it cannot land on top of the new result.
+    flushSave();
     setPending(true);
     setError(null);
-    const result = await refineMessageAction(form);
+    const result = await refineMessageAction(form).catch(() => OFFLINE);
     setPending(false);
     if (result.ok) {
       setSaved(result.data);
@@ -150,13 +177,14 @@ export function MessageRefinerPage() {
 
   const resultRef = useRef<HTMLDivElement>(null);
   const disabled = pending;
+  const hasDraft = form.message.trim() !== "";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6 lg:max-w-6xl">
       <header className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Message Refiner</h1>
         <p className="text-sm text-muted-foreground">
-          Paste a draft, pick a tone, and say who it is for and what it should achieve.
+          Turn a rough draft into a message you can send: the tone you want, with your facts kept.
         </p>
       </header>
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
@@ -174,14 +202,31 @@ export function MessageRefinerPage() {
               </span>
             </div>
             <VoiceTextarea
+              ref={messageRef}
               id="mr-message"
               className="min-h-40"
               placeholder="e.g. Hi, can we move our call to later? I'm stuck in another meeting."
               value={form.message}
-              onChange={(event) => update("message", event.target.value)}
+              onChange={(event) => {
+                update("message", event.target.value);
+                setMissing(false);
+              }}
+              onKeyDown={(event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  void onRefine();
+                }
+              }}
+              aria-invalid={missing}
+              aria-describedby={missing ? "mr-message-error" : undefined}
               disabled={disabled}
               maxLength={MESSAGE_MAX}
             />
+            {missing ? (
+              <p id="mr-message-error" role="alert" className="text-sm text-destructive">
+                Type or paste the message you want to improve.
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -245,7 +290,7 @@ export function MessageRefinerPage() {
           ) : null}
 
           <div className="flex flex-col gap-2">
-            <Button type="button" onClick={onRefine} disabled={disabled} className="h-11 w-full sm:h-8 sm:w-auto">
+            <Button type="button" onClick={onRefine} disabled={disabled || editing} className="h-11 w-full sm:h-8 sm:w-auto">
               <Sparkles />
               {pending ? "Refining…" : "Refine message"}
             </Button>
@@ -270,7 +315,14 @@ export function MessageRefinerPage() {
 
         {resultLoaded && saved ? (
           <div ref={resultRef} className="scroll-mt-24">
-            <MessageRefinerResultView saved={saved} onChange={changeSaved} onClear={clearResult} />
+            <MessageRefinerResultView
+              saved={saved}
+              locked={pending}
+              busy={editing}
+              onBusyChange={setEditing}
+              onChange={changeSaved}
+              onClear={clearResult}
+            />
           </div>
         ) : null}
 
@@ -278,9 +330,20 @@ export function MessageRefinerPage() {
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
             <MessageSquareText className="size-5" aria-hidden="true" />
             <p>Your refined message will appear here, with a subject line for emails and a list of what changed.</p>
-            <p>
-              Try a draft like &quot;Can we move our call to later?&quot; with the Professional tone.
-            </p>
+            <p>For example, &quot;{EXAMPLE.message}&quot; with the Professional tone.</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 text-foreground sm:h-8"
+              disabled={hasDraft}
+              onClick={() => {
+                setForm(EXAMPLE);
+                setMissing(false);
+                messageRef.current?.focus();
+              }}
+            >
+              {hasDraft ? "Clear your draft to try the example" : "Use this example"}
+            </Button>
           </div>
         ) : null}
       </div>

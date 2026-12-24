@@ -4,7 +4,7 @@ import { RewriterPage } from "@/features/linguistic/rewriter/components/pages/Re
 
 export const metadata: Metadata = {
   title: "Rewriter | Linguistic",
-  description: "Rewrite text to improve quality, adjust tone, or change structure while preserving intent.",
+  description: "Make your writing clearer or change its tone, and see what was changed and why.",
 };
 
 export default function RewriterRoutePage() {

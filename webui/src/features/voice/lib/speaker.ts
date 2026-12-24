@@ -50,21 +50,30 @@ export function stopSpeaking(): void {
 }
 
 /** Resolves when the passage ends or is stopped. Rejects only when the audio itself fails. */
-function playUrl(url: string, mySession: number): Promise<void> {
+function playUrl(url: string, mySession: number, rate: number): Promise<void> {
   return new Promise((resolve, reject) => {
     if (mySession !== session) return resolve();
     const player = new Audio(url);
     audio = player;
+    player.playbackRate = rate;
     player.onended = () => resolve();
     player.onerror = () => reject(new Error("The audio could not be played."));
     player.play().catch(reject);
   });
 }
 
-function speakWithBrowser(passage: string, mySession: number): Promise<void> {
+function speakWithBrowser(passage: string, mySession: number, { lang, rate = 1 }: SpeakOptions): Promise<void> {
   return new Promise((resolve) => {
     if (mySession !== session || !("speechSynthesis" in window)) return resolve();
     const utterance = new SpeechSynthesisUtterance(passage);
+    utterance.rate = rate;
+    if (lang) {
+      utterance.lang = lang;
+      // Some browsers ignore `lang` alone, so also pick a matching voice when there is one.
+      const prefix = lang.slice(0, 2);
+      const voice = window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith(prefix));
+      if (voice) utterance.voice = voice;
+    }
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();
     window.speechSynthesis.speak(utterance);
@@ -74,10 +83,15 @@ function speakWithBrowser(passage: string, mySession: number): Promise<void> {
 export interface SpeakOptions {
   /** True when the user's text-to-speech endpoint is set up. Otherwise the browser voice is used. */
   serverVoice: boolean;
+  /** BCP 47 tag of the text. Sets the browser voice; a server voice detects the language itself. */
+  lang?: string;
+  /** Playback speed, 1 by default. */
+  rate?: number;
 }
 
 /** Reads the text aloud. `id` identifies the control that started it, so its button can show "stop". */
-export async function speak(id: string, markdown: string, { serverVoice }: SpeakOptions): Promise<void> {
+export async function speak(id: string, markdown: string, options: SpeakOptions): Promise<void> {
+  const { serverVoice, rate = 1 } = options;
   stopSpeaking();
   const mySession = session;
   activeId = id;
@@ -90,7 +104,7 @@ export async function speak(id: string, markdown: string, { serverVoice }: Speak
     for (const passage of passages) {
       if (mySession !== session) return;
       if (!serverVoice) {
-        await speakWithBrowser(passage, mySession);
+        await speakWithBrowser(passage, mySession, options);
         continue;
       }
 
@@ -106,7 +120,7 @@ export async function speak(id: string, markdown: string, { serverVoice }: Speak
         const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
         if (body.code === "not-configured") {
           // Setup changed since the page loaded. Read with the browser voice from here on.
-          await speakWithBrowser(passage, mySession);
+          await speakWithBrowser(passage, mySession, options);
           continue;
         }
         throw new Error(body.error ?? "Could not read this text aloud.");
@@ -114,7 +128,7 @@ export async function speak(id: string, markdown: string, { serverVoice }: Speak
 
       const url = URL.createObjectURL(await response.blob());
       audioUrl = url;
-      await playUrl(url, mySession);
+      await playUrl(url, mySession, rate);
       if (audioUrl === url) {
         URL.revokeObjectURL(url);
         audioUrl = null;

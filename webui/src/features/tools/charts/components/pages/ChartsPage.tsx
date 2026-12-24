@@ -1,15 +1,12 @@
-// src/features/tools/charts/components/pages/ChartsPage.tsx
 /**
  * Chart.js Generator tool page. Persisted form wired to the generate Server
- * Action. Generated code feeds back into "Previous Code" (with a localStorage
- * version history) so each run refines the last output, and the chart gets a
- * live pan/zoom/download/copy preview.
+ * Action. Generated code feeds back into "Chart code" (with a version history)
+ * so each run changes the current chart until the user starts a new one.
  */
 "use client";
 
-import { useState } from "react";
-import type { z } from "zod";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Plus } from "lucide-react";
+import { useWatch } from "react-hook-form";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -18,6 +15,8 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { TextareaField } from "@/features/learning/explainer/components/fields";
+import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -26,26 +25,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChartsFormSchema, type ChartResponse } from "../../types";
+import { ChartsFormSchema, type ChartResponse, type ChartsActionInput, type ChartsFormValues } from "../../types";
 import { generateChartAction } from "../../actions/generate";
 import { useChartHistory } from "../../lib/history";
 import { ChartsResult } from "../results/ChartsResult";
 
-type ChartsFormValues = z.infer<typeof ChartsFormSchema>;
-
 const STORAGE_KEY = "tools.charts.generate.v1";
 
+const EXAMPLES = [
+  {
+    name: "Bar",
+    data_input: "Month, Sales\nJan, 12\nFeb, 19\nMar, 3",
+    custom_instructions: "Bar chart of monthly sales, blue bars with rounded corners.",
+  },
+  {
+    name: "Line",
+    data_input: "Week, Visitors, Sign-ups\n1, 420, 31\n2, 510, 40\n3, 480, 52\n4, 640, 61",
+    custom_instructions: "Line chart with two smooth lines and a legend.",
+  },
+  {
+    name: "Doughnut",
+    data_input: "Rent 1200, Food 450, Travel 180, Savings 600",
+    custom_instructions: "Doughnut chart of my monthly budget with percentages in the labels.",
+  },
+];
+
 const DEFAULTS: ChartsFormValues = {
-  data_input:
-    "[{ label: 'Jan', value: 12 }, { label: 'Feb', value: 19 }, { label: 'Mar', value: 3 }]",
-  custom_instructions: "Bar chart, blue bars, dark theme, rounded corners.",
+  data_input: EXAMPLES[0].data_input,
+  custom_instructions: EXAMPLES[0].custom_instructions,
   previous_code: "",
 };
 
-function codeSnippet(code: string) {
-  const firstLine = code.split("\n").find((line) => line.trim()) ?? "";
-  const trimmed = firstLine.trim();
-  return trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
+async function runChart(input: ChartsActionInput): Promise<ChartResponse> {
+  const done = trackSessionWork("tools.charts");
+  try {
+    const response = await generateChartAction(input);
+    if (!response.ok) throw new Error(response.error);
+    return response.data;
+  } finally {
+    done();
+  }
 }
 
 export function ChartsPage() {
@@ -54,47 +73,53 @@ export function ChartsPage() {
     storageKey: STORAGE_KEY,
     defaults: DEFAULTS,
   });
+  const { form, result, setResult } = persisted;
   const { versions, addVersion } = useChartHistory();
 
-  const tool = useToolRequest<ChartsFormValues, ChartResponse>({
-    run: generateChartAction,
-    onSuccess: (data) => {
-      persisted.setResult(data);
-      persisted.form.setValue("previous_code", data.chart_div_code, { shouldDirty: true });
-      addVersion(data.chart_div_code);
+  const tool = useToolRequest<ChartsActionInput, ChartResponse>({
+    run: runChart,
+    onSuccess: (data, input) => {
+      form.setValue("previous_code", data.chart_div_code, { shouldDirty: true });
+      setResult(data);
+      addVersion(data.chart_div_code, input.custom_instructions);
     },
   });
 
-  const errors = persisted.form.formState.errors;
-  const result = tool.data ?? persisted.result;
+  const errors = form.formState.errors;
+  const previousCode = useWatch({ control: form.control, name: "previous_code" }) ?? "";
+  const hasChart = previousCode.trim().length > 0;
 
-  const resultCode = result?.chart_div_code ?? "";
-  const [lastResultCode, setLastResultCode] = useState(resultCode);
-  const [previewCode, setPreviewCode] = useState(resultCode);
-  if (resultCode !== lastResultCode) {
-    setLastResultCode(resultCode);
-    setPreviewCode(resultCode);
-  }
-
-  const handleRender = () => {
-    const customCode = persisted.form.getValues("previous_code");
-    if (customCode.trim()) setPreviewCode(customCode);
+  /** Shows code that did not come from a run just now: an edit or an old version. */
+  const showCode = (code: string) => {
+    form.setValue("previous_code", code, { shouldDirty: true });
+    setResult({ answer_message: "", chart_div_code: code, status: "success" });
   };
 
   const handleRestore = (savedAt: string) => {
     const version = versions.find((entry) => entry.savedAt === savedAt);
-    if (!version) return;
-    persisted.form.setValue("previous_code", version.code, { shouldDirty: true });
-    setPreviewCode(version.code);
+    if (version) showCode(version.code);
+  };
+
+  const handleStartNew = () => {
+    form.setValue("previous_code", "", { shouldDirty: true });
+    tool.reset();
+    setResult(null);
+  };
+
+  const applyExample = (example: (typeof EXAMPLES)[number]) => {
+    handleStartNew();
+    form.setValue("data_input", example.data_input, { shouldDirty: true, shouldValidate: true });
+    form.setValue("custom_instructions", example.custom_instructions, { shouldDirty: true, shouldValidate: true });
   };
 
   return (
     <ExplainerPageShell
       title="Chart.js Generator"
-      description="Generate a Chart.js HTML/JS visualization from raw data and your style preferences."
+      description="Turn your numbers into a chart you can download or paste into a web page."
       hasResult={Boolean(result)}
       busy={tool.isPending}
       busyLabel="Plotting your chart…"
+      onStop={tool.cancel}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -104,53 +129,63 @@ export function ChartsPage() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            AI-generated code. When you generate, your data input, custom instructions and
-            previous code are sent to the AI model. The preview loads Chart.js from a CDN.
-          </p>
+        <form onSubmit={form.handleSubmit(tool.execute)} className="space-y-4">
+          <div role="group" aria-label="Load an example" className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Examples:</span>
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.name}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 sm:h-8"
+                onClick={() => applyExample(example)}
+                disabled={tool.isPending}
+              >
+                {example.name}
+              </Button>
+            ))}
+          </div>
           <TextareaField
-            label="Data Input"
+            label="Your data"
             htmlFor="data_input"
-            placeholder="JSON, CSV, or plain text…"
+            placeholder="Paste CSV, JSON, or plain text such as: Jan 12, Feb 19, Mar 3"
             className="min-h-32"
             disabled={tool.isPending}
-            {...persisted.form.register("data_input")}
+            {...form.register("data_input")}
             error={errors.data_input?.message}
           />
           <TextareaField
-            label="Custom Instructions"
+            label={hasChart ? "What should change?" : "What chart do you want?"}
             htmlFor="custom_instructions"
             placeholder="Chart type, colors, labels, theme…"
             disabled={tool.isPending}
-            {...persisted.form.register("custom_instructions")}
+            {...form.register("custom_instructions")}
             error={errors.custom_instructions?.message}
           />
-          <OptionalFields label="Refine previous code & versions">
-          <TextareaField
-            label="Previous Code (optional)"
-            htmlFor="previous_code"
-            placeholder="Existing Chart.js code to refactor…"
-            className="min-h-32"
-            disabled={tool.isPending}
-            {...persisted.form.register("previous_code")}
-            error={errors.previous_code?.message}
-            hint="Generated code is fed back here, so each run refines the previous result."
-          />
+          <OptionalFields label="Start from your own code">
+            <TextareaField
+              label="Chart code (optional)"
+              htmlFor="previous_code"
+              placeholder="Paste Chart.js code to change it…"
+              className="min-h-32 font-mono"
+              disabled={tool.isPending}
+              {...form.register("previous_code")}
+              error={errors.previous_code?.message}
+              hint="Each run changes this code. New charts are filled in here."
+            />
+          </OptionalFields>
           {versions.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="restore-version" className="text-sm font-medium">
-                Restore a previous version
+                Earlier versions
               </Label>
-              <Select onValueChange={handleRestore} disabled={tool.isPending}>
-                <SelectTrigger
-                  id="restore-version"
-                  className="w-full h-11 sm:h-8 data-[size=default]:h-11 sm:data-[size=default]:h-8"
-                >
-                  <SelectValue placeholder="Pick a past version…" />
+              <Select value="" onValueChange={handleRestore} disabled={tool.isPending}>
+                <SelectTrigger id="restore-version" className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-8">
+                  <SelectValue placeholder="Show an earlier chart…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {versions.map((version) => (
+                  {[...versions].reverse().map((version) => (
                     <SelectItem key={version.savedAt} value={version.savedAt}>
                       {new Date(version.savedAt).toLocaleString([], {
                         month: "short",
@@ -158,31 +193,52 @@ export function ChartsPage() {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
-                      {" — "}
-                      {codeSnippet(version.code)}
+                      {version.label ? ` · ${version.label.slice(0, 40)}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           )}
-          </OptionalFields>
+          <p className="text-xs text-muted-foreground">
+            AI-generated. Your data, instructions and chart code are sent to the AI model. The preview
+            downloads Chart.js from a public CDN.
+          </p>
+          {(hasChart || result) && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full gap-2 sm:h-9"
+              onClick={handleStartNew}
+              disabled={tool.isPending}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              Start a new chart
+            </Button>
+          )}
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
-            submitLabel="Generate Chart"
+            submitLabel={hasChart ? "Update chart" : "Generate chart"}
             submitPendingLabel="Plotting…"
           />
         </form>
       }
       result={
         result ? (
-          <ChartsResult result={result} previewCode={previewCode} onRender={handleRender} />
+          <ChartsResult
+            result={result}
+            busy={tool.isPending}
+            onEdit={showCode}
+            onFix={(error) =>
+              tool.execute({ ...form.getValues(), previous_code: result.chart_div_code, render_error: error.slice(0, 2000) })
+            }
+          />
         ) : (
           <EmptyResult
             icon={BarChart3}
             title="No chart yet"
-            description="Paste some data and describe the chart you want, for example monthly sales as a bar chart."
+            description={'Paste data such as "Jan 12, Feb 19, Mar 3", say "bar chart, blue bars", and generate. Or pick an example.'}
           />
         )
       }

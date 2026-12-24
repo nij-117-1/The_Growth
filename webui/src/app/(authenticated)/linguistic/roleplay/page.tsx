@@ -5,7 +5,7 @@ import { RoleplayPage } from "@/features/linguistic/roleplay/components/pages/Ro
 
 export const metadata: Metadata = {
   title: "Roleplay Chat | Linguistic",
-  description: "Step into a scene with any persona you describe and hold an in-character conversation.",
+  description: "Practise a real conversation with a character in your target language, with coaching on every line.",
 };
 
 export default function RoleplayRoutePage() {

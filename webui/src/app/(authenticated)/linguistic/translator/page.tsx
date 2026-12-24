@@ -4,7 +4,7 @@ import { TranslatorPage } from "@/features/linguistic/translator/components/page
 
 export const metadata: Metadata = {
   title: "Translator | Linguistic",
-  description: "Contextual translation with a chosen tone and cultural notes.",
+  description: "Translate between your two languages, listen, learn the key phrases, and practise.",
 };
 
 export default function TranslatorRoutePage() {

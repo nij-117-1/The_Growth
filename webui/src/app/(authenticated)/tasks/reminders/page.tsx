@@ -7,7 +7,7 @@ import { readUserData } from "@/features/user-data/lib/user-data-store";
 
 export const metadata: Metadata = {
   title: "Reminders | Tasks",
-  description: "Repeat reminders every few minutes, hours, or days, within your active hours and weekdays.",
+  description: "Get nudged to repeat a small habit, only in the hours and on the days you choose.",
 };
 
 export default async function TaskRemindersRoutePage() {

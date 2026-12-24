@@ -1,34 +1,16 @@
-// src/features/tools/ai-detector/components/results/ScoreBar.tsx
-/**
- * Colored 0–1 score meter shared by the detection and humanize result cards.
- * "risk" colors high values as danger (AI likelihood); "confidence" colors
- * high values as success (pass-as-human confidence).
- */
+/** 0 to 1 "reads like AI" meter. Higher is coloured as more AI-like. */
 "use client";
 
 import { cn } from "@/lib/utils";
 
-interface ScoreBarProps {
-  value: number;
-  label: string;
-  caption?: string;
-  variant: "risk" | "confidence";
-}
-
-function barColor(variant: "risk" | "confidence", value: number): string {
-  if (variant === "risk") {
-    if (value >= 0.7) return "bg-destructive";
-    if (value >= 0.4) return "bg-amber-500";
-    return "bg-success";
-  }
-  if (value >= 0.7) return "bg-success";
+function barColor(value: number): string {
+  if (value >= 0.7) return "bg-destructive";
   if (value >= 0.4) return "bg-amber-500";
-  return "bg-destructive";
+  return "bg-success";
 }
 
-export function ScoreBar({ value, label, caption, variant }: ScoreBarProps) {
-  const clamped = Math.min(1, Math.max(0, value));
-  const percent = Math.round(clamped * 100);
+export function ScoreBar({ value, label }: { value: number; label: string }) {
+  const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
 
   return (
     <div className="space-y-1.5">
@@ -44,12 +26,8 @@ export function ScoreBar({ value, label, caption, variant }: ScoreBarProps) {
         aria-label={label}
         className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
-        <div
-          className={cn("h-full rounded-full transition-all duration-500 motion-reduce:transition-none", barColor(variant, clamped))}
-          style={{ width: `${percent}%` }}
-        />
+        <div className={cn("h-full rounded-full", barColor(percent / 100))} style={{ width: `${percent}%` }} />
       </div>
-      {caption && <p className="text-xs text-muted-foreground">{caption}</p>}
     </div>
   );
 }

@@ -40,6 +40,14 @@ export function displayTitle(note: Note): string {
 }
 
 /** Lowercase #tags found in the text, without the # sign, sorted and unique. */
+/** The text under a list row's title. Skips the first line when the title already shows it in full. */
+export function previewText(note: Note): string {
+  const body = note.body.trim();
+  const title = displayTitle(note);
+  if (body !== title && !body.startsWith(`${title}\n`)) return body;
+  return body.slice(title.length).trim();
+}
+
 export function extractTags(text: string): string[] {
   const found = new Set<string>();
   for (const match of text.matchAll(TAG_PATTERN)) {

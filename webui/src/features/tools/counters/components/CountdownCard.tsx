@@ -1,9 +1,7 @@
 // src/features/tools/counters/components/CountdownCard.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,11 +16,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import {
-  requestNotifyPermission,
-  showBrowserNotification,
-} from "@/features/tools/reminders/lib/browser-notify";
-import { formatClock, idleTimer, pauseTimer, remainingMs, startTimer, syncTimer } from "../lib/timer";
+import { requestNotifyPermission } from "@/features/tools/reminders/lib/browser-notify";
+import { primeBeep } from "../lib/beep";
+import { formatClock, idleTimer, pauseTimer, remainingMs, startTimer } from "../lib/timer";
 import type { Countdown, TimerState, TimerStatus } from "../types";
 
 const STATUS_TEXT: Record<TimerStatus, string> = {
@@ -35,41 +31,16 @@ const STATUS_TEXT: Record<TimerStatus, string> = {
 interface CountdownCardProps {
   countdown: Countdown;
   timer: TimerState;
+  /** Current time from the page clock, 0 before its first tick. */
+  now: number;
   onChange: (timer: TimerState) => void;
   onDelete: () => void;
 }
 
 /** One countdown: the time left, its progress, and buttons for start, pause, and reset. Delete asks first. */
-export function CountdownCard({ countdown, timer, onChange, onDelete }: CountdownCardProps) {
+export function CountdownCard({ countdown, timer, now, onChange, onDelete }: CountdownCardProps) {
   const durationMs = countdown.durationSec * 1000;
   const running = timer.status === "running";
-  // 0 until the first client tick, so server-rendered markup never shows a stale running clock.
-  const [now, setNow] = useState(0);
-
-  // The interval reads the latest timer through a ref so it never saves stale state.
-  const latest = useRef({ timer, onChange, name: countdown.name });
-  useEffect(() => {
-    latest.current = { timer, onChange, name: countdown.name };
-  });
-
-  useEffect(() => {
-    if (!running) return;
-    // Seed the clock immediately so the first frame is not stale.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNow(Date.now());
-    const id = setInterval(() => {
-      const current = Date.now();
-      const { timer: active, onChange: save, name } = latest.current;
-      setNow(current);
-      if (active.status === "running" && active.endsAt !== null && current >= active.endsAt) {
-        save(syncTimer(active, current));
-        toast.success(`Time is up: ${name}`);
-        showBrowserNotification("Time is up", name);
-      }
-    }, 250);
-    return () => clearInterval(id);
-  }, [running]);
-
   const left = running && now > 0 ? remainingMs(timer, now) : timer.remainingMs;
   const done = timer.status === "done";
   const toggleLabel = running ? "Pause" : timer.status === "paused" ? "Resume" : "Start";
@@ -77,7 +48,6 @@ export function CountdownCard({ countdown, timer, onChange, onDelete }: Countdow
 
   function togglePlay() {
     const current = Date.now();
-    setNow(current);
     if (running) {
       onChange(pauseTimer(timer, current));
       return;
@@ -85,23 +55,23 @@ export function CountdownCard({ countdown, timer, onChange, onDelete }: Countdow
     const next = startTimer(timer, current);
     onChange(next);
     if (next.status === "running") {
+      primeBeep();
       // Called synchronously from the click so the browser treats it as a user gesture.
       void requestNotifyPermission();
     }
   }
 
   function reset() {
-    setNow(Date.now());
     onChange(idleTimer(durationMs));
   }
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center gap-2 space-y-0">
-        <CardTitle className="min-w-0 flex-1 truncate">{countdown.name}</CardTitle>
+      <CardHeader className="flex items-center gap-1">
+        <CardTitle className="min-w-0 flex-1 break-words">{countdown.name}</CardTitle>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Delete ${countdown.name}`}>
+            <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Delete ${countdown.name}`}>
               <Trash2 className="text-destructive" />
             </Button>
           </AlertDialogTrigger>
@@ -140,49 +110,30 @@ export function CountdownCard({ countdown, timer, onChange, onDelete }: Countdow
           aria-valuenow={Math.round((1 - fraction) * 100)}
           className="h-2 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${fraction * 100}%` }} />
+          <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${fraction * 100}%` }} />
         </div>
         <p aria-live="polite" className={cn("text-sm", done ? "font-semibold text-primary" : "text-muted-foreground")}>
           {STATUS_TEXT[timer.status]}
         </p>
 
-        <div className="flex items-center justify-between">
-          {done ? (
-            <span />
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11 rounded-full"
-              aria-label={`Reset ${countdown.name}`}
-              disabled={timer.status === "idle"}
-              onClick={reset}
-            >
-              <RotateCcw />
-            </Button>
-          )}
-          {done ? (
-            <Button
-              type="button"
-              size="icon"
-              className="size-11 rounded-full"
-              aria-label={`Restart ${countdown.name}`}
-              onClick={reset}
-            >
-              <RotateCcw />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="icon"
-              className="size-11 rounded-full"
-              aria-label={`${toggleLabel} ${countdown.name}`}
-              onClick={togglePlay}
-            >
+        <div className="flex gap-2">
+          {done ? null : (
+            <Button type="button" className="h-11 flex-1 md:h-9" aria-label={`${toggleLabel} ${countdown.name}`} onClick={togglePlay}>
               {running ? <Pause /> : <Play />}
+              {toggleLabel}
             </Button>
           )}
+          <Button
+            type="button"
+            variant={done ? "default" : "outline"}
+            className={cn("h-11 md:h-9", done && "flex-1")}
+            aria-label={`${done ? "Restart" : "Reset"} ${countdown.name}`}
+            disabled={timer.status === "idle"}
+            onClick={reset}
+          >
+            <RotateCcw />
+            {done ? "Restart" : "Reset"}
+          </Button>
         </div>
       </CardContent>
     </Card>

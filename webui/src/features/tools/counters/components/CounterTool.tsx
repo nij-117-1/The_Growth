@@ -3,24 +3,33 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { VoiceInput } from "@/features/voice";
 import type { CounterStore } from "../hooks/useCounterStore";
 import { MAX_ITEMS, NAME_MAX, parseTarget } from "../lib/counters";
-import { PERIOD_LABELS, PERIODS } from "../lib/periods";
-import type { CounterPeriod } from "../types";
+import { displayCount, PERIOD_LABELS, PERIODS } from "../lib/periods";
+import type { Counter, CounterPeriod } from "../types";
 import { CounterCard } from "./CounterCard";
+
+const EXAMPLES: { label: string; name: string; target: number; period: CounterPeriod }[] = [
+  { label: "8 glasses of water a day", name: "Glasses of water", target: 8, period: "daily" },
+  { label: "3 workouts a week", name: "Workouts", target: 3, period: "weekly" },
+  { label: "100 push-ups in total", name: "Push-ups", target: 100, period: "none" },
+];
 
 export function CounterTool({ store }: { store: CounterStore }) {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [period, setPeriod] = useState<CounterPeriod>("none");
-  const [error, setError] = useState<string | null>(null);
-  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: "name" | "target"; message: string } | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const full = store.counters.length >= MAX_ITEMS;
+  const empty = store.counters.length === 0;
+  const showForm = !full && (empty || formOpen);
 
   // Periods roll over at midnight, Monday or the first of the month, so the view keeps time.
   useEffect(() => {
@@ -28,94 +37,123 @@ export function CounterTool({ store }: { store: CounterStore }) {
     return () => clearInterval(id);
   }, []);
 
+  const invalid = (field: "name" | "target") =>
+    error?.field === field ? { "aria-invalid": true, "aria-describedby": "counter-error" } : {};
+
+  function add(counterName: string, goal: number, repeats: CounterPeriod) {
+    store.addCounter(counterName, goal, repeats);
+    setNow(new Date());
+    toast.success(`Added ${counterName}`);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (full) return;
     const parsed = parseTarget(target);
-    if (name.trim() === "") {
-      setAdded(null);
-      setError("Give the counter a name.");
-      return;
-    }
-    if (parsed === null) {
-      setAdded(null);
-      setError("Target must be a whole number from 1 to 100000.");
-      return;
-    }
-    const counterName = name.trim().slice(0, NAME_MAX);
-    store.addCounter(counterName, parsed, period);
+    if (name.trim() === "") return setError({ field: "name", message: "Give the counter a name." });
+    if (parsed === null) return setError({ field: "target", message: "Target must be a whole number from 1 to 100000." });
+    add(name.trim().slice(0, NAME_MAX), parsed, period);
     setName("");
     setTarget("");
     setError(null);
-    setAdded(`Added ${counterName}.`);
+    setFormOpen(false);
   }
 
-  const message = full ? "You have reached the limit. Delete a counter to add another." : error;
+  function reset(counter: Counter) {
+    const before = displayCount(counter, new Date());
+    store.resetCount(counter.id);
+    toast(`Reset ${counter.name} to 0`, {
+      duration: 8000,
+      action: { label: "Undo", onClick: () => store.changeCount(counter.id, before) },
+    });
+  }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-end">
-        <div className="space-y-2">
-          <Label htmlFor="counter-name">Counter name</Label>
-          <VoiceInput className="h-11 md:h-8"
-            id="counter-name"
-            placeholder="e.g. Drink water"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={NAME_MAX}
+    <div className="space-y-4">
+      {!empty ? (
+        <div className="flex items-center justify-end">
+          <Button
+            variant={showForm ? "ghost" : "outline"}
+            className="h-11 w-full sm:w-auto md:h-8"
             disabled={full}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="counter-target">{period === "none" ? "Target" : "Target per period"}</Label>
-          <Input className="h-11 md:h-8"
-            id="counter-target"
-            inputMode="numeric"
-            placeholder="e.g. 8"
-            value={target}
-            onChange={(event) => setTarget(event.target.value)}
-            maxLength={6}
-            disabled={full}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="counter-period">Repeats</Label>
-          <select
-            id="counter-period"
-            value={period}
-            onChange={(event) => setPeriod(event.target.value as CounterPeriod)}
-            disabled={full}
-            className="h-11 w-full rounded-md border bg-background px-3 text-sm text-foreground md:h-8"
+            aria-expanded={showForm}
+            onClick={() => setFormOpen((value) => !value)}
           >
-            {PERIODS.map((option) => (
-              <option key={option} value={option}>
-                {PERIOD_LABELS[option]}
-              </option>
-            ))}
-          </select>
+            {showForm ? null : <Plus />}
+            {full ? `Limit of ${MAX_ITEMS} reached` : showForm ? "Cancel" : "New counter"}
+          </Button>
         </div>
-        <Button type="submit" disabled={full}>
-          <Plus />
-          {full ? "Limit reached" : "Add counter"}
-        </Button>
-        <div className="sm:col-span-3 space-y-1">
-          {!error && added ? (
-            <p aria-live="polite" className="text-sm font-semibold text-primary">
-              {added}
-            </p>
-          ) : null}
-          {message ? (
-            <p role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
-          ) : null}
-        </div>
-      </form>
+      ) : null}
 
-      {store.counters.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No counters yet. For example, &quot;Drink water&quot; with a target of 8.
-        </p>
+      {showForm ? (
+        <form noValidate onChange={() => setError(null)} onSubmit={submit} className="space-y-3 rounded-xl border p-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_9rem_auto] lg:items-end">
+            <div className="space-y-2">
+              <Label htmlFor="counter-name">What are you counting?</Label>
+              <VoiceInput
+                id="counter-name"
+                placeholder="e.g. Glasses of water"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={NAME_MAX}
+                {...invalid("name")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="counter-target">Target</Label>
+              <Input
+                id="counter-target"
+                inputMode="numeric"
+                placeholder="e.g. 8"
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                maxLength={6}
+                {...invalid("target")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="counter-period">Starts over</Label>
+              <select
+                id="counter-period"
+                value={period}
+                onChange={(event) => setPeriod(event.target.value as CounterPeriod)}
+                className="h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base text-foreground md:h-8 md:text-sm"
+              >
+                {PERIODS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === "none" ? "Never" : PERIOD_LABELS[option]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button type="submit" className="h-11 self-end md:h-8">
+              <Plus />
+              Add counter
+            </Button>
+          </div>
+          {error ? (
+            <p id="counter-error" role="alert" className="text-sm text-destructive">
+              {error.message}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+
+      {empty ? (
+        <div className="space-y-3 rounded-xl border border-dashed p-6 text-center">
+          <p className="text-sm text-muted-foreground">No counters yet. Add your own above, or start with one of these.</p>
+          <div className="flex flex-col justify-center gap-2 sm:flex-row sm:flex-wrap">
+            {EXAMPLES.map((example) => (
+              <Button
+                key={example.label}
+                variant="outline"
+                className="h-11 md:h-8"
+                onClick={() => add(example.name, example.target, example.period)}
+              >
+                {example.label}
+              </Button>
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {store.counters.map((counter) => (
@@ -124,7 +162,8 @@ export function CounterTool({ store }: { store: CounterStore }) {
               counter={counter}
               now={now}
               onChange={(delta) => store.changeCount(counter.id, delta)}
-              onReset={() => store.resetCount(counter.id)}
+              onReset={() => reset(counter)}
+              onEdit={(nextName, nextTarget) => store.editCounter(counter.id, nextName, nextTarget)}
               onDelete={() => store.removeCounter(counter.id)}
             />
           ))}

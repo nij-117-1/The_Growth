@@ -4,7 +4,7 @@ import { FibPage } from "@/features/linguistic/language-tester/components/pages/
 
 export const metadata: Metadata = {
   title: "Fill in the Blank | Linguistic",
-  description: "Generate fill-in-the-blank sentences and get answers evaluated for typos and grammar.",
+  description: "Type the missing word and get help with each mistake.",
 };
 
 export default function FibRoutePage() {

@@ -4,16 +4,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { NotebookPen, Pin, Plus } from "lucide-react";
+import { NotebookPen, Pin } from "lucide-react";
 import { toast } from "sonner";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { listNotesAction, togglePinAction } from "../actions";
-import { allTags, displayTitle, filterNotes, formatUpdated, noteTags } from "../lib/notes";
+import { allTags, displayTitle, filterNotes, formatUpdated, noteTags, previewText } from "../lib/notes";
 import type { Note } from "../types";
+import { QuickCapture } from "./QuickCapture";
 
-export function NotesPage() {
+export function NotesPage({ owner }: { owner: string }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,16 +24,19 @@ export function NotesPage() {
 
   useEffect(() => {
     let active = true;
-    listNotesAction().then((result) => {
-      if (!active) return;
-      if (result.ok) {
-        setError(null);
-        setNotes(result.data);
-      } else {
-        setError(result.error);
-      }
-      setLoaded(true);
-    });
+    listNotesAction()
+      .catch(() => ({ ok: false as const, error: "Check your connection and try again." }))
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          setError(null);
+          // A note captured while the list was loading may not be in the reply yet.
+          setNotes((prev) => [...prev.filter((note) => !result.data.some((item) => item.id === note.id)), ...result.data]);
+        } else {
+          setError(result.error);
+        }
+        setLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -44,7 +48,7 @@ export function NotesPage() {
   const searching = query.trim() !== "" || activeTag !== null;
 
   async function togglePin(id: string) {
-    const result = await togglePinAction(id);
+    const result = await togglePinAction(id).catch(() => ({ ok: false as const, error: "Could not pin the note. Try again." }));
     if (!result.ok) {
       toast.error(result.error);
       return;
@@ -55,29 +59,37 @@ export function NotesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Brain Dump &amp; Notes</h1>
-          <p className="text-sm text-muted-foreground">
-            Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.
-          </p>
-        </div>
-        <Link href="/tools/brain-dump/new" className={buttonVariants({ className: "h-11 sm:h-8" })}>
-          <Plus />
-          New note
-        </Link>
-      </div>
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Brain Dump &amp; Notes</h1>
+        <p className="text-sm text-muted-foreground">
+          Get it out of your head: type anything, save it, and sort it out later. Add #tags to group ideas.
+        </p>
+      </header>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="bd-search">Search notes</Label>
-        <VoiceInput className="h-11 md:h-8"
-          id="bd-search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="e.g. groceries, #work"
-          maxLength={200}
-        />
-      </div>
+      <QuickCapture
+        owner={owner}
+        autoFocus
+        onSaved={(note) => {
+          setNotes((prev) => [note, ...prev]);
+          // Clear filters so the new note is visible.
+          setQuery("");
+          setTag(null);
+        }}
+      />
+
+      {notes.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="bd-search">Search your notes</Label>
+          <VoiceInput
+            className="h-11 md:h-8"
+            id="bd-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="e.g. groceries, #work"
+            maxLength={200}
+          />
+        </div>
+      ) : null}
 
       {tags.length > 0 ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
@@ -123,19 +135,19 @@ export function NotesPage() {
         </div>
       ) : null}
 
-      {!loaded ? <p className="text-sm text-muted-foreground">Loading notes…</p> : null}
+      {!loaded ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading notes…
+        </p>
+      ) : null}
 
       {loaded && !error && notes.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
-          <NotebookPen className="size-8 text-muted-foreground" />
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center">
+          <NotebookPen className="size-6 text-muted-foreground" aria-hidden="true" />
           <p className="font-medium">No notes yet</p>
           <p className="text-sm text-muted-foreground">
-            Start with something like &quot;Call the bank about the card #admin&quot;.
+            Try &quot;Call the bank about the card #admin&quot;. Messy is fine.
           </p>
-          <Link href="/tools/brain-dump/new" className={buttonVariants({ className: "h-11 sm:h-9" })}>
-            <Plus />
-            New note
-          </Link>
         </div>
       ) : null}
 
@@ -169,6 +181,7 @@ export function NotesPage() {
 
 function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void }) {
   const title = displayTitle(note);
+  const preview = previewText(note);
   const meta = [note.pinned ? "Pinned" : null, formatUpdated(note.updatedAt), ...noteTags(note).map((item) => `#${item}`)]
     .filter(Boolean)
     .join(" · ");
@@ -181,7 +194,7 @@ function NoteRow({ note, onTogglePin }: { note: Note; onTogglePin: () => void })
         aria-label={`Open note ${title}`}
       >
         <span className="truncate font-semibold">{title}</span>
-        {note.body ? <span className="line-clamp-2 text-sm text-muted-foreground">{note.body}</span> : null}
+        {preview ? <span className="line-clamp-2 text-sm break-words text-muted-foreground">{preview}</span> : null}
         {meta ? <span className="truncate text-xs text-muted-foreground">{meta}</span> : null}
       </Link>
       <Button

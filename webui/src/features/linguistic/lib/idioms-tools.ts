@@ -12,7 +12,7 @@ export const idiomsTools: LearningTool[] = [
     title: "Idioms",
     shortTitle: "Idioms",
     description:
-      "Learn an idiomatic expression in a target language with meaning, cultural context, and a dialogue.",
+      "Learn real idioms: hear them, see them in a dialogue, and practise using them.",
     href: "/linguistic/idioms",
     icon: MessageSquareQuote,
     accent: "from-rose-500/15 to-pink-500/15 text-rose-500",

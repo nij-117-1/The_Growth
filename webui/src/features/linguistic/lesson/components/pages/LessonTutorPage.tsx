@@ -1,32 +1,33 @@
-// src/features/linguistic/lesson/components/pages/LessonTutorPage.tsx
 /**
- * Lesson Tutor page: the AI teaches one topic step by step in a chat. The learner starts with a
- * topic, answers the check questions, and asks for more. Each turn is one short model call, so the
- * first step appears quickly. Settings sit in the left column; the conversation (kept in
- * localStorage and sent back each turn) sits in the right.
+ * Lesson Tutor page: the AI teaches one topic step by step in a chat. The left column sets up the
+ * lesson, then shows it with the phrases taught so far; the right column is the conversation (kept
+ * in the session and sent back each turn). Each turn is one short model call.
  */
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { GraduationCap } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { ArrowRight, GraduationCap, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
 import { ChatSurface } from "@/features/linguistic/components/ChatSurface";
-import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { cefrLevelOptions } from "@/features/linguistic/language-tester/lib/options";
 import type { CefrLevel } from "@/features/linguistic/language-tester/types";
-import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
-import { lessonTopicAction, lessonTutorTurnAction } from "../../actions/tutor";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
-import type { LessonTutorUiMessage } from "../../types";
+import { lessonTutorTurnAction } from "../../actions/tutor";
+import { collectPhrases, lessonToMarkdown } from "../../lib/transcript";
+import { MAX_HISTORY_CONTENT_CHARS, MAX_HISTORY_MESSAGES, type LessonTutorUiMessage } from "../../types";
 import { LessonTutorTranscript } from "../chat/LessonTutorTranscript";
+import { PhraseList } from "../phrases/PhraseList";
+import { LessonSetupFields } from "../setup/LessonSetupFields";
+import { LessonIntro } from "./LessonIntro";
 
 /** Session list id for this tool. Switching sessions waits while a reply or topic is still running. */
 const LESSON_TOOL_ID = "linguistic.lesson";
@@ -34,60 +35,55 @@ const SETTINGS_KEY = "linguistic.lesson.tutor.settings.v1";
 const HISTORY_KEY = "linguistic.lesson.tutor.history.v1";
 const DRAFT_KEY = "linguistic.lesson.tutor.draft.v1";
 
-/** Input limits. They match the server schemas in types/index.ts and the topic hint schema. */
-const MAX_TOPIC_CHARS = 200;
-const MAX_HINT_CHARS = 300;
+/** Input limits. They match the server schemas in types/index.ts. */
 const MAX_INSTRUCTION_CHARS = 1000;
 const MAX_MESSAGE_CHARS = 2000;
-/** Only the last messages reach the model (server keeps HISTORY_TURNS * 2 = 24), so send no more. */
-const HISTORY_SENT_TO_SERVER = 24;
+const CONFIRM_WINDOW_MS = 4000;
 
-/** One-tap learner replies for the moments a learner is stuck. Sent as the learner's own words. */
-const QUICK_REPLIES = [
-  "Explain that again, more simply.",
-  "Give me another example.",
-  "I'm not sure. Please give me a hint.",
-] as const;
-
-type TurnSource = "start" | "draft" | "quick";
+/** One-tap learner replies. Sent as the learner's own words. */
+const QUICK_REPLIES = ["Give me a hint.", "Explain that more simply.", "Give me another example."] as const;
 
 interface LessonTutorSettings {
   topic: string;
   level: CefrLevel;
   additional_instructions: string;
+  /** The language pair the running lesson started with. Missing in older saved lessons. */
+  pair?: string;
 }
 
-const DEFAULT_SETTINGS: LessonTutorSettings = {
-  topic: "",
-  level: "A2",
-  additional_instructions: "",
-};
+const DEFAULT_SETTINGS: LessonTutorSettings = { topic: "", level: "A2", additional_instructions: "" };
+const EMPTY_HISTORY: LessonTutorUiMessage[] = [];
+
+/** What the model is asked for the first line of a lesson (the transcript shows "Teach me: …"). */
+const openingRequest = (topic: string) => `Start the lesson on: ${topic}`;
 
 export function LessonTutorPage() {
-  const settings = usePersistedState<LessonTutorSettings>({
-    key: SETTINGS_KEY,
-    initialValue: DEFAULT_SETTINGS,
-  });
-  const history = usePersistedState<LessonTutorUiMessage[]>({
-    key: HISTORY_KEY,
-    initialValue: [],
-  });
-  const draft = usePersistedState<string>({
-    key: DRAFT_KEY,
-    initialValue: "",
-  });
+  const settings = usePersistedState<LessonTutorSettings>({ key: SETTINGS_KEY, initialValue: DEFAULT_SETTINGS });
+  const history = usePersistedState<LessonTutorUiMessage[]>({ key: HISTORY_KEY, initialValue: EMPTY_HISTORY });
+  const draft = usePersistedState<string>({ key: DRAFT_KEY, initialValue: "" });
 
   const pair = useToolLanguagePair();
+  const pairKey = `${pair.nativeLanguage} → ${pair.targetLanguage}`;
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [confirmNext, setConfirmNext] = useState(false);
 
-  const started = history.value.length > 0;
+  const messages = history.value;
+  const started = messages.length > 0;
+  const topic = settings.value.topic;
   const level = settings.value.level ?? DEFAULT_SETTINGS.level;
+  const phrases = collectPhrases(messages);
+  const last = messages.at(-1);
+  // A reply that never arrived (page closed or reloaded mid-turn) leaves the learner's line last.
+  const unanswered = history.hydrated && !isPending && last?.role === "user";
+  const completed = !isPending && last?.role === "assistant" && last.complete;
+  const pairChanged = started && pair.chosen && !!settings.value.pair && settings.value.pair !== pairKey;
 
-  const [topicHint, setTopicHint] = useState("");
-  const [topicStatus, setTopicStatus] = useState<{ tone: "info" | "error"; text: string } | null>(null);
-  const [isTopicPending, startTopicTransition] = useTransition();
-  const chosenPair = pair.chosen;
+  useEffect(() => {
+    if (!confirmNext) return;
+    const timer = setTimeout(() => setConfirmNext(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmNext]);
 
   // A send disables the composer, which drops keyboard focus. Put it back on desktop once the reply lands.
   const wasPending = useRef(false);
@@ -96,124 +92,184 @@ export function LessonTutorPage() {
     wasPending.current = isPending;
     if (!finished) return;
     if (!window.matchMedia("(min-width: 1024px)").matches) return;
-    const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) {
+    if (!document.activeElement || document.activeElement === document.body) {
       document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Your message"]')?.focus();
     }
   }, [isPending]);
 
-  const handleGenerateTopic = useCallback(() => {
-    if (isTopicPending || !chosenPair) return;
-    setTopicStatus(null);
-    startTopicTransition(async () => {
+  /**
+   * Sends one learner line and appends the tutor's reply to `prior`. On failure the transcript goes
+   * back to `prior`, and a typed answer goes back into the composer.
+   */
+  function runTurn(
+    lessonTopic: string,
+    prior: LessonTutorUiMessage[],
+    learnerText: string,
+    visibleText: string,
+    fromDraft = false,
+  ) {
+    if (!pair.chosen) {
+      setError("Choose a language pair before using this tool.");
+      return;
+    }
+    if (isPending) return;
+
+    history.setValue([...prior, { role: "user", content: visibleText }]);
+    if (fromDraft) draft.setValue("");
+    setError(null);
+    setConfirmNext(false);
+
+    startTransition(async () => {
       const done = trackSessionWork(LESSON_TOOL_ID);
+      const fail = (reason: string) => {
+        history.setValue(prior);
+        if (fromDraft) draft.setValue(learnerText);
+        setError(reason);
+      };
       try {
-        const response = await lessonTopicAction({ hint: topicHint.trim(), level });
-        settings.setValue((current) => ({ ...current, topic: response.topic }));
-        setTopicStatus({ tone: "info", text: "Topic ready. Edit it if you like, then press Start lesson." });
-      } catch (err) {
-        setTopicStatus({
-          tone: "error",
-          text: err instanceof Error ? err.message : "Could not suggest a topic. Please try again.",
+        const result = await lessonTutorTurnAction({
+          topic: lessonTopic,
+          level,
+          additional_instructions: settings.value.additional_instructions.trim(),
+          history: prior.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
+            role: message.role,
+            content: message.content.slice(0, MAX_HISTORY_CONTENT_CHARS),
+          })),
+          message: learnerText,
         });
+        if (!result.ok) {
+          fail(result.error);
+          return;
+        }
+        const reply = result.data;
+        history.setValue((current) => [
+          ...current,
+          {
+            role: "assistant",
+            content: reply.message,
+            feedback: reply.feedback || undefined,
+            phrases: reply.phrases,
+            targetLanguage: reply.targetLanguage,
+            complete: reply.complete || undefined,
+            nextTopic: reply.nextTopic || undefined,
+          },
+        ]);
+      } catch {
+        fail("Could not reach the server. Your text was kept. Try again.");
       } finally {
         done();
       }
     });
-  }, [chosenPair, isTopicPending, level, settings, topicHint]);
+  }
 
-  /**
-   * Sends one learner line (or the opening request) and appends the tutor's reply.
-   * On failure the turn is rolled back: the transcript returns to what it was, and a typed answer
-   * goes back into the composer, so nothing the learner wrote is lost.
-   */
-  const runTurn = useCallback(
-    (learnerText: string, visibleText: string, source: TurnSource) => {
-      const topic = settings.value.topic.trim();
-      if (!topic) {
-        setError("Enter a topic to learn first.");
-        return;
-      }
-      if (!chosenPair) {
-        setError("Choose a language pair before using this tool.");
-        return;
-      }
-      if (isPending) return;
+  function startLesson(lessonTopic: string) {
+    if (!pair.chosen) {
+      setError("Choose a language pair before using this tool.");
+      return;
+    }
+    settings.setValue((current) => ({ ...current, topic: lessonTopic, pair: pairKey }));
+    draft.setValue("");
+    runTurn(lessonTopic, [], openingRequest(lessonTopic), `Teach me: ${lessonTopic}`);
+  }
 
-      const priorMessages = history.value;
-      const userMessage: LessonTutorUiMessage = { role: "user", content: visibleText };
-      history.setValue([...priorMessages, userMessage]);
-      if (source === "draft") draft.setValue("");
-      setError(null);
-
-      startTransition(async () => {
-        const done = trackSessionWork(LESSON_TOOL_ID);
-        try {
-          const response = await lessonTutorTurnAction({
-            topic,
-            level,
-            additional_instructions: settings.value.additional_instructions.trim(),
-            history: priorMessages
-              .slice(-HISTORY_SENT_TO_SERVER)
-              .map((message) => ({ role: message.role, content: message.content })),
-            message: learnerText,
-          });
-          const tutorMessage: LessonTutorUiMessage = {
-            role: "assistant",
-            content: response.message,
-            feedback: response.feedback.trim() || undefined,
-          };
-          history.setValue((current) => [...current, tutorMessage]);
-        } catch (err) {
-          history.setValue(priorMessages);
-          if (source === "draft") draft.setValue(learnerText);
-          setError(err instanceof Error ? err.message : "Something went wrong. Your message was kept. Try again.");
-        } finally {
-          done();
-        }
-      });
-    },
-    [chosenPair, draft, history, isPending, level, settings],
-  );
-
-  const handleStart = useCallback(() => {
-    const topic = settings.value.topic.trim();
-    if (!topic) {
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (started || isPending) return;
+    if (!topic.trim()) {
       setError("Enter a topic to learn first.");
       return;
     }
-    runTurn(`Start the lesson on: ${topic}`, `Teach me: ${topic}`, "start");
-  }, [runTurn, settings.value.topic]);
+    startLesson(topic.trim());
+  }
 
-  const handleSend = useCallback(() => {
+  function handleSend() {
     const text = draft.value.trim();
     if (!text) return;
     if (text.length > MAX_MESSAGE_CHARS) {
       setError(`Your answer is ${text.length} characters. The limit is ${MAX_MESSAGE_CHARS}. Shorten it, then send.`);
       return;
     }
-    runTurn(text, text, "draft");
-  }, [draft.value, runTurn]);
+    runTurn(topic.trim(), messages, text, text, true);
+  }
 
-  const handleQuickReply = useCallback(
-    (text: string) => {
-      runTurn(text, text, "quick");
-    },
-    [runTurn],
-  );
+  function retryUnanswered() {
+    if (!last) return;
+    const prior = messages.slice(0, -1);
+    const learnerText = prior.length === 0 ? openingRequest(topic.trim()) : last.content;
+    runTurn(topic.trim(), prior, learnerText, last.content);
+  }
 
-  const handleNewLesson = useCallback(() => {
+  function handleNextLesson(nextTopic: string) {
+    if (!confirmNext) {
+      setConfirmNext(true);
+      return;
+    }
+    startLesson(nextTopic);
+  }
+
+  function handleNewLesson() {
     history.setValue([]);
+    // A finished or abandoned topic should not look like the next one.
+    settings.setValue((current) => ({ ...current, topic: "", pair: undefined }));
     draft.setValue("");
     setError(null);
-  }, [draft, history]);
+    setConfirmNext(false);
+  }
+
+  const levelField = (
+    <div className="space-y-1.5">
+      <Label htmlFor="level" className="text-sm font-medium">
+        {started ? "Level for the next steps" : "Your level"}
+      </Label>
+      <Select
+        value={level}
+        onValueChange={(value) => settings.setValue((current) => ({ ...current, level: value as CefrLevel }))}
+        disabled={isPending}
+      >
+        <SelectTrigger id="level" className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9">
+          <SelectValue placeholder="Select a level" />
+        </SelectTrigger>
+        <SelectContent>
+          {cefrLevelOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const instructionsField = (
+    <OptionalFields label="More options (style or theme)">
+      <TextareaField
+        label="Instructions for the tutor (optional)"
+        htmlFor="additional_instructions"
+        placeholder="e.g. Use a train-travel theme, keep explanations very short."
+        maxLength={MAX_INSTRUCTION_CHARS}
+        value={settings.value.additional_instructions}
+        onChange={(event) =>
+          settings.setValue((current) => ({ ...current, additional_instructions: event.target.value }))
+        }
+        disabled={isPending}
+      />
+    </OptionalFields>
+  );
+
+  const privacyNote = (
+    <p className="text-xs text-muted-foreground">
+      AI-generated replies. Your topic, level, language pair, instructions and answers are sent to an AI model. Check
+      anything you need to rely on.
+    </p>
+  );
 
   return (
     <ExplainerPageShell
       title="Lesson Tutor"
-      description="Pick a topic and the AI teaches it step by step. Answer its check questions, ask for more, and get feedback as you go."
+      description="Learn one point of your new language in short steps: the tutor explains, asks you a question, and corrects your answer."
       hasResult={started}
-      backLabel="Back to lesson settings"
+      backLabel={started ? "Topic and phrases" : "Choose a topic"}
+      resultLabel="Continue lesson"
       busy={isPending}
       busyLabel="Your tutor is writing the next step…"
       headerAction={
@@ -226,155 +282,138 @@ export function LessonTutorPage() {
         />
       }
       form={
-        <div className="space-y-4">
-          <div className="space-y-3 rounded-lg border border-border bg-card p-3">
-            <div>
-              <p className="text-sm font-medium">Topic</p>
-              <p className="text-xs text-muted-foreground">
-                Type your own topic, or let the AI suggest one at your level.
+        started ? (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Current lesson</p>
+              <p dir="auto" className="break-words text-sm font-semibold">
+                {topic}
               </p>
             </div>
-            <InputField
-              className="h-11 md:h-8"
-              label="Topic idea for AI (optional)"
-              htmlFor="topic_hint"
-              placeholder="e.g. something about travel or food"
-              hint="The AI builds the topic around this idea."
-              maxLength={MAX_HINT_CHARS}
-              value={topicHint}
-              onChange={(event) => setTopicHint(event.target.value)}
-              disabled={isTopicPending || isPending || started}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-11 md:h-8"
-              onClick={handleGenerateTopic}
-              disabled={isTopicPending || isPending || started || !chosenPair}
-            >
-              <Sparkles aria-hidden="true" />
-              {isTopicPending ? "Suggesting…" : "Generate topic with AI"}
-            </Button>
-            <InputField
-              className="h-11 md:h-8"
-              label="Topic"
-              htmlFor="topic"
-              placeholder="e.g. the passé composé, ordering food, JLPT N5 particles"
-              hint={started ? "Locked while a lesson is running. Press New lesson to change it." : "The subject the tutor will teach."}
-              maxLength={MAX_TOPIC_CHARS}
-              value={settings.value.topic}
-              onChange={(event) => settings.setValue((current) => ({ ...current, topic: event.target.value }))}
-              disabled={isPending || started}
-            />
-            {topicStatus && (
-              <p
-                role={topicStatus.tone === "error" ? "alert" : "status"}
-                className={cn("text-xs", topicStatus.tone === "error" ? "text-destructive" : "text-muted-foreground")}
-              >
-                {topicStatus.text}
-              </p>
+            <ToolLanguagePair />
+            {phrases.length > 0 && (
+              <section aria-labelledby="lesson-phrases" className="space-y-2 rounded-lg border border-border p-3">
+                <h2 id="lesson-phrases" className="text-sm font-semibold">
+                  Phrases from this lesson ({phrases.length})
+                </h2>
+                <PhraseList phrases={phrases} hideable />
+              </section>
             )}
+            {levelField}
+            {instructionsField}
+            {privacyNote}
           </div>
-          <ToolLanguagePair />
-          <div className="space-y-1.5">
-            <Label htmlFor="level" className="text-sm font-medium">
-              Level
-            </Label>
-            <Select
-              value={level}
-              onValueChange={(value) =>
-                settings.setValue((current) => ({ ...current, level: value as CefrLevel }))
-              }
-              disabled={isPending}
-            >
-              <SelectTrigger id="level" className="h-11 w-full md:h-8 data-[size=default]:h-11 md:data-[size=default]:h-8">
-                <SelectValue placeholder="Select a level" />
-              </SelectTrigger>
-              <SelectContent>
-                {cefrLevelOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <OptionalFields label="More options (style or theme)">
-            <TextareaField
-              label="Additional Instructions"
-              htmlFor="additional_instructions"
-              placeholder="e.g. Use a train-travel theme, keep explanations very short."
-              hint="Optional. Theme, style, or focus for the tutor."
-              maxLength={MAX_INSTRUCTION_CHARS}
-              value={settings.value.additional_instructions}
-              onChange={(event) =>
-                settings.setValue((current) => ({ ...current, additional_instructions: event.target.value }))
-              }
-              disabled={isPending}
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <ToolLanguagePair />
+            <LessonSetupFields
+              toolId={LESSON_TOOL_ID}
+              topic={topic}
+              level={level}
+              disabled={isPending || !pair.chosen}
+              onTopicChange={(next) => {
+                settings.setValue((current) => ({ ...current, topic: next }));
+                setError(null);
+              }}
             />
-          </OptionalFields>
-          {error && !started && (
-            // On phones a failed start returns to this form page; the result pane (which has the
-            // main error banner) is hidden there. Desktop shows the banner in the result pane.
-            <p role="alert" className="text-sm text-destructive lg:hidden">
-              {error}
-            </p>
-          )}
-          {/* On desktop the form pane scrolls, so pin the primary action to its bottom edge (visible at 1366x768). */}
-          {!started && (
-            <div className="lg:sticky lg:bottom-0 lg:z-10 lg:bg-background lg:py-2">
-              <button
-                type="button"
-                onClick={handleStart}
-                disabled={isPending || !settings.value.topic.trim() || !chosenPair}
-                className="h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-9"
-              >
-                {isPending ? "Preparing your first step…" : "Start lesson"}
-              </button>
+            {levelField}
+            {instructionsField}
+            {/* The form pane scrolls on desktop, so pin the primary action to its bottom edge. */}
+            <div data-form-actions className="space-y-2 lg:sticky lg:bottom-0 lg:z-10 lg:bg-background lg:py-2">
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" className="h-11 w-full md:h-9" disabled={isPending || !topic.trim() || !pair.chosen}>
+                Start lesson
+              </Button>
             </div>
-          )}
-          <p className="text-xs text-muted-foreground">
-            AI-generated replies. Your topic, level, language pair, extra instructions and your answers are sent
-            to an AI model to write each reply. Check anything you need to rely on.
-          </p>
-        </div>
+            {privacyNote}
+          </form>
+        )
       }
       result={
-        <ChatSurface
-          icon={GraduationCap}
-          emptyTitle="Start a lesson"
-          emptyHint="Enter a topic on the left and press Start lesson. The tutor teaches one small step at a time."
-          hasMessages={started}
-          transcript={
-            <>
-              <LessonTutorTranscript messages={history.value} isPending={isPending} />
-              {started && (
-                <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2 pt-3">
-                  {QUICK_REPLIES.map((text) => (
-                    <Button
-                      key={text}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-11 sm:h-8"
-                      onClick={() => handleQuickReply(text)}
-                      disabled={isPending || !chosenPair}
-                    >
-                      {text}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </>
-          }
-          pending={isPending}
-          error={error}
-          value={draft.value}
-          onChange={draft.setValue}
-          onSubmit={handleSend}
-          placeholder="Answer the question, or ask the tutor something…"
-        />
+        started ? (
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <ResultActions
+                getText={() => lessonToMarkdown(topic, level, messages)}
+                filename={`lesson-${topic}`}
+                disabled={isPending}
+              />
+            </div>
+            {pairChanged && (
+              <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+                This lesson started as {settings.value.pair}, and your pair is now {pairKey}. New replies use the new
+                pair. Press New lesson to start fresh.
+              </p>
+            )}
+            <ChatSurface
+              maxLength={2000}
+              icon={GraduationCap}
+              emptyTitle="Start a lesson"
+              emptyHint="Choose a topic and press Start lesson."
+              hasMessages={started}
+              transcript={
+                <>
+                  <LessonTutorTranscript messages={messages} isPending={isPending} />
+                  {unanswered ? (
+                    <div role="status" className="flex flex-wrap items-center gap-2 pt-3 text-sm">
+                      <span className="text-muted-foreground">No reply arrived for your last message.</span>
+                      <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-8" onClick={retryUnanswered}>
+                        <RotateCcw aria-hidden="true" />
+                        Try again
+                      </Button>
+                    </div>
+                  ) : completed ? (
+                    <div role="status" className="mt-3 space-y-2 rounded-lg border border-border bg-card p-3">
+                      <p className="text-sm font-semibold">Lesson complete</p>
+                      <p className="text-sm text-muted-foreground">
+                        Test yourself on the phrases, or keep asking questions below.
+                      </p>
+                      {last.nextTopic && (
+                        <Button
+                          type="button"
+                          variant={confirmNext ? "destructive" : "default"}
+                          className="h-auto min-h-11 w-full whitespace-normal py-2 sm:w-auto sm:min-h-9"
+                          onClick={() => handleNextLesson(last.nextTopic ?? "")}
+                        >
+                          {confirmNext ? "Tap again to replace this lesson" : `Next lesson: ${last.nextTopic}`}
+                          <ArrowRight aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2 pt-3">
+                      {QUICK_REPLIES.map((text) => (
+                        <Button
+                          key={text}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-11 sm:h-8"
+                          onClick={() => runTurn(topic.trim(), messages, text, text)}
+                          disabled={isPending || !pair.chosen}
+                        >
+                          {text}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              }
+              pending={isPending}
+              error={error}
+              value={draft.value}
+              onChange={draft.setValue}
+              onSubmit={handleSend}
+              placeholder="Answer the question, or ask the tutor something…"
+            />
+          </div>
+        ) : (
+          <LessonIntro />
+        )
       }
     />
   );

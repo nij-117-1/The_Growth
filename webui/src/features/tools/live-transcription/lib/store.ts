@@ -15,27 +15,34 @@ interface SessionFile {
   sessions: TranscriptSession[];
 }
 
-function normalizeFile(value: unknown): SessionFile {
-  const record = (value ?? {}) as Partial<SessionFile>;
-  const sessions = Array.isArray(record.sessions)
-    ? record.sessions.filter(
-        (s): s is TranscriptSession => typeof s?.id === "string" && typeof s?.createdAt === "string" && Array.isArray(s?.segments),
-      )
-    : [];
-  return { sessions };
+export class SessionLimitError extends Error {
+  constructor() {
+    super(`You have ${MAX_SESSIONS} sessions, the most that can be kept. Delete one you no longer need first.`);
+  }
+}
+
+function isSession(s: TranscriptSession | null | undefined): s is TranscriptSession {
+  return typeof s?.id === "string" && typeof s?.createdAt === "string" && Array.isArray(s?.segments);
+}
+
+/** Keeps every stored entry, readable or not, so a write never drops one. */
+function rawFile(value: unknown): SessionFile {
+  const sessions = (value as Partial<SessionFile> | null)?.sessions;
+  if (!Array.isArray(sessions)) throw new Error("Saved sessions could not be read. Nothing was changed.");
+  return { ...(value as object), sessions };
 }
 
 async function readFile(username: string): Promise<SessionFile> {
-  return normalizeFile(await readUserData<unknown>(username, NAMESPACE, { sessions: [] }));
+  const file = rawFile(await readUserData<unknown>(username, NAMESPACE, { sessions: [] }));
+  return { sessions: file.sessions.filter(isSession) };
 }
 
-async function updateFile(username: string, change: (file: SessionFile) => void): Promise<SessionFile> {
-  const next = await updateUserData<unknown>(username, NAMESPACE, { sessions: [] }, (current) => {
-    const file = normalizeFile(current);
+async function updateFile(username: string, change: (file: SessionFile) => void): Promise<void> {
+  await updateUserData<unknown>(username, NAMESPACE, { sessions: [] }, (current) => {
+    const file = rawFile(current);
     change(file);
     return file;
   });
-  return normalizeFile(next);
 }
 
 /** Newest first. */
@@ -53,8 +60,9 @@ export async function createSession(username: string, title: string): Promise<Tr
   const now = new Date().toISOString();
   const session: TranscriptSession = { id: randomUUID(), title, createdAt: now, updatedAt: now, segments: [], notes: null };
   await updateFile(username, (file) => {
+    // Refuse rather than silently dropping the oldest recording.
+    if (file.sessions.length >= MAX_SESSIONS) throw new SessionLimitError();
     file.sessions.unshift(session);
-    file.sessions = file.sessions.slice(0, MAX_SESSIONS);
   });
   return session;
 }
@@ -67,7 +75,7 @@ export async function mutateSession(
 ): Promise<TranscriptSession | null> {
   let updated: TranscriptSession | null = null;
   await updateFile(username, (file) => {
-    const session = file.sessions.find((s) => s.id === id);
+    const session = file.sessions.filter(isSession).find((s) => s.id === id);
     if (!session) return;
     change(session);
     session.updatedAt = new Date().toISOString();
@@ -100,6 +108,6 @@ export async function setNotes(username: string, sessionId: string, notes: Sessi
 
 export async function deleteSession(username: string, id: string): Promise<void> {
   await updateFile(username, (file) => {
-    file.sessions = file.sessions.filter((s) => s.id !== id);
+    file.sessions = file.sessions.filter((s) => s?.id !== id);
   });
 }

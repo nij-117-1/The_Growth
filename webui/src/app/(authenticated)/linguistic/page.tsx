@@ -5,61 +5,64 @@ import { linguisticSections } from "@/features/linguistic/lib/linguistic-section
 import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { getActiveProfile } from "@/features/linguistic/language-profiles/lib/profiles";
 import { ActiveLanguageNotice } from "@/features/linguistic/language-profiles/components/ActiveLanguageNotice";
-import { LanguageProfilesManager } from "@/features/linguistic/language-profiles/components/LanguageProfilesManager";
+import { HubNextSteps } from "@/features/linguistic/language-profiles/components/HubNextSteps";
+import { PairSetup } from "@/features/linguistic/language-profiles/components/PairSetup";
 
 export const metadata: Metadata = {
   title: "Linguistic",
-  description: "AI-powered language tools for idiomatic expressions and more.",
+  description: "Learn a language by using it: new words, conversation practice, and quick tests.",
 };
 
 export const dynamic = "force-dynamic";
 
-// Group names shown on the gate so a first-time user knows what the pair unlocks. Profiles is the
-// step itself, so it is left out.
-const unlockedGroups = linguisticSections
-  .filter((section) => section.id !== "profiles" && section.label)
-  .map((section) => section.label as string);
+// The pair has its own bar at the top of the hub, so it is not listed again as a tool.
+const toolSections = linguisticSections.filter((section) => section.id !== "profiles");
 
 export default async function LinguisticPage() {
   const languages = await getLanguageProfilesForCurrentUser();
 
-  // Before a pair is chosen, this page shows only the pair picker. The sidebar still lists the tools.
+  // Before a pair is chosen, this page asks only for that. The sidebar still lists the tools.
   if (!languages.chosen) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <SetPageTitle title="Linguistic" />
-        <LanguageProfilesManager initialState={languages} mode="choose" />
-        <section aria-labelledby="unlocks-heading" className="space-y-3 rounded-lg border bg-muted p-4">
-          <h2 id="unlocks-heading" className="text-sm font-semibold">
-            Unlocked once you choose a pair
-          </h2>
-          <ul aria-label="Tool groups" className="flex flex-wrap gap-2">
-            {unlockedGroups.map((group) => (
-              <li key={group} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium">
-                {group}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <header className="space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Learn a language by using it</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            Pick up new words, practise them in conversation, and check what you remember. First, tell
+            us two things. You can change them any time.
+          </p>
+        </header>
+        <PairSetup initialState={languages} />
       </div>
     );
   }
 
+  const profile = getActiveProfile(languages);
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8">
       <SetPageTitle title="Linguistic" />
 
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Linguistic</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Get better at <bdi>{profile.targetLanguage}</bdi>
+        </h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Learn language the natural way: idiomatic expressions with meaning, cultural context, and
-          real-world usage.
+          Learn a little, use it, then check yourself. A short round each day is enough.
         </p>
       </header>
 
-      <ActiveLanguageNotice profile={getActiveProfile(languages)} />
+      <ActiveLanguageNotice profile={profile} />
 
-      <ToolsDirectory sections={linguisticSections} />
+      <HubNextSteps />
+
+      <section aria-labelledby="all-tools-heading" className="space-y-4 border-t pt-6">
+        <h2 id="all-tools-heading" className="text-xl font-semibold">
+          All tools
+        </h2>
+        <ToolsDirectory sections={toolSections} />
+      </section>
     </div>
   );
 }
