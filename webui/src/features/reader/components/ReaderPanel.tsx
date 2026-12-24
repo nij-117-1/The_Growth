@@ -1,46 +1,21 @@
 "use client";
 
-/** Contents, your marks, and search. Shown beside the page on desktop and in a sheet on phones. */
+/** Contents, your marks, search and questions. Shown beside the page on desktop and in a sheet on phones. */
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { Heading } from "../lib/ask";
 import { compareMarks } from "../lib/geometry";
+import { pageText } from "../lib/page-content";
 import type { Mark } from "../types";
+import { AskTab } from "./AskTab";
 import { colorVar } from "./PageMarks";
+import type { AskState } from "./useAsk";
 
-export type PanelTab = "contents" | "marks" | "search";
-
-interface Heading {
-  title: string;
-  depth: number;
-  page: number;
-}
-
-async function readOutline(pdf: PDFDocumentProxy): Promise<Heading[]> {
-  type Node = NonNullable<Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>>[number];
-  const out: Heading[] = [];
-  const visit = async (nodes: Node[], depth: number) => {
-    for (const node of nodes) {
-      if (out.length >= 500) return;
-      try {
-        const dest = typeof node.dest === "string" ? await pdf.getDestination(node.dest) : node.dest;
-        const ref = dest?.[0];
-        if (ref) {
-          const index = typeof ref === "number" ? ref : await pdf.getPageIndex(ref);
-          out.push({ title: node.title, depth, page: index + 1 });
-        }
-      } catch {
-        // A broken entry is skipped; the rest of the outline still works.
-      }
-      await visit(node.items as Node[], depth + 1);
-    }
-  };
-  await visit((await pdf.getOutline()) ?? [], 0);
-  return out;
-}
+export type PanelTab = "contents" | "marks" | "search" | "ask";
 
 interface Hit {
   page: number;
@@ -54,6 +29,9 @@ const row = "w-full rounded-md px-2 py-2 text-left text-sm outline-none hover:bg
 interface ReaderPanelProps {
   pdf: PDFDocumentProxy;
   marks: Mark[];
+  /** Null while the table of contents is being read. */
+  outline: Heading[] | null;
+  chat: AskState;
   tab: PanelTab;
   onTab: (tab: PanelTab) => void;
   onJump: (page: number, y?: number) => void;
@@ -61,8 +39,7 @@ interface ReaderPanelProps {
   onDeleteMark: (mark: Mark) => void;
 }
 
-export function ReaderPanel({ pdf, marks, tab, onTab, onJump, onOpenMark, onDeleteMark }: ReaderPanelProps) {
-  const [outline, setOutline] = useState<Heading[] | null>(null);
+export function ReaderPanel({ pdf, marks, outline, chat, tab, onTab, onJump, onOpenMark, onDeleteMark }: ReaderPanelProps) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [status, setStatus] = useState("");
@@ -71,10 +48,7 @@ export function ReaderPanel({ pdf, marks, tab, onTab, onJump, onOpenMark, onDele
 
   useEffect(() => {
     const runs = run;
-    let live = true;
-    void readOutline(pdf).then((list) => live && setOutline(list), () => live && setOutline([]));
     return () => {
-      live = false;
       runs.current++; // Stops a search that is still running.
     };
   }, [pdf]);
@@ -88,8 +62,7 @@ export function ReaderPanel({ pdf, marks, tab, onTab, onJump, onOpenMark, onDele
     for (let page = 1; page <= pdf.numPages && found.length < 200; page++) {
       let text = texts.current.get(page);
       if (text === undefined) {
-        const content = await (await pdf.getPage(page)).getTextContent();
-        text = content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? " " : "") : "")).join("");
+        text = await pageText(pdf, page);
         texts.current.set(page, text);
       }
       if (run.current !== id) return;
@@ -110,6 +83,7 @@ export function ReaderPanel({ pdf, marks, tab, onTab, onJump, onOpenMark, onDele
         <TabsTrigger value="contents">Contents</TabsTrigger>
         <TabsTrigger value="marks">Marks ({marks.length})</TabsTrigger>
         <TabsTrigger value="search">Search</TabsTrigger>
+        <TabsTrigger value="ask">Ask</TabsTrigger>
       </TabsList>
 
       <TabsContent value="contents" className="min-h-0 flex-1 overflow-y-auto">
@@ -189,6 +163,10 @@ export function ReaderPanel({ pdf, marks, tab, onTab, onJump, onOpenMark, onDele
             </li>
           ))}
         </ul>
+      </TabsContent>
+
+      <TabsContent value="ask" className="min-h-0 flex-1">
+        <AskTab chat={chat} onJump={onJump} />
       </TabsContent>
     </Tabs>
   );

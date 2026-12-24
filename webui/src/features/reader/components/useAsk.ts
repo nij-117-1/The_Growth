@@ -1,0 +1,118 @@
+"use client";
+
+/**
+ * The chat about the open document. It lives in the reader, not the panel, so it
+ * survives closing the panel and jumping to a cited page. Not saved on reload.
+ */
+import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { PAGE_CHARS, type AskEvent, type AskRequest, type AskScope, type Chapter } from "../lib/ask";
+import { pageImage, pageText } from "../lib/page-content";
+
+export interface Turn {
+  id: number;
+  question: string;
+  quote?: string;
+  answer: string;
+  pages: number[];
+  status: string;
+  error: string;
+  busy: boolean;
+}
+
+export interface Quote {
+  text: string;
+  page: number;
+}
+
+export function useAsk(docId: string, pdf: PDFDocumentProxy | null, page: number, chapter: Chapter | null) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [scope, setScope] = useState<AskScope>("page");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [picture, setPicture] = useState(false);
+  const running = useRef<AbortController | null>(null);
+  const nextId = useRef(0);
+  const busy = turns.some((turn) => turn.busy);
+
+  useEffect(() => () => running.current?.abort(), []);
+
+  const ask = async (text = draft) => {
+    const question = text.trim();
+    if (!question || !pdf || running.current) return;
+    const controller = new AbortController();
+    running.current = controller;
+    const id = ++nextId.current;
+    const used = quote;
+    // A question about selected text is always about the pages around it.
+    const useScope: AskScope = used ? "page" : scope === "chapter" && !chapter ? "page" : scope;
+    const at = used?.page ?? page;
+    const history = turns
+      .filter((turn) => turn.answer && !turn.error)
+      .slice(-4)
+      .flatMap((turn) => [
+        { role: "user" as const, content: turn.question },
+        { role: "assistant" as const, content: turn.answer.slice(0, 8000) },
+      ]);
+    setTurns((all) => [...all, { id, question, quote: used?.text, answer: "", pages: [], status: "Sending", error: "", busy: true }]);
+    setDraft("");
+    setQuote(null);
+    const update = (change: (turn: Turn) => Partial<Turn>) =>
+      setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...change(turn) } : turn)));
+
+    try {
+      const body: AskRequest = { question, scope: useScope, page: at, history };
+      if (used) body.quote = used.text;
+      if (useScope === "chapter" && chapter) body.range = { from: chapter.from, to: chapter.to };
+      if (useScope === "page") {
+        const numbers = [at - 1, at, at + 1].filter((n) => n >= 1 && n <= pdf.numPages);
+        body.pages = await Promise.all(numbers.map(async (n) => ({ page: n, text: (await pageText(pdf, n)).slice(0, PAGE_CHARS) })));
+        // A scanned page has next to no text, so the picture is the only way to read it.
+        const scanned = (body.pages.find((p) => p.page === at)?.text.trim().length ?? 0) < 40;
+        if (picture || scanned) body.image = await pageImage(pdf, at);
+      }
+      const response = await fetch(`/api/reader/documents/${docId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) {
+        const failure = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(failure?.error ?? "The question could not be sent.");
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let finished = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (buffer + value).split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const event = JSON.parse(line) as AskEvent;
+          if (event.type === "status") update(() => ({ status: event.text }));
+          else if (event.type === "pages") update(() => ({ pages: event.pages }));
+          else if (event.type === "delta") update((turn) => ({ answer: turn.answer + event.text, status: "" }));
+          else if (event.type === "error") update(() => ({ error: event.text }));
+          if (event.type === "done" || event.type === "error") finished = true;
+        }
+      }
+      if (!finished) throw new Error("The connection dropped before the answer finished.");
+    } catch (error) {
+      const message = controller.signal.aborted ? "Stopped." : error instanceof Error ? error.message : "Something went wrong.";
+      update(() => ({ error: message }));
+    } finally {
+      update(() => ({ busy: false, status: "" }));
+      running.current = null;
+    }
+  };
+
+  return {
+    turns, busy, draft, setDraft, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask,
+    stop: () => running.current?.abort(),
+    clear: () => setTurns([]),
+  };
+}
+
+export type AskState = ReturnType<typeof useAsk>;

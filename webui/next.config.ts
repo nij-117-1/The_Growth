@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   // Load the tracing packages from node_modules instead of bundling them, so
   // their exporter timers and OTLP transport run as they do in plain Node.
   serverExternalPackages: [
+    "pdfjs-dist",
     "@mastra/observability",
     "@mastra/otel-exporter",
     "@opentelemetry/sdk-trace-base",

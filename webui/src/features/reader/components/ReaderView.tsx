@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { v4 as uuid } from "uuid";
 import {
   ArrowLeft, BookOpen, Copy, Download, Eraser, Highlighter, List, MessageSquarePlus, Minus, PenLine,
-  Plus, Search, StickyNote, Strikethrough, Trash2, Underline, Undo2,
+  Plus, Search, Sparkles, StickyNote, Strikethrough, Trash2, Underline, Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -21,7 +21,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { saveProgress } from "../actions/reader";
+import { chapterAt, type Heading } from "../lib/ask";
 import { clamp, compareMarks, hitMark, layoutPages, markTop, pageIndexAt, stackCards } from "../lib/geometry";
+import { readOutline } from "../lib/page-content";
 import { openPdf } from "../lib/pdf-engine";
 import { readSelection, type PickedText } from "../lib/selection";
 import { MARK_COLORS, type DocMeta, type Mark, type MarkColor, type MarkKind } from "../types";
@@ -29,6 +31,7 @@ import { DownloadItems } from "./DownloadItems";
 import { CaptureLayer, MarkShapes, colorVar, type Tool } from "./PageMarks";
 import { PdfPage } from "./PdfPage";
 import { ReaderPanel, type PanelTab } from "./ReaderPanel";
+import { useAsk } from "./useAsk";
 import { useMarks } from "./useMarks";
 import { useZoomGestures } from "./useZoomGestures";
 import "./reader.css";
@@ -129,6 +132,18 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
 
   // Measure pages as they come near. The anchor keeps the view still if a size differs.
   const pdf = load.state === "ready" ? load.pdf : null;
+
+  const [outline, setOutline] = useState<Heading[] | null>(null);
+  useEffect(() => {
+    if (!pdf) return;
+    let live = true;
+    void readOutline(pdf).then((list) => live && setOutline(list), () => live && setOutline([]));
+    return () => {
+      live = false;
+    };
+  }, [pdf]);
+  const chapter = useMemo(() => (pdf && outline ? chapterAt(outline, page, pdf.numPages) : null), [pdf, outline, page]);
+  const chat = useAsk(doc.id, pdf, page, chapter);
   useEffect(() => {
     if (!pdf) return;
     let cancelled = false;
@@ -282,6 +297,14 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
     if (withComment) setEditing({ id: created[0].id, comment: "" });
   };
 
+  const askSelection = () => {
+    if (!picked) return;
+    chat.setQuote({ text: picked.text, page: picked.pages[0].page });
+    window.getSelection()?.removeAllRanges();
+    setPicked(null);
+    setPanel("ask");
+  };
+
   const openMark = (mark: Mark) => setEditing({ id: mark.id, comment: mark.comment });
   const deleteMark = (mark: Mark) => {
     apply([{ type: "delete", id: mark.id }]);
@@ -324,7 +347,7 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
   }, [marks]);
 
   const panelNode = load.state === "ready" && panel && (
-    <ReaderPanel pdf={load.pdf} marks={marks} tab={panel} onTab={setPanel} onJump={jump}
+    <ReaderPanel pdf={load.pdf} marks={marks} outline={outline} chat={chat} tab={panel} onTab={setPanel} onJump={jump}
       onOpenMark={(mark) => {
         jump(mark.page, markTop(mark));
         openMark(mark);
@@ -379,12 +402,13 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
             <DownloadItems id={doc.id} title={doc.title} before={settle} />
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button variant="ghost" size="icon" className="size-11" aria-label="Ask about this PDF" title="Ask" onClick={() => setPanel("ask")}><Sparkles className="size-5" /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="Search in document" onClick={() => setPanel("search")}><Search className="size-5" /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="Contents and marks" aria-pressed={panel !== null} onClick={() => setPanel(panel ? null : "marks")}><List className="size-5" /></Button>
       </div>
 
       <div className="flex min-h-0 flex-1">
-        {panelNode && <aside className="hidden w-80 shrink-0 border-r border-border bg-background md:block">{panelNode}</aside>}
+        {panelNode && <aside className={cn("hidden shrink-0 border-r border-border bg-background md:block", panel === "ask" ? "w-96" : "w-80")}>{panelNode}</aside>}
 
         <div className="relative min-w-0 flex-1">
           <div ref={scroller} onScroll={onScroll} tabIndex={0} aria-label="Document pages"
@@ -497,6 +521,7 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
                 <div className={cn(bar, "flex-wrap justify-center")} role="toolbar" aria-label="Selected text" onPointerDown={(e) => e.preventDefault()}>
                   <div className="flex">{swatches(color, setColor)}</div>
                   <div className="flex">
+                    <Button variant="secondary" className="h-11" onClick={askSelection}><Sparkles className="size-5" /> Ask</Button>
                     <Button variant="ghost" size="icon" className="size-11" aria-label="Highlight" title="Highlight" onClick={() => markSelection("highlight")}><Highlighter className="size-5" /></Button>
                     <Button variant="ghost" size="icon" className="size-11" aria-label="Underline" title="Underline" onClick={() => markSelection("underline")}><Underline className="size-5" /></Button>
                     <Button variant="ghost" size="icon" className="size-11" aria-label="Strikethrough" title="Strikethrough" onClick={() => markSelection("strike")}><Strikethrough className="size-5" /></Button>

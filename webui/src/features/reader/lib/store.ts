@@ -5,6 +5,7 @@
  *     index.json         library list and reading position
  *     files/<id>.pdf     the uploaded file, never modified
  *     marks/<id>.json    highlights, notes and pen strokes
+ *     text/<id>.json     page text for questions, rebuilt from the PDF if missing
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
@@ -43,6 +44,7 @@ export async function currentReader(): Promise<{ username: string; root: string 
 const indexFile = (root: string) => path.join(root, "index.json");
 export const pdfFile = (root: string, id: string) => path.join(root, "files", `${DocIdSchema.parse(id)}.pdf`);
 const marksFile = (root: string, id: string) => path.join(root, "marks", `${DocIdSchema.parse(id)}.json`);
+export const textFile = (root: string, id: string) => path.join(root, "text", `${DocIdSchema.parse(id)}.json`);
 
 async function readIndex(root: string): Promise<Index> {
   return readJsonFileStrict<Index>(indexFile(root), { docs: [] });
@@ -119,7 +121,7 @@ export async function patchDocument(id: string, patch: Partial<DocMeta>): Promis
 
 export async function removeDocument(id: string): Promise<void> {
   const { root } = await currentReader();
-  const files = [pdfFile(root, id), marksFile(root, id)];
+  const files = [pdfFile(root, id), marksFile(root, id), textFile(root, id)];
   await updateJsonFile<Index>(indexFile(root), { docs: [] }, (index) => ({
     docs: index.docs.filter((doc) => doc.id !== id),
   }));
