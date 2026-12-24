@@ -5,7 +5,7 @@
  * the All Tools page (/learning/tools) both read from here, so they always match.
  * To add or move a tool, edit this file only.
  */
-import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, BookOpenText, GraduationCap } from "lucide-react";
+import { Lightbulb, ListChecks, ListTree, MapPinned, Network, Sparkles, Hammer, BookOpenText, GraduationCap, Target } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { memoryHelperTools } from "@/features/learning/lib/memory-helper-tools";
@@ -37,6 +37,16 @@ const explainTool: LearningTool = {
   href: "/learning/explainer",
   icon: BookOpenText,
   accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
+};
+
+const onePercentTool: LearningTool = {
+  id: "one-percent",
+  title: "How to Be 1%",
+  shortTitle: "How to Be 1%",
+  description: "Tell a coach the field you want to master. Get a plan based on what the most accomplished people do, and edit it.",
+  href: "/learning/how-to-be-1-percent",
+  icon: Target,
+  accent: "from-rose-500/15 to-amber-500/15 text-rose-500",
 };
 
 const courseBuilderTool: LearningTool = {
@@ -121,7 +131,7 @@ export const learningSections: ToolSection[] = [
     id: "learn",
     label: "Learn",
     collapsible: true,
-    tools: [explainTool, courseBuilderTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
+    tools: [onePercentTool, explainTool, courseBuilderTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
   },
   {
     id: "next",
