@@ -1,7 +1,7 @@
 // src/features/tools/tasks/components/TaskEditor.tsx
 /**
- * Edit one task. Changes are saved with the Save button. Going back with
- * unsaved changes asks first.
+ * Edit one task. Save keeps the user here. Leaving any way (Back, a sidebar link, browser Back)
+ * saves too, with an Undo, so edits are never lost by accident.
  */
 "use client";
 
@@ -10,11 +10,14 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Check, Plus, RotateCcw, Save, Trash2, TriangleAlert, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { VoiceInput, VoiceTextarea } from "@/features/voice";
+import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { UNDO_TOAST_MS } from "../lib/completion-toast";
 import { dateKey, parseDateKey } from "../lib/dates";
 import { newId } from "../lib/ids";
 import { requestReminderPermission } from "../lib/notifications";
@@ -25,6 +28,7 @@ import type { Label as TaskLabel, Project, Recurrence, Subtask, Task, TaskPatch,
 import { ChoiceChips, ToggleChip } from "./Chips";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DateTimeField } from "./DateTimeField";
+import { TaskNotes } from "./TaskNotes";
 
 interface Draft {
   title: string;
@@ -89,16 +93,15 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
   const [baseline, setBaseline] = useState<Draft>(() => draftFrom(task));
   const [draft, setDraft] = useState<Draft>(baseline);
   const [newSubtask, setNewSubtask] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: "title" | "reminder"; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [discardOpen, setDiscardOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   // A subtask still typed in the box counts as a change, and is saved with the rest.
   const pendingSubtask = newSubtask.trim();
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline) || pendingSubtask !== "";
   const titleMissing = !draft.title.trim();
-  /** Set when the user discards or deletes, so leaving does not save. */
+  /** Set when the user deletes, so leaving does not save. */
   const dropped = useRef(false);
   const saveOnLeave = useRef<() => void>(() => {});
   const parsedReminder = parseReminderInput(draft.reminderText, new Date(), { allowPast: true });
@@ -112,7 +115,7 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
   /** Saves the draft. Returns false when validation fails, so the caller can stay on the page. */
   async function save(): Promise<boolean> {
     if (titleMissing) {
-      setError("A task needs a title.");
+      setError({ field: "title", message: "A task needs a title." });
       document.getElementById("task-title")?.focus();
       return false;
     }
@@ -120,7 +123,7 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
       allowPast: draft.reminderText === baseline.reminderText,
     });
     if (!reminder.ok) {
-      setError(reminder.error);
+      setError({ field: "reminder", message: reminder.error });
       document.getElementById("task-reminder")?.focus();
       return false;
     }
@@ -139,8 +142,10 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
   }
 
   function withPendingSubtask(): Draft {
-    if (!pendingSubtask) return draft;
-    return { ...draft, subtasks: [...draft.subtasks, { id: newId(), title: pendingSubtask, completed: false }] };
+    // A subtask renamed to nothing is removed.
+    const subtasks = draft.subtasks.filter((subtask) => subtask.title.trim());
+    if (pendingSubtask) subtasks.push({ id: newId(), title: pendingSubtask, completed: false });
+    return { ...draft, subtasks };
   }
 
   // Leaving another way (sidebar link, browser Back) keeps the edits instead of dropping them.
@@ -149,8 +154,13 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
       if (dropped.current || !dirty) return;
       const patch = changedFields(baseline, withPendingSubtask(), parsedReminder.ok ? parsedReminder.iso : task.reminderAt);
       if (Object.keys(patch).length === 0) return;
+      // What the changed fields held before, for Undo.
+      const before = Object.fromEntries(Object.keys(patch).map((key) => [key, task[key as keyof TaskPatch]])) as TaskPatch;
       onSave(patch);
-      toast.success("Your task changes were saved");
+      toast.success("Your task changes were saved", {
+        duration: UNDO_TOAST_MS,
+        action: { label: "Undo", onClick: () => onSave(before) },
+      });
     };
   });
   useEffect(() => () => saveOnLeave.current(), []);
@@ -184,12 +194,16 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  function goBack() {
-    if (!dirty) {
-      onBack();
+  /** Saving happens on the way out. An invalid field keeps the user here, unless the title is simply empty. */
+  async function goBack() {
+    const reminder = parseReminderInput(draft.reminderText, new Date(), {
+      allowPast: draft.reminderText === baseline.reminderText,
+    });
+    if (dirty && (titleMissing || !reminder.ok)) {
+      await save();
       return;
     }
-    setDiscardOpen(true);
+    onBack();
   }
 
   function addSubtask() {
@@ -207,6 +221,10 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
     });
   }
 
+  function renameSubtask(id: string, title: string) {
+    update({ subtasks: draft.subtasks.map((subtask) => (subtask.id === id ? { ...subtask, title } : subtask)) });
+  }
+
   function removeSubtask(id: string) {
     update({ subtasks: draft.subtasks.filter((subtask) => subtask.id !== id) });
   }
@@ -221,12 +239,16 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 [&_button]:scroll-mt-32 [&_input]:scroll-mt-32 [&_input]:scroll-mb-28 [&_textarea]:scroll-mt-32 [&_textarea]:scroll-mb-28">
-      <div className="flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={goBack} aria-label="Back to tasks">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="ghost" className="h-11 sm:h-8" onClick={() => void goBack()} aria-label="Back to tasks">
           <ArrowLeft />
           Back
         </Button>
         <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => void completeAndLeave()}>
+            {task.completed ? <RotateCcw /> : <Check />}
+            {task.completed ? "Reopen" : task.recurrence !== "none" ? "Done this round" : "Complete"}
+          </Button>
           {saveStatus.state === "error" && !dirty ? (
             <Button type="button" variant="destructive" className="h-11 sm:h-8" onClick={onRetrySave}>
               <TriangleAlert />
@@ -245,11 +267,6 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
         Press <kbd className="rounded border px-1">Ctrl</kbd> + <kbd className="rounded border px-1">S</kbd> or Enter in the title to save.
       </p>
 
-      {error ? (
-        <Alert variant="destructive" id="task-error">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
       {notice ? (
         <Alert>
           <TriangleAlert />
@@ -268,8 +285,8 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
               className="h-11 md:h-8"
               value={draft.title}
               maxLength={200}
-              aria-invalid={(error !== null && titleMissing) || undefined}
-              aria-describedby={error && titleMissing ? "task-error" : undefined}
+              aria-invalid={(error?.field === "title" && titleMissing) || undefined}
+              aria-describedby={error?.field === "title" && titleMissing ? "task-title-error" : undefined}
               onChange={(event) => update({ title: event.target.value })}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && dirty) {
@@ -278,32 +295,40 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
                 }
               }}
             />
+            {error?.field === "title" && titleMissing ? (
+              <p id="task-title-error" role="alert" className="text-sm text-destructive">{error.message}</p>
+            ) : null}
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="task-notes">Notes</Label>
-            <VoiceTextarea
-              id="task-notes"
-              value={draft.notes}
-              placeholder="Add details"
-              className="min-h-24"
-              onChange={(event) => update({ notes: event.target.value })}
-            />
-          </div>
+          <TaskNotes value={draft.notes} onChange={(notes) => update({ notes })} />
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="space-y-3">
-          <h2 className="text-base font-semibold">Subtasks</h2>
+          <h2 className="text-base font-semibold">
+            Subtasks
+            {draft.subtasks.length > 0 ? (
+              <span className="ml-2 text-sm font-normal text-muted-foreground tabular-nums">
+                {draft.subtasks.filter((subtask) => subtask.completed).length}/{draft.subtasks.length}
+              </span>
+            ) : null}
+          </h2>
           {draft.subtasks.length === 0 ? <p className="text-xs text-muted-foreground">No subtasks yet.</p> : null}
           {draft.subtasks.map((subtask) => (
             <div key={subtask.id} className="flex items-center gap-2">
-              <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
-                <Checkbox checked={subtask.completed} onCheckedChange={() => toggleSubtask(subtask.id)} />
-                <span className={subtask.completed ? "text-sm text-muted-foreground line-through" : "text-sm"}>
-                  {subtask.title}
-                </span>
-              </label>
+              <Checkbox
+                className="relative after:absolute after:-inset-3.5 after:content-['']"
+                checked={subtask.completed}
+                onCheckedChange={() => toggleSubtask(subtask.id)}
+                aria-label={`Done: ${subtask.title}`}
+              />
+              <Input
+                value={subtask.title}
+                maxLength={200}
+                aria-label="Subtask name"
+                onChange={(event) => renameSubtask(subtask.id, event.target.value)}
+                className={cn("flex-1 border-transparent dark:bg-transparent", subtask.completed && "text-muted-foreground line-through")}
+              />
               <Button
                 type="button"
                 variant="ghost"
@@ -317,7 +342,7 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
             </div>
           ))}
           <div className="grid gap-2">
-            <Label htmlFor="task-subtask">Subtask</Label>
+            <Label htmlFor="task-subtask">New subtask</Label>
             <div className="flex gap-2">
               <VoiceInput wrapperClassName="min-w-0 flex-1"
                 id="task-subtask"
@@ -386,7 +411,11 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
               label="Remind me at"
               mode="datetime"
               value={reminderDate}
-              onChange={(date) => update({ reminderText: date ? formatReminderDate(date) : "" })}
+              error={error?.field === "reminder" ? error.message : undefined}
+              onChange={(date) => {
+                setError(null);
+                update({ reminderText: date ? formatReminderDate(date) : "" });
+              }}
             />
             <div className="flex flex-wrap gap-2">
               <ToggleChip label="In 1 hour" onClick={() => update({ reminderText: presetReminderInput("hour", new Date()) })} />
@@ -446,16 +475,6 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
       </div>
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        onClick={() => void completeAndLeave()}
-      >
-        {task.completed ? <RotateCcw /> : <Check />}
-        {task.completed ? "Reopen task" : task.recurrence !== "none" ? "Done for this round" : "Mark complete"}
-      </Button>
-
       {/* Destructive actions sit apart from the routine ones, at the end of the page. */}
       <div className="border-t pt-4">
         <Button type="button" variant="ghost" className="h-11 w-full text-destructive hover:text-destructive sm:h-8 sm:w-auto" onClick={() => setDeleteOpen(true)}>
@@ -474,17 +493,6 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
         </div>
       ) : null}
 
-      <ConfirmDialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
-        title="Discard changes?"
-        description="Your edits to this task have not been saved."
-        confirmLabel="Discard"
-        onConfirm={() => {
-          dropped.current = true;
-          onBack();
-        }}
-      />
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

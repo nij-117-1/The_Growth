@@ -8,7 +8,14 @@
  * Items can also be dragged onto a folder to move them.
  */
 import { useMemo, useState, type KeyboardEvent, type DragEvent } from "react";
-import { ChevronRight, FileText, Folder, FolderOpen } from "lucide-react";
+import { ChevronRight, FileText, Folder, FolderOpen, MoreHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { TreeEntry } from "../types";
 
@@ -37,6 +44,8 @@ interface NoteTreeProps {
   onMove: (from: string, toFolder: string) => void;
   /** Opens the "move to folder" dialog for an item (keyboard users press M). */
   onRequestMove: (path: string) => void;
+  /** Creates a note inside a folder. */
+  onNewNote: (folder: string) => void;
 }
 
 /** Short date such as "3 Jan", shown next to each note. */
@@ -87,6 +96,7 @@ export function NoteTree({
   onDelete,
   onMove,
   onRequestMove,
+  onNewNote,
 }: NoteTreeProps) {
   const [focusPath, setFocusPath] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -189,7 +199,7 @@ export function NoteTree({
   if (visible.length === 0) {
     return (
       <p className="px-3 py-4 text-sm text-muted-foreground">
-        No notes yet. Use the new note icon above this list to create your first one.
+        No notes yet. Press “New note” to write your first one.
       </p>
     );
   }
@@ -241,7 +251,7 @@ export function NoteTree({
             onFocus={() => setFocusPath(entry.path)}
             style={{ paddingLeft: `${(level - 1) * 14 + 8}px` }}
             className={cn(
-              "flex cursor-pointer items-center gap-1.5 rounded-md py-1.5 pr-2 text-sm outline-none",
+              "group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md py-1 pr-1 text-sm outline-none lg:min-h-8",
               "focus-visible:ring-2 focus-visible:ring-ring",
               isSelected ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
               isDropTarget ? "ring-2 ring-primary" : "",
@@ -268,6 +278,32 @@ export function NoteTree({
             {isFolder ? null : (
               <span className="shrink-0 text-xs text-muted-foreground">{editedLabel(entry.updatedAt)}</span>
             )}
+            {/* Events stop here: menu clicks and keys must not open or move the row. */}
+            <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="shrink-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    tabIndex={entry.path === tabStop ? 0 : -1}
+                    aria-label={`Actions for ${entry.name}`}
+                    className="flex size-10 items-center justify-center rounded hover:bg-background focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:opacity-100 lg:size-6 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+                  >
+                    <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {isFolder ? (
+                    <DropdownMenuItem onSelect={() => onNewNote(entry.path)}>New note here</DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem onSelect={() => onRename(entry.path)}>Rename…</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onRequestMove(entry.path)}>Move to folder…</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete(entry.path)}>
+                    Move to trash
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </span>
           </div>
         );
       })}

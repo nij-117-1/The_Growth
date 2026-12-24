@@ -2,41 +2,15 @@
 
 // src/features/notes/components/NotesApp.tsx
 /**
- * Notes workspace: file tree, Markdown editor with live preview, and a side
- * panel for outline, backlinks and tags. Notes are Markdown files saved under
- * DATA_DIR/user-data/<user>/notes/ through server actions.
+ * Notes workspace: note list, the open note, and a details panel (outline, backlinks, tags).
+ * Notes are Markdown files saved under DATA_DIR/user-data/<user>/notes/ through server actions.
  *
  * Saves are autosaved after a short pause, serialised through one queue, and
- * refused when the file changed on disk (conflict). Keyboard:
- *   Ctrl/⌘+S save now · Ctrl/⌘+O open note · F2 rename · Delete move to trash
+ * refused when the file changed on disk (conflict). Phones show the list or the
+ * note, never both. Keyboard: Ctrl/⌘+S save now · Ctrl/⌘+O find a note.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  BookOpen,
-  Code,
-  FilePlus,
-  FolderPlus,
-  MoreHorizontal,
-  Pencil,
-  PanelLeft,
-  PenLine,
-  Printer,
-  Search,
-  Trash2,
-  Columns2,
-  Download,
-  FolderInput,
-  Star,
-  type LucideIcon,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -44,13 +18,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { VoiceInput } from "@/features/voice";
 import { retargetNoteTasks, syncNoteTasks } from "@/features/tools/tasks/actions";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   createFolderAction,
   createNoteAction,
+  createNoteWithContentAction,
   getIndexAction,
   getPinsAction,
   setPinsAction,
@@ -68,7 +42,13 @@ import {
 import type { IndexedNote, NoteDoc, SearchHit, TrashItem, TreeEntry } from "../types";
 import { dirOf, parseNoteMeta, relativeFrom, resolveLink } from "../lib/note-meta";
 import { applyTaskChecks, parseNoteTasks } from "../lib/note-tasks";
+import { toggleTaskAtLine } from "../lib/markdown-prep";
+import type { NoteTemplate } from "../lib/templates";
+import { EmptyState } from "./EmptyState";
 import { NoteEditor, type NoteEditorHandle } from "./NoteEditor";
+import { NoteHeader, type SaveStatus, type ViewMode } from "./NoteHeader";
+import { NotesSidebar } from "./NotesSidebar";
+import { SearchResults } from "./SearchResults";
 import { NotePreview } from "./NotePreview";
 import { NoteSidePanel } from "./NoteSidePanel";
 import { NoteTree, type TreeSort } from "./NoteTree";
@@ -78,36 +58,33 @@ import { QuickSwitcher } from "./QuickSwitcher";
 import { RecentlyDeletedDialog } from "./RecentlyDeletedDialog";
 import { ConfirmDialog } from "@/features/tools/tasks/components/ConfirmDialog";
 
-type ViewMode = "edit" | "split" | "preview" | "live";
-type SaveStatus = "saved" | "unsaved" | "saving" | "conflict" | "error";
-type DialogState =
-  | { kind: "newNote"; folder: string }
-  | { kind: "newFolder"; folder: string }
-  | { kind: "rename"; path: string }
-  | null;
+type DialogState = { kind: "newFolder"; folder: string } | { kind: "rename"; path: string } | null;
 
 const AUTOSAVE_MS = 800;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const UNDO_MS = 10_000;
 const NOTICE_MS = 6_000;
 const MODE_STORAGE_KEY = "notes.viewMode";
+const SORT_STORAGE_KEY = "notes.sort";
+const JOURNAL_FOLDER = "Journal";
 const RECENT_LIMIT = 8;
 
-/** The four view modes, with the explanation shown under the toolbar. */
-const VIEW_MODES: { value: ViewMode; label: string; icon: LucideIcon; hint: string }[] = [
-  { value: "live", label: "Live", icon: PenLine, hint: "Write with formatting shown as you type. Ctrl+click a [[link]] to open it." },
-  { value: "edit", label: "Source", icon: Code, hint: "Plain Markdown text, with no formatting shown." },
-  { value: "split", label: "Split", icon: Columns2, hint: "Markdown on the left, a rendered copy on the right." },
-  { value: "preview", label: "Reading", icon: BookOpen, hint: "Read-only rendered note. Good for reviewing a finished note." },
-];
+const VIEW_MODES: ViewMode[] = ["live", "edit", "split", "preview"];
 
-/** Reads the mode chosen last time. Runs only in the browser, after mount. */
-function readStoredMode(): ViewMode | null {
+/** Reads a saved preference. Runs only in the browser, after mount. */
+function readStored(key: string): string | null {
   try {
-    const value = window.localStorage.getItem(MODE_STORAGE_KEY);
-    return VIEW_MODES.some((m) => m.value === value) ? (value as ViewMode) : null;
+    return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function writeStored(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked; the choice then lasts for this visit only.
   }
 }
 
@@ -135,14 +112,6 @@ function fileToBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
-
-const STATUS_TEXT: Record<SaveStatus, string> = {
-  saved: "All changes saved",
-  unsaved: "Unsaved changes",
-  saving: "Saving…",
-  conflict: "Changed on disk",
-  error: "Could not save",
-};
 
 /** Folder paths for a note path, e.g. "a/b/c.md" -> ["a", "a/b"]. */
 function ancestorsOf(path: string): string[] {
@@ -174,12 +143,12 @@ export function NotesApp() {
   const [mode, setMode] = useState<ViewMode>("live");
   const [treeOpen, setTreeOpen] = useState(true);
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [found, setFound] = useState<{ query: string; hits: SearchHit[] } | null>(null);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [pins, setPins] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<TreeSort>("name");
+  const [sortBy, setSortBy] = useState<TreeSort>("recent");
   const [recent, setRecent] = useState<string[]>([]);
   /** Path of the note or folder whose "Move to" dialog is open. */
   const [moveTarget, setMoveTarget] = useState<string | null>(null);
@@ -190,6 +159,11 @@ export function NotesApp() {
   const [trashRequest, setTrashRequest] = useState<{ path: string; label: string; isFolder: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  /** Changes on each open or reload, so the editor starts with a fresh undo history. */
+  const [session, setSession] = useState(0);
+  /** Path of a just-created note whose title should be selected. */
+  const [freshPath, setFreshPath] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   // Refs hold the values that autosave and the save queue read, so they are never stale.
   const docRef = useRef<NoteDoc | null>(null);
@@ -345,7 +319,10 @@ export function NotesApp() {
 
   const openNote = useCallback(
     async (path: string) => {
-      if (docRef.current?.path === path) return;
+      if (docRef.current?.path === path) {
+        if (isNarrowScreen()) setTreeOpen(false);
+        return;
+      }
       if (!(await flush())) {
         setMessage("Your last changes could not be saved, so the other note was not opened.");
         return;
@@ -357,6 +334,8 @@ export function NotesApp() {
       }
       dirtyRef.current = false;
       updateDoc(res.data);
+      setSession((n) => n + 1);
+      setFreshPath(null);
       setStatus("saved");
       setConflictMtime(null);
       setMessage(null);
@@ -382,8 +361,9 @@ export function NotesApp() {
       await refreshAll();
       const pinned = await getPinsAction();
       if (!cancelled && pinned.ok) setPins(pinned.data);
-      const savedMode = readStoredMode();
-      if (!cancelled && savedMode) setMode(savedMode);
+      const savedMode = readStored(MODE_STORAGE_KEY) as ViewMode | null;
+      if (!cancelled && savedMode && VIEW_MODES.includes(savedMode)) setMode(savedMode);
+      if (!cancelled && readStored(SORT_STORAGE_KEY) === "name") setSortBy("name");
       if (!cancelled) setLoading(false);
     })();
     return () => {
@@ -396,8 +376,18 @@ export function NotesApp() {
     const onHide = () => {
       if (dirtyRef.current) void persist();
     };
+    // Warn before closing the tab while text is still unsaved.
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      void persist();
+      event.preventDefault();
+    };
     window.addEventListener("pagehide", onHide);
-    return () => window.removeEventListener("pagehide", onHide);
+    window.addEventListener("beforeunload", onLeave);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("beforeunload", onLeave);
+    };
   }, [persist]);
 
   // Global shortcut: Ctrl/⌘+O opens the quick switcher.
@@ -418,7 +408,7 @@ export function NotesApp() {
     if (!q) return;
     const t = setTimeout(async () => {
       const res = await searchNotesAction(q);
-      if (res.ok) setHits(res.data);
+      if (res.ok) setFound({ query: q, hits: res.data });
       else setMessage(res.error);
     }, 250);
     return () => clearTimeout(t);
@@ -442,6 +432,7 @@ export function NotesApp() {
     }
     dirtyRef.current = false;
     updateDoc(res.data);
+    setSession((n) => n + 1);
     setConflictMtime(null);
     setStatus("saved");
     setMessage(null);
@@ -471,6 +462,20 @@ export function NotesApp() {
       void setPinsAction(remapped);
     }
     await refreshAll();
+  }
+
+  function toggleTask(line: number) {
+    const next = docRef.current ? toggleTaskAtLine(docRef.current.content, line) : null;
+    if (next !== null) handleEdit(next);
+  }
+
+  async function copyMarkdown() {
+    try {
+      await navigator.clipboard.writeText(docRef.current?.content ?? "");
+      showNotice("Markdown copied.");
+    } catch {
+      setMessage("Copying is blocked in this browser. Use “Export as .md” instead.");
+    }
   }
 
   async function togglePin() {
@@ -515,15 +520,50 @@ export function NotesApp() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function handleCreateNote(folder: string, name: string): Promise<string | null> {
+  /** Creates a note (with optional content), opens it, and returns an error message or null. */
+  async function createAndOpen(folder: string, name: string, body?: string): Promise<string | null> {
     if (!(await flush())) return "Save your current note first. Its changes could not be saved.";
-    const res = await createNoteAction(folder, name);
-    if (!res.ok) return res.error;
-    setOpenFolders((prev) => new Set([...prev, ...ancestorsOf(res.data), ...(folder ? [folder] : [])]));
+    setCreating(true);
+    const res = body
+      ? await createNoteWithContentAction(folder, name, body)
+      : await createNoteAction(folder, name);
+    if (!res.ok) {
+      setCreating(false);
+      return res.error;
+    }
+    setOpenFolders((prev) => new Set([...prev, ...ancestorsOf(res.data)]));
+    setQuery("");
     await refreshAll();
     await openNote(res.data);
     setMode((m) => (m === "preview" ? "live" : m));
+    setCreating(false);
     return null;
+  }
+
+  /** One click: a blank note in the current folder, with its title ready to type over. */
+  async function newNote(folder = currentPath ? parentOf(currentPath) : "", body?: string, name = "Untitled") {
+    const before = new Set(notePathsRef.current);
+    const err = await createAndOpen(folder, name, body);
+    if (err) setMessage(err);
+    else if (docRef.current && !before.has(docRef.current.path)) setFreshPath(docRef.current.path);
+  }
+
+  /** Opens today's journal note, creating it (and the Journal folder) the first time. */
+  async function openToday() {
+    const today = dateKey(new Date());
+    const path = `${JOURNAL_FOLDER}/${today}.md`;
+    if (notePaths.includes(path)) return openNote(path);
+    if (!entries.some((e) => e.kind === "folder" && e.path === JOURNAL_FOLDER)) {
+      const folder = await createFolderAction("", JOURNAL_FOLDER);
+      if (!folder.ok) return setMessage(folder.error);
+    }
+    const err = await createAndOpen(JOURNAL_FOLDER, today, "## Today\n\n- \n");
+    if (err) setMessage(err);
+  }
+
+  function startFromTemplate(template: NoteTemplate) {
+    const today = dateKey(new Date());
+    void newNote("", template.body(today), `${template.name} ${today}`);
   }
 
   async function handleCreateFolder(parent: string, name: string): Promise<string | null> {
@@ -539,9 +579,24 @@ export function NotesApp() {
     const res = await renameEntryAction(path, name);
     if (!res.ok) return res.error;
     taskSigRef.current.clear();
-    void retargetNoteTasks(path, res.data);
-    await applyRemap(path, res.data);
+    setFreshPath(null);
+    void retargetNoteTasks(path, res.data.path);
+    await applyRemap(path, res.data.path);
+    if (res.data.updatedLinks > 0) {
+      showNotice(`Renamed. Links updated in ${res.data.updatedLinks} note${res.data.updatedLinks === 1 ? "" : "s"}.`);
+      // The open note may be one of those rewritten.
+      if (!dirtyRef.current) await reloadIfChanged();
+    }
     return null;
+  }
+
+  async function reloadIfChanged() {
+    const current = docRef.current;
+    if (!current) return;
+    const res = await readNoteAction(current.path);
+    if (!res.ok || res.data.mtimeMs === current.mtimeMs || dirtyRef.current) return;
+    updateDoc(res.data);
+    setSession((n) => n + 1);
   }
 
   /** Moves an item into a folder. Returns an error message, or null when it worked. */
@@ -579,18 +634,23 @@ export function NotesApp() {
 
   async function trashPath(path: string, label: string) {
     const current = docRef.current;
-    if (current && (current.path === path || current.path.startsWith(path + "/"))) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = null;
-      dirtyRef.current = false;
-      docRef.current = null;
-      setDoc(null);
-      setStatus("saved");
+    const holdsOpenNote = !!current && (current.path === path || current.path.startsWith(path + "/"));
+    // Save first: the trashed copy then has the latest text, and a failed delete loses nothing.
+    if (holdsOpenNote && !(await flush())) {
+      setMessage("Your last changes could not be saved, so nothing was moved to the trash.");
+      return;
     }
     const res = await trashEntryAction(path);
     if (!res.ok) {
       setMessage(res.error);
       return;
+    }
+    if (holdsOpenNote) {
+      dirtyRef.current = false;
+      docRef.current = null;
+      setDoc(null);
+      setStatus("saved");
+      setTreeOpen(true);
     }
     setOpenFolders((prev) => new Set(Array.from(prev).filter((f) => f !== path && !f.startsWith(path + "/"))));
     setRecent((prev) => prev.filter((p) => p !== path && !p.startsWith(path + "/")));
@@ -639,11 +699,7 @@ export function NotesApp() {
   /** Switches the view and remembers the choice for next time. */
   function chooseMode(next: ViewMode) {
     setMode(next);
-    try {
-      window.localStorage.setItem(MODE_STORAGE_KEY, next);
-    } catch {
-      // Storage can be blocked; the choice then lasts for this visit only.
-    }
+    writeStored(MODE_STORAGE_KEY, next);
   }
 
   function handleToggleFolder(path: string) {
@@ -663,7 +719,7 @@ export function NotesApp() {
     }
     // A missing link creates the note next to the open note, and says where it went.
     const folder = currentPath ? parentOf(currentPath) : "";
-    const err = await handleCreateNote(folder, target);
+    const err = await createAndOpen(folder, target);
     if (err) setMessage(err);
     else showNotice(`Created “${target}” in ${folder || "the top level"}.`);
   }
@@ -672,14 +728,15 @@ export function NotesApp() {
     openWikilinkRef.current = (target: string) => void openWikilink(target);
   });
 
-  function jumpToHeading(slug: string) {
-    // Live and Source show the editor only, so scroll the editor itself.
-    if ((mode === "edit" || mode === "live") && editorHandleRef.current?.scrollToHeading(slug)) return;
-    if (mode === "edit" || mode === "live") setMode("split");
-    setTimeout(() => {
-      const target = previewRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(slug)}"]`);
-      target?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+  function jumpToHeading(line: number) {
+    // Writing modes show the editor only, so scroll the editor itself.
+    if (mode === "edit" || mode === "live") {
+      editorHandleRef.current?.scrollToLine(line);
+      return;
+    }
+    previewRef.current
+      ?.querySelector<HTMLElement>(`[data-line="${line}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Stable reference: the editor rebuilds its extensions when this changes, which would close the slash menu.
@@ -687,127 +744,29 @@ export function NotesApp() {
     void flush();
   }, [flush]);
 
-  const selectedForTree = currentPath;
-  const statusText = STATUS_TEXT[status];
+  const trimmed = query.trim();
+  const hits = found && found.query === trimmed ? found.hits : null;
+  const hasNotes = notePaths.length > 0;
+  const updatedAt = entries.find((e) => e.path === currentPath)?.updatedAt;
+  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const summary = `${words} ${words === 1 ? "word" : "words"}${
+    updatedAt ? ` · edited ${new Date(updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""
+  }`;
+  const panelProps = {
+    outline,
+    backlinks,
+    tags: tagCounts,
+    activeTag,
+    tagNotes,
+    summary,
+    onSelectTag: setActiveTag,
+  };
+  const writing = mode !== "preview";
 
   return (
-    <div className="flex min-h-[560px] flex-col gap-3 lg:h-[calc(100dvh-9rem)]">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-0"
-          aria-pressed={treeOpen}
-          onClick={() => setTreeOpen((v) => !v)}
-        >
-          <PanelLeft aria-hidden="true" className="h-4 w-4" />
-          {treeOpen ? "Hide files" : "Show files"}
-        </Button>
-
-        <div role="group" aria-label="View mode" className="flex rounded-md border">
-          {VIEW_MODES.map(({ value, label, icon: Icon, hint }) => (
-            <button
-              key={value}
-              type="button"
-              title={hint}
-              aria-pressed={mode === value}
-              onClick={() => chooseMode(value)}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm first:rounded-l-md last:rounded-r-md focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0",
-                mode === value ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
-              )}
-            >
-              <Icon aria-hidden="true" className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-0"
-          onClick={() => setSwitcherOpen(true)}
-        >
-          Open note <kbd className="ml-1 rounded border px-1 text-xs">Ctrl O</kbd>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-0"
-          aria-pressed={!!currentPath && pins.includes(currentPath)}
-          disabled={!currentPath}
-          onClick={togglePin}
-        >
-          <Star aria-hidden="true" className={cn("h-4 w-4", currentPath && pins.includes(currentPath) ? "fill-current" : "")} />
-          {currentPath && pins.includes(currentPath) ? "Unpin" : "Pin"}
-        </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-0" disabled={!currentPath}>
-              <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-              More
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => currentPath && setMoveTarget(currentPath)}>
-              <FolderInput aria-hidden="true" className="h-4 w-4" />
-              Move to folder…
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={exportNote}>
-              <Download aria-hidden="true" className="h-4 w-4" />
-              Export as .md
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => window.print()}>
-              <Printer aria-hidden="true" className="h-4 w-4" />
-              Print or save as PDF
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={() => currentPath && handleDelete(currentPath)}
-            >
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
-              Move to trash
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {doc ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-11 sm:min-h-0 xl:hidden"
-            onClick={() => setDetailsOpen(true)}
-          >
-            Details
-          </Button>
-        ) : null}
-
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          <span aria-live="polite" className={cn("text-sm", status === "error" || status === "conflict" ? "text-destructive" : "text-muted-foreground")}>
-            {statusText}
-          </span>
-          {currentPath ? (
-            <span className="max-w-[40ch] truncate text-sm text-muted-foreground" title={currentPath}>
-              {currentPath.replace(/\.md$/i, "")}
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      <p className="-mt-1 hidden text-xs text-muted-foreground sm:block">
-        {VIEW_MODES.find((m) => m.value === mode)?.label}: {VIEW_MODES.find((m) => m.value === mode)?.hint}
-      </p>
-
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[420px] flex-col gap-2 lg:h-[calc(100dvh-11rem)]">
       {notice ? (
-        <div role="status" className="flex items-start justify-between gap-2 rounded-md border p-3 text-sm">
+        <div role="status" className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm">
           <span>{notice}</span>
           <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>
             Dismiss
@@ -818,10 +777,10 @@ export function NotesApp() {
       {status === "conflict" ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
           <span className="flex-1">
-            This note changed on disk after you opened it. Choose which version to keep.
+            This note changed somewhere else after you opened it. Choose which version to keep.
           </span>
           <Button size="sm" variant="outline" onClick={reloadFromDisk}>
-            Reload from disk
+            Use the other version
           </Button>
           <Button size="sm" onClick={keepMyVersion}>
             Keep my version
@@ -830,8 +789,13 @@ export function NotesApp() {
       ) : null}
 
       {message ? (
-        <div role="alert" className="flex items-start justify-between gap-2 rounded-md border p-3 text-sm">
-          <span>{message}</span>
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-md border border-destructive/50 p-2 text-sm">
+          <span className="flex-1">{message}</span>
+          {status === "error" ? (
+            <Button size="sm" variant="outline" onClick={() => void persist()}>
+              Try saving again
+            </Button>
+          ) : null}
           <Button size="sm" variant="ghost" onClick={() => setMessage(null)}>
             Dismiss
           </Button>
@@ -840,209 +804,129 @@ export function NotesApp() {
 
       <div
         className={cn(
-          "grid min-h-0 flex-1 gap-3",
-          treeOpen
-            ? "lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_230px]"
-            : "xl:grid-cols-[minmax(0,1fr)_230px]",
+          "flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-rows-[minmax(0,1fr)]",
+          treeOpen ? "lg:grid-cols-[260px_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)]",
+          doc && (treeOpen ? "xl:grid-cols-[260px_minmax(0,1fr)_230px]" : "xl:grid-cols-[minmax(0,1fr)_230px]"),
         )}
       >
-        {treeOpen ? (
-          <aside aria-label="Notes browser" className="flex max-h-[35dvh] min-h-0 flex-col rounded-lg border lg:max-h-none">
-            <div className="flex items-center gap-1 border-b p-2">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-11 sm:size-8"
-                aria-label="New note"
-                title="New note"
-                onClick={() => setDialog({ kind: "newNote", folder: currentPath ? parentOf(currentPath) : "" })}
-              >
-                <FilePlus aria-hidden="true" className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-11 sm:size-8"
-                aria-label="New folder"
-                title="New folder"
-                onClick={() => setDialog({ kind: "newFolder", folder: currentPath ? parentOf(currentPath) : "" })}
-              >
-                <FolderPlus aria-hidden="true" className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-11 sm:size-8"
-                aria-label="Rename open note"
-                title="Rename open note"
-                disabled={!currentPath}
-                onClick={() => currentPath && setDialog({ kind: "rename", path: currentPath })}
-              >
-                <Pencil aria-hidden="true" className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {pins.some((p) => notePaths.includes(p)) ? (
-              <div className="border-b p-2">
-                <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pinned</p>
-                <ul aria-label="Pinned notes" className="space-y-0.5">
-                  {pins.filter((p) => notePaths.includes(p)).map((path) => (
-                    <li key={path}>
-                      <button
-                        type="button"
-                        onClick={() => openNote(path)}
-                        aria-current={path === currentPath ? "true" : undefined}
-                        className={cn(
-                          "flex w-full items-center gap-1.5 truncate rounded px-1 py-1 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring",
-                          path === currentPath ? "bg-accent font-medium" : "hover:bg-muted",
-                        )}
-                      >
-                        <Star aria-hidden="true" className="h-3 w-3 shrink-0 fill-current text-warning" />
-                        <span className="truncate">{path.replace(/\.md$/i, "")}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <div className="border-b p-2">
-              <label htmlFor="notes-search" className="sr-only">
-                Search note contents
-              </label>
-              <div className="relative">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <VoiceInput
-                  id="notes-search"
-                  type="search"
-                  value={query}
-                  placeholder="Search notes"
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
-            </div>
-
-            {query.trim() ? null : (
-              <div className="flex justify-end border-b px-2 py-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="min-h-11 sm:min-h-0"
-                  onClick={() => setSortBy((s) => (s === "name" ? "recent" : "name"))}
-                >
-                  Sort by: {sortBy === "recent" ? "recently edited" : "name"}
-                </Button>
-              </div>
-            )}
-
-            <div className="min-h-0 flex-1 overflow-auto p-1">
-              {query.trim() ? (
-                <SearchResults hits={hits} query={query} onOpen={openNote} />
-              ) : loading ? (
-                <p className="px-3 py-4 text-sm text-muted-foreground">Loading notes…</p>
-              ) : (
-                <NoteTree
-                  entries={entries}
-                  selected={selectedForTree}
-                  openFolders={openFolders}
-                  sortBy={sortBy}
-                  onToggleFolder={handleToggleFolder}
-                  onOpenNote={openNote}
-                  onRename={(path) => setDialog({ kind: "rename", path })}
-                  onDelete={handleDelete}
-                  onMove={handleDragMove}
-                  onRequestMove={setMoveTarget}
-                />
-              )}
-            </div>
-            <div className="space-y-1 border-t p-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-11 w-full justify-start sm:min-h-0"
-                onClick={openTrash}
-              >
-                <Trash2 aria-hidden="true" className="h-4 w-4" />
-                Open trash
-              </Button>
-              <details className="px-2 text-xs text-muted-foreground">
-                <summary className="cursor-pointer py-1 focus-visible:ring-2 focus-visible:ring-ring">
-                  Keyboard shortcuts
-                </summary>
-                <ul className="space-y-0.5 pb-1 pl-1">
-                  <li>Arrow keys move, Enter opens</li>
-                  <li>F2 renames, M moves, Delete trashes</li>
-                  <li>Ctrl/⌘+S saves now, Ctrl/⌘+O opens a note</li>
-                  <li>Drag an item onto a folder to move it</li>
-                </ul>
-              </details>
-            </div>
-          </aside>
-        ) : null}
-
-        <section aria-label="Editor" className="flex min-h-[320px] min-w-0 flex-col">
-          {doc ? (
-            <div
-              className={cn(
-                "grid min-h-0 flex-1 gap-3",
-                // Source and Live: cap the line length on wide screens. Split and Reading fill their panes.
-                mode === "split" ? "md:grid-cols-2" : mode === "preview" ? "" : "mx-auto w-full max-w-[90ch]",
-              )}
-            >
-              {mode !== "preview" ? (
-                <div className="flex min-h-[300px] min-w-0 flex-col overflow-hidden rounded-lg border">
-                  <NoteEditor
-                    value={content}
-                    onChange={handleEdit}
-                    onSave={saveNow}
-                    live={mode === "live"}
-                    onImage={uploadImage}
-                    onOpenLink={onOpenLink}
-                    getNotePaths={getNotePaths}
-                    handleRef={editorHandleRef}
-                  />
-                </div>
-              ) : null}
-              {mode === "split" || mode === "preview" ? (
-                <div ref={previewRef} className="min-h-[300px] min-w-0 overflow-auto rounded-lg border p-4">
-                  <NotePreview content={content} notePath={doc.path} onOpenLink={openWikilink} />
-                </div>
-              ) : null}
-            </div>
+        <NotesSidebar
+          // Phones show the list or the note. With no notes yet, the welcome screen takes over.
+          className={cn("flex-1", !treeOpen && "hidden", treeOpen && !loading && !hasNotes && !doc && "max-lg:flex-none")}
+          query={query}
+          onQuery={setQuery}
+          busy={creating}
+          onNewNote={() => void newNote()}
+          onNewFolder={() => setDialog({ kind: "newFolder", folder: currentPath ? parentOf(currentPath) : "" })}
+          onToday={() => void openToday()}
+          onQuickOpen={() => setSwitcherOpen(true)}
+          onTrash={openTrash}
+          sortLabel={sortBy === "recent" ? "Sorted by last edit. Sort by name" : "Sorted by name. Sort by last edit"}
+          onToggleSort={() => {
+            const next = sortBy === "name" ? "recent" : "name";
+            setSortBy(next);
+            writeStored(SORT_STORAGE_KEY, next);
+          }}
+          pinned={pins.filter((p) => notePaths.includes(p))}
+          currentPath={currentPath}
+          onOpenNote={openNote}
+        >
+          {trimmed ? (
+            <SearchResults hits={hits} query={trimmed} onOpen={openNote} />
+          ) : loading ? (
+            <p role="status" className="px-3 py-4 text-sm text-muted-foreground">Loading notes…</p>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-8 text-center">
-              <Code aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
-              <p className="text-muted-foreground">Select a note, or create one to start writing in Markdown.</p>
-              <Button type="button" onClick={() => setDialog({ kind: "newNote", folder: "" })}>
-                <FilePlus aria-hidden="true" className="mr-2 h-4 w-4" />
-                New note
-              </Button>
+            <NoteTree
+              entries={entries}
+              selected={currentPath}
+              openFolders={openFolders}
+              sortBy={sortBy}
+              onToggleFolder={handleToggleFolder}
+              onOpenNote={openNote}
+              onRename={(path) => setDialog({ kind: "rename", path })}
+              onDelete={handleDelete}
+              onMove={handleDragMove}
+              onRequestMove={setMoveTarget}
+              onNewNote={(folder) => void newNote(folder)}
+            />
+          )}
+        </NotesSidebar>
+
+        <section
+          aria-label="Note"
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col",
+            // Phone: the list hides the open note; with no notes the welcome screen shows above the list.
+            treeOpen && (doc || hasNotes) && "max-lg:hidden",
+            treeOpen && !doc && !hasNotes && "max-lg:order-first",
+          )}
+        >
+          {doc ? (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
+              <NoteHeader
+                path={doc.path}
+                status={status}
+                mode={mode}
+                pinned={pins.includes(doc.path)}
+                treeOpen={treeOpen}
+                selectTitle={freshPath === doc.path}
+                onToggleTree={() => setTreeOpen((v) => !v)}
+                onRename={(name) => handleRename(doc.path, name)}
+                onTitleDone={() => editorHandleRef.current?.focus()}
+                onMode={chooseMode}
+                onPin={togglePin}
+                onMove={() => setMoveTarget(doc.path)}
+                onCopy={copyMarkdown}
+                onExport={exportNote}
+                onDelete={() => handleDelete(doc.path)}
+                onDetails={() => setDetailsOpen(true)}
+                onFormat={(kind) => editorHandleRef.current?.format(kind)}
+                onDictate={(text) => editorHandleRef.current?.insert(text)}
+              />
+              <div className={cn("grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]", mode === "split" && "md:grid-cols-2 md:divide-x")}>
+                {writing ? (
+                  <div className={cn("min-h-0 min-w-0 overflow-hidden", mode !== "split" && "mx-auto w-full max-w-[80ch]")}>
+                    <NoteEditor
+                      key={session}
+                      value={content}
+                      onChange={handleEdit}
+                      onSave={saveNow}
+                      live={mode === "live"}
+                      onImage={uploadImage}
+                      onOpenLink={onOpenLink}
+                      getNotePaths={getNotePaths}
+                      handleRef={editorHandleRef}
+                    />
+                  </div>
+                ) : null}
+                {mode === "split" || mode === "preview" ? (
+                  <div ref={previewRef} className={cn("min-h-0 min-w-0 overflow-auto p-4", mode === "split" && "max-md:hidden")}>
+                    {content.trim() ? (
+                      <NotePreview content={content} notePath={doc.path} onOpenLink={openWikilink} onToggleTask={toggleTask} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">This note is empty. Switch to Write to add something.</p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
             </div>
+          ) : loading ? (
+            <p role="status" className="m-auto text-sm text-muted-foreground">Loading notes…</p>
+          ) : (
+            <EmptyState
+              hasNotes={hasNotes}
+              busy={creating}
+              onNewNote={() => void newNote("")}
+              onToday={() => void openToday()}
+              onTemplate={startFromTemplate}
+            />
           )}
         </section>
 
-        <aside aria-label="Note details" className="hidden min-h-0 overflow-auto rounded-lg border p-3 xl:block">
-          {doc ? (
-            <NoteSidePanel
-              outline={outline}
-              backlinks={backlinks}
-              tags={tagCounts}
-              activeTag={activeTag}
-              tagNotes={tagNotes}
-              onJumpToHeading={jumpToHeading}
-              onOpenNote={openNote}
-              onSelectTag={setActiveTag}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">Outline, backlinks and tags appear here when a note is open.</p>
-          )}
-        </aside>
+        {doc ? (
+          <aside aria-label="Note details" className="hidden min-h-0 overflow-auto rounded-lg border p-3 xl:block">
+            <NoteSidePanel {...panelProps} onJumpToHeading={jumpToHeading} onOpenNote={openNote} />
+          </aside>
+        ) : null}
       </div>
 
       <QuickSwitcher
@@ -1051,23 +935,9 @@ export function NotesApp() {
         notePaths={notePaths}
         recentPaths={recent}
         onPick={openNote}
+        onCreate={(name) => void newNote(undefined, undefined, name)}
       />
 
-      {dialog?.kind === "newNote" ? (
-        <NameDialog
-          open
-          title="New note"
-          description={dialog.folder ? `Created in “${dialog.folder}”.` : "Created in the top level of your notes."}
-          initialValue="Untitled"
-          submitLabel="Create note"
-          onOpenChange={(open) => !open && setDialog(null)}
-          onSubmit={async (name) => {
-            const err = await handleCreateNote(dialog.folder, name);
-            if (!err) setDialog(null);
-            return err;
-          }}
-        />
-      ) : null}
       {dialog?.kind === "newFolder" ? (
         <NameDialog
           open
@@ -1164,20 +1034,15 @@ export function NotesApp() {
           <div className="px-4 pb-6">
             {doc ? (
               <NoteSidePanel
-                outline={outline}
-                backlinks={backlinks}
-                tags={tagCounts}
-                activeTag={activeTag}
-                tagNotes={tagNotes}
-                onJumpToHeading={(slug) => {
+                {...panelProps}
+                onJumpToHeading={(line) => {
                   setDetailsOpen(false);
-                  jumpToHeading(slug);
+                  jumpToHeading(line);
                 }}
                 onOpenNote={(path) => {
                   setDetailsOpen(false);
                   void openNote(path);
                 }}
-                onSelectTag={setActiveTag}
               />
             ) : null}
           </div>
@@ -1195,35 +1060,5 @@ export function NotesApp() {
         ) : null}
       </div>
     </div>
-  );
-}
-
-function SearchResults({
-  hits,
-  query,
-  onOpen,
-}: {
-  hits: SearchHit[];
-  query: string;
-  onOpen: (path: string) => void;
-}) {
-  if (hits.length === 0) {
-    return <p className="px-3 py-4 text-sm text-muted-foreground">No notes match “{query}”.</p>;
-  }
-  return (
-    <ul aria-label="Search results" className="space-y-1 p-1">
-      {hits.map((hit) => (
-        <li key={hit.path}>
-          <button
-            type="button"
-            onClick={() => onOpen(hit.path)}
-            className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="block truncate text-sm font-medium">{hit.path.replace(/\.md$/i, "")}</span>
-            {hit.snippet ? <span className="block truncate text-xs text-muted-foreground">{hit.snippet}</span> : null}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

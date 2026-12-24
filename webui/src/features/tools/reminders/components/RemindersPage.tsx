@@ -71,6 +71,8 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
     const check = validateReminderInput(form.draft);
     if (!check.ok) {
       setError({ message: check.error, field: check.field });
+      const id = { name: "reminder-name", every: "reminder-every", window: "reminder-start", weekdays: null }[check.field ?? "weekdays"];
+      if (id) document.getElementById(id)?.focus();
       return;
     }
     setError(null);
@@ -100,9 +102,9 @@ export function RemindersPage({ initialReminders }: RemindersPageProps) {
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Reminders</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reminders</h1>
           <p className="text-sm text-muted-foreground">
-            Get nudged to repeat a small habit while you work, only in the hours and on the days you choose.
+            Get nudged to repeat a small habit while you work, only in the hours and on the days you choose. For a one-off nudge about a single task, set “Remind me at” on that task.
           </p>
         </div>
         {store.reminders.length > 0 ? (

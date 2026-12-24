@@ -3,7 +3,7 @@ import { TasksPage } from "@/features/tools/tasks/components/TasksPage";
 
 export const metadata: Metadata = {
   title: "Tasks",
-  description: "Capture tasks fast with quick-add, then organise them by project, label, date, and priority.",
+  description: "One calm list so nothing slips: capture a task in seconds, plan your day, and finish it.",
 };
 
 export default function TasksRoutePage() {

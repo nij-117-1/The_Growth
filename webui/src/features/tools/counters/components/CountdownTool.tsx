@@ -41,10 +41,12 @@ export function CountdownTool({ store, now }: { store: CounterStore; now: number
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const durationSec = durationFromParts(hours, minutes, seconds);
-    if (name.trim() === "") return setError({ field: "name", message: "Give the countdown a name." });
-    if (durationSec === null) {
-      return setError({ field: "time", message: "Enter a time from 1 second to 99 hours. Minutes and seconds must be 0 to 59." });
-    }
+    const fail = (field: "name" | "time", message: string) => {
+      setError({ field, message });
+      document.getElementById(field === "name" ? "countdown-name" : "countdown-hours")?.focus();
+    };
+    if (name.trim() === "") return fail("name", "Give the countdown a name.");
+    if (durationSec === null) return fail("time", "Enter a time from 1 second to 99 hours. Minutes and seconds must be 0 to 59.");
     add(name.trim().slice(0, NAME_MAX), durationSec);
     setName("");
     setHours("");

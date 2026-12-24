@@ -12,12 +12,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { useTaskStore } from "../context/tasks-store-context";
 import { toastCompleted, UNDO_TOAST_MS } from "../lib/completion-toast";
 import { addDays, dateKey } from "../lib/dates";
+import { finishedToday } from "../lib/list-view";
 import { scopeFromParams, scopeHref, scopeQuery, scopeTitle } from "../lib/scope";
 import { filterTasks, toggleTaskCompletion, VIEW_LABELS, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
@@ -32,10 +34,10 @@ const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
 
 /** One line under the title that says what each list is for. */
 const VIEW_PURPOSE: Record<TaskView, string> = {
-  inbox: "Every open task in one place. Jot it down now, sort it later.",
-  today: "What is due today or already late. Finish these first.",
-  upcoming: "Open tasks dated after today, soonest first.",
-  completed: "What you finished, newest first.",
+  inbox: "Get it out of your head. Every open task lands here; sort it later.",
+  today: "Your plan for the day. Finish these and you are done.",
+  upcoming: "What is coming, day by day, so nothing surprises you.",
+  completed: "Proof of progress: what you finished, newest first.",
 };
 
 /** Shortcuts: "n" adds a task, "/" searches. They are ignored while the user is typing somewhere. */
@@ -118,7 +120,10 @@ export function TasksPage() {
     store.toggleTask(task.id);
     toastCompleted(task, after, today, () => {
       if (task.recurrence === "none") store.toggleTask(task.id);
-      else store.updateTask(task.id, { dueDate: task.dueDate, reminderAt: task.reminderAt, subtasks: task.subtasks });
+      else {
+        const { dueDate, reminderAt, subtasks, lastDoneAt = null } = task;
+        store.updateTask(task.id, { dueDate, reminderAt, subtasks, lastDoneAt });
+      }
     });
   }
 
@@ -209,6 +214,10 @@ export function TasksPage() {
       />
     );
   } else {
+    const plain = !scope.projectId && !scope.labelId;
+    const doneToday = finishedToday(store.tasks, today);
+    const leftToday = filterTasks(store.tasks, { view: "today", projectId: null, labelId: null }, today).length;
+    const planned = doneToday + leftToday;
     content = (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <header className="space-y-1">
@@ -217,6 +226,14 @@ export function TasksPage() {
             {scope.projectId ? "Open tasks in this project." : scope.labelId ? "Open tasks with this label." : VIEW_PURPOSE[scope.view]}
           </p>
         </header>
+        {plain && scope.view === "today" && planned > 0 ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">
+              {leftToday === 0 ? `All done for today. ${doneToday} finished.` : `${doneToday} finished today · ${leftToday} to go`}
+            </p>
+            <Progress value={(doneToday / planned) * 100} aria-label="Today's progress" aria-valuetext={`${doneToday} of ${planned} finished`} />
+          </div>
+        ) : null}
         {/* Phones: switch views in one tap; projects and labels stay in the drawer. */}
         <nav aria-label="Task views" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 md:hidden">
           {VIEWS.map((view) => {

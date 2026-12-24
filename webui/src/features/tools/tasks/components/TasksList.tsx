@@ -9,9 +9,11 @@
 import { Check, CalendarDays, Inbox, ListChecks, Search, Sun, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import type { TaskScope } from "../lib/scope";
+import { groupTasks, type TaskGroup } from "../lib/list-view";
 import { dueDateOptions, filterTasks, isOverdue, searchTasks, SORT_LABELS, sortOpenTasks, sortTasks, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
 import { TaskRow } from "./TaskRow";
@@ -92,8 +94,20 @@ export function TasksList({
     : searched;
   const visible = sortTasks(ordered, sort);
 
+  // Date sections only make sense in the default order.
+  const groups: TaskGroup[] =
+    !searching && sort === "smart"
+      ? groupTasks(visible, scope.view, today)
+      : [{ key: "all", label: null, tasks: visible, hideDate: false }];
   const overdue =
     !searching && !selecting && scope.view === "today" ? visible.filter((task) => isOverdue(task, today)) : [];
+  const firstRun = store.loaded && !searching && store.tasks.length === 0 && scope.view !== "completed";
+  const moveOverdue =
+    overdue.length > 0 ? (
+      <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => onMoveToToday(overdue)}>
+        Move to today
+      </Button>
+    ) : null;
 
   const EmptyIcon = VIEW_ICONS[scope.view];
   const scoped = Boolean(scope.projectId || scope.labelId);
@@ -153,12 +167,10 @@ export function TasksList({
         </p>
       ) : null}
 
-      {overdue.length > 0 ? (
+      {overdue.length > 0 && sort !== "smart" ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <p className="text-destructive">{overdue.length === 1 ? "1 task is overdue." : `${overdue.length} tasks are overdue.`}</p>
-          <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => onMoveToToday(overdue)}>
-            Move to today
-          </Button>
+          {moveOverdue}
         </div>
       ) : null}
 
@@ -167,9 +179,25 @@ export function TasksList({
           <div className="flex size-12 items-center justify-center rounded-full bg-muted">
             <EmptyIcon className="size-5 text-muted-foreground" />
           </div>
-          <p role="status" className="max-w-sm text-sm text-muted-foreground">
-            {emptyText}
-          </p>
+          {firstRun ? (
+            <>
+              <h2 className="text-base font-semibold">One calm list, so nothing slips</h2>
+              <ol className="max-w-sm list-inside list-decimal space-y-1 text-left text-sm text-muted-foreground">
+                <li>Capture anything the moment you think of it.</li>
+                <li>Give it a date and see your plan in Today.</li>
+                <li>Tick it off and watch the day fill up.</li>
+              </ol>
+            </>
+          ) : (
+            <p role="status" className="max-w-sm text-sm text-muted-foreground">
+              {emptyText}
+            </p>
+          )}
+          {searching ? (
+            <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => onQueryChange("")}>
+              Clear search
+            </Button>
+          ) : null}
           {showExample ? (
             <>
               <p className="max-w-sm text-xs text-muted-foreground">
@@ -182,25 +210,38 @@ export function TasksList({
           ) : null}
         </div>
       ) : (
-        <Card className="gap-0 divide-y overflow-hidden p-0">
-          {visible.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              today={today}
-              projectName={task.projectId ? projectNames.get(task.projectId) ?? null : null}
-              labelNames={task.labelIds.map((id) => labelNames.get(id)).filter((name): name is string => Boolean(name))}
-              selecting={selecting}
-              selected={selectedIds.includes(task.id)}
-              scheduleOptions={options}
-              onOpen={() => onOpen(task.id)}
-              onToggle={() => onToggle(task)}
-              onSelect={() => onToggleSelect(task.id)}
-              onReschedule={(dueDate) => onReschedule(task.id, dueDate)}
-              onDelete={() => onRequestDelete(task.id)}
-            />
-          ))}
-        </Card>
+        groups.map((group) => (
+          <section key={group.key} aria-label={group.label ?? scopeLabel} className="space-y-2">
+            {group.label ? (
+              <div className="flex min-h-8 items-center justify-between gap-2">
+                <h2 className={cn("text-sm font-semibold", group.key === "overdue" && "text-destructive")}>
+                  {group.label} <span className="font-normal text-muted-foreground tabular-nums">{group.tasks.length}</span>
+                </h2>
+                {group.key === "overdue" ? moveOverdue : null}
+              </div>
+            ) : null}
+            <Card className="gap-0 divide-y overflow-hidden p-0">
+              {group.tasks.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  today={today}
+                  projectName={task.projectId ? projectNames.get(task.projectId) ?? null : null}
+                  labelNames={task.labelIds.map((id) => labelNames.get(id)).filter((name): name is string => Boolean(name))}
+                  selecting={selecting}
+                  selected={selectedIds.includes(task.id)}
+                  hideDate={group.hideDate}
+                  scheduleOptions={options}
+                  onOpen={() => onOpen(task.id)}
+                  onToggle={() => onToggle(task)}
+                  onSelect={() => onToggleSelect(task.id)}
+                  onReschedule={(dueDate) => onReschedule(task.id, dueDate)}
+                  onDelete={() => onRequestDelete(task.id)}
+                />
+              ))}
+            </Card>
+          </section>
+        ))
       )}
     </div>
   );

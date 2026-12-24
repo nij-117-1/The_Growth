@@ -20,6 +20,7 @@ import {
   splitRelPath,
 } from "./paths";
 import { parseNoteMeta, type IndexedNote } from "./note-meta";
+import { renameLinks } from "./markdown-prep";
 
 export const MAX_NOTE_BYTES = 1_000_000;
 const MAX_ENTRIES = 5000;
@@ -210,6 +211,24 @@ export async function renameEntry(root: string, rel: string, newName: string): P
   const toSegments = [...segments.slice(0, -1), finalName];
   await moveTo(root, segments, toSegments);
   return relOf(toSegments);
+}
+
+/**
+ * After a note is renamed, points the [[links]] in every note at its new name.
+ * `paths` is the note list from before the rename. Returns how many notes changed.
+ */
+export async function updateLinks(root: string, paths: string[], from: string, to: string): Promise<number> {
+  let changed = 0;
+  for (const current of paths.map((p) => (p === from ? to : p))) {
+    try {
+      const doc = await readNote(root, current);
+      const next = renameLinks(doc.content, paths, from, to);
+      if (next !== doc.content && (await saveNote(root, current, next, doc.mtimeMs)).ok) changed += 1;
+    } catch {
+      // A note that cannot be read or written keeps its old link.
+    }
+  }
+  return changed;
 }
 
 /** Moves a note or folder into another folder ("" means the root). */

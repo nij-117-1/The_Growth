@@ -10,6 +10,8 @@ interface DateTimeFieldProps {
   label: string;
   mode: "date" | "datetime";
   value: Date | null;
+  /** Shown under the field, and announced. */
+  error?: string;
   onChange: (value: Date | null) => void;
 }
 
@@ -35,7 +37,7 @@ function parseInput(text: string, mode: "date" | "datetime"): Date | null {
   return new Date(year, month - 1, day, hours || 0, minutes || 0);
 }
 
-export function DateTimeField({ id, label, mode, value, onChange }: DateTimeFieldProps) {
+export function DateTimeField({ id, label, mode, value, error, onChange }: DateTimeFieldProps) {
   const now = new Date();
   const min = mode === "date" ? toDateInput(now) : toDateTimeInput(now);
   const display = value ? (mode === "date" ? toDateInput(value) : toDateTimeInput(value)) : "";
@@ -48,8 +50,15 @@ export function DateTimeField({ id, label, mode, value, onChange }: DateTimeFiel
         type={mode === "date" ? "date" : "datetime-local"}
         min={min}
         value={display}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => onChange(parseInput(event.target.value, mode))}
       />
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

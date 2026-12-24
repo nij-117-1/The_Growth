@@ -49,8 +49,12 @@ export function CounterTool({ store }: { store: CounterStore }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = parseTarget(target);
-    if (name.trim() === "") return setError({ field: "name", message: "Give the counter a name." });
-    if (parsed === null) return setError({ field: "target", message: "Target must be a whole number from 1 to 100000." });
+    const fail = (field: "name" | "target", message: string) => {
+      setError({ field, message });
+      document.getElementById(`counter-${field}`)?.focus();
+    };
+    if (name.trim() === "") return fail("name", "Give the counter a name.");
+    if (parsed === null) return fail("target", "Target must be a whole number from 1 to 100000.");
     add(name.trim().slice(0, NAME_MAX), parsed, period);
     setName("");
     setTarget("");

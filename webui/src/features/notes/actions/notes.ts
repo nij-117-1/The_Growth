@@ -24,6 +24,7 @@ import {
   saveNote,
   searchNotes,
   trashEntry,
+  updateLinks,
   type NoteDoc,
   type SaveResult,
   type SearchHit,
@@ -116,11 +117,20 @@ export async function createFolderAction(parent: string, name: string): Promise<
   return run((root) => createFolder(root, p.data, n.data));
 }
 
-export async function renameEntryAction(path: string, newName: string): Promise<ActionResult<string>> {
+/** Renames a note or folder. For a note, [[links]] to it are updated too. */
+export async function renameEntryAction(
+  path: string,
+  newName: string,
+): Promise<ActionResult<{ path: string; updatedLinks: number }>> {
   const p = PathSchema.safeParse(path);
   const n = NameSchema.safeParse(newName);
   if (!p.success || !n.success) return { ok: false, error: "Enter a name of 1 to 120 characters." };
-  return run((root) => renameEntry(root, p.data, n.data));
+  return run(async (root) => {
+    const paths = (await listTree(root)).filter((e) => e.kind === "note").map((e) => e.path);
+    const next = await renameEntry(root, p.data, n.data);
+    const updatedLinks = paths.includes(p.data) ? await updateLinks(root, paths, p.data, next) : 0;
+    return { path: next, updatedLinks };
+  });
 }
 
 export async function moveEntryAction(path: string, targetFolder: string): Promise<ActionResult<string>> {

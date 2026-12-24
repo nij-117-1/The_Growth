@@ -4,18 +4,16 @@ import { NotesApp } from "@/features/notes/components/NotesApp";
 
 export const metadata: Metadata = {
   title: "Notes",
-  description: "Write Markdown notes with live preview, folders, wikilinks, backlinks and tags.",
+  description: "Write it down now, find it again later: private Markdown notes with search, links and to-dos.",
 };
 
 export default function NotesRoutePage() {
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4">
+    <div className="mx-auto w-full max-w-[1600px] space-y-3">
       <SetPageTitle title="Notes" />
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Notes</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Write in Markdown. Organise notes in folders, link them with [[wikilinks]], and tag them with #tags.
-        </p>
+      <header className="flex flex-wrap items-baseline gap-x-3">
+        <h1 className="text-2xl font-bold tracking-tight">Notes</h1>
+        <p className="text-sm text-muted-foreground max-sm:hidden">Write it down now, find it again later.</p>
       </header>
       <NotesApp />
     </div>

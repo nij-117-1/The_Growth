@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { Bell, Flag, MoreHorizontal, NotebookPen, Repeat, Trash2 } from "lucide-react";
+import { Bell, FileText, Flag, MoreHorizontal, NotebookPen, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -21,6 +21,8 @@ interface TaskRowProps {
   labelNames: string[];
   selecting: boolean;
   selected: boolean;
+  /** True when the section heading already names the due date. */
+  hideDate?: boolean;
   scheduleOptions: { value: string; label: string }[];
   onOpen: () => void;
   onToggle: () => void;
@@ -36,6 +38,7 @@ export function TaskRow({
   labelNames,
   selecting,
   selected,
+  hideDate = false,
   scheduleOptions,
   onOpen,
   onToggle,
@@ -47,8 +50,15 @@ export function TaskRow({
   const progress = subtaskProgress(task);
   const urgent = !task.completed && task.priority === 1;
   const flagged = !task.completed && task.priority <= 3;
+  const reminder = task.reminderAt && !task.completed ? formatReminderInput(task.reminderAt) : "";
+  // A reminder on another day than the due date shows its day, not only its time.
+  const reminderText =
+    reminder && reminder.slice(0, 10) !== task.dueDate
+      ? `${formatDueDate(reminder.slice(0, 10), today).replace("Overdue · ", "")} ${reminder.slice(-5)}`
+      : reminder.slice(-5);
+  const hasNotes = task.notes.trim() !== "";
   const meta = [
-    task.dueDate ? formatDueDate(task.dueDate, today) : null,
+    task.dueDate && !hideDate ? formatDueDate(task.dueDate, today) : null,
     projectName,
     progress.total > 0 ? `${progress.done}/${progress.total} subtasks` : null,
     ...labelNames.map((name) => `@${name}`),
@@ -86,16 +96,17 @@ export function TaskRow({
         >
           {task.title}
         </span>
-        {meta || task.recurrence !== "none" || (task.reminderAt && !task.completed) ? (
+        {meta || task.recurrence !== "none" || reminder || hasNotes ? (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {task.recurrence !== "none" ? <Repeat className="size-3 shrink-0" aria-label="Repeats" /> : null}
             {meta ? <span className={cn(overdue && "text-destructive")}>{meta}</span> : null}
-            {task.reminderAt && !task.completed ? (
+            {reminder ? (
               <span className="flex shrink-0 items-center gap-1">
                 <Bell className="size-3" aria-label="Reminder" />
-                {formatReminderInput(task.reminderAt).slice(-5)}
+                {reminderText}
               </span>
             ) : null}
+            {hasNotes ? <FileText className="size-3 shrink-0" aria-label="Has notes" /> : null}
           </span>
         ) : null}
         {task.source ? (

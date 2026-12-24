@@ -5,11 +5,15 @@
  * the server.
  */
 
+import { mapOutsideCode } from "./markdown-prep";
+
 export interface NoteHeading {
   level: number;
   text: string;
   /** Anchor id used by the preview and the outline. */
   slug: string;
+  /** 0-based source line, used to jump to the heading. */
+  line: number;
 }
 
 export interface NoteMeta {
@@ -26,7 +30,8 @@ export interface IndexedNote extends NoteMeta {
 
 /** Removes fenced and inline code so links and tags inside code are ignored. */
 export function stripCode(markdown: string): string {
-  return markdown.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+  const blank = (block: string) => block.replace(/[^\n]/g, "");
+  return markdown.replace(/(```|~~~)[\s\S]*?\1/g, blank).replace(/`[^`\n]*`/g, "");
 }
 
 export function slugify(text: string): string {
@@ -49,11 +54,11 @@ export function parseNoteMeta(markdown: string): NoteMeta {
   );
 
   const headings: NoteHeading[] = [];
-  for (const line of body.split("\n")) {
+  for (const [index, line] of body.split("\n").entries()) {
     const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
     if (match) {
       const text = match[2].trim();
-      headings.push({ level: match[1].length, text, slug: slugify(text) });
+      headings.push({ level: match[1].length, text, slug: slugify(text), line: index });
     }
   }
 
@@ -76,12 +81,14 @@ export function resolveLink(target: string, paths: string[]): string | null {
 
 /** Turns [[target]] and [[target|label]] into ordinary links the preview can render. */
 export function rewriteWikilinks(markdown: string): string {
-  return markdown.replace(/\[\[([^\]\n]+?)\]\]/g, (_, inner: string) => {
-    const [target, label] = inner.split("|");
-    const cleanTarget = target.split("#")[0].trim();
-    const text = (label ?? target).trim();
-    return `[${text}](wikilink:${encodeURIComponent(cleanTarget)})`;
-  });
+  return mapOutsideCode(markdown, (line) =>
+    line.replace(/\[\[([^\]\n]+?)\]\]/g, (_, inner: string) => {
+      const [target, label] = inner.split("|");
+      const cleanTarget = target.split("#")[0].trim();
+      const text = (label ?? target).trim();
+      return `[${text}](wikilink:${encodeURIComponent(cleanTarget)})`;
+    }),
+  );
 }
 
 /**

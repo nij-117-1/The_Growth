@@ -176,6 +176,7 @@ export function useTasks() {
           dueDate: after.dueDate,
           reminderAt: after.reminderAt,
           subtasks: after.subtasks,
+          lastDoneAt: after.lastDoneAt ?? null,
           updatedAt: after.updatedAt,
         },
       });

@@ -28,7 +28,7 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
       <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Counter &amp; Countdown</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Counter &amp; Countdown</h1>
         <p className="text-sm text-muted-foreground">
           Tap to count toward a target and keep a streak, or time a block of work with a countdown.
         </p>

@@ -212,6 +212,8 @@ function buildLiveDecorations(view: EditorView): DecorationSet {
       if (line.text.includes("[[")) {
         for (const match of line.text.matchAll(WIKILINK)) {
           const start = line.from + (match.index ?? 0);
+          // [[...]] inside inline code is code, not a link.
+          if (syntaxTree(state).resolveInner(start, 1).name.includes("Code")) continue;
           const end = start + match[0].length;
           const inner = match[1];
           const pipe = inner.indexOf("|");

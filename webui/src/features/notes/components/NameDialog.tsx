@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { nameError } from "../lib/markdown-prep";
 
 interface NameDialogProps {
   open: boolean;
@@ -21,7 +22,7 @@ interface NameDialogProps {
   description: string;
   initialValue: string;
   submitLabel: string;
-  /** Mount this component only while the dialog is open; each mount starts fresh. */
+  /* Mount this component only while the dialog is open; each mount starts fresh. */
   /** Returns an error message to show, or null when the action succeeded. */
   onSubmit: (value: string) => Promise<string | null>;
   onOpenChange: (open: boolean) => void;
@@ -42,8 +43,9 @@ export function NameDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!value.trim()) {
-      setError("Enter a name.");
+    const invalid = nameError(value);
+    if (invalid) {
+      setError(invalid);
       return;
     }
     setBusy(true);
@@ -66,10 +68,16 @@ export function NameDialog({
               id="notes-name-input"
               value={value}
               autoFocus
+              onFocus={(e) => e.currentTarget.select()}
+              autoComplete="off"
+              enterKeyHint="done"
               maxLength={120}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "notes-name-error" : undefined}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
             />
             {error ? (
               <p id="notes-name-error" role="alert" className="text-sm text-destructive">
@@ -82,7 +90,7 @@ export function NameDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {submitLabel}
+              {busy ? "Saving…" : submitLabel}
             </Button>
           </DialogFooter>
         </form>

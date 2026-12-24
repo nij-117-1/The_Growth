@@ -49,6 +49,8 @@ export interface Task {
   reminderAt: string | null;
   completed: boolean;
   completedAt: string | null;
+  /** When a repeating task last finished a round. It stays open, so completedAt cannot hold this. */
+  lastDoneAt?: string | null;
   createdAt: string;
   updatedAt: string;
   /** Set when the task was created from a to-do line in a note. */

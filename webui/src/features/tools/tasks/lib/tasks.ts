@@ -68,6 +68,7 @@ export function normalizeTasks(value: unknown): Task[] {
     return [
       {
         ...(source ? { source } : {}),
+        ...(typeof raw.lastDoneAt === "string" ? { lastDoneAt: raw.lastDoneAt } : {}),
         id: raw.id,
         title: raw.title.trim(),
         notes: typeof raw.notes === "string" ? raw.notes : "",
@@ -159,6 +160,7 @@ export function toggleTaskCompletion(task: Task, today: string, now: Date = new 
       dueDate: nextDue,
       reminderAt: task.reminderAt ? shiftReminder(task.reminderAt, task.dueDate, nextDue) : null,
       subtasks: task.subtasks.map((subtask) => ({ ...subtask, completed: false })),
+      lastDoneAt: stamp,
       updatedAt: stamp,
     };
   }
@@ -191,7 +193,7 @@ export function isOverdue(task: Task, today: string): boolean {
   return !task.completed && task.dueDate !== null && task.dueDate < today;
 }
 
-function formatDateKey(key: string): string {
+export function formatDateKey(key: string): string {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, {
     weekday: "short",

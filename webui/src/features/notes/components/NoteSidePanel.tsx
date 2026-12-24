@@ -14,7 +14,9 @@ interface NoteSidePanelProps {
   tags: { tag: string; count: number }[];
   activeTag: string | null;
   tagNotes: string[];
-  onJumpToHeading: (slug: string) => void;
+  onJumpToHeading: (line: number) => void;
+  /** For example "120 words · edited 3 Jan, 14:05". */
+  summary: string;
   onOpenNote: (path: string) => void;
   onSelectTag: (tag: string | null) => void;
 }
@@ -40,9 +42,11 @@ export function NoteSidePanel({
   onJumpToHeading,
   onOpenNote,
   onSelectTag,
+  summary,
 }: NoteSidePanelProps) {
   return (
     <div className="space-y-6">
+      <p className="text-xs text-muted-foreground">{summary}</p>
       <Section title="Outline" icon={<ListTree aria-hidden="true" className="h-3.5 w-3.5" />}>
         {outline.length === 0 ? (
           <p className="text-sm text-muted-foreground">Add a heading to see the outline.</p>
@@ -52,7 +56,7 @@ export function NoteSidePanel({
               <li key={`${h.slug}-${i}`}>
                 <button
                   type="button"
-                  onClick={() => onJumpToHeading(h.slug)}
+                  onClick={() => onJumpToHeading(h.line)}
                   style={{ paddingLeft: `${(h.level - 1) * 10}px` }}
                   className="w-full truncate rounded px-1 py-0.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 >

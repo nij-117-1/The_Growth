@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import { UNDO_TOAST_MS } from "../lib/completion-toast";
+import { MAX_PASTED_TASKS, splitPastedList } from "../lib/list-view";
 import { nameKey } from "../lib/named-items";
 import { parseQuickAdd } from "../lib/quick-add";
 import type { TaskScope } from "../lib/scope";
@@ -55,6 +56,8 @@ function defaultDueDate(scope: TaskScope): string | null {
 /** Mount with a key per list, so the chips reset when the user changes list. */
 export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: TaskComposerProps) {
   const [focused, setFocused] = useState(false);
+  /** Lines from a pasted list, waiting for the user to confirm. */
+  const [pasted, setPasted] = useState<string[] | null>(null);
   const [dueDate, setDueDate] = useState<string | null>(() => defaultDueDate(scope));
   const [priority, setPriority] = useState<TaskPriority>(4);
   const [projectId, setProjectId] = useState<string | null>(scope.projectId);
@@ -68,17 +71,35 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
   const missingProjects = unknownNames(title, "#", store.projects.map((project) => project.name));
   const missingLabels = unknownNames(title, "@", store.labels.map((label) => label.name));
 
-  function add() {
-    if (!hasText) return;
+  /** One task from a parsed line. The chips fill in whatever the text did not set. */
+  function build(line: ReturnType<typeof parseQuickAdd>) {
     const task = createTask({
-      title: parsed.title,
-      dueDate: parsed.dueDate ?? dueDate,
-      priority: parsed.priority ?? priority,
-      projectId: parsed.projectId ?? activeProject,
+      title: line.title,
+      dueDate: line.dueDate ?? dueDate,
+      priority: line.priority ?? priority,
+      projectId: line.projectId ?? activeProject,
       now,
     });
-    const labelIds = scope.labelId ? [...new Set([scope.labelId, ...parsed.labelIds])] : parsed.labelIds;
-    store.addTask({ ...task, labelIds });
+    const labelIds = scope.labelId ? [...new Set([scope.labelId, ...line.labelIds])] : line.labelIds;
+    return { ...task, labelIds };
+  }
+
+  function addPasted() {
+    if (!pasted) return;
+    const tasks = pasted.map((line) => build(parseQuickAdd(line, { today: now, projects: store.projects, labels: store.labels })));
+    // Added last to first, so the list keeps the pasted order.
+    [...tasks].reverse().forEach((task) => store.addTask(task));
+    setPasted(null);
+    toast.success(`Added ${tasks.length} tasks`, {
+      duration: UNDO_TOAST_MS,
+      action: { label: "Undo", onClick: () => tasks.forEach((task) => store.removeTask(task.id)) },
+    });
+  }
+
+  function add() {
+    if (!hasText) return;
+    const task = build(parsed);
+    store.addTask(task);
     onTitleChange("");
     // The new task may sort below the fold, so confirm it and offer a way to open it.
     toast.success(`Added “${task.title}”`, {
@@ -102,6 +123,18 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
             onFocus={() => setFocused(true)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              setFocused(false);
+              event.currentTarget.blur();
+            }}
+            onPaste={(event) => {
+              const lines = splitPastedList(event.clipboardData.getData("text"));
+              if (lines.length < 2) return;
+              event.preventDefault();
+              setPasted(lines.slice(0, MAX_PASTED_TASKS));
+            }}
+            enterKeyHint="done"
             maxLength={200}
             placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
             aria-label="New task"
@@ -114,6 +147,27 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
             <Plus />
           </Button>
         </form>
+
+        {pasted ? (
+          <div className="space-y-2 rounded-lg border p-3">
+            <p role="status" className="text-sm font-medium">
+              Add these {pasted.length} lines as separate tasks?{pasted.length === MAX_PASTED_TASKS ? ` Only the first ${MAX_PASTED_TASKS} are taken.` : ""}
+            </p>
+            <ul className="max-h-40 list-inside list-disc overflow-y-auto text-sm break-words text-muted-foreground" tabIndex={0} aria-label="Pasted lines">
+              {pasted.map((line, index) => (
+                <li key={`${index}-${line}`}>{line}</li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <Button type="button" className="h-11 md:h-8" onClick={addPasted}>
+                Add {pasted.length} tasks
+              </Button>
+              <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={() => setPasted(null)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
         {/* Options appear below the input, so focusing the input never pushes it down the page. */}
         {showOptions ? (
@@ -138,7 +192,7 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
 
         {showOptions ? (
           <p id={`${QUICK_ADD_ID}-help`} className="text-xs text-muted-foreground">
-            Type dates (today, tomorrow, fri, in 3 days), priority (p1 to p4), #project, and @label. Example: “Pay rent fri p1 #Home @bills”.
+            Type dates (today, tomorrow, fri, in 3 days), priority (p1 to p4), #project, and @label. Example: “Pay rent fri p1 #Home @bills”. Paste a list to add several at once.
           </p>
         ) : null}
 

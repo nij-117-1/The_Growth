@@ -158,7 +158,7 @@ export function ReminderForm({ form, pending, error, onSubmit, onEdit }: Reminde
         ) : null}
         <Button type="submit" className="h-11 w-full md:h-9" disabled={pending}>
           {editingId ? <Check /> : <Plus />}
-          {pending ? "Adding…" : editingId ? "Save changes" : "Add reminder"}
+          {pending ? "Saving…" : editingId ? "Save changes" : "Add reminder"}
         </Button>
       </div>
     </form>

@@ -49,7 +49,14 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
       document.getElementById(`${id}-name`)?.focus();
       return;
     }
-    if (weekdayError || targetError) return;
+    if (weekdayError) {
+      document.getElementById(`${id}-day-0`)?.focus();
+      return;
+    }
+    if (targetError) {
+      document.getElementById(`${id}-target`)?.focus();
+      return;
+    }
     onSave({
       name: name.trim().slice(0, NAME_MAX),
       frequency,
@@ -96,6 +103,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
                   {WEEKDAY_SHORT.map((letter, day) => (
                     <button
                       key={WEEKDAY_FULL[day]}
+                      id={`${id}-day-${day}`}
                       type="button"
                       aria-label={WEEKDAY_FULL[day]}
                       aria-pressed={weekdays.includes(day)}
