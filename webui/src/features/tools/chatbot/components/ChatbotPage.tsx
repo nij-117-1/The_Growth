@@ -30,7 +30,7 @@ export function ChatbotPage() {
     <Tabs value={tab} onValueChange={setTab} className="mx-auto w-full max-w-6xl gap-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 max-sm:sr-only">
-          <h1 className="text-xl font-semibold tracking-tight">Chatbot</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Persona chat</h1>
           <p className="text-sm text-muted-foreground">Chat with AI personas you set up, such as a tutor or an editor. Chats are saved.</p>
         </div>
         {!body && (

@@ -24,11 +24,11 @@ export function TutorChatPage({ initialSessions, asOf }: TutorChatPageProps) {
 
   // push (not replace) so the browser Back button returns to the session list.
   const openSession = (id: string) => {
-    router.push(`/learning/tutor-chat?session=${encodeURIComponent(id)}`);
+    router.push(`/chat/tutor?session=${encodeURIComponent(id)}`);
   };
 
   const goToList = () => {
-    router.push("/learning/tutor-chat");
+    router.push("/chat/tutor");
   };
 
   if (sessionId) {

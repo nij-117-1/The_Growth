@@ -189,7 +189,7 @@ export function MemoryHelperPage() {
 
   return (
     <ExplainerPageShell
-      title="Memory Mnemonics"
+      title="Create mnemonics"
       description="Paste what you must remember. Get a memory hook for each item, then save the set and test yourself later."
       headerAction={
         <DraftStatus

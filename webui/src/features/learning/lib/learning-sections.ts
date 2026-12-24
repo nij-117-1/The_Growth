@@ -17,7 +17,6 @@ import { resourceSuggestorTools } from "@/features/learning/lib/resource-suggest
 import { trendsTools } from "@/features/learning/lib/trends-tools";
 import { arxivTools } from "@/features/learning/lib/arxiv-tools";
 import { adaptiveTutorTools } from "@/features/learning/lib/tutor-tools";
-import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 
 const mapsTool: LearningTool = {
   id: "knowledge-map",
@@ -125,7 +124,7 @@ export const learningSections: ToolSection[] = [
     id: "learn",
     label: "Learn",
     collapsible: true,
-    tools: [sessionsTool, explainTool, keyPointsTool, ...adaptiveTutorTools, ...tutorChatTools],
+    tools: [sessionsTool, explainTool, keyPointsTool, ...adaptiveTutorTools],
   },
   {
     id: "next",

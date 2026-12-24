@@ -73,6 +73,13 @@ export function isAdmin(identity: UserIdentity): boolean {
   return hasAdminRole(identity.groups);
 }
 
+/** Chat modes moved under /chat. Model choices stay stored under the old page keys. */
+const PAGE_KEY_ALIASES: Record<string, string> = {
+  "/chat/agents": "/chat",
+  "/chat/personas": "/tools/chatbot",
+  "/chat/tutor": "/learning/tutor-chat",
+};
+
 /** Turns a raw path into a stable page key ("/tools/vision/"  ->  "/tools/vision"). Null if unusable. */
 export function normalizePagePath(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -80,7 +87,8 @@ export function normalizePagePath(raw: string | null | undefined): string | null
   if (!withoutQuery.startsWith("/") || withoutQuery.includes("..") || withoutQuery.length > MAX_PAGE_PATH_LENGTH) {
     return null;
   }
-  return withoutQuery.length > 1 ? withoutQuery.replace(/\/+$/, "") : withoutQuery;
+  const path = withoutQuery.length > 1 ? withoutQuery.replace(/\/+$/, "") : withoutQuery;
+  return PAGE_KEY_ALIASES[path] ?? path;
 }
 
 async function currentPagePath(): Promise<string | null> {

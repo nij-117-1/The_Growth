@@ -11,6 +11,7 @@ import {
   Languages,
   MessageSquare,
   ShieldCheck,
+  Sprout,
   Swords,
   Wrench,
   BookOpen,
@@ -18,6 +19,7 @@ import {
   ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
+import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
 
 export interface HubConfig {
   key: string;
@@ -44,10 +46,19 @@ export type SettingsLink = QuickAction;
 
 export function hubPages(hub: HubConfig, pages: { href: string }[]) {
   const prefixes = hub.match ?? [`/${hub.key}`];
-  return pages.filter((p) => prefixes.some((prefix) => p.href.startsWith(prefix)));
+  return pages.filter((p) => !LEGACY_CHAT_HREFS.has(p.href) && prefixes.some((prefix) => p.href.startsWith(prefix)));
 }
 
 export const HUBS: HubConfig[] = [
+  {
+    key: "growth",
+    title: "My Growth",
+    tagline: "See your progress",
+    description: "Your next step, what is due today and a weekly review.",
+    href: "/growth",
+    icon: Sprout,
+    accent: "border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400",
+  },
   {
     key: "learning",
     title: "Learning",
@@ -97,9 +108,8 @@ export const HUBS: HubConfig[] = [
     key: "agents",
     title: "Agents",
     tagline: "Automate work",
-    description: "Build agents with their own model, tools and memory, and chat with shared ones.",
+    description: "Build agents with their own model, tools and memory, and share them.",
     href: "/agent-builder",
-    match: ["/agent-builder", "/chat"],
     icon: Bot,
     accent: "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
   },
@@ -138,8 +148,8 @@ export const QUICK_ACTIONS: QuickAction[] = [
     accent: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   },
   {
-    title: "Chat with an agent",
-    description: "Ask a shared agent.",
+    title: "Chat",
+    description: "Agents, personas or tutor.",
     href: "/chat",
     icon: MessageSquare,
     accent: "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",

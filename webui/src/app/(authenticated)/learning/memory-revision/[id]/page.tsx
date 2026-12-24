@@ -25,12 +25,12 @@ export default async function MemoryRevisionDetailPage({ params }: RevisionPageP
   if (!set) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <SetPageTitle title="Memory Revision" />
+        <SetPageTitle title="Memory" />
         <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-8 text-center">
           <BookMarked className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-semibold">Set not found</p>
           <p className="text-sm text-muted-foreground">It may have been deleted.</p>
-          <Link href="/learning/memory-revision" className={buttonVariants({ variant: "outline", className: "h-11 sm:h-11 md:h-9" })}>
+          <Link href="/learning/memory-revision/sets" className={buttonVariants({ variant: "outline", className: "h-11 sm:h-11 md:h-9" })}>
             All saved sets
           </Link>
         </div>

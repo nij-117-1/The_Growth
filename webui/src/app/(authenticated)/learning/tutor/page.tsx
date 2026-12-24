@@ -10,8 +10,8 @@ export default async function TutorRedirectPage({ searchParams }: TutorRedirectP
   if (params?.tool === "chat") {
     redirect(
       params.session
-        ? `/learning/tutor-chat?session=${encodeURIComponent(params.session)}`
-        : "/learning/tutor-chat"
+        ? `/chat/tutor?session=${encodeURIComponent(params.session)}`
+        : "/chat/tutor"
     );
   }
   if (params?.tool === "prompts") redirect("/learning/adaptive-tutor?tool=prompts");

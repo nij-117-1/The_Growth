@@ -128,7 +128,7 @@ export function ChatTranscript({
     <p role="status" className="sr-only">
       {announce.text}
     </p>
-    <ScrollArea className="h-[max(18rem,calc(100dvh-24rem))] max-md:h-full [&_[data-slot=scroll-area-viewport]>div]:!block">
+    <ScrollArea className="h-[max(18rem,calc(100dvh-24rem-var(--chat-bar,0px)))] max-md:h-full [&_[data-slot=scroll-area-viewport]>div]:!block">
       <div className="space-y-4 p-4">
         {messages.length === 0 && !isPending && (
           <div className="flex flex-col items-center gap-3 py-8 text-center">

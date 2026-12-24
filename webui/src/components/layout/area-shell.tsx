@@ -30,7 +30,7 @@ import {
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
-import { activeHref } from "@/features/navigation/lib/nav-index";
+import { activeItemHref } from "@/features/navigation/lib/nav-index";
 import { AREAS, type AreaDefinition, type AreaId, type NavGroup, type NavItem } from "@/config/navigation-areas";
 
 /** Areas with more links than this get a filter box. */
@@ -109,7 +109,7 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   const area = AREAS[areaId];
   const preference = useSidebarPreference();
   const items = area.groups.flatMap((group) => group.items);
-  const current = activeHref(pathname, items.map((item) => item.href));
+  const current = activeItemHref(pathname, items);
   const [query, setQuery] = useState("");
   const [queryPath, setQueryPath] = useState(pathname);
   if (queryPath !== pathname) {

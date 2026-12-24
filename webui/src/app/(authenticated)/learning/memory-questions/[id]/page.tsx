@@ -25,7 +25,7 @@ export default async function MemoryQuestionDetailPage({ params }: QuestionPageP
   if (!question) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-6">
-        <SetPageTitle title="Question Bank" />
+        <SetPageTitle title="Memory" />
         <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-8 text-center">
           <HelpCircle className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-semibold">Question not found</p>

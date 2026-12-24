@@ -137,7 +137,7 @@ async function completeTurn(
     };
   });
 
-  revalidatePath("/learning/tutor-chat");
+  revalidatePath("/chat/tutor");
   return saved;
 }
 
@@ -193,7 +193,7 @@ export async function createSessionAction(input: unknown): Promise<ChatActionRes
     const validated = parseOrThrow(TutorChatSessionSchema, session, "Invalid session document");
     await saveSession(validated);
 
-    revalidatePath("/learning/tutor-chat");
+    revalidatePath("/chat/tutor");
     return validated;
   });
 }
@@ -210,7 +210,7 @@ export async function updateSessionSettingsAction(
       additional_context: payload.additional_context,
       updatedAt: now(),
     }));
-    revalidatePath("/learning/tutor-chat");
+    revalidatePath("/chat/tutor");
     return updated;
   });
 }
@@ -227,7 +227,7 @@ export async function renameSessionAction(
       title: payload.title || undefined,
       updatedAt: now(),
     }));
-    revalidatePath("/learning/tutor-chat");
+    revalidatePath("/chat/tutor");
     return updated;
   });
 }
@@ -241,7 +241,7 @@ export async function clearSessionAction(id: string): Promise<ChatActionResult<T
       breakdowns: [],
       updatedAt: now(),
     }));
-    revalidatePath("/learning/tutor-chat");
+    revalidatePath("/chat/tutor");
     return updated;
   });
 }
@@ -294,7 +294,7 @@ export async function editLastQuestionAction(
 export async function deleteSessionAction(id: string): Promise<ChatActionResult<null>> {
   return run(async (owner) => {
     await deleteSessionFile(String(id), owner);
-    revalidatePath("/learning/tutor-chat");
+    revalidatePath("/chat/tutor");
     return null;
   });
 }

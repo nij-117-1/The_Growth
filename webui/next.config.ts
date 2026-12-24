@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
         destination: "/learning/topic-suggestions",
         permanent: true,
       },
+      // Brain Dump was merged into Notes.
+      { source: "/tools/brain-dump/:path*", destination: "/notes", permanent: false },
     ];
   },
 

@@ -16,7 +16,7 @@ export default async function MemoryQuestionsRoutePage() {
 
   return (
     <>
-      <SetPageTitle title="Question Bank" />
+      <SetPageTitle title="Memory" />
       <QuestionBankPage initialQuestions={questions} asOf={asOf} />
     </>
   );

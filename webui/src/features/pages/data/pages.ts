@@ -29,7 +29,7 @@ export const pages: Page[] = [
     description: "Markdown notes with live preview, folders, [[wikilinks]], backlinks and #tags, saved as .md files in your notes folder.",
     href: "/notes",
     category: "Tools",
-    tags: ["notes", "markdown", "writing", "obsidian", "notion", "productivity"]
+    tags: ["notes", "markdown", "writing", "obsidian", "notion", "brain dump", "quick capture", "productivity"]
   },
   {
     id: "linguistic",
@@ -433,7 +433,7 @@ export const pages: Page[] = [
   },
   {
     id: "memory-helper",
-    title: "Memory Mnemonics",
+    title: "Memory: Create mnemonics",
     description: "Transform complex data into structured mnemonics and a spaced retention plan.",
     href: "/learning/memory-helper",
     category: "Education",
@@ -441,7 +441,7 @@ export const pages: Page[] = [
   },
   {
     id: "memory-question-bank",
-    title: "Question Bank",
+    title: "Memory: Question bank",
     description: "Generate memory recall questions from your content and keep them in one bank.",
     href: "/learning/memory-questions",
     category: "Education",
@@ -449,15 +449,15 @@ export const pages: Page[] = [
   },
   {
     id: "memory-revision",
-    title: "Memory Revision",
-    description: "Saved mnemonic sets with retention steps, scheduled so you revisit them on time.",
+    title: "Memory",
+    description: "Everything due for review today: saved mnemonic sets and quiz questions.",
     href: "/learning/memory-revision",
     category: "Education",
     tags: ["learning", "memory", "revision", "retention", "study", "education"]
   },
   {
     id: "memory-quiz",
-    title: "Memory Quiz",
+    title: "Memory: Quiz",
     description: "Random recall quiz from your question bank, scheduled so forgotten questions return first.",
     href: "/learning/memory-quiz",
     category: "Education",
@@ -494,14 +494,6 @@ export const pages: Page[] = [
     href: "/learning/adaptive-tutor",
     category: "Education",
     tags: ["learning", "tutor", "adaptive", "explanation", "education"]
-  },
-  {
-    id: "tutor-chat",
-    title: "Tutor Chat",
-    description: "A topic-scoped tutor chatbot that explains concepts and breaks them down each turn.",
-    href: "/learning/tutor-chat",
-    category: "Education",
-    tags: ["learning", "chatbot", "tutor", "conversation", "education"]
   },
   {
     id: "analytics",
@@ -768,12 +760,12 @@ export const pages: Page[] = [
     tags: ["practice", "confidence", "communication", "habits"]
   },
   {
-    id: "chatbot",
-    title: "Chatbot",
-    description: "Chat with a persona. Each persona has its own system prompt, model settings, and saved chats.",
-    href: "/tools/chatbot",
+    id: "chat",
+    title: "Chat",
+    description: "Chat with your agents, your personas, or a tutor on one topic. Saved conversations are kept per mode.",
+    href: "/chat",
     category: "Tools",
-    tags: ["tools", "chat", "persona", "assistant"]
+    tags: ["chat", "agent", "persona", "chatbot", "tutor", "assistant"]
   },
   {
     id: "reminders",
@@ -790,14 +782,6 @@ export const pages: Page[] = [
     href: "/tasks/counters",
     category: "Tools",
     tags: ["tools", "counter", "timer", "countdown"]
-  },
-  {
-    id: "brain-dump",
-    title: "Brain Dump & Notes",
-    description: "Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.",
-    href: "/tools/brain-dump",
-    category: "Tools",
-    tags: ["tools", "notes", "brain dump", "productivity"]
   },
   {
     id: "message-refiner",

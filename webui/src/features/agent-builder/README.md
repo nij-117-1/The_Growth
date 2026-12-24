@@ -48,4 +48,4 @@ Forms and feedback:
 Fixes:
 
 - Chat replies render as one document. The automatic card layout could collapse parts of a reply.
-- Adding or removing a remote agent now refreshes `/chat`.
+- Adding or removing a remote agent now refreshes `/chat/agents`.

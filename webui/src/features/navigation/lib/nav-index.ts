@@ -10,20 +10,31 @@ import {
   Bell,
   Bot,
   Brain,
+  CalendarCheck,
   CalendarClock,
   CheckSquare,
   KeyRound,
-  MessagesSquare,
   Network,
   Puzzle,
   ScrollText,
   ShieldCheck,
+  Sprout,
   Target,
   Timer,
   UserCog,
 } from "lucide-react";
 import { AREAS, type NavGroup } from "@/config/navigation-areas";
+import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "./area-links";
+
+const GROWTH_GROUPS: NavGroup[] = [
+  {
+    items: [
+      { label: "My Growth", href: "/growth", icon: Sprout },
+      { label: "Weekly Review", href: "/growth/review", icon: CalendarCheck },
+    ],
+  },
+];
 
 export const TASKS_TOOL_ITEMS = [
   { label: "Promise Land", href: "/tasks/promise-land", icon: Target },
@@ -58,7 +69,6 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
     {
       label: "Use",
       items: [
-        { label: "Chat", href: "/chat", icon: MessagesSquare },
         { label: "Agent memory", href: "/agent-builder/memory", icon: Brain },
       ],
     },
@@ -79,12 +89,20 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
 export function areaGroups(area: AreaLink | undefined, isAdmin: boolean): NavGroup[] {
   if (!area) return [];
   if (area.areaId) return AREAS[area.areaId].groups;
+  if (area.key === "growth") return GROWTH_GROUPS;
   if (area.key === "agents") return agentGroups(isAdmin);
   if (area.key === "tasks" || area.key === "promise-land") return TASKS_GROUPS;
   return [];
 }
 
 export { agentGroups, SETTINGS_GROUPS };
+
+/** The href of the item that covers the path, counting an item's other routes (`activePaths`). */
+export function activeItemHref(pathname: string, items: { href: string; activePaths?: string[] }[]): string | null {
+  const paths = items.flatMap((item) => [item.href, ...(item.activePaths ?? [])]);
+  const best = activeHref(pathname, paths);
+  return items.find((item) => item.href === best || item.activePaths?.includes(best ?? ""))?.href ?? null;
+}
 
 /** The longest href that covers the path, so a parent and its child are never both marked. */
 export function activeHref(pathname: string, hrefs: string[]): string | null {
@@ -105,7 +123,7 @@ export function locate(pathname: string, isAdmin: boolean): NavLocation {
   const area = visibleAreaLinks(isAdmin).find((link) => isAreaCurrent(pathname, link)) ?? null;
   const settings = pathname.startsWith("/settings");
   const items = (settings ? SETTINGS_GROUPS : areaGroups(area ?? undefined, isAdmin)).flatMap((group) => group.items);
-  const href = activeHref(pathname, items.map((item) => item.href));
+  const href = activeItemHref(pathname, items);
   return { area, item: items.find((item) => item.href === href) ?? null };
 }
 
@@ -145,6 +163,8 @@ export function buildSearchIndex(isAdmin: boolean, pages: SearchablePage[]): Sea
   for (const page of pages) {
     // Seeded placeholders: nothing is routed below /dashboard, so these would open a 404.
     if (page.href.startsWith("/dashboard/")) continue;
+    // Stored before the chat apps merged; "Chat" covers them.
+    if (LEGACY_CHAT_HREFS.has(page.href)) continue;
     // A page manager entry must not reveal admin screens to other people.
     if (!isAdmin && /^\/(admin|agent-builder\/(admin-approvals|traces))(\/|$)/.test(page.href)) continue;
     add(page.title, page.href, "Pages", page.description);

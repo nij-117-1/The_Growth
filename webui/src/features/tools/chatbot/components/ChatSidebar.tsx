@@ -30,7 +30,7 @@ export function ChatSidebar({ chat, open, onClose, onManagePersonas }: Props) {
   }, [confirmDeleteId]);
 
   return (
-    <Card className={cn("min-w-0 gap-3 p-3 lg:flex lg:h-[calc(100dvh-13rem)] lg:min-h-[26rem]", !open && "hidden")}>
+    <Card className={cn("min-w-0 gap-3 p-3 lg:flex lg:h-[calc(100dvh-13rem-var(--chat-bar,0px))] lg:min-h-[26rem]", !open && "hidden")}>
       <div className="flex gap-2">
         <Select
           value={activePersona?.id ?? ""}

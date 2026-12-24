@@ -191,7 +191,7 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
               </p>
               <div className="flex flex-wrap items-center gap-2 border-t pt-3">
                 <Button asChild className="h-11 flex-1 md:h-8 md:flex-none">
-                  <Link href={`/chat?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
+                  <Link href={`/chat/agents?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
                     <MessageSquare aria-hidden="true" />
                     Chat
                   </Link>

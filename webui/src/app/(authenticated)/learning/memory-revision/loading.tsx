@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function Loading() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 max-md:space-y-4" role="status">
-      <span className="sr-only">Loading saved sets</span>
+      <span className="sr-only">Loading your memory items</span>
       <div className="flex flex-col gap-3 max-md:flex-row max-md:items-center max-md:justify-between sm:flex-row sm:items-start sm:justify-between" aria-hidden>
         <div className="min-w-0 space-y-2">
           <Skeleton className="h-7 w-48" />

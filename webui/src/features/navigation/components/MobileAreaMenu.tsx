@@ -14,7 +14,7 @@ import { History } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { isAreaCurrent, visibleAreaLinks } from "../lib/area-links";
-import { activeHref, areaGroups, SETTINGS_GROUPS } from "../lib/nav-index";
+import { activeItemHref, areaGroups, SETTINGS_GROUPS } from "../lib/nav-index";
 import { readRecentRoutes } from "../lib/recent-routes";
 
 const ROW =
@@ -68,10 +68,7 @@ export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
   const area = links.find((link) => isAreaCurrent(pathname, link));
   const groups = areaGroups(area, isAdmin);
   const settings = SETTINGS_GROUPS[0].items;
-  const current = activeHref(
-    pathname,
-    [...groups.flatMap((group) => group.items), ...settings].map((item) => item.href)
-  );
+  const current = activeItemHref(pathname, [...groups.flatMap((group) => group.items), ...settings]);
   // Read once: the drawer body mounts each time it opens, always on the client.
   const [recent] = useState(() => readRecentRoutes().filter((route) => route.href !== pathname).slice(0, 3));
 

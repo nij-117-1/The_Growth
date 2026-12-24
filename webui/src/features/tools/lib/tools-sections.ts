@@ -19,7 +19,7 @@ import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { ingredientsTools } from "@/features/tools/lib/ingredients-tools";
 import { nutritionTools } from "@/features/tools/lib/nutrition-tools";
 import { recipeFinderTools } from "@/features/tools/lib/recipe-finder-tools";
-import { assistantTools, productivityTools, speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
+import { speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
 export const toolsSections: ToolSection[] = [
   { id: "visual", label: "Visual", tools: [...visionConverterTools, ...diagramTools, ...chartsTools] },
@@ -36,8 +36,6 @@ export const toolsSections: ToolSection[] = [
       ...liveTranscriptionTools,
     ],
   },
-  { id: "assistant", label: "Assistant", tools: assistantTools },
-  { id: "productivity", label: "Productivity", tools: productivityTools },
   { id: "writing", label: "Writing", tools: writingTools },
   { id: "speech", label: "Speech", tools: speechTools },
   { id: "search", label: "Search", tools: webSearchTools },

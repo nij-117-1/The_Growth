@@ -202,7 +202,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
       try {
         const ok = unwrap(await deleteMemorySetAction(set.id));
         if (ok) {
-          router.push("/learning/memory-revision");
+          router.push("/learning/memory-revision/sets");
           router.refresh();
         } else {
           setError("This set was already removed.");
@@ -217,7 +217,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <Link href="/learning/memory-revision" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
+      <Link href="/learning/memory-revision/sets" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All saved sets
       </Link>

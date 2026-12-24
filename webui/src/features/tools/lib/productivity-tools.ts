@@ -1,34 +1,10 @@
 // src/features/tools/lib/productivity-tools.ts
 /**
  * Tool registries for the Tools sidebar and area page, grouped the same way the
- * area page shows them: assistant, productivity, writing, and speech.
+ * area page shows them: writing, and speech.
  */
-import { Bot, Brain, MessageSquareText, Volume2, Wand2 } from "lucide-react";
+import { MessageSquareText, Volume2, Wand2 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
-
-export const assistantTools: LearningTool[] = [
-  {
-    id: "chatbot",
-    title: "Chatbot",
-    shortTitle: "Chatbot",
-    description: "Chat with a persona. Each persona has its own system prompt, model settings, and saved chats.",
-    href: "/tools/chatbot",
-    icon: Bot,
-    accent: "from-indigo-500/15 to-violet-500/15 text-indigo-500",
-  },
-];
-
-export const productivityTools: LearningTool[] = [
-  {
-    id: "brain-dump",
-    title: "Brain Dump & Notes",
-    shortTitle: "Brain Dump",
-    description: "Get everything on your mind into one box, then search, tag with #hashtags, pin, and edit your notes.",
-    href: "/tools/brain-dump",
-    icon: Brain,
-    accent: "from-pink-500/15 to-rose-500/15 text-pink-500",
-  },
-];
 
 export const writingTools: LearningTool[] = [
   {

@@ -18,6 +18,7 @@ import { learningSections } from "@/features/learning/lib/learning-sections";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { TOOL_GOALS, TOOL_KEYWORDS } from "@/features/learning/lib/tool-goals";
+import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { cn } from "@/lib/utils";
 
 const allTools = learningSections.flatMap((section) => section.tools);
@@ -54,7 +55,7 @@ export function ToolsSearchDirectory() {
   // Typing wins over a chosen goal, so search always covers every tool.
   const goal = searching ? undefined : TOOL_GOALS.find((entry) => entry.id === goalId);
   const picks = (goal?.picks ?? []).flatMap((pick) => {
-    const tool = allTools.find((entry) => entry.href === pick.href);
+    const tool = [...allTools, ...tutorChatTools].find((entry) => entry.href === pick.href);
     return tool ? [{ tool, why: pick.why }] : [];
   });
 

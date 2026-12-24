@@ -135,7 +135,7 @@ export async function saveAgentAction(formData: FormData): Promise<SaveAgentResu
   }
 
   revalidatePath("/agent-builder/setup");
-  revalidatePath("/chat");
+  revalidatePath("/chat/agents");
   return { ok: true, id: savedId };
 }
 
@@ -157,7 +157,7 @@ export async function duplicateAgentAction(id: string): Promise<SaveAgentResult>
   const copy = await createAgent({ ...input, name });
 
   revalidatePath("/agent-builder/setup");
-  revalidatePath("/chat");
+  revalidatePath("/chat/agents");
   return { ok: true, id: copy.id };
 }
 
@@ -168,6 +168,6 @@ export async function deleteAgentAction(id: string): Promise<ActionResult> {
   if (!removed) return { ok: false, error: "This agent no longer exists. Refresh the page." };
 
   revalidatePath("/agent-builder/setup");
-  revalidatePath("/chat");
+  revalidatePath("/chat/agents");
   return { ok: true };
 }

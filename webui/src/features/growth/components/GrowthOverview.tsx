@@ -1,0 +1,205 @@
+// src/features/growth/components/GrowthOverview.tsx
+/** My Growth: one next step, then what is left today and how the last 7 days went. */
+import Link from "next/link";
+import { ArrowRight, CalendarCheck, Sprout } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/features/common/components/page-header";
+import type { GrowthData } from "../lib/data";
+import type { Step } from "../lib/next-step";
+
+interface Stat {
+  label: string;
+  /** Null when the source could not be read. */
+  value: string | null;
+  note: string;
+  href: string;
+}
+
+function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
+  const id = `growth-${title.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-3 text-lg font-semibold">
+        {title}
+      </h2>
+      <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <li key={stat.label} className="min-w-0">
+            <Link
+              href={stat.href}
+              className="block h-full rounded-xl border border-border bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
+            >
+              <span className="block text-sm text-muted-foreground">{stat.label}</span>
+              <span className="block text-2xl font-bold tracking-tight">{stat.value ?? "—"}</span>
+              <span className="block text-xs text-muted-foreground">{stat.value === null ? "Could not load" : stat.note}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[] }) {
+  const { memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews } = data;
+  const [first, ...rest] = steps;
+  const lastChange = reviews?.find((review) => review.changeNext)?.changeNext;
+  const dueReviews = memory && questionsDue !== null ? memory.dueNow + questionsDue : null;
+
+  const today: Stat[] = [
+    {
+      label: "Due for review",
+      value: dueReviews === null ? null : String(dueReviews),
+      note: memory && questionsDue !== null ? `${memory.dueNow} sets, ${questionsDue} questions` : "",
+      href: "/learning/memory-revision",
+    },
+    {
+      label: "Habits today",
+      value: habits ? `${habits.today.done}/${habits.today.scheduled}` : null,
+      note: habits?.today.scheduled ? "done" : "none scheduled",
+      href: "/tasks/daily-schedule",
+    },
+    {
+      label: "Overdue tasks",
+      value: tasks ? String(tasks.overdue) : null,
+      note: tasks?.overdue ? "need a decision" : "all clear",
+      href: "/tasks",
+    },
+    {
+      label: "Open goals",
+      value: goals ? String(goals.open.length) : null,
+      note: goals ? `${goals.doneCount} completed` : "",
+      href: "/tasks/promise-land",
+    },
+  ];
+
+  const week: Stat[] = [
+    {
+      label: "Practice",
+      value: practice ? `${practice.totalMinutesLast7Days} min` : null,
+      note: practice ? `${practice.sessionsLast7Days} sessions, ${practice.currentStreakDays}-day streak` : "",
+      href: "/practice/practice-log",
+    },
+    {
+      label: "Reviews done",
+      value: memory ? String(memory.reviewedLast7Days) : null,
+      note:
+        memory?.retentionLast30DaysPercent != null
+          ? `${memory.retentionLast30DaysPercent}% recalled over 30 days`
+          : "saved sets",
+      href: "/learning/memory-revision",
+    },
+    {
+      label: "Habits kept",
+      value: habits ? `${habits.week.done}/${habits.week.scheduled}` : null,
+      note: "scheduled check-ins",
+      href: "/tasks/daily-schedule",
+    },
+    { label: "Tasks finished", value: tasks ? String(tasks.doneLast7Days) : null, note: "in 7 days", href: "/tasks" },
+  ];
+
+  const overall: Stat[] = [
+    {
+      label: "Milestones",
+      value: milestones ? `${milestones.achieved}/${milestones.total}` : null,
+      note: milestones?.nextMilestoneTitle ? `Next: ${milestones.nextMilestoneTitle}` : "achieved",
+      href: "/learning/milestones",
+    },
+    {
+      label: "Evidence collected",
+      value: milestones ? String(milestones.evidenceCount) : null,
+      note: "items you can show",
+      href: "/learning/milestones",
+    },
+    ...(feedback && feedback.count > 0
+      ? [
+          {
+            label: "Visual feedback",
+            value: feedback.averageRatingLast3 === null ? String(feedback.count) : `${feedback.averageRatingLast3}/5`,
+            note: feedback.weakestCriterion ? `Work on: ${feedback.weakestCriterion}` : "latest ratings",
+            href: "/practice/visual-feedback",
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 sm:space-y-8">
+      <PageHeader
+        icon={Sprout}
+        title="My Growth"
+        description={
+          data.subject
+            ? `Your next step and progress. Learning and practice numbers are for ${data.subject}.`
+            : "Your next step and progress."
+        }
+        actions={
+          <Button asChild variant="outline" className="h-11 sm:h-9">
+            <Link href="/growth/review">
+              <CalendarCheck className="size-4" aria-hidden="true" />
+              Weekly review
+            </Link>
+          </Button>
+        }
+      />
+
+      {!data.subject && (
+        <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+          Learning and practice progress is tracked per subject.{" "}
+          <Link href="/learning" className="font-medium text-primary underline underline-offset-4 pointer-coarse:py-3">
+            Choose a master subject
+          </Link>{" "}
+          to see it here.
+        </p>
+      )}
+
+      <section aria-labelledby="growth-next" className="rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-6">
+        <h2 id="growth-next" className="text-sm font-medium text-muted-foreground">
+          Your next step
+        </h2>
+        {first ? (
+          <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xl font-semibold break-words">{first.title}</p>
+              <p className="text-sm text-muted-foreground">{first.reason}</p>
+            </div>
+            <Button asChild className="h-11 shrink-0">
+              <Link href={first.href}>
+                {first.action}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-1 text-xl font-semibold">You are up to date. Enjoy it, or learn something new.</p>
+        )}
+        {rest.length > 0 && (
+          <ul aria-label="After that" className="mt-4 divide-y divide-border border-t border-border">
+            {rest.slice(0, 3).map((step) => (
+              <li key={step.id}>
+                <Link
+                  href={step.href}
+                  className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="min-w-0 break-words">{step.title}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {lastChange && (
+        <p className="rounded-xl border border-border bg-card p-4 text-sm break-words">
+          <span className="font-medium">The change you chose: </span>
+          {lastChange}
+        </p>
+      )}
+
+      <StatGrid title="Today" stats={today} />
+      <StatGrid title="Last 7 days" stats={week} />
+      <StatGrid title="Overall" stats={overall} />
+    </div>
+  );
+}

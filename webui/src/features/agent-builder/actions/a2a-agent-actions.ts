@@ -19,7 +19,7 @@ export type A2AActionResult = { ok: true } | { ok: false; error: string };
 
 function refreshPages() {
   revalidatePath("/agent-builder/a2a");
-  revalidatePath("/chat");
+  revalidatePath("/chat/agents");
 }
 
 function errorMessage(error: unknown) {

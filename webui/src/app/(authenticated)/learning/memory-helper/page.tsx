@@ -3,14 +3,14 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { MemoryHelperPage } from "@/features/learning/memory-helper/components/pages/MemoryHelperPage";
 
 export const metadata: Metadata = {
-  title: "Memory Mnemonics | Learning",
+  title: "Create mnemonics | Memory",
   description: "Transform complex data into structured mnemonics and a retention plan.",
 };
 
 export default function MemoryHelperRoutePage() {
   return (
     <>
-      <SetPageTitle title="Memory Mnemonics" />
+      <SetPageTitle title="Memory" />
       <MemoryHelperPage />
     </>
   );

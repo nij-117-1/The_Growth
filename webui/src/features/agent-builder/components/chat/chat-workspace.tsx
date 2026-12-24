@@ -242,7 +242,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
   return (
     <>
       {/* On phones the height follows the visible screen, so the composer stays above the keyboard. */}
-      <div ref={chatHeightRef} className="flex h-full overflow-hidden bg-background max-md:h-[var(--chat-height,100%)] md:[@media(min-height:560px)]:min-h-[480px]">
+      <div ref={chatHeightRef} className="flex h-full overflow-hidden bg-background max-md:h-[var(--chat-height,100%)] md:[@media(min-height:610px)]:min-h-[480px]">
         <aside aria-label="Conversation history" className={`hidden w-72 shrink-0 border-r lg:w-80 ${SIDEBAR_VISIBLE[sidebarPref]}`}>{sidebar}</aside>
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">

@@ -31,6 +31,8 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Other routes that keep this item marked. */
+  activePaths?: string[];
 }
 
 export interface NavGroup {
@@ -53,7 +55,7 @@ export interface AreaDefinition {
 
 /** Maps a tool registry entry to a sidebar item. */
 function fromTools(tools: LearningTool[]): NavItem[] {
-  return tools.map((tool) => ({ label: tool.shortTitle, href: tool.href, icon: tool.icon }));
+  return tools.map((tool) => ({ label: tool.shortTitle, href: tool.href, icon: tool.icon, activePaths: tool.activePaths }));
 }
 
 /**

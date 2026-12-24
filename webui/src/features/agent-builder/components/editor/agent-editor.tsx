@@ -165,7 +165,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         setDirty(false);
         setSubmitted(false);
         toast.success(agent ? "Agent saved" : "Agent created", {
-          action: { label: "Open in Chat", onClick: () => router.push(`/chat?agent=${result.id}`) },
+          action: { label: "Open in Chat", onClick: () => router.push(`/chat/agents?agent=${result.id}`) },
         });
         if (agent) router.refresh();
         else router.replace(`/agent-builder/setup/${result.id}`);
@@ -190,7 +190,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         </div>
         {agent && (
           <Button asChild variant="outline" className="h-11 md:h-8">
-            <Link href={`/chat?agent=${agent.id}`}>
+            <Link href={`/chat/agents?agent=${agent.id}`}>
               <MessageSquare aria-hidden="true" />
               Open in Chat
             </Link>

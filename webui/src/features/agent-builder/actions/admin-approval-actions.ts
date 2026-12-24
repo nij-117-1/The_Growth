@@ -100,6 +100,6 @@ export async function decideAdminApproval(input: {
   }
 
   revalidatePath("/agent-builder/admin-approvals");
-  revalidatePath("/agent-builder/chat");
+  revalidatePath("/chat/agents");
   return { ok: true };
 }

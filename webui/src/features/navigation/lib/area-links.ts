@@ -12,7 +12,9 @@ import {
   NotebookPen,
   Languages,
   LayoutDashboard,
+  MessagesSquare,
   ShieldCheck,
+  Sprout,
   Swords,
   Target,
   Wrench,
@@ -33,6 +35,8 @@ export interface AreaLink {
 
 export const AREA_LINKS: AreaLink[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, prefixes: ["/dashboard"] },
+  { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
+  { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
   { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning" },
   { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice" },
   { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic" },
@@ -41,7 +45,7 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "reader", label: "Margin", href: "/reader", icon: BookOpen, prefixes: ["/reader"] },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"] },
   { key: "promise-land", label: "Promise Land", href: "/tasks/promise-land", icon: Target, prefixes: ["/tasks/promise-land"] },
-  { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder", "/chat"] },
+  { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder"] },
   { key: "admin", label: "Admin", href: "/admin", icon: ShieldCheck, prefixes: ["/admin"], areaId: "admin", adminOnly: true },
 ];
 

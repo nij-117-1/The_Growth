@@ -51,6 +51,7 @@ import { NotesSidebar } from "./NotesSidebar";
 import { SearchResults } from "./SearchResults";
 import { NotePreview } from "./NotePreview";
 import { NoteSidePanel } from "./NoteSidePanel";
+import { QuickCapture } from "./QuickCapture";
 import { NoteTree, type TreeSort } from "./NoteTree";
 import { NameDialog } from "./NameDialog";
 import { MoveDialog } from "./MoveDialog";
@@ -148,7 +149,7 @@ function parentOf(path: string): string {
   return i === -1 ? "" : path.slice(0, i);
 }
 
-export function NotesApp() {
+export function NotesApp({ owner }: { owner: string }) {
   const [entries, setEntries] = useState<TreeEntry[]>([]);
   const [index, setIndex] = useState<IndexedNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -866,6 +867,15 @@ export function NotesApp() {
         <NotesSidebar
           // Phones show the list or the note. With no notes yet, the welcome screen takes over.
           className={cn("flex-1", !treeOpen && "hidden", treeOpen && !loading && !hasNotes && !doc && "max-lg:flex-none")}
+          capture={
+            <QuickCapture
+              owner={owner}
+              onSaved={(path) => {
+                setOpenFolders((prev) => new Set([...prev, ...ancestorsOf(path)]));
+                void refreshAll();
+              }}
+            />
+          }
           query={query}
           onQuery={setQuery}
           busy={creating}

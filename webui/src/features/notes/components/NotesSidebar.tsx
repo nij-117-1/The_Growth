@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 interface NotesSidebarProps {
   className?: string;
+  /** The quick capture box. */
+  capture: ReactNode;
   query: string;
   onQuery: (value: string) => void;
   onNewNote: () => void;
@@ -32,6 +34,7 @@ export function NotesSidebar(props: NotesSidebarProps) {
   return (
     <aside aria-label="Notes browser" className={cn("flex min-h-0 flex-col rounded-lg border", props.className)}>
       <div className="space-y-2 border-b p-2">
+        {props.capture}
         <div className="flex gap-2">
           <Button type="button" className="min-h-11 flex-1 lg:min-h-8" disabled={props.busy} onClick={props.onNewNote}>
             <FilePlus aria-hidden="true" className="h-4 w-4" />

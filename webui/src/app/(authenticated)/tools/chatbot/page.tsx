@@ -1,17 +1,8 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ChatbotPage } from "@/features/tools/chatbot/components/ChatbotPage";
+// src/app/(authenticated)/tools/chatbot/page.tsx
+/** The persona Chatbot is now a mode of Chat. Old links keep working, with their query string. */
+import { redirect } from "next/navigation";
+import { chatModePath, type SearchParams } from "@/features/chat/lib/chat-modes";
 
-export const metadata: Metadata = {
-  title: "Chatbot | Tools",
-  description: "Chat with a persona. Each persona has its own system prompt, model settings, and saved chats.",
-};
-
-export default function ChatbotRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Chatbot" />
-      <ChatbotPage />
-    </>
-  );
+export default async function ChatbotRedirect({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  redirect(chatModePath("personas", await searchParams));
 }

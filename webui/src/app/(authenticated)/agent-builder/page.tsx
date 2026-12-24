@@ -10,5 +10,5 @@ export const dynamic = "force-dynamic";
 
 export default async function AgentBuilderPage() {
   const agents = await listAgents();
-  redirect(agents.length > 0 ? "/chat" : "/agent-builder/setup");
+  redirect(agents.length > 0 ? "/chat/agents" : "/agent-builder/setup");
 }

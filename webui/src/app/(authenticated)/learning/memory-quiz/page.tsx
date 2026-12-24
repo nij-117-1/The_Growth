@@ -17,7 +17,7 @@ export default async function MemoryQuizRoutePage({
 
   return (
     <>
-      <SetPageTitle title="Memory Quiz" />
+      <SetPageTitle title="Memory" />
       {/* The key restarts the quiz when the topic changes. */}
       <QuizPage key={label ?? ""} topic={label} />
     </>

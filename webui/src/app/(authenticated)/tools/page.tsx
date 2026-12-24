@@ -26,10 +26,10 @@ export default function ToolsPage() {
         <p className="text-sm sm:text-base">
           New here?{" "}
           <Link
-            href="/tools/brain-dump"
+            href="/notes"
             className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
           >
-            Start with Brain Dump
+            Start with Notes
           </Link>
         </p>
       </header>

@@ -41,7 +41,7 @@ export function ChatView({ chat, onManagePersonas }: { chat: ChatbotController; 
 
       <Card
         className={cn(
-          "h-[calc(100dvh-11.25rem)] min-h-[18rem] min-w-0 gap-0 py-0 max-sm:-mx-3 sm:h-[calc(100dvh-16rem)] lg:h-[calc(100dvh-13rem)] lg:min-h-[26rem]",
+          "h-[calc(100dvh-11.25rem-var(--chat-bar,0px))] min-h-[18rem] min-w-0 gap-0 py-0 max-sm:-mx-3 sm:h-[calc(100dvh-16rem-var(--chat-bar,0px))] lg:h-[calc(100dvh-13rem-var(--chat-bar,0px))] lg:min-h-[26rem]",
           // Short screens (landscape): after a little page scroll the conversation fills the window.
           "max-lg:[@media(max-height:500px)]:h-[calc(100dvh-5rem)]!",
           panelOpen && "hidden lg:flex",
