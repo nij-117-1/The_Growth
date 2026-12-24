@@ -417,7 +417,7 @@ export function TaskEditor({ task, projects, labels, saveStatus, onRetrySave, on
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete task?"
+        title={`Delete “${task.title}”?`}
         description="This task and its subtasks will be removed."
         onConfirm={onDelete}
       />

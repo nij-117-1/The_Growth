@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +36,7 @@ export function OptionalFields({ children, label = "More options", defaultOpen =
   const contentRef = useRef<HTMLDivElement>(null);
   const baseline = useRef<string | null>(null);
   const autoOpened = useRef(false);
+  const errorOpened = useRef(false);
 
   // Drafts are restored after mount, so the values can change after the first render. Open once
   // when a filled value shows up that was not already in the mount-time values (those are prefills).
@@ -43,6 +44,16 @@ export function OptionalFields({ children, label = "More options", defaultOpen =
   // dependency, so the check has to run after each render. It only sets state once.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
+    // A validation error inside a closed group would block submit with nothing visible, so open it.
+    // Opens once per error; closing it again is the user's choice.
+    const hasError = Boolean(contentRef.current?.querySelector('[role="alert"], [aria-invalid="true"]'));
+    if (!hasError) {
+      errorOpened.current = false;
+    } else if (!open && !errorOpened.current) {
+      errorOpened.current = true;
+      startTransition(() => setOpen(true));
+      return;
+    }
     if (baseline.current === null) {
       baseline.current = readFieldValues(contentRef.current);
       return;

@@ -126,7 +126,14 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                 />
               </div>
               <div className="lg:sticky lg:bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-card px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between md:col-span-2">
-                <Button type="button" variant="outline" className="h-11 md:h-8" disabled={pending} onClick={remove}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 justify-start text-destructive hover:bg-destructive/10 hover:text-destructive md:h-8 sm:justify-center"
+                  disabled={pending}
+                  onClick={remove}
+                  aria-label={`Delete this ${label} and all its versions`}
+                >
                   <Trash2 aria-hidden="true" />
                   Delete {label}
                 </Button>

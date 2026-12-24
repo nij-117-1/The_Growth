@@ -19,9 +19,9 @@ function barColor(variant: "risk" | "confidence", value: number): string {
   if (variant === "risk") {
     if (value >= 0.7) return "bg-destructive";
     if (value >= 0.4) return "bg-amber-500";
-    return "bg-emerald-500";
+    return "bg-success";
   }
-  if (value >= 0.7) return "bg-emerald-500";
+  if (value >= 0.7) return "bg-success";
   if (value >= 0.4) return "bg-amber-500";
   return "bg-destructive";
 }

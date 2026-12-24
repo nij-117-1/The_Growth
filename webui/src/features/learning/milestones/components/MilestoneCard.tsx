@@ -48,10 +48,10 @@ export function MilestoneCard({ milestone, index, total, trees, busy, onStatus, 
   const evidenceCount = milestone.evidence.length;
 
   return (
-    <Card className={cn(done && "border-emerald-500/40")}>
+    <Card className={cn(done && "border-success/40")}>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-start gap-3">
-          <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", done ? "text-emerald-500" : "text-muted-foreground")} aria-hidden />
+          <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", done ? "text-success" : "text-muted-foreground")} aria-hidden />
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="text-base font-semibold leading-snug">
               <span className="text-muted-foreground">{index + 1}. </span>

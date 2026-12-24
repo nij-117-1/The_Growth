@@ -19,7 +19,7 @@ export function CoachFeedback({ feedback }: { feedback: RoleplayCoachFeedback })
         <span
           className={cn(
             "rounded-full px-2 py-0.5",
-            feedback.is_goal_achieved ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
+            feedback.is_goal_achieved ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
           )}
         >
           Fluency {feedback.fluency_score}/10

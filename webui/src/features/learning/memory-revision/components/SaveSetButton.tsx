@@ -46,7 +46,7 @@ export function SaveSetButton({ topic, technique, result, completedSteps, savedI
       {saved ? (
         <Button asChild variant="outline" className="h-11 gap-2 sm:h-9">
           <Link href={`/learning/memory-revision/${savedId}`}>
-            <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+            <Check className="h-4 w-4 text-success" aria-hidden />
             Saved. Open revision
           </Link>
         </Button>

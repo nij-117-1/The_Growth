@@ -76,6 +76,7 @@ import { NameDialog } from "./NameDialog";
 import { MoveDialog } from "./MoveDialog";
 import { QuickSwitcher } from "./QuickSwitcher";
 import { RecentlyDeletedDialog } from "./RecentlyDeletedDialog";
+import { ConfirmDialog } from "@/features/tools/tasks/components/ConfirmDialog";
 
 type ViewMode = "edit" | "split" | "preview" | "live";
 type SaveStatus = "saved" | "unsaved" | "saving" | "conflict" | "error";
@@ -186,6 +187,7 @@ export function NotesApp() {
   const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
   /** The last delete, kept for a short time so it can be undone. */
   const [undo, setUndo] = useState<{ id: string; label: string } | null>(null);
+  const [trashRequest, setTrashRequest] = useState<{ path: string; label: string; isFolder: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -568,14 +570,14 @@ export function NotesApp() {
     noticeTimerRef.current = setTimeout(() => setNotice(null), NOTICE_MS);
   }
 
-  async function handleDelete(path: string) {
+  /** Asks first, with a named confirm. The move to trash happens in trashPath after the user confirms. */
+  function handleDelete(path: string) {
     const isFolder = entries.some((e) => e.path === path && e.kind === "folder");
     const label = path.split("/").pop()?.replace(/\.md$/i, "") ?? path;
-    const question = isFolder
-      ? `Move the folder “${label}” and everything in it to the trash?`
-      : `Move the note “${label}” to the trash?`;
-    if (!window.confirm(question)) return;
+    setTrashRequest({ path, label, isFolder });
+  }
 
+  async function trashPath(path: string, label: string) {
     const current = docRef.current;
     if (current && (current.path === path || current.path.startsWith(path + "/"))) {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -898,7 +900,7 @@ export function NotesApp() {
                           path === currentPath ? "bg-accent font-medium" : "hover:bg-muted",
                         )}
                       >
-                        <Star aria-hidden="true" className="h-3 w-3 shrink-0 fill-current text-amber-500" />
+                        <Star aria-hidden="true" className="h-3 w-3 shrink-0 fill-current text-warning" />
                         <span className="truncate">{path.replace(/\.md$/i, "")}</span>
                       </button>
                     </li>
@@ -1109,6 +1111,23 @@ export function NotesApp() {
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={trashRequest !== null}
+        onOpenChange={(open) => !open && setTrashRequest(null)}
+        title={trashRequest ? `Move “${trashRequest.label}” to the trash?` : "Move to the trash?"}
+        description={
+          trashRequest?.isFolder
+            ? "The folder and everything in it will move to the trash. You can restore it from Recently deleted."
+            : "The note will move to the trash. You can restore it from Recently deleted."
+        }
+        confirmLabel="Move to trash"
+        onConfirm={() => {
+          const req = trashRequest;
+          setTrashRequest(null);
+          if (req) void trashPath(req.path, req.label);
+        }}
+      />
 
       {trashOpen ? (
         <RecentlyDeletedDialog

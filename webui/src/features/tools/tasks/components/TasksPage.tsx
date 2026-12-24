@@ -270,7 +270,11 @@ export function TasksPage() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} tasks?` : "Delete task?"}
+        title={
+          deleting && deleting.length > 1
+            ? `Delete ${deleting.length} tasks?`
+            : `Delete “${store.tasks.find((task) => task.id === deleting?.[0])?.title ?? "this task"}”?`
+        }
         description={
           deleting && deleting.length > 1
             ? "These tasks and their subtasks will be removed."

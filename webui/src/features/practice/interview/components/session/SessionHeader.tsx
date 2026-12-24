@@ -14,7 +14,7 @@ import type { InterviewSessionState, PerformanceTrend } from "../../types";
 
 const TREND_META: Record<PerformanceTrend, { label: string; icon: typeof TrendingUp; className: string }> = {
   improving: { label: "Improving", icon: TrendingUp, className: "text-success" },
-  stable: { label: "Stable", icon: Minus, className: "text-sky-500" },
+  stable: { label: "Stable", icon: Minus, className: "text-primary" },
   declining: { label: "Declining", icon: TrendingDown, className: "text-amber-500" },
 };
 

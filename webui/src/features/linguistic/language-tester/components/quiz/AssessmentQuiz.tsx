@@ -174,7 +174,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   !checked && isThisSelected && "border-primary bg-primary/10",
                   !checked && !isThisSelected && "hover:bg-muted/60",
-                  checked && isThisCorrect && "border-emerald-500/50 bg-emerald-500/10",
+                  checked && isThisCorrect && "border-success/50 bg-success/10",
                   checked && isThisSelected && !isThisCorrect && "border-destructive/50 bg-destructive/10",
                   checked && !isThisSelected && !isThisCorrect && "opacity-60"
                 )}
@@ -183,7 +183,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
                 <span className="min-w-0 flex-1">{text}</span>
                 {checked && isThisCorrect && (
                   <>
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                     <span className="sr-only">Correct answer</span>
                   </>
                 )}
@@ -202,7 +202,7 @@ function QuestionCard({ question, index, selected, checked, onSelect }: Question
             className={cn(
               "rounded-lg p-3 text-sm",
               isCorrect
-                ? "border border-emerald-500/30 bg-emerald-500/5"
+                ? "border border-success/30 bg-success/5"
                 : "border border-destructive/30 bg-destructive/5"
             )}
           >

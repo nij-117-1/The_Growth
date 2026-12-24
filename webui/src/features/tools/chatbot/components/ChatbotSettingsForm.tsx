@@ -64,12 +64,14 @@ export function ChatbotSettingsForm({ chat }: { chat: ChatbotController }) {
           <Input className="h-11 md:h-8"
             id="chatbot-history"
             type="number"
+            inputMode="numeric"
             min={HISTORY_LIMIT_RANGE.min}
             max={HISTORY_LIMIT_RANGE.max}
+            aria-describedby="chatbot-history-hint"
             value={draft.historyLimit}
             onChange={(event) => setDraft({ ...draft, historyLimit: Number(event.target.value) })}
           />
-          <p className="text-xs text-muted-foreground">
+          <p id="chatbot-history-hint" className="text-xs text-muted-foreground">
             How many earlier messages are sent with each new one ({HISTORY_LIMIT_RANGE.min} to {HISTORY_LIMIT_RANGE.max}).
           </p>
         </div>

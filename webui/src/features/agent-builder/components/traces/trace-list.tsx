@@ -106,7 +106,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
           <input name="errors" value="1" type="checkbox" defaultChecked={filters.errorsOnly} className="size-5 accent-primary md:size-4" />
           Errors only
         </label>
-        <Button type="submit" className="h-11 md:h-8">
+        <Button type="submit" className="h-11 sm:h-8">
           Apply
         </Button>
       </form>
@@ -210,7 +210,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
             <Link
               href={buildHref(filters, page - 1)}
               aria-disabled={page <= 1}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), page <= 1 && "pointer-events-none opacity-50")}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 sm:h-8", page <= 1 && "pointer-events-none opacity-50")}
             >
               <ChevronLeft aria-hidden="true" />
               Previous
@@ -218,7 +218,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
             <Link
               href={buildHref(filters, page + 1)}
               aria-disabled={page >= pages}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), page >= pages && "pointer-events-none opacity-50")}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 sm:h-8", page >= pages && "pointer-events-none opacity-50")}
             >
               Next
               <ChevronRight aria-hidden="true" />

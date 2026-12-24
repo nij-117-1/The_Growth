@@ -38,9 +38,11 @@ export default async function TraceDetailPage({ params }: { params: Promise<{ tr
   if (!trace) notFound();
 
   const root = trace.spans.find((span) => span.parent_span_id === null) ?? trace.spans[0];
-  const agentName = attr([root], "mastra.metadata.agentName");
-  const threadId = attr([root], "mastra.metadata.threadId");
-  const userId = attr([root], "mastra.metadata.userId");
+  // A stored trace can have no spans; guard so the page shows "-" instead of throwing.
+  const rootSpans = root ? [root] : [];
+  const agentName = attr(rootSpans, "mastra.metadata.agentName");
+  const threadId = attr(rootSpans, "mastra.metadata.threadId");
+  const userId = attr(rootSpans, "mastra.metadata.userId");
   const modelCalls = trace.spans.filter((span) => typeof span.llm?.model === "string");
   const inputTokens = modelCalls.reduce((sum, span) => sum + (span.llm?.input_tokens ?? 0), 0);
   const outputTokens = modelCalls.reduce((sum, span) => sum + (span.llm?.output_tokens ?? 0), 0);

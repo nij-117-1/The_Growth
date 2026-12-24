@@ -135,7 +135,7 @@ export function ReviewStage({
 
       {review.follow_up_suggestion ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <StageBadge className="border-sky-500/30 bg-sky-500/10 text-sky-600">follow-up</StageBadge>
+          <StageBadge className="border-primary/30 bg-primary/10 text-primary">follow-up</StageBadge>
           <MarkdownContent content={review.follow_up_suggestion} listen={false} className="min-w-0 flex-1 text-sm" />
         </div>
       ) : null}

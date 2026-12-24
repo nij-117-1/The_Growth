@@ -16,8 +16,8 @@ const gradeTone: Record<string, string> = {
   A: "text-success",
   B: "text-amber-600 dark:text-amber-400",
   C: "text-orange-600 dark:text-orange-400",
-  D: "text-rose-600 dark:text-rose-400",
-  F: "text-rose-700 dark:text-rose-500",
+  D: "text-destructive",
+  F: "text-destructive",
 };
 
 function ListBlock({ icon: Icon, title, items, tone }: { icon: LucideIcon; title: string; items: string[]; tone: string }) {

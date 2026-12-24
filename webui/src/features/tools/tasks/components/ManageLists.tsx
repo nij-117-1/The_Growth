@@ -146,7 +146,7 @@ function NamedRow({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Delete ${noun}?`}
+        title={`Delete ${noun} “${item.name}”?`}
         description={
           noun === "project" ? "Its tasks stay on your list without a project." : "It will be removed from every task."
         }

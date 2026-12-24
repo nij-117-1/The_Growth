@@ -26,6 +26,7 @@ const ROLE_LABELS: Record<SpanRole, string> = {
 function MermaidDiagram({ source }: { source: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const { resolvedTheme } = useTheme();
   const id = `agent-trace-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
@@ -43,6 +44,7 @@ function MermaidDiagram({ source }: { source: string }) {
         if (!cancelled && containerRef.current) {
           containerRef.current.innerHTML = svg;
           setError(null);
+          setReady(true);
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to render diagram");
@@ -53,12 +55,28 @@ function MermaidDiagram({ source }: { source: string }) {
     };
   }, [source, resolvedTheme, id]);
 
-  if (error) return <CodeBlock value={error} />;
+  if (error) {
+    return (
+      <div className="space-y-2">
+        <p role="alert" className="text-sm text-muted-foreground">
+          The diagram could not be drawn. The table above still lists every step.
+        </p>
+        <CodeBlock value={error} />
+      </div>
+    );
+  }
   return (
-    <div
-      ref={containerRef}
-      className="overflow-auto rounded-md border bg-card p-4 [&_svg]:mx-auto [&_svg]:max-w-full"
-    />
+    <div className="relative">
+      {!ready && (
+        <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+          Drawing diagram…
+        </p>
+      )}
+      <div
+        ref={containerRef}
+        className="min-h-24 overflow-auto rounded-md border bg-card p-4 [&_svg]:mx-auto [&_svg]:max-w-full"
+      />
+    </div>
   );
 }
 
@@ -114,7 +132,7 @@ export function SequenceView({ sequence }: { sequence: TraceSequence }) {
         </div>
 
         <details className="space-y-2">
-          <summary className="cursor-pointer text-sm font-semibold">Mermaid source</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">Mermaid source</summary>
           <CodeBlock value={sequence.mermaid} />
         </details>
       </div>

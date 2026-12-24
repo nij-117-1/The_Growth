@@ -8,6 +8,7 @@
 
 import { Compass, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSection } from "@/components/ui/form-layout";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -398,100 +399,107 @@ export function ForesightTrainerPage() {
       }
       form={
         <>
-          <form onSubmit={persisted.form.handleSubmit(handleStart)} className="space-y-4">
-            <TextareaField
-              label="Your situation (optional)"
-              htmlFor="foresight_context"
-              placeholder="Leave empty and the model invents one. Or describe a real situation: what you control and who you answer to."
-              disabled={start.isPending}
-              {...persisted.form.register("user_context")}
-              error={errors.user_context?.message}
-            />
-            <TextareaField
-              label="Custom instructions (optional)"
-              htmlFor="foresight_custom_instructions"
-              placeholder="Steer the story, for example: 'Set it in a rural hospital, keep the tone tense, no villains.'"
-              disabled={start.isPending}
-              {...persisted.form.register("custom_instructions")}
-              error={errors.custom_instructions?.message}
-            />
-            <p className="-mt-2 text-xs text-muted-foreground">
-              Up to {CUSTOM_INSTRUCTIONS_MAX} characters. Applied to the opening scene, every later scene, and the coach.
-            </p>
+          <form onSubmit={persisted.form.handleSubmit(handleStart)} className="space-y-6">
+            <FormSection
+              title="Your scenario"
+              description="Both fields are optional. Leave them empty and the model invents the story."
+            >
+              <TextareaField
+                label="Your situation (optional)"
+                htmlFor="foresight_context"
+                placeholder="Leave empty and the model invents one. Or describe a real situation: what you control and who you answer to."
+                disabled={start.isPending}
+                {...persisted.form.register("user_context")}
+                error={errors.user_context?.message}
+              />
+              <TextareaField
+                label="Custom instructions (optional)"
+                htmlFor="foresight_custom_instructions"
+                placeholder="Steer the story, for example: 'Set it in a rural hospital, keep the tone tense, no villains.'"
+                disabled={start.isPending}
+                {...persisted.form.register("custom_instructions")}
+                error={errors.custom_instructions?.message}
+              />
+              <p className="-mt-2 text-xs text-muted-foreground">
+                Up to {CUSTOM_INSTRUCTIONS_MAX} characters. Applied to the opening scene, every later scene, and the coach.
+              </p>
+            </FormSection>
 
-            <details className="group rounded-lg border border-border">
-              <summary className="flex min-h-11 cursor-pointer items-center select-none rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                Customise the setting
-                <span className="ml-1.5 font-normal text-muted-foreground">(Random unless you change them)</span>
-              </summary>
-              <div className="space-y-4 border-t border-border p-3">
-                <CustomSelectField
-                  label="Your role"
-                  name="role"
-                  htmlFor="foresight_role"
-                  control={persisted.form.control}
-                  options={roleOptions}
-                  disabled={start.isPending}
-                  customPlaceholder="e.g. Chief of staff, head of a school"
-                  error={errors.role?.message}
-                />
-                <CustomSelectField
-                  label="Skill to train"
-                  name="theme"
-                  htmlFor="foresight_theme"
-                  control={persisted.form.control}
-                  options={themeOptions}
-                  disabled={start.isPending}
-                  customPlaceholder="e.g. Negotiating with a regulator"
-                  error={errors.theme?.message}
-                />
-                <CustomSelectField
-                  label="Setting"
-                  name="setting"
-                  htmlFor="foresight_setting"
-                  control={persisted.form.control}
-                  options={settingOptions}
-                  disabled={start.isPending}
-                  customPlaceholder="e.g. Offshore wind farm"
-                  error={errors.setting?.message}
-                />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <SelectField
-                      label="Difficulty"
-                      name="difficulty"
-                      htmlFor="foresight_difficulty"
-                      control={persisted.form.control}
-                      options={difficultyOptions}
-                      disabled={start.isPending}
-                      error={errors.difficulty?.message}
-                    />
-                    <p className="text-xs text-muted-foreground">{helpFor(difficultyHelp, difficultyValue)}</p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <SelectField
-                      label="Stakes"
-                      name="stakes"
-                      htmlFor="foresight_stakes"
-                      control={persisted.form.control}
-                      options={stakesOptions}
-                      disabled={start.isPending}
-                      error={errors.stakes?.message}
-                    />
-                    <p className="text-xs text-muted-foreground">{helpFor(stakesHelp, stakesValue)}</p>
-                  </div>
+            <FormSection
+              title="Customise the setting"
+              description="Random unless you change them."
+              collapsible
+              defaultOpen={false}
+              forceOpen={Boolean(
+                errors.role || errors.theme || errors.setting || errors.difficulty || errors.stakes || errors.max_scenes
+              )}
+            >
+              <CustomSelectField
+                label="Your role"
+                name="role"
+                htmlFor="foresight_role"
+                control={persisted.form.control}
+                options={roleOptions}
+                disabled={start.isPending}
+                customPlaceholder="e.g. Chief of staff, head of a school"
+                error={errors.role?.message}
+              />
+              <CustomSelectField
+                label="Skill to train"
+                name="theme"
+                htmlFor="foresight_theme"
+                control={persisted.form.control}
+                options={themeOptions}
+                disabled={start.isPending}
+                customPlaceholder="e.g. Negotiating with a regulator"
+                error={errors.theme?.message}
+              />
+              <CustomSelectField
+                label="Setting"
+                name="setting"
+                htmlFor="foresight_setting"
+                control={persisted.form.control}
+                options={settingOptions}
+                disabled={start.isPending}
+                customPlaceholder="e.g. Offshore wind farm"
+                error={errors.setting?.message}
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <SelectField
+                    label="Difficulty"
+                    name="difficulty"
+                    htmlFor="foresight_difficulty"
+                    control={persisted.form.control}
+                    options={difficultyOptions}
+                    disabled={start.isPending}
+                    error={errors.difficulty?.message}
+                  />
+                  <p className="text-xs text-muted-foreground">{helpFor(difficultyHelp, difficultyValue)}</p>
                 </div>
-                <SelectField
-                  label="Scenes"
-                  name="max_scenes"
-                  htmlFor="foresight_scenes"
-                  control={persisted.form.control}
-                  options={sceneCountOptions}
-                  disabled={start.isPending}
-                  error={errors.max_scenes?.message}
-                />
+                <div className="space-y-1.5">
+                  <SelectField
+                    label="Stakes"
+                    name="stakes"
+                    htmlFor="foresight_stakes"
+                    control={persisted.form.control}
+                    options={stakesOptions}
+                    disabled={start.isPending}
+                    error={errors.stakes?.message}
+                  />
+                  <p className="text-xs text-muted-foreground">{helpFor(stakesHelp, stakesValue)}</p>
+                </div>
               </div>
-            </details>
+              <SelectField
+                label="Scenes"
+                name="max_scenes"
+                htmlFor="foresight_scenes"
+                control={persisted.form.control}
+                options={sceneCountOptions}
+                disabled={start.isPending}
+                error={errors.max_scenes?.message}
+              />
+            </FormSection>
 
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">AI-generated scenario.</span> The story, the options, and

@@ -185,7 +185,7 @@ export function MessageRefinerPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Tone</Label>
+            <span className="text-sm font-medium">Tone</span>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tone" onKeyDown={onToneKeyDown}>
               {toneOptions.map((option) => {
                 const selected = option.value === form.tone;

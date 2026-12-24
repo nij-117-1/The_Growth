@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { FormSection } from "@/components/ui/form-layout";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { generatePersonaDraft } from "../actions";
@@ -92,6 +93,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
           </div>
 
+          <FormSection title="Persona details">
           <div className="grid gap-4 sm:grid-cols-[1fr_96px]">
             <div className="space-y-2">
               <Label htmlFor="persona-name">Name</Label>
@@ -142,6 +144,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             />
             <p className="text-xs text-muted-foreground">One per line, up to {PERSONA_LIMITS.starterCount}.</p>
           </div>
+          </FormSection>
 
           <details className="rounded-md border p-3">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Advanced settings</summary>
@@ -160,24 +163,30 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
                 <Input className="h-11 md:h-8"
                   id="persona-temperature"
                   type="number"
+                  inputMode="decimal"
                   step="0.1"
                   min={0}
                   max={2}
+                  aria-describedby="persona-temperature-hint"
                   value={draft.temperature}
                   onChange={(event) => patch({ temperature: Number(event.target.value) })}
                 />
+                <p id="persona-temperature-hint" className="text-xs text-muted-foreground">0 is focused, 2 is most varied. Default 0.7.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="persona-top-p">Top P</Label>
                 <Input className="h-11 md:h-8"
                   id="persona-top-p"
                   type="number"
+                  inputMode="decimal"
                   step="0.05"
                   min={0.05}
                   max={1}
+                  aria-describedby="persona-top-p-hint"
                   value={draft.topP}
                   onChange={(event) => patch({ topP: Number(event.target.value) })}
                 />
+                <p id="persona-top-p-hint" className="text-xs text-muted-foreground">Lower values narrow word choice. Default 1.</p>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="persona-max-tokens">Max tokens (optional)</Label>

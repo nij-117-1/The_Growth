@@ -256,7 +256,7 @@ export function PromptManagerPage() {
                 </div>
               )}
               {success && (
-                <p role="status" aria-live="polite" className="text-xs text-emerald-600 dark:text-emerald-400">{success}</p>
+                <p role="status" aria-live="polite" className="text-xs text-success">{success}</p>
               )}
               <Button
                 onClick={() => void handleSave()}

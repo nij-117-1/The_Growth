@@ -61,7 +61,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
         <p className="font-medium">This task set could not be found</p>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
           Back to task sets
         </Link>

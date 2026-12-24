@@ -27,10 +27,10 @@ interface StepNavigatorProps {
 // Surfaces use theme tokens. Text on them keeps 700-level palette colours in light mode (the tokens sit near 4:1 on white).
 const STATUS_STYLE: Record<StepStatus, string> = {
   unanswered: "border-border text-muted-foreground",
-  answered: "border-primary/50 bg-primary/10 text-indigo-700 dark:text-indigo-300",
-  graded: "border-success/60 bg-success/10 text-emerald-700 dark:text-success",
-  correct: "border-success/60 bg-success/10 text-emerald-700 dark:text-success",
-  wrong: "border-destructive/60 bg-destructive/10 text-red-700 dark:text-red-400",
+  answered: "border-primary/50 bg-primary/10 text-primary",
+  graded: "border-success/60 bg-success/10 text-success",
+  correct: "border-success/60 bg-success/10 text-success",
+  wrong: "border-destructive/60 bg-destructive/10 text-destructive",
 };
 
 const STATUS_LABEL: Record<StepStatus, string> = {

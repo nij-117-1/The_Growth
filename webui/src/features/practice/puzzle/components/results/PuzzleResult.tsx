@@ -182,7 +182,7 @@ export function PuzzleResult({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium",
                     latest.evaluation.is_correct
-                      ? "border-success/30 bg-success/10 text-emerald-700 dark:text-emerald-300"
+                      ? "border-success/30 bg-success/10 text-success"
                       : "border-destructive/30 bg-destructive/10 text-destructive"
                   )}
                 >
@@ -254,7 +254,7 @@ export function PuzzleResult({
 
           {solved ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm font-medium text-success">
                 <Trophy className="h-4 w-4 shrink-0" />
                 Solved in {attempts.length} {attempts.length === 1 ? "attempt" : "attempts"} — nice work!
               </div>
@@ -281,9 +281,9 @@ export function PuzzleResult({
           ) : (
             <div className="space-y-3">
               {hints.length > 0 && (
-                <div className="space-y-1.5 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3">
+                <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3">
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
-                    <HelpCircle className="h-4 w-4 text-sky-500" />
+                    <HelpCircle className="h-4 w-4 text-primary" />
                     {hints.length === 1 ? "Hint" : `Hints (${hints.length})`}
                   </p>
                   <ol className="list-inside list-decimal space-y-1.5 text-sm">

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Typography classes (prose, prose-sm, prose-invert) used by MarkdownContent. Without this they generate no CSS. */
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -27,6 +29,8 @@
   --destructive-foreground: oklch(1.0000 0 0);
   /* Success state (saved, correct, done). Text on the page background is 4.5:1 or better. */
   --success: oklch(0.5960 0.1450 163.2250);
+  /* Caution state (pending, needs attention). Text on the page background is 4.5:1 or better. */
+  --warning: oklch(0.5550 0.1400 60.0000);
   --border: oklch(0.9276 0.0058 264.5313);
   --input: oklch(0.9276 0.0058 264.5313);
   --ring: oklch(0.6231 0.1880 259.8145);
@@ -88,6 +92,7 @@
   --destructive-foreground: oklch(1.0000 0 0);
   /* Lighter green for dark backgrounds, about 7.9:1 on the dark page background. */
   --success: oklch(0.7650 0.1770 163.2230);
+  --warning: oklch(0.8000 0.1500 80.0000);
   --border: oklch(0.3715 0 0);
   --input: oklch(0.3715 0 0);
   --ring: oklch(0.6231 0.1880 259.8145);
@@ -159,6 +164,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -58,12 +58,18 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
         The agent stays paused until you decide.
       </p>
 
-      <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-xs leading-relaxed">
-        {JSON.stringify(request.args, null, 2)}
-      </pre>
+      <details open className="space-y-1.5">
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">
+          Arguments the agent sent
+        </summary>
+        <pre className="max-h-48 overflow-auto rounded-md bg-background/70 p-2 font-mono text-xs leading-relaxed">
+          {JSON.stringify(request.args, null, 2)}
+        </pre>
+      </details>
 
       {rejecting && (
         <Textarea
+          aria-label={`Reason for rejecting ${request.toolName}`}
           placeholder="Reason for the user (optional)"
           className="min-h-16 text-base md:text-sm"
           value={reason}
@@ -75,11 +81,11 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
       <div className="flex gap-2 [&>button]:h-11 [&>button]:flex-1 sm:[&>button]:h-8 sm:[&>button]:flex-none">
         {!rejecting ? (
           <>
-            <Button onClick={() => decide(true)} disabled={pending}>
+            <Button onClick={() => decide(true)} disabled={pending} aria-label={`Approve ${request.toolName}`}>
               {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
               Approve
             </Button>
-            <Button variant="outline" onClick={() => setRejecting(true)} disabled={pending}>
+            <Button variant="outline" onClick={() => setRejecting(true)} disabled={pending} aria-label={`Reject ${request.toolName}`}>
               <X aria-hidden="true" />
               Reject
             </Button>
@@ -90,7 +96,7 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
               {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
               Confirm reject
             </Button>
-            <Button variant="ghost" onClick={() => setRejecting(false)} disabled={pending}>
+            <Button variant="ghost" onClick={() => setRejecting(false)} disabled={pending} aria-label={`Cancel rejecting ${request.toolName}`}>
               Cancel
             </Button>
           </>

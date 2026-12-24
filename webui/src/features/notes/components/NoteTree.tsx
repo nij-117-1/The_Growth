@@ -257,9 +257,9 @@ export function NoteTree({
             )}
             {isFolder ? (
               isOpen ? (
-                <FolderOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600" />
+                <FolderOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-warning" />
               ) : (
-                <Folder aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600" />
+                <Folder aria-hidden="true" className="h-4 w-4 shrink-0 text-warning" />
               )
             ) : (
               <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />

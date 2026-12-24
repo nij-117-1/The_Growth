@@ -13,8 +13,11 @@ export default function AdminBillingPage() {
     <div className="space-y-6">
       <SetPageTitle title="Billing & Subscription" />
       <PageHeader icon={CreditCard} title="Billing & Subscription" description="Manage billing, subscriptions, and invoices." />
-      <div className="rounded-lg border border-border bg-card p-8 text-center text-muted-foreground">
-        Billing management will be implemented here.
+      <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/50 px-4 py-16 text-center">
+        <p className="font-medium text-foreground">Billing is not set up yet.</p>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Plans, subscriptions, and invoices will appear here once billing is connected.
+        </p>
       </div>
     </div>
   );

@@ -49,6 +49,7 @@ export function BreakdownPanel({ items, index, count, onNavigate }: BreakdownPan
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11 sm:size-8"
                 disabled={isFirst}
                 aria-label="Previous breakdown"
                 onClick={() => onNavigate(index - 1)}
@@ -62,6 +63,7 @@ export function BreakdownPanel({ items, index, count, onNavigate }: BreakdownPan
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11 sm:size-8"
                 disabled={isLast}
                 aria-label="Next breakdown"
                 onClick={() => onNavigate(index + 1)}

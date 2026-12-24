@@ -249,7 +249,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
       )}
 
       {notice && !error && (
-        <p role="status" className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+        <p role="status" className="flex items-center gap-2 text-sm text-success">
           <Check className="h-4 w-4 shrink-0" aria-hidden />
           {notice}
         </p>

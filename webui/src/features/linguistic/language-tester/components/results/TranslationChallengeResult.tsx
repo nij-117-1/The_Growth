@@ -93,8 +93,8 @@ export function TranslationChallengeResult({ result }: { result: ChallengeRespon
             onChange={(event) => setAttempt(event.target.value)}
           />
           {revealed && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Reference answer</p>
+            <div className="rounded-lg border border-success/30 bg-success/5 p-3">
+              <p className="text-xs font-medium text-success">Reference answer</p>
               <MarkdownContent
                 content={result.correct_reference}
                 listen={false}

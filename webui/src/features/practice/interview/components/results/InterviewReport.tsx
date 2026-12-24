@@ -24,7 +24,7 @@ import type { InterviewProfile } from "../../types/profile";
 
 const TREND_META: Record<PerformanceTrend, { label: string; icon: typeof TrendingUp; className: string }> = {
   improving: { label: "Improving", icon: TrendingUp, className: "text-success" },
-  stable: { label: "Stable", icon: Minus, className: "text-sky-500" },
+  stable: { label: "Stable", icon: Minus, className: "text-primary" },
   declining: { label: "Declining", icon: TrendingDown, className: "text-amber-500" },
 };
 
@@ -38,7 +38,7 @@ function ChipList({ items, tone }: { items: string[]; tone: "good" | "bad" | "in
   const styles = {
     good: "border-success/30 bg-success/10 text-success",
     bad: "border-amber-500/30 bg-amber-500/10 text-amber-600",
-    info: "border-sky-500/30 bg-sky-500/10 text-sky-600",
+    info: "border-primary/30 bg-primary/10 text-primary",
   } as const;
   return (
     <div className="flex flex-wrap gap-1.5">

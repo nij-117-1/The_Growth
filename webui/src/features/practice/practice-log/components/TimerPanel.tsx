@@ -197,7 +197,7 @@ export function TimerPanel({ onSave }: Props) {
         <p
           className={cn(
             "mt-3 text-2xl font-semibold",
-            resting ? "text-amber-600 dark:text-amber-400" : finished ? "text-emerald-600 dark:text-emerald-400" : "text-foreground",
+            resting ? "text-amber-600 dark:text-amber-400" : finished ? "text-success" : "text-foreground",
           )}
         >
           {phaseLabel}

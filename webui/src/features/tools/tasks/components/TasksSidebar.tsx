@@ -208,7 +208,7 @@ function NavItem({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label} className="h-10 md:h-8">
+      <SidebarMenuButton asChild isActive={active} tooltip={label} className="h-11 md:h-8">
         <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}>
           <Icon />
           <span className="truncate">{label}</span>

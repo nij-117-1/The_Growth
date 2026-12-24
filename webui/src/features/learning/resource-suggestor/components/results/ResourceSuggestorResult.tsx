@@ -142,7 +142,7 @@ function ResourceCard({
             onClick={() => onProgress({ done: !done })}
             className="min-h-11 gap-1.5 sm:min-h-8"
           >
-            <CheckCircle2 className={done ? "text-emerald-500" : undefined} aria-hidden />
+            <CheckCircle2 className={done ? "text-success" : undefined} aria-hidden />
             {done ? "Done" : "Mark done"}
           </Button>
         </div>

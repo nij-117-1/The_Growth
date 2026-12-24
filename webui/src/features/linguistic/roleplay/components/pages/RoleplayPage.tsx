@@ -340,32 +340,32 @@ export function RoleplayPage() {
             </Select>
           </div>
           <OptionalFields label="More options (instructions, seed)">
-          <TextareaField
-            label="Additional Instructions"
-            htmlFor="additional_instructions"
-            placeholder="e.g. Be sarcastic but helpful."
-            hint="Constraints for each turn."
-            value={settings.value.additional_instructions}
-            onChange={(event) =>
-              settings.setValue((current) => ({
-                ...current,
-                additional_instructions: event.target.value,
-              }))
-            }
-            disabled={isPending}
-          />
-          <InputField
-            className="h-11 md:h-8"
-            label="Session Seed"
-            htmlFor="seed"
-            placeholder="Leave blank to auto-generate"
-            hint="Keeps the character consistent across turns."
-            value={settings.value.seed}
-            onChange={(event) =>
-              settings.setValue((current) => ({ ...current, seed: event.target.value }))
-            }
-            disabled={isPending}
-          />
+            <TextareaField
+              label="Additional Instructions"
+              htmlFor="additional_instructions"
+              placeholder="e.g. Be sarcastic but helpful."
+              hint="Constraints for each turn."
+              value={settings.value.additional_instructions}
+              onChange={(event) =>
+                settings.setValue((current) => ({
+                  ...current,
+                  additional_instructions: event.target.value,
+                }))
+              }
+              disabled={isPending}
+            />
+            <InputField
+              className="h-11 md:h-8"
+              label="Session Seed"
+              htmlFor="seed"
+              placeholder="Leave blank to auto-generate"
+              hint="Keeps the character consistent across turns."
+              value={settings.value.seed}
+              onChange={(event) =>
+                settings.setValue((current) => ({ ...current, seed: event.target.value }))
+              }
+              disabled={isPending}
+            />
           </OptionalFields>
         </div>
       }

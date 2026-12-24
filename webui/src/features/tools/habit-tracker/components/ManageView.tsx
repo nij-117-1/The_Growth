@@ -50,7 +50,7 @@ export function ManageView({ store }: { store: HabitStore }) {
       <section aria-labelledby="active-habits" className="space-y-3">
         <h2 id="active-habits" className="text-base font-semibold">Active</h2>
         {active.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No active habits.</p>
+          <p className="text-sm text-muted-foreground">No active habits. Add one above, for example “Drink water” or “Read 10 pages”.</p>
         ) : (
           <ul className="space-y-3">
             {active.map((habit) => (
@@ -168,7 +168,7 @@ function DeleteHabit({ name, onConfirm }: { name: string; onConfirm: () => void 
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-destructive text-white hover:bg-destructive/90">
+          <AlertDialogAction onClick={onConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>

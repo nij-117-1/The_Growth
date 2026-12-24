@@ -57,7 +57,7 @@ function SaveIcon({ kind, className }: { kind: SaveKind; className?: string }) {
   const base = cn("h-4 w-4", className);
   if (kind === "error") return <AlertTriangle className={cn(base, "text-destructive")} aria-hidden />;
   if (kind === "saving") return <Loader2 className={cn(base, "animate-spin text-muted-foreground")} aria-hidden />;
-  if (kind === "saved") return <Check className={cn(base, "text-emerald-500")} aria-hidden />;
+  if (kind === "saved") return <Check className={cn(base, "text-success")} aria-hidden />;
   return <CircleDashed className={cn(base, "text-muted-foreground")} aria-hidden />;
 }
 

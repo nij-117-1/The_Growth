@@ -32,7 +32,7 @@ export function SolverResult({ result, options, onRegenerate, regenerating = fal
         <div className="flex flex-wrap items-center gap-3">
           <SearchCheck className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">Solution</h2>
-          <span className="inline-flex items-center rounded-full border border-success/30 bg-success/10 px-3 py-1 text-sm font-semibold text-emerald-700 dark:text-success">
+          <span className="inline-flex items-center rounded-full border border-success/30 bg-success/10 px-3 py-1 text-sm font-semibold text-success">
             Correct option: {result.correct_option}
           </span>
           {correctText && <p className="min-w-0 text-sm font-medium">{correctText}</p>}
@@ -42,8 +42,8 @@ export function SolverResult({ result, options, onRegenerate, regenerating = fal
           <p
             className={
               pickedRight
-                ? "flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-success"
-                : "flex items-center gap-1.5 text-sm font-medium text-red-700 dark:text-red-400"
+                ? "flex items-center gap-1.5 text-sm font-medium text-success"
+                : "flex items-center gap-1.5 text-sm font-medium text-destructive"
             }
           >
             {pickedRight ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <XCircle className="h-4 w-4" aria-hidden />}

@@ -111,7 +111,7 @@ export function SettingsPanel({
           </>
         ) : status === "saved" ? (
           <>
-            <Check className="h-3.5 w-3.5 text-emerald-500" />
+            <Check className="h-3.5 w-3.5 text-success" />
             <span>Saved</span>
           </>
         ) : status === "error" ? (

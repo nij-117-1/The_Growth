@@ -68,7 +68,7 @@ export function SaveToNotesButton({ baseTitle, markdown }: { baseTitle: string; 
         {saving || !savedThis ? (
           <Save className={saving ? "h-4 w-4 animate-pulse" : "h-4 w-4"} aria-hidden />
         ) : (
-          <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+          <Check className="h-4 w-4 text-success" aria-hidden />
         )}
         {saving ? "Saving to Notes…" : savedThis ? "Saved to Notes" : "Save to notes"}
       </Button>

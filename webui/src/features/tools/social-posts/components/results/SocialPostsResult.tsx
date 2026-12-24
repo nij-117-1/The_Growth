@@ -67,7 +67,7 @@ export function SocialPostsResult({ result }: { result: SocialPostResponse }) {
                   className="h-11 gap-1.5 sm:h-8"
                   onClick={() => copyPost(key, suggestion.content)}
                 >
-                  {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                  {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                   {copied ? "Copied" : "Copy post"}
                 </Button>
               </div>

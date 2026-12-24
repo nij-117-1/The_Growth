@@ -36,6 +36,8 @@ import {
   TextareaField,
 } from "@/features/learning/explainer/components/fields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { FormSection } from "@/components/ui/form-layout";
 import { AddPointForm } from "./AddPointForm";
 import { InlineEditForm } from "./InlineEditForm";
 import {
@@ -136,62 +138,68 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           onSubmit={persisted.form.handleSubmit(generate.execute)}
           className="space-y-4"
         >
-          <InputField
-            label="Subject"
-            htmlFor="subject"
-            placeholder="e.g. UI/UX Design"
-            disabled={disabled}
-            {...persisted.form.register("subject")}
-            error={errors.subject?.message}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Start Level"
-              name="start_level"
-              htmlFor="start_level"
-              control={persisted.form.control}
-              options={roadmapLevelOptions}
+          <FormSection title="What to learn" description="The subject, and where you start and finish.">
+            <InputField
+              label="Subject"
+              htmlFor="subject"
+              placeholder="e.g. UI/UX Design"
               disabled={disabled}
-              error={errors.start_level?.message}
+              {...persisted.form.register("subject")}
+              error={errors.subject?.message}
             />
-            <SelectField
-              label="Target Level"
-              name="target_level"
-              htmlFor="target_level"
-              control={persisted.form.control}
-              options={roadmapLevelOptions}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Start Level"
+                name="start_level"
+                htmlFor="start_level"
+                control={persisted.form.control}
+                options={roadmapLevelOptions}
+                disabled={disabled}
+                error={errors.start_level?.message}
+              />
+              <SelectField
+                label="Target Level"
+                name="target_level"
+                htmlFor="target_level"
+                control={persisted.form.control}
+                options={roadmapLevelOptions}
+                disabled={disabled}
+                error={errors.target_level?.message}
+              />
+            </div>
+          </FormSection>
+          <FormSection title="How it is written" description="The format and the voice of the roadmap.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Mode"
+                name="mode"
+                htmlFor="mode"
+                control={persisted.form.control}
+                options={roadmapModeOptions}
+                disabled={disabled}
+                error={errors.mode?.message}
+              />
+              <SelectField
+                label="Persona Style"
+                name="persona_style"
+                htmlFor="persona_style"
+                control={persisted.form.control}
+                options={roadmapPersonaStyleOptions}
+                disabled={disabled}
+                error={errors.persona_style?.message}
+              />
+            </div>
+          </FormSection>
+          <OptionalFields>
+            <TextareaField
+              label="Instructions (optional)"
+              htmlFor="user_instructions"
+              placeholder="e.g. Add more focus on Figma prototyping"
               disabled={disabled}
-              error={errors.target_level?.message}
+              {...persisted.form.register("user_instructions")}
+              error={errors.user_instructions?.message}
             />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Mode"
-              name="mode"
-              htmlFor="mode"
-              control={persisted.form.control}
-              options={roadmapModeOptions}
-              disabled={disabled}
-              error={errors.mode?.message}
-            />
-            <SelectField
-              label="Persona Style"
-              name="persona_style"
-              htmlFor="persona_style"
-              control={persisted.form.control}
-              options={roadmapPersonaStyleOptions}
-              disabled={disabled}
-              error={errors.persona_style?.message}
-            />
-          </div>
-          <TextareaField
-            label="Instructions (optional)"
-            htmlFor="user_instructions"
-            placeholder="e.g. Add more focus on Figma prototyping"
-            disabled={disabled}
-            {...persisted.form.register("user_instructions")}
-            error={errors.user_instructions?.message}
-          />
+          </OptionalFields>
           <FormActions
             isPending={generate.isPending}
             error={generate.error}

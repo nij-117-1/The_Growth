@@ -37,10 +37,11 @@ interface MarkdownContentProps {
   /** Show a Listen control that reads the response aloud. On by default. */
   listen?: boolean;
   /**
-   * "prose" (default) renders one long document. "cards" splits it into one card per "##"
-   * section (or "---" block), with each "###" item in its own card, so long results scan easily.
+   * "auto" (default) uses "cards" when the content has several "##" sections or any "###" item,
+   * and "prose" for a short reply. "prose" always renders one document. "cards" always splits it
+   * into one card per "##" section (or "---" block), with each "###" item in its own collapsible card.
    */
-  layout?: "prose" | "cards";
+  layout?: "auto" | "prose" | "cards";
   /** Cards layout only: render each collapsible "###" item open on first paint. Default false (collapsed). */
   defaultOpen?: boolean;
   /** Text direction for the prose layout, for example "auto" for Urdu or Persian verse. */
@@ -132,7 +133,7 @@ export function MarkdownContent({
   variant = "default",
   enableMath = true,
   listen = true,
-  layout = "prose",
+  layout = "auto",
   defaultOpen = false,
   dir,
   ariaLabel,
@@ -140,7 +141,14 @@ export function MarkdownContent({
   components: extraComponents,
   urlTransform,
 }: MarkdownContentProps) {
-  if (layout === "cards") {
+  const useCards =
+    layout === "cards" ||
+    (layout === "auto" && (() => {
+      const sections = splitMarkdownCards(content);
+      return sections.length > 1 || sections.some((s) => s.items.length > 0);
+    })());
+
+  if (useCards) {
     return (
       <MarkdownCards
         content={content}

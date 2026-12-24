@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LIMITS, VERIFICATION_LABELS, VERIFICATION_METHODS, type MilestoneDraft, type TreeOption, type VerificationMethod } from "../types";
 import { criterionHint } from "../lib/milestones";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Field, SelectBox } from "./bits";
 
 interface DraftFieldsProps {
@@ -61,38 +62,40 @@ export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLi
         </Field>
       </div>
       {hideLink || trees.length === 0 ? null : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Skill tree (optional)" htmlFor={`${idPrefix}-tree`}>
-            <SelectBox
-              id={`${idPrefix}-tree`}
-              value={draft.treeId ?? ""}
-              disabled={disabled}
-              onChange={(e) => onChange({ ...draft, treeId: e.target.value || undefined, nodeId: undefined })}
-            >
-              <option value="">Not linked</option>
-              {trees.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.topic}
-                </option>
-              ))}
-            </SelectBox>
-          </Field>
-          <Field label="Tree skill (optional)" htmlFor={`${idPrefix}-node`}>
-            <SelectBox
-              id={`${idPrefix}-node`}
-              value={draft.nodeId ?? ""}
-              disabled={disabled || !tree}
-              onChange={(e) => set({ nodeId: e.target.value || undefined })}
-            >
-              <option value="">Whole tree</option>
-              {tree?.skills.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.level})
-                </option>
-              ))}
-            </SelectBox>
-          </Field>
-        </div>
+        <OptionalFields label="Link to a skill tree" defaultOpen={Boolean(draft.treeId)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Skill tree (optional)" htmlFor={`${idPrefix}-tree`}>
+              <SelectBox
+                id={`${idPrefix}-tree`}
+                value={draft.treeId ?? ""}
+                disabled={disabled}
+                onChange={(e) => onChange({ ...draft, treeId: e.target.value || undefined, nodeId: undefined })}
+              >
+                <option value="">Not linked</option>
+                {trees.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.topic}
+                  </option>
+                ))}
+              </SelectBox>
+            </Field>
+            <Field label="Tree skill (optional)" htmlFor={`${idPrefix}-node`}>
+              <SelectBox
+                id={`${idPrefix}-node`}
+                value={draft.nodeId ?? ""}
+                disabled={disabled || !tree}
+                onChange={(e) => set({ nodeId: e.target.value || undefined })}
+              >
+                <option value="">Whole tree</option>
+                {tree?.skills.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.level})
+                  </option>
+                ))}
+              </SelectBox>
+            </Field>
+          </div>
+        </OptionalFields>
       )}
     </div>
   );

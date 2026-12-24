@@ -154,7 +154,7 @@ export function AgentsManager({ agents, models, activity, canViewTraces }: Agent
         {canViewTraces && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${agent.name}`}>
+              <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`More actions for ${agent.name}`}>
                 <MoreHorizontal aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>

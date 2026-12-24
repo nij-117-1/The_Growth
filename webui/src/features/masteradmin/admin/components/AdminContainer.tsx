@@ -23,7 +23,8 @@ export function AdminContainer() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<Page | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  
+  const [actionError, setActionError] = useState<string | null>(null);
+
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -38,19 +39,39 @@ export function AdminContainer() {
     }
   }, []);
 
-  useEffect(() => { loadPages(); }, [loadPages]);
+  // Initial load: setState only runs after the await, never synchronously in the effect body.
+  useEffect(() => {
+    let active = true;
+    getPages()
+      .then((data) => {
+        if (active) setPages(data);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Derived Values
-  const categories = useMemo(() => 
-    ["all", ...new Set(pages.map(p => p.category))], 
+  const categories = useMemo(() =>
+    ["all", ...new Set(pages.map(p => p.category))],
     [pages]
   );
 
-  const filteredPages = usePageFilters({ 
-    pages, 
-    searchQuery, 
-    selectedCategory: categoryFilter 
+  const filteredPages = usePageFilters({
+    pages,
+    searchQuery,
+    selectedCategory: categoryFilter
   });
+
+  const isFiltered = searchQuery.trim() !== "" || categoryFilter !== "all";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setCategoryFilter("all");
+  };
 
   const handleAction = async (action: (data: PageFormData) => Promise<{ success: boolean; error?: string }>, data: PageFormData) => {
     const result = await action(data);
@@ -58,9 +79,25 @@ export function AdminContainer() {
     return result;
   };
 
+  const handleDelete = async (id: string) => {
+    setDeletingId(id);
+    setActionError(null);
+    try {
+      const result = await deletePage(id);
+      if (result.success) {
+        setPages(prev => prev.filter(p => p.id !== id));
+      } else {
+        setActionError(result.error ?? "Could not delete the page. Try again.");
+        await loadPages();
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           onClick={() => { setEditingPage(null); setDialogOpen(true); }}
           className="h-11 flex-1 gap-2 sm:h-9 sm:flex-none"
@@ -77,15 +114,15 @@ export function AdminContainer() {
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin motion-reduce:animate-none" : ""}`} />
         </Button>
-        <p role="status" className="ml-auto hidden text-sm text-muted-foreground sm:block">
+        <p role="status" className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">
           {isLoading ? "Loading pages..." : `${filteredPages.length} of ${pages.length} pages`}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-4 sm:gap-4 sm:p-4">
         <div className="sm:col-span-2 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
+          <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
             type="search"
             aria-label="Search pages"
             placeholder="Search by title, description or tags..."
@@ -106,24 +143,29 @@ export function AdminContainer() {
             ))}
           </SelectContent>
         </Select>
-        <Button 
-          variant="ghost" 
-          onClick={() => { setSearchQuery(""); setCategoryFilter("all"); }}
+        <Button
+          variant="ghost"
+          onClick={resetFilters}
+          disabled={!isFiltered}
           className="h-11 gap-2 text-muted-foreground sm:h-9"
         >
-          <FilterX className="h-4 w-4" /> Reset
+          <FilterX aria-hidden className="h-4 w-4" /> Reset
         </Button>
       </div>
 
+      {actionError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {actionError}
+        </p>
+      )}
+
       <PageAdminList
         pages={filteredPages}
+        isLoading={isLoading}
+        isFiltered={isFiltered}
+        onResetFilters={resetFilters}
         onEdit={(p) => { setEditingPage(p); setDialogOpen(true); }}
-        onDelete={async (id) => { 
-          setDeletingId(id); 
-          await deletePage(id); 
-          setPages(prev => prev.filter(p => p.id !== id));
-          setDeletingId(null);
-        }}
+        onDelete={handleDelete}
         isDeleting={deletingId}
       />
 

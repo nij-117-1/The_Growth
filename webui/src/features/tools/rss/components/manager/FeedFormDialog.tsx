@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FormSection } from "@/components/ui/form-layout";
 import { fetchFeedUrlAction } from "../../actions/fetch";
 import { formatInterval } from "../../lib/format";
 import { RssFeedInputSchema, type RssFeedConfig, type RssFeedInput } from "../../types";
@@ -145,6 +146,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
           })}
           className="grid gap-4"
         >
+          <FormSection title="Source">
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-name">Name</Label>
             <VoiceInput className="h-11 md:h-8"
@@ -164,11 +166,16 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               id="rss-feed-url"
               type="url"
               placeholder="https://news.ycombinator.com/rss"
+              autoComplete="off"
+              spellCheck={false}
               aria-invalid={!!errors.url}
-              aria-describedby={errors.url ? "rss-feed-url-error" : undefined}
+              aria-describedby={errors.url ? "rss-feed-url-hint rss-feed-url-error" : "rss-feed-url-hint"}
               disabled={busy}
               {...register("url")}
             />
+            <p id="rss-feed-url-hint" className="text-xs text-muted-foreground">
+              Paste the feed link. It usually ends in /rss, /feed or .xml.
+            </p>
             {errors.url && <p id="rss-feed-url-error" className="text-sm text-destructive">{errors.url.message}</p>}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" className="h-11 sm:h-8" onClick={runTestFetch} disabled={testing || busy}>
@@ -183,6 +190,9 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
             </div>
           </div>
 
+          </FormSection>
+
+          <FormSection title="Settings">
           <div className="grid gap-2">
             <Label htmlFor="rss-feed-category">Category</Label>
             <VoiceInput className="h-11 md:h-8"
@@ -251,6 +261,7 @@ export function FeedFormDialog({ open, onOpenChange, mode, feed, busy, onSave }:
               )}
             />
           </div>
+          </FormSection>
 
           <DialogFooter>
             <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => onOpenChange(false)} disabled={busy}>

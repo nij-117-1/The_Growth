@@ -155,7 +155,7 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm">
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-success/30 bg-success/10 p-3 text-sm">
           {notice.text}
           {notice.undoId ? (
             <Button

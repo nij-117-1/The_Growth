@@ -86,11 +86,6 @@ export default async function DashboardPage() {
         <PendingTasksSection items={tasks.items} openCount={tasks.openCount} today={today} />
       </div>
 
-      {/* Own boundary: the external quote call must not hold back the rest of the page. */}
-      <Suspense fallback={<MotivationQuoteSkeleton />}>
-        <MotivationQuote />
-      </Suspense>
-
       <HubGrid hubs={visibleHubs} pages={pages} />
 
       <section aria-labelledby="settings-heading">
@@ -118,6 +113,12 @@ export default async function DashboardPage() {
           ))}
         </ul>
       </section>
+
+      {/* Own boundary: the external quote call must not hold back the rest of the page.
+          It sits at the bottom so the goals and tasks stay above the fold. */}
+      <Suspense fallback={<MotivationQuoteSkeleton />}>
+        <MotivationQuote />
+      </Suspense>
     </div>
   );
 }

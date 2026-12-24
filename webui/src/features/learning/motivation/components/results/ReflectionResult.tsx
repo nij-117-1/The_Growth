@@ -48,7 +48,7 @@ function PromptCopyButton({ text, label }: { text: string; label: string }) {
         aria-label={label}
       >
         {state === "copied" ? (
-          <Check className="h-4 w-4 text-emerald-500" aria-hidden />
+          <Check className="h-4 w-4 text-success" aria-hidden />
         ) : (
           <Copy className="h-4 w-4" aria-hidden />
         )}

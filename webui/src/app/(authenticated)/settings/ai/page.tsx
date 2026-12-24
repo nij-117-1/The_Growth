@@ -27,12 +27,12 @@ export default async function AiSettingsPage() {
           {profiles.ok ? (
             <ProfilesManager profiles={profiles.data.profiles} sharedConfigured={profiles.data.sharedConfigured} />
           ) : (
-            <p className="text-destructive">{profiles.error}</p>
+            <p role="alert" className="text-sm text-destructive">{profiles.error}</p>
           )}
         </section>
         <section className="grid gap-4" aria-labelledby="speech-heading">
           <h2 id="speech-heading" className="text-lg font-semibold">Speech</h2>
-          {speech.ok ? <SpeechSettings settings={speech.data} /> : <p className="text-destructive">{speech.error}</p>}
+          {speech.ok ? <SpeechSettings settings={speech.data} /> : <p role="alert" className="text-sm text-destructive">{speech.error}</p>}
         </section>
       </div>
     </>

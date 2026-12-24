@@ -7,13 +7,14 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FormSection } from "@/components/ui/form-layout";
 import { PageFormData } from "../actions/page-actions";
 import { Loader2, X, Globe, Link as LinkIcon } from "lucide-react";
 
@@ -32,9 +33,12 @@ interface PageFormProps {
   onCancel: () => void;
 }
 
+const SAVE_FAILED = "Could not save the page. Check the fields and try again.";
+
 export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tagInput, setTagInput] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<PageFormData>({
     resolver: zodResolver(formSchema),
@@ -48,9 +52,10 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
     },
   });
 
-  const tags = form.watch("tags");
-  const href = form.watch("href");
-  const isExternal = href?.startsWith("http");
+  const { errors } = form.formState;
+  const tags = useWatch({ control: form.control, name: "tags" }) ?? [];
+  const href = useWatch({ control: form.control, name: "href" }) ?? "";
+  const isExternal = href.startsWith("http");
 
   const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && tagInput.trim()) {
@@ -69,143 +74,167 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
 
   const handleSubmit = async (data: PageFormData) => {
     setIsSubmitting(true);
+    setFormError(null);
     try {
       const result = await onSubmit(data);
-      if (!result.success) {
-        throw new Error(result.error);
+      if (result.success) {
+        onCancel();
+      } else {
+        setFormError(result.error ?? SAVE_FAILED);
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setFormError(SAVE_FAILED);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const fieldError = (name: keyof PageFormData, id: string) =>
+    errors[name] ? (
+      <p id={id} className="text-sm text-destructive">{errors[name]?.message}</p>
+    ) : null;
+
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <Label htmlFor="title">Page Title *</Label>
-          <Input
-            id="title"
-            placeholder="e.g., SEO Analytics Tool"
-            {...form.register("title")}
-            className="bg-white"
-          />
-          {form.formState.errors.title && (
-            <p className="text-sm text-red-500">{form.formState.errors.title.message}</p>
-          )}
+      <FormSection title="Basics" description="How the page appears in navigation and search.">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="title">Page Title *</Label>
+            <Input
+              id="title"
+              placeholder="e.g., SEO Analytics Tool"
+              aria-invalid={!!errors.title}
+              aria-describedby={errors.title ? "title-error" : undefined}
+              {...form.register("title")}
+            />
+            {fieldError("title", "title-error")}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="category">Category *</Label>
+            <Input
+              id="category"
+              placeholder="e.g., Marketing"
+              aria-invalid={!!errors.category}
+              aria-describedby={errors.category ? "category-error" : undefined}
+              {...form.register("category")}
+            />
+            {fieldError("category", "category-error")}
+          </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="category">Category *</Label>
+          <Label htmlFor="href" className="flex flex-wrap items-center gap-2">
+            URL / Link *
+            {isExternal ? (
+              <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                <Globe aria-hidden className="h-3 w-3" />
+                External
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs text-success">
+                <LinkIcon aria-hidden className="h-3 w-3" />
+                Internal
+              </span>
+            )}
+          </Label>
           <Input
-            id="category"
-            placeholder="e.g., Marketing"
-            {...form.register("category")}
-            className="bg-white"
+            id="href"
+            placeholder="https://analytics.example.com or /dashboard/analytics"
+            aria-invalid={!!errors.href}
+            aria-describedby={errors.href ? "href-hint href-error" : "href-hint"}
+            className="font-mono text-sm"
+            {...form.register("href")}
           />
-          {form.formState.errors.category && (
-            <p className="text-sm text-red-500">{form.formState.errors.category.message}</p>
-          )}
+          {fieldError("href", "href-error")}
+          <p id="href-hint" className="text-xs text-muted-foreground">
+            Use a full URL (https://...) for external websites, or a path (/...) for internal pages.
+          </p>
         </div>
-      </div>
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="href" className="flex items-center gap-2">
-          URL / Link *
-          {isExternal ? (
-            <span className="flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-              <Globe className="h-3 w-3" />
-              External
-            </span>
-          ) : (
-            <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-              <LinkIcon className="h-3 w-3" />
-              Internal
-            </span>
-          )}
-        </Label>
-        <Input
-          id="href"
-          placeholder="https://analytics.example.com or /dashboard/analytics"
-          {...form.register("href")}
-          className="bg-white font-mono text-sm"
-        />
-        {form.formState.errors.href && (
-          <p className="text-sm text-red-500">{form.formState.errors.href.message}</p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Use full URL (https://...) for external websites or path (/...) for internal pages
-        </p>
-      </div>
+      <FormSection title="Details" description="Shown on the page card and used by search.">
+        <div className="space-y-2">
+          <Label htmlFor="description">Description *</Label>
+          <Textarea
+            id="description"
+            placeholder="Describe what this page does and who should use it..."
+            rows={3}
+            aria-invalid={!!errors.description}
+            aria-describedby={errors.description ? "description-error" : undefined}
+            className="resize-none"
+            {...form.register("description")}
+          />
+          {fieldError("description", "description-error")}
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="description">Description *</Label>
-        <Textarea
-          id="description"
-          placeholder="Describe what this page does and who should use it..."
-          rows={3}
-          {...form.register("description")}
-          className="bg-white resize-none"
-        />
-        {form.formState.errors.description && (
-          <p className="text-sm text-red-500">{form.formState.errors.description.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <Label>Tags * <span className="text-muted-foreground font-normal text-sm">(Press Enter to add)</span></Label>
-        <div className="flex flex-wrap gap-2 mb-3 min-h-[2.5rem] p-2 bg-muted/50 rounded-lg border border-border">
-          {tags.length === 0 && (
-            <span className="text-sm text-muted-foreground italic flex items-center px-2">
-              No tags added yet
-            </span>
-          )}
-          {tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-primary/10 text-primary border border-primary/20 animate-in fade-in zoom-in duration-200"
-            >
-              {tag}
-              <button
-                type="button"
-                onClick={() => removeTag(tag)}
-                className="hover:text-red-500 transition-colors focus:outline-none rounded-full hover:bg-white/50 p-0.5"
-                aria-label={`Remove tag ${tag}`}
+        <div className="space-y-3">
+          <Label htmlFor="tag-input">
+            Tags *
+            <span className="text-sm font-normal text-muted-foreground">(Press Enter to add)</span>
+          </Label>
+          <div
+            className="mb-3 flex min-h-10 flex-wrap gap-2 rounded-lg border border-border bg-muted/50 p-2"
+            aria-live="polite"
+          >
+            {tags.length === 0 && (
+              <span className="flex items-center px-2 text-sm italic text-muted-foreground">
+                No tags added yet
+              </span>
+            )}
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-medium text-primary animate-in fade-in zoom-in duration-200 motion-reduce:animate-none"
               >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  aria-label={`Remove tag ${tag}`}
+                  className="relative rounded-full p-0.5 transition-colors hover:bg-background/60 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:before:absolute max-sm:before:-inset-3.5 max-sm:before:content-['']"
+                >
+                  <X aria-hidden className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+          <Input
+            id="tag-input"
+            placeholder="Type tag and press Enter..."
+            enterKeyHint="enter"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={handleAddTag}
+            aria-invalid={!!errors.tags}
+            aria-describedby={errors.tags ? "tags-error" : undefined}
+          />
+          {fieldError("tags", "tags-error")}
         </div>
-        <Input
-          placeholder="Type tag and press Enter..."
-          value={tagInput}
-          onChange={(e) => setTagInput(e.target.value)}
-          onKeyDown={handleAddTag}
-          className="bg-white"
-        />
-        {form.formState.errors.tags && (
-          <p className="text-sm text-red-500">{form.formState.errors.tags.message}</p>
-        )}
-      </div>
+      </FormSection>
 
-      <div className="flex gap-3 pt-6 border-t border-border">
-        <Button 
-          type="button" 
-          variant="outline" 
+      {formError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {formError}
+        </p>
+      )}
+
+      <div className="flex gap-3 border-t border-border pt-6">
+        <Button
+          type="button"
+          variant="outline"
           onClick={onCancel}
-          className="flex-1 sm:flex-none"
+          className="h-11 flex-1 sm:h-8 sm:flex-none"
         >
           Cancel
         </Button>
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           disabled={isSubmitting}
-          className="flex-1 sm:flex-none gap-2"
+          aria-busy={isSubmitting}
+          className="h-11 flex-1 gap-2 sm:h-8 sm:flex-none"
         >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isSubmitting && <Loader2 aria-hidden className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
           {isSubmitting ? "Saving..." : initialData?.id ? "Update Page" : "Create Page"}
         </Button>
       </div>

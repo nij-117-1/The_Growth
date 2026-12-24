@@ -51,7 +51,7 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
             <p className="text-xs text-muted-foreground">AI-generated rewrite. Read it before you use it.</p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 h-11 sm:h-8">
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </Button>
           <span role="status" className="sr-only">
@@ -78,7 +78,7 @@ export function HumanizeResultCard({ result, children }: HumanizeResultCardProps
         {result.changes_made.length > 0 && (
           <div className="space-y-2">
             <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <ListChecks className="h-3.5 w-3.5 text-emerald-500" />
+              <ListChecks className="h-3.5 w-3.5 text-success" />
               Changes made
             </h4>
             <ul className="space-y-1.5">

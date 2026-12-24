@@ -13,6 +13,7 @@ import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { FormSection } from "@/components/ui/form-layout";
 import { createParetoListAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
 import { PARETO_DEFAULTS, PARETO_DRAFT_KEY, PARETO_LEVEL_PRESETS } from "../options";
@@ -70,53 +71,55 @@ export function ParetoNewView() {
         </Button>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="pt-field">Field or subject</Label>
-        <VoiceInput
-          id="pt-field"
-          className="h-11 scroll-mb-40 md:h-8"
-          placeholder="e.g. Data analysis"
-          value={form.field}
-          maxLength={FIELD_MAX}
-          required
-          disabled={pending}
-          onChange={(event) => update("field", event.target.value)}
-        />
-      </div>
+      <FormSection title="The goal" description="The subject, what you want to reach, and the level.">
+        <div className="space-y-2">
+          <Label htmlFor="pt-field">Field or subject</Label>
+          <VoiceInput
+            id="pt-field"
+            className="h-11 scroll-mb-40 md:h-8"
+            placeholder="e.g. Data analysis"
+            value={form.field}
+            maxLength={FIELD_MAX}
+            required
+            disabled={pending}
+            onChange={(event) => update("field", event.target.value)}
+          />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="pt-goal">Your goal</Label>
-        <VoiceInput
-          id="pt-goal"
-          className="h-11 scroll-mb-40 md:h-8"
-          placeholder="e.g. Get a first job as an analyst"
-          value={form.goal}
-          maxLength={GOAL_MAX}
-          required
-          disabled={pending}
-          onChange={(event) => update("goal", event.target.value)}
-        />
-      </div>
+        <div className="space-y-2">
+          <Label htmlFor="pt-goal">Your goal</Label>
+          <VoiceInput
+            id="pt-goal"
+            className="h-11 scroll-mb-40 md:h-8"
+            placeholder="e.g. Get a first job as an analyst"
+            value={form.goal}
+            maxLength={GOAL_MAX}
+            required
+            disabled={pending}
+            onChange={(event) => update("goal", event.target.value)}
+          />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="pt-level">Level to achieve</Label>
-        <VoiceInput
-          id="pt-level"
-          className="h-11 scroll-mb-40 md:h-8"
-          list="pt-level-presets"
-          placeholder="Choose a preset or type your own"
-          value={form.level}
-          maxLength={LEVEL_MAX}
-          required
-          disabled={pending}
-          onChange={(event) => update("level", event.target.value)}
-        />
-        <datalist id="pt-level-presets">
-          {PARETO_LEVEL_PRESETS.map((level) => (
-            <option key={level} value={level} />
-          ))}
-        </datalist>
-      </div>
+        <div className="space-y-2">
+          <Label htmlFor="pt-level">Level to achieve</Label>
+          <VoiceInput
+            id="pt-level"
+            className="h-11 scroll-mb-40 md:h-8"
+            list="pt-level-presets"
+            placeholder="Choose a preset or type your own"
+            value={form.level}
+            maxLength={LEVEL_MAX}
+            required
+            disabled={pending}
+            onChange={(event) => update("level", event.target.value)}
+          />
+          <datalist id="pt-level-presets">
+            {PARETO_LEVEL_PRESETS.map((level) => (
+              <option key={level} value={level} />
+            ))}
+          </datalist>
+        </div>
+      </FormSection>
 
       <OptionalFields>
         <div className="space-y-2">

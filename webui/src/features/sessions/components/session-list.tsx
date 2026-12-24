@@ -80,7 +80,7 @@ export function SessionList({
       </header>
 
       {offline && (
-        <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs">
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-xs">
           Can&apos;t reach the server, so this work is saved on this device only.
         </p>
       )}

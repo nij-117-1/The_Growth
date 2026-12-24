@@ -96,7 +96,7 @@ export function SessionBar({ className }: { className?: string }) {
           </span>
           <ChevronsUpDown className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />
           {sessions.offline && (
-            <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background bg-amber-500" />
+            <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background bg-warning" />
           )}
         </Button>
       </SheetTrigger>
@@ -110,7 +110,7 @@ export function SessionBar({ className }: { className?: string }) {
         </SheetHeader>
 
         {sessions.offline && (
-          <p role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs">
+          <p role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-xs">
             Can&apos;t reach the server, so this work is saved on this device only.
           </p>
         )}

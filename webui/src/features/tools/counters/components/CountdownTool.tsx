@@ -66,6 +66,9 @@ export function CountdownTool({ store }: { store: CounterStore }) {
           <DurationField id="countdown-minutes" label="Minutes" placeholder="25" value={minutes} onChange={setMinutes} disabled={full} />
           <DurationField id="countdown-seconds" label="Seconds" placeholder="0" value={seconds} onChange={setSeconds} disabled={full} />
         </div>
+        <p className="text-xs text-muted-foreground">
+          Example: 0 hours, 25 minutes, 0 seconds for a 25-minute focus block. Up to 99 hours in total.
+        </p>
         <div className="space-y-1">
           {!error && added ? (
             <p aria-live="polite" className="text-sm font-semibold text-primary">

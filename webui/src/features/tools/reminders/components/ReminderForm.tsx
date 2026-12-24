@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { FormSection } from "@/components/ui/form-layout";
 import { cn } from "@/lib/utils";
 import type { ReminderDraftState } from "../hooks/useReminderDraft";
 import { UNIT_OPTIONS, WEEKDAY_ORDER } from "../lib/labels";
@@ -44,6 +45,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
         />
       </div>
 
+      <FormSection title="Schedule" description="How often, when, and on which days.">
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
         <div className="space-y-2">
           <Label htmlFor="reminder-every">Repeat every</Label>
@@ -141,6 +143,7 @@ export function ReminderForm({ form, pending, error, onSubmit }: ReminderFormPro
           })}
         </div>
       </fieldset>
+      </FormSection>
 
       <div className="space-y-3">
         {error ? (

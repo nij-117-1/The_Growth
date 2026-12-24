@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Swords } from "lucide-react";
+import { FormSection } from "@/components/ui/form-layout";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
@@ -375,74 +376,78 @@ export function DebatePage() {
         />
       }
       form={
-        <form onSubmit={handleSubmitPersona} className="space-y-4">
-          <CustomSelectField
-            label="Archetype"
-            name="archetype"
-            htmlFor="debate_archetype"
-            control={persisted.form.control}
-            options={archetypeOptions}
-            disabled={start.isPending}
-            error={errors.archetype?.message}
-            placeholder="Choose an archetype"
-            customPlaceholder="e.g. Ruthless Venture Capitalist"
-          />
-          <CustomSelectField
-            label="Speech Style"
-            name="style"
-            htmlFor="debate_style"
-            control={persisted.form.control}
-            options={styleOptions}
-            disabled={start.isPending}
-            error={errors.style?.message}
-            placeholder="Choose a speech style"
-            customPlaceholder="e.g. courtroom-formal, heavy on metaphor"
-          />
-          <CustomSelectField
-            label="Influences"
-            name="influences"
-            htmlFor="debate_influences"
-            control={persisted.form.control}
-            options={influenceOptions}
-            disabled={start.isPending}
-            error={errors.influences?.message}
-            placeholder="Choose influences"
-            customPlaceholder="Comma-separated, e.g. Sartre, Game Theory"
-          />
-          <DebateTopicField
-            control={persisted.form.control}
-            error={errors.topic?.message}
-            disabled={start.isPending}
-            onFinalize={handleFinalizeTopic}
-          />
-          <details className="group rounded-md border p-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-0">
-              More options
-              <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">
-                Intensity, constraints
-              </span>
-            </summary>
-            <div className="mt-3 space-y-4">
-              <SliderField
-                label="Rhetorical Intensity"
-                name="intensity"
-                htmlFor="debate_intensity"
-                control={persisted.form.control}
-                min={1}
-                max={10}
-                formatValue={(value) => `${value}/10`}
-                disabled={start.isPending}
-              />
-              <InputField
-                label="Custom Constraints (optional)"
-                htmlFor="debate_constraints"
-                placeholder="e.g. Never uses emojis"
-                disabled={start.isPending}
-                {...persisted.form.register("custom_constraints")}
-                error={errors.custom_constraints?.message}
-              />
-            </div>
-          </details>
+        <form onSubmit={handleSubmitPersona} className="space-y-6">
+          <FormSection title="Persona" description="Who the debater is and how they speak.">
+            <CustomSelectField
+              label="Archetype"
+              name="archetype"
+              htmlFor="debate_archetype"
+              control={persisted.form.control}
+              options={archetypeOptions}
+              disabled={start.isPending}
+              error={errors.archetype?.message}
+              placeholder="Choose an archetype"
+              customPlaceholder="e.g. Ruthless Venture Capitalist"
+            />
+            <CustomSelectField
+              label="Speech Style"
+              name="style"
+              htmlFor="debate_style"
+              control={persisted.form.control}
+              options={styleOptions}
+              disabled={start.isPending}
+              error={errors.style?.message}
+              placeholder="Choose a speech style"
+              customPlaceholder="e.g. courtroom-formal, heavy on metaphor"
+            />
+            <CustomSelectField
+              label="Influences"
+              name="influences"
+              htmlFor="debate_influences"
+              control={persisted.form.control}
+              options={influenceOptions}
+              disabled={start.isPending}
+              error={errors.influences?.message}
+              placeholder="Choose influences"
+              customPlaceholder="Comma-separated, e.g. Sartre, Game Theory"
+            />
+          </FormSection>
+
+          <FormSection title="Topic" description="The motion the two personas will argue.">
+            <DebateTopicField
+              control={persisted.form.control}
+              error={errors.topic?.message}
+              disabled={start.isPending}
+              onFinalize={handleFinalizeTopic}
+            />
+          </FormSection>
+
+          <FormSection
+            title="More options"
+            description="Intensity and constraints."
+            collapsible
+            defaultOpen={false}
+            forceOpen={Boolean(errors.intensity || errors.custom_constraints)}
+          >
+            <SliderField
+              label="Rhetorical Intensity"
+              name="intensity"
+              htmlFor="debate_intensity"
+              control={persisted.form.control}
+              min={1}
+              max={10}
+              formatValue={(value) => `${value}/10`}
+              disabled={start.isPending}
+            />
+            <InputField
+              label="Custom Constraints (optional)"
+              htmlFor="debate_constraints"
+              placeholder="e.g. Never uses emojis"
+              disabled={start.isPending}
+              {...persisted.form.register("custom_constraints")}
+              error={errors.custom_constraints?.message}
+            />
+          </FormSection>
           <FormActions
             isPending={start.isPending}
             error={start.error}

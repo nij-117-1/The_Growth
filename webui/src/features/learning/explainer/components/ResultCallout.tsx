@@ -13,7 +13,7 @@ export type CalloutTone = "accent" | "info" | "success" | "warn";
 const toneStyles: Record<CalloutTone, string> = {
   accent: "border-primary/30 bg-primary/10",
   info: "border-sky-500/30 bg-sky-500/10",
-  success: "border-emerald-500/30 bg-emerald-500/10",
+  success: "border-success/30 bg-success/10",
   warn: "border-amber-500/30 bg-amber-500/10",
 };
 

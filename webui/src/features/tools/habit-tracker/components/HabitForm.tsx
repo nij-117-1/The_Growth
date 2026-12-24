@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { FormSection } from "@/components/ui/form-layout";
 import { cn } from "@/lib/utils";
 import type { HabitInput } from "../hooks/useHabitStore";
 import { COLOR_CLASSES, MAX_TARGET, NAME_MAX, UNIT_MAX } from "../lib/habits";
@@ -58,19 +59,22 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
   return (
     <Card>
       <CardContent>
-        <form onSubmit={submit} className="space-y-5" aria-label={initial ? `Edit ${initial.name}` : "New habit"}>
-          <div className="space-y-2">
-            <Label htmlFor={`${id}-name`}>Name</Label>
-            <VoiceInput
-              id={`${id}-name`}
-              value={name}
-              maxLength={NAME_MAX}
-              placeholder="e.g. Drink water"
-              onChange={(event) => setName(event.target.value)}
-              className="h-11 md:h-8"
-            />
-          </div>
+        <form onSubmit={submit} className="space-y-6" aria-label={initial ? `Edit ${initial.name}` : "New habit"}>
+          <FormSection title="Basics" description="What you want to do.">
+            <div className="space-y-2">
+              <Label htmlFor={`${id}-name`}>Name</Label>
+              <VoiceInput
+                id={`${id}-name`}
+                value={name}
+                maxLength={NAME_MAX}
+                placeholder="e.g. Drink water"
+                onChange={(event) => setName(event.target.value)}
+                className="h-11 md:h-8"
+              />
+            </div>
+          </FormSection>
 
+          <FormSection title="Schedule" description="How often it comes up.">
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">How often</legend>
             <div className="flex flex-wrap gap-2">
@@ -121,9 +125,11 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               </div>
             ) : null}
           </fieldset>
+          </FormSection>
 
+          <FormSection title="Tracking" description="Yes or no, or count toward a daily target.">
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Tracking</legend>
+            <legend className="text-sm font-medium">How to track</legend>
             <div className="flex flex-wrap gap-2">
               <ChipButton pressed={!counted} onClick={() => setCounted(false)}>Yes / no</ChipButton>
               <ChipButton pressed={counted} onClick={() => setCounted(true)}>Count toward a target</ChipButton>
@@ -158,7 +164,9 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               </div>
             ) : null}
           </fieldset>
+          </FormSection>
 
+          <FormSection title="Colour" description="Optional. Only changes how the habit looks." collapsible defaultOpen={initial !== undefined && initial.color !== "orange"}>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Colour</legend>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Colour">
@@ -170,7 +178,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
                   aria-pressed={color === option}
                   onClick={() => setColor(option)}
                   className={cn(
-                    "size-9 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "size-11 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-9",
                     COLOR_CLASSES[option].bar,
                     color === option && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                   )}
@@ -178,6 +186,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               ))}
             </div>
           </fieldset>
+          </FormSection>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             {onCancel ? (

@@ -10,7 +10,7 @@ import { Page } from "@/features/pages/types/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Trash2, Globe } from "lucide-react";
+import { Edit, Trash2, Globe, FilterX } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,13 +28,50 @@ interface PageAdminListProps {
   onEdit: (page: Page) => void;
   onDelete: (id: string) => Promise<void>;
   isDeleting?: string | null;
+  /** True while the first load (or a refresh) is in flight. */
+  isLoading?: boolean;
+  /** True when a search or category filter is active, so an empty result is not "no pages". */
+  isFiltered?: boolean;
+  onResetFilters?: () => void;
 }
 
-export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdminListProps) {
+export function PageAdminList({
+  pages,
+  onEdit,
+  onDelete,
+  isDeleting,
+  isLoading = false,
+  isFiltered = false,
+  onResetFilters,
+}: PageAdminListProps) {
+  if (isLoading && pages.length === 0) {
+    return (
+      <div role="status" className="space-y-4">
+        <span className="sr-only">Loading pages...</span>
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            aria-hidden
+            className="h-28 animate-pulse rounded-xl border border-border bg-muted/50 motion-reduce:animate-none"
+          />
+        ))}
+      </div>
+    );
+  }
+
   if (pages.length === 0) {
     return (
-      <div className="text-center py-16 border-2 border-dashed border-border rounded-xl bg-muted/50">
-        <p className="text-muted-foreground">No pages found. Create your first page to get started.</p>
+      <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/50 px-4 py-16 text-center">
+        <p className="text-muted-foreground">
+          {isFiltered
+            ? "No pages match your search or category."
+            : "No pages yet. Add your first page to get started."}
+        </p>
+        {isFiltered && onResetFilters && (
+          <Button variant="outline" onClick={onResetFilters} className="h-11 gap-2 sm:h-8">
+            <FilterX aria-hidden className="h-4 w-4" /> Reset filters
+          </Button>
+        )}
       </div>
     );
   }
@@ -57,7 +94,7 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                   </Badge>
                   {isExternal(page.href) && (
                     <Badge variant="outline" className="text-xs gap-1 text-primary border-primary/20 bg-primary/5">
-                      <Globe className="h-3 w-3" />
+                      <Globe aria-hidden className="h-3 w-3" />
                       External
                     </Badge>
                   )}
@@ -65,49 +102,51 @@ export function PageAdminList({ pages, onEdit, onDelete, isDeleting }: PageAdmin
                 <p className="text-muted-foreground text-sm max-w-2xl line-clamp-2">{page.description}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="min-w-0 max-w-full break-all rounded bg-muted px-2 py-1 font-mono">{page.href}</span>
-                  <span>•</span>
+                  <span aria-hidden>•</span>
                   <span>{page.tags.length} tags</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 sm:flex sm:items-center lg:flex-col xl:flex-row">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => onEdit(page)}
+                  aria-label={`Edit ${page.title}`}
                   className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit aria-hidden className="h-4 w-4" />
                   <span className="max-sm:sr-only">Edit</span>
                 </Button>
 
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button 
-                      variant="destructive" 
+                    <Button
+                      variant="destructive"
+                      aria-label={`Delete ${page.title}`}
                       className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-8"
                       disabled={isDeleting === page.id}
                     >
                       {isDeleting === page.id ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current motion-reduce:animate-none border-t-transparent" />
+                        <div aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current motion-reduce:animate-none border-t-transparent" />
                       ) : (
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 aria-hidden className="h-4 w-4" />
                       )}
                       <span className="max-sm:sr-only">Delete</span>
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
+                      <AlertDialogTitle>Delete this page?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Are you sure you want to delete &ldquo;{page.title}&rdquo;? This action cannot be undone and 
-                        will immediately remove the page from the dashboard.
+                        Delete &ldquo;{page.title}&rdquo;? This cannot be undone. The page will be removed from the
+                        dashboard and from search.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel className="h-11 sm:h-8">Cancel</AlertDialogCancel>
-                      <AlertDialogAction 
+                      <AlertDialogAction
                         onClick={() => onDelete(page.id)}
-                        className="bg-destructive text-white hover:bg-destructive/90"
+                        className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90 sm:h-8"
                       >
                         Delete Page
                       </AlertDialogAction>

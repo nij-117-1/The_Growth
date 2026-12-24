@@ -389,7 +389,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, initia
     <SessionsContext.Provider value={value}>
       <StorageContext.Provider value={status === "offline" ? deviceStorage : storage}>
         {notice && (
-          <p role="alert" className="mx-auto w-full max-w-7xl pb-3 text-sm text-amber-700 dark:text-amber-400">
+          <p role="alert" className="mx-auto w-full max-w-7xl pb-3 text-sm text-warning">
             {notice}
           </p>
         )}

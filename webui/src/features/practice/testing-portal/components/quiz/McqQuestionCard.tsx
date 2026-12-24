@@ -78,7 +78,7 @@ export function McqQuestionCard({
               className={cn(
                 "flex items-center gap-1.5 text-sm font-medium",
                 !revealed && "sr-only",
-                revealed && (isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")
+                revealed && (isCorrect ? "text-success" : "text-destructive")
               )}
             >
               {revealed &&
@@ -124,9 +124,9 @@ export function McqQuestionCard({
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
                     isCorrectOption
-                      ? "border-success/60 text-emerald-700 dark:text-emerald-400"
+                      ? "border-success/60 text-success"
                       : isWrongPick
-                        ? "border-destructive/60 text-red-700 dark:text-red-400"
+                        ? "border-destructive/60 text-destructive"
                         : "text-muted-foreground"
                   )}
                 >

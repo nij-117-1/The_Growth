@@ -191,7 +191,7 @@ export function SessionForm({ today, defaultSubject, prefill, onSaved, onCancel 
         </p>
       ) : null}
       {saved && !error && !pending ? (
-        <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+        <p role="status" className="text-sm text-success">
           Session saved.
         </p>
       ) : null}

@@ -16,6 +16,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { FormSection } from "@/components/ui/form-layout";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -171,50 +172,56 @@ export function TutorPage() {
           onSubmit={(event) => void persisted.form.handleSubmit(handleSubmitValues)(event)}
           className="space-y-4"
         >
-          <SystemPromptSelector
-            prompts={templates.prompts}
-            isLoading={templates.isLoading}
-            disabled={tool.isPending}
-            error={templates.error}
-            onApply={applyTemplate}
-          />
-          <TextareaField
-            label="System Prompt (Tutor Persona)"
-            htmlFor="system_prompt"
-            placeholder="How should the tutor behave and teach?"
-            hint="The persona and pedagogical rules. Pick a template above to autofill, then edit freely."
-            disabled={tool.isPending}
-            {...persisted.form.register("system_prompt")}
-            error={errors.system_prompt?.message}
-          />
-          <TextareaField
-            label="Your Question"
-            htmlFor="user_query"
-            placeholder="Ask the question you are struggling with…"
-            hint="After answering, your question moves to 'Last Topic Taught'."
-            disabled={tool.isPending}
-            {...persisted.form.register("user_query")}
-            error={errors.user_query?.message}
-          />
-          <InputField
-            label="Student Level"
-            htmlFor="student_level"
-            placeholder="e.g. Toddler, High School, Expert"
-            disabled={tool.isPending}
-            {...persisted.form.register("student_level")}
-            error={errors.student_level?.message}
-          />
-          <CustomSelectField
-            label="Learning Style"
-            name="learning_style"
-            htmlFor="learning_style"
-            control={persisted.form.control}
-            options={learningStyleOptions}
-            disabled={tool.isPending}
-            error={errors.learning_style?.message}
-            customLabel="Other / Custom"
-            customPlaceholder="Describe your preferred learning style…"
-          />
+          <FormSection title="Tutor persona" description="How the tutor behaves and teaches.">
+            <SystemPromptSelector
+              prompts={templates.prompts}
+              isLoading={templates.isLoading}
+              disabled={tool.isPending}
+              error={templates.error}
+              onApply={applyTemplate}
+            />
+            <TextareaField
+              label="System Prompt (Tutor Persona)"
+              htmlFor="system_prompt"
+              placeholder="How should the tutor behave and teach?"
+              hint="The persona and pedagogical rules. Pick a template above to autofill, then edit freely."
+              disabled={tool.isPending}
+              {...persisted.form.register("system_prompt")}
+              error={errors.system_prompt?.message}
+            />
+          </FormSection>
+          <FormSection title="Your question">
+            <TextareaField
+              label="Your Question"
+              htmlFor="user_query"
+              placeholder="Ask the question you are struggling with…"
+              hint="After answering, your question moves to 'Last Topic Taught'."
+              disabled={tool.isPending}
+              {...persisted.form.register("user_query")}
+              error={errors.user_query?.message}
+            />
+          </FormSection>
+          <FormSection title="About the student">
+            <InputField
+              label="Student Level"
+              htmlFor="student_level"
+              placeholder="e.g. Toddler, High School, Expert"
+              disabled={tool.isPending}
+              {...persisted.form.register("student_level")}
+              error={errors.student_level?.message}
+            />
+            <CustomSelectField
+              label="Learning Style"
+              name="learning_style"
+              htmlFor="learning_style"
+              control={persisted.form.control}
+              options={learningStyleOptions}
+              disabled={tool.isPending}
+              error={errors.learning_style?.message}
+              customLabel="Other / Custom"
+              customPlaceholder="Describe your preferred learning style…"
+            />
+          </FormSection>
           <OptionalFields>
             <InputField
               label="Current Scenario"

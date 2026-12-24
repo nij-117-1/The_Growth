@@ -22,6 +22,7 @@ import {
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormSection } from "@/components/ui/form-layout";
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
 import { saveAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
@@ -60,6 +61,10 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
   const [instructions, setInstructions] = useState(agent?.instructions ?? "");
   const candidates = agents.filter((candidate) => candidate.id !== agent?.id);
   const hasChoices = models.profiles.length > 0 || models.sharedConfigured;
+  // Tools and skills are optional. Open them by default only when this agent already uses one.
+  const hasAdvancedSettings = Boolean(
+    agent && ((agent.mcpServers?.length ?? 0) > 0 || (agent.subAgentIds?.length ?? 0) > 0 || (agent.skills?.length ?? 0) > 0),
+  );
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,8 +95,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain p-4 sm:p-6">
-          <section className="space-y-4" aria-labelledby="agent-sec-basics">
-            <h3 id="agent-sec-basics" className="text-sm font-semibold">Basics</h3>
+          <FormSection title="Basics">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="agent-name">Name</Label>
@@ -164,10 +168,9 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             </p>
           </div>
 
-          </section>
+          </FormSection>
 
-          <section className="space-y-4" aria-labelledby="agent-sec-behaviour">
-            <h3 id="agent-sec-behaviour" className="text-sm font-semibold">Behaviour</h3>
+          <FormSection title="Behaviour">
           <div className="space-y-2">
             <Label htmlFor="agent-instructions">Instructions</Label>
             {!instructions.trim() && (
@@ -213,10 +216,14 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
               </span>
             </span>
           </label>
-          </section>
+          </FormSection>
 
-          <section className="space-y-4" aria-labelledby="agent-sec-tools">
-            <h3 id="agent-sec-tools" className="text-sm font-semibold">Tools and skills</h3>
+          <FormSection
+            title="Tools and skills"
+            description="Optional. MCP servers, sub-agents, and skills."
+            collapsible
+            defaultOpen={hasAdvancedSettings}
+          >
           <div className="space-y-2">
             <Label>MCP servers</Label>
             <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} />
@@ -257,7 +264,7 @@ export function AgentFormDialog({ agent, agents, models, open, onOpenChange }: A
             <SkillsField initial={agent?.skills ?? []} />
           </div>
 
-          </section>
+          </FormSection>
           </div>
 
           <DialogFooter className="mx-0 mb-0 shrink-0 flex-col-reverse gap-2 rounded-none border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:p-4">

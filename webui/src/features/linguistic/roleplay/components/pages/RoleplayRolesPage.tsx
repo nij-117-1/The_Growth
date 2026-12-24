@@ -297,7 +297,7 @@ export function RoleplayRolesPage() {
                 </div>
               )}
               {success && (
-                <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{success}</p>
+                <p role="status" className="text-xs text-success">{success}</p>
               )}
               <Button
                 onClick={() => void handleSave()}

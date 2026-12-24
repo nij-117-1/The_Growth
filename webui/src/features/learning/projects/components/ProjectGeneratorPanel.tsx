@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
+import { FormSection } from "@/components/ui/form-layout";
 import {
   InputField,
   SelectField,
@@ -207,52 +209,58 @@ export function ProjectGeneratorPanel({
           onSubmit={(event) => void persisted.form.handleSubmit(submitFresh)(event)}
           className="space-y-4"
         >
-          <InputField
-            label="Topic / Technology"
-            htmlFor="topic"
-            placeholder="e.g. Python web scraping"
-            disabled={generating}
-            {...persisted.form.register("topic")}
-            error={errors.topic?.message}
-          />
-          <SelectField
-            label="Project Size"
-            name="project_size"
-            htmlFor="project_size"
-            control={persisted.form.control}
-            options={projectSizeOptions}
-            disabled={generating}
-            error={errors.project_size?.message}
-          />
-          <SelectField
-            label="Difficulty Level"
-            name="difficulty_level"
-            htmlFor="difficulty_level"
-            control={persisted.form.control}
-            options={projectDifficultyOptions}
-            disabled={generating}
-            error={errors.difficulty_level?.message}
-          />
-          <SliderField
-            label="Number of Projects"
-            name="num_recommendations"
-            htmlFor="num_recommendations"
-            control={persisted.form.control}
-            min={1}
-            max={10}
-            formatValue={(value) => `${value} project${value === 1 ? "" : "s"}`}
-            disabled={generating}
-          />
-          <TextareaField
-            label="Custom instructions (optional)"
-            htmlFor="custom_instructions"
-            placeholder='e.g. "Use only the standard library" or "Focus on testing and CI"'
-            hint="Extra rules for the model. Up to 1000 characters."
-            rows={3}
-            disabled={generating}
-            {...persisted.form.register("custom_instructions")}
-            error={errors.custom_instructions?.message}
-          />
+          <FormSection title="The project" description="What to build and how big it should be.">
+            <InputField
+              label="Topic / Technology"
+              htmlFor="topic"
+              placeholder="e.g. Python web scraping"
+              disabled={generating}
+              {...persisted.form.register("topic")}
+              error={errors.topic?.message}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Project Size"
+                name="project_size"
+                htmlFor="project_size"
+                control={persisted.form.control}
+                options={projectSizeOptions}
+                disabled={generating}
+                error={errors.project_size?.message}
+              />
+              <SelectField
+                label="Difficulty Level"
+                name="difficulty_level"
+                htmlFor="difficulty_level"
+                control={persisted.form.control}
+                options={projectDifficultyOptions}
+                disabled={generating}
+                error={errors.difficulty_level?.message}
+              />
+            </div>
+            <SliderField
+              label="Number of Projects"
+              name="num_recommendations"
+              htmlFor="num_recommendations"
+              control={persisted.form.control}
+              min={1}
+              max={10}
+              formatValue={(value) => `${value} project${value === 1 ? "" : "s"}`}
+              disabled={generating}
+            />
+          </FormSection>
+          <OptionalFields>
+            <TextareaField
+              label="Custom instructions (optional)"
+              htmlFor="custom_instructions"
+              placeholder='e.g. "Use only the standard library" or "Focus on testing and CI"'
+              hint="Extra rules for the model. Up to 1000 characters."
+              rows={3}
+              disabled={generating}
+              {...persisted.form.register("custom_instructions")}
+              error={errors.custom_instructions?.message}
+            />
+          </OptionalFields>
           <p className="text-xs text-muted-foreground">
             Sent to the AI model: your topic and options, your custom instructions, the titles of the ideas on
             screen, and your &quot;Not for me&quot; reasons. Saved projects are not sent.

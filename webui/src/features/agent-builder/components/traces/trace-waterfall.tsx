@@ -122,7 +122,7 @@ function SpanInspector({ span, origin }: { span: TraceSpan; origin: number }) {
           {failed ? (
             <Badge variant="destructive">Error</Badge>
           ) : (
-            <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+            <span className="flex items-center gap-1 text-xs text-success">
               <Check className="size-3.5" aria-hidden="true" />
               {span.status.code === "OK" ? "OK" : "Done"}
             </span>

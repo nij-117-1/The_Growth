@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { FormSection } from "@/components/ui/form-layout";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import type { UsePersistedFormResult } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -31,11 +32,8 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
   const errors = persisted.form.formState.errors;
 
   return (
-    <form onSubmit={persisted.form.handleSubmit(onStart)} className="space-y-5">
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Candidate profile
-        </h2>
+    <form onSubmit={persisted.form.handleSubmit(onStart)} className="space-y-6">
+      <FormSection title="Candidate profile" description="Who is being interviewed.">
         <InputField
           label="Name"
           htmlFor="interview_name"
@@ -60,12 +58,9 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
           {...persisted.form.register("candidate_skills")}
           error={errors.candidate_skills?.message}
         />
-      </section>
+      </FormSection>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Target position
-        </h2>
+      <FormSection title="Target position" description="The job being interviewed for.">
         <InputField
           label="Role"
           htmlFor="interview_role"
@@ -96,12 +91,9 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
           error={errors.position_level?.message}
           disabled={isPending}
         />
-      </section>
+      </FormSection>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Interview context
-        </h2>
+      <FormSection title="Interview context" description="How the interview is run.">
         <InputField
           label="Interviewer role"
           htmlFor="interviewer_role"
@@ -156,7 +148,7 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
             error={errors.duration_minutes?.message}
           />
         </div>
-      </section>
+      </FormSection>
 
       {hasSession ? (
         <p

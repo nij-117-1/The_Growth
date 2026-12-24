@@ -18,6 +18,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
+import { FormSection } from "@/components/ui/form-layout";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import {
   SkillArchitectFormSchema,
@@ -133,32 +134,36 @@ export function SkillTreeCreatePage() {
       <Card>
         <CardContent className="p-4 sm:p-5">
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
-            <InputField
-              label="Topic / Domain to deconstruct"
-              htmlFor="domain_or_skill"
-              placeholder="e.g. Docker, React, Machine Learning, Public Speaking…"
-              hint="Enter any topic — a new skill tree will be generated for it."
-              disabled={busy}
-              {...persisted.form.register("domain_or_skill")}
-              error={errors.domain_or_skill?.message}
-            />
-            <TextareaField
-              label="Current Proficiency"
-              htmlFor="current_proficiency"
-              placeholder="Describe your current level…"
-              hint="Where you are today, e.g. absolute beginner, self-taught, intermediate."
-              disabled={busy}
-              {...persisted.form.register("current_proficiency")}
-              error={errors.current_proficiency?.message}
-            />
-            <InputField
-              label="Target Mastery Level"
-              htmlFor="target_mastery_level"
-              placeholder="e.g. Competent Professional, Industry Expert, Master"
-              disabled={busy}
-              {...persisted.form.register("target_mastery_level")}
-              error={errors.target_mastery_level?.message}
-            />
+            <FormSection title="Topic">
+              <InputField
+                label="Topic / Domain to deconstruct"
+                htmlFor="domain_or_skill"
+                placeholder="e.g. Docker, React, Machine Learning, Public Speaking…"
+                hint="Enter any topic — a new skill tree will be generated for it."
+                disabled={busy}
+                {...persisted.form.register("domain_or_skill")}
+                error={errors.domain_or_skill?.message}
+              />
+            </FormSection>
+            <FormSection title="Where you are and where you want to be">
+              <TextareaField
+                label="Current Proficiency"
+                htmlFor="current_proficiency"
+                placeholder="Describe your current level…"
+                hint="Where you are today, e.g. absolute beginner, self-taught, intermediate."
+                disabled={busy}
+                {...persisted.form.register("current_proficiency")}
+                error={errors.current_proficiency?.message}
+              />
+              <InputField
+                label="Target Mastery Level"
+                htmlFor="target_mastery_level"
+                placeholder="e.g. Competent Professional, Industry Expert, Master"
+                disabled={busy}
+                {...persisted.form.register("target_mastery_level")}
+                error={errors.target_mastery_level?.message}
+              />
+            </FormSection>
             <OptionalFields>
               <TextareaField
                 label="Learning Constraints"

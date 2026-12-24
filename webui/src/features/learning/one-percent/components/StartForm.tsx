@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { FormSection } from "@/components/ui/form-layout";
 import {
   CoachFormSchema,
   HOURS_OPTIONS,
@@ -86,91 +87,111 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <div className="space-y-2">
-        <label htmlFor="op-field" className="text-sm font-medium">
-          What do you want to become great at?
-        </label>
-        <Input
-          id="op-field"
-          value={values.field}
-          onChange={(event) => set("field", event.target.value)}
-          placeholder="e.g. Thai boxing, or Machine Learning"
-          maxLength={200}
-          autoComplete="off"
-          aria-invalid={Boolean(errors.field)}
-          aria-describedby={errors.field ? "op-field-error" : undefined}
-          className="min-h-11"
-        />
-        {errors.field && (
-          <p id="op-field-error" className="text-sm text-destructive">
-            {errors.field}
-          </p>
-        )}
-      </div>
-
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Where are you now?</legend>
-        <div className="flex flex-wrap gap-2">
-          {LEVELS.map((level) => (
-            <button
-              key={level}
-              type="button"
-              aria-pressed={values.current_level === level}
-              onClick={() => set("current_level", level)}
-              className={chipClass(values.current_level === level)}
-            >
-              {level}
-            </button>
-          ))}
+      <FormSection title="Your goal" description="What you want to get good at, and what success looks like.">
+        <div className="space-y-2">
+          <label htmlFor="op-field" className="text-sm font-medium">
+            What do you want to become great at?
+          </label>
+          <Input
+            id="op-field"
+            value={values.field}
+            onChange={(event) => set("field", event.target.value)}
+            placeholder="e.g. Thai boxing, or Machine Learning"
+            maxLength={200}
+            autoComplete="off"
+            aria-invalid={Boolean(errors.field)}
+            aria-describedby={errors.field ? "op-field-error" : undefined}
+            className="min-h-11"
+          />
+          {errors.field && (
+            <p id="op-field-error" role="alert" className="text-sm text-destructive">
+              {errors.field}
+            </p>
+          )}
         </div>
-        {errors.current_level && <p className="text-sm text-destructive">{errors.current_level}</p>}
-      </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Hours a week you can give</legend>
-        <div className="flex flex-wrap gap-2">
-          {HOURS_OPTIONS.map((hours) => (
-            <button
-              key={hours}
-              type="button"
-              aria-pressed={values.hours_per_week === hours}
-              onClick={() => set("hours_per_week", hours)}
-              className={chipClass(values.hours_per_week === hours)}
-            >
-              {hours}
-            </button>
-          ))}
+        <div className="space-y-2">
+          <label htmlFor="op-goal" className="text-sm font-medium">
+            What does “great” look like to you? <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <Textarea
+            id="op-goal"
+            rows={2}
+            value={values.goal}
+            onChange={(event) => set("goal", event.target.value)}
+            placeholder="e.g. Compete in an amateur fight within a year."
+            maxLength={500}
+          />
         </div>
-        {errors.hours_per_week && <p className="text-sm text-destructive">{errors.hours_per_week}</p>}
-      </fieldset>
+      </FormSection>
 
-      <div className="space-y-2">
-        <label htmlFor="op-goal" className="text-sm font-medium">
-          What does “great” look like to you? <span className="font-normal text-muted-foreground">(optional)</span>
-        </label>
-        <Textarea
-          id="op-goal"
-          rows={2}
-          value={values.goal}
-          onChange={(event) => set("goal", event.target.value)}
-          placeholder="e.g. Compete in an amateur fight within a year."
-          maxLength={500}
-        />
-      </div>
+      <FormSection title="Your starting point and time">
+        <fieldset
+          className="space-y-2"
+          aria-describedby={errors.current_level ? "op-level-error" : undefined}
+        >
+          <legend className="text-sm font-medium">Where are you now?</legend>
+          <div className="flex flex-wrap gap-2">
+            {LEVELS.map((level) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={values.current_level === level}
+                onClick={() => set("current_level", level)}
+                className={chipClass(values.current_level === level)}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+          {errors.current_level && (
+            <p id="op-level-error" role="alert" className="text-sm text-destructive">
+              {errors.current_level}
+            </p>
+          )}
+        </fieldset>
 
-      <div className="space-y-2">
-        <label htmlFor="op-constraints" className="text-sm font-medium">
-          Anything to work around? <span className="font-normal text-muted-foreground">(optional)</span>
-        </label>
-        <Textarea
-          id="op-constraints"
-          rows={2}
-          value={values.constraints}
-          onChange={(event) => set("constraints", event.target.value)}
-          placeholder="e.g. A knee injury, shift work, no gym nearby."
-          maxLength={500}
-        />
-      </div>
+        <fieldset
+          className="space-y-2"
+          aria-describedby={errors.hours_per_week ? "op-hours-error" : undefined}
+        >
+          <legend className="text-sm font-medium">Hours a week you can give</legend>
+          <div className="flex flex-wrap gap-2">
+            {HOURS_OPTIONS.map((hours) => (
+              <button
+                key={hours}
+                type="button"
+                aria-pressed={values.hours_per_week === hours}
+                onClick={() => set("hours_per_week", hours)}
+                className={chipClass(values.hours_per_week === hours)}
+              >
+                {hours}
+              </button>
+            ))}
+          </div>
+          {errors.hours_per_week && (
+            <p id="op-hours-error" role="alert" className="text-sm text-destructive">
+              {errors.hours_per_week}
+            </p>
+          )}
+        </fieldset>
+      </FormSection>
+
+      <FormSection title="Limits" description="Anything the plan should work around (optional).">
+        <div className="space-y-2">
+          <label htmlFor="op-constraints" className="text-sm font-medium">
+            Anything to work around? <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <Textarea
+            id="op-constraints"
+            rows={2}
+            value={values.constraints}
+            onChange={(event) => set("constraints", event.target.value)}
+            placeholder="e.g. A knee injury, shift work, no gym nearby."
+            maxLength={500}
+          />
+        </div>
+      </FormSection>
 
       <p className="text-xs text-muted-foreground">
         Your answers and the subject you chose are sent to the AI model to write the coach&apos;s replies.

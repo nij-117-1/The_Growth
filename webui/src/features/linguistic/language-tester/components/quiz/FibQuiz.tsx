@@ -173,13 +173,13 @@ function FibQuestionCard({
             role="status"
             className={cn(
               "space-y-1 rounded-lg border p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isCorrect && "border-emerald-500/30 bg-emerald-500/5",
+              isCorrect && "border-success/30 bg-success/5",
               isTypo && "border-border bg-muted/50",
               !isCorrect && !isTypo && "border-destructive/30 bg-destructive/5"
             )}
           >
             <p className="flex items-center gap-1.5 font-medium">
-              {isCorrect && <Check className="h-4 w-4 text-emerald-500" aria-hidden="true" />}
+              {isCorrect && <Check className="h-4 w-4 text-success" aria-hidden="true" />}
               {!isCorrect && !isTypo && <X className="h-4 w-4 text-destructive" aria-hidden="true" />}
               {isTypo ? "Almost! Small typo." : isCorrect ? "Correct" : "Not quite."}
             </p>

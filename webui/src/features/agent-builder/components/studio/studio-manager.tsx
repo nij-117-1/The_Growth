@@ -97,6 +97,16 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
             {items.length === 0 ? `No ${itemLabel.toLowerCase()}s yet.` : `${items.length} saved.`}
           </CardDescription>
         </CardHeader>
+        {items.length === 0 && (
+          <CardContent>
+            <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed p-8 text-center">
+              <p className="text-sm font-medium">Nothing saved yet</p>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                Use the button above to write your first {itemLabel.toLowerCase()}. Each save keeps an earlier version you can restore.
+              </p>
+            </div>
+          </CardContent>
+        )}
         {items.length > 0 && (
           <CardContent>
             <ul className="grid gap-3 md:hidden">
