@@ -23,7 +23,7 @@ export async function socraticAction(input: SocraticRequest): Promise<ActionResu
       ...parsed,
       question_category: resolveChoice(parsed.question_category, questionCategoryOptions),
     };
-    const llm = await getLlmForCurrentUser();
+    const llm = await getLlmForCurrentUser({ tier: "light" });
     const result = await runExplainerStep(llm, {
       instructions: SOCRATIC_INSTRUCTIONS,
       sections: [

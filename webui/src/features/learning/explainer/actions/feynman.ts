@@ -15,7 +15,7 @@ import { FeynmanRequest, FeynmanRequestSchema, FeynmanResponse } from "../types"
 export async function feynmanAction(input: FeynmanRequest): Promise<ActionResult<FeynmanResponse>> {
   return toActionResult(async () => {
     const payload = parseInput(FeynmanRequestSchema, input, "Invalid feynman request");
-    const llm = await getLlmForCurrentUser();
+    const llm = await getLlmForCurrentUser({ tier: "light" });
     return runExplainerStep(llm, {
       instructions: FEYNMAN_INSTRUCTIONS,
       sections: [

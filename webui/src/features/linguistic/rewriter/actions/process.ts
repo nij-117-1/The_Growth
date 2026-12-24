@@ -29,7 +29,7 @@ export async function rewriterProcessAction(input: RewriteFormValues): Promise<R
   const values = check.data;
 
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

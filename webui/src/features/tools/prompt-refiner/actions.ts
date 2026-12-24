@@ -22,7 +22,7 @@ export async function refinePromptAction(values: PromptRefinerFormValues): Promi
       constraints: optionalText(asText(values?.constraints), PROMPT_MAX) ?? "None",
       details: optionalText(asText(values?.details), DETAILS_MAX) ?? "None",
     };
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

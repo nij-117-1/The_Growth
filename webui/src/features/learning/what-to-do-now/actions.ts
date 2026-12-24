@@ -86,7 +86,7 @@ export async function getNextActions(
       currentSituation: requireText(values.situation, "Current situation", SITUATION_MAX),
       additionalInfo: values.extraInfo.trim().slice(0, EXTRA_INFO_MAX) || "None",
     };
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

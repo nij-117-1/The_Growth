@@ -34,7 +34,7 @@ export async function generateSocialPostsAction(
     // Random becomes one real platform, so the post is written for a known platform.
     const platform = resolveChoice(values.platform, platformOptions);
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

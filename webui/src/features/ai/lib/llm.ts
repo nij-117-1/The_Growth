@@ -3,12 +3,16 @@
  * Server-only model resolver. Every AI feature calls getLlmForCurrentUser() inside a server
  * action, then passes the client to runStructured() (structured.ts).
  *
- * Which profile a call uses:
- *   1. The profile the user picked for the page they are on (the ai_page cookie).
- *   2. The user's default profile.
- *   3. The user's first profile.
- *   4. The admin shared key, if one is set.
- *   5. Otherwise AiNotConfiguredError.
+ * Each call asks for a tier: "light" (fast, cheap) or "complex" (most capable). Calls that do not
+ * say are "complex", which keeps the old single-model behaviour.
+ *
+ * Which profile a call uses, for its tier:
+ *   1. The profile the user picked for this tier on the page they are on (the ai_page cookie).
+ *   2. The user's default profile for this tier.
+ *   3. The user's first profile of this tier.
+ *   4. The user's default or first profile of the other tier (so a tier with no model still works).
+ *   5. The admin shared key, if one is set.
+ *   6. Otherwise AiNotConfiguredError.
  */
 import "server-only";
 import OpenAI from "openai";
@@ -16,8 +20,16 @@ import { cookies } from "next/headers";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { hasAdminRole } from "@/features/auth/lib/policy";
 import type { UserIdentity } from "@/features/identity/types";
-import { AI_PAGE_COOKIE, SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiSource, type AiStatus } from "../types";
-import { getSharedConfig, getUserState, revealApiKey } from "./store";
+import {
+  AI_PAGE_COOKIE,
+  DEFAULT_MODEL_TIER,
+  SHARED_PROFILE_ID,
+  SHARED_PROFILE_NAME,
+  type AiSource,
+  type AiStatus,
+  type ModelTier,
+} from "../types";
+import { getSharedConfig, getUserState, revealApiKey, tierOf, type StoredProfile } from "./store";
 
 /** Per-request timeout. Vision and long generations can take a while, so this is generous. */
 const REQUEST_TIMEOUT_MS = 90_000;
@@ -80,8 +92,12 @@ async function currentPagePath(): Promise<string | null> {
   }
 }
 
-/** Picks the profile for a page, following the order at the top of this file. Null if none is set. */
-export async function resolveProfile(username: string, pagePath: string | null): Promise<ResolvedProfile | null> {
+/** Picks the profile for a page and tier, following the order at the top of this file. Null if none is set. */
+export async function resolveProfile(
+  username: string,
+  pagePath: string | null,
+  tier: ModelTier = DEFAULT_MODEL_TIER,
+): Promise<ResolvedProfile | null> {
   const state = await getUserState(username);
   const shared = await getSharedConfig();
   const sharedProfile: ResolvedProfile | null = shared
@@ -95,7 +111,7 @@ export async function resolveProfile(username: string, pagePath: string | null):
         updatedAt: shared.updatedAt ?? null,
       }
     : null;
-  const toResolved = (p: (typeof state.profiles)[number]): ResolvedProfile => ({
+  const toResolved = (p: StoredProfile): ResolvedProfile => ({
     id: p.id,
     name: p.name,
     source: "user",
@@ -105,12 +121,19 @@ export async function resolveProfile(username: string, pagePath: string | null):
     apiKeyEncrypted: p.apiKeyEncrypted,
   });
 
-  const choice = pagePath ? state.pageSelections[pagePath] : undefined;
+  const choice = pagePath ? state.pageSelections[pagePath]?.[tier] : undefined;
   if (choice === SHARED_PROFILE_ID && sharedProfile) return sharedProfile;
   const picked = choice ? state.profiles.find((p) => p.id === choice) : undefined;
   if (picked) return toResolved(picked);
 
-  const fallback = state.profiles.find((p) => p.id === state.defaultProfileId) ?? state.profiles[0];
+  const other: ModelTier = tier === "light" ? "complex" : "light";
+  const sameTier = state.profiles.filter((p) => tierOf(p) === tier);
+  const otherTier = state.profiles.filter((p) => tierOf(p) === other);
+  const fallback =
+    sameTier.find((p) => p.id === state.defaults[tier]) ??
+    sameTier[0] ??
+    otherTier.find((p) => p.id === state.defaults[other]) ??
+    otherTier[0];
   if (fallback) return toResolved(fallback);
 
   return sharedProfile;
@@ -160,10 +183,13 @@ function buildClient(profile: ResolvedProfile): ResolvedAi {
   };
 }
 
-/** Builds a client for the signed-in user, using the profile for the page they are on. */
-export async function getLlmForCurrentUser(): Promise<ResolvedAi> {
+/**
+ * Builds a client for the signed-in user, using the profile for the page they are on.
+ * Pass `tier: "light"` for short, simple actions. The default is "complex".
+ */
+export async function getLlmForCurrentUser(options: { tier?: ModelTier } = {}): Promise<ResolvedAi> {
   const identity = await getCurrentIdentity();
-  const profile = await resolveProfile(identity.username, await currentPagePath());
+  const profile = await resolveProfile(identity.username, await currentPagePath(), options.tier ?? DEFAULT_MODEL_TIER);
   if (!profile) throw new AiNotConfiguredError();
   return buildClient(profile);
 }

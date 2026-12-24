@@ -48,6 +48,7 @@ export async function assessmentGenerateAction(input: AssessmentFormValues): Pro
         { label: "Custom instructions", value: form.custom_instructions },
       ],
       schema: assessmentSchema(form.num_questions),
+      tier: "light",
       toolName: "write_assessment",
       toolDescription: "Return the assessment title, the level rationale, and the MCQ questions.",
       temperature: 0.8,

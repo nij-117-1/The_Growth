@@ -2,9 +2,9 @@
 "use server";
 
 /**
- * Server actions for a user's model profiles and the per-page choice shown in the navbar.
- * API keys are accepted here, encrypted, and never returned. Clients only get AiProfileView
- * and PageModelState objects.
+ * Server actions for a user's model profiles, their light and complex defaults, and the per-page
+ * choice for each tier shown in the navbar. API keys are accepted here, encrypted, and never
+ * returned. Clients only get AiProfileView and PageModelState objects.
  */
 import { revalidatePath } from "next/cache";
 import { getCurrentIdentity, normalizePagePath, resolveProfile, SHARED_PROFILE_ID, SHARED_PROFILE_NAME } from "../lib/llm";
@@ -13,30 +13,46 @@ import {
   getSharedConfig,
   getUserState,
   newProfileId,
+  tierOf,
   updateUserState,
   type StoredProfile,
   type UserAiState,
 } from "../lib/store";
-import type { AiProfileInput, AiProfileOption, AiProfileView, PageModelState } from "../types";
+import {
+  MODEL_TIERS,
+  type AiProfileInput,
+  type AiProfileOption,
+  type AiProfileView,
+  type ModelTier,
+  type PageModelState,
+  type TierDefaults,
+  type TierSelection,
+} from "../types";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
 const MAX_PROFILES = 20;
 const MAX_NAME_LENGTH = 80;
 
-function toView(profile: StoredProfile, defaultId: string | null): AiProfileView {
+function isTier(value: unknown): value is ModelTier {
+  return typeof value === "string" && (MODEL_TIERS as readonly string[]).includes(value);
+}
+
+function toView(profile: StoredProfile, defaults: TierDefaults): AiProfileView {
   return {
     id: profile.id,
     name: profile.name,
     modelName: profile.modelName,
     baseUrl: profile.baseUrl,
     hasApiKey: Boolean(profile.apiKeyEncrypted),
-    isDefault: profile.id === defaultId,
+    tier: tierOf(profile),
+    isDefault: defaults[tierOf(profile)] === profile.id,
     updatedAt: profile.updatedAt,
   };
 }
 
 function validate(input: AiProfileInput): string | null {
+  if (!isTier(input.tier)) return "Choose whether this is a light or a complex model.";
   if (!input.modelName?.trim()) return "Model name is required.";
   if (input.name && input.name.trim().length > MAX_NAME_LENGTH) return `Name must be ${MAX_NAME_LENGTH} characters or fewer.`;
   if (input.baseUrl && !/^https?:\/\//i.test(input.baseUrl.trim())) {
@@ -49,20 +65,19 @@ function failure(error: unknown, fallback: string): { ok: false; error: string }
   return { ok: false, error: error instanceof Error ? error.message : fallback };
 }
 
-/** The user's profiles, with the default marked. Keys are never included. */
+/** The user's profiles, with the default for each tier marked. Keys are never included. */
 export async function listAiProfiles(): Promise<
-  ActionResult<{ profiles: AiProfileView[]; defaultId: string | null; sharedConfigured: boolean }>
+  ActionResult<{ profiles: AiProfileView[]; defaults: TierDefaults; sharedConfigured: boolean }>
 > {
   try {
     const identity = await getCurrentIdentity();
     const state = await getUserState(identity.username);
     const shared = await getSharedConfig();
-    const defaultId = state.profiles.some((p) => p.id === state.defaultProfileId) ? state.defaultProfileId : state.profiles[0]?.id ?? null;
     return {
       ok: true,
       data: {
-        profiles: state.profiles.map((p) => toView(p, defaultId)),
-        defaultId,
+        profiles: state.profiles.map((p) => toView(p, state.defaults)),
+        defaults: state.defaults,
         sharedConfigured: Boolean(shared),
       },
     };
@@ -91,10 +106,18 @@ export async function saveAiProfile(input: AiProfileInput): Promise<ActionResult
     const now = new Date().toISOString();
     const stored: StoredProfile =
       existing && !newKey
-        ? { ...existing, name, modelName: input.modelName.trim(), baseUrl: input.baseUrl.trim(), updatedAt: now }
+        ? {
+            ...existing,
+            name,
+            tier: input.tier,
+            modelName: input.modelName.trim(),
+            baseUrl: input.baseUrl.trim(),
+            updatedAt: now,
+          }
         : {
             id: existing?.id ?? newProfileId(),
             name,
+            tier: input.tier,
             createdAt: existing?.createdAt ?? now,
             ...buildStoredConfig({
               modelName: input.modelName.trim(),
@@ -109,28 +132,26 @@ export async function saveAiProfile(input: AiProfileInput): Promise<ActionResult
       } else {
         s.profiles.push(stored);
       }
-      if (!s.profiles.some((p) => p.id === s.defaultProfileId)) s.defaultProfileId = s.profiles[0]?.id ?? null;
     });
 
     revalidatePath("/settings/ai");
-    const defaultId = (await getUserState(identity.username)).defaultProfileId;
-    return { ok: true, data: toView(stored, defaultId) };
+    const saved = await getUserState(identity.username);
+    return { ok: true, data: toView(stored, saved.defaults) };
   } catch (error) {
     return failure(error, "Could not save the model profile.");
   }
 }
 
-/** Removes a profile and any page choices that pointed to it. Another profile becomes default if needed. */
+/** Removes a profile and any page choices that pointed to it. Each tier gets a new default if needed. */
 export async function deleteAiProfile(id: string): Promise<ActionResult> {
   try {
     const identity = await getCurrentIdentity();
     await updateUserState(identity.username, (s) => {
       s.profiles = s.profiles.filter((p) => p.id !== id);
-      for (const [page, profileId] of Object.entries(s.pageSelections)) {
-        if (profileId === id) delete s.pageSelections[page];
-      }
-      if (s.defaultProfileId === id || !s.profiles.some((p) => p.id === s.defaultProfileId)) {
-        s.defaultProfileId = s.profiles[0]?.id ?? null;
+      for (const selection of Object.values(s.pageSelections)) {
+        for (const tier of MODEL_TIERS) {
+          if (selection[tier] === id) delete selection[tier];
+        }
       }
     });
     revalidatePath("/settings/ai");
@@ -140,30 +161,32 @@ export async function deleteAiProfile(id: string): Promise<ActionResult> {
   }
 }
 
-/** Makes a profile the default for pages that have no choice of their own. */
-export async function setDefaultAiProfile(id: string): Promise<ActionResult> {
+/** Makes a profile the default for its own tier (light or complex). Pages without a choice use it. */
+export async function setDefaultAiProfile(id: string): Promise<ActionResult<ModelTier>> {
   try {
     const identity = await getCurrentIdentity();
     const state = await getUserState(identity.username);
-    if (!state.profiles.some((p) => p.id === id)) return { ok: false, error: "That profile no longer exists." };
+    const profile = state.profiles.find((p) => p.id === id);
+    if (!profile) return { ok: false, error: "That profile no longer exists." };
+    const tier = tierOf(profile);
     await updateUserState(identity.username, (s) => {
-      s.defaultProfileId = id;
+      s.defaults[tier] = id;
     });
     revalidatePath("/settings/ai");
-    return { ok: true, data: undefined };
+    return { ok: true, data: tier };
   } catch (error) {
     return failure(error, "Could not set the default profile.");
   }
 }
 
 function optionsFor(state: UserAiState, shared: boolean): AiProfileOption[] {
-  const defaultId = state.profiles.some((p) => p.id === state.defaultProfileId) ? state.defaultProfileId : state.profiles[0]?.id;
   const own: AiProfileOption[] = state.profiles.map((p) => ({
     id: p.id,
     name: p.name,
     modelName: p.modelName,
     kind: "own",
-    isDefault: p.id === defaultId,
+    tier: tierOf(p),
+    isDefault: state.defaults[tierOf(p)] === p.id,
   }));
   if (shared) {
     return [
@@ -173,6 +196,8 @@ function optionsFor(state: UserAiState, shared: boolean): AiProfileOption[] {
         name: SHARED_PROFILE_NAME,
         modelName: "",
         kind: "shared",
+        // The shared key can serve either tier.
+        tier: null,
         isDefault: own.length === 0,
       },
     ];
@@ -180,7 +205,7 @@ function optionsFor(state: UserAiState, shared: boolean): AiProfileOption[] {
   return own;
 }
 
-/** The profiles and the one in use for a page, for the navbar switcher. */
+/** The profiles, and the one in use for each tier on a page, for the navbar switchers. */
 export async function getPageModelState(pathname: string): Promise<ActionResult<PageModelState>> {
   try {
     const identity = await getCurrentIdentity();
@@ -189,37 +214,56 @@ export async function getPageModelState(pathname: string): Promise<ActionResult<
 
     const state = await getUserState(identity.username);
     const shared = await getSharedConfig();
-    const profile = await resolveProfile(identity.username, page);
+
+    const selections = {} as Record<ModelTier, TierSelection>;
+    for (const tier of MODEL_TIERS) {
+      const profile = await resolveProfile(identity.username, page, tier);
+      selections[tier] = {
+        selectedId: profile?.id ?? null,
+        selectedFromPage: Boolean(profile && state.pageSelections[page]?.[tier] === profile.id),
+      };
+    }
 
     return {
       ok: true,
       data: {
         pagePath: page,
         profiles: optionsFor(state, Boolean(shared)),
-        selectedId: profile?.id ?? null,
-        selectedFromPage: Boolean(profile && state.pageSelections[page] === profile.id),
+        selections,
       },
     };
   } catch (error) {
-    return failure(error, "Could not load the model for this page.");
+    return failure(error, "Could not load the models for this page.");
   }
 }
 
-/** Remembers the profile the user picked for one page. The choice is used on that page from now on. */
-export async function selectPageModel(pathname: string, profileId: string): Promise<ActionResult<{ selectedId: string }>> {
+/**
+ * Remembers the light or complex model the user picked for one page. The choice applies to that
+ * tier on that page from now on.
+ */
+export async function selectPageModel(
+  pathname: string,
+  tier: ModelTier,
+  profileId: string,
+): Promise<ActionResult<{ selectedId: string }>> {
   try {
     const identity = await getCurrentIdentity();
     const page = normalizePagePath(pathname);
     if (!page) return { ok: false, error: "Unknown page." };
+    if (!isTier(tier)) return { ok: false, error: "Unknown model type." };
 
     const state = await getUserState(identity.username);
     const shared = await getSharedConfig();
-    const valid =
-      profileId === SHARED_PROFILE_ID ? Boolean(shared) : state.profiles.some((p) => p.id === profileId);
-    if (!valid) return { ok: false, error: "That model profile no longer exists." };
+    if (profileId === SHARED_PROFILE_ID) {
+      if (!shared) return { ok: false, error: "That model profile no longer exists." };
+    } else {
+      const profile = state.profiles.find((p) => p.id === profileId);
+      if (!profile) return { ok: false, error: "That model profile no longer exists." };
+      if (tierOf(profile) !== tier) return { ok: false, error: `That model is not a ${tier} model.` };
+    }
 
     await updateUserState(identity.username, (s) => {
-      s.pageSelections[page] = profileId;
+      s.pageSelections[page] = { ...(s.pageSelections[page] ?? {}), [tier]: profileId };
     });
     return { ok: true, data: { selectedId: profileId } };
   } catch (error) {

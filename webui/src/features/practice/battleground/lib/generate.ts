@@ -125,7 +125,7 @@ function toChallenge(out: {
 
 /** Step 1: settings, user, opponent and scenario. */
 export async function generateBattleSetup(input: BattleStartFormValues): Promise<BattleSetupResponse> {
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
   const id = globalThis.crypto.randomUUID();
 
   const out = await step(
@@ -187,7 +187,7 @@ export async function generateBattleSetup(input: BattleStartFormValues): Promise
 
 /** Step 2: the opponent's opening tactic and the first challenge. */
 export async function generateOpeningChallenge(input: BattleOpeningRequest): Promise<BattleOpeningResponse> {
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
 
   const out = await step(llm, {
     instructions: P.OPENING_INSTRUCTIONS,

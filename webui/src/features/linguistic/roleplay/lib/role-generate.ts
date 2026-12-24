@@ -30,7 +30,7 @@ export async function generateRoleplayRole(input: {
   idea: string;
   existingNames: readonly string[];
 }): Promise<RoleGenerateResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

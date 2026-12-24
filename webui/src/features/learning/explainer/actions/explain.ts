@@ -15,7 +15,7 @@ import { ExplainRequest, ExplainRequestSchema, ExplainResponse } from "../types"
 export async function explainAction(input: ExplainRequest): Promise<ActionResult<ExplainResponse>> {
   return toActionResult(async () => {
     const payload = parseInput(ExplainRequestSchema, input, "Invalid explanation request");
-    const llm = await getLlmForCurrentUser();
+    const llm = await getLlmForCurrentUser({ tier: "light" });
     return runExplainerStep(llm, {
       instructions: EXPLAIN_INSTRUCTIONS,
       sections: [

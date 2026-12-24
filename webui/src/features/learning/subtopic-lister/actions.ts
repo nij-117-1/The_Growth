@@ -47,7 +47,7 @@ export async function suggestSubtopicsAction(
     if (!parsed.success) return { ok: false, error: "Check the form and try again." };
     const input = parsed.data;
     const learned = await listLearnedAction();
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

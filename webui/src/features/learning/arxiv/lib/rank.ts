@@ -33,7 +33,7 @@ function formatPapers(papers: readonly Paper[]): string {
 
 export async function rankPapers(interest: string, papers: readonly Paper[]): Promise<RankOutcome> {
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

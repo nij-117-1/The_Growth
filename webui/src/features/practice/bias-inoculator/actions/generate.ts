@@ -48,7 +48,7 @@ export async function generateBiasScenarioAction(input: BiasFormValues): Promise
   const targetBias: TargetBias =
     request.target_bias ?? targetBiases[Math.floor(Math.random() * targetBiases.length)];
 
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

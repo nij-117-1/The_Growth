@@ -51,7 +51,7 @@ export async function idiomGenerateAction(
     native_language: pair.nativeLanguage,
   };
 
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

@@ -53,7 +53,7 @@ export type DebriefOutcome = { ok: true; debrief: PracticeDebrief } | { ok: fals
 
 export async function debriefSession(session: PracticeSession, insights: PracticeInsights): Promise<DebriefOutcome> {
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

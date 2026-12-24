@@ -3,6 +3,7 @@
 import "server-only";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { StructuredResult } from "@/features/ai/lib/structured";
+import type { ModelTier } from "@/features/ai/types";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
@@ -29,9 +30,10 @@ export async function caller(): Promise<Caller | { error: string }> {
 
 export type Llm = { client: Awaited<ReturnType<typeof getLlmForCurrentUser>>["client"]; modelName: string };
 
-export async function modelOrError(): Promise<Llm | { error: string }> {
+/** The model for the given tier. Defaults to complex. */
+export async function modelOrError(tier?: ModelTier): Promise<Llm | { error: string }> {
   try {
-    const llm = await getLlmForCurrentUser();
+    const llm = await getLlmForCurrentUser({ tier });
     return { client: llm.client, modelName: llm.modelName };
   } catch (error) {
     console.error("[simulator] model not available:", error);

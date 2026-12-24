@@ -33,7 +33,7 @@ export async function courseChapterAction(input: TutorialChapterRequest): Promis
 async function planCourse(input: TutorialRequest): Promise<TutorialPlanResponse> {
   const parsed = parseInput(TutorialRequestSchema, input, "Invalid tutorial request");
   const style = resolveChoice(parsed.explanation_style, explanationStyleOptions);
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
   const plan = await runExplainerStep(llm, {
     instructions: JOURNEY_PLAN_INSTRUCTIONS,
     sections: [

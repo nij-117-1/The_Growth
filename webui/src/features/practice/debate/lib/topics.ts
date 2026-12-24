@@ -64,7 +64,7 @@ function pickAngle(): string {
 
 /** Returns a batch of debate topic ideas, each with a UUID. Throws a readable error on failure. */
 export async function suggestDebateTopics(input: TopicSuggestionsRequest): Promise<TopicSuggestionsResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const batchId = globalThis.crypto.randomUUID();
   const result = await runStructured({
     client,
@@ -94,7 +94,7 @@ export async function suggestDebateTopics(input: TopicSuggestionsRequest): Promi
 
 /** Rewrites a topic into a sharper, arguable proposition. */
 export async function improveDebateTopic(input: ImproveTopicRequest): Promise<ImproveTopicResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

@@ -12,7 +12,10 @@ Every AI feature runs on the server, through an OpenAI-compatible client. Keys n
 
 ## Calling the model from a feature
 
-1. In a server action, call `getLlmForCurrentUser()`. It returns `{ client, modelName, source }`.
+1. In a server action, call `getLlmForCurrentUser({ tier })`. It returns `{ client, modelName, source }`.
+   - `tier: "light"` for short, simple, high-volume actions (fast, low cost).
+   - `tier: "complex"` for long, reasoning-heavy, or multi-step actions. This is the default when `tier` is omitted.
+   - The model for a tier is chosen per page in the navbar, then the tier default, then any model of that tier, then a model of the other tier, then the shared key.
 2. For a structured result, call `runStructured()`:
 
 ```ts

@@ -107,7 +107,7 @@ export async function generateLearningTasks(input: TaskFormValues): Promise<Acti
     const openTasks = optionalLines(open, "Tasks already on the list", HISTORY_LIMIT);
     const customInstructions = optionalText(values.instructions, "Instructions", 1000) ?? "Focus on best practices.";
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

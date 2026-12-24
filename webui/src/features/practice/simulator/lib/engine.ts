@@ -183,7 +183,7 @@ export async function requestHint(runId: string): Promise<EngineResult<{ run: Si
   const run = await getRun(who.owner, who.scope, runId);
   if (!run) return { ok: false, error: "This session was not found." };
   if (run.taskDone) return { ok: false, error: "This task is finished. Get the next task first." };
-  const llm = await modelOrError();
+  const llm = await modelOrError("light");
   if ("error" in llm) return { ok: false, error: llm.error };
 
   const result = await runStructured({

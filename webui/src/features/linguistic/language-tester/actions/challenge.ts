@@ -40,6 +40,7 @@ export async function challengeGenerateAction(input: ChallengeFormValues): Promi
         { label: "Custom instructions", value: form.custom_instructions },
       ],
       schema: challengeSchema,
+      tier: "light",
       toolName: "write_translation_challenge",
       toolDescription: "Return the translation challenge: instruction, source text, reference, vocabulary, and cultural tip.",
       temperature: 0.8,

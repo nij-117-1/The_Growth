@@ -97,6 +97,7 @@ export async function startGameAction(input: GameStartFormValues, avoid: string[
     toolName: "return_game_setup",
     toolDescription: "Return the hidden mystery item, its first hint, and a fun fact.",
     temperature: TEMPERATURE,
+    tier: "light",
   });
 
   return {
@@ -127,6 +128,7 @@ export async function guessAction(input: GuessRequest): Promise<GuessResponse> {
     toolDescription: "Return the feedback on the user's guess, its closeness, and a suggestion.",
     temperature: TEMPERATURE,
     orderRule: GUESS_ORDER_RULE,
+    tier: "light",
   });
 
   const correct = data.is_correct || isExactMatch(input.guess, input.mystery_item);
@@ -155,6 +157,7 @@ export async function hintAction(input: HintRequest): Promise<HintResponse> {
     toolName: "return_hint",
     toolDescription: "Return the next hint and an encouraging message.",
     temperature: TEMPERATURE,
+    tier: "light",
   });
 
   const newHint = redactAnswer(data.new_hint, input.mystery_item);
@@ -183,6 +186,7 @@ export async function coachAction(input: CoachRequest): Promise<CoachResponse> {
     toolDescription: "Return coaching guidance, a thinking framework, and whether to suggest a hint.",
     temperature: TEMPERATURE,
     orderRule: COACH_ORDER_RULE,
+    tier: "light",
   });
 
   const hide = (text: string) => redactAnswer(text, input.mystery_item);
@@ -210,6 +214,7 @@ export async function askAction(input: AskRequest): Promise<AskResponse> {
     toolDescription: "Return the yes/no answer to the user's question.",
     temperature: TEMPERATURE,
     orderRule: ASK_ORDER_RULE,
+    tier: "light",
   });
 
   return {

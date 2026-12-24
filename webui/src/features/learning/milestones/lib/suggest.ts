@@ -17,7 +17,7 @@ export interface SuggestInput extends SuggestionContext {
 }
 
 export async function runMilestoneSuggestion(input: SuggestInput): Promise<SuggestionBatch> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const nodeText = input.node
     ? [
         `Skill: ${input.node.name}`,

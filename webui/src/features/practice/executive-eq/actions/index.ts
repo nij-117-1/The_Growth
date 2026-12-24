@@ -88,6 +88,7 @@ export async function startScenarioAction(input: ScenarioFormValues): Promise<Sc
     toolDescription:
       "Return the simulation's title, setting, NPC profile, stakes, opening hook, and the role, goal, focus and difficulty it uses.",
     temperature: SCENARIO_TEMPERATURE,
+    tier: "light",
   });
 
   // A value the user chose is kept exactly. The model's pick is used only where the user chose Random.
@@ -165,6 +166,7 @@ export async function hintAction(input: HintRequest): Promise<HintResponse> {
     toolName: "return_eq_hint",
     toolDescription: "Return one suggested reply the user could say next.",
     temperature: TEMPERATURE,
+    tier: "light",
   });
   return { hint: data.hint.trim(), status: "success" };
 }

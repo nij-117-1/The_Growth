@@ -30,7 +30,7 @@ export async function generateMemoryQuestions(input: {
 }): Promise<GeneratedQuestions> {
   const requested = input.count === null ? `Choose between ${AUTO_MIN} and ${AUTO_MAX}, whichever covers the main facts` : String(input.count);
   const limit = input.count ?? AUTO_MAX;
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

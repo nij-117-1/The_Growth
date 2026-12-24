@@ -27,7 +27,7 @@ function failure(error: unknown): { ok: false; error: string } {
 /** Asks the model for the 80/20 topics of a field. Uses the signed-in user's AI settings. */
 async function findTopics(values: ParetoFormValues): Promise<ParetoResult> {
   const input = toParetoInput(values);
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

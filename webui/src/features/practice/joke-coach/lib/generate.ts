@@ -7,6 +7,7 @@
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
 
 export interface GenerateOptions<S extends z.ZodType> {
@@ -17,12 +18,15 @@ export interface GenerateOptions<S extends z.ZodType> {
   toolDescription: string;
   temperature: number;
   orderRule?: OrderRule;
+  /** Which of the user's models to use. Defaults to complex. */
+  tier?: ModelTier;
 }
 
 export async function generate<S extends z.ZodType>(options: GenerateOptions<S>): Promise<z.output<S>> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { tier, ...request } = options;
+  const { client, modelName } = await getLlmForCurrentUser({ tier });
   // Jokes are written from the request alone. The learner's master subject would steer them off-topic.
-  const result = await runStructured({ client, modelName, masterSubject: null, ...options });
+  const result = await runStructured({ client, modelName, masterSubject: null, ...request });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }

@@ -33,7 +33,7 @@ export async function idiomPracticeAction(
   }
   const pair = await getChosenLanguagePairForCurrentUser();
 
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

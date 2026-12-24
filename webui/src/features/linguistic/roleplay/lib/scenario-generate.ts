@@ -20,7 +20,7 @@ export async function generateRoleplayScenario(input: {
   hint: string;
   language: string;
 }): Promise<RoleplayScenarioResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

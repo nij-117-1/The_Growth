@@ -28,7 +28,7 @@ export async function transformDataAction(
   try {
     const values = parsed.data;
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

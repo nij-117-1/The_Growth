@@ -150,6 +150,7 @@ export async function startForesightAction(input: ScenarioFormValues): Promise<S
     toolName: "return_scenario_opening",
     toolDescription: "Return the resolved settings, the scenario blueprint, the opening scene, and its options.",
     temperature: OPENING_TEMPERATURE,
+    tier: "light",
   });
 
   // A setting the user chose is kept exactly. The model's pick is used only where the user chose Random.

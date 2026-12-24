@@ -37,7 +37,7 @@ Write generated_persona_prompt: a detailed system prompt describing the expert p
 const personaSchema = z.object({ generated_persona_prompt: z.string() });
 
 async function generatePersona(input: RoadmapRequest): Promise<string> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const data = unwrap(
     await runStructured({
       client,
@@ -158,7 +158,7 @@ const childPointsSchema = z.object({ points: z.array(z.string().min(1)) });
 
 /** One level of children under a point at any depth. Returns exactly `count` titles when the model complies. */
 export async function generateChildPoints(input: ChildPointsInput): Promise<string[]> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const data = unwrap(
     await runStructured({
       client,

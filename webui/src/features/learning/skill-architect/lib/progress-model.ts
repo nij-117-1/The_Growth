@@ -21,7 +21,7 @@ export async function runProgressUpdate(
   tree: SkillArchitectTree,
   progressNote: string,
 ): Promise<ProgressUpdateResult> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   // Stored progress is keyed by id. The model works in skill names, so send the names of the finished skills.
   const levels = tree.response.skill_tree_levels;
   const finishedNames = levels.flatMap((level) =>

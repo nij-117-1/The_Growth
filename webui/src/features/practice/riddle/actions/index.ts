@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
 import { RIDDLE_EVALUATOR_INSTRUCTIONS, RIDDLE_HINT_INSTRUCTIONS, RIDDLE_INSTRUCTIONS } from "../lib/prompts";
 import {
@@ -42,8 +43,10 @@ const HINT_TEMPERATURE = 0.4;
 async function runModel<S extends z.ZodType>(
   options: Omit<StructuredInput<S>, "client" | "modelName" | "temperature">,
   temperature: number,
+  /** Which of the user's models to use. Defaults to complex. */
+  tier?: ModelTier,
 ): Promise<z.output<S>> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier });
   const result = await runStructured({ ...options, client, modelName, temperature });
   if (!result.ok) throw new Error(result.error);
   return result.data;
@@ -98,6 +101,7 @@ export async function generateRiddleAction(input: RiddleFormValues): Promise<Rid
       toolDescription: "Return a new riddle with its solution and the cognitive trigger it trains.",
     },
     GENERATE_TEMPERATURE,
+    "light",
   );
   return {
     riddle_text: output.riddle_text,
@@ -155,6 +159,7 @@ export async function riddleHintAction(input: RiddleHintRequest): Promise<Riddle
       toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
     },
     HINT_TEMPERATURE,
+    "light",
   );
   return { hint: output.hint, status: "success" };
 }

@@ -9,7 +9,9 @@ import { latestVersion } from "./studio-config";
 export async function loadModelChoices() {
   const result = await listAiProfiles();
   if (!result.ok) return { profiles: [], defaultId: null, sharedConfigured: false };
-  const { profiles, defaultId, sharedConfigured } = result.data;
+  const { profiles, defaults, sharedConfigured } = result.data;
+  // Agents pick one model. Preselect the complex default, the tier that used to be the only default.
+  const defaultId = defaults.complex ?? defaults.light;
   return { profiles, defaultId, sharedConfigured };
 }
 

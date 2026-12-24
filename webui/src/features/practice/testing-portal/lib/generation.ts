@@ -7,6 +7,7 @@
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
 
 const TEMPERATURE = 0.4;
@@ -20,9 +21,12 @@ export async function generateStructured<S extends z.ZodType>(options: {
   toolName: string;
   toolDescription: string;
   orderRule?: OrderRule;
+  /** Which of the user's models to use. Defaults to complex. */
+  tier?: ModelTier;
 }): Promise<z.output<S>> {
-  const { client, modelName } = await getLlmForCurrentUser();
-  const result = await runStructured({ client, modelName, temperature: TEMPERATURE, ...options });
+  const { tier, ...request } = options;
+  const { client, modelName } = await getLlmForCurrentUser({ tier });
+  const result = await runStructured({ client, modelName, temperature: TEMPERATURE, ...request });
   if (!result.ok) throw new Error(result.error);
   return result.data;
 }

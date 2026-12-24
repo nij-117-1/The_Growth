@@ -65,7 +65,7 @@ async function generateTasks(form: ConfidenceFormValues, avoid: string[] = []): 
     comfortLevel: form.comfort,
     customInstructions: instructions === "" ? "None" : requireText(instructions, "Instructions", INSTRUCTIONS_MAX),
   };
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

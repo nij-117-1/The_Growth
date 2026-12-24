@@ -28,7 +28,7 @@ Be honest and specific, and kind in tone. Do not rewrite the whole statement.`;
 
 /** Returns coaching notes for one statement. Throws a readable error when the model fails. */
 export async function coachDebateStatement(input: CoachRequest): Promise<CoachResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

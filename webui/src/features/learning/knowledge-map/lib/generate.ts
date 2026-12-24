@@ -35,7 +35,7 @@ const branchSchema = z.object({
 });
 
 export async function generateBranches(input: BranchInput): Promise<{ branches: string[]; question: string }> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,
@@ -101,7 +101,7 @@ function contextSections(context: NodeContext) {
 export async function generateSuggestions(
   context: NodeContext & { mode: SuggestMode; depth: 1 | 2; focus: string },
 ): Promise<Suggestion[]> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

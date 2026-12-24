@@ -35,7 +35,7 @@ function todayString(): string {
 }
 
 export async function generateQuote(input: MotivationRequest): Promise<MotivationResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const currentDate = todayString();
   const result = await runStructured({
     client,
@@ -75,7 +75,7 @@ const reflectionSchema = z.object({
 });
 
 export async function generateReflection(input: ReflectionRequest): Promise<ReflectionResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

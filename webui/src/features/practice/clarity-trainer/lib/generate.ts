@@ -132,7 +132,7 @@ function settingValue(value: string | undefined, randomNote: string): string {
 
 /** Generates one communication practice scenario. The client saves it and sends it back for evaluation. */
 export async function generateCommunicationScenario(input: ScenarioRequest): Promise<ScenarioResponse> {
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
   // A new ID for every request. It is shown to the model and stored on the scenario.
   const scenarioId = globalThis.crypto.randomUUID();
   const data = await step(
@@ -267,7 +267,7 @@ export async function generateGoldStandard(input: GoldStandardRequest): Promise<
 
 /** Tightened version of one response. Runs only when the user asks for it. */
 export async function rewriteCommunicationResponse(input: RewriteRequest): Promise<RewriteResponse> {
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
   const { scenario, user_response: response } = input;
 
   const rewrite = await step(llm, {

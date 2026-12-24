@@ -33,7 +33,7 @@ export async function keyPointsDetailAction(input: RoadmapDetailRequest): Promis
 async function mapPoints(input: AtoZRequest): Promise<RoadmapPointsResponse> {
   const parsed = parseInput(AtoZRequestSchema, input, "Invalid roadmap request");
   const style = resolveChoice(parsed.explanation_style, roadmapStyleOptions);
-  const llm = await getLlmForCurrentUser();
+  const llm = await getLlmForCurrentUser({ tier: "light" });
   const points = await runExplainerStep(llm, {
     instructions: ATOZ_ROADMAP_POINTS_INSTRUCTIONS,
     sections: [

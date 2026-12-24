@@ -24,6 +24,7 @@ export async function generateTheoreticalAction(input: TheoreticalFormValues): P
   const past = recentPastQuestions(form.past_questions);
 
   const data = await generateStructured({
+    tier: "light",
     instructions: THEORETICAL_INSTRUCTIONS,
     sections: [
       // Shown to the model only, never to the user.

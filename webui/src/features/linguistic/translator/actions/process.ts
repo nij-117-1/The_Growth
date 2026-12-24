@@ -30,7 +30,7 @@ export async function translatorProcessAction(input: TranslationFormValues): Pro
   try {
     const pair = await getChosenLanguagePairForCurrentUser();
     const { from, to } = directionLanguages(values.direction, pair);
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

@@ -41,7 +41,7 @@ export async function generateCreativeAssetsAction(
     // Random becomes one real task type, so the output matches a known kind of asset.
     const taskType = resolveChoice(values.task_type, taskTypeOptions);
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

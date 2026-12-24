@@ -56,7 +56,7 @@ const guideTasksSchema = z.object({
 });
 
 export async function generateGuideTasks(input: GuideRequest): Promise<GuideResponse> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const data = unwrap(
     await runStructured({
       client,

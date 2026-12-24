@@ -23,7 +23,7 @@ export async function wotdPracticeAction(
     const pair = await getChosenLanguagePairForCurrentUser();
     // A past word keeps its own language, which may differ from the current pair.
     const target = input.target_language?.trim().slice(0, 100) || pair.targetLanguage;
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

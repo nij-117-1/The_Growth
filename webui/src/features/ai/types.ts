@@ -3,6 +3,28 @@
 
 export type AiSource = "user" | "shared" | "none";
 
+/**
+ * The kind of work a model is used for.
+ * - light: fast and cheap. Short, simple, high-volume actions.
+ * - complex: most capable. Long, reasoning-heavy, or multi-step actions.
+ */
+export type ModelTier = "light" | "complex";
+
+export const MODEL_TIERS: readonly ModelTier[] = ["light", "complex"];
+
+/** Tier used by any call that does not say which one it wants. Keeps today's behaviour (the single model). */
+export const DEFAULT_MODEL_TIER: ModelTier = "complex";
+
+export const MODEL_TIER_LABELS: Record<ModelTier, string> = {
+  light: "Light",
+  complex: "Complex",
+};
+
+export const MODEL_TIER_HINTS: Record<ModelTier, string> = {
+  light: "Fast and low cost. For short, simple, high-volume actions.",
+  complex: "Most capable. For long, reasoning-heavy, or multi-step actions.",
+};
+
 /** Shared (admin-configured) AI settings, visible to admins only. */
 export interface AiSettingsView {
   modelName: string;
@@ -27,9 +49,14 @@ export interface AiProfileView {
   modelName: string;
   baseUrl: string;
   hasApiKey: boolean;
+  tier: ModelTier;
+  /** True when this profile is the default for its tier. */
   isDefault: boolean;
   updatedAt: string | null;
 }
+
+/** The default profile id for each tier. Null when the user has no profile of that tier. */
+export type TierDefaults = Record<ModelTier, string | null>;
 
 export interface AiProfileInput {
   /** Omit to create a profile. */
@@ -37,26 +64,37 @@ export interface AiProfileInput {
   name: string;
   modelName: string;
   baseUrl: string;
+  tier: ModelTier;
   /** Required for a new profile. Omit on edit to keep the stored key. */
   apiKey?: string;
 }
 
-/** A profile the switcher can pick: the user's own profiles, plus the admin shared key when it is set. */
+/**
+ * A profile the switcher can pick. `tier` is the user's own profile's tier. It is null for the
+ * admin shared key, which can serve either tier.
+ */
 export interface AiProfileOption {
   id: string;
   name: string;
   modelName: string;
   kind: "own" | "shared";
+  tier: ModelTier | null;
   isDefault: boolean;
+}
+
+/** The choice for one tier on one page. */
+export interface TierSelection {
+  /** Profile that will serve this tier on this page. Null when nothing is set up. */
+  selectedId: string | null;
+  /** True when the user picked this profile on this page. False means it is the tier default. */
+  selectedFromPage: boolean;
 }
 
 /** What the navbar switcher shows for the page the user is on. */
 export interface PageModelState {
   pagePath: string;
   profiles: AiProfileOption[];
-  selectedId: string | null;
-  /** True when the user picked this profile on this page. False means it is the default. */
-  selectedFromPage: boolean;
+  selections: Record<ModelTier, TierSelection>;
 }
 
 export interface AiStatus {

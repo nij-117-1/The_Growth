@@ -8,6 +8,7 @@ import "server-only";
 import type { z } from "zod";
 import { unstable_rethrow } from "next/navigation";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
 import type { ActionResult } from "../types";
 
@@ -21,13 +22,16 @@ export interface GenerateOptions<S extends z.ZodType> {
   toolDescription: string;
   orderRule?: OrderRule;
   temperature?: number;
+  /** Which of the user's models to use. Defaults to complex. */
+  tier?: ModelTier;
 }
 
 /** Runs one generation and returns its validated data. Throws a readable error for the form to show. */
 export async function generateTester<S extends z.ZodType>(options: GenerateOptions<S>): Promise<z.output<S>> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { tier, ...request } = options;
+  const { client, modelName } = await getLlmForCurrentUser({ tier });
   const result = await runStructured({
-    ...options,
+    ...request,
     client,
     modelName,
     temperature: options.temperature ?? DEFAULT_TEMPERATURE,

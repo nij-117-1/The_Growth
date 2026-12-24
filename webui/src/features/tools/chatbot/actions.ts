@@ -222,7 +222,7 @@ export async function generatePersonaDraft(idea: string): Promise<ActionResult<O
   const text = idea.trim().slice(0, PERSONA_LIMITS.ideaChars);
   if (!text) return fail("Describe the persona first.");
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

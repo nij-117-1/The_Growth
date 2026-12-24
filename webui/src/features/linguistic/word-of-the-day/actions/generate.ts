@@ -69,7 +69,7 @@ export async function wotdGenerateAction(input: WotdFormValues): Promise<ActionR
       console.error("[word-of-the-day] Could not read saved words:", error);
     }
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

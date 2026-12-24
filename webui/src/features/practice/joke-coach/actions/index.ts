@@ -76,6 +76,7 @@ export async function generateJokeAction(input: GenerateJokeFormValues): Promise
     toolDescription: "Return the generated joke with its setup, punchline, humor type, and difficulty.",
     temperature: 0.8,
     orderRule: GENERATE_ORDER_RULE,
+    tier: "light",
   });
   return { ...data, status: "success" };
 }
@@ -148,6 +149,7 @@ export async function practiceCoachAction(input: PracticeCoachRequest): Promise<
     toolName: "return_practice_session",
     toolDescription: "Return the practice exercise, its instructions, a drill, and next steps.",
     temperature: 0.5,
+    tier: "light",
   });
   return {
     exercise_type: data.exercise_type,

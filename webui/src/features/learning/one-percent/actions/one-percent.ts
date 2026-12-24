@@ -119,7 +119,7 @@ function planText(plan: PlanBody): string {
 }
 
 async function callCoach(sections: Section[]): Promise<CoachReply> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
   const result = await runStructured({
     client,
     modelName,

@@ -11,6 +11,7 @@
 
 import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
 import { EVALUATOR_INSTRUCTIONS, REVIEW_INSTRUCTIONS, SCENARIO_INSTRUCTIONS } from "../lib/prompts";
 import { coachBrief } from "../lib/brief";
@@ -49,8 +50,10 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
 async function runModel<S extends z.ZodType>(
   options: Omit<StructuredInput<S>, "client" | "modelName" | "temperature">,
   temperature: number = TEMPERATURE,
+  /** Which of the user's models to use. Defaults to complex. */
+  tier?: ModelTier,
 ): Promise<z.output<S>> {
-  const { client, modelName } = await getLlmForCurrentUser();
+  const { client, modelName } = await getLlmForCurrentUser({ tier });
   const result = await runStructured({ ...options, client, modelName, temperature });
   if (!result.ok) throw new Error(result.error);
   return result.data;
@@ -82,6 +85,7 @@ export async function generateScenarioAction(input: ScenarioFormValues): Promise
       toolDescription: "Return the negotiation scenario, the settings used, and the opponent's opening stance.",
     },
     SCENARIO_TEMPERATURE,
+    "light",
   );
 
   const record = parse(

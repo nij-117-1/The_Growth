@@ -97,7 +97,7 @@ export async function generateNotesAction(id: string): Promise<ActionResult<Sess
       .trim();
     if (!transcript) return { ok: false, error: "There is no speech in this session yet." };
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

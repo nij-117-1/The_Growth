@@ -62,7 +62,7 @@ export async function suggestTopicsAction(
     const history = [listHistory(list), ...onScreen.data].filter(Boolean).join("\n").slice(-HISTORY_LIMIT);
     const input = buildTopicInput(form.data, history, globalThis.crypto.randomUUID());
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

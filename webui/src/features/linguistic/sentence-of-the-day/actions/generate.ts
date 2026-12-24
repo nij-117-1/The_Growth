@@ -53,7 +53,7 @@ export async function sentenceOfTheDayAction(
       console.error("[sentence-of-the-day] Could not read stored sentences:", error);
     }
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

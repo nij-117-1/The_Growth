@@ -80,10 +80,11 @@ export async function generateWebResourceSuggestions(
   input: ResourceSuggestorRequest,
 ): Promise<ResourceSuggestorResponse> {
   const { client, modelName } = await getLlmForCurrentUser();
+  const light = await getLlmForCurrentUser({ tier: "light" });
 
   const planned = await runStructured({
-    client,
-    modelName,
+    client: light.client,
+    modelName: light.modelName,
     instructions: PLAN_INSTRUCTIONS,
     sections: [
       { label: "Background subject", value: input.background_subject },

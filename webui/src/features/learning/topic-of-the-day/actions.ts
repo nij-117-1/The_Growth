@@ -63,7 +63,7 @@ export async function generateTopicOfTheDayAction(
       TOPIC_OF_THE_DAY_LIMITS.customInstructions,
     );
 
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const date = dailyDate(new Date());
     const llmResult = await runStructured({
       client,

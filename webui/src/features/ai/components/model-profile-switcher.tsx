@@ -2,9 +2,10 @@
 
 // src/features/ai/components/model-profile-switcher.tsx
 /**
- * Navbar control that shows the model profile the current page will use and lets the user
- * change it. The choice is saved for this page only. The page path is also stored in a cookie
- * so server actions on this page use the same profile.
+ * Navbar control with two pickers, one for the light model and one for the complex model. Each
+ * shows the model that the current page will use for that tier, and lets the user change it.
+ * A choice is saved for this page and tier only. The page path is also stored in a cookie so
+ * server actions on this page use the same models.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +13,15 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getPageModelState, selectPageModel } from "../actions/profiles";
-import { AI_PAGE_COOKIE, AI_PROFILES_CHANGED_EVENT, type PageModelState } from "../types";
+import {
+  AI_PAGE_COOKIE,
+  AI_PROFILES_CHANGED_EVENT,
+  MODEL_TIER_LABELS,
+  MODEL_TIERS,
+  type AiProfileOption,
+  type ModelTier,
+  type PageModelState,
+} from "../types";
 
 export function ModelProfileSwitcher() {
   const pathname = usePathname();
@@ -51,27 +60,69 @@ export function ModelProfileSwitcher() {
     );
   }
 
-  function choose(profileId: string) {
+  function choose(tier: ModelTier, profileId: string) {
     startTransition(async () => {
-      const result = await selectPageModel(pathname, profileId);
+      const result = await selectPageModel(pathname, tier, profileId);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success("This page will use the selected model.");
+      toast.success(`This page will use the selected ${MODEL_TIER_LABELS[tier].toLowerCase()} model.`);
       await load();
     });
   }
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Model</span>
-      <Select value={state.selectedId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 max-md:w-full md:h-8 md:max-lg:w-28 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-40" aria-label="Model profile for this page">
-          <SelectValue placeholder="Choose a model" />
+      {MODEL_TIERS.map((tier) => (
+        <TierPicker
+          key={tier}
+          tier={tier}
+          profiles={state.profiles.filter((p) => p.tier === tier || p.tier === null)}
+          selectedId={state.selections[tier].selectedId}
+          disabled={pending}
+          onChoose={(id) => choose(tier, id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface TierPickerProps {
+  tier: ModelTier;
+  profiles: AiProfileOption[];
+  selectedId: string | null;
+  disabled: boolean;
+  onChoose: (profileId: string) => void;
+}
+
+function TierPicker({ tier, profiles, selectedId, disabled, onChoose }: TierPickerProps) {
+  const label = MODEL_TIER_LABELS[tier];
+
+  if (profiles.length === 0) {
+    return (
+      <Link href="/settings/ai" className="inline-flex min-h-11 items-center whitespace-nowrap text-xs font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
+        Add a {label.toLowerCase()} model
+      </Link>
+    );
+  }
+
+  // Only show a value the list contains. Otherwise the picker would look empty for a model in use.
+  const value = profiles.some((p) => p.id === selectedId) ? (selectedId ?? undefined) : undefined;
+
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground max-md:inline min-[1700px]:inline">{label}</span>
+      <Select value={value} onValueChange={onChoose} disabled={disabled}>
+        <SelectTrigger
+          className="h-11 w-32 min-w-0 max-md:w-full md:h-8 md:max-lg:w-24 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-40"
+          aria-label={`${label} model for this page`}
+          title={`${label} model for this page`}
+        >
+          <SelectValue placeholder="Not set" />
         </SelectTrigger>
         <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
-          {state.profiles.map((profile) => (
+          {profiles.map((profile) => (
             <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
               {profile.name}
               {profile.isDefault ? " (default)" : ""}

@@ -47,7 +47,7 @@ export async function summariseNews(
   hits: readonly NewsHit[],
 ): Promise<SummaryOutcome> {
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,

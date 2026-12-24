@@ -42,7 +42,7 @@ export async function refineMessageAction(values: MessageRefinerFormValues): Pro
       goal: optionalText(form.goal, GOAL_MAX) ?? "None",
     };
     const identity = await getCurrentIdentity();
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,
@@ -78,7 +78,7 @@ export async function editMessageAction(values: MessageEditValues): Promise<Acti
       audience: optionalText(asText(values?.audience), AUDIENCE_MAX) ?? "None",
       goal: optionalText(asText(values?.goal), GOAL_MAX) ?? "None",
     };
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
       modelName,
