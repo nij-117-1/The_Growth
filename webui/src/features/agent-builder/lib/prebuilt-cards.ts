@@ -4,6 +4,7 @@ import "server-only";
 import type { PrebuiltCard } from "../components/prebuilt-agents";
 import { PREBUILT_AGENTS } from "../prebuilt/registry";
 import { STANDING_RULES } from "../prebuilt/standing";
+import { ALWAYS_ON_IDS } from "../prebuilt/types";
 import { enabledPrebuiltIds } from "./prebuilt-store";
 
 export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[]> {
@@ -21,10 +22,12 @@ export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[
       description: agent.description,
       category: agent.category,
       enabled: enabled.has(agent.id),
+      alwaysOn: ALWAYS_ON_IDS.includes(agent.id),
       writes: tools.some((tool) => tool.asksFirst),
       instructions: agent.instructions,
       standingRules: [...STANDING_RULES],
       memory: agent.memory ?? false,
+      keyConcepts: agent.keyConcepts ?? false,
       tools,
     };
   });

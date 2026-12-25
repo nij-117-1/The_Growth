@@ -1,28 +1,16 @@
-import { Suspense } from "react";
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { listSessionsAction } from "@/features/learning/tutor-chat/actions/sessions";
-import { TutorChatPage } from "@/features/learning/tutor-chat/components/pages/TutorChatPage";
+// src/app/(authenticated)/chat/tutor/page.tsx
+/**
+ * Tutor Chat is now the Tutor agent. Old links keep working: a saved session
+ * opens as its imported conversation.
+ */
+import { redirect } from "next/navigation";
+import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
+import { tutorThreadId } from "@/features/agent-builder/lib/tutor-sessions";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { TUTOR_HREF } from "@/features/chat/lib/chat-modes";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: "Tutor Chat | Chat",
-  description: "Learn one topic over many turns, with the key concepts listed under each reply.",
-};
-
-export default async function TutorChatRoutePage() {
-  const sessions = await listSessionsAction();
-  // A server component renders once per request, so reading the clock here is stable.
-  // eslint-disable-next-line react-hooks/purity
-  const asOf = Date.now();
-  return (
-    <>
-      <SetPageTitle title="Tutor Chat" />
-      <Suspense fallback={null}>
-        <TutorChatPage initialSessions={sessions} asOf={asOf} />
-      </Suspense>
-    </>
-  );
+export default async function TutorRedirect({ searchParams }: { searchParams: Promise<{ session?: string }> }) {
+  const [{ session }, identity] = await Promise.all([searchParams, validateIdentity()]);
+  await importTutorSessions(identity.username);
+  redirect(typeof session === "string" ? `${TUTOR_HREF}&thread=${encodeURIComponent(tutorThreadId(session))}` : TUTOR_HREF);
 }

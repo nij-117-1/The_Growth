@@ -12,6 +12,8 @@ import { ArrowDown, Bot, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { userOrdinalOf, type VersionSet } from "../../lib/chat-branches";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
+import type { FollowUp } from "../../prebuilt/types";
+import type { ConceptsState } from "./cards/key-concepts";
 import { MessageBubble } from "./message-bubble";
 
 const NEAR_BOTTOM_PX = 120;
@@ -40,6 +42,11 @@ interface ChatMessagesProps {
   onStarter: (text: string) => void;
   /** Last message covered by the conversation summary. A divider follows it. */
   compressedThroughId?: string;
+  /** Key concepts under replies, by message id. */
+  concepts: Record<string, ConceptsState>;
+  /** One-tap requests under the latest reply. */
+  followUps?: FollowUp[];
+  math?: boolean;
 }
 
 export function ChatMessages({
@@ -61,6 +68,9 @@ export function ChatMessages({
   onOpenVersion,
   onStarter,
   compressedThroughId,
+  concepts,
+  followUps,
+  math,
 }: ChatMessagesProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -164,6 +174,9 @@ export function ChatMessages({
                 onRateReason={message.role === "assistant" ? (reason) => onRateReason(message.id, reason) : undefined}
                 versions={message.role === "user" ? versionsFor(ordinal) : null}
                 onOpenVersion={onOpenVersion}
+                concepts={concepts[message.id]}
+                math={math}
+                onSend={busy ? undefined : onStarter}
               />
               {message.id === compressedThroughId && (
                 <div role="separator" className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -175,6 +188,22 @@ export function ChatMessages({
             </Fragment>
           );
         })}
+
+        {!busy && last?.role === "assistant" && followUps && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick replies">
+            {followUps.map((followUp) => (
+              <Button
+                key={followUp.label}
+                variant="outline"
+                size="sm"
+                className="h-11 rounded-full text-xs md:h-7"
+                onClick={() => onStarter(followUp.message)}
+              >
+                {followUp.label}
+              </Button>
+            ))}
+          </div>
+        )}
 
         {thinking && (
           <div className="flex items-center gap-3">

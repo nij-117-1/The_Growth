@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import {
   flattenSpans,

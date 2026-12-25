@@ -9,7 +9,7 @@
 "use client";
 
 import { useState } from "react";
-import { isToolUIPart, type UIMessage } from "ai";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { Bot, Check, ChevronLeft, ChevronRight, Copy, Pencil, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ import { cn } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
 import { FEEDBACK_REASONS, type FeedbackReason } from "../../lib/feedback-reasons";
 import type { FeedbackRating } from "../../lib/message-feedback";
+import { isCardTool, readCard } from "../../lib/cards";
+import { ChatCard } from "./cards/chat-card";
+import { KeyConcepts, type ConceptsState } from "./cards/key-concepts";
 import { ToolCallCard } from "./tool-call-card";
 
 export interface MessageVersions {
@@ -47,6 +50,11 @@ interface MessageBubbleProps {
   reason?: FeedbackReason;
   /** Replies only: saves the reason for a thumbs down. */
   onRateReason?: (reason: FeedbackReason) => void;
+  /** Replies only: the key concepts listed under it. */
+  concepts?: ConceptsState;
+  math?: boolean;
+  /** Lets a card send a message. Absent while a reply is streaming. */
+  onSend?: (message: string) => void;
 }
 
 function messageText(message: UIMessage) {
@@ -132,6 +140,9 @@ export function MessageBubble({
   onRate,
   reason,
   onRateReason,
+  concepts,
+  math,
+  onSend,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
@@ -264,6 +275,18 @@ export function MessageBubble({
         </p>
         {message.parts.map((part, index) => {
           if (isToolUIPart(part)) {
+            const card = readCard(getToolName(part), part.input);
+            if (card && part.state !== "input-streaming") {
+              return <ChatCard key={`tool-${part.toolCallId}`} card={card} onSend={onSend} />;
+            }
+            // A card's input holds quiz answers, so it is never shown as raw text while it arrives.
+            if (isCardTool(getToolName(part)) && (part.state === "input-streaming" || part.state === "input-available")) {
+              return (
+                <p key={`tool-${part.toolCallId}`} role="status" className="text-xs text-muted-foreground">
+                  Preparing a card...
+                </p>
+              );
+            }
             return (
               <ToolCallCard
                 key={`tool-${part.toolCallId}`}
@@ -275,8 +298,9 @@ export function MessageBubble({
           }
           if (part.type !== "text" || !part.text) return null;
           // One document: the automatic card layout would collapse parts of a reply while it streams.
-          return <MarkdownContent key={index} content={part.text} layout="prose" size="base" className="text-base leading-relaxed md:text-[15px]" />;
+          return <MarkdownContent key={index} content={part.text} layout="prose" size="base" enableMath={math} className="text-base leading-relaxed md:text-[15px]" />;
         })}
+        <KeyConcepts state={concepts} />
         {/* One row on phones: copy, regenerate and the two ratings. */}
         <div className="space-y-3 max-md:flex max-md:flex-wrap max-md:items-center max-md:space-y-0">
           {actions}

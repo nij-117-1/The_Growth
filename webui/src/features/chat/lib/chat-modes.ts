@@ -5,10 +5,12 @@
 export const CHAT_MODES = [
   { id: "agents", label: "Agents", href: "/chat/agents" },
   { id: "personas", label: "Personas", href: "/chat/personas" },
-  { id: "tutor", label: "Tutor", href: "/chat/tutor" },
 ] as const;
 
 export type ChatMode = (typeof CHAT_MODES)[number]["id"];
+
+/** The Tutor agent, which replaced Tutor Chat. */
+export const TUTOR_HREF = "/chat/agents?agent=builtin-explainer";
 
 /** Remembers the last mode, so plain /chat reopens it. */
 export const CHAT_MODE_COOKIE = "chat_mode";

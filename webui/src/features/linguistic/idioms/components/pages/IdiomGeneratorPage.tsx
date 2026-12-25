@@ -8,7 +8,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { z } from "zod";
-import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { MessageSquareQuote } from "lucide-react";
 import { toast } from "sonner";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";

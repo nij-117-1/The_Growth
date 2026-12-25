@@ -14,7 +14,7 @@ import { ArrowLeft, Bot, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { chatHeightRef, useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { chatHeightRef, useIsPhone } from "@/hooks/usePhoneViewport";
 import {
   branchChatThread,
   createChatThread,
@@ -23,6 +23,7 @@ import {
   loadChatMessages,
   renameChatThread,
 } from "../../actions/chat-actions";
+import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
 import type { AgentConfig } from "../../lib/agent-store";
 import { versionSetAt } from "../../lib/chat-branches";
 import { downloadText, exportFileName, threadToMarkdown } from "../../lib/chat-export";
@@ -45,6 +46,11 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   prebuilt?: boolean;
   /** A prebuilt agent the user switched off. Its conversations are read-only. */
   disabled?: boolean;
+  /** Per-chat settings the agent asks for. */
+  settings?: ChatSettingField[];
+  followUps?: FollowUp[];
+  keyConcepts?: boolean;
+  math?: boolean;
   /** When a saved agent was last edited. */
   updatedAt?: string;
 };
@@ -218,6 +224,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
         title: activeThread?.title ?? "",
         agentName: activeAgent.name,
         messages: history.messages,
+        concepts: history.concepts,
         exportedAt: new Date().toISOString(),
       });
       downloadText(exportFileName(activeThread?.title ?? ""), content);
@@ -295,6 +302,10 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               agentDescription={activeAgent.description}
               agentModel={activeAgent.kind === "a2a" ? "a remote agent" : activeAgent.model}
               starters={activeAgent.starters}
+              settingFields={activeAgent.settings}
+              followUps={activeAgent.followUps}
+              keyConcepts={activeAgent.keyConcepts}
+              math={activeAgent.math}
               supportsBranching={supportsBranching && !activeAgent.disabled}
               turnedOff={activeAgent.disabled}
               updatedNote={Boolean(activeAgent.updatedAt && activeThread && activeAgent.updatedAt > activeThread.createdAt)}

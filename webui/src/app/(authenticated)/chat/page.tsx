@@ -11,6 +11,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const last = (await cookies()).get(CHAT_MODE_COOKIE)?.value;
   let mode: ChatMode = isChatMode(last) ? last : "agents";
   if (params.agent !== undefined || params.thread !== undefined) mode = "agents";
-  else if (params.session !== undefined) mode = "tutor";
+  // A link to an old tutor session.
+  else if (typeof params.session === "string") redirect(`/chat/tutor?session=${encodeURIComponent(params.session)}`);
   redirect(chatModePath(mode, params));
 }

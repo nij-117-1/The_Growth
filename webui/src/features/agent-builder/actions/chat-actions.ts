@@ -21,6 +21,8 @@ import {
   saveCompression,
   type ChatThread,
 } from "../lib/chat-threads";
+import { messageText } from "../lib/chat-export";
+import { readConcepts, readSettings, replyKey, type KeyConcept } from "../lib/chat-extras";
 import {
   contextStats,
   isCovered,
@@ -57,6 +59,10 @@ export interface ChatHistory {
   feedbackReasons: Record<string, FeedbackReason>;
   /** Context use and compression of this conversation. Null for remote agents, which manage their own. */
   context: ChatContext | null;
+  /** Per-chat settings, for agents that have them. */
+  settings: Record<string, string>;
+  /** Key concepts under replies, by message id. */
+  concepts: Record<string, KeyConcept[]>;
 }
 
 export interface ChatContext extends ContextStats {
@@ -227,7 +233,7 @@ function applyPausedToolCalls(messages: UIMessage[], paused: PausedToolCall[]) {
 
 export async function loadChatMessages(agentId: string, threadId: string): Promise<ChatHistory> {
   const resourceId = await currentUser();
-  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null };
+  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null, settings: {}, concepts: {} };
 
   const config = await resolveAgent(agentId, resourceId);
   const remote = config ? undefined : await getA2AAgent(agentId);
@@ -239,7 +245,16 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   const history = toAISdkMessages(messages, { version: "v7" });
   const feedback = await listFeedback(memoryResource, threadId);
   const feedbackReasons = await listFeedbackReasons(memoryResource, threadId);
-  if (!config) return { messages: history, adminPendingToolCallIds: [], feedback, feedbackReasons, context: null };
+  if (!config) return { ...empty, messages: history, feedback, feedbackReasons };
+
+  const settings = readSettings(thread?.metadata);
+  const saved = readConcepts(thread?.metadata);
+  const concepts = Object.fromEntries(
+    history.flatMap((message) => {
+      const found = message.role === "assistant" ? saved[replyKey(messageText(message).trim())] : undefined;
+      return found ? [[message.id, found]] : [];
+    }),
+  );
 
   const compression = readCompression(thread?.metadata);
   const covered = messages.filter((message) => isCovered(message, compression));
@@ -253,7 +268,7 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   };
 
   const paused = await listPausedToolCalls(config, threadId, memoryResource);
-  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context };
+  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context, settings, concepts };
 }
 
 /** The signed-in user's conversation with a saved agent, or an error to show. */

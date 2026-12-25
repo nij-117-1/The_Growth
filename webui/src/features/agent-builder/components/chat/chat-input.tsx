@@ -18,14 +18,34 @@ interface ChatInputProps {
   onStop: () => void;
   /** Model that answers. Named in the note so the user knows where messages go. */
   modelLabel?: string;
+  /** Where an unsent message is kept, so it survives a reload or switching chats. */
+  draftKey: string;
+}
+
+/** Storage can be blocked; the draft then lives in memory only. */
+function readDraft(key: string) {
+  try {
+    return typeof window === "undefined" ? "" : (sessionStorage.getItem(key) ?? "");
+  } catch {
+    return "";
+  }
 }
 
 function hasFinePointer() {
   return typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 }
 
-export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel }: ChatInputProps) {
-  const [input, setInput] = useState("");
+export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel, draftKey }: ChatInputProps) {
+  const [input, setValue] = useState(() => readDraft(draftKey));
+  function setInput(value: string) {
+    setValue(value);
+    try {
+      if (value) sessionStorage.setItem(draftKey, value);
+      else sessionStorage.removeItem(draftKey);
+    } catch {
+      // Blocked storage.
+    }
+  }
   const disabled = loadingHistory;
 
   function handleSend() {

@@ -9,6 +9,7 @@ import { ChatWorkspace, type ChatAgentOption } from "@/features/agent-builder/co
 import { listA2AAgents } from "@/features/agent-builder/lib/a2a-agent-store";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { loadPrebuiltChatOptions } from "@/features/agent-builder/lib/prebuilt-chat-options";
+import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function AgentChatPage() {
   const [agents, remoteAgents, identity] = await Promise.all([listAgents(), listA2AAgents(), validateIdentity()]);
 
+  await importTutorSessions(identity.username);
   const prebuilt = await loadPrebuiltChatOptions(identity.username);
   const options: ChatAgentOption[] = [
     ...prebuilt,

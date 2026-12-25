@@ -14,6 +14,7 @@
  * approvals.
  */
 
+import { getMasterSubjectScope, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
 import { dataLocationFromEnv } from "@/lib/data-dir";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -36,7 +37,7 @@ import {
   needsUserApproval,
 } from "./approval-policy";
 import { HISTORY_WINDOW } from "./compression";
-import { compressionProcessor } from "./compression-processor";
+import { chatSettingsProcessor, compressionProcessor } from "./compression-processor";
 import { loadSelectedTools } from "./mcp-tools";
 import { getObservability } from "./tracing";
 
@@ -194,7 +195,12 @@ function buildPrebuilt(config: AgentConfig, username: string): Agent {
     id: config.id,
     name: config.name,
     description: config.description,
-    instructions: () => prebuiltInstructions(definition.instructions),
+    instructions: async () => {
+      const text = prebuiltInstructions(definition.instructions);
+      if (!definition.usesMasterSubject) return text;
+      const { subject } = await getMasterSubjectScope(username);
+      return `${text}${masterSubjectPromptBlock(subject)}`;
+    },
     model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
     memory: new Memory({
       options: {
@@ -203,7 +209,10 @@ function buildPrebuilt(config: AgentConfig, username: string): Agent {
       },
     }),
     tools: definition.tools?.({ username }) ?? {},
-    inputProcessors: [compressionProcessor(getThreadMemory)],
+    inputProcessors: [
+      compressionProcessor(getThreadMemory),
+      ...(definition.settings ? [chatSettingsProcessor(getThreadMemory, definition.settings)] : []),
+    ],
   });
 }
 

@@ -12,7 +12,7 @@ import { newSeed } from "@/lib/seed";
 import { Button } from "@/components/ui/button";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
-import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
 import { ChatSurface } from "@/features/linguistic/components/ChatSurface";

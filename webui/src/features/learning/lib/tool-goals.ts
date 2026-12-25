@@ -4,6 +4,7 @@
  * plus extra words the directory search understands. Pure data keyed by route, so it adds no tools
  * of its own: the registry stays in learning-sections.ts.
  */
+import { TUTOR_HREF } from "@/features/chat/lib/chat-modes";
 
 export interface ToolGoal {
   id: string;
@@ -18,7 +19,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     label: "Understand a topic",
     picks: [
       { href: "/learning/explainer", why: "You want a direct explanation, in plain words or through questions." },
-      { href: "/chat/tutor", why: "You want to keep asking follow-up questions." },
+      { href: TUTOR_HREF, why: "You want to keep asking follow-up questions." },
       { href: "/learning/key-points", why: "You want the main points first and details only where needed." },
       { href: "/learning/adaptive-tutor", why: "You want it shaped to your level, style, and situation." },
     ],
@@ -94,7 +95,7 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learning/explainer": "explain eli5 feynman socratic analogy understand",
   "/learning/key-points": "summary summarise summarize outline tldr",
   "/learning/adaptive-tutor": "teach lesson level style prompt templates",
-  "/chat/tutor": "chat ask question doubt conversation",
+  [TUTOR_HREF]: "chat ask question doubt conversation",
   "/learning/topic-suggestions": "next subtopic recommend",
   "/learning/pareto-topics": "pareto important essential basics",
   "/learning/topic-of-the-day": "daily today habit",

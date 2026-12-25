@@ -21,7 +21,7 @@ import { FormSection } from "@/components/ui/form-layout";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
-import { chatHeightRef } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { chatHeightRef } from "@/hooks/usePhoneViewport";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import { saveAgentAction } from "../../actions/agent-actions";

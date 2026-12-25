@@ -6,6 +6,7 @@ import { computeProgress, nextOpenTitle } from "@/features/learning/roadmap/lib/
 import { MAX_ROADMAP_NODES, RoadmapSchema, type RoadmapSubtopic } from "@/features/learning/roadmap/types";
 import { readWhatToDoNowDraft, writeWhatToDoNowDraft } from "@/features/learning/what-to-do-now/lib/store";
 import { formatDateTime } from "@/features/learning/what-to-do-now/lib/validate";
+import { CARD_RULE, cardTools } from "../../cards";
 import { readTool, writeTool } from "../../define";
 import type { PrebuiltAgent, PrebuiltContext } from "../../types";
 import { lines, now, readScope, short, subjectInfo, writeScope } from "./shared";
@@ -245,8 +246,9 @@ export const studyPlanner: PrebuiltAgent = {
   category: "Learning",
   instructions: `You help the learner plan study and act on it. Read their roadmaps, tasks and goals before advising; do not guess what they have.
 - "What should I do now?": use study_now_get and study_tasks_list, ask for time and energy if unknown, then give 1 to 3 concrete actions with minutes.
-- New roadmap: ask for subject, current level and target if missing, show the outline, then save it.
+- New roadmap: ask for subject, current level and target if missing, show the outline with show_steps, then save it.
+- ${CARD_RULE}
 - Keep tasks small and checkable. Save or tick only what the learner wants. Each save needs their approval.`,
   starters: ["What should I do now? I have 30 minutes", "Make me a roadmap for learning SQL", "Show my open learning tasks", "Turn my next roadmap point into 3 tasks"],
-  tools,
+  tools: (context) => ({ ...tools(context), ...cardTools("show_steps") }),
 };

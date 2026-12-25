@@ -21,12 +21,16 @@ export interface PrebuiltCard {
   enabled: boolean;
   /** True when it can change app data, after the user approves. */
   writes: boolean;
+  /** Every user has it; it can't be switched off. */
+  alwaysOn: boolean;
   /** The agent's own system prompt, as the app wrote it. */
   instructions: string;
   /** Added to every chat after the instructions. */
   standingRules: string[];
   /** Remembers the user across chats. */
   memory: boolean;
+  /** Makes one more model call after each reply. */
+  keyConcepts: boolean;
   tools: { name: string; description: string; asksFirst: boolean }[];
 }
 
@@ -74,6 +78,7 @@ function Details({ agent, open, onOpenChange }: { agent: PrebuiltCard; open: boo
           )}
         </section>
 
+        {agent.keyConcepts && <p className="text-sm text-muted-foreground">After each reply it makes one more call to your model to list the key concepts.</p>}
         {agent.memory && <p className="text-sm text-muted-foreground">It remembers things about you across chats. You can view and edit that memory in the chat.</p>}
       </DialogContent>
     </Dialog>
@@ -101,7 +106,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           <p className="text-sm text-muted-foreground">{agent.description}</p>
         </div>
         <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-          <Switch checked={enabled} onCheckedChange={toggle} disabled={pending} aria-label={`Use ${agent.name}`} />
+          <Switch checked={enabled} onCheckedChange={toggle} disabled={pending || agent.alwaysOn} aria-label={agent.alwaysOn ? `${agent.name} is always on` : `Use ${agent.name}`} />
         </label>
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">

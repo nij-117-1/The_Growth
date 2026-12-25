@@ -8,6 +8,7 @@
 
 import { randomUUID } from "node:crypto";
 import { memoryResourceId } from "./agent-store";
+import { CONCEPTS_KEY, readConcepts, readSettings, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
 import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
 import { getThreadMemory } from "./mastra-runtime";
 
@@ -90,15 +91,36 @@ export async function findOwnedThread(agentId: string, threadId: string, usernam
   return thread;
 }
 
+const metadataQueue = new Map<string, Promise<unknown>>();
+
+/**
+ * Changes a conversation's title or metadata. Writes to one thread run one at a
+ * time and start from what is stored, so they don't undo each other.
+ */
+function writeThread(threadId: string, change: (metadata: Record<string, unknown>, title: string) => { title?: string; metadata?: Record<string, unknown> }) {
+  const next = (metadataQueue.get(threadId) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(async () => {
+      const thread = await getThreadMemory().getThreadById({ threadId });
+      if (!thread) throw new Error("This conversation no longer exists.");
+      const current = thread.metadata ?? {};
+      const title = thread.title || DEFAULT_THREAD_TITLE;
+      const changed = change(current, title);
+      return getThreadMemory().updateThread({
+        id: threadId,
+        title: changed.title ?? title,
+        metadata: { ...current, ...changed.metadata },
+      });
+    });
+  metadataQueue.set(threadId, next);
+  void next.finally(() => metadataQueue.get(threadId) === next && metadataQueue.delete(threadId)).catch(() => undefined);
+  return next;
+}
+
 /** Renames a conversation the user owns. Keeps its branch metadata. */
 export async function renameOwnedThread(agentId: string, threadId: string, username: string, title: string) {
-  const thread = await findOwnedThread(agentId, threadId, username);
-  if (!thread) throw new Error("This conversation no longer exists.");
-  const updated = await getThreadMemory().updateThread({
-    id: threadId,
-    title,
-    metadata: thread.metadata ?? {},
-  });
+  if (!(await findOwnedThread(agentId, threadId, username))) throw new Error("This conversation no longer exists.");
+  const updated = await writeThread(threadId, () => ({ title }));
   return toChatThread(updated as StoredThread);
 }
 
@@ -110,15 +132,20 @@ export async function deleteOwnedThread(agentId: string, threadId: string, resou
 }
 
 /** Saves or clears (null) a conversation's compression. The caller has checked ownership. */
-export async function saveCompression(
-  thread: { id: string; title?: string | null; metadata?: Record<string, unknown> | null },
-  compression: Compression | null,
-) {
-  await getThreadMemory().updateThread({
-    id: thread.id,
-    title: thread.title || DEFAULT_THREAD_TITLE,
-    metadata: { ...(thread.metadata ?? {}), [COMPRESSION_KEY]: compression },
-  });
+export async function saveCompression(thread: { id: string }, compression: Compression | null) {
+  await writeThread(thread.id, () => ({ metadata: { [COMPRESSION_KEY]: compression } }));
+}
+
+/** Saves a conversation's per-chat settings. The caller has checked ownership. */
+export async function saveThreadSettings(threadId: string, settings: Record<string, string>) {
+  await writeThread(threadId, () => ({ metadata: { [SETTINGS_KEY]: settings } }));
+}
+
+/** Saves the key concepts of one reply. The caller has checked ownership. */
+export async function saveThreadConcepts(threadId: string, key: string, concepts: KeyConcept[]) {
+  await writeThread(threadId, (metadata) => ({
+    metadata: { [CONCEPTS_KEY]: withConcepts(readConcepts(metadata), key, concepts) },
+  }));
 }
 
 /**
@@ -161,6 +188,8 @@ export async function branchOwnedThread(
     rootThreadId: typeof source.metadata?.rootThreadId === "string" ? source.metadata.rootThreadId : sourceThreadId,
     parentThreadId: sourceThreadId,
     forkOrdinal: userOrdinal,
+    [SETTINGS_KEY]: readSettings(source.metadata),
+    [CONCEPTS_KEY]: readConcepts(source.metadata),
     // Always set, so a copy of the source metadata cannot carry a summary past the branch point.
     [COMPRESSION_KEY]: keepCompression ? compression : null,
   };

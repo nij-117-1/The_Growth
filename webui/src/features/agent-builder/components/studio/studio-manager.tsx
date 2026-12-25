@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import type { StudioBody, StudioField, StudioResult, StudioSummary } from "../../lib/studio-config";
 import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";

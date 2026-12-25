@@ -77,7 +77,6 @@ export function isAdmin(identity: UserIdentity): boolean {
 const PAGE_KEY_ALIASES: Record<string, string> = {
   "/chat/agents": "/chat",
   "/chat/personas": "/tools/chatbot",
-  "/chat/tutor": "/learning/tutor-chat",
 };
 
 /** Turns a raw path into a stable page key ("/tools/vision/"  ->  "/tools/vision"). Null if unusable. */

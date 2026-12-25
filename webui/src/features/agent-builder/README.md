@@ -17,6 +17,18 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
 - Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
 
+## Chat features a prebuilt agent can turn on
+
+Set these on its definition (`prebuilt/types.ts`). Saved agents don't have them yet.
+
+- `settings`: fields the user fills in per chat, sent to the model as a system message.
+- `followUps`: one-tap requests under the latest reply.
+- `keyConcepts`: after each reply, one more model call lists the concepts (`lib/key-concepts.ts`).
+- `alwaysOn` is not a field: add the id to `ALWAYS_ON_IDS`.
+- Cards: add `cardTools(...)` to the tools. A card is a display tool whose input the chat draws (`lib/cards.ts`, `components/chat/cards/`). To add one, give it a schema there and a component.
+
+The Tutor (id `builtin-explainer`) replaced Tutor Chat. `lib/tutor-import.ts` turns old sessions in `DATA_DIR/tutor/` into its conversations once, and never changes those files.
+
 ## Rules to keep
 
 - The preview route never runs tools or sub-agents. Running them from a draft would skip the approval rules of a saved agent.

@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useIsPhone } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { VoiceInput } from "@/features/voice";
 import { relativeTime } from "@/lib/utils";
 import { deleteAgentAction, duplicateAgentAction } from "../actions/agent-actions";

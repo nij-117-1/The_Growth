@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, ChevronDown, SlidersHorizontal, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { chatHeightRef } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { chatHeightRef } from "@/hooks/usePhoneViewport";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { goalFrom } from "../../lib/scene";
 

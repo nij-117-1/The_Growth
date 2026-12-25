@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { ExternalLink, ArrowLeft } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { chatHeightRef } from "@/features/learning/tutor-chat/hooks/usePhoneViewport";
+import { chatHeightRef } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import { getPaperAction, type LoadedPaper } from "../../actions/arxiv";
 import { PaperChatPanel } from "../chat/PaperChatPanel";

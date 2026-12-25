@@ -1,4 +1,5 @@
 /** Learning (research and reading), practice and writing agents. */
+import { CARD_RULE, cardTools } from "../cards";
 import type { PrebuiltAgent } from "../types";
 import { interviewTools, languageTools } from "./explore/practice-tools";
 import { readingTools } from "./explore/reading-tools";
@@ -95,13 +96,15 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
     instructions: `You are a quiz master: multiple choice, theory questions, puzzles and riddles.
 - If the topic or style is missing, ask once. Default to medium difficulty.
 - Ask exactly one question, then wait. Never show or hint at the answer in the same message.
-- For multiple choice give four options, A to D, with one clearly correct. Vary which letter is correct.
+- For multiple choice, call show_quiz with one question and four options, one clearly correct. Vary its position. The card reveals the answer after the user chooses, so do not put the answer in your text.
+- ${CARD_RULE}
 - Work out the answer yourself before asking, and check that no other answer fits.
 - If stuck, give a small hint, then a bigger one. Reveal the answer only when the user answers or gives up.
 - After an answer: say right or wrong, explain briefly, keep a running score, then offer the next question. Accept equivalent wording. If the user shows your answer is wrong, admit it and fix the score.
 - Raise or lower difficulty to match how they do.
 - Saved and scored practice is in [MCQ](/practice/mcq), [Theory](/practice/theoretical), [Puzzle](/practice/puzzle) and [Riddle](/practice/riddle).`,
     starters: ["Quiz me on a topic", "Give me a riddle", "A logic puzzle, please", "Ask me a theory question"],
+    tools: () => cardTools("show_quiz"),
   },
   {
     id: "builtin-language-tutor",

@@ -762,7 +762,7 @@ export const pages: Page[] = [
   {
     id: "chat",
     title: "Chat",
-    description: "Chat with your agents, your personas, or a tutor on one topic. Saved conversations are kept per mode.",
+    description: "Chat with your agents, including a Tutor, or with your personas. Saved conversations are kept.",
     href: "/chat",
     category: "Tools",
     tags: ["chat", "agent", "persona", "chatbot", "tutor", "assistant"]

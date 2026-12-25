@@ -1,0 +1,80 @@
+// src/features/agent-builder/lib/cards.ts
+/**
+ * Cards an agent can show in chat. A card is a display tool: its input is what the
+ * card draws, and running it changes nothing. Pure and client-safe, so the tool
+ * (server) and the card (browser) share one schema.
+ */
+import { z } from "zod";
+
+const quiz = z.object({
+  title: z.string().max(200).optional(),
+  questions: z
+    .array(
+      z.object({
+        question: z.string().min(1).max(1000),
+        options: z.array(z.string().min(1).max(500)).min(2).max(6),
+        answerIndex: z.number().int().min(0).describe("0-based position of the correct option"),
+        explanation: z.string().max(1500).describe("Why that option is right"),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+
+const table = z.object({
+  title: z.string().max(200),
+  columns: z.array(z.string().max(100)).min(2).max(5),
+  rows: z.array(z.array(z.string().max(500)).max(5)).min(1).max(20),
+});
+
+const steps = z.object({
+  title: z.string().max(200),
+  steps: z.array(z.object({ title: z.string().min(1).max(200), detail: z.string().max(800).optional() })).min(1).max(20),
+});
+
+export const CARD_TOOLS = {
+  show_quiz: {
+    schema: quiz,
+    description: "Show a multiple-choice quiz as an interactive card. The learner sees the answers only after choosing.",
+  },
+  show_table: { schema: table, description: "Show a comparison as a table card. Each row has one cell per column." },
+  show_steps: { schema: steps, description: "Show a plan or process as a numbered steps card." },
+} as const;
+
+export type CardToolName = keyof typeof CARD_TOOLS;
+export type QuizCardData = z.infer<typeof quiz>;
+export type TableCardData = z.infer<typeof table>;
+export type StepsCardData = z.infer<typeof steps>;
+
+export type Card =
+  | { name: "show_quiz"; data: QuizCardData }
+  | { name: "show_table"; data: TableCardData }
+  | { name: "show_steps"; data: StepsCardData };
+
+export function isCardTool(name: string): name is CardToolName {
+  return Object.hasOwn(CARD_TOOLS, name);
+}
+
+/** The card for a tool call, or null when it is not a card or its input does not fit. */
+export function readCard(name: string, input: unknown): Card | null {
+  if (!isCardTool(name)) return null;
+  const parsed = CARD_TOOLS[name].schema.safeParse(input);
+  if (!parsed.success) return null;
+  if (name === "show_quiz" && (parsed.data as QuizCardData).questions.some((q) => q.answerIndex >= q.options.length)) return null;
+  return { name, data: parsed.data } as Card;
+}
+
+/** The card as Markdown, for exported chats. */
+export function cardToMarkdown(card: Card): string {
+  if (card.name === "show_quiz") {
+    return card.data.questions
+      .map((q, i) => `**${i + 1}. ${q.question}**\n${q.options.map((o) => `- ${o}`).join("\n")}\n\nAnswer: ${q.options[q.answerIndex]}. ${q.explanation}`)
+      .join("\n\n");
+  }
+  if (card.name === "show_table") {
+    const row = (cells: string[]) => `| ${cells.map((c) => c.replaceAll("|", "\\|").replaceAll("\n", " ")).join(" | ")} |`;
+    const { columns, rows, title } = card.data;
+    return [`**${title}**`, "", row(columns), row(columns.map(() => "---")), ...rows.map((r) => row(columns.map((_, i) => r[i] ?? "")))].join("\n");
+  }
+  return [`**${card.data.title}**`, "", ...card.data.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ""}`)].join("\n");
+}

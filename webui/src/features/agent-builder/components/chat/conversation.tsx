@@ -14,7 +14,11 @@ import { toast } from "sonner";
 import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
+import { makeKeyConcepts } from "../../actions/chat-extras-actions";
+import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
+import type { ConceptsState } from "./cards/key-concepts";
 import { ChatInput } from "./chat-input";
+import { ChatSettingsBar } from "./chat-settings-bar";
 import { ChatMessages } from "./chat-messages";
 import { ContextBar } from "./context-bar";
 import { TurnOnButton } from "./turn-on-button";
@@ -31,6 +35,10 @@ interface ConversationProps {
   agentModel?: string;
   /** Example prompts for an empty conversation. */
   starters?: string[];
+  settingFields?: ChatSettingField[];
+  followUps?: FollowUp[];
+  keyConcepts?: boolean;
+  math?: boolean;
   /** False for remote (A2A) agents, which can't be branched. */
   supportsBranching: boolean;
   onMessageSent: () => void;
@@ -54,6 +62,10 @@ export function Conversation({
   agentDescription,
   agentModel,
   starters,
+  settingFields,
+  followUps,
+  keyConcepts,
+  math,
   supportsBranching,
   onMessageSent,
   onBranch,
@@ -71,6 +83,10 @@ export function Conversation({
 
   const [context, setContext] = useState<ChatContext | null>(null);
   const [compressing, setCompressing] = useState(false);
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [concepts, setConcepts] = useState<Record<string, ConceptsState>>({});
+  // A settings save still running, so the next message waits for it.
+  const settingsSave = useRef<Promise<void>>(Promise.resolve());
 
   const transport = useMemo(
     () =>
@@ -103,6 +119,9 @@ export function Conversation({
       setFeedback(history.feedback);
       setFeedbackReasons(history.feedbackReasons);
       setContext(history.context);
+      setSettings(history.settings);
+      // Keeps "loading" and "failed" for replies that have nothing saved yet.
+      setConcepts((current) => ({ ...current, ...history.concepts }));
     },
     [setMessages],
   );
@@ -168,8 +187,28 @@ export function Conversation({
   );
 
   const reload = useCallback(
-    () => loadChatMessages(agentId, threadId).then(applyHistory),
+    () =>
+      loadChatMessages(agentId, threadId).then((history) => {
+        applyHistory(history);
+        return history;
+      }),
     [agentId, threadId, applyHistory],
+  );
+
+  // Written after the reply has finished, so it never holds up the reply or the next message.
+  const listConcepts = useCallback(
+    (history: ChatHistory) => {
+      const last = history.messages.at(-1);
+      if (!keyConcepts || last?.role !== "assistant" || history.concepts[last.id]) return;
+      if (last.parts.some((part) => isToolUIPart(part) && !part.state.startsWith("output-"))) return;
+      if (!last.parts.some((part) => part.type === "text" && part.text)) return;
+      const set = (state: ConceptsState) => setConcepts((current) => ({ ...current, [last.id]: state }));
+      set("loading");
+      makeKeyConcepts(agentId, threadId, last.id)
+        .then((result) => set(result.ok ? result.concepts : "failed"))
+        .catch(() => set("failed"));
+    },
+    [agentId, threadId, keyConcepts],
   );
 
   useEffect(() => {
@@ -204,10 +243,13 @@ export function Conversation({
   useEffect(() => {
     if (wasBusy.current && !busy) {
       onMessageSent();
-      reload().catch(() => undefined);
+      // A stopped or failed reply gets no concepts.
+      reload()
+        .then((history) => status === "ready" && listConcepts(history))
+        .catch(() => undefined);
     }
     wasBusy.current = busy;
-  }, [busy, onMessageSent, reload]);
+  }, [busy, status, onMessageSent, reload, listConcepts]);
 
   // A tool waiting for an admin can only resolve elsewhere, so check for the decision.
   useEffect(() => {
@@ -221,7 +263,7 @@ export function Conversation({
   const handleSend = useCallback(
     (text: string) => {
       if (busy || compressing) return;
-      sendMessage({ text });
+      void settingsSave.current.then(() => sendMessage({ text }));
     },
     [busy, compressing, sendMessage],
   );
@@ -248,8 +290,22 @@ export function Conversation({
           This agent was updated after this conversation started.
         </p>
       )}
+      {settingFields && !loadingHistory && !turnedOff && (
+        <ChatSettingsBar
+          agentId={agentId}
+          threadId={threadId}
+          fields={settingFields}
+          initial={settings}
+          onSaving={(saving) => {
+            settingsSave.current = saving;
+          }}
+        />
+      )}
       <ChatMessages
         messages={messages}
+        concepts={concepts}
+        followUps={turnedOff || awaitingApproval ? undefined : followUps}
+        math={math}
         status={status}
         loadingHistory={loadingHistory}
         agentName={agentName}
@@ -289,7 +345,7 @@ export function Conversation({
           <TurnOnButton agentId={agentId} />
         </div>
       ) : (
-        <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
+        <ChatInput draftKey={`agent-chat.draft.${threadId}`} onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
       )}
     </>
   );

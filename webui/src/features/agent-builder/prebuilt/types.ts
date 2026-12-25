@@ -13,6 +13,24 @@ export interface PrebuiltContext {
   username: string;
 }
 
+/** A value the user sets for one conversation, sent to the model with every message. */
+export interface ChatSettingField {
+  key: string;
+  label: string;
+  placeholder?: string;
+  maxLength: number;
+  multiline?: boolean;
+}
+
+/** A one-tap request offered under the latest reply. */
+export interface FollowUp {
+  label: string;
+  message: string;
+}
+
+/** Agents every user has, without switching them on. */
+export const ALWAYS_ON_IDS: readonly string[] = ["builtin-explainer"];
+
 export interface PrebuiltAgent {
   /** Stable, part of chat URLs and the memory key. Never change it once released. */
   id: `builtin-${string}`;
@@ -27,4 +45,12 @@ export interface PrebuiltAgent {
   tools?: (context: PrebuiltContext) => Record<string, Tool>;
   /** Keeps a working memory per user across chats. */
   memory?: boolean;
+  settings?: ChatSettingField[];
+  followUps?: FollowUp[];
+  /** Lists the key concepts under each reply, with one more model call per reply. */
+  keyConcepts?: boolean;
+  /** Renders $...$ as maths. Off by default, so prices stay prices. */
+  math?: boolean;
+  /** Adds the user's active master subject to the instructions. */
+  usesMasterSubject?: boolean;
 }

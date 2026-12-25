@@ -1,3 +1,4 @@
+// src/hooks/usePhoneViewport.ts
 /**
  * Phone layout helpers for the full-height chat screens (below 768px).
  */
