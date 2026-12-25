@@ -18,6 +18,7 @@ import { usePersistedState } from "@/features/learning/explainer/hooks/usePersis
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { askAction, coachAction, guessAction, hintAction, startGameAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import {
   GameStartFormSchema,
   RANDOM_CHOICE,
@@ -62,7 +63,7 @@ async function playTurn({ session: game, kind, text }: Turn): Promise<Move["appl
   const said = (content: string) => ({ role: "user" as const, content });
 
   if (kind === "ask") {
-    const reply = await askAction({ mystery_item, category, question: text });
+    const reply = unwrapAction(await askAction({ mystery_item, category, question: text }));
     const content = reply.is_guess
       ? "That names an answer, so it counts as a guess. Press **Guess** to lock it in."
       : `**${ASK_LABELS[reply.answer]}** ${reply.explanation}`;
@@ -74,7 +75,7 @@ async function playTurn({ session: game, kind, text }: Turn): Promise<Move["appl
   }
 
   if (kind === "guess") {
-    const reply = await guessAction({ mystery_item, category, difficulty, guess: text });
+    const reply = unwrapAction(await guessAction({ mystery_item, category, difficulty, guess: text }));
     return (current) => {
       const guesses = [...current.guesses, text];
       const answer = `The answer was **${current.mystery_item}**.\n\n**Fun fact:** ${current.fun_fact}`;
@@ -93,7 +94,7 @@ async function playTurn({ session: game, kind, text }: Turn): Promise<Move["appl
   }
 
   if (kind === "hint") {
-    const reply = await hintAction({ mystery_item, category, previous_hints: game.hints });
+    const reply = unwrapAction(await hintAction({ mystery_item, category, previous_hints: game.hints }));
     return (current) => ({
       ...current,
       hints: reply.hints_used,
@@ -101,13 +102,13 @@ async function playTurn({ session: game, kind, text }: Turn): Promise<Move["appl
     });
   }
 
-  const reply = await coachAction({
+  const reply = unwrapAction(await coachAction({
     mystery_item,
     category,
     failed_guesses: game.guesses,
     questions: game.asked ?? [],
     hint_number: game.hints.length,
-  });
+  }));
   const parts = [`**Coach:** ${reply.coaching}`, `**Try this:** ${reply.framework}`];
   if (reply.partial_reveal) parts.push(`**Partial reveal:** ${reply.partial_reveal}`);
   return (current) => ({ ...current, log: [...current.log, say(parts.join("\n\n"))] });
@@ -136,7 +137,7 @@ export function GuessGamePage() {
   const [turnLabel, setTurnLabel] = useState("");
 
   const start = useToolRequest<{ values: GameStartFormValues; seen: string[] }, GameStartResponse>({
-    run: ({ values, seen }) => startGameAction(values, seen),
+    run: ({ values, seen }) => startGameAction(values, seen).then(unwrapAction),
     onSuccess: (result, input) => {
       setGuessDraft("");
       // Store the category and difficulty the server used, so "Random" is never saved as a setting.

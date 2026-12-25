@@ -10,6 +10,8 @@ import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { activePath, currentStage } from "../lib/paths";
 import { readDayLogs, readPaths, updatePaths } from "../lib/store";
 import { PACKS, type ActionResult } from "../types";
+import type { LogOutcome } from "./lib/log-entry";
+import { syncPracticeLog } from "./lib/practice";
 import { bodyToday, buildSession, nextCheckpoint, phaseFor, sessionKey } from "./lib/plan";
 import { readToday, updateToday } from "./lib/store";
 import { MINUTE_CHOICES, type SavedSteps } from "./types";
@@ -26,24 +28,28 @@ const GONE = { ok: false, error: "Your path has changed. Reload the page." } as 
 
 const doneSchema = z.object({ pathId: id, checkpointId: id, minutes: z.number().int().min(1).max(240), done: z.boolean() });
 
-/** Marks today's session on a checkpoint as done, or takes that back. */
-export async function markDoneAction(input: z.input<typeof doneSchema>): Promise<ActionResult<null>> {
+/** Marks today's session on a checkpoint as done, or takes that back. The practice log follows. */
+export async function markDoneAction(input: z.input<typeof doneSchema>): Promise<ActionResult<{ log: LogOutcome }>> {
   try {
     const { username } = await validateIdentity();
     const parsed = doneSchema.safeParse(input);
     if (!parsed.success) return GONE;
     const { done, ...entry } = parsed.data;
     const path = (await readPaths(username)).paths.find((item) => item.id === entry.pathId);
-    if (!path?.stages.some((stage) => stage.checkpoints.some((item) => item.id === entry.checkpointId))) return GONE;
+    const checkpoint = path?.stages.flatMap((stage) => stage.checkpoints).find((item) => item.id === entry.checkpointId);
+    if (!checkpoint) return GONE;
     const date = dateKey(new Date());
+    let phase = phaseFor([], entry.checkpointId, date);
     await updateToday(username, (doc) => {
+      phase = phaseFor(doc.done, entry.checkpointId, date);
       const others = doc.done.filter(
         (item) => !(item.date === date && item.pathId === entry.pathId && item.checkpointId === entry.checkpointId),
       );
       return { ...doc, done: done ? [...others, { ...entry, date }].slice(-800) : others };
     });
+    const log = await syncPracticeLog(username, { ...entry, date, topic: checkpoint.text, phase }, done);
     revalidatePath("/path");
-    return { ok: true, data: null };
+    return { ok: true, data: { log } };
   } catch (error) {
     return fail(error);
   }

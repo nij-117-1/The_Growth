@@ -30,14 +30,18 @@ import {
 import type { ActionResult, Milestone, MilestoneDraft, MilestoneStatus, MilestonesData, TreeOption } from "../types";
 import { nextMilestone, progressPercent, sortMilestones } from "../lib/milestones";
 import { describeLink } from "../lib/tree-link";
+import type { PathLink } from "@/features/growth/lib/links";
 import { EMPTY_DRAFT } from "./DraftFields";
 import { MilestoneCard } from "./MilestoneCard";
 import { MilestoneFormDialog } from "./MilestoneFormDialog";
+import { PathSteps } from "./PathSteps";
 import { PortfolioView } from "./PortfolioView";
 import { SuggestPanel } from "./SuggestPanel";
 
 interface MilestonesPageProps {
   initial: ActionResult<MilestonesData>;
+  /** The active My Path, offered as milestones. Null or absent when there is none. */
+  path?: PathLink | null;
 }
 
 const OFFLINE = "Could not reach the server. Check your connection and try again.";
@@ -51,7 +55,7 @@ function liveLink(milestone: Milestone, trees: readonly TreeOption[]): { treeId?
   return link.topic ? { treeId: milestone.treeId } : {};
 }
 
-export function MilestonesPage({ initial }: MilestonesPageProps) {
+export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
   const [data, setData] = useState<MilestonesData | null>(initial.ok ? initial.data : null);
   const [milestones, setMilestones] = useState<Milestone[]>(initial.ok ? sortMilestones(initial.data.milestones) : []);
   const [loadError, setLoadError] = useState<string | null>(initial.ok ? null : initial.error);
@@ -248,6 +252,15 @@ export function MilestonesPage({ initial }: MilestonesPageProps) {
                     ))}
                   </ol>
                 )}
+                {path ? (
+                  <PathSteps
+                    path={path}
+                    milestones={milestones}
+                    subjectName={subject.name}
+                    disabled={busy}
+                    onAdd={(draft) => void apply((id) => addMilestonesAction(id, [draft]))}
+                  />
+                ) : null}
               </div>
               <div id="suggest-panel" className={`${suggestFirst} ${suggestPhone} lg:sticky lg:top-4`}>
                 <SuggestPanel

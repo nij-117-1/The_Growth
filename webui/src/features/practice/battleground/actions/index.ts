@@ -18,6 +18,7 @@ import {
   generateBattleSetup,
   generateOpeningChallenge,
 } from "../lib/generate";
+import { UserFacingError } from "@/lib/action-result";
 import {
   BattleDebriefRequestSchema,
   BattleOpeningRequestSchema,
@@ -41,6 +42,8 @@ async function attempt<T>(failure: string, run: () => Promise<T>): Promise<Actio
   try {
     return { ok: true, data: await run() };
   } catch (error) {
+    // Messages written for the user (AI not set up, rate limit) are shown as they are.
+    if (error instanceof UserFacingError) return { ok: false, error: error.message };
     console.error("[battleground] model step failed:", error);
     return { ok: false, error: failure };
   }

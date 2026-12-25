@@ -13,6 +13,7 @@ import {
   Languages,
   CreditCard,
   Brush,
+  Flag,
   FolderOpen,
   HeartHandshake,
   Lightbulb,
@@ -119,7 +120,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     icon: Route,
     homeHref: "/path",
     groups: [
-      { items: [{ label: "Today", href: "/path", icon: Sun }, { label: "Path map", href: "/path/map", icon: MapIcon }] },
+      { items: [{ label: "Today", href: "/path", icon: Sun }, { label: "Path map", href: "/path/map", icon: MapIcon }, { label: "My goal", href: "/start", icon: Flag }] },
       {
         label: "Grow",
         items: [

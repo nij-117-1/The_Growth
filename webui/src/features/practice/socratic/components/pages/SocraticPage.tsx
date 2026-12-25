@@ -27,6 +27,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { ChatTranscript } from "@/features/practice/components/chat/ChatTranscript";
 import { ChatComposer } from "@/features/practice/components/chat/ChatComposer";
 import type { PracticeChatMessage } from "@/features/practice/components/chat/types";
+import { unwrapAction } from "@/lib/action-result";
 import { challengeStatementAction } from "../../actions/challenge";
 import { synthesizeDiscussionAction } from "../../actions/synthesize";
 import { confidenceLevelOptions, focusOptions } from "../../lib/options";
@@ -62,24 +63,28 @@ export function SocraticPage() {
   const [statement, setStatement] = useState("");
 
   const challenge = useToolRequest<ChallengeRequest, SocraticChallenge>({
-    run: ({ statement: userStatement, history, confidence: level, focus: mode }) =>
-      challengeStatementAction({
-        conversation_history: history,
-        user_statement: userStatement,
-        confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
-        focus: mode,
-      }),
+    run: async ({ statement: userStatement, history, confidence: level, focus: mode }) =>
+      unwrapAction(
+        await challengeStatementAction({
+          conversation_history: history,
+          user_statement: userStatement,
+          confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
+          focus: mode,
+        }),
+      ),
     onSuccess: (result) => {
       messages.setValue([...messages.value, { role: "assistant", content: formatChallenge(result) }]);
     },
   });
 
   const wrapUp = useToolRequest<{ history: string[]; confidence: string }, SocraticSynthesis>({
-    run: ({ history, confidence: level }) =>
-      synthesizeDiscussionAction({
-        conversation_history: history,
-        confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
-      }),
+    run: async ({ history, confidence: level }) =>
+      unwrapAction(
+        await synthesizeDiscussionAction({
+          conversation_history: history,
+          confidence_level: sanitizeConfidence(level) as "low" | "medium" | "high" | "certain",
+        }),
+      ),
     onSuccess: (result) => {
       messages.setValue([
         ...messages.value,

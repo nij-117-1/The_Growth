@@ -5,6 +5,7 @@
  * Every batch and topic gets a UUID, and suggestions use a random angle and a
  * higher temperature so repeated requests differ.
  */
+import { UserFacingError } from "@/lib/action-result";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -84,7 +85,7 @@ export async function suggestDebateTopics(input: TopicSuggestionsRequest): Promi
     toolName: "return_debate_topics",
     toolDescription: "Return six debate topics, each a clear and arguable proposition.",
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return {
     batchId,
     topics: result.data.topics.map((text) => ({ id: globalThis.crypto.randomUUID(), text })),
@@ -108,6 +109,6 @@ export async function improveDebateTopic(input: ImproveTopicRequest): Promise<Im
     toolName: "return_improved_debate_topic",
     toolDescription: "Return the improved debate topic as one arguable proposition.",
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return { id: globalThis.crypto.randomUUID(), topic: result.data.improved_topic, status: "success" };
 }

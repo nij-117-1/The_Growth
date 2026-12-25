@@ -1,52 +1,40 @@
 // src/features/practice/simulator/lib/store.ts
 /**
- * File-backed storage for simulator runs. One JSON file under DATA_DIR, scoped by owner and
- * master subject. Writes go through one queue and a temp file that is renamed into place, the same
- * pattern as the saved-projects store. This does not protect against two server processes writing
- * at once.
+ * File-backed storage for simulator runs. One JSON file under DATA_DIR, scoped by owner and master
+ * subject. Each read-modify-write runs under the file lock (safe across processes) and is written
+ * atomically. A damaged or unreadable file throws and is never overwritten. Items that fail
+ * validation are kept in the file unchanged.
  */
 import "server-only";
-import { promises as fs } from "fs";
-import path from "path";
+import { UserFacingError } from "@/lib/action-result";
 import { dataPath } from "@/lib/data-dir";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { SimRunSchema, type SimRun } from "../types";
+import { capPerOwner, documentItems, type StoreDocument } from "./store-core";
+import { loadStoreDocument, updateStoreDocument } from "./store-file";
 
 const DB_PATH = dataPath("practice-simulator.json");
+const KEY = "runs";
 
-/** Most runs kept per install. The least recently updated are dropped first. */
+/**
+ * Most runs kept for each owner. When an owner goes over, that owner's least recently updated runs
+ * are dropped. Runs of other owners are never evicted.
+ */
 export const MAX_RUNS = 200;
 
-let writeQueue: Promise<unknown> = Promise.resolve();
-
-function serialize<T>(task: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(task, task);
-  writeQueue = run.catch(() => undefined);
-  return run;
+function parseRun(raw: unknown): SimRun | null {
+  const check = SimRunSchema.safeParse(raw);
+  return check.success ? check.data : null;
 }
 
-async function readAll(): Promise<SimRun[]> {
-  try {
-    const data = await fs.readFile(DB_PATH, "utf8");
-    if (!data.trim()) return [];
-    const parsed = JSON.parse(data) as { runs?: unknown };
-    if (!Array.isArray(parsed.runs)) return [];
-    const runs: SimRun[] = [];
-    for (const item of parsed.runs) {
-      const check = SimRunSchema.safeParse(item);
-      if (check.success) runs.push(check.data);
-    }
-    return runs;
-  } catch {
-    return [];
-  }
-}
-
-async function writeAll(runs: SimRun[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  const tmp = `${DB_PATH}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify({ runs }, null, 2), "utf8");
-  await fs.rename(tmp, DB_PATH);
+function capRuns(doc: StoreDocument<SimRun>, keepId: string): StoreDocument<SimRun> {
+  return capPerOwner(doc, {
+    cap: MAX_RUNS,
+    ownerOf: (run) => run.owner,
+    updatedAtOf: (run) => run.updatedAt,
+    idOf: (run) => run.id,
+    keepId,
+  });
 }
 
 function inScope(run: SimRun, owner: string, scope: MasterSubjectScope): boolean {
@@ -55,39 +43,42 @@ function inScope(run: SimRun, owner: string, scope: MasterSubjectScope): boolean
 
 /** Runs for the owner under the active master subject, most recently updated first. */
 export async function listRuns(owner: string, scope: MasterSubjectScope): Promise<SimRun[]> {
-  const all = await readAll();
-  return all
+  const doc = await loadStoreDocument(DB_PATH, KEY, parseRun);
+  return documentItems(doc)
     .filter((run) => inScope(run, owner, scope))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function getRun(owner: string, scope: MasterSubjectScope, id: string): Promise<SimRun | null> {
-  const all = await readAll();
-  return all.find((run) => run.id === id && inScope(run, owner, scope)) ?? null;
+  const doc = await loadStoreDocument(DB_PATH, KEY, parseRun);
+  return documentItems(doc).find((run) => run.id === id && inScope(run, owner, scope)) ?? null;
 }
 
 /** Adds or replaces one run. Only the owner's run in scope can be replaced. */
 export function saveRun(run: SimRun, owner: string, scope: MasterSubjectScope): Promise<SimRun> {
-  return serialize(async () => {
-    const all = await readAll();
-    const index = all.findIndex((item) => item.id === run.id);
-    if (index >= 0 && !inScope(all[index], owner, scope)) throw new Error("Run not found");
-    if (index >= 0) all[index] = run;
-    else all.push(run);
-    const kept = all
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, MAX_RUNS);
-    await writeAll(kept);
-    return run;
+  return updateStoreDocument(DB_PATH, KEY, parseRun, (doc) => {
+    const entries = [...doc.entries];
+    const index = entries.findIndex((entry) => entry.value?.id === run.id);
+    if (index >= 0) {
+      const existing = entries[index].value;
+      if (!existing || !inScope(existing, owner, scope)) {
+        throw new UserFacingError("This run was not found.");
+      }
+      entries[index] = { raw: run, value: run };
+    } else {
+      entries.push({ raw: run, value: run });
+    }
+    return { doc: capRuns({ ...doc, entries }, run.id), result: run };
   });
 }
 
 export function deleteRun(owner: string, scope: MasterSubjectScope, id: string): Promise<boolean> {
-  return serialize(async () => {
-    const all = await readAll();
-    const target = all.find((run) => run.id === id);
-    if (!target || !inScope(target, owner, scope)) return false;
-    await writeAll(all.filter((run) => run.id !== id));
-    return true;
+  return updateStoreDocument(DB_PATH, KEY, parseRun, (doc) => {
+    const target = documentItems(doc).find((run) => run.id === id);
+    if (!target || !inScope(target, owner, scope)) return { doc, result: false };
+    return {
+      doc: { ...doc, entries: doc.entries.filter((entry) => entry.value?.id !== id) },
+      result: true,
+    };
   });
 }

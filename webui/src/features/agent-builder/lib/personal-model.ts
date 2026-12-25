@@ -1,7 +1,7 @@
 // src/features/agent-builder/lib/personal-model.ts
 /**
  * Personal agents: a user's own instructions and model settings, seen only by
- * them. They have no tools. These replaced the old chat personas. Pure.
+ * them. Their only tools are the canvas ones, when a chat has a canvas. These replaced the old chat personas. Pure.
  */
 export interface PersonalAgent {
   /** Starts with "my-", which no saved or prebuilt agent does. */
@@ -19,6 +19,8 @@ export interface PersonalAgent {
   starters: string[];
   /** Reads each finished reply aloud. */
   autoSpeak: boolean;
+  /** New chats start with a canvas. Each chat can switch it. */
+  canvas?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -52,6 +54,7 @@ export const EMPTY_PERSONAL_DRAFT: PersonalDraft = {
   maxTokens: 0,
   starters: [],
   autoSpeak: false,
+  canvas: false,
 };
 
 export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
@@ -66,6 +69,7 @@ export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
     maxTokens: persona.maxTokens,
     starters: persona.starters,
     autoSpeak: persona.autoSpeak,
+    canvas: persona.canvas === true,
   };
 }
 
@@ -119,6 +123,7 @@ function cleanDraft(draft: PersonalDraft): PersonalDraft {
     maxTokens: Math.round(draft.maxTokens),
     starters: cleanStarters(draft.starters),
     autoSpeak: draft.autoSpeak === true,
+    canvas: draft.canvas === true,
   };
 }
 
@@ -174,6 +179,7 @@ export function normalizePersonalAgents(value: unknown): PersonalAgent[] {
         maxTokens: number(raw.maxTokens, 0),
         starters,
         autoSpeak: raw.autoSpeak === true,
+        canvas: raw.canvas === true,
         createdAt: text(raw.createdAt) || epoch,
         updatedAt: text(raw.updatedAt) || epoch,
       },

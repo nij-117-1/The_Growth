@@ -19,6 +19,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
+import { unwrapAction } from "@/lib/action-result";
 import { startCoachAction } from "../../actions/coach";
 import { trainObservationAction } from "../../actions/train";
 import { imageToDataUrl } from "../../lib/image";
@@ -110,14 +111,16 @@ export function ObservationTrainerPage() {
 
   const tool = useToolRequest<ScoreInput, TrainResponse>({
     run: async ({ values, image }) =>
-      trainObservationAction({
-        image,
-        user_observations: values.user_observations.trim(),
-        training_scenario: values.training_scenario.trim(),
-        reveal_hidden: values.reveal_hidden,
-        context_category: values.context_category.trim() || undefined,
-        training_focus: values.training_focus.trim() || undefined,
-      }),
+      unwrapAction(
+        await trainObservationAction({
+          image,
+          user_observations: values.user_observations.trim(),
+          training_scenario: values.training_scenario.trim(),
+          reveal_hidden: values.reveal_hidden,
+          context_category: values.context_category.trim() || undefined,
+          training_focus: values.training_focus.trim() || undefined,
+        }),
+      ),
     onSuccess: (next, input) => {
       persisted.setResult((previous) => {
         const past = previous?.history ?? (previous ? [previous.evaluation.score] : []);
@@ -133,12 +136,14 @@ export function ObservationTrainerPage() {
       const training_scenario = values.training_scenario.trim();
       const focus = values.training_focus.trim();
       const context = values.context_category.trim();
-      const { ground_truth } = await startCoachAction({
-        image,
-        training_scenario,
-        context_category: context || undefined,
-        training_focus: focus || undefined,
-      });
+      const { ground_truth } = unwrapAction(
+        await startCoachAction({
+          image,
+          training_scenario,
+          context_category: context || undefined,
+          training_focus: focus || undefined,
+        }),
+      );
       return {
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         imageSrc: image,

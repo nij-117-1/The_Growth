@@ -16,6 +16,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { InputField, SliderField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { generateMcqAction } from "../../actions/generateMcq";
 import { McqFormSchema, type McqFormValues, type McqItem, type McqResponse } from "../../types";
 import { mcqDifficultyLevelOptions, mcqQuestionTypeOptions } from "../../lib/options";
@@ -47,7 +48,7 @@ export function McqForm() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<McqFormValues, McqResponse>({
-    run: generateMcqAction,
+    run: async (values) => unwrapAction(await generateMcqAction(values)),
     onSuccess: persisted.setResult,
   });
 
@@ -56,7 +57,7 @@ export function McqForm() {
     run: async (values) => {
       const previous = pendingAppend.current;
       pendingAppend.current = null;
-      const next = await generateMcqAction(values);
+      const next = unwrapAction(await generateMcqAction(values));
       return previous && previous.length > 0
         ? { ...next, questions: [...previous, ...next.questions] }
         : next;

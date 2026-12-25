@@ -19,6 +19,7 @@ import type { FieldOption } from "@/features/learning/explainer/components/field
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
+import { unwrapAction } from "@/lib/action-result";
 import { evaluateSubmissionAction } from "../../actions/evaluate";
 import { GraderFormSchema, type GraderFormValues, type GradingResponse } from "../../types";
 import { GraderFeedback } from "../results/GraderFeedback";
@@ -70,8 +71,8 @@ export function GraderPage() {
   const [inputError, setInputError] = useState<string | null>(null);
 
   const tool = useToolRequest<{ values: GraderFormValues; file: File | null }, GradingResponse>({
-    run: ({ values, file: image }) =>
-      evaluateSubmissionAction({ ...values, image }),
+    run: async ({ values, file: image }) =>
+      unwrapAction(await evaluateSubmissionAction({ ...values, image })),
     onSuccess: (grade, { values }) =>
       persisted.setResult((previous) => ({
         ...grade,

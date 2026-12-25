@@ -1,27 +1,28 @@
 // src/features/navigation/components/AreaLinks.tsx
 /**
  * Desktop navbar links to each area, with the current area marked.
- * Daily areas stay in the bar; the rest sit in a "More" menu so the bar fits
- * at 1280px. The "More" trigger is marked current when one of its areas is open.
+ * Primary areas (see area-links.ts) stay in the bar; pinned pages and the rest sit
+ * in a "More" menu. The "More" trigger is marked current when one of its areas is open.
  * Hidden below xl, where the drawer replaces it.
  */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { usePins } from "../hooks/usePins";
+import { isAdminHref } from "../lib/pins";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
-
-/** Areas shown directly in the bar. Everything else goes under "More". */
-const PRIMARY_AREA_KEYS = new Set(["dashboard", "growth", "learning", "practice", "linguistic", "tools", "notes", "tasks", "chat", "gym", "path"]);
 
 const linkBase =
   "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -39,8 +40,10 @@ function linkClass(current: boolean) {
 export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const links = visibleAreaLinks(isAdmin);
-  const primary = links.filter((link) => PRIMARY_AREA_KEYS.has(link.key));
-  const overflow: AreaLink[] = links.filter((link) => !PRIMARY_AREA_KEYS.has(link.key));
+  const primary = links.filter((link) => link.primary);
+  const overflow: AreaLink[] = links.filter((link) => !link.primary);
+  const { pins } = usePins();
+  const pinned = pins.filter((pin) => isAdmin || !isAdminHref(pin.href));
   const overflowCurrent = overflow.some((link) => isAreaCurrent(pathname, link));
 
   return (
@@ -69,7 +72,21 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
               <ChevronDown className="size-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuContent align="start" className="max-h-[70dvh] w-56 overflow-y-auto">
+            {pinned.length > 0 && (
+              <>
+                <DropdownMenuLabel>Pinned</DropdownMenuLabel>
+                {pinned.map((pin) => (
+                  <DropdownMenuItem key={pin.href} asChild>
+                    <Link href={pin.href} className="flex cursor-pointer items-center gap-2 py-2">
+                      <Star className="size-4 fill-current text-primary" aria-hidden="true" />
+                      <span className="truncate">{pin.title}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+              </>
+            )}
             {overflow.map((link) => {
               const current = isAreaCurrent(pathname, link);
               return (

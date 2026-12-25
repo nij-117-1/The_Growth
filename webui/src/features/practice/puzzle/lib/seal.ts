@@ -6,6 +6,7 @@
  */
 import "server-only";
 import { decryptSecret, encryptSecret } from "@/features/ai/lib/crypto";
+import { UserFacingError } from "@/lib/action-result";
 
 export function sealSolution(solution: string): string {
   return encryptSecret(solution);
@@ -16,6 +17,6 @@ export function openSolution(sealed: string): string {
   try {
     return decryptSecret(sealed);
   } catch {
-    throw new Error("This puzzle can no longer be checked. Generate a new puzzle to keep going.");
+    throw new UserFacingError("This puzzle can no longer be checked. Generate a new puzzle to keep going.");
   }
 }

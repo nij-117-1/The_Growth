@@ -18,6 +18,7 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import {
   evaluatePuzzleAction,
   generatePuzzleAction,
@@ -79,7 +80,7 @@ export function PuzzlePage() {
   };
 
   const generate = useToolRequest<PuzzleFormValues, PuzzleResponse>({
-    run: generatePuzzleAction,
+    run: async (values) => unwrapAction(await generatePuzzleAction(values)),
     onSuccess: (result) => {
       const values = persisted.form.getValues();
       evaluate.reset();
@@ -112,7 +113,7 @@ export function PuzzlePage() {
     run: async ({ roundId, answer, ...request }) => ({
       roundId,
       answer,
-      evaluation: await evaluatePuzzleAction(request),
+      evaluation: unwrapAction(await evaluatePuzzleAction(request)),
     }),
     onSuccess: (result) => {
       round.setValue((current) => {
@@ -128,7 +129,7 @@ export function PuzzlePage() {
   // Each request carries the round id it was made for, so a late response
   // from an earlier puzzle is dropped instead of applied to the current one.
   const hint = useToolRequest<PuzzleHintRequest & { roundId: string }, RoundScoped<PuzzleHintResponse>>({
-    run: async ({ roundId, ...request }) => ({ ...(await puzzleHintAction(request)), roundId }),
+    run: async ({ roundId, ...request }) => ({ ...unwrapAction(await puzzleHintAction(request)), roundId }),
     onSuccess: (result) => {
       round.setValue((current) => {
         if (!current || current.id !== result.roundId) return current;
@@ -137,7 +138,7 @@ export function PuzzlePage() {
     },
   });
   const reveal = useToolRequest<PuzzleRevealRequest & { roundId: string }, RoundScoped<PuzzleRevealResponse>>({
-    run: async ({ roundId, ...request }) => ({ ...(await revealPuzzleSolutionAction(request)), roundId }),
+    run: async ({ roundId, ...request }) => ({ ...unwrapAction(await revealPuzzleSolutionAction(request)), roundId }),
     onSuccess: (result) => {
       round.setValue((current) => {
         if (!current || current.id !== result.roundId) return current;

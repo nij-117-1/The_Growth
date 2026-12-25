@@ -11,14 +11,19 @@ import { messageText } from "../../lib/chat-export";
 import { errorText } from "../../lib/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { toast } from "sonner";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useIsPhone } from "@/hooks/usePhoneViewport";
+import { setChatCanvas } from "../../actions/canvas-actions";
 import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
 import { makeKeyConcepts } from "../../actions/chat-extras-actions";
 import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
 import type { ConceptsState } from "./cards/key-concepts";
+import { CanvasBar } from "./canvas-bar";
+import { CanvasPanel } from "./canvas-panel";
 import { ChatInput } from "./chat-input";
 import { ChatSettingsBar } from "./chat-settings-bar";
 import { ChatMessages } from "./chat-messages";
@@ -57,6 +62,8 @@ interface ConversationProps {
   turnedOff?: boolean;
   /** The agent was edited after this conversation started. */
   updatedNote?: boolean;
+  /** The canvas was opened, so the page can make room for it. */
+  onCanvasOpen?: () => void;
 }
 
 export function Conversation({
@@ -80,6 +87,7 @@ export function Conversation({
   onPendingSent,
   turnedOff,
   updatedNote,
+  onCanvasOpen,
 }: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [adminPending, setAdminPending] = useState<string[]>([]);
@@ -90,6 +98,11 @@ export function Conversation({
   const [compressing, setCompressing] = useState(false);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [concepts, setConcepts] = useState<Record<string, ConceptsState>>({});
+  // Null until loaded, and for remote agents.
+  const [canvas, setCanvas] = useState<boolean | null>(null);
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [canvasSaving, setCanvasSaving] = useState(false);
+  const isPhone = useIsPhone();
   // A settings save still running, so the next message waits for it.
   const settingsSave = useRef<Promise<void>>(Promise.resolve());
 
@@ -125,11 +138,49 @@ export function Conversation({
       setFeedbackReasons(history.feedbackReasons);
       setContext(history.context);
       setSettings(history.settings);
+      setCanvas(history.canvas);
       // Keeps "loading" and "failed" for replies that have nothing saved yet.
       setConcepts((current) => ({ ...current, ...history.concepts }));
     },
     [setMessages],
   );
+
+  // Finished canvas changes by the agent. The panel reloads when this grows.
+  const canvasWrites = messages
+    .flatMap((message) => message.parts)
+    .filter((part) => isToolUIPart(part) && part.state === "output-available" && ["canvas_edit", "canvas_write"].includes(getToolName(part))).length;
+  // A change made while replying opens the canvas. Loading an old chat does not.
+  const [seenWrites, setSeenWrites] = useState(canvasWrites);
+  if (canvasWrites !== seenWrites) {
+    setSeenWrites(canvasWrites);
+    // A phone would cover the reply, so there the user opens it.
+    if (busy && canvasWrites > seenWrites && !isPhone) setCanvasOpen(true);
+  }
+  const showCanvas = canvas === true && canvasOpen && !turnedOff;
+
+  useEffect(() => {
+    if (showCanvas && !isPhone) onCanvasOpen?.();
+    // Only when it opens, so the user can bring the chat list back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCanvas]);
+
+  function toggleCanvas(on: boolean) {
+    setCanvas(on);
+    setCanvasOpen(on);
+    setCanvasSaving(true);
+    // The next message waits for the switch, so it runs with the right tools.
+    settingsSave.current = setChatCanvas(agentId, threadId, on)
+      .then((result) => {
+        if (result.ok) return;
+        setCanvas(!on);
+        toast.error(result.error);
+      })
+      .catch(() => {
+        setCanvas(!on);
+        toast.error("Could not switch the canvas. Try again.");
+      })
+      .finally(() => setCanvasSaving(false));
+  }
 
   // Tell the user when an admin's decision arrives, since the paused reply then carries on by itself.
   const wasWaitingForAdmin = useRef(false);
@@ -293,8 +344,13 @@ export function Conversation({
     [addToolApprovalResponse],
   );
 
+  const panel = (
+    <CanvasPanel agentId={agentId} threadId={threadId} refreshKey={canvasWrites} busy={busy} onClose={() => setCanvasOpen(false)} />
+  );
+
   return (
-    <>
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
       {updatedNote && messages.length > 0 && (
         <p className="shrink-0 border-b bg-muted/40 px-4 py-1.5 text-center text-xs text-muted-foreground">
           This agent was updated after this conversation started.
@@ -349,6 +405,9 @@ export function Conversation({
           onPendingChange={setCompressing}
         />
       )}
+      {canvas !== null && !turnedOff && (
+        <CanvasBar on={canvas} open={canvasOpen} disabled={busy || canvasSaving || awaitingApproval} onToggle={toggleCanvas} onOpenChange={setCanvasOpen} />
+      )}
       {turnedOff ? (
         <div className="flex shrink-0 flex-col items-center gap-2 border-t px-4 py-3 text-center text-sm text-muted-foreground">
           <p>{agentName} is turned off.</p>
@@ -357,6 +416,21 @@ export function Conversation({
       ) : (
         <ChatInput draftKey={`agent-chat.draft.${threadId}`} onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
       )}
-    </>
+      </div>
+      {showCanvas && !isPhone && (
+        <aside aria-label="Canvas" className="min-h-0 w-1/2 min-w-80 shrink-0 border-l">
+          {panel}
+        </aside>
+      )}
+      {isPhone && (
+        <Sheet open={showCanvas} onOpenChange={setCanvasOpen}>
+          <SheetContent side="right" showCloseButton={false} className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none">
+            <SheetTitle className="sr-only">Canvas</SheetTitle>
+            <SheetDescription className="sr-only">The document of this chat.</SheetDescription>
+            <div className="min-h-0 flex-1">{panel}</div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
   );
 }

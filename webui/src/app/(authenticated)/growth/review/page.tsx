@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/common/components/page-header";
 import { PastReviews } from "@/features/growth/components/PastReviews";
 import { WeeklyReviewForm } from "@/features/growth/components/WeeklyReviewForm";
+import { WeekRecapPanel } from "@/features/growth/components/WeekRecapPanel";
 import { loadReviews } from "@/features/growth/lib/data";
+import { loadWeekRecap } from "@/features/growth/lib/recap";
 import { previousWeekStart, weekStart } from "@/features/growth/lib/reviews";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -26,7 +28,7 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/gro
   const last = choice ? choice === "last" : now.getDay() === 1;
   const week = last ? previousWeekStart(now) : weekStart(now);
   // A damaged file throws here on purpose: showing an empty form would invite overwriting it.
-  const reviews = await loadReviews(identity.username);
+  const [reviews, recap] = await Promise.all([loadReviews(identity.username), loadWeekRecap(identity.username, week)]);
   const saved = reviews.find((review) => review.week === week) ?? null;
 
   return (
@@ -57,12 +59,15 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/gro
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {/* Keyed by week so switching weeks starts from that week's saved text. */}
         <WeeklyReviewForm key={week} week={week} saved={saved} />
-        <section aria-labelledby="past-reviews">
-          <h2 id="past-reviews" className="mb-3 text-lg font-semibold">
-            Earlier weeks
-          </h2>
-          <PastReviews reviews={reviews.filter((review) => review.week !== week)} />
-        </section>
+        <div className="space-y-6">
+          <WeekRecapPanel recap={recap} />
+          <section aria-labelledby="past-reviews">
+            <h2 id="past-reviews" className="mb-3 text-lg font-semibold">
+              Earlier weeks
+            </h2>
+            <PastReviews reviews={reviews.filter((review) => review.week !== week)} />
+          </section>
+        </div>
       </div>
     </div>
   );

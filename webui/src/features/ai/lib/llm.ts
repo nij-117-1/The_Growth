@@ -18,6 +18,7 @@ import "server-only";
 import OpenAI from "openai";
 import { cookies } from "next/headers";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { UserFacingError } from "@/lib/action-result";
 import { hasAdminRole } from "@/features/auth/lib/policy";
 import type { UserIdentity } from "@/features/identity/types";
 import {
@@ -30,17 +31,46 @@ import {
   type ModelTier,
 } from "../types";
 import { getSharedConfig, getUserState, revealApiKey, tierOf, type StoredProfile } from "./store";
+import { createRateLimiter } from "./rate-limit";
 
 /** Per-request timeout. Vision and long generations can take a while, so this is generous. */
 const REQUEST_TIMEOUT_MS = 90_000;
 const MAX_PAGE_PATH_LENGTH = 200;
 
+const DEFAULT_AI_CALLS_PER_MINUTE = 30;
+const RATE_WINDOW_MS = 60_000;
+
+/** Reads AI_CALLS_PER_MINUTE. A missing or invalid value (not a positive integer) uses the default. */
+function aiCallsPerMinute(raw: string | undefined): number {
+  const value = raw?.trim() ?? "";
+  if (!/^\d+$/.test(value)) return DEFAULT_AI_CALLS_PER_MINUTE;
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : DEFAULT_AI_CALLS_PER_MINUTE;
+}
+
+/**
+ * Per-user cost guard for model calls. It is kept in memory, so it applies per server process.
+ * With several server instances the effective limit is higher, because each instance counts on its own.
+ */
+const aiCallLimiter = createRateLimiter({
+  limit: aiCallsPerMinute(process.env.AI_CALLS_PER_MINUTE),
+  windowMs: RATE_WINDOW_MS,
+});
+
 export { AI_PAGE_COOKIE, SHARED_PROFILE_ID, SHARED_PROFILE_NAME };
 
-export class AiNotConfiguredError extends Error {
+export class AiNotConfiguredError extends UserFacingError {
   constructor() {
     super("Add a model profile in Settings > AI, or ask an admin to configure a shared key.");
     this.name = "AiNotConfiguredError";
+  }
+}
+
+/** Thrown when a user has made too many AI calls in the current window. */
+export class AiRateLimitError extends UserFacingError {
+  constructor() {
+    super("You have made many AI requests in a short time. Wait a minute and try again.");
+    this.name = "AiRateLimitError";
   }
 }
 
@@ -195,6 +225,7 @@ function buildClient(profile: ResolvedProfile): ResolvedAi {
  */
 export async function getLlmForCurrentUser(options: { tier?: ModelTier } = {}): Promise<ResolvedAi> {
   const identity = await getCurrentIdentity();
+  if (!aiCallLimiter.take(identity.username)) throw new AiRateLimitError();
   const profile = await resolveProfile(identity.username, await currentPagePath(), options.tier ?? DEFAULT_MODEL_TIER);
   if (!profile) throw new AiNotConfiguredError();
   return buildClient(profile);

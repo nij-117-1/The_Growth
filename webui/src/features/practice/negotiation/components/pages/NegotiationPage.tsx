@@ -23,6 +23,7 @@ import {
   opponentTurnAction,
   reviewDraftAction,
 } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import { recordSession } from "../../lib/progress";
 import {
   RANDOM_CHOICE,
@@ -98,7 +99,7 @@ export function NegotiationPage() {
   });
 
   const generate = useToolRequest<ScenarioFormValues, ScenarioResponse>({
-    run: generateScenarioAction,
+    run: (input) => generateScenarioAction(input).then(unwrapAction),
     onSuccess: (result) => {
       resetRequests();
       session.setValue(openingSession(result.scenario, result.opening_message));
@@ -113,11 +114,11 @@ export function NegotiationPage() {
     run: async ({ session: current, message }) => ({
       scenarioId: current.scenario.id,
       message,
-      response: await opponentTurnAction({
+      response: unwrapAction(await opponentTurnAction({
         scenario: current.scenario,
         conversation_history: current.history,
         user_last_message: message,
-      }),
+      })),
     }),
     onSuccess: ({ scenarioId, message, response }) => {
       session.setValue((current) => {
@@ -150,11 +151,11 @@ export function NegotiationPage() {
     run: async ({ session: current, draft }) => ({
       scenarioId: current.scenario.id,
       draft,
-      review: await reviewDraftAction({
+      review: unwrapAction(await reviewDraftAction({
         scenario: current.scenario,
         conversation_history: current.history,
         draft,
-      }),
+      })),
     }),
     onSuccess: ({ scenarioId, draft, review }) => {
       session.setValue((current) => {
@@ -180,11 +181,11 @@ export function NegotiationPage() {
       scenario: current.scenario,
       outcome,
       reviewCount: current.reviews.length,
-      response: await evaluateSessionAction({
+      response: unwrapAction(await evaluateSessionAction({
         scenario: current.scenario,
         conversation_history: current.history,
         final_outcome: outcome,
-      }),
+      })),
     }),
     onSuccess: ({ scenarioId, scenario, outcome, reviewCount, response }) => {
       session.setValue((current) =>

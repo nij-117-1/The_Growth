@@ -53,15 +53,6 @@ export function hubPages(hub: HubConfig, pages: { href: string }[]) {
 
 export const HUBS: HubConfig[] = [
   {
-    key: "growth",
-    title: "My Growth",
-    tagline: "See your progress",
-    description: "Your next step, what is due today and a weekly review.",
-    href: "/growth",
-    icon: Sprout,
-    accent: "border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400",
-  },
-  {
     key: "path",
     title: "My Path",
     tagline: "Aim high",
@@ -105,6 +96,15 @@ export const HUBS: HubConfig[] = [
     href: "/linguistic",
     icon: Languages,
     accent: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  {
+    key: "growth",
+    title: "My Growth",
+    tagline: "See your progress",
+    description: "Your next step, what is due today and a weekly review.",
+    href: "/growth",
+    icon: Sprout,
+    accent: "border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400",
   },
   {
     key: "tools",

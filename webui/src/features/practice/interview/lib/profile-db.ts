@@ -1,20 +1,19 @@
 // src/features/practice/interview/lib/profile-db.ts
 /**
- * File-backed storage for interview candidate profiles, scoped by owner. Same pattern as the
- * roadmap store: one JSON file, written through a temp file and a rename. A file that exists but
- * cannot be read throws, so a later write never replaces it with a partial copy.
+ * File-backed storage for interview candidate profiles, scoped by owner: one JSON file.
+ * Every write is a read-modify-write that runs under withFileLock and ends in writeJsonAtomic,
+ * so two saves at once cannot drop one of them. A file that exists but cannot be read throws,
+ * so a later write never replaces it with a partial copy. Read-only calls stay unlocked.
  */
 import { promises as fs } from "fs";
-import path from "path";
 import { dataPath } from "@/lib/data-dir";
-import {
-  MAX_PROFILE_INTERVIEWS,
-  type InterviewProfile,
-  type InterviewSummary,
-} from "../types/profile";
+import { withFileLock, writeJsonAtomic } from "@/features/user-data/lib/json-file";
+import type { InterviewProfile, InterviewSummary } from "../types/profile";
+import { canAddProfile, findOwnedIndex, parseProfilesFile, withInterview } from "./profile-rules";
 
 const DB_PATH = dataPath("interview-profiles.json");
 
+/** A missing file is an empty store. An unreadable or damaged file throws. */
 async function readAll(): Promise<InterviewProfile[]> {
   let data: string;
   try {
@@ -23,25 +22,11 @@ async function readAll(): Promise<InterviewProfile[]> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw new Error("Profile storage could not be read. Your profiles were not changed.");
   }
-  if (data.trim() === "") return [];
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(data);
-  } catch {
-    throw new Error("Profile storage is damaged. Your profiles were not changed.");
-  }
-  if (parsed && typeof parsed === "object" && Array.isArray((parsed as { profiles?: unknown }).profiles)) {
-    return (parsed as { profiles: InterviewProfile[] }).profiles;
-  }
-  throw new Error("Profile storage has an unexpected shape. Your profiles were not changed.");
+  return parseProfilesFile(data);
 }
 
 async function writeAll(profiles: InterviewProfile[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  const tempPath = `${DB_PATH}.${process.pid}.${crypto.randomUUID()}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify({ profiles }, null, 2), "utf8");
-  await fs.rename(tempPath, DB_PATH);
+  await writeJsonAtomic(DB_PATH, { profiles });
 }
 
 export async function listProfiles(owner: string): Promise<InterviewProfile[]> {
@@ -56,9 +41,30 @@ export async function countProfiles(owner: string): Promise<number> {
 }
 
 export async function insertProfile(profile: InterviewProfile): Promise<void> {
-  const all = await readAll();
-  all.push(profile);
-  await writeAll(all);
+  await withFileLock(DB_PATH, async () => {
+    const all = await readAll();
+    all.push(profile);
+    await writeAll(all);
+  });
+}
+
+/**
+ * Counts the owner's profiles and inserts the new one in a single locked read-modify-write,
+ * so two concurrent creates cannot both pass a count of max - 1.
+ */
+export async function insertProfileWithinLimit(
+  profile: InterviewProfile,
+  owner: string,
+  max: number,
+): Promise<{ ok: true } | { ok: false; reason: "limit" }> {
+  return withFileLock(DB_PATH, async () => {
+    const all = await readAll();
+    const owned = all.filter((item) => item.owner === owner).length;
+    if (!canAddProfile(owned, max)) return { ok: false as const, reason: "limit" as const };
+    all.push(profile);
+    await writeAll(all);
+    return { ok: true as const };
+  });
 }
 
 /** Replaces an owned profile. Returns null when the id is not this owner's. */
@@ -68,12 +74,14 @@ export async function updateProfile(
   change: { name: string; experience: string; skills: string },
   updatedAt: string,
 ): Promise<InterviewProfile | null> {
-  const all = await readAll();
-  const index = all.findIndex((profile) => profile.id === id && profile.owner === owner);
-  if (index === -1) return null;
-  all[index] = { ...all[index], ...change, updatedAt };
-  await writeAll(all);
-  return all[index];
+  return withFileLock(DB_PATH, async () => {
+    const all = await readAll();
+    const index = findOwnedIndex(all, id, owner);
+    if (index === -1) return null;
+    all[index] = { ...all[index], ...change, updatedAt };
+    await writeAll(all);
+    return all[index];
+  });
 }
 
 /**
@@ -86,25 +94,26 @@ export async function appendProfileInterview(
   owner: string,
   summary: InterviewSummary,
 ): Promise<InterviewProfile | null> {
-  const all = await readAll();
-  const index = all.findIndex((profile) => profile.id === id && profile.owner === owner);
-  if (index === -1) return null;
-  const current = all[index];
-  const existing = current.interviews ?? [];
-  if (existing.some((item) => item.id === summary.id)) return current;
-  all[index] = {
-    ...current,
-    interviews: [summary, ...existing].slice(0, MAX_PROFILE_INTERVIEWS),
-  };
-  await writeAll(all);
-  return all[index];
+  return withFileLock(DB_PATH, async () => {
+    const all = await readAll();
+    const index = findOwnedIndex(all, id, owner);
+    if (index === -1) return null;
+    const current = all[index];
+    const next = withInterview(current, summary);
+    if (next === current) return current;
+    all[index] = next;
+    await writeAll(all);
+    return next;
+  });
 }
 
 /** Removes an owned profile. Returns false when the id is not this owner's. */
 export async function deleteProfile(id: string, owner: string): Promise<boolean> {
-  const all = await readAll();
-  const kept = all.filter((profile) => !(profile.id === id && profile.owner === owner));
-  if (kept.length === all.length) return false;
-  await writeAll(kept);
-  return true;
+  return withFileLock(DB_PATH, async () => {
+    const all = await readAll();
+    const kept = all.filter((profile) => !(profile.id === id && profile.owner === owner));
+    if (kept.length === all.length) return false;
+    await writeAll(kept);
+    return true;
+  });
 }

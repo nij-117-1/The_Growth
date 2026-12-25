@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Bookmark, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { unwrapAction } from "@/lib/action-result";
 import { saveJokeAction } from "../actions/saved";
 import type { SaveJokeInput } from "../types";
 
@@ -21,7 +22,7 @@ export function SaveJokeButton({ input, idleLabel = "Save joke" }: { input: Save
     setState("saving");
     setMessage(null);
     try {
-      await saveJokeAction(input);
+      unwrapAction(await saveJokeAction(input));
       setState("saved");
     } catch (error) {
       setState("error");

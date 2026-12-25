@@ -1,4 +1,5 @@
 /** Client helpers that turn an Openverse search result into a File, like an upload. */
+import { unwrapAction } from "@/lib/action-result";
 import { fetchObservationImageAction, searchObservationImagesAction } from "../actions/image-search";
 import type { ImageSearchResult } from "../types";
 
@@ -33,7 +34,7 @@ function fileNameFor(title: string, mimeType: string): string {
 }
 
 export async function loadSearchResult(source: ImageSearchResult): Promise<PickedImage> {
-  const loaded = await fetchObservationImageAction({ thumbnailUrl: source.thumbnailUrl });
+  const loaded = unwrapAction(await fetchObservationImageAction({ thumbnailUrl: source.thumbnailUrl }));
   const blob = await (await fetch(loaded.dataUrl)).blob();
   return { file: new File([blob], fileNameFor(source.title, loaded.mimeType), { type: loaded.mimeType }), source };
 }
@@ -43,7 +44,7 @@ function randomItem<T>(items: readonly T[]): T {
 }
 
 export async function loadRandomScene(): Promise<PickedImage> {
-  const { results } = await searchObservationImagesAction({ query: randomItem(SCENES) });
+  const { results } = unwrapAction(await searchObservationImagesAction({ query: randomItem(SCENES) }));
   const pool = [...results];
   // Some thumbnails fail to load; try a few before giving up.
   for (let attempt = 0; attempt < 3 && pool.length > 0; attempt++) {

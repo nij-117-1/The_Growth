@@ -4,6 +4,7 @@
  * client page. The owner comes from validateIdentity(), never from the URL.
  */
 import type { Metadata } from "next";
+import { loadPathOffer } from "@/features/growth/lib/path-data";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { PromiseLandPage } from "@/features/promise-land/components/PromiseLandPage";
@@ -24,11 +25,12 @@ export default async function PromiseLandRoute() {
   const stored = await readUserData<{ items?: unknown }>(identity.username, PROMISE_NAMESPACE, { items: [] });
   const items = sortPromises(normalizePromises(stored.items));
   const today = dateKey(new Date());
+  const path = await loadPathOffer(identity.username);
 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <SetPageTitle title="Promise Land" />
-      <PromiseLandPage initialItems={items} today={today} />
+      <PromiseLandPage initialItems={items} today={today} path={path} />
     </div>
   );
 }

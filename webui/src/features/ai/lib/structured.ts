@@ -158,7 +158,9 @@ export async function runStructured<S extends z.ZodType>(
       });
     }
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "The AI request failed." };
+    // The raw message can contain provider details (status, echoed input, partial keys). Log it here, show a fixed text.
+    console.error("[ai] model request failed:", error);
+    return { ok: false, error: "The AI request failed. Check your model in Settings > AI, then try again." };
   }
 
   return { ok: false, error: lastError };

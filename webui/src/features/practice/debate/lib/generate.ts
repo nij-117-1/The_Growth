@@ -4,6 +4,7 @@
  * DebateService.create_persona and DebateService.judge_debate. Each is one forced tool call through
  * runStructured. Turns (multi-turn) are in turn.ts. Session state stays in the browser.
  */
+import { UserFacingError } from "@/lib/action-result";
 import "server-only";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
@@ -50,7 +51,7 @@ export async function generatePersona(
     toolName: "return_debate_persona",
     toolDescription: "Return the persona's name, system prompt and traits first, then its overall stance.",
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
 
   const data = result.data;
   return {
@@ -84,7 +85,7 @@ export async function judgeTranscripts(input: JudgeRequest): Promise<JudgeRespon
     toolName: "return_debate_verdict",
     toolDescription: "Return the arguments, reasoning and comments first, then the winner and the scores.",
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
 
   const data = result.data;
   return {

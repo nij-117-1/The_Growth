@@ -9,7 +9,6 @@ import { diagramTools } from "@/features/tools/lib/diagram-tools";
 import { chartsTools } from "@/features/tools/lib/charts-tools";
 import { socialPostsTools } from "@/features/tools/lib/social-posts-tools";
 import { creativeAssetsTools } from "@/features/tools/lib/creative-assets-tools";
-import { flexibleWriterTools } from "@/features/tools/lib/flexible-writer-tools";
 import { promptGeneratorTools } from "@/features/tools/lib/prompt-generator-tools";
 import { aiDetectorTools } from "@/features/tools/lib/ai-detector-tools";
 import { markdownViewerTools } from "@/features/tools/lib/markdown-viewer-tools";
@@ -29,7 +28,6 @@ export const toolsSections: ToolSection[] = [
     tools: [
       ...socialPostsTools,
       ...creativeAssetsTools,
-      ...flexibleWriterTools,
       ...promptGeneratorTools,
       ...aiDetectorTools,
       ...markdownViewerTools,

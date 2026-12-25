@@ -91,6 +91,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [memory, setMemory] = useState(agent?.memoryEnabled ?? false);
   const [profile, setProfile] = useState(agent?.profileEnabled ?? false);
   const [dashboard, setDashboard] = useState(agent?.dashboardEnabled ?? false);
+  const [canvas, setCanvas] = useState(agent?.canvasEnabled ?? false);
   const [subAgentIds, setSubAgentIds] = useState<string[]>(agent?.subAgentIds ?? []);
   const [skills, setSkills] = useState<SkillRow[]>(() =>
     (agent?.skills ?? seed?.skills ?? []).map((skill, index) => ({ ...skill, id: `saved-${index}` })),
@@ -161,6 +162,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     else formData.delete("profileEnabled");
     if (dashboard) formData.set("dashboardEnabled", "on");
     else formData.delete("dashboardEnabled");
+    if (canvas) formData.set("canvasEnabled", "on");
+    else formData.delete("canvasEnabled");
 
     startTransition(async () => {
       try {
@@ -182,7 +185,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     });
   }
 
-  const skipped = [hasTools ? "tools" : "", subAgentIds.length ? "sub-agents" : "", memory ? "memory" : ""].filter(Boolean);
+  const skipped = [hasTools ? "tools" : "", subAgentIds.length ? "sub-agents" : "", memory ? "memory" : "", canvas ? "canvas" : ""].filter(Boolean);
 
   return (
     <div className="space-y-4">
@@ -343,11 +346,12 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
           </Panel>
 
           <Panel>
-            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard}>
+            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard || canvas}>
               {[
                 { label: "Allow memory", help: "Keeps notes about each user in this agent's own files. Users can see, edit, and turn it off.", on: memory, set: setMemory },
                 { label: "Allow profile", help: "Reads and updates the user's shared profile. It can reach this agent's tools.", on: profile, set: setProfile },
                 { label: "Allow dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
+                { label: "Canvas", help: "Start new chats with a canvas: a document beside the chat that the agent and the user both edit. Each chat can turn it off. The model must support tool calling.", on: canvas, set: setCanvas },
               ].map((ability) => (
                 <label key={ability.label} className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
                   <input type="checkbox" checked={ability.on} onChange={(event) => edit(ability.set)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />

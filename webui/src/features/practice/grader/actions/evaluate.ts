@@ -7,6 +7,7 @@
 
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { GRADER_INSTRUCTIONS } from "../lib/prompts";
 import { gradingOrder, gradingOutput } from "../lib/schema";
 import {
@@ -30,8 +31,8 @@ interface ImageInput {
  */
 async function readImage(file: File | null | undefined): Promise<ImageInput | undefined> {
   if (!file || file.size === 0) return undefined;
-  if (!file.type.startsWith("image/")) throw new Error("File must be an image.");
-  if (file.size > MAX_IMAGE_BYTES) throw new Error("The image is too large. Use an image under 8 MB.");
+  if (!file.type.startsWith("image/")) throw new UserFacingError("File must be an image.");
+  if (file.size > MAX_IMAGE_BYTES) throw new UserFacingError("The image is too large. Use an image under 8 MB.");
   const bytes = Buffer.from(await file.arrayBuffer());
   return { mimeType: file.type, base64: bytes.toString("base64") };
 }
@@ -39,11 +40,11 @@ async function readImage(file: File | null | undefined): Promise<ImageInput | un
 /** Grades one submission. Throws a readable error when the input is invalid or the model fails. */
 async function gradeSubmission(fields: TheoreticalGradingPayload, file: File | null | undefined): Promise<GradingResponse> {
   const level = ExpectedLevelSchema.safeParse(fields.expected_level);
-  if (!level.success) throw new Error("Invalid expected level");
+  if (!level.success) throw new UserFacingError("Invalid expected level");
 
   const text = fields.user_answer_text.trim();
   const image = await readImage(file);
-  if (!text && !image) throw new Error("Provide either an answer or an image to grade.");
+  if (!text && !image) throw new UserFacingError("Provide either an answer or an image to grade.");
 
   const { client, modelName } = await getLlmForCurrentUser();
   const result = await runStructured({
@@ -64,18 +65,18 @@ async function gradeSubmission(fields: TheoreticalGradingPayload, file: File | n
     toolDescription: "Return the analysis, strengths, weaknesses, feedback, top fix, stronger answer, score, and whether the objective was met.",
     orderRule: gradingOrder,
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return { ...result.data, status: "success" };
 }
 
 /** Grades a full submission from the standalone Grader page. */
-export async function evaluateSubmissionAction(payload: GraderPayload): Promise<GradingResponse> {
-  return gradeSubmission(payload, payload.image);
+export async function evaluateSubmissionAction(payload: GraderPayload): Promise<ActionResult<GradingResponse>> {
+  return safeAction(() => gradeSubmission(payload, payload.image));
 }
 
 /** Grades a textual (and optionally image) answer from the Theoretical question page. */
 export async function evaluateTheoreticalAnswerAction(
   payload: TheoreticalGradingPayload,
-): Promise<GradingResponse> {
-  return gradeSubmission(payload, payload.image);
+): Promise<ActionResult<GradingResponse>> {
+  return safeAction(() => gradeSubmission(payload, payload.image));
 }

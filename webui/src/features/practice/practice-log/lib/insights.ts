@@ -6,21 +6,29 @@
 import { addDays, dayNumber, weekStartOf } from "./dates";
 import type { PracticeInsights, PracticeSession, WeekStat } from "../types";
 
-type DayRecord = Pick<PracticeSession, "date" | "minutes" | "effort">;
+type DayRecord = Pick<PracticeSession, "date" | "minutes" | "effort"> &
+  Partial<Pick<PracticeSession, "id" | "createdAt" | "updatedAt">>;
+
+/** True for an entry added from My Path that the person has not edited: its effort and feel are placeholders. */
+export function isUnrated(s: Partial<Pick<PracticeSession, "id" | "createdAt" | "updatedAt">>): boolean {
+  return Boolean(s.id?.startsWith("path-")) && s.createdAt === s.updatedAt;
+}
 
 /** The last `count` weeks ending with the week of `today`, oldest first. Empty weeks are included. */
 export function weeklySeries(sessions: readonly DayRecord[], today: string, count = 8): WeekStat[] {
   const thisWeek = weekStartOf(today);
   const starts = Array.from({ length: count }, (_, i) => addDays(thisWeek, -7 * (count - 1 - i)));
-  const byWeek = new Map<string, { minutes: number; sessions: number; effort: number }>(
-    starts.map((s) => [s, { minutes: 0, sessions: 0, effort: 0 }]),
+  const byWeek = new Map<string, { minutes: number; sessions: number; effort: number; rated: number }>(
+    starts.map((s) => [s, { minutes: 0, sessions: 0, effort: 0, rated: 0 }]),
   );
   for (const s of sessions) {
     const bucket = byWeek.get(weekStartOf(s.date));
     if (!bucket) continue;
     bucket.minutes += s.minutes;
     bucket.sessions += 1;
+    if (isUnrated(s)) continue;
     bucket.effort += s.effort;
+    bucket.rated += 1;
   }
   return starts.map((weekStart) => {
     const b = byWeek.get(weekStart)!;
@@ -28,7 +36,7 @@ export function weeklySeries(sessions: readonly DayRecord[], today: string, coun
       weekStart,
       minutes: b.minutes,
       sessions: b.sessions,
-      avgEffort: b.sessions ? Math.round((b.effort / b.sessions) * 10) / 10 : null,
+      avgEffort: b.rated ? Math.round((b.effort / b.rated) * 10) / 10 : null,
     };
   });
 }

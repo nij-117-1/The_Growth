@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { unwrapAction } from "@/lib/action-result";
 import { deleteSavedJokeAction, listSavedJokesAction } from "../actions/saved";
 import type { SavedJoke } from "../types";
 
@@ -50,7 +51,8 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
   useEffect(() => {
     let active = true;
     listSavedJokesAction()
-      .then((items) => {
+      .then((result) => {
+        const items = unwrapAction(result);
         if (active) setJokes(items);
       })
       .catch((err: unknown) => {
@@ -86,7 +88,7 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
     setBusyId(id);
     setError(null);
     try {
-      await deleteSavedJokeAction(id);
+      unwrapAction(await deleteSavedJokeAction(id));
       setJokes((current) => current?.filter((item) => item.id !== id) ?? current);
       setConfirmId(null);
     } catch (err) {

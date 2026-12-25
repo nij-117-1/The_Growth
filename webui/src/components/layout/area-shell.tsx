@@ -12,6 +12,8 @@ import { Fragment, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Search, X } from "lucide-react";
+import { PinAction } from "@/components/layout/pin-action";
+import { usePins } from "@/features/navigation/hooks/usePins";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
@@ -27,6 +29,7 @@ import {
   SidebarRail,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
@@ -80,13 +83,14 @@ function NavLinks({ items, current, comfortable = false }: { items: NavItem[]; c
             asChild
             isActive={item.href === current}
             tooltip={item.label}
-            className={comfortable ? "h-10" : undefined}
+            className={cn("pointer-coarse:h-11", comfortable && "h-10")}
           >
             <Link href={item.href} aria-current={item.href === current ? "page" : undefined}>
               <item.icon />
               <span>{item.label}</span>
             </Link>
           </SidebarMenuButton>
+          <PinAction href={item.href} title={item.label} />
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
@@ -110,6 +114,9 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   const preference = useSidebarPreference();
   const items = area.groups.flatMap((group) => group.items);
   const current = activeItemHref(pathname, items);
+  const { pins } = usePins();
+  // This area's pinned pages, listed again at the top. Other areas' pins are in search and "More".
+  const pinned = pins.flatMap((pin) => items.find((item) => item.href === pin.href) ?? []);
   const [query, setQuery] = useState("");
   const [queryPath, setQueryPath] = useState(pathname);
   if (queryPath !== pathname) {
@@ -179,7 +186,20 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
                 </p>
               </SidebarGroupContent>
             </SidebarGroup>
-          ) : area.groups.map((group, index) => (
+          ) : (
+            <>
+              {pinned.length > 0 && (
+                <>
+                  <SidebarGroup>
+                    <SidebarGroupLabel>Pinned</SidebarGroupLabel>
+                    <SidebarGroupContent>
+                      <NavLinks items={pinned} current={current} comfortable={!!area.comfortableNav} />
+                    </SidebarGroupContent>
+                  </SidebarGroup>
+                  <SidebarSeparator />
+                </>
+              )}
+              {area.groups.map((group, index) => (
             <Fragment key={group.label ?? index}>
               {index > 0 && groupDivider(area, index)}
               {group.collapsible ? (
@@ -193,7 +213,9 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
                 </SidebarGroup>
               )}
             </Fragment>
-          ))}
+              ))}
+            </>
+          )}
         </SidebarContent>
         <SidebarRail />
       </Sidebar>

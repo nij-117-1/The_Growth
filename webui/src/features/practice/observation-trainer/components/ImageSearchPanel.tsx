@@ -10,6 +10,7 @@ import { ExternalLink, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { unwrapAction } from "@/lib/action-result";
 import { searchObservationImagesAction } from "../actions/image-search";
 import { loadSearchResult, type PickedImage } from "../lib/load-image";
 import type { ImageSearchResult } from "../types";
@@ -41,7 +42,7 @@ export function ImageSearchPanel({ disabled, onPick }: ImageSearchPanelProps) {
     setError(null);
     setSearching(true);
     try {
-      const response = await searchObservationImagesAction({ query: term });
+      const response = unwrapAction(await searchObservationImagesAction({ query: term }));
       setResults(response.results);
       setSearchedFor(term);
     } catch (err) {

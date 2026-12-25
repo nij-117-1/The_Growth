@@ -1,6 +1,7 @@
 // src/features/navigation/components/MobileAreaMenu.tsx
 /**
- * Drawer body shown when the search box is empty: a compact grid of areas, the pages of the
+ * Drawer body shown when the search box is empty: pinned pages, a compact grid of the main
+ * areas with the rest under "More", the pages of the
  * area the user is in (its sidebar is not reachable on phones), recent pages and settings.
  * Every row is at least 44px tall.
  */
@@ -10,11 +11,12 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { History } from "lucide-react";
+import { ChevronDown, History, Star } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { isAreaCurrent, visibleAreaLinks } from "../lib/area-links";
-import { activeItemHref, areaGroups, SETTINGS_GROUPS } from "../lib/nav-index";
+import { activeItemHref, areaGroups, SETTINGS_GROUPS, type SearchEntry } from "../lib/nav-index";
+import { usePins } from "../hooks/usePins";
 import { readRecentRoutes } from "../lib/recent-routes";
 
 const ROW =
@@ -59,12 +61,16 @@ function Section({ title, className, children }: { title: string; className?: st
 
 interface MobileAreaMenuProps {
   isAdmin: boolean;
+  /** Every page this person may open, used to resolve pins. */
+  entries: SearchEntry[];
   onNavigate: () => void;
 }
 
-export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
+export function MobileAreaMenu({ isAdmin, entries, onNavigate }: MobileAreaMenuProps) {
   const pathname = usePathname();
   const links = visibleAreaLinks(isAdmin);
+  const { pins } = usePins();
+  const pinned = pins.filter((pin) => entries.some((entry) => entry.href === pin.href));
   const area = links.find((link) => isAreaCurrent(pathname, link));
   const groups = areaGroups(area, isAdmin);
   const settings = SETTINGS_GROUPS[0].items;
@@ -75,27 +81,45 @@ export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
   // Phones list this area's pages first, so they start above the fold.
   const [phone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
 
-  const areaNav = (
-    <nav aria-label="Areas" className="grid grid-cols-2 gap-1">
-      {links.map((link) => (
-        <Row
-          key={link.key}
-          href={link.href}
-          label={link.label}
-          icon={link.icon}
-          current={link === area}
-          onNavigate={onNavigate}
-        />
+  const areaRows = (list: typeof links) => (
+    <div className="grid grid-cols-2 gap-1">
+      {list.map((link) => (
+        <Row key={link.key} href={link.href} label={link.label} icon={link.icon} current={link === area} onNavigate={onNavigate} />
       ))}
+    </div>
+  );
+
+  const areaNav = (
+    <nav aria-label="Areas">
+      {areaRows(links.filter((link) => link.primary))}
+      <details className="group mt-1" open={!!area && !area.primary}>
+        <summary className={cn(ROW, "cursor-pointer list-none justify-between hover:bg-accent/60 [&::-webkit-details-marker]:hidden")}>
+          More
+          <ChevronDown className="size-4 text-muted-foreground group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        {areaRows(links.filter((link) => !link.primary))}
+      </details>
     </nav>
   );
 
   return (
     <div className="space-y-4 px-2 pb-4">
+      {pinned.length > 0 && (
+        <Section title="Pinned" className="border-t-0 pt-0">
+          <ul className="space-y-1">
+            {pinned.map((pin) => (
+              <li key={pin.href}>
+                <Row href={pin.href} label={pin.title} icon={Star} current={pin.href === pathname} onNavigate={onNavigate} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       {!phone && areaNav}
 
       {area && groups.length > 0 && (
-        <Section title={`In ${area.label}`} className={phone ? "border-t-0 pt-0" : undefined}>
+        <Section title={`In ${area.label}`} className={phone && pinned.length === 0 ? "border-t-0 pt-0" : undefined}>
           <Accordion
             type="multiple"
             defaultValue={groups
@@ -125,7 +149,7 @@ export function MobileAreaMenu({ isAdmin, onNavigate }: MobileAreaMenuProps) {
       )}
 
       {phone && (
-        <Section title="Areas" className={area && groups.length > 0 ? undefined : "border-t-0 pt-0"}>
+        <Section title="Areas" className={(area && groups.length > 0) || pinned.length > 0 ? undefined : "border-t-0 pt-0"}>
           {areaNav}
         </Section>
       )}

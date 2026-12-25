@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/site";
 import { buildSearchIndex, searchEntries, type SearchablePage } from "../lib/nav-index";
 import { MobileAreaMenu } from "./MobileAreaMenu";
+import { PinButton } from "./PinButton";
 
 interface MobileNavigationProps {
   pages: SearchablePage[];
@@ -89,15 +90,16 @@ export function MobileNavigation({ pages, isAdmin, children }: MobileNavigationP
             results.length > 0 ? (
               <ul className="space-y-1 px-2">
                 {results.map((page) => (
-                  <li key={page.href}>
+                  <li key={page.href} className="flex items-center gap-1">
                     <Link
                       href={page.href}
                       onClick={close}
-                      className="flex min-h-11 flex-col justify-center rounded-md px-3 py-2 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-md px-3 py-2 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="text-sm font-medium">{page.title}</span>
                       <span className="line-clamp-2 text-xs text-muted-foreground">{page.description || page.area}</span>
                     </Link>
+                    <PinButton href={page.href} title={page.title} />
                   </li>
                 ))}
               </ul>
@@ -107,7 +109,7 @@ export function MobileNavigation({ pages, isAdmin, children }: MobileNavigationP
               </p>
             )
           ) : (
-            <MobileAreaMenu isAdmin={isAdmin} onNavigate={close} />
+            <MobileAreaMenu isAdmin={isAdmin} entries={entries} onNavigate={close} />
           )}
         </div>
 

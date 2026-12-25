@@ -26,6 +26,7 @@ import {
   getDebateRecordAction,
   judgeDebateAction,
 } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import {
   ARCHETYPE_PRESETS,
   DEBATE_TOPIC_PRESETS,
@@ -98,6 +99,7 @@ export function DebatePage() {
     let active = true;
     const timer = setTimeout(() => {
       getDebateRecordAction()
+        .then(unwrapAction)
         .then((data) => {
           if (active) setRecord(data);
         })
@@ -133,8 +135,8 @@ export function DebatePage() {
   >({
     run: async (values) => {
       const [pro, con] = await Promise.all([
-        createPersonaAction({ ...values, side: "pro" }),
-        createPersonaAction({ ...values, side: "con" }),
+        createPersonaAction({ ...values, side: "pro" }).then(unwrapAction),
+        createPersonaAction({ ...values, side: "con" }).then(unwrapAction),
       ]);
       return { pro: pro.persona, con: con.persona };
     },
@@ -217,7 +219,7 @@ export function DebatePage() {
         evidence: evidence || undefined,
         instructions: text || undefined,
         length,
-      }),
+      }).then(unwrapAction),
     onSuccess: (response, { side }) => {
       session.setValue((prev) => {
         if (!prev) return prev;
@@ -238,7 +240,7 @@ export function DebatePage() {
         archetype: resolvePreset(values.archetype, ARCHETYPE_PRESETS),
         style: resolvePreset(values.style, STYLE_PRESETS),
         influences: resolvePreset(values.influences, INFLUENCE_PRESETS),
-      });
+      }).then(unwrapAction);
     },
     onSuccess: (result, { side }) => {
       session.setValue((prev) => {
@@ -260,7 +262,7 @@ export function DebatePage() {
     { id: string; notes: CoachNotes }
   >({
     run: async ({ id, request }) => {
-      const result = await coachDebateStatementAction(request);
+      const result = unwrapAction(await coachDebateStatementAction(request));
       const notes: CoachNotes = {
         strength: result.strength,
         weakness: result.weakness,
@@ -289,7 +291,7 @@ export function DebatePage() {
         topic: current.topic,
         pro_transcript: current.proTranscript,
         con_transcript: current.conTranscript,
-      }),
+      }).then(unwrapAction),
     onSuccess: (result) => {
       session.setValue((prev) => (prev ? { ...prev, complete: true, verdict: result } : prev));
     },

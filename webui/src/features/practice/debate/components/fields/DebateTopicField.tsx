@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { improveDebateTopicAction, suggestDebateTopicsAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import { DEBATE_TOPIC_PRESETS, RANDOM_VALUE } from "../../lib/options";
 import type {
   ImproveTopicResponse,
@@ -49,7 +50,7 @@ export function DebateTopicField({
   const [previous, setPrevious] = useState<{ from: string; to: string } | null>(null);
 
   const suggest = useToolRequest<TopicSuggestionsRequest, TopicSuggestionsResponse>({
-    run: suggestDebateTopicsAction,
+    run: (input) => suggestDebateTopicsAction(input).then(unwrapAction),
     onSuccess: (result) => {
       setIdeas(result.topics);
       setShown((prev) => [...prev, ...result.topics.map((item) => item.text)].slice(-MAX_SHOWN));
@@ -57,7 +58,7 @@ export function DebateTopicField({
   });
 
   const improve = useToolRequest<string, ImproveTopicResponse>({
-    run: (value) => improveDebateTopicAction({ topic: value }),
+    run: (value) => improveDebateTopicAction({ topic: value }).then(unwrapAction),
     onSuccess: (result, from) => {
       setPrevious({ from, to: result.topic });
       onChange(result.topic);

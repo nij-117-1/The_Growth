@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { AREAS, type NavGroup } from "@/config/navigation-areas";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
+import { isAdminHref } from "./pins";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "./area-links";
 
 const GROWTH_GROUPS: NavGroup[] = [
@@ -139,6 +140,32 @@ export interface SearchEntry {
   description: string;
 }
 
+/** Real pages that no menu lists (they are opened from their area), so search can still find them. */
+const EXTRA_PAGES: [area: string, title: string, href: string][] = [
+  ["Mind Gym", "Idea Gym", "/gym/create/idea-gym"],
+  ["Mind Gym", "Idea Mixer", "/gym/create/mixer"],
+  ["Mind Gym", "Emotion Check-in", "/gym/feel/check-in"],
+  ["Mind Gym", "Pause and Reframe", "/gym/feel/pause"],
+  ["Mind Gym", "Everyday Conversations", "/gym/feel/talk"],
+  ["Mind Gym", "Memory palace", "/gym/memory/palace"],
+  ["Mind Gym", "Colour trainer", "/gym/studio/colour-trainer"],
+  ["Mind Gym", "Ear trainer", "/gym/studio/ear-trainer"],
+  ["Mind Gym", "Figure drawing timer", "/gym/studio/figure-timer"],
+  ["Mind Gym", "Rhythm trainer", "/gym/studio/rhythm-trainer"],
+  ["Mind Gym", "Bias Trainer", "/gym/think/bias"],
+  ["Learning", "All learning tools", "/learning/tools"],
+  ["Learning", "Course Builder", "/learning/course-builder"],
+  ["Learning", "How to Be 1%", "/learning/how-to-be-1-percent"],
+  ["Learning", "Create mnemonics", "/learning/memory-helper"],
+  ["Learning", "Question Bank", "/learning/memory-questions"],
+  ["Learning", "Memory Quiz", "/learning/memory-quiz"],
+  ["Learning", "Saved revision sets", "/learning/memory-revision/sets"],
+  ["Tools", "Brain Dump & Notes", "/tools/brain-dump"],
+  ["Tools", "RSS Feed Manager", "/tools/rss/manager"],
+  ["Tools", "RSS Viewer", "/tools/rss/viewer"],
+  ["Chat", "Chat agents", "/chat/agents"],
+];
+
 export interface SearchablePage {
   title: string;
   href: string;
@@ -164,13 +191,14 @@ export function buildSearchIndex(isAdmin: boolean, pages: SearchablePage[]): Sea
     }
   }
   for (const item of SETTINGS_GROUPS[0].items) add(item.label, item.href, "Settings");
+  for (const [area, title, href] of EXTRA_PAGES) add(title, href, area);
   for (const page of pages) {
     // Seeded placeholders: nothing is routed below /dashboard, so these would open a 404.
     if (page.href.startsWith("/dashboard/")) continue;
     // Stored before the chat apps merged; "Chat" covers them.
     if (LEGACY_CHAT_HREFS.has(page.href)) continue;
     // A page manager entry must not reveal admin screens to other people.
-    if (!isAdmin && /^\/(admin|agent-builder\/(admin-approvals|traces))(\/|$)/.test(page.href)) continue;
+    if (!isAdmin && isAdminHref(page.href)) continue;
     add(page.title, page.href, "Pages", page.description);
   }
   return [...byHref.values()];

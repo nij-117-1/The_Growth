@@ -17,6 +17,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 import { generateJokeAction, reviewJokeAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import {
   audienceOptions,
   improvementGoalOptions,
@@ -56,8 +57,8 @@ const DEFAULTS: WorkshopFormValues = {
   joke_style: "random",
 };
 
-const review = tracked(reviewJokeAction);
-const draftJoke = tracked(generateJokeAction);
+const review = tracked(async (input: Parameters<typeof reviewJokeAction>[0]) => unwrapAction(await reviewJokeAction(input)));
+const draftJoke = tracked(async (input: Parameters<typeof generateJokeAction>[0]) => unwrapAction(await generateJokeAction(input)));
 
 function legacyJoke(read: (key: string) => string | null): string | null {
   for (const [key, field] of LEGACY_JOKE_KEYS) {

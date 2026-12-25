@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { localDay } from "../lib/dates";
+import { isUnrated } from "../lib/insights";
 import { debriefPracticeSessionAction, deletePracticeSessionAction } from "../actions";
 import { PRACTICE_TYPE_LABEL, type PracticeLogData, type PracticeSession } from "../types";
 import { useTwoTap } from "./useTwoTap";
@@ -95,7 +96,7 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
       </div>
       <p className="mt-1 text-sm">
         <span className="font-medium">{s.minutes} min</span>
-        <span className="text-muted-foreground"> · effort {s.effort}/10 · feel {s.feel}/5</span>
+        <span className="text-muted-foreground"> · {isUnrated(s) ? "not rated" : `effort ${s.effort}/10 · feel ${s.feel}/5`}</span>
       </p>
       {s.focus ? <p className="mt-1 text-sm">{s.focus}</p> : null}
       {s.notes ? <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{s.notes}</p> : null}

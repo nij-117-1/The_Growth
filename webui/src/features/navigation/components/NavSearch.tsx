@@ -1,7 +1,7 @@
 // src/features/navigation/components/NavSearch.tsx
 /**
  * Command palette for every page the user may open. Ctrl/⌘+K opens it; arrows and Enter
- * pick a result. With no query it offers the pages visited last on this device.
+ * pick a result. With no query it offers pinned pages, then the pages visited last on this device.
  */
 "use client";
 
@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { buildSearchIndex, searchEntries, type SearchEntry, type SearchablePage } from "../lib/nav-index";
 import { readRecentRoutes } from "../lib/recent-routes";
+import { usePins } from "../hooks/usePins";
+import { PinButton } from "./PinButton";
 
 export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: SearchablePage[] }) {
   const [open, setOpen] = useState(false);
@@ -24,7 +26,15 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
   const listId = useId();
 
   const entries = useMemo(() => buildSearchIndex(isAdmin, pages), [isAdmin, pages]);
-  const results = query.trim() ? searchEntries(entries, query) : recent;
+  const { pins, isPinned } = usePins();
+  // Looked up in the index, so a pin never lists a page this person may not open.
+  const pinned = pins.flatMap((pin) => {
+    const entry = entries.find((item) => item.href === pin.href);
+    return entry ? [{ ...entry, area: "Pinned" }] : [];
+  });
+  const results = query.trim()
+    ? searchEntries(entries, query)
+    : [...pinned, ...recent.filter((entry) => !isPinned(entry.href))];
   const active = Math.min(index, results.length - 1);
 
   function change(next: boolean) {
@@ -74,14 +84,14 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 md:size-10 md:max-lg:pointer-coarse:size-11 2xl:w-auto 2xl:gap-2 2xl:border 2xl:border-border 2xl:bg-muted/50 2xl:px-3 2xl:text-muted-foreground"
+        className="size-11 shrink-0 md:h-10 md:w-auto md:gap-2 md:border md:border-border md:bg-muted/50 md:px-3 md:text-muted-foreground md:max-lg:pointer-coarse:h-11"
         aria-label="Search pages"
         aria-keyshortcuts="Control+K Meta+K"
         title="Search pages (Ctrl/⌘+K)"
         onClick={() => change(true)}
       >
-        <Search className="size-5 2xl:size-4" aria-hidden="true" />
-        <span className="hidden text-sm 2xl:inline">Search</span>
+        <Search className="size-5 md:size-4" aria-hidden="true" />
+        <span className="hidden text-sm md:inline">Search</span>
         <kbd className="hidden rounded border bg-background px-1.5 font-mono text-[10px] 2xl:inline">⌘K</kbd>
       </Button>
 
@@ -122,29 +132,33 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
           </div>
 
           {!query.trim() && results.length > 0 && (
-            <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recently opened</p>
+            <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {pinned.length > 0 ? "Pinned and recent" : "Recently opened"}
+            </p>
           )}
           <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50dvh] overflow-y-auto overscroll-contain max-sm:max-h-[40dvh]">
             {results.map((entry, i) => (
-              <li
-                key={entry.href}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onPointerMove={() => setIndex(i)}
-                onClick={() => select(entry.href)}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm",
-                  i === active && "border-primary bg-accent text-accent-foreground"
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{entry.title}</span>
-                  {entry.description && (
-                    <span className="block truncate text-xs text-muted-foreground">{entry.description}</span>
+              <li key={entry.href} role="presentation" className="flex items-center gap-1">
+                <div
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onPointerMove={() => setIndex(i)}
+                  onClick={() => select(entry.href)}
+                  className={cn(
+                    "flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm",
+                    i === active && "border-primary bg-accent text-accent-foreground"
                   )}
-                </span>
-                {entry.area !== "Recent" && <span className="shrink-0 text-xs text-muted-foreground">{entry.area}</span>}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{entry.title}</span>
+                    {entry.description && (
+                      <span className="block truncate text-xs text-muted-foreground">{entry.description}</span>
+                    )}
+                  </span>
+                  {entry.area !== "Recent" && <span className="shrink-0 text-xs text-muted-foreground">{entry.area}</span>}
+                </div>
+                <PinButton href={entry.href} title={entry.title} />
               </li>
             ))}
           </ul>
@@ -156,7 +170,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
                 ? `Nothing matches “${query.trim()}”. Try a tool or area name.`
                 : "Type a page or tool name."}
           </p>
-          <p className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">↑ ↓ to move · Enter to open · Esc to close</p>
+          <p className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">↑ ↓ to move · Enter to open · Esc to close · ☆ pins a page</p>
         </DialogContent>
       </Dialog>
     </>

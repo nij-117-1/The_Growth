@@ -45,13 +45,22 @@ function formatDue(dueAt: string, asOf: number): string {
  * `asOf` is the server's time when the page was rendered (ms since epoch). Passing it in keeps
  * server and client markup identical, so "Due now" never causes a hydration mismatch.
  */
-export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { initialQuestions: MemoryQuestion[]; asOf: number }) {
+export function QuestionBankPage({
+  initialQuestions,
+  asOf: initialAsOf,
+  initialTopic = "",
+}: {
+  initialQuestions: MemoryQuestion[];
+  asOf: number;
+  /** Fills the generate form when the page is opened from a link. */
+  initialTopic?: string;
+}) {
   const [items, setItems] = useState<MemoryQuestion[]>(initialQuestions);
   // Moves forward when questions are added, so new ones are judged on the server's clock.
   const [asOf, setAsOf] = useState(initialAsOf);
   const [notice, setNotice] = useState<string | null>(null);
-  const [content, setContent] = useState("");
-  const [label, setLabel] = useState("");
+  const [content, setContent] = useState(initialTopic);
+  const [label, setLabel] = useState(initialTopic.slice(0, LABEL_MAX));
   const [count, setCount] = useState<CountChoice>(DEFAULT_COUNT);
   const [typeChoice, setTypeChoice] = useState(DEFAULT_QUESTION_TYPE);
   const [customType, setCustomType] = useState("");
@@ -111,7 +120,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
       className={cn(
         "mx-auto w-full max-w-5xl space-y-6 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0",
         // Phones: once there are questions, the list comes before the two ways of adding more.
-        items.length > 0 && "max-md:[&>details]:order-2 max-md:[&>[data-notice]]:order-3 max-md:[&>[data-quiz-bar]]:order-4",
+        items.length > 0 && !initialTopic && "max-md:[&>details]:order-2 max-md:[&>[data-notice]]:order-3 max-md:[&>[data-quiz-bar]]:order-4",
       )}
     >
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -139,7 +148,7 @@ export function QuestionBankPage({ initialQuestions, asOf: initialAsOf }: { init
       )}
 
       {/* Closed once the bank has questions, so the list is the first thing on the page. */}
-      <details className="group rounded-xl border border-border bg-card" open={items.length === 0 ? true : undefined}>
+      <details className="group rounded-xl border border-border bg-card" open={items.length === 0 || initialTopic ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2 font-semibold">
             <Wand2 className="h-4 w-4 text-primary" aria-hidden />

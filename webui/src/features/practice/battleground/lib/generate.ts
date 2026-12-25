@@ -9,6 +9,7 @@
  * Game state stays in the browser, so nothing is stored on the server.
  */
 import "server-only";
+import { UserFacingError } from "@/lib/action-result";
 import type OpenAI from "openai";
 import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -74,7 +75,7 @@ async function step<T extends z.ZodType>(
   temperature: number = TEMPERATURE,
 ): Promise<z.output<T>> {
   const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature, ...options });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return result.data;
 }
 

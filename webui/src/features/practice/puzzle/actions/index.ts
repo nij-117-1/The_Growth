@@ -10,6 +10,7 @@ import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
+import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { EVALUATOR_INSTRUCTIONS, HINT_INSTRUCTIONS, PUZZLE_INSTRUCTIONS } from "../lib/prompts";
 import { openSolution, sealSolution } from "../lib/seal";
 import {
@@ -53,7 +54,7 @@ async function runModel<S extends z.ZodType>(
 ): Promise<z.output<S>> {
   const { client, modelName } = await getLlmForCurrentUser({ tier });
   const result = await runStructured({ ...options, client, modelName, temperature });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return result.data;
 }
 
@@ -69,123 +70,133 @@ function resolveDifficulty(value: DifficultyLevel | typeof RANDOM_CHOICE): Diffi
   return value;
 }
 
-export async function generatePuzzleAction(input: PuzzleFormValues): Promise<PuzzleResponse> {
-  const form = PuzzleFormSchema.safeParse(input);
-  if (!form.success) throw new Error("Invalid puzzle request");
+export async function generatePuzzleAction(input: PuzzleFormValues): Promise<ActionResult<PuzzleResponse>> {
+  return safeAction(async () => {
+    const form = PuzzleFormSchema.safeParse(input);
+    if (!form.success) throw new UserFacingError("Invalid puzzle request");
 
-  const puzzleType = resolveChoice(form.data.puzzle_type, puzzleTypes);
-  const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
-  const difficulty = resolveDifficulty(form.data.difficulty_level);
+    const puzzleType = resolveChoice(form.data.puzzle_type, puzzleTypes);
+    const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+    const difficulty = resolveDifficulty(form.data.difficulty_level);
 
-  const payload: PuzzleRequest = {
-    field_of_interest: form.data.field_of_interest,
-    puzzle_type: puzzleType,
-    target_domain: targetDomain,
-    difficulty_level: difficulty,
-  };
-  const request = PuzzleRequestSchema.safeParse(payload);
-  if (!request.success) throw new Error("Invalid puzzle payload");
+    const payload: PuzzleRequest = {
+      field_of_interest: form.data.field_of_interest,
+      puzzle_type: puzzleType,
+      target_domain: targetDomain,
+      difficulty_level: difficulty,
+    };
+    const request = PuzzleRequestSchema.safeParse(payload);
+    if (!request.success) throw new UserFacingError("Invalid puzzle payload");
 
-  const topic = request.data.field_of_interest;
+    const topic = request.data.field_of_interest;
 
-  const output = await runModel(
-    {
-      instructions: PUZZLE_INSTRUCTIONS,
-      sections: [
-        {
-          label: "Field of interest",
-          value: topic || "Not chosen: pick any theme that suits the puzzle.",
-        },
-        { label: "Puzzle type", value: request.data.puzzle_type },
-        { label: "Target cognitive domain", value: request.data.target_domain },
-        { label: "Difficulty level", value: request.data.difficulty_level },
-        { label: "Variety seed", value: globalThis.crypto.randomUUID() },
-      ],
-      schema: puzzleOutput,
-      toolName: "write_puzzle",
-      toolDescription: "Return a new puzzle with its persona, the puzzle text, the solution, and the cognitive trigger.",
-    },
-    GENERATE_TEMPERATURE,
-    "light",
-  );
-  return {
-    puzzler_persona: output.puzzler_persona,
-    puzzle_text: output.puzzle_text,
-    cognitive_trigger: output.cognitive_trigger,
-    sealed_solution: sealSolution(output.solution),
-    puzzle_type: request.data.puzzle_type,
-    target_domain: request.data.target_domain,
-    difficulty_level: request.data.difficulty_level,
-    status: "success",
-  };
+    const output = await runModel(
+      {
+        instructions: PUZZLE_INSTRUCTIONS,
+        sections: [
+          {
+            label: "Field of interest",
+            value: topic || "Not chosen: pick any theme that suits the puzzle.",
+          },
+          { label: "Puzzle type", value: request.data.puzzle_type },
+          { label: "Target cognitive domain", value: request.data.target_domain },
+          { label: "Difficulty level", value: request.data.difficulty_level },
+          { label: "Variety seed", value: globalThis.crypto.randomUUID() },
+        ],
+        schema: puzzleOutput,
+        toolName: "write_puzzle",
+        toolDescription: "Return a new puzzle with its persona, the puzzle text, the solution, and the cognitive trigger.",
+      },
+      GENERATE_TEMPERATURE,
+      "light",
+    );
+    return {
+      puzzler_persona: output.puzzler_persona,
+      puzzle_text: output.puzzle_text,
+      cognitive_trigger: output.cognitive_trigger,
+      sealed_solution: sealSolution(output.solution),
+      puzzle_type: request.data.puzzle_type,
+      target_domain: request.data.target_domain,
+      difficulty_level: request.data.difficulty_level,
+      status: "success",
+    };
+  });
 }
 
 export async function evaluatePuzzleAction(
   input: PuzzleEvaluationRequest,
-): Promise<PuzzleEvaluationResponse> {
-  const parsed = PuzzleEvaluationRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid puzzle answer");
-  const data = parsed.data;
-  const solution = openSolution(data.sealed_solution);
+): Promise<ActionResult<PuzzleEvaluationResponse>> {
+  return safeAction(async () => {
+    const parsed = PuzzleEvaluationRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid puzzle answer");
+    const data = parsed.data;
+    const solution = openSolution(data.sealed_solution);
 
-  const output = await runModel(
-    {
-      instructions: EVALUATOR_INSTRUCTIONS,
-      sections: [
-        { label: "Puzzle", value: data.puzzle_context },
-        { label: "Puzzle type", value: data.puzzle_type },
-        { label: "Official solution", value: solution },
-        { label: "User response", value: data.user_response },
-      ],
-      schema: puzzleEvaluationOutput,
-      toolName: "evaluate_puzzle_answer",
-      toolDescription: "Return the verdict, the accuracy score, the feedback, the hint, and the metacognitive prompt.",
-      orderRule: puzzleEvaluationOrder,
-    },
-    EVALUATE_TEMPERATURE,
-  );
-  return {
-    is_correct: output.is_correct,
-    accuracy_score: output.accuracy_score,
-    evaluation_feedback: output.evaluation_feedback,
-    // The hint is only given for a wrong answer, as the Python service did.
-    hint_redirection: output.is_correct ? null : output.hint_redirection,
-    metacognitive_prompt: output.metacognitive_prompt,
-    status: "success",
-  };
+    const output = await runModel(
+      {
+        instructions: EVALUATOR_INSTRUCTIONS,
+        sections: [
+          { label: "Puzzle", value: data.puzzle_context },
+          { label: "Puzzle type", value: data.puzzle_type },
+          { label: "Official solution", value: solution },
+          { label: "User response", value: data.user_response },
+        ],
+        schema: puzzleEvaluationOutput,
+        toolName: "evaluate_puzzle_answer",
+        toolDescription: "Return the verdict, the accuracy score, the feedback, the hint, and the metacognitive prompt.",
+        orderRule: puzzleEvaluationOrder,
+      },
+      EVALUATE_TEMPERATURE,
+    );
+    return {
+      is_correct: output.is_correct,
+      accuracy_score: output.accuracy_score,
+      evaluation_feedback: output.evaluation_feedback,
+      // The hint is only given for a wrong answer, as the Python service did.
+      hint_redirection: output.is_correct ? null : output.hint_redirection,
+      metacognitive_prompt: output.metacognitive_prompt,
+      status: "success",
+    };
+  });
 }
 
 /** On-demand hint. Works before any attempt and never reveals the solution. */
-export async function puzzleHintAction(input: PuzzleHintRequest): Promise<PuzzleHintResponse> {
-  const parsed = PuzzleHintRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid hint request");
-  const data = parsed.data;
-  const solution = openSolution(data.sealed_solution);
+export async function puzzleHintAction(input: PuzzleHintRequest): Promise<ActionResult<PuzzleHintResponse>> {
+  return safeAction(async () => {
+    const parsed = PuzzleHintRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid hint request");
+    const data = parsed.data;
+    const solution = openSolution(data.sealed_solution);
 
-  const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
+    const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
 
-  const output = await runModel(
-    {
-      instructions: HINT_INSTRUCTIONS,
-      sections: [
-        { label: "Puzzle", value: data.puzzle_context },
-        { label: "Puzzle type", value: data.puzzle_type },
-        { label: "Official solution", value: solution },
-        { label: "Hints already given", value: previous || "None yet." },
-      ],
-      schema: puzzleHintOutput,
-      toolName: "write_puzzle_hint",
-      toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
-    },
-    HINT_TEMPERATURE,
-    "light",
-  );
-  return { hint: output.hint, status: "success" };
+    const output = await runModel(
+      {
+        instructions: HINT_INSTRUCTIONS,
+        sections: [
+          { label: "Puzzle", value: data.puzzle_context },
+          { label: "Puzzle type", value: data.puzzle_type },
+          { label: "Official solution", value: solution },
+          { label: "Hints already given", value: previous || "None yet." },
+        ],
+        schema: puzzleHintOutput,
+        toolName: "write_puzzle_hint",
+        toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
+      },
+      HINT_TEMPERATURE,
+      "light",
+    );
+    return { hint: output.hint, status: "success" };
+  });
 }
 
 /** Returns the solution for a puzzle the learner has chosen to reveal. */
-export async function revealPuzzleSolutionAction(input: PuzzleRevealRequest): Promise<PuzzleRevealResponse> {
-  const parsed = PuzzleRevealRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid reveal request");
-  return { solution: openSolution(parsed.data.sealed_solution), status: "success" };
+export async function revealPuzzleSolutionAction(
+  input: PuzzleRevealRequest,
+): Promise<ActionResult<PuzzleRevealResponse>> {
+  return safeAction(async () => {
+    const parsed = PuzzleRevealRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid reveal request");
+    return { solution: openSolution(parsed.data.sealed_solution), status: "success" };
+  });
 }

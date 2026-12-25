@@ -80,6 +80,7 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   const memoryEnabled = formData.get("memoryEnabled") === "on";
   const profileEnabled = formData.get("profileEnabled") === "on";
   const dashboardEnabled = formData.get("dashboardEnabled") === "on";
+  const canvasEnabled = formData.get("canvasEnabled") === "on";
 
   const skills = parseSkills(String(formData.get("skills") ?? "[]"));
   if (typeof skills === "string") return skills;
@@ -92,7 +93,7 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
     .slice(0, 4);
   if (starters.some((starter) => starter.length > 200)) return "Example prompts must be 200 characters or fewer.";
 
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, skills, starters };
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, skills, starters };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

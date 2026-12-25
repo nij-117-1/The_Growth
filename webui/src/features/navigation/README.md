@@ -7,6 +7,15 @@
 - **Tasks, Agent Builder and Settings pages; search; breadcrumb matching:** `lib/nav-index.ts`
 - **Sidebar open or collapsed choice:** `src/components/layout/sidebar-preference.tsx`
 
+- **Main areas vs "More":** the `primary` flag in `lib/area-links.ts`
+- **Pinned pages:** `lib/pins.ts` (logic), `hooks/usePins.ts` (localStorage, per device)
+- **Pages no menu lists:** `EXTRA_PAGES` in `lib/nav-index.ts`. Add new ones there so search finds them.
+
+## Main areas and pins
+
+- The bar and drawer show Today, My Path, Mind Gym, Learning, Practice and Linguistic. Everything else is under "More".
+- Pin with the star in search results (bar and drawer) or in a sidebar. Pins show first in search, the drawer and the "More" menu; a sidebar lists its own area's pins on top. Up to 12.
+
 ## Layout by width
 
 - **Below 768px:** menu button, brand with "Area · Page" under it, search, account. Subject, model and theme sit in the drawer. Tasks also has its own button for projects, labels and tools.

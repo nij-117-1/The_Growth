@@ -18,6 +18,7 @@ import { CustomSelectField } from "@/features/practice/components/fields/CustomS
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { generateRiddleAction, evaluateRiddleAction, riddleHintAction } from "../../actions";
 import { archiveRound, isRoundSolved } from "../../lib/history";
 import {
@@ -72,7 +73,7 @@ export function RiddlePage() {
   };
 
   const generate = useToolRequest<RiddleFormValues, RiddleResponse>({
-    run: generateRiddleAction,
+    run: async (values) => unwrapAction(await generateRiddleAction(values)),
     onSuccess: (result) => {
       evaluate.cancel();
       hint.cancel();
@@ -91,7 +92,7 @@ export function RiddlePage() {
     run: async ({ riddleText, answer, ...request }) => ({
       riddleText,
       answer,
-      evaluation: await evaluateRiddleAction(request),
+      evaluation: unwrapAction(await evaluateRiddleAction(request)),
     }),
     onSuccess: (result) => {
       round.setValue((current) => {
@@ -107,7 +108,7 @@ export function RiddlePage() {
   // Each hint request carries the riddle text it was asked for, so a hint that
   // returns after a new riddle was generated is dropped instead of applied to the wrong round.
   const hint = useToolRequest<RiddleHintRequest & { riddleText: string }, RiddleHintResponse & { riddleText: string }>({
-    run: async ({ riddleText, ...request }) => ({ ...(await riddleHintAction(request)), riddleText }),
+    run: async ({ riddleText, ...request }) => ({ ...unwrapAction(await riddleHintAction(request)), riddleText }),
     onSuccess: (result) => {
       round.setValue((current) => {
         if (!current || current.riddle.riddle_text !== result.riddleText) return current;

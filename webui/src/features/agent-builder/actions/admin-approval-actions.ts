@@ -7,6 +7,8 @@
  */
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { canvasRunOptions } from "../lib/canvas-tools";
+import { findOwnedThread } from "../lib/chat-threads";
 import { getAgent, listAgents } from "../lib/agent-store";
 import { isAdminApprovalPayload, userApprovalGate } from "../lib/approval-policy";
 import { getRuntimeAgent } from "../lib/mastra-runtime";
@@ -84,12 +86,17 @@ export async function decideAdminApproval(input: {
   try {
     // The run continues for the person who started it, not for the admin.
     const { runs } = await (await getRuntimeAgent(config)).listSuspendedRuns();
-    const owner = runs.find((run) => run.runId === input.runId)?.resourceId?.slice(config.id.length + 1);
+    const paused = runs.find((run) => run.runId === input.runId);
+    const owner = paused?.resourceId?.slice(config.id.length + 1);
+    // The resumed run keeps the canvas, if it is on for that chat.
+    const thread = owner && paused?.threadId ? await findOwnedThread(config.id, paused.threadId, owner) : null;
+    const canvas = owner && thread ? await canvasRunOptions(config, owner, thread) : {};
     const agent = await getRuntimeAgent(config, owner);
     const reason = input.reason?.trim();
     const stream = await agent.resumeStream(
       { approved: input.approved, ...(reason ? { reason } : {}) },
       {
+        ...canvas,
         runId: input.runId,
         toolCallId: input.toolCallId,
         requireToolApproval: userApprovalGate(config),

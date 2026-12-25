@@ -15,6 +15,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { generateAnswerAction } from "../../actions/generateAnswer";
 import {
   AnswerFormSchema,
@@ -50,7 +51,7 @@ export function AnswerForm() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<AnswerFormValues, AnswerResponse>({
-    run: generateAnswerAction,
+    run: async (values) => unwrapAction(await generateAnswerAction(values)),
     onSuccess: persisted.setResult,
   });
 

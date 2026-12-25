@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
       },
       // Brain Dump was merged into Notes.
       { source: "/tools/brain-dump/:path*", destination: "/notes", permanent: false },
+      // Flexible Writer is now the prebuilt Writer agent, switched on here.
+      { source: "/tools/flexible-writer", destination: "/agent-builder/setup", permanent: false },
     ];
   },
 

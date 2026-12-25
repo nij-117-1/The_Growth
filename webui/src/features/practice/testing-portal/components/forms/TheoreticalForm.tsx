@@ -16,6 +16,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { InputField, SliderField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { generateTheoreticalAction } from "../../actions/generateTheoretical";
 import {
   TheoreticalFormSchema,
@@ -51,7 +52,7 @@ export function TheoreticalForm() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<TheoreticalFormValues, TheoreticalResponse>({
-    run: generateTheoreticalAction,
+    run: async (values) => unwrapAction(await generateTheoreticalAction(values)),
     onSuccess: persisted.setResult,
   });
 
@@ -60,7 +61,7 @@ export function TheoreticalForm() {
     run: async (values) => {
       const previous = pendingAppend.current;
       pendingAppend.current = null;
-      const next = await generateTheoreticalAction(values);
+      const next = unwrapAction(await generateTheoreticalAction(values));
       return previous && previous.length > 0
         ? { ...next, questions: [...previous, ...next.questions] }
         : next;

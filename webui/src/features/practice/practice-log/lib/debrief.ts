@@ -10,6 +10,7 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { newSeed } from "@/lib/seed";
 import { PRACTICE_TYPE_LABEL, type PracticeDebrief, type PracticeInsights, type PracticeSession } from "../types";
+import { isUnrated } from "./insights";
 
 const INSTRUCTIONS = `You write a short reflection on one practice session for a learner of a physical or creative skill.
 
@@ -35,8 +36,8 @@ function describeSession(s: PracticeSession): string {
     `Type: ${PRACTICE_TYPE_LABEL[s.type]}`,
     `Duration: ${s.minutes} min`,
     `Focus: ${s.focus || "not given"}`,
-    `Effort (1 to 10): ${s.effort}`,
-    `Feel (1 poor to 5 great): ${s.feel}`,
+    `Effort (1 to 10): ${isUnrated(s) ? "not rated" : s.effort}`,
+    `Feel (1 poor to 5 great): ${isUnrated(s) ? "not rated" : s.feel}`,
     `Notes: ${s.notes || "none"}`,
     `Learner's own plan for next time: ${s.next || "not given"}`,
   ].join("\n");

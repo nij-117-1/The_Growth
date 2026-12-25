@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { DESCRIBER_INSTRUCTIONS, EVALUATOR_INSTRUCTIONS, REVEALER_INSTRUCTIONS } from "../lib/prompts";
 import {
   describeOutput,
@@ -67,45 +68,47 @@ function revealHiddenDetails(
   });
 }
 
-export async function trainObservationAction(input: TrainRequest): Promise<TrainResponse> {
-  const parsed = TrainRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid training request");
-  const data = parsed.data;
-  const image = parseImage(data.image);
+export async function trainObservationAction(input: TrainRequest): Promise<ActionResult<TrainResponse>> {
+  return safeAction(async () => {
+    const parsed = TrainRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid training request");
+    const data = parsed.data;
+    const image = parseImage(data.image);
 
-  const description = await describeImage(image, data.context_category);
-  const [evaluation, reveal] = await Promise.all([
-    evaluateObservations(image, description.detailed_description, data),
-    data.reveal_hidden ? revealHiddenDetails(image, description.detailed_description, data) : Promise.resolve(null),
-  ]);
+    const description = await describeImage(image, data.context_category);
+    const [evaluation, reveal] = await Promise.all([
+      evaluateObservations(image, description.detailed_description, data),
+      data.reveal_hidden ? revealHiddenDetails(image, description.detailed_description, data) : Promise.resolve(null),
+    ]);
 
-  return {
-    image_analysis: {
-      ground_truth_description: description.detailed_description,
-      key_elements: description.key_elements,
-      subtle_details: description.subtle_details,
-    },
-    evaluation: {
-      accuracy_assessment: evaluation.accuracy_assessment,
-      scenario_relevance: evaluation.scenario_relevance_assessment,
-      rating: evaluation.observation_rating,
-      score: evaluation.score_out_of_10,
-      strengths: evaluation.strengths,
-      areas_for_improvement: evaluation.areas_for_improvement,
-      scenario_feedback: evaluation.scenario_specific_feedback,
-      feedback: evaluation.feedback_message,
-    },
-    hidden_details: reveal
-      ? {
-          missed_items: reveal.missed_details,
-          potential_score: reveal.observation_score_if_these_noticed,
-          skill_gap: reveal.scenario_skill_gap,
-          training_tip: reveal.training_tip,
-          practice_exercise: reveal.practice_exercise,
-          encouragement: reveal.encouragement,
-        }
-      : null,
-    training_scenario: data.training_scenario,
-    status: "success",
-  };
+    return {
+      image_analysis: {
+        ground_truth_description: description.detailed_description,
+        key_elements: description.key_elements,
+        subtle_details: description.subtle_details,
+      },
+      evaluation: {
+        accuracy_assessment: evaluation.accuracy_assessment,
+        scenario_relevance: evaluation.scenario_relevance_assessment,
+        rating: evaluation.observation_rating,
+        score: evaluation.score_out_of_10,
+        strengths: evaluation.strengths,
+        areas_for_improvement: evaluation.areas_for_improvement,
+        scenario_feedback: evaluation.scenario_specific_feedback,
+        feedback: evaluation.feedback_message,
+      },
+      hidden_details: reveal
+        ? {
+            missed_items: reveal.missed_details,
+            potential_score: reveal.observation_score_if_these_noticed,
+            skill_gap: reveal.scenario_skill_gap,
+            training_tip: reveal.training_tip,
+            practice_exercise: reveal.practice_exercise,
+            encouragement: reveal.encouragement,
+          }
+        : null,
+      training_scenario: data.training_scenario,
+      status: "success",
+    };
+  });
 }

@@ -16,6 +16,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
 import { decideAction, reportAction, reviewDraftAction, startForesightAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import { recordScenario } from "../../lib/progress";
 import { CUSTOM_OPTION_ID, decisionMessage, isReadyToCommit, sceneMessage, transcriptMarkdown } from "../../lib/session";
 import {
@@ -121,7 +122,7 @@ export function ForesightTrainerPage() {
     run: async ({ scenarioId, sceneNumber, request }) => ({
       scenarioId,
       sceneNumber,
-      response: await reviewDraftAction(request),
+      response: unwrapAction(await reviewDraftAction(request)),
     }),
     onSuccess: ({ scenarioId, sceneNumber, response }) => {
       session.setValue((cur) => {
@@ -141,11 +142,11 @@ export function ForesightTrainerPage() {
   >({
     run: async ({ session: snapshot }) => ({
       session: snapshot,
-      response: await reportAction({
+      response: unwrapAction(await reportAction({
         theme: snapshot.scenario.theme,
         custom_instructions: snapshot.scenario.custom_instructions,
         history: snapshot.history,
-      }),
+      })),
     }),
     onSuccess: ({ session: snapshot, response }) => {
       const finished: ForesightSession = { ...snapshot, report: response.report };
@@ -177,7 +178,7 @@ export function ForesightTrainerPage() {
   >({
     run: async ({ session: snapshot, request }) => ({
       session: snapshot,
-      response: await decideAction(request),
+      response: unwrapAction(await decideAction(request)),
     }),
     onSuccess: ({ session: snapshot, response }) => {
       const { immediate_effects, delayed_effects, hidden_reveal, new_complication, ...coach } = response.feedback;
@@ -226,7 +227,7 @@ export function ForesightTrainerPage() {
   });
 
   const start = useToolRequest<ScenarioFormValues, StartResponse>({
-    run: startForesightAction,
+    run: (input) => startForesightAction(input).then(unwrapAction),
     onSuccess: (result) => {
       review.reset();
       decide.reset();

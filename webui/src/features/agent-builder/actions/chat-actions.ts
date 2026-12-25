@@ -21,6 +21,7 @@ import {
   saveCompression,
   type ChatThread,
 } from "../lib/chat-threads";
+import { canvasOn } from "../lib/canvas-text";
 import { messageText } from "../lib/chat-export";
 import { readConcepts, readSettings, replyKey, type KeyConcept } from "../lib/chat-extras";
 import {
@@ -63,6 +64,8 @@ export interface ChatHistory {
   settings: Record<string, string>;
   /** Key concepts under replies, by message id. */
   concepts: Record<string, KeyConcept[]>;
+  /** Whether the canvas is on for this chat. Null for remote agents, which cannot use it. */
+  canvas: boolean | null;
 }
 
 export interface ChatContext extends ContextStats {
@@ -234,7 +237,7 @@ function applyPausedToolCalls(messages: UIMessage[], paused: PausedToolCall[]) {
 
 export async function loadChatMessages(agentId: string, threadId: string): Promise<ChatHistory> {
   const resourceId = await currentUser();
-  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null, settings: {}, concepts: {} };
+  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null, settings: {}, concepts: {}, canvas: null };
 
   const config = await resolveAgent(agentId, resourceId);
   const remote = config ? undefined : await getA2AAgent(agentId);
@@ -269,7 +272,7 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   };
 
   const paused = await listPausedToolCalls(config, threadId, memoryResource);
-  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context, settings, concepts };
+  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context, settings, concepts, canvas: canvasOn(thread?.metadata, config.canvasEnabled) };
 }
 
 /** The signed-in user's conversation with a saved agent, or an error to show. */

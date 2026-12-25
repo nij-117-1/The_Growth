@@ -19,6 +19,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { evaluatePracticeAttemptAction, practiceCoachAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import { tracked } from "../../lib/work";
 import { useRevealOnPhone } from "../../../hooks/useRevealOnPhone";
 import {
@@ -50,8 +51,12 @@ interface AttemptJob {
   request: PracticeEvaluateRequest;
 }
 
-const startDrill = tracked(practiceCoachAction);
-const scoreAttempt = tracked(evaluatePracticeAttemptAction);
+const startDrill = tracked(async (input: Parameters<typeof practiceCoachAction>[0]) =>
+  unwrapAction(await practiceCoachAction(input)),
+);
+const scoreAttempt = tracked(async (input: Parameters<typeof evaluatePracticeAttemptAction>[0]) =>
+  unwrapAction(await evaluatePracticeAttemptAction(input)),
+);
 
 export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
   const persisted = usePersistedForm<PracticeCoachFormValues, PracticeSession>({

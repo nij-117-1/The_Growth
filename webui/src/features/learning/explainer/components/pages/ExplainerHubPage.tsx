@@ -17,8 +17,10 @@ import { ConceptualBridgePage } from "@/features/learning/conceptual-bridge/comp
 const SESSION_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
 export function ExplainerHubPage() {
-  const raw = useSearchParams().get("session");
-  const sessionId = raw && SESSION_ID.test(raw) ? raw : undefined;
+  const params = useSearchParams();
+  const raw = params.get("session");
+  // A ?topic= link skips the session list, so the filled form is what opens.
+  const sessionId = raw && SESSION_ID.test(raw) ? raw : params.get("topic") ? "main" : undefined;
 
   return (
     <ToolTabsHub

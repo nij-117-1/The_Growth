@@ -85,7 +85,6 @@ const SOURCES: Array<[key: string, read: (value: unknown) => string | null]> = [
   ["practice.joke-coach.practice.v2", (v) => submitted(v, (form) => [form.session_goal])],
   ["tools.charts.generate.v1", (v) => submitted(v, (form) => [form.custom_instructions, form.data_input])],
   ["tools.diagram.generate.v2", (v) => submitted(v, (form) => [form.instruction])],
-  ["tools.flexible-writer.transform.v1", (v) => submitted(v, (form) => [form.input_data, form.additional_user_input])],
 
   // Practice rounds. What the user typed wins; otherwise the generated title or chosen topic.
   // Never read a solution or a mystery item: the name would give the answer away.

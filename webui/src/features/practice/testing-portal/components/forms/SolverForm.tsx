@@ -20,6 +20,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
+import { unwrapAction } from "@/lib/action-result";
 import { solveMcqAction } from "../../actions/solveMcq";
 import {
   OPTION_LETTERS,
@@ -63,7 +64,7 @@ export function SolverForm() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<SolveRequest, McqSolverResponse>({
-    run: ({ values, file }) => solveMcqAction(values, file),
+    run: async ({ values, file }) => unwrapAction(await solveMcqAction(values, file)),
     onSuccess: persisted.setResult,
   });
 

@@ -13,6 +13,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { evaluateResponseAction, hintAction, startScenarioAction, turnAction } from "../../actions";
+import { unwrapAction } from "@/lib/action-result";
 import {
   RANDOM_CHOICE,
   ScenarioFormSchema,
@@ -58,7 +59,7 @@ interface HintState {
 }
 
 async function runHint(request: HintRequest): Promise<HintState> {
-  const response = await hintAction(request);
+  const response = unwrapAction(await hintAction(request));
   return { hint: response.hint, forStatement: request.npc_last_statement };
 }
 
@@ -84,7 +85,7 @@ export function ExecutiveEqPage() {
   const hint = useToolRequest<HintRequest, HintState>({ run: runHint });
 
   const start = useToolRequest<ScenarioFormValues, ScenarioResponse>({
-    run: startScenarioAction,
+    run: (input) => startScenarioAction(input).then(unwrapAction),
     onSuccess: (result) => {
       const opening = result.opening_hook;
       hint.reset();
@@ -115,7 +116,7 @@ export function ExecutiveEqPage() {
     run: async ({ scenarioId, ...request }) => ({
       scenarioId,
       response: request.user_response,
-      evaluation: await evaluateResponseAction(request),
+      evaluation: unwrapAction(await evaluateResponseAction(request)),
     }),
     onSuccess: ({ scenarioId, response, evaluation }) => {
       const now = session.value;
@@ -143,7 +144,7 @@ export function ExecutiveEqPage() {
     run: async ({ scenarioId, response, ...request }) => ({
       scenarioId,
       response,
-      nextMove: await turnAction(request),
+      nextMove: unwrapAction(await turnAction(request)),
     }),
     onSuccess: ({ scenarioId, response, nextMove }) => {
       const now = session.value;

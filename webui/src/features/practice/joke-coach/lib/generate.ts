@@ -5,6 +5,7 @@
  * calling action surfaces a readable message.
  */
 import "server-only";
+import { UserFacingError } from "@/lib/action-result";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { ModelTier } from "@/features/ai/types";
@@ -27,6 +28,6 @@ export async function generate<S extends z.ZodType>(options: GenerateOptions<S>)
   const { client, modelName } = await getLlmForCurrentUser({ tier });
   // Jokes are written from the request alone. The learner's master subject would steer them off-topic.
   const result = await runStructured({ client, modelName, masterSubject: null, ...request });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return result.data;
 }

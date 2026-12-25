@@ -9,6 +9,7 @@ import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
+import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { RIDDLE_EVALUATOR_INSTRUCTIONS, RIDDLE_HINT_INSTRUCTIONS, RIDDLE_INSTRUCTIONS } from "../lib/prompts";
 import {
   riddleEvaluationOrder,
@@ -48,7 +49,7 @@ async function runModel<S extends z.ZodType>(
 ): Promise<z.output<S>> {
   const { client, modelName } = await getLlmForCurrentUser({ tier });
   const result = await runStructured({ ...options, client, modelName, temperature });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return result.data;
 }
 
@@ -64,102 +65,110 @@ function resolveDifficulty(value: DifficultyLevel | typeof RANDOM_CHOICE): Diffi
   return value;
 }
 
-export async function generateRiddleAction(input: RiddleFormValues): Promise<RiddleResponse> {
-  const form = RiddleFormSchema.safeParse(input);
-  if (!form.success) throw new Error("Invalid riddle request");
+export async function generateRiddleAction(input: RiddleFormValues): Promise<ActionResult<RiddleResponse>> {
+  return safeAction(async () => {
+    const form = RiddleFormSchema.safeParse(input);
+    if (!form.success) throw new UserFacingError("Invalid riddle request");
 
-  const riddleType = resolveChoice(form.data.riddle_type, riddleTypes);
-  const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
-  const difficulty = resolveDifficulty(form.data.difficulty_level);
+    const riddleType = resolveChoice(form.data.riddle_type, riddleTypes);
+    const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
+    const difficulty = resolveDifficulty(form.data.difficulty_level);
 
-  const payload: RiddleRequest = {
-    field_of_interest: form.data.field_of_interest,
-    riddle_type: riddleType,
-    target_domain: targetDomain,
-    difficulty_level: difficulty,
-  };
-  const request = RiddleRequestSchema.safeParse(payload);
-  if (!request.success) throw new Error("Invalid riddle payload");
+    const payload: RiddleRequest = {
+      field_of_interest: form.data.field_of_interest,
+      riddle_type: riddleType,
+      target_domain: targetDomain,
+      difficulty_level: difficulty,
+    };
+    const request = RiddleRequestSchema.safeParse(payload);
+    if (!request.success) throw new UserFacingError("Invalid riddle payload");
 
-  const topic = request.data.field_of_interest;
+    const topic = request.data.field_of_interest;
 
-  const output = await runModel(
-    {
-      instructions: RIDDLE_INSTRUCTIONS,
-      sections: [
-        {
-          label: "Field of interest",
-          value: topic || "Not chosen: pick any theme that suits the riddle.",
-        },
-        { label: "Riddle type", value: request.data.riddle_type },
-        { label: "Target cognitive domain", value: request.data.target_domain },
-        { label: "Difficulty level", value: request.data.difficulty_level },
-        { label: "Variety seed", value: globalThis.crypto.randomUUID() },
-      ],
-      schema: riddleOutput,
-      toolName: "write_riddle",
-      toolDescription: "Return a new riddle with its solution and the cognitive trigger it trains.",
-    },
-    GENERATE_TEMPERATURE,
-    "light",
-  );
-  return {
-    riddle_text: output.riddle_text,
-    solution: output.solution,
-    cognitive_trigger: output.cognitive_trigger,
-    riddle_type: request.data.riddle_type,
-    target_domain: request.data.target_domain,
-    difficulty_level: request.data.difficulty_level,
-    status: "success",
-  };
+    const output = await runModel(
+      {
+        instructions: RIDDLE_INSTRUCTIONS,
+        sections: [
+          {
+            label: "Field of interest",
+            value: topic || "Not chosen: pick any theme that suits the riddle.",
+          },
+          { label: "Riddle type", value: request.data.riddle_type },
+          { label: "Target cognitive domain", value: request.data.target_domain },
+          { label: "Difficulty level", value: request.data.difficulty_level },
+          { label: "Variety seed", value: globalThis.crypto.randomUUID() },
+        ],
+        schema: riddleOutput,
+        toolName: "write_riddle",
+        toolDescription: "Return a new riddle with its solution and the cognitive trigger it trains.",
+      },
+      GENERATE_TEMPERATURE,
+      "light",
+    );
+    return {
+      riddle_text: output.riddle_text,
+      solution: output.solution,
+      cognitive_trigger: output.cognitive_trigger,
+      riddle_type: request.data.riddle_type,
+      target_domain: request.data.target_domain,
+      difficulty_level: request.data.difficulty_level,
+      status: "success",
+    };
+  });
 }
 
-export async function evaluateRiddleAction(input: RiddleEvaluationRequest): Promise<RiddleEvaluationResponse> {
-  const parsed = RiddleEvaluationRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid riddle answer");
-  const data = parsed.data;
+export async function evaluateRiddleAction(
+  input: RiddleEvaluationRequest,
+): Promise<ActionResult<RiddleEvaluationResponse>> {
+  return safeAction(async () => {
+    const parsed = RiddleEvaluationRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid riddle answer");
+    const data = parsed.data;
 
-  const output = await runModel(
-    {
-      instructions: RIDDLE_EVALUATOR_INSTRUCTIONS,
-      sections: [
-        { label: "Riddle", value: data.riddle_text },
-        { label: "Correct solution", value: data.solution },
-        { label: "User answer", value: data.user_answer },
-      ],
-      schema: riddleEvaluationOutput,
-      toolName: "evaluate_riddle_answer",
-      toolDescription: "Return the feedback, the thought redirection, and whether the answer is correct.",
-      orderRule: riddleEvaluationOrder,
-    },
-    EVALUATE_TEMPERATURE,
-  );
-  return { ...output, status: "success" };
+    const output = await runModel(
+      {
+        instructions: RIDDLE_EVALUATOR_INSTRUCTIONS,
+        sections: [
+          { label: "Riddle", value: data.riddle_text },
+          { label: "Correct solution", value: data.solution },
+          { label: "User answer", value: data.user_answer },
+        ],
+        schema: riddleEvaluationOutput,
+        toolName: "evaluate_riddle_answer",
+        toolDescription: "Return the feedback, the thought redirection, and whether the answer is correct.",
+        orderRule: riddleEvaluationOrder,
+      },
+      EVALUATE_TEMPERATURE,
+    );
+    return { ...output, status: "success" };
+  });
 }
 
 /** On-demand hint. Works before any attempt and never reveals the solution. */
-export async function riddleHintAction(input: RiddleHintRequest): Promise<RiddleHintResponse> {
-  const parsed = RiddleHintRequestSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid hint request");
-  const data = parsed.data;
+export async function riddleHintAction(input: RiddleHintRequest): Promise<ActionResult<RiddleHintResponse>> {
+  return safeAction(async () => {
+    const parsed = RiddleHintRequestSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Invalid hint request");
+    const data = parsed.data;
 
-  const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
+    const previous = data.previous_hints.map((hint, index) => `${index + 1}. ${hint}`).join("\n");
 
-  const output = await runModel(
-    {
-      instructions: RIDDLE_HINT_INSTRUCTIONS,
-      sections: [
-        { label: "Riddle", value: data.riddle_context },
-        { label: "Riddle type", value: data.riddle_type },
-        { label: "Official solution", value: data.official_solution },
-        { label: "Hints already given", value: previous || "None yet." },
-      ],
-      schema: riddleHintOutput,
-      toolName: "write_riddle_hint",
-      toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
-    },
-    HINT_TEMPERATURE,
-    "light",
-  );
-  return { hint: output.hint, status: "success" };
+    const output = await runModel(
+      {
+        instructions: RIDDLE_HINT_INSTRUCTIONS,
+        sections: [
+          { label: "Riddle", value: data.riddle_context },
+          { label: "Riddle type", value: data.riddle_type },
+          { label: "Official solution", value: data.official_solution },
+          { label: "Hints already given", value: previous || "None yet." },
+        ],
+        schema: riddleHintOutput,
+        toolName: "write_riddle_hint",
+        toolDescription: "Return one hint that nudges the user toward the answer without revealing it.",
+      },
+      HINT_TEMPERATURE,
+      "light",
+    );
+    return { hint: output.hint, status: "success" };
+  });
 }

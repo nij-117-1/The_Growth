@@ -346,6 +346,9 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               onOpenVersion={selectThread}
               pendingText={pendingSend?.threadId === threadId ? pendingSend.text : undefined}
               onPendingSent={clearPending}
+              onCanvasOpen={() => {
+                if (window.matchMedia("(max-width: 1535px)").matches) setSidebarPref("closed");
+              }}
             />
           ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && !activeAgent.settings ? (
             <NewChat key={activeAgent.id} agent={activeAgent} onSend={startWith} />

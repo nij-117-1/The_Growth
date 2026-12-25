@@ -6,6 +6,7 @@
  * server cannot be pointed at arbitrary URLs.
  */
 import { z } from "zod";
+import { UserFacingError } from "@/lib/action-result";
 import { ImageSearchResultSchema, type ImageSearchResult, type LoadedImage } from "../types";
 
 const SEARCH_URL = "https://api.openverse.org/v1/images/";
@@ -69,8 +70,8 @@ async function request(url: string, accept: string, redirect: RequestRedirect): 
   } catch (error) {
     throw new Error(`Unable to reach the image index: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (response.status === 429) throw new Error("The image index is busy. Wait a minute and try again.");
-  if (!response.ok) throw new Error(`Image index request failed (HTTP ${response.status}).`);
+  if (response.status === 429) throw new UserFacingError("The image index is busy. Wait a minute and try again.");
+  if (!response.ok) throw new UserFacingError(`Image index request failed (HTTP ${response.status}).`);
   return response;
 }
 
@@ -83,7 +84,7 @@ export async function searchOpenverseImages(query: string, pageSize = 12): Promi
 
   const response = await request(url.toString(), ANY_ACCEPT, "follow");
   const body = OpenverseSearchSchema.safeParse(await response.json());
-  if (!body.success) throw new Error("The image index returned an unexpected response.");
+  if (!body.success) throw new UserFacingError("The image index returned an unexpected response.");
 
   return body.data.results.flatMap((item) => {
     const raw = OpenverseImageSchema.safeParse(item);
@@ -98,7 +99,7 @@ function parseThumbnailUrl(value: string): URL {
   try {
     url = new URL(value);
   } catch {
-    throw new Error("Invalid image link.");
+    throw new UserFacingError("Invalid image link.");
   }
   const allowed =
     url.protocol === "https:" &&
@@ -107,7 +108,7 @@ function parseThumbnailUrl(value: string): URL {
     !url.username &&
     !url.password &&
     THUMBNAIL_PATH.test(url.pathname);
-  if (!allowed) throw new Error("Only images from the image index can be loaded.");
+  if (!allowed) throw new UserFacingError("Only images from the image index can be loaded.");
   return url;
 }
 
@@ -117,13 +118,13 @@ export async function fetchOpenverseThumbnail(thumbnailUrl: string): Promise<Loa
   const response = await request(url.toString(), ANY_ACCEPT, "error");
 
   const mimeType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (!ALLOWED_IMAGE_TYPES.has(mimeType)) throw new Error("That image type is not supported. Pick another image.");
+  if (!ALLOWED_IMAGE_TYPES.has(mimeType)) throw new UserFacingError("That image type is not supported. Pick another image.");
 
   const declared = Number(response.headers.get("content-length") ?? "0");
-  if (declared > MAX_IMAGE_BYTES) throw new Error("That image is too large. Pick another image.");
+  if (declared > MAX_IMAGE_BYTES) throw new UserFacingError("That image is too large. Pick another image.");
 
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("That image is too large. Pick another image.");
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new UserFacingError("That image is too large. Pick another image.");
 
   return { mimeType, dataUrl: `data:${mimeType};base64,${bytes.toString("base64")}` };
 }

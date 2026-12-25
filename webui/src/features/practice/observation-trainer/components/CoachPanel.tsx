@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
+import { unwrapAction } from "@/lib/action-result";
 import { coachReplyAction } from "../actions/coach";
 import type { CoachGroundTruth, CoachMessage } from "../types";
 
@@ -79,14 +80,16 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
     setSending(true);
     setError(null);
     try {
-      const { reply } = await coachReplyAction({
-        training_scenario: session.scenario,
-        training_focus: session.focus || undefined,
-        context_category: session.context || undefined,
-        ground_truth: session.groundTruth,
-        history,
-        user_message: text,
-      });
+      const { reply } = unwrapAction(
+        await coachReplyAction({
+          training_scenario: session.scenario,
+          training_focus: session.focus || undefined,
+          context_category: session.context || undefined,
+          ground_truth: session.groundTruth,
+          history,
+          user_message: text,
+        }),
+      );
       setMessages((current) => [...current, { role: "coach", text: reply }]);
     } catch (err) {
       // Keep the learner's text so they can edit or resend it.

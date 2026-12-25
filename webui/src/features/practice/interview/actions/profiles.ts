@@ -10,9 +10,8 @@
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
   appendProfileInterview,
-  countProfiles,
   deleteProfile as dbDelete,
-  insertProfile as dbInsert,
+  insertProfileWithinLimit,
   listProfiles as dbList,
   updateProfile as dbUpdate,
 } from "../lib/profile-db";
@@ -61,9 +60,6 @@ export async function saveInterviewProfileAction(
       return { ok: true, data: updated };
     }
 
-    if ((await countProfiles(identity.username)) >= MAX_INTERVIEW_PROFILES) {
-      return { ok: false, error: `You can keep up to ${MAX_INTERVIEW_PROFILES} profiles. Delete one first.` };
-    }
     const profile: InterviewProfile = {
       id: crypto.randomUUID(),
       owner: identity.username,
@@ -71,7 +67,10 @@ export async function saveInterviewProfileAction(
       createdAt: now,
       updatedAt: now,
     };
-    await dbInsert(profile);
+    const added = await insertProfileWithinLimit(profile, identity.username, MAX_INTERVIEW_PROFILES);
+    if (!added.ok) {
+      return { ok: false, error: `You can keep up to ${MAX_INTERVIEW_PROFILES} profiles. Delete one first.` };
+    }
     return { ok: true, data: profile };
   } catch (error) {
     console.error("[interview] saving profile failed:", error);

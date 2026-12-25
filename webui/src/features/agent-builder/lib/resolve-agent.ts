@@ -33,6 +33,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     mcpServers: [],
     subAgentIds: [],
     memoryEnabled: agent.memory ?? false,
+    canvasEnabled: agent.canvas ?? false,
     skills: [],
     starters: agent.starters,
     createdAt: "",
@@ -42,7 +43,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
   };
 }
 
-/** A user's own agent in the shape the runtime runs: their instructions, no tools. */
+/** A user's own agent in the shape the runtime runs: their instructions, and no tools beyond a chat's canvas. */
 export async function personalConfig(agent: PersonalAgent, username: string): Promise<AgentConfig> {
   const profile = await resolveProfile(username, CHAT_PAGE_KEY, "complex");
   const baseUrl = profile?.baseUrl.trim() || DEFAULT_BASE_URL;
@@ -61,6 +62,7 @@ export async function personalConfig(agent: PersonalAgent, username: string): Pr
     mcpServers: [],
     subAgentIds: [],
     memoryEnabled: false,
+    canvasEnabled: agent.canvas ?? false,
     skills: [],
     starters: agent.starters,
     createdAt: agent.createdAt,

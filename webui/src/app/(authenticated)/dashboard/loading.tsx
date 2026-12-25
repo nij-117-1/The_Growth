@@ -1,16 +1,12 @@
-/** Placeholder with the dashboard's shape, so the page does not jump when it arrives. */
+/** Placeholder with a shape both dashboard modes share, so the page does not jump much. */
 export default function DashboardLoading() {
   return (
-    <div role="status" className="mx-auto w-full max-w-[90rem] animate-pulse space-y-6 motion-reduce:animate-none">
+    <div role="status" className="mx-auto w-full max-w-5xl animate-pulse space-y-4 motion-reduce:animate-none">
       <span className="sr-only">Loading dashboard...</span>
+      <div className="h-11 w-60 max-w-full rounded-xl bg-muted sm:ml-auto" />
       <div className="h-16 w-72 max-w-full rounded-lg bg-muted" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 rounded-xl bg-muted" />)}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="h-48 rounded-2xl bg-muted" />
-        <div className="h-48 rounded-2xl bg-muted" />
-      </div>
+      <div className="h-40 rounded-2xl bg-muted" />
+      <div className="h-64 rounded-2xl bg-muted" />
     </div>
   );
 }

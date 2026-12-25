@@ -8,6 +8,7 @@ import { parseMemoryRequestContext } from "@mastra/core/memory";
 import type { InputProcessor } from "@mastra/core/processors";
 import type { Memory } from "@mastra/memory";
 import type { ChatSettingField } from "../prebuilt/types";
+import { trimOldCanvasText } from "./canvas-text";
 import { readSettings, settingsSystemMessage } from "./chat-extras";
 import { isCovered, readCompression, summarySystemMessage } from "./compression";
 
@@ -29,6 +30,12 @@ export function compressionProcessor(getMemory: () => Memory): InputProcessor {
     },
   };
 }
+
+/** Keeps old copies of the canvas out of the request. Stored messages are not changed. */
+export const canvasTrimProcessor: InputProcessor = {
+  id: "canvas-trim",
+  processLLMRequest: ({ prompt }) => ({ prompt: trimOldCanvasText(prompt) }),
+};
 
 /** Adds the conversation's per-chat settings (topic, background and so on) as a system message. */
 export function chatSettingsProcessor(getMemory: () => Memory, fields: ChatSettingField[]): InputProcessor {

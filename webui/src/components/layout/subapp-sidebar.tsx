@@ -23,6 +23,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
+import { PinAction } from "@/components/layout/pin-action";
 import { activeHref } from "@/features/navigation/lib/nav-index";
 
 export interface SubappNavItem {
@@ -70,12 +71,13 @@ export function SubappSidebar({ title, subtitle, icon, items, ariaLabel, homeHre
                   const isActive = item.url === current;
                   return (
                     <SidebarMenuItem key={item.url}>
-                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.title} className="h-9">
+                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.title} className="h-9 pointer-coarse:h-11">
                         <Link href={item.url} aria-current={isActive ? "page" : undefined}>
                           <item.icon />
                           <span>{item.title}</span>
                         </Link>
                       </SidebarMenuButton>
+                      <PinAction href={item.url} title={item.title} />
                     </SidebarMenuItem>
                   );
                 })}

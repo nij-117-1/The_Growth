@@ -64,6 +64,8 @@ export interface AgentConfig {
   profileEnabled?: boolean;
   dashboardEnabled?: boolean;
   skills: SkillConfig[];
+  /** New chats start with the canvas on. Each chat can switch it. */
+  canvasEnabled?: boolean;
   /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
   starters: string[];
   /** The model profile the agent was saved from. Its fields were copied, so this is only a reference. */
@@ -83,7 +85,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -138,6 +140,7 @@ async function readAll(): Promise<AgentConfig[]> {
       profileEnabled: agent.profileEnabled ?? false,
       dashboardEnabled: agent.dashboardEnabled ?? false,
       skills: agent.skills ?? [],
+      canvasEnabled: agent.canvasEnabled ?? false,
       starters: agent.starters ?? [],
     }));
   } catch (error) {

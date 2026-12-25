@@ -13,6 +13,7 @@
 "use server";
 
 import type { z } from "zod";
+import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { generate } from "../lib/generate";
 import { overallOf } from "../lib/progress";
 import { DECISION_INSTRUCTIONS, PROGRESS_INSTRUCTIONS, REVIEW_INSTRUCTIONS, START_INSTRUCTIONS } from "../lib/prompts";
@@ -51,7 +52,7 @@ const REPORT_TEMPERATURE = 0.4;
 /** Throws the first zod message, or the fallback. */
 function parse<S extends z.ZodType>(schema: S, input: unknown, fallback: string): z.output<S> {
   const result = schema.safeParse(input);
-  if (!result.success) throw new Error(result.error.issues[0]?.message ?? fallback);
+  if (!result.success) throw new UserFacingError(result.error.issues[0]?.message ?? fallback);
   return result.data;
 }
 
@@ -74,8 +75,8 @@ function resolveChoice(request: DecisionRequest): {
   tradeoff: string;
 } {
   const picked = request.option_id ? request.options.find((option) => option.id === request.option_id) : undefined;
-  if (request.option_id && !picked) throw new Error("That option is no longer on the table. Reload the scene.");
-  if (!picked && !request.custom_choice) throw new Error("Pick an option, or write your own, first.");
+  if (request.option_id && !picked) throw new UserFacingError("That option is no longer on the table. Reload the scene.");
+  if (!picked && !request.custom_choice) throw new UserFacingError("Pick an option, or write your own, first.");
   return {
     picked,
     choice: picked ? `${picked.id}. ${picked.title}` : request.custom_choice,
@@ -128,161 +129,169 @@ function coachReview(
   };
 }
 
-export async function startForesightAction(input: ScenarioFormValues): Promise<StartResponse> {
-  const form = parse(ScenarioFormSchema, input, "Invalid foresight start request");
-  const scenarioId = globalThis.crypto.randomUUID();
-  const scenes = sceneCount(form.max_scenes);
+export async function startForesightAction(input: ScenarioFormValues): Promise<ActionResult<StartResponse>> {
+  return safeAction(async () => {
+    const form = parse(ScenarioFormSchema, input, "Invalid foresight start request");
+    const scenarioId = globalThis.crypto.randomUUID();
+    const scenes = sceneCount(form.max_scenes);
 
-  const data = await generate({
-    instructions: START_INSTRUCTIONS,
-    sections: [
-      { label: "Scenario ID (seed; make this scenario distinct)", value: scenarioId },
-      { label: "Your role", value: settingValue(form.role, "choose a role that fits the scenario") },
-      { label: "Skill to train", value: settingValue(form.theme, "choose a skill that suits the role") },
-      { label: "Setting", value: settingValue(form.setting, "choose a setting that fits the role") },
-      { label: "Difficulty", value: settingValue(form.difficulty, "choose a level") },
-      { label: "Stakes", value: settingValue(form.stakes, "choose stakes that fit the scenario") },
-      { label: "Your situation", value: form.user_context },
-      { label: "Custom instructions from the user", value: form.custom_instructions },
-      { label: "Number of scenes", value: String(scenes) },
-    ],
-    schema: startOutputSchema,
-    toolName: "return_scenario_opening",
-    toolDescription: "Return the resolved settings, the scenario blueprint, the opening scene, and its options.",
-    temperature: OPENING_TEMPERATURE,
-    tier: "light",
+    const data = await generate({
+      instructions: START_INSTRUCTIONS,
+      sections: [
+        { label: "Scenario ID (seed; make this scenario distinct)", value: scenarioId },
+        { label: "Your role", value: settingValue(form.role, "choose a role that fits the scenario") },
+        { label: "Skill to train", value: settingValue(form.theme, "choose a skill that suits the role") },
+        { label: "Setting", value: settingValue(form.setting, "choose a setting that fits the role") },
+        { label: "Difficulty", value: settingValue(form.difficulty, "choose a level") },
+        { label: "Stakes", value: settingValue(form.stakes, "choose stakes that fit the scenario") },
+        { label: "Your situation", value: form.user_context },
+        { label: "Custom instructions from the user", value: form.custom_instructions },
+        { label: "Number of scenes", value: String(scenes) },
+      ],
+      schema: startOutputSchema,
+      toolName: "return_scenario_opening",
+      toolDescription: "Return the resolved settings, the scenario blueprint, the opening scene, and its options.",
+      temperature: OPENING_TEMPERATURE,
+      tier: "light",
+    });
+
+    // A setting the user chose is kept exactly. The model's pick is used only where the user chose Random.
+    const scenario: ScenarioRecord = {
+      id: scenarioId,
+      role: form.role === RANDOM_CHOICE ? data.resolved.role : form.role,
+      theme: form.theme === RANDOM_CHOICE ? data.resolved.theme : form.theme,
+      setting: form.setting === RANDOM_CHOICE ? data.resolved.setting : form.setting,
+      difficulty: form.difficulty === RANDOM_CHOICE ? data.resolved.difficulty : form.difficulty,
+      stakes: form.stakes === RANDOM_CHOICE ? data.resolved.stakes : form.stakes,
+      max_scenes: scenes,
+      custom_instructions: form.custom_instructions,
+      blueprint: data.blueprint,
+    };
+
+    return {
+      scenario,
+      scene: { ...data.scene, difficulty_adjustment: null },
+      options: data.options,
+      custom_option_prompt: data.custom_option_prompt,
+      status: "success",
+    };
   });
-
-  // A setting the user chose is kept exactly. The model's pick is used only where the user chose Random.
-  const scenario: ScenarioRecord = {
-    id: scenarioId,
-    role: form.role === RANDOM_CHOICE ? data.resolved.role : form.role,
-    theme: form.theme === RANDOM_CHOICE ? data.resolved.theme : form.theme,
-    setting: form.setting === RANDOM_CHOICE ? data.resolved.setting : form.setting,
-    difficulty: form.difficulty === RANDOM_CHOICE ? data.resolved.difficulty : form.difficulty,
-    stakes: form.stakes === RANDOM_CHOICE ? data.resolved.stakes : form.stakes,
-    max_scenes: scenes,
-    custom_instructions: form.custom_instructions,
-    blueprint: data.blueprint,
-  };
-
-  return {
-    scenario,
-    scene: { ...data.scene, difficulty_adjustment: null },
-    options: data.options,
-    custom_option_prompt: data.custom_option_prompt,
-    status: "success",
-  };
 }
 
 /** Coach feedback on a draft. Nothing is recorded and the story does not move. */
-export async function reviewDraftAction(input: ReviewRequest): Promise<ReviewResponse> {
-  const request = parse(ReviewRequestSchema, input, "Invalid review request");
-  const { picked, choice, approach, tradeoff } = resolveChoice(request);
+export async function reviewDraftAction(input: ReviewRequest): Promise<ActionResult<ReviewResponse>> {
+  return safeAction(async () => {
+    const request = parse(ReviewRequestSchema, input, "Invalid review request");
+    const { picked, choice, approach, tradeoff } = resolveChoice(request);
 
-  const data = await generate({
-    instructions: REVIEW_INSTRUCTIONS,
-    sections: turnSections(request, choice, picked),
-    schema: reviewOutputSchema,
-    toolName: "return_coach_review",
-    toolDescription: "Return the coach's review of the draft choice and reasoning, with scores.",
-    temperature: TURN_TEMPERATURE,
-    orderRule: REVIEW_ORDER_RULE,
+    const data = await generate({
+      instructions: REVIEW_INSTRUCTIONS,
+      sections: turnSections(request, choice, picked),
+      schema: reviewOutputSchema,
+      toolName: "return_coach_review",
+      toolDescription: "Return the coach's review of the draft choice and reasoning, with scores.",
+      temperature: TURN_TEMPERATURE,
+      orderRule: REVIEW_ORDER_RULE,
+    });
+
+    return { review: coachReview(data, request, choice, approach, tradeoff), status: "success" };
   });
-
-  return { review: coachReview(data, request, choice, approach, tradeoff), status: "success" };
 }
 
 /** Commits the choice. Returns the review, the consequences, and the next scene, or the end of the scenario. */
-export async function decideAction(input: DecisionRequest): Promise<DecisionResponse> {
-  const request = parse(DecisionRequestSchema, input, "Invalid decision request");
-  const { picked, choice, approach, tradeoff } = resolveChoice(request);
-  const final = request.scene_number >= request.max_scenes;
+export async function decideAction(input: DecisionRequest): Promise<ActionResult<DecisionResponse>> {
+  return safeAction(async () => {
+    const request = parse(DecisionRequestSchema, input, "Invalid decision request");
+    const { picked, choice, approach, tradeoff } = resolveChoice(request);
+    const final = request.scene_number >= request.max_scenes;
 
-  const data = await generate({
-    instructions: DECISION_INSTRUCTIONS,
-    sections: [
-      ...turnSections(request, choice, picked),
-      {
-        label: "This is the final scene",
-        value: final ? "Yes. Set next_scene, next_options, and custom_option_prompt to null." : "No",
-      },
-    ],
-    schema: decisionOutputSchema,
-    toolName: "return_decision_review",
-    toolDescription: "Return the coach review, the consequences, the next scene (or nulls on the final scene), and the scores.",
-    temperature: TURN_TEMPERATURE,
-    orderRule: DECISION_ORDER_RULE,
-  });
+    const data = await generate({
+      instructions: DECISION_INSTRUCTIONS,
+      sections: [
+        ...turnSections(request, choice, picked),
+        {
+          label: "This is the final scene",
+          value: final ? "Yes. Set next_scene, next_options, and custom_option_prompt to null." : "No",
+        },
+      ],
+      schema: decisionOutputSchema,
+      toolName: "return_decision_review",
+      toolDescription: "Return the coach review, the consequences, the next scene (or nulls on the final scene), and the scores.",
+      temperature: TURN_TEMPERATURE,
+      orderRule: DECISION_ORDER_RULE,
+    });
 
-  const review = coachReview(data, request, choice, approach, tradeoff);
-  const feedback = {
-    ...review,
-    immediate_effects: data.immediate_effects,
-    delayed_effects: data.delayed_effects,
-    hidden_reveal: data.hidden_reveal,
-    new_complication: data.new_complication,
-  };
-  const record: DecisionRecord = {
-    scene_number: request.scene_number,
-    choice_made: choice,
-    approach_type: approach,
-    scores: data.scores,
-    overall_score: review.overall_score,
-    thinking_pattern: data.thinking_pattern,
-    key_blind_spot: data.blind_spots[0] ?? "Unknown",
-  };
-  const history = [...request.history, record];
+    const review = coachReview(data, request, choice, approach, tradeoff);
+    const feedback = {
+      ...review,
+      immediate_effects: data.immediate_effects,
+      delayed_effects: data.delayed_effects,
+      hidden_reveal: data.hidden_reveal,
+      new_complication: data.new_complication,
+    };
+    const record: DecisionRecord = {
+      scene_number: request.scene_number,
+      choice_made: choice,
+      approach_type: approach,
+      scores: data.scores,
+      overall_score: review.overall_score,
+      thinking_pattern: data.thinking_pattern,
+      key_blind_spot: data.blind_spots[0] ?? "Unknown",
+    };
+    const history = [...request.history, record];
 
-  if (final) {
+    if (final) {
+      return {
+        feedback,
+        history,
+        complete: true,
+        scene: null,
+        options: null,
+        custom_option_prompt: null,
+        status: "success",
+      };
+    }
+
+    const next = data.next_scene;
+    const nextOptions = data.next_options;
+    const nextPrompt = data.custom_option_prompt;
+    if (!next || !nextOptions || nextPrompt === null) {
+      throw new UserFacingError("The coach did not write the next scene. Commit again; your choice and reasoning are kept.");
+    }
     return {
       feedback,
       history,
-      complete: true,
-      scene: null,
-      options: null,
-      custom_option_prompt: null,
+      complete: false,
+      scene: {
+        scene_narrative: next.scene_narrative,
+        decision_point: next.decision_point,
+        time_pressure: next.time_pressure,
+        difficulty_adjustment: next.difficulty_adjustment.trim() || null,
+      },
+      options: nextOptions,
+      custom_option_prompt: nextPrompt,
       status: "success",
     };
-  }
-
-  const next = data.next_scene;
-  const nextOptions = data.next_options;
-  const nextPrompt = data.custom_option_prompt;
-  if (!next || !nextOptions || nextPrompt === null) {
-    throw new Error("The coach did not write the next scene. Commit again; your choice and reasoning are kept.");
-  }
-  return {
-    feedback,
-    history,
-    complete: false,
-    scene: {
-      scene_narrative: next.scene_narrative,
-      decision_point: next.decision_point,
-      time_pressure: next.time_pressure,
-      difficulty_adjustment: next.difficulty_adjustment.trim() || null,
-    },
-    options: nextOptions,
-    custom_option_prompt: nextPrompt,
-    status: "success",
-  };
+  });
 }
 
 /** The progress report across every committed decision of a finished scenario. */
-export async function reportAction(input: ReportRequest): Promise<ReportResponse> {
-  const request = parse(ReportRequestSchema, input, "Invalid report request");
+export async function reportAction(input: ReportRequest): Promise<ActionResult<ReportResponse>> {
+  return safeAction(async () => {
+    const request = parse(ReportRequestSchema, input, "Invalid report request");
 
-  const report = await generate({
-    instructions: PROGRESS_INSTRUCTIONS,
-    sections: [
-      { label: "Skill being trained", value: request.theme },
-      { label: "Custom instructions from the user", value: request.custom_instructions },
-      { label: "Decisions across the scenario", value: JSON.stringify(request.history, null, 2) },
-    ],
-    schema: ProgressReportSchema,
-    toolName: "return_progress_report",
-    toolDescription: "Return the progress report across all scenes of this scenario.",
-    temperature: REPORT_TEMPERATURE,
+    const report = await generate({
+      instructions: PROGRESS_INSTRUCTIONS,
+      sections: [
+        { label: "Skill being trained", value: request.theme },
+        { label: "Custom instructions from the user", value: request.custom_instructions },
+        { label: "Decisions across the scenario", value: JSON.stringify(request.history, null, 2) },
+      ],
+      schema: ProgressReportSchema,
+      toolName: "return_progress_report",
+      toolDescription: "Return the progress report across all scenes of this scenario.",
+      temperature: REPORT_TEMPERATURE,
+    });
+    return { report, status: "success" };
   });
-  return { report, status: "success" };
 }

@@ -15,12 +15,16 @@ import { isDue } from "@/features/learning/memory-questions/lib/review";
 import { getMilestonesSummary } from "@/features/learning/milestones/lib/summary";
 import { getPracticeSummary } from "@/features/practice/practice-log/lib/summary";
 import { getVisualFeedbackSummary } from "@/features/practice/visual-feedback/lib/summary";
+import { activePath } from "@/features/path/lib/paths";
+import { readPaths } from "@/features/path/lib/store";
+import { readToday } from "@/features/path/today/lib/store";
 import { loadDashboardPromises } from "@/features/promise-land/lib/dashboard-data";
 import { activeHabits, HABIT_NAMESPACE, normalizeHabitData } from "@/features/tools/daily-schedule/lib/habits";
 import { dayScore } from "@/features/tools/daily-schedule/lib/metrics";
 import { addDays, dateKey } from "@/features/tools/tasks/lib/dates";
 import { isOverdue, normalizeTasks } from "@/features/tools/tasks/lib/tasks";
 import { readUserData } from "@/features/user-data/lib/user-data-store";
+import { lastSevenDays as rollingWeek, pathLink, sessionsIn } from "./links";
 import { normalizeReviews, REVIEW_NAMESPACE } from "./reviews";
 
 async function safe<T>(label: string, read: () => Promise<T>): Promise<T | null> {
@@ -41,7 +45,7 @@ export async function loadGrowth(username: string, now: Date) {
   const today = dateKey(now);
   const lastSevenDays = Array.from({ length: 7 }, (_, index) => dateKey(addDays(now, -index)));
 
-  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym] = await Promise.all([
+  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path] = await Promise.all([
     safe("memory sets", () => getMemorySummary(username, scope, now)),
     safe("question bank", async () => (await listQuestions(username, scope)).filter((q) => isDue(q, now)).length),
     safe("practice", () => getPracticeSummary(username, scope)),
@@ -82,9 +86,16 @@ export async function loadGrowth(username: string, now: Date) {
       const saved = recent(attempts.map((attempt) => dateKey(new Date(attempt.createdAt))));
       return { attempts: saved.length, days: new Set([...saved, ...recent(log.map(practiceDay))]).size };
     }),
+    safe("My Path", async () => {
+      const [paths, done] = await Promise.all([readPaths(username), readToday(username)]);
+      const active = activePath(paths);
+      if (!active) return { active: null, sessionsLast7Days: 0 };
+      const own = done.done.filter((entry) => entry.pathId === active.id);
+      return { active: pathLink(active), sessionsLast7Days: sessionsIn(own, rollingWeek(now)).sessions };
+    }),
   ]);
 
-  return { subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym };
+  return { subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path };
 }
 
 export type GrowthData = Awaited<ReturnType<typeof loadGrowth>>;

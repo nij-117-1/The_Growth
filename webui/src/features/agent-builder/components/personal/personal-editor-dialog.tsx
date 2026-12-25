@@ -122,7 +122,7 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
       >
         <DialogHeader>
           <DialogTitle>{persona ? "Edit agent" : "New agent"}</DialogTitle>
-          <DialogDescription>Only you can see it. Only the name is required. It has no tools.</DialogDescription>
+          <DialogDescription>Only you can see it. Only the name is required. It has no tools apart from the canvas.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -292,6 +292,22 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
             <Label htmlFor="persona-autospeak">Read replies aloud</Label>
             <Switch id="persona-autospeak" checked={draft.autoSpeak} onCheckedChange={(checked) => patch({ autoSpeak: checked })} />
           </div>
+
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={draft.canvas ?? false}
+              onChange={(event) => patch({ canvas: event.target.checked })}
+              aria-describedby="persona-canvas-hint"
+              className="mt-1 size-5 shrink-0 accent-primary sm:size-4"
+            />
+            <span className="min-w-0">
+              <span className="block font-medium">Canvas</span>
+              <span id="persona-canvas-hint" className="block text-xs text-muted-foreground">
+                Start new chats with a canvas: a document beside the chat that the agent and the user both edit. Each chat can turn it off. The model must support tool calling.
+              </span>
+            </span>
+          </label>
 
           {error && <p ref={(node) => node?.scrollIntoView({ block: "nearest" })} role="alert" className="text-sm text-destructive max-lg:scroll-mb-24">{error}</p>}
         </div>

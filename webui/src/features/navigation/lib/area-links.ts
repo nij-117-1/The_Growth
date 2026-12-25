@@ -33,17 +33,19 @@ export interface AreaLink {
   /** Matching sidebar area in src/config/navigation-areas.ts, if any. */
   areaId?: AreaId;
   adminOnly?: boolean;
+  /** Shown first in the bar and drawer. The rest sit under "More". */
+  primary?: boolean;
 }
 
 export const AREA_LINKS: AreaLink[] = [
-  { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, prefixes: ["/dashboard"] },
+  { key: "dashboard", label: "Today", href: "/dashboard", icon: LayoutDashboard, prefixes: ["/dashboard"], primary: true },
+  { key: "path", label: "My Path", href: "/path", icon: Route, prefixes: ["/path", "/start"], areaId: "path", primary: true },
+  { key: "gym", label: "Mind Gym", href: "/gym", icon: Sparkles, prefixes: ["/gym"], areaId: "gym", primary: true },
+  { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning", primary: true },
+  { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice", primary: true },
+  { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic", primary: true },
   { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
-  { key: "path", label: "My Path", href: "/path", icon: Route, prefixes: ["/path"], areaId: "path" },
-  { key: "gym", label: "Mind Gym", href: "/gym", icon: Sparkles, prefixes: ["/gym"], areaId: "gym" },
   { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
-  { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning" },
-  { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice" },
-  { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic" },
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
   { key: "notes", label: "Notes", href: "/notes", icon: NotebookPen, prefixes: ["/notes"] },
   { key: "reader", label: "Margin", href: "/reader", icon: BookOpen, prefixes: ["/reader"] },

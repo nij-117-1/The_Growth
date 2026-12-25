@@ -17,8 +17,10 @@ import { useTaskStore } from "@/features/tools/tasks/context/tasks-store-context
 import { addPromise, deletePromise, togglePromise, updatePromise } from "../actions";
 import { drawRandomOpen } from "../lib/promises";
 import type { PromiseItem, PromiseKind } from "../types";
+import type { PathLink } from "@/features/growth/lib/links";
 import { DrawHat } from "./DrawHat";
 import { NextStepDialog } from "./NextStepDialog";
+import { PathGoals } from "./PathGoals";
 import { PromiseForm, type PromiseDraft } from "./PromiseForm";
 import { PromiseList } from "./PromiseList";
 
@@ -26,9 +28,11 @@ interface PromiseLandPageProps {
   initialItems: PromiseItem[];
   /** Local day as YYYY-MM-DD, set by the server so server and client markup match. */
   today: string;
+  /** The active My Path, offered as goals. Null or absent when there is none. */
+  path?: PathLink | null;
 }
 
-export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
+export function PromiseLandPage({ initialItems, today, path = null }: PromiseLandPageProps) {
   const [items, setItems] = useState<PromiseItem[]>(initialItems);
   /** Error from adding a new item. Shown above the form. */
   const [formError, setFormError] = useState<string | null>(null);
@@ -183,6 +187,13 @@ export function PromiseLandPage({ initialItems, today }: PromiseLandPageProps) {
             </p>
           )}
           <PromiseForm onAdd={handleAdd} showExamples={items.length === 0} />
+          {path ? (
+            <PathGoals
+              path={path}
+              existing={items.map((item) => item.text)}
+              onAdd={(text) => handleAdd({ text, kind: "goal", dueDate: "" })}
+            />
+          ) : null}
         </div>
 
         {/* On phones this sits right under the form. On desktop it stays in the right column. */}

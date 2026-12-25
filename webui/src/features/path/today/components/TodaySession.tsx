@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import type { ActionResult, PackId } from "../../types";
 import { aiStepsAction, markDoneAction, tickCheckpointAction } from "../actions";
 import type { Phase } from "../lib/content";
+import { studyLinks } from "../lib/links";
+import type { LogOutcome } from "../lib/log-entry";
 import { buildSession, sessionKey, type Body } from "../lib/plan";
 import { MINUTE_CHOICES, type Minutes, type SavedSteps } from "../types";
 
@@ -28,6 +30,16 @@ export interface SessionInput {
 
 const CARD = "rounded-xl border bg-card p-4 sm:p-6";
 
+const LOG_TEXT: Record<LogOutcome, string> = {
+  added: "Added to your practice log, so it counts towards your streak.",
+  already: "Your practice log already has this session.",
+  full: "Your practice log is full, so this was not added. Delete old sessions there first.",
+  "no-subject": "Not added to the practice log. Choose a master subject on the Learning page to count sessions.",
+  failed: "Your session is saved, but the practice log could not be updated.",
+  removed: "Also removed from your practice log.",
+  kept: "Your practice log was not changed.",
+};
+
 export function TodaySession(props: SessionInput) {
   const { pathId, pack, checkpoint, body, today, doneToday } = props;
   const [minutes, setMinutes] = useState<Minutes>(props.defaultMinutes);
@@ -35,6 +47,7 @@ export function TodaySession(props: SessionInput) {
   const [written, setWritten] = useState<SavedSteps | null>(props.detail);
   const [ticked, setTicked] = useState<{ pathId: string; checkpointId: string; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [logged, setLogged] = useState<{ checkpointId: string; outcome: LogOutcome } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [writing, startWriting] = useTransition();
@@ -98,7 +111,26 @@ export function TodaySession(props: SessionInput) {
   const key = sessionKey(today, checkpoint.id, session);
   const detail = written?.key === key ? written : null;
   const mark = (done: boolean) =>
-    run(startSaving, () => markDoneAction({ pathId, checkpointId: checkpoint.id, minutes: session.minutes, done }));
+    run(
+      startSaving,
+      () => markDoneAction({ pathId, checkpointId: checkpoint.id, minutes: session.minutes, done }),
+      (data) => setLogged({ checkpointId: checkpoint.id, outcome: data.log }),
+    );
+  const logOutcome = logged?.checkpointId === checkpoint.id ? logged.outcome : null;
+  const logNotice = logOutcome && (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 text-sm">
+      <span>{LOG_TEXT[logOutcome]}</span>
+      {logOutcome === "failed" && doneToday ? (
+        <Button variant="outline" className="min-h-11" disabled={saving} onClick={() => mark(true)}>
+          Try adding it again
+        </Button>
+      ) : (
+        <Link href="/practice/practice-log" className="inline-flex min-h-11 items-center underline underline-offset-4">
+          Open practice log
+        </Link>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-3">
@@ -196,6 +228,18 @@ export function TodaySession(props: SessionInput) {
           )}
         </div>
 
+        <nav aria-label="Help with this checkpoint" className="space-y-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {studyLinks(checkpoint.text).map((link) => (
+              <Button key={link.label} asChild variant="outline" className="min-h-11">
+                <Link href={link.href}>{link.label}</Link>
+              </Button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">Opens with this topic filled in. Nothing is sent to the AI until you ask.</p>
+        </nav>
+
+        {logNotice}
         {doneToday && (
           <div role="status" className="space-y-3 rounded-lg border bg-muted p-3">
             <p className="font-medium">Done for today. Well done for showing up.</p>

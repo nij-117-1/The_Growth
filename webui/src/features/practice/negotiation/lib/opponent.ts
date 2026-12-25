@@ -5,6 +5,7 @@
  * hidden internal state come back in one forced tool call. The state is normalised the same way the
  * Python service did, so a partial answer still produces a usable turn.
  */
+import { UserFacingError } from "@/lib/action-result";
 import "server-only";
 import type OpenAI from "openai";
 import { z } from "zod";
@@ -91,17 +92,17 @@ export async function opponentReply(input: OpponentTurnInput): Promise<{ reply: 
   const call = response.choices[0]?.message?.tool_calls?.find(
     (item) => item.type === "function" && item.function.name === TOOL_NAME,
   );
-  if (!call || call.type !== "function") throw new Error("The opponent did not reply. Try again.");
+  if (!call || call.type !== "function") throw new UserFacingError("The opponent did not reply. Try again.");
 
   let args: unknown;
   try {
     args = JSON.parse(call.function.arguments);
   } catch {
-    throw new Error("The opponent's reply was not valid. Try again.");
+    throw new UserFacingError("The opponent's reply was not valid. Try again.");
   }
 
   const data = isRecord(args) ? args : {};
   const reply = typeof data.response === "string" ? data.response.trim() : "";
-  if (!reply) throw new Error("The opponent did not reply. Try again.");
+  if (!reply) throw new UserFacingError("The opponent did not reply. Try again.");
   return { reply, position: normaliseInternalPosition(data.internal_position) };
 }

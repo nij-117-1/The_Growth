@@ -18,6 +18,7 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { evaluateTheoreticalAnswerAction } from "@/features/practice/grader/actions/evaluate";
 import { GraderFeedback } from "@/features/practice/grader/components/results/GraderFeedback";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
+import { unwrapAction } from "@/lib/action-result";
 import { generateAnswerAction } from "../../actions/generateAnswer";
 import { AnswerResult } from "./AnswerResult";
 import { AiDataNote } from "../AiNotice";
@@ -54,19 +55,21 @@ export function TheoreticalQuestionCard({
   const aiButton = useRef<HTMLButtonElement>(null);
 
   const gradeTool = useToolRequest<{ answer: string; file: File | null }, GradingResponse>({
-    run: ({ answer: text, file: image }) =>
-      evaluateTheoreticalAnswerAction({
-        scenario: contextSetting,
-        question_asked: question.question_text,
-        target_objective: question.evaluation_criteria,
-        expected_level: expectedLevel,
-        user_answer_text: text,
-        image,
-      }),
+    run: async ({ answer: text, file: image }) =>
+      unwrapAction(
+        await evaluateTheoreticalAnswerAction({
+          scenario: contextSetting,
+          question_asked: question.question_text,
+          target_objective: question.evaluation_criteria,
+          expected_level: expectedLevel,
+          user_answer_text: text,
+          image,
+        }),
+      ),
     onSuccess: (grade) => onSave({ grade }),
   });
   const aiTool = useToolRequest<AnswerFormValues, AnswerResponse>({
-    run: generateAnswerAction,
+    run: async (values) => unwrapAction(await generateAnswerAction(values)),
     onSuccess: (expert) => onSave({ expert }),
   });
 

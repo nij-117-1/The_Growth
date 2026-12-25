@@ -3,6 +3,7 @@
  * Server-only coaching for one of the user's typed statements. One forced tool call through
  * runStructured, like the topic and persona pipelines.
  */
+import { UserFacingError } from "@/lib/action-result";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -50,6 +51,6 @@ export async function coachDebateStatement(input: CoachRequest): Promise<CoachRe
     toolName: "return_debate_coaching",
     toolDescription: "Return coaching notes and a 1 to 5 rating for the user's debate statement.",
   });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return { ...result.data, status: "success" };
 }

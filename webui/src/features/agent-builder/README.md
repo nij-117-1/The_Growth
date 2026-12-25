@@ -32,6 +32,15 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Ids start with `my-`. They are never traced, and neither is the built-in Assistant (`untraced`), because administrators can read traces.
 - They replaced chat personas. `lib/personal-import.ts` brings old personas and their chats over once, and never changes the old files.
 
+## Canvas
+
+- A Markdown document beside the chat, one per conversation, with versions (`lib/canvas-store.ts`). The user edits it in `components/chat/canvas-panel.tsx`, the agent with `canvas_*` tools.
+- The agent's setting (`canvasEnabled`, or `canvas` on a prebuilt one) is only the default. Each chat switches it on or off, kept in thread metadata. Remote agents have none.
+- The tools and the canvas text are added per run (`canvasRunOptions` in `lib/canvas-tools.ts`), so an agent with the canvas off never sees them. Sub-agents don't get them.
+- Short documents are sent whole. Longer ones send an outline, and the agent searches or reads. Old copies are trimmed from what the model is sent.
+- `canvas_write` and user saves name the version they started from, so neither silently overwrites the other. Rules are in `lib/canvas-text.ts` (tested by `canvas-text.test.ts`).
+- The `builtin-writer` agent replaced the Flexible Writer tool.
+
 ## Chat features a prebuilt agent can turn on
 
 Set these on its definition (`prebuilt/types.ts`). Saved agents don't have them yet.

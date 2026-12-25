@@ -11,13 +11,19 @@ export const metadata: Metadata = {
   description: "Generate memory recall questions from your content and review them in your bank.",
 };
 
-export default async function MemoryQuestionsRoutePage() {
-  const { questions, asOf } = await loadQuestionBankAction();
+export default async function MemoryQuestionsRoutePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
+  const [{ questions, asOf }, { topic }] = await Promise.all([loadQuestionBankAction(), searchParams]);
+  // A ?topic= link fills the generate form. Nothing is generated until the person asks.
+  const initialTopic = typeof topic === "string" ? topic.trim().slice(0, 200) : "";
 
   return (
     <>
       <SetPageTitle title="Memory" />
-      <QuestionBankPage initialQuestions={questions} asOf={asOf} />
+      <QuestionBankPage key={initialTopic} initialQuestions={questions} asOf={asOf} initialTopic={initialTopic} />
     </>
   );
 }

@@ -14,6 +14,7 @@ import { CustomSelectField, InputField, SelectField, TextareaField } from "@/fea
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import {
   evaluateResponseAction,
   generateScenarioAction,
@@ -87,7 +88,7 @@ export function ClarityTrainerPage() {
   });
 
   const generate = useToolRequest<ScenarioFormValues, ScenarioResponse>({
-    run: generateScenarioAction,
+    run: async (input) => unwrapAction(await generateScenarioAction(input)),
     onSuccess: (result: ScenarioResponse) => {
       resetRequests();
       round.setValue({
@@ -107,7 +108,7 @@ export function ClarityTrainerPage() {
     run: async ({ roundId, startedAt, ...request }) => ({
       roundId,
       startedAt,
-      evaluation: await evaluateResponseAction(request),
+      evaluation: unwrapAction(await evaluateResponseAction(request)),
     }),
     onSuccess: ({ roundId, startedAt, evaluation }) => {
       round.setValue((current) => {
@@ -132,7 +133,7 @@ export function ClarityTrainerPage() {
     { roundId: string; attemptIndex: number; better_version: BetterVersion }
   >({
     run: async ({ roundId, attemptIndex, ...request }) => {
-      const result = await rewriteResponseAction(request);
+      const result = unwrapAction(await rewriteResponseAction(request));
       return { roundId, attemptIndex, better_version: result.better_version };
     },
     onSuccess: ({ roundId, attemptIndex, better_version }) => {
@@ -151,7 +152,7 @@ export function ClarityTrainerPage() {
     { roundId: string; gold: GoldStandard }
   >({
     run: async ({ roundId, scenario }) => {
-      const result = await goldStandardAction({ scenario });
+      const result = unwrapAction(await goldStandardAction({ scenario }));
       return { roundId, gold: result.gold_standard };
     },
     onSuccess: ({ roundId, gold }) => {

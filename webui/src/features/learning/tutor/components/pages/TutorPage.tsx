@@ -8,6 +8,7 @@
 import type { z } from "zod";
 import { Presentation } from "lucide-react";
 import { useCallback, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -77,6 +78,13 @@ export function TutorPage() {
   });
   const versions = useResponseVersions({ storageKey: RESPONSES_KEY });
   const templates = usePromptTemplates();
+
+  // A ?topic= link fills the question. It runs after the draft is restored, and never sends it.
+  const linkedTopic = useSearchParams().get("topic")?.slice(0, 200);
+  const { setValue } = persisted.form;
+  useEffect(() => {
+    if (linkedTopic) setValue("user_query", linkedTopic);
+  }, [linkedTopic, setValue]);
 
   const {
     versions: versionList,

@@ -48,6 +48,8 @@ export interface PrebuiltAgent {
   tools?: (context: PrebuiltContext) => Record<string, Tool>;
   /** Memory is on by default. Every user can switch memory, profile and dashboard per agent. */
   memory?: boolean;
+  /** New chats start with the canvas on. */
+  canvas?: boolean;
   settings?: ChatSettingField[];
   followUps?: FollowUp[];
   /** Lists the key concepts under each reply, with one more model call per reply. */

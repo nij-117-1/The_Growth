@@ -13,6 +13,7 @@ import { EmptyResult } from "@/features/learning/explainer/components/EmptyResul
 import { InputField, SelectField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { generateBiasScenarioAction } from "../../actions/generate";
 import { BiasFormSchema, type BiasFormValues, type BiasResponse } from "../../types";
 import { targetBiasOptions } from "../../lib/options";
@@ -32,7 +33,7 @@ export function BiasInoculatorPage() {
     defaults: DEFAULTS,
   });
   const tool = useToolRequest<BiasFormValues, BiasResponse>({
-    run: generateBiasScenarioAction,
+    run: async (values) => unwrapAction(await generateBiasScenarioAction(values)),
     onSuccess: persisted.setResult,
   });
 

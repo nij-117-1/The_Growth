@@ -176,14 +176,6 @@ export const pages: Page[] = [
     tags: ["tools", "prompt", "persona", "llm", "writing"]
   },
   {
-    id: "flexible-writer",
-    title: "Flexible Writer",
-    description: "Paste text, say what to do with it, and get it rewritten or reshaped.",
-    href: "/tools/flexible-writer",
-    category: "Tools",
-    tags: ["tools", "writer", "writing", "transform", "persona"]
-  },
-  {
     id: "ai-detector",
     title: "AI Detector",
     description: "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",

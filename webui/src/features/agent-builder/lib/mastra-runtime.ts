@@ -37,7 +37,7 @@ import {
   needsUserApproval,
 } from "./approval-policy";
 import { HISTORY_WINDOW } from "./compression";
-import { chatSettingsProcessor, compressionProcessor } from "./compression-processor";
+import { canvasTrimProcessor, chatSettingsProcessor, compressionProcessor } from "./compression-processor";
 import { loadSelectedTools } from "./mcp-tools";
 import { importOldMemory, readChoices } from "./memory-store";
 import { memoryProcessor, memoryTools } from "./memory-tools";
@@ -191,7 +191,7 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
     tools: { ...tools, ...memory.tools },
     agents: subAgents,
-    inputProcessors: [compressionProcessor(getThreadMemory), ...memory.processors],
+    inputProcessors: [compressionProcessor(getThreadMemory), ...memory.processors, canvasTrimProcessor],
   });
   state.built.set(config.id, agent);
   return agent;
@@ -216,7 +216,7 @@ function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig
     model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
     defaultOptions: { modelSettings: { temperature, topP, ...(maxTokens > 0 ? { maxOutputTokens: maxTokens } : {}) } },
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
-    inputProcessors: [compressionProcessor(getThreadMemory)],
+    inputProcessors: [compressionProcessor(getThreadMemory), canvasTrimProcessor],
   });
 }
 
@@ -245,6 +245,7 @@ async function buildPrebuilt(config: AgentConfig, username: string, choices: Rec
       compressionProcessor(getThreadMemory),
       ...(definition.settings ? [chatSettingsProcessor(getThreadMemory, definition.settings)] : []),
       ...memory.processors,
+      canvasTrimProcessor,
     ],
   });
 }

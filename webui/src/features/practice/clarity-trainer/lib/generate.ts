@@ -12,6 +12,7 @@ import "server-only";
 import type OpenAI from "openai";
 import type { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { UserFacingError } from "@/lib/action-result";
 import { runStructured, type OrderRule, type StructuredInput } from "@/features/ai/lib/structured";
 import type {
   CommunicationScenario,
@@ -79,7 +80,7 @@ async function step<T extends z.ZodType>(
   temperature: number = TEMPERATURE,
 ): Promise<z.output<T>> {
   const result = await runStructured({ client: llm.client, modelName: llm.modelName, temperature, ...options });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) throw new UserFacingError(result.error);
   return result.data;
 }
 

@@ -10,6 +10,8 @@ import { randomUUID } from "node:crypto";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { memoryResourceId } from "./agent-store";
+import { copyCanvas, deleteCanvas } from "./canvas-store";
+import { CANVAS_KEY } from "./canvas-text";
 import { CONCEPTS_KEY, readConcepts, readSettings, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
 import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
 import { getThreadMemory } from "./mastra-runtime";
@@ -136,6 +138,8 @@ export async function deleteOwnedThread(agentId: string, threadId: string, resou
   const thread = await findOwnedThread(agentId, threadId, resourceId);
   if (!thread) return false;
   await getThreadMemory().deleteThread(threadId);
+  // The third argument is the username.
+  await deleteCanvas(resourceId, threadId);
   return true;
 }
 
@@ -147,6 +151,11 @@ export async function saveCompression(thread: { id: string }, compression: Compr
 /** Saves a conversation's per-chat settings. The caller has checked ownership. */
 export async function saveThreadSettings(threadId: string, settings: Record<string, string>) {
   await writeThread(threadId, () => ({ metadata: { [SETTINGS_KEY]: settings } }));
+}
+
+/** Saves the user's canvas switch for a conversation. The caller has checked ownership. */
+export async function saveThreadCanvas(threadId: string, enabled: boolean) {
+  await writeThread(threadId, () => ({ metadata: { [CANVAS_KEY]: enabled } }));
 }
 
 /** Saves the key concepts of one reply. The caller has checked ownership. */
@@ -199,11 +208,14 @@ export async function branchOwnedThread(
     // A branch stays in its source's subject.
     ...(source.metadata?.masterSubjectId ? { masterSubjectId: source.metadata.masterSubjectId } : {}),
     [SETTINGS_KEY]: readSettings(source.metadata),
+    ...(typeof source.metadata?.[CANVAS_KEY] === "boolean" ? { [CANVAS_KEY]: source.metadata[CANVAS_KEY] } : {}),
     [CONCEPTS_KEY]: readConcepts(source.metadata),
     // Always set, so a copy of the source metadata cannot carry a summary past the branch point.
     [COMPRESSION_KEY]: keepCompression ? compression : null,
   };
   const title = source.title || DEFAULT_THREAD_TITLE;
+
+  await copyCanvas(username, sourceThreadId, newId, new Date(messages[cutIndex].createdAt));
 
   // An empty id list would copy the whole thread, so a branch at the first message starts empty.
   if (prefixIds.length === 0) {

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
+import { unwrapAction } from "@/lib/action-result";
 import { solveMcqAction } from "../../actions/solveMcq";
 import { SolverResult } from "../results/SolverResult";
 import { InlineCode } from "./InlineCode";
@@ -39,7 +40,7 @@ export function McqQuestionCard({
   contextSetting,
 }: McqQuestionCardProps) {
   const solver = useToolRequest<SolverFormValues, McqSolverResponse>({
-    run: solveMcqAction,
+    run: async (values: SolverFormValues) => unwrapAction(await solveMcqAction(values)),
   });
 
   const revealed = selected !== undefined;
