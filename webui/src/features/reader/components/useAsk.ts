@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { PAGE_CHARS, type AskEvent, type AskRequest, type AskScope, type Chapter } from "../lib/ask";
+import { PAGE_CHARS, type AskEvent, type AskRequest, type AskScope, type Chapter, type Heading } from "../lib/ask";
 import { pageImage, pageText } from "../lib/page-content";
 
 export interface Turn {
@@ -25,10 +25,15 @@ export interface Quote {
   page: number;
 }
 
-export function useAsk(docId: string, pdf: PDFDocumentProxy | null, page: number, chapter: Chapter | null) {
+export function useAsk(
+  docId: string, pdf: PDFDocumentProxy | null, page: number, chapter: Chapter | null, outline: Heading[] | null,
+) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<AskScope>("page");
+  // Quick is the default. Web search is off unless the reader turns it on.
+  const [mode, setMode] = useState<"quick" | "deep">("quick");
+  const [web, setWeb] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [picture, setPicture] = useState(false);
   const running = useRef<AbortController | null>(null);
@@ -61,10 +66,15 @@ export function useAsk(docId: string, pdf: PDFDocumentProxy | null, page: number
       setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...change(turn) } : turn)));
 
     try {
-      const body: AskRequest = { question, scope: useScope, page: at, history };
+      const body: AskRequest = { question, mode, web: mode === "deep" && web, scope: useScope, page: at, history };
       if (used) body.quote = used.text;
       if (useScope === "chapter" && chapter) body.range = { from: chapter.from, to: chapter.to };
-      if (useScope === "page") {
+      if (mode === "deep") {
+        body.outline = (outline ?? []).slice(0, 500).map((h) => ({ title: h.title.slice(0, 300), depth: Math.min(h.depth, 20), page: h.page }));
+        // Deep mode chooses its own pages. Only the open page's picture is sent, if asked for or scanned.
+        const open = await pageText(pdf, at);
+        if (picture || open.trim().length < 40) body.image = await pageImage(pdf, at);
+      } else if (useScope === "page") {
         const numbers = [at - 1, at, at + 1].filter((n) => n >= 1 && n <= pdf.numPages);
         body.pages = await Promise.all(numbers.map(async (n) => ({ page: n, text: (await pageText(pdf, n)).slice(0, PAGE_CHARS) })));
         // A scanned page has next to no text, so the picture is the only way to read it.
@@ -93,6 +103,7 @@ export function useAsk(docId: string, pdf: PDFDocumentProxy | null, page: number
           const event = JSON.parse(line) as AskEvent;
           if (event.type === "status") update(() => ({ status: event.text }));
           else if (event.type === "pages") update(() => ({ pages: event.pages }));
+          else if (event.type === "reset") update(() => ({ answer: "" }));
           else if (event.type === "delta") update((turn) => ({ answer: turn.answer + event.text, status: "" }));
           else if (event.type === "error") update(() => ({ error: event.text }));
           if (event.type === "done" || event.type === "error") finished = true;
@@ -109,7 +120,7 @@ export function useAsk(docId: string, pdf: PDFDocumentProxy | null, page: number
   };
 
   return {
-    turns, busy, draft, setDraft, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask,
+    turns, busy, draft, setDraft, mode, setMode, web, setWeb, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask,
     stop: () => running.current?.abort(),
     clear: () => setTurns([]),
   };

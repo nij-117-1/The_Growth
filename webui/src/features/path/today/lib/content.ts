@@ -109,7 +109,7 @@ export const REST_SESSIONS: Record<PackId, PhaseContent> = {
     name: "Rest day",
     warmUp: { title: "No training", how: "No running, lifting or drills today." },
     main: { title: "Study, sitting down", how: "Read or watch how the technique is done, and picture yourself doing it." },
-    wrapUp: { title: "Look after yourself", how: "Eat, drink and sleep well. Tell a coach or doctor about pain." },
+    wrapUp: { title: "Look after yourself", how: "Eat, drink and sleep well. See a doctor about pain." },
     tool: TOOLS.tutor,
   },
 };

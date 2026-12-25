@@ -64,7 +64,7 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled, previous 
       )}
       <p className="text-xs text-muted-foreground">
         This is an AI opinion from one photo, not an expert verdict. Ratings are for your stated level
-        {rubric.id === "physical" ? ". It does not check your movement, timing or power, and it cannot replace a qualified coach." : "."}
+        {rubric.id === "physical" ? ". It does not check your movement, timing or power, or confirm your form is safe. Film yourself to check movement, and stop if it hurts." : "."}
       </p>
     </div>
   );

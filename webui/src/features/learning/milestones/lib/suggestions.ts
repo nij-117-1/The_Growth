@@ -5,7 +5,7 @@
  * and the clean-up of the model's answer. No "server-only", so it is testable in plain Node.
  */
 import { z } from "zod";
-import { LIMITS, VERIFICATION_METHODS, type MilestoneSuggestion, type SuggestionBatch } from "../types";
+import { AI_VERIFICATION_METHODS, LIMITS, type MilestoneSuggestion, type SuggestionBatch } from "../types";
 
 export const SuggestionSchema = z.object({
   /** Written first: how the steps build on each other and why in this order. */
@@ -18,7 +18,7 @@ export const SuggestionSchema = z.object({
         title: z.string(),
         /** An observable "can do" statement. */
         criterion: z.string(),
-        verification: z.enum(VERIFICATION_METHODS),
+        verification: z.enum(AI_VERIFICATION_METHODS),
         /** Why this step sits here. Written before the difficulty. */
         why: z.string(),
         /** 1 (easiest) to 5 (hardest). Chosen after the reasoning. */
@@ -35,14 +35,14 @@ export const SUGGESTION_ORDER = { reasoning: ["progression_reasoning", "why"], n
 
 const BASE = `You are a learning coach who turns a skill into a ladder of observable level-up milestones.
 Write ${LIMITS.minSuggestions} to ${LIMITS.maxSuggestions} milestones, ordered from first to last, each one a clear step up from the one before.
-Every criterion is an observable "can do" statement that another person could watch or check, for example "Can hold a 3-round pad session with correct guard" or "Can draw a head in proportion from three angles". Never write vague goals such as "understand X" or "be good at Y".
-Pick the verification method that fits each milestone: self-check, coach (a coach or teacher signs it off), test (a quiz or test), or portfolio (a piece of work kept as evidence).
+Every criterion is an observable "can do" statement that the learner can check alone (by filming, counting, timing or comparing with a reference), for example "Can hold a 3-round pad session with correct guard" or "Can draw a head in proportion from three angles". Never write vague goals such as "understand X" or "be good at Y".
+Pick the verification method that fits each milestone: self-check, test (a quiz or test), or portfolio (a piece of work kept as evidence).
 Do not repeat milestones the learner already has. Match the learner's level, time and limits from the subject context when it is given.`;
 
 const BY_KIND: Record<string, string> = {
-  physical: `This is a physical subject. Build a safety-minded progression: technique and control before speed, load or intensity. Put the basics of safe form first. Respect any injury or limit in the learner's constraints. Use "coach" verification for every milestone where form or injury risk matters, and say plainly in safety_note that a qualified coach should verify form, and that the learner should stop if something hurts.`,
+  physical: `This is a physical subject. The learner trains alone with an AI model and has no human coach, so never ask for a coach, teacher or partner to watch, check or take part. Build a safety-minded progression: technique and control before speed, load or intensity. Put the basics of safe form first. Respect any injury or limit in the learner's constraints. Use "self-check" or "portfolio" verification with observable tests the learner can run alone, such as a mirror check, or filming a set number of repetitions (also in slow motion) and comparing it with an instructional video. No throws, chokes or sparring. In safety_note say plainly that the learner should stop if something hurts and see a health professional for pain or injury, and that these checks do not confirm that form is safe.`,
   creative: `This is a creative subject. Favour "portfolio" verification: each milestone should produce a finished piece or recording that can be kept as evidence. Make the criterion describe what the piece shows.`,
-  mixed: `This subject mixes knowledge with physical or creative practice. Use "coach" verification where physical form matters (and say in safety_note that a coach should verify form), "portfolio" for pieces of work, and "test" or "self-check" for knowledge.`,
+  mixed: `This subject mixes knowledge with physical or creative practice. The learner trains alone with an AI model and has no human coach. Where physical form matters, use "self-check" or "portfolio" with tests the learner can run alone, such as filming and comparing with an instructional video, and say in safety_note to stop if something hurts and to see a health professional for pain or injury. Use "portfolio" for pieces of work, and "test" or "self-check" for knowledge.`,
   knowledge: `This is a knowledge subject. Mix "test" and "self-check" with "portfolio" for applied work. safety_note may be an empty string.`,
 };
 

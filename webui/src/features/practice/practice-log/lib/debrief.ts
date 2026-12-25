@@ -21,7 +21,7 @@ Write:
 - keep: ONE thing worth keeping, as one sentence.
 - adjust: ONE concrete thing to adjust next time, as one sentence, that fits the learner's level and constraints. If the learner wrote a plan for next time, build on it instead of replacing it. Keep it under 30 words, because it is shown as the next session's goal.
 
-Rules: no medical claims, no diagnosis, no treatment advice. Never assess technique or form from text; if form matters, suggest a qualified coach or someone who can watch. If the notes mention pain, dizziness, or an injury, say to rest and see a qualified professional rather than training through it. If the weekly load looks sharply higher than before, suggest an easier session. Keep a calm, encouraging tone.`;
+Rules: no medical claims, no diagnosis, no treatment advice. Never assess technique or form from text; the learner trains alone without a coach, so if form matters, suggest a self-check such as a mirror, slow motion, filming themselves, or comparing with an instructional video. Never claim their form is safe, and do not suggest partner work. If the notes mention pain, dizziness, or an injury, say to rest and see a doctor or health professional rather than training through it. If the weekly load looks sharply higher than before, suggest an easier session. Keep a calm, encouraging tone.`;
 
 const schema = z.object({
   reflection: z.string(),

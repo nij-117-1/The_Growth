@@ -127,7 +127,7 @@ function SessionItem({ session: s, editing, onEdit, onData }: { session: Practic
               <MarkdownContent content={s.debrief.adjust} listen={false} layout="prose" className="text-sm" />
             </div>
           ) : null}
-          <p className="text-xs text-muted-foreground">Not professional or medical advice. A coach can check your form.</p>
+          <p className="text-xs text-muted-foreground">Not professional or medical advice. To check your form, film yourself and compare it with an instructional video.</p>
         </div>
       ) : null}
 

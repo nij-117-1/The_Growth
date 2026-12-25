@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterAt, CONTEXT_CHARS, linkCitations, pickPages, rankPages, type Heading, type PageText } from "./ask";
+import { askedPages, chapterAt, CONTEXT_CHARS, linkCitations, pickPages, rankPages, type Heading, type PageText } from "./ask";
 
 const filler = "lorem ipsum dolor sit amet ".repeat(120);
 const book: PageText[] = Array.from({ length: 3000 }, (_, i) => ({
@@ -43,6 +43,19 @@ test("chapterAt uses the sub-entry inside a long part", () => {
   assert.deepEqual(chapterAt(outline, 10, 220), { title: "Ch 1", from: 3, to: 39 });
   assert.deepEqual(chapterAt(outline, 210, 220), { title: "Appendix", from: 200, to: 220 });
   assert.equal(chapterAt([], 1, 10), null);
+});
+
+test("word forms, split words and unspaced scripts still match", () => {
+  const pages = [{ page: 1, text: "he died while running and stopped the recur- sion" }, { page: 2, text: "本章介绍递归函数" }];
+  for (const query of ["die", "dying", "run", "stop", "recursion"]) assert.deepEqual(rankPages(pages, query), [1], query);
+  assert.deepEqual(rankPages(pages, "什么是递归"), [2]);
+});
+
+test("page numbers named in a question are read first", () => {
+  assert.deepEqual(askedPages("What is on page 1412?", 2000), [1412]);
+  assert.deepEqual(askedPages("compare pp. 10-12", 2000), [10, 11, 12]);
+  assert.deepEqual(askedPages("page 5000 and 3 steps", 2000), []);
+  assert.ok(pickPages(book, "What is on page 1412?", false, [1412]).some((p) => p.page === 1412));
 });
 
 test("citations become page links", () => {

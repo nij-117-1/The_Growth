@@ -147,7 +147,7 @@ export function SuggestPanel({ subject, trees, disabled, onAccept }: SuggestPane
         {physical ? (
           <p className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-sm">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span>This subject is physical. The ladder will start with safe basics. A qualified coach should verify your form, and you should stop if something hurts.</span>
+            <span>This subject is physical. The ladder will start with safe basics. You can check each step yourself, for example by filming. This cannot confirm your form is safe: stop if something hurts, and see a health professional for pain or injury.</span>
           </p>
         ) : null}
         <Button type="button" className="min-h-11 w-full md:min-h-8" disabled={disabled || busy || !subject || (topic.trim().length < 2 && !treeId)} onClick={generate}>

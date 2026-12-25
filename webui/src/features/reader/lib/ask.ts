@@ -17,6 +17,12 @@ const pageNumber = z.number().int().min(1).max(20_000);
 
 export const AskSchema = z.object({
   question: z.string().trim().min(1).max(2000),
+  /** "quick" searches once; "deep" lets the model choose what to read with tools. */
+  mode: z.enum(["quick", "deep"]).default("quick"),
+  /** Deep mode only, and only when the reader turned it on. Off by default to save tokens. */
+  web: z.boolean().default(false),
+  /** Deep mode only: the PDF's table of contents. */
+  outline: z.array(z.object({ title: z.string().max(300), depth: z.number().int().min(0).max(20), page: pageNumber })).max(500).optional(),
   scope: z.enum(ASK_SCOPES),
   page: pageNumber,
   /** Selected text the question is about. */
@@ -29,13 +35,18 @@ export const AskSchema = z.object({
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) })).max(8),
 });
 
-export type AskRequest = z.infer<typeof AskSchema>;
+/** What the browser sends. Optional fields may be left out. */
+export type AskRequest = z.input<typeof AskSchema>;
+/** The request after validation, with defaults applied. */
+export type ParsedAsk = z.output<typeof AskSchema>;
 
 /** One line of the streamed reply. */
 export type AskEvent =
   | { type: "status"; text: string }
   | { type: "pages"; pages: number[] }
   | { type: "delta"; text: string }
+  /** Drop the text streamed so far: the model went on to use a tool. */
+  | { type: "reset" }
   | { type: "error"; text: string }
   | { type: "done" };
 
@@ -49,10 +60,49 @@ const STOP = new Set(
     "tell that the this to was what when where which who why with you about").split(" "),
 );
 
+/** Trims common English endings, so "die", "died" and "dying" match. Both sides of a search use it. */
+function stem(word: string): string {
+  if (word.length < 3 || !/^[a-z]+$/.test(word)) return word;
+  let base = word;
+  if (base.length === 5 && base.endsWith("ying")) base = `${base[0]}ie`;
+  else if (base.length > 4 && base.endsWith("ies")) base = `${base.slice(0, -3)}y`;
+  else if (base.length > 3 && base.endsWith("s") && !base.endsWith("ss")) base = base.slice(0, -1);
+  const cut = /^(.*[aeiouy].*?)(?:ing|ed)$/.exec(base)?.[1];
+  if (cut && cut.length > 1) base = cut;
+  base = base.replace(/([bdgmnprt])\1$/, "$1");
+  if (base.length > 2 && base.endsWith("e")) base = base.slice(0, -1);
+  return base.length > 2 ? base.replace(/y$/, "i") : base;
+}
+
+/** Scripts written without spaces between words are searched as pairs of characters. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+
 export function tokenize(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
-    .filter((word) => word.length > 1 && !STOP.has(word))
-    .map((word) => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word));
+  // A word split across two lines ("recur- sion") is joined first.
+  const joined = text.toLowerCase().replace(/(\p{L})-\s+(?=\p{Ll})/gu, "$1");
+  return (joined.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).flatMap((word) => {
+    if (UNSPACED.test(word)) {
+      const chars = [...word];
+      return chars.length < 2 ? chars : chars.slice(1).map((char, i) => chars[i] + char);
+    }
+    return word.length > 1 && !STOP.has(word) ? [stem(word)] : [];
+  });
+}
+
+/** The most pages one question can name. */
+const MAX_ASKED_PAGES = 10;
+
+/** PDF page numbers the question names, such as "page 1412" or "pp. 10-12". */
+export function askedPages(question: string, pageCount: number): number[] {
+  const found = new Set<number>();
+  for (const match of question.matchAll(/\b(?:pages?|pp?\.)\s*(\d{1,5})(?:\s*(?:-|–|to)\s*(\d{1,5}))?/gi)) {
+    const from = Number(match[1]);
+    const to = Math.max(from, Number(match[2] ?? from));
+    for (let page = from; page <= Math.min(to, pageCount) && found.size < MAX_ASKED_PAGES; page++) {
+      if (page >= 1) found.add(page);
+    }
+  }
+  return [...found];
 }
 
 /** BM25 over pages. Returns the numbers of matching pages, best first. */
@@ -87,16 +137,18 @@ export function rankPages(pages: readonly PageText[], query: string): number[] {
 /**
  * The pages to send, in reading order. A range that fits is sent whole. Otherwise
  * the best matches are sent, after the first two pages of the range or (when
- * nothing matches) pages spread evenly through it.
+ * nothing matches) pages spread evenly through it. Pages in `first` (named in the
+ * question) come before everything else.
  */
-export function pickPages(pages: readonly PageText[], query: string, isChapter: boolean): PageText[] {
+export function pickPages(pages: readonly PageText[], query: string, isChapter: boolean, first: readonly number[] = []): PageText[] {
   const readable = pages.filter((p) => p.text.trim()).map((p) => ({ page: p.page, text: p.text.slice(0, PAGE_CHARS) }));
   if (readable.reduce((sum, p) => sum + p.text.length, 0) <= CONTEXT_CHARS) return readable;
 
   const matches = rankPages(readable, query).slice(0, MAX_MATCHED_PAGES);
   let order = matches;
   if (isChapter) order = [...readable.slice(0, 2).map((p) => p.page), ...matches];
-  if (!matches.length) {
+  if (first.length) order = [...first, ...matches];
+  else if (!matches.length) {
     const step = Math.ceil(readable.length / MAX_MATCHED_PAGES);
     order = readable.filter((_, i) => i % step === 0).map((p) => p.page);
   }

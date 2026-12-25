@@ -37,6 +37,8 @@ const KEYWORDS: Record<string, string> = {
   simulator: "role play scenario environment",
   "practice-log": "timer streak habit sport music",
   "visual-feedback": "drawing posture stance photo",
+  "daily-task": "today karate music guitar drawing language habit",
+  "martial-arts": "boxing fight punch footwork sport solo",
 };
 
 const ALL = "all";

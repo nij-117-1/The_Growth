@@ -17,6 +17,7 @@ import { webSearchTools } from "@/features/tools/lib/web-search-tools";
 import { rssTools } from "@/features/tools/rss/lib/rss-tools";
 import { ingredientsTools } from "@/features/tools/lib/ingredients-tools";
 import { nutritionTools } from "@/features/tools/lib/nutrition-tools";
+import { foodDiaryTools } from "@/features/tools/lib/food-diary-tools";
 import { recipeFinderTools } from "@/features/tools/lib/recipe-finder-tools";
 import { speechTools, writingTools } from "@/features/tools/lib/productivity-tools";
 
@@ -38,5 +39,5 @@ export const toolsSections: ToolSection[] = [
   { id: "speech", label: "Speech", tools: speechTools },
   { id: "search", label: "Search", tools: webSearchTools },
   { id: "reading", label: "Reading", tools: rssTools },
-  { id: "lifestyle", label: "Lifestyle", tools: [...ingredientsTools, ...nutritionTools, ...recipeFinderTools] },
+  { id: "lifestyle", label: "Lifestyle", tools: [...foodDiaryTools, ...ingredientsTools, ...nutritionTools, ...recipeFinderTools] },
 ];

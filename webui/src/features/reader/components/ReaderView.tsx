@@ -143,7 +143,7 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
     };
   }, [pdf]);
   const chapter = useMemo(() => (pdf && outline ? chapterAt(outline, page, pdf.numPages) : null), [pdf, outline, page]);
-  const chat = useAsk(doc.id, pdf, page, chapter);
+  const chat = useAsk(doc.id, pdf, page, chapter, outline);
   useEffect(() => {
     if (!pdf) return;
     let cancelled = false;

@@ -5,9 +5,10 @@
  */
 "use client";
 
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { LIMITS, VERIFICATION_LABELS, VERIFICATION_METHODS, type MilestoneDraft, type TreeOption, type VerificationMethod } from "../types";
+import { AI_VERIFICATION_METHODS, LIMITS, VERIFICATION_LABELS, VERIFICATION_METHODS, type MilestoneDraft, type TreeOption, type VerificationMethod } from "../types";
 import { criterionHint } from "../lib/milestones";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { Field, SelectBox } from "./bits";
@@ -25,6 +26,9 @@ interface DraftFieldsProps {
 }
 
 export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLink, invalid }: DraftFieldsProps) {
+  // "Coach sign-off" is offered only for a milestone that was already stored with it.
+  const [hadCoach] = useState(draft.verification === "coach");
+  const methods = hadCoach || draft.verification === "coach" ? VERIFICATION_METHODS : AI_VERIFICATION_METHODS;
   const tree = trees.find((t) => t.id === draft.treeId);
   const hint = criterionHint(draft.criterion);
   const errorFor = (field: keyof MilestoneDraft) => (invalid?.field === field ? invalid.message : null);
@@ -37,7 +41,7 @@ export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLi
       <Field label="Title" htmlFor={`${idPrefix}-title`} error={errorFor("title")}>
         <Input {...aria("title")} id={`${idPrefix}-title`} value={draft.title} maxLength={LIMITS.title} disabled={disabled} onChange={(e) => set({ title: e.target.value })} />
       </Field>
-      <Field label="What you can do" error={errorFor("criterion")} htmlFor={`${idPrefix}-criterion`} hint={hint ?? 'Something another person could watch, for example "Can hold a 3-round pad session with correct guard".'}>
+      <Field label="What you can do" error={errorFor("criterion")} htmlFor={`${idPrefix}-criterion`} hint={hint ?? 'Something you can check yourself, for example on video: "Can hold a 3-round pad session with correct guard".'}>
         <Textarea
           {...aria("criterion")}
           placeholder="Can …"
@@ -60,7 +64,7 @@ export function DraftFields({ idPrefix, draft, trees, onChange, disabled, hideLi
             disabled={disabled}
             onChange={(e) => set({ verification: e.target.value as VerificationMethod })}
           >
-            {VERIFICATION_METHODS.map((method) => (
+            {methods.map((method) => (
               <option key={method} value={method}>
                 {VERIFICATION_LABELS[method]}
               </option>

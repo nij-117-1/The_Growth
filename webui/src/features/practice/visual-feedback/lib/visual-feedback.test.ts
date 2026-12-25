@@ -51,7 +51,8 @@ test("physical instructions carry the safety rules, others do not", () => {
   const physical = feedbackInstructions(rubricForKind("physical"));
   assert.match(physical, /Never diagnose an injury/);
   assert.match(physical, /certify/);
-  assert.match(physical, /qualified coach/);
+  assert.match(physical, /has no coach/);
+  assert.match(physical, /stop if it hurts/);
   assert.match(physical, /constraints/);
   assert.doesNotMatch(feedbackInstructions(rubricForKind("creative")), /Never diagnose/);
   assert.match(rubricText(rubricForKind("creative")), /proportion \(Proportion\)/);

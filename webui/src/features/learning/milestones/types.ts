@@ -7,6 +7,9 @@
 export const VERIFICATION_METHODS = ["self-check", "coach", "test", "portfolio"] as const;
 export type VerificationMethod = (typeof VERIFICATION_METHODS)[number];
 
+/** What AI and new milestones may choose. The learner trains without a coach; "coach" stays only so stored records keep their value. */
+export const AI_VERIFICATION_METHODS = ["self-check", "test", "portfolio"] as const;
+
 export const VERIFICATION_LABELS: Record<VerificationMethod, string> = {
   "self-check": "Self-check",
   coach: "Coach sign-off",

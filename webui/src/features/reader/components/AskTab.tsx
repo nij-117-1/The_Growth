@@ -14,7 +14,8 @@ const QUOTE_PROMPTS = ["Explain this", "Say it more simply", "Give an example"];
 const PAGE_PROMPTS = ["Explain this page", "What are the key points?", "Quiz me on this"];
 
 export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number) => void }) {
-  const { turns, busy, draft, setDraft, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask, stop, clear } = chat;
+  const { turns, busy, draft, setDraft, mode, setMode, web, setWeb, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask, stop, clear } = chat;
+  const deep = mode === "deep";
   const list = useRef<HTMLDivElement>(null);
   const count = turns.length;
 
@@ -29,7 +30,9 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
   ];
   const active: AskScope = quote || (scope === "chapter" && !chapter) ? "page" : scope;
   const prompts = quote ? QUOTE_PROMPTS : active === "page" ? PAGE_PROMPTS : [];
-  const about = quote
+  const about = deep
+    ? `The AI searches the book and reads what it needs${quote ? `, starting from page ${quote.page}` : ""}. Slower, uses more tokens.`
+    : quote
     ? `Selected text on page ${quote.page}`
     : active === "page"
       ? `Page ${page} and the pages beside it`
@@ -82,6 +85,15 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
         <Button variant="ghost" className="h-9 self-end pointer-coarse:h-11" onClick={clear}>New chat</Button>
       )}
 
+      <div className="grid grid-cols-2 gap-1" role="group" aria-label="How to answer">
+        {(["quick", "deep"] as const).map((value) => (
+          <Button key={value} variant={mode === value ? "secondary" : "ghost"} aria-pressed={mode === value} disabled={busy}
+            className={cn("h-9 text-xs pointer-coarse:h-11", mode === value && "font-semibold")} onClick={() => setMode(value)}>
+            {value === "quick" ? "Quick" : "Deep"}
+          </Button>
+        ))}
+      </div>
+
       {quote ? (
         <div className="flex items-start gap-1 rounded-md border border-border border-l-4 border-l-primary pl-2">
           <p className="line-clamp-2 min-w-0 flex-1 py-2 text-xs break-words">{quote.text}</p>
@@ -89,7 +101,7 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
             <X className="size-4" />
           </Button>
         </div>
-      ) : (
+      ) : deep ? null : (
         <div className="grid grid-cols-3 gap-1" role="group" aria-label="What to read">
           {scopes.map((item) => (
             <Button key={item.value} variant={active === item.value ? "secondary" : "ghost"} aria-pressed={active === item.value}
@@ -113,7 +125,14 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
         </div>
       )}
 
-      {active === "page" && (
+      {deep && (
+        <label className="flex min-h-9 items-center gap-2 text-xs pointer-coarse:min-h-11">
+          <input type="checkbox" className="size-4 accent-primary" checked={web} onChange={(event) => setWeb(event.target.checked)} />
+          Also search the web (words from your question leave this app)
+        </label>
+      )}
+
+      {(deep || active === "page") && (
         <label className="flex min-h-9 items-center gap-2 text-xs pointer-coarse:min-h-11">
           <input type="checkbox" className="size-4 accent-primary" checked={picture} onChange={(event) => setPicture(event.target.checked)} />
           Include page picture (for diagrams, tables, formulas)

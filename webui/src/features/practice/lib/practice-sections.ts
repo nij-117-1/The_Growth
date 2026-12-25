@@ -12,6 +12,8 @@ import { communicationTools } from "@/features/practice/lib/communication-tools"
 import { simulationTools } from "@/features/practice/lib/simulation-tools";
 import { practiceLogTools } from "@/features/practice/lib/practice-log-tools";
 import { visualFeedbackTools } from "@/features/practice/lib/visual-feedback-tools";
+import { dailyTaskTools } from "@/features/practice/lib/daily-task-tools";
+import { martialArtsTools } from "@/features/practice/lib/martial-arts-tools";
 
 // Debate and Interview are practised out loud, so they sit with the speaking tools.
 const spoken = new Set(["debate", "interview"]);
@@ -25,5 +27,5 @@ export const practiceSections: ToolSection[] = [
   },
   { id: "test", label: "Test what you know", tools: [...testingPortalTools, ...graderTools] },
   { id: "think", label: "Think & decide", tools: otherTools.filter((tool) => !spoken.has(tool.id)) },
-  { id: "build", label: "Build a physical or creative skill", tools: [...practiceLogTools, ...visualFeedbackTools] },
+  { id: "build", label: "Build a physical or creative skill", tools: [...dailyTaskTools, ...practiceLogTools, ...visualFeedbackTools, ...martialArtsTools] },
 ];

@@ -49,7 +49,7 @@ const PHYSICAL: Rubric = {
   limits: [
     "A photo is one moment. It cannot show movement, timing, speed or power.",
     "Hidden angles, clothing and camera angle can hide or distort what the body is doing.",
-    "This is not a medical or injury assessment, and it does not certify technique. A qualified coach should correct your form in person.",
+    "This is not a medical or injury assessment, and it does not certify technique. To check your form, film yourself and compare it with an instructional video. Stop if it hurts, and see a health professional for pain or injury.",
   ],
 };
 

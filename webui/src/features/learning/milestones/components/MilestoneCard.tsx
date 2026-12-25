@@ -146,7 +146,7 @@ export function MilestoneCard({ milestone, index, total, trees, busy, isNext, on
         <details className="group rounded-md border border-border bg-muted/30">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
             Evidence ({evidenceCount})
-            {milestone.verification === "coach" ? <span className="ml-2 text-xs font-normal text-muted-foreground">Ask your coach to confirm</span> : null}
+            {milestone.verification === "coach" ? <span className="ml-2 text-xs font-normal text-muted-foreground">Check it yourself, for example on video</span> : null}
           </summary>
           <div className="p-3 pt-1">
             <EvidenceSection milestone={milestone} disabled={busy} onAdd={onAddEvidence} onRemove={onRemoveEvidence} />
@@ -160,7 +160,7 @@ export function MilestoneCard({ milestone, index, total, trees, busy, isNext, on
           description={
             <>
               {evidenceCount === 0 ? "You have not attached any evidence yet. You can still mark it achieved and add evidence later. " : ""}
-              {milestone.verification === "coach" ? "This one is meant to be signed off by a coach. " : ""}
+              {milestone.verification === "coach" ? "No coach is needed: film yourself or compare with an instructional video first. " : ""}
               You can undo this at any time.
             </>
           }

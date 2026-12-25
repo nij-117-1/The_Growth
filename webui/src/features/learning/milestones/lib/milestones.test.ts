@@ -204,7 +204,7 @@ test("suggestion schema and normalisation", () => {
   const good = {
     progression_reasoning: "Basics first.",
     safety_note: "",
-    milestones: Array.from({ length: 4 }, (_, i) => ({ title: `Step ${i}`, criterion: "Can do something observable", verification: "coach" as const, why: "w", difficulty: 2 })),
+    milestones: Array.from({ length: 4 }, (_, i) => ({ title: `Step ${i}`, criterion: "Can do something observable", verification: "self-check" as const, why: "w", difficulty: 2 })),
   };
   assert.equal(SuggestionSchema.safeParse(good).success, true);
   assert.equal(SuggestionSchema.safeParse({ ...good, milestones: good.milestones.slice(0, 3) }).success, false);
@@ -220,7 +220,10 @@ test("suggestion schema and normalisation", () => {
 });
 
 test("instructions follow the subject kind", () => {
-  assert.ok(suggestionInstructions("physical").includes("coach should verify form"));
+  assert.ok(suggestionInstructions("physical").includes("has no human coach"));
+  assert.ok(suggestionInstructions("physical").includes("health professional"));
+  const coached = { progression_reasoning: "r", safety_note: "", milestones: Array.from({ length: 4 }, () => ({ title: "t", criterion: "Can do it", verification: "coach", why: "w", difficulty: 1 })) };
+  assert.equal(SuggestionSchema.safeParse(coached).success, false);
   assert.ok(suggestionInstructions("creative").includes("portfolio"));
   assert.ok(suggestionInstructions(undefined).includes("knowledge subject"));
   assert.ok(suggestionInstructions("physical").indexOf("progression_reasoning") < suggestionInstructions("physical").indexOf("difficulty (1"));

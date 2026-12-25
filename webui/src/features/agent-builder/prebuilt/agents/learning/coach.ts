@@ -9,7 +9,7 @@ import {
   validateEvidence,
 } from "@/features/learning/milestones/lib/milestones";
 import { readMilestones, updateMilestones } from "@/features/learning/milestones/lib/store";
-import { EVIDENCE_KINDS, LIMITS, MILESTONE_STATUSES, VERIFICATION_METHODS, type Milestone, type MilestoneDraft } from "@/features/learning/milestones/types";
+import { EVIDENCE_KINDS, LIMITS, MILESTONE_STATUSES, AI_VERIFICATION_METHODS, type Milestone, type MilestoneDraft } from "@/features/learning/milestones/types";
 import { listSessions, readSession } from "@/features/learning/one-percent/lib/store";
 import { PLAN_SECTIONS } from "@/features/learning/one-percent/types";
 import { getTree, listTreeFiles, saveTree, updateTree } from "@/features/learning/skill-architect/lib/db";
@@ -164,7 +164,7 @@ function tools({ username }: PrebuiltContext) {
               title: z.string().describe("Short title"),
               skill: z.string().describe("The skill it belongs to"),
               criterion: z.string().describe('Observable statement, "Can ..."'),
-              verification: z.enum(VERIFICATION_METHODS),
+              verification: z.enum(AI_VERIFICATION_METHODS),
               treeId: z.string().optional().describe("Link to a skill tree"),
               nodeId: z.string().optional().describe("Skill id in that tree"),
             }),
@@ -257,7 +257,7 @@ export const skillCoach: PrebuiltAgent = {
 - Name the next skill or milestone and one concrete practice for it, with how they will prove it.
 - Before marking anything done or achieved, ask what they actually did. Offer to save it as evidence.
 - Milestones are observable "Can ..." statements. 1% paths are read only here; changes happen on that page.
-- For physical skills, mention safety and do not replace a coach or doctor. Each save needs approval.`,
+- For physical skills, the learner trains alone without a coach: suggest self-checks (mirror, filming, an instructional video) and no partner work. Say to stop if it hurts and to see a doctor for pain or injury. Never claim their form is safe. Each save needs approval.`,
   starters: ["What should I practise next?", "Show my milestone progress", "Build a skill tree for public speaking", "Add evidence to a milestone"],
   tools,
 };

@@ -60,7 +60,7 @@ const TEMPLATES: Record<PackId, (field: string) => PlainStage[]> = {
       summary: "Build a safe base before training hard.",
       checkpoints: [
         "Get a health check if you have pain or a medical condition",
-        "Join a club or find a qualified coach",
+        "Film your technique and compare it with an instructional video",
         "Train regularly for two months without injury",
         "Write down your starting results",
       ],
@@ -69,7 +69,7 @@ const TEMPLATES: Record<PackId, (field: string) => PlainStage[]> = {
       title: "Build the basics",
       summary: "Technique, fitness, sleep and food that support training.",
       checkpoints: [
-        "Agree a training plan with your coach",
+        "Write a training plan and adjust it each week",
         "Practise the key techniques every week",
         "Plan rest days and enough sleep",
         "Enter your first local competition",
@@ -81,7 +81,7 @@ const TEMPLATES: Record<PackId, (field: string) => PlainStage[]> = {
       checkpoints: [
         "Find out the age groups and entry rules",
         "Compete several times in a season",
-        "Review each competition with your coach",
+        "Review video and results after each competition",
         "Meet the qualifying mark for the next level",
       ],
     },

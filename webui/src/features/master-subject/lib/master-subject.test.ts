@@ -62,7 +62,8 @@ test("physical block carries the safety guidance and the profile lines", () => {
   assert.match(block, /Level: complete beginner/);
   assert.match(block, /about 4 hours per week/);
   assert.match(block, /Constraints to respect: "bad left knee"/);
-  assert.match(block, /qualified coach/);
+  assert.match(block, /has no human coach/);
+  assert.match(block, /stop if something hurts/);
   assert.match(block, /Never claim to assess form or diagnose injuries/);
   assert.doesNotMatch(block, /deliberate-practice/);
 });
@@ -71,10 +72,10 @@ test("creative block favours drills and critique, and mixed applies both", () =>
   const creative = masterSubjectPromptBlock(subject({ kind: "creative", name: "Drawing" }));
   assert.match(creative, /deliberate-practice drills/);
   assert.match(creative, /critique-oriented/);
-  assert.doesNotMatch(creative, /qualified coach/);
+  assert.doesNotMatch(creative, /human coach/);
   const mixed = masterSubjectPromptBlock(subject({ kind: "mixed", name: "Dance" }));
   assert.match(mixed, /Apply both where relevant/);
-  assert.match(mixed, /qualified coach/);
+  assert.match(mixed, /has no human coach/);
   assert.match(mixed, /deliberate-practice drills/);
 });
 

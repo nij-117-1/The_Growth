@@ -189,7 +189,7 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
             </div>
             <p className="text-sm text-muted-foreground sm:text-xs">
               Rated on: {rubric.criteria.map((criterion) => criterion.label.toLowerCase()).join(", ")}.
-              {rubricId === "physical" ? " A photo cannot judge movement or power, and this is not a medical or coaching sign-off." : ""}
+              {rubricId === "physical" ? " A photo cannot judge movement or power, and this is not a medical check or proof that your form is safe." : ""}
             </p>
           </fieldset>
           <FileUploadField

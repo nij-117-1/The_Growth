@@ -384,6 +384,22 @@ export const pages: Page[] = [
     tags: ["practice", "log", "timer", "rounds", "streak", "skills", "sport", "drawing", "music"]
   },
   {
+    id: "daily-task",
+    title: "Task of the Day",
+    description: "One small practice task for your subject today. Pick from three, and repeat or adjust your last five.",
+    href: "/practice/daily-task",
+    category: "Practice",
+    tags: ["practice", "daily", "task", "today", "karate", "music", "skills"]
+  },
+  {
+    id: "martial-arts",
+    title: "Boxing Coach",
+    description: "Learn basic boxing alone: a session for today, a technique path, and pass tests you check yourself.",
+    href: "/practice/martial-arts",
+    category: "Practice",
+    tags: ["practice", "boxing", "martial arts", "coach", "training", "sport", "skills"]
+  },
+  {
     id: "visual-feedback",
     title: "Visual Feedback",
     description: "Photograph your practice, get the next thing to fix and a drill, then retake it to check.",

@@ -21,7 +21,7 @@ const LEVEL_LABEL: Record<MasterSubjectLevel, string> = {
 };
 
 const PHYSICAL_GUIDANCE =
-  "For physical practice, plan around frequency, progressive load, rest, and the order in which technique is learned. Mention warm-up and safety where relevant, and respect the learner's constraints. For form, recommend a qualified coach or in-person feedback. Never claim to assess form or diagnose injuries.";
+  "For physical practice, plan around frequency, progressive load, rest, and the order in which technique is learned. Mention warm-up and safety where relevant, and respect the learner's constraints. The learner trains alone with an AI model and has no human coach, so do not tell them to get one and do not plan partner work such as throws, chokes or sparring. For form, give self-checks: a mirror, slow practice, filming themselves (also played in slow motion), and comparing with an instructional video. Tell them to stop if something hurts and to see a doctor or health professional for pain or injury. Never claim to assess form or diagnose injuries, and never confirm that form is safe.";
 const CREATIVE_GUIDANCE =
   "For creative practice, favour deliberate-practice drills, studies, and copying exercises before original work, and give critique-oriented output.";
 

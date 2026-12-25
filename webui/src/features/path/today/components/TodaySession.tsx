@@ -141,7 +141,7 @@ export function TodaySession(props: SessionInput) {
           <p role="status">
             <strong>{level === "rest" ? "Rest today." : level === "easy" ? "Go easy today." : "Full session chosen."}</strong>{" "}
             From your body check, {body.reasons.join(" and ") || "today looks harder than usual"}.
-            {body.pain && " Get pain checked by a doctor or coach, especially if it is strong or does not go away."}
+            {body.pain && " Get pain checked by a doctor or health professional, especially if it is strong or does not go away."}
           </p>
           {body.level === "easy" && (
             <label className="flex min-h-11 cursor-pointer items-center gap-2">

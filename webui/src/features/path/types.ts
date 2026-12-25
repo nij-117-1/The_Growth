@@ -24,7 +24,7 @@ export const PACKS: Record<PackId, PackInfo> = {
     id: "sport",
     name: "Sport and fitness",
     example: "Run 800 m at national level",
-    safety: "This does not replace a coach or a doctor. Stop if something hurts, and get injuries checked.",
+    safety: "This does not replace a doctor. Stop if something hurts, and get pain or injuries checked.",
   },
   general: {
     id: "general",

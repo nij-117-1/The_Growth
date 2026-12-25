@@ -24,9 +24,9 @@ export const LADDERS: Record<PackId, readonly Idea[]> = {
   sport: [
     { id: "sport-club", reach: "People you know", type: "competition", title: "Take part in a club event", how: "Aim to finish and learn how the day works. Note your result." },
     { id: "sport-volunteer", reach: "Local", type: "volunteering", title: "Help run a club session or event", how: "Timing, marshalling or setting up. You will get to know coaches and officials." },
-    { id: "sport-local", reach: "Local", type: "competition", title: "Enter a local or open competition", how: "Check the entry rules, age group and any qualifying mark with your coach." },
+    { id: "sport-local", reach: "Local", type: "competition", title: "Enter a local or open competition", how: "Check the entry rules, age group and any qualifying mark with the organiser." },
     { id: "sport-project", reach: "Local", type: "project", title: "Keep a training project and share what you learned", how: "Pick one skill, work on it for a few weeks, and write down what changed." },
-    { id: "sport-regional", reach: "Regional", type: "competition", title: "Compete at a regional event", how: "Plan the season with your coach so you arrive fresh and qualified." },
+    { id: "sport-regional", reach: "Regional", type: "competition", title: "Compete at a regional event", how: "Plan the season ahead so you arrive fresh and qualified." },
     { id: "sport-story", reach: "Regional", type: "article", title: "Write a short piece for your club or local news", how: "Tell what you tried and what helped. Thank the people who helped you." },
     { id: "sport-national", reach: "National", type: "competition", title: "Qualify for and compete at a national event", how: "Read the official qualifying standards and deadlines early." },
   ],

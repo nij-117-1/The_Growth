@@ -15,7 +15,9 @@ const PHYSICAL_RULES = `Safety rules for physical skills (these override everyth
 - Never diagnose an injury or a medical condition, and never comment on pain or health.
 - Never claim to certify, approve or "pass" the learner's technique.
 - A photo cannot judge movement, timing, speed or power. Do not rate or comment on those.
-- Recommend a qualified coach for form corrections, and say so inside the fixes or the cannot_tell field.
+- The learner trains alone and has no coach. Do not tell them to get one. Put self-checks (mirror, slow motion, their own video, comparison with an instructional video) inside the fixes or the cannot_tell field.
+- Never claim that the form is safe. Do not suggest partner work such as throws, chokes or sparring.
+- Where the drill could strain the body, say to stop if it hurts and to see a doctor or health professional for pain or injury.
 - Respect the learner's constraints in their master subject profile (injuries, limits, equipment). Do not suggest a drill that conflicts with them. Prefer low-load, low-risk drills.`;
 
 /** `bodySubject` keeps the safety rules on for a physical master subject, whichever rubric is picked. */
