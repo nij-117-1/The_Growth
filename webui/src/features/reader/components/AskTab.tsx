@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { SaveWord } from "./SaveWord";
 import { linkCitations, type AskScope } from "../lib/ask";
 import type { AskState } from "./useAsk";
 
 const QUOTE_PROMPTS = ["Explain this", "Say it more simply", "Give an example"];
 const PAGE_PROMPTS = ["Explain this page", "What are the key points?", "Quiz me on this"];
+const CHECK_ME = "Check me: ask me to summarise this in three lines and answer two questions. Wait for my answer, then tell me what I missed.";
 
 export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number) => void }) {
   const { turns, busy, draft, setDraft, mode, setMode, web, setWeb, scope, setScope, quote, setQuote, picture, setPicture, page, chapter, ask, stop, clear } = chat;
@@ -29,7 +31,7 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
     { value: "book", label: "Whole book" },
   ];
   const active: AskScope = quote || (scope === "chapter" && !chapter) ? "page" : scope;
-  const prompts = quote ? QUOTE_PROMPTS : active === "page" ? PAGE_PROMPTS : [];
+  const prompts = quote ? QUOTE_PROMPTS : active === "page" ? [...PAGE_PROMPTS, CHECK_ME] : active === "chapter" ? [CHECK_ME] : [];
   const about = deep
     ? `The AI searches the book and reads what it needs${quote ? `, starting from page ${quote.page}` : ""}. Slower, uses more tokens.`
     : quote
@@ -115,11 +117,13 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
       )}
       <p className="truncate text-xs text-muted-foreground" title={about}>{about}</p>
 
+      {quote && quote.text.length <= 80 && <SaveWord key={quote.text} text={quote.text} />}
+
       {prompts.length > 0 && !busy && (
         <div className="flex gap-1 overflow-x-auto pb-1">
           {prompts.map((prompt) => (
             <Button key={prompt} variant="outline" className="h-9 shrink-0 text-xs pointer-coarse:h-11" onClick={() => void ask(prompt)}>
-              {prompt}
+              {prompt === CHECK_ME ? "Check me" : prompt}
             </Button>
           ))}
         </div>

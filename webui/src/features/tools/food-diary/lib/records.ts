@@ -44,6 +44,14 @@ export function mealsForDay(meals: readonly MealEntry[], day: string): MealEntry
   return meals.filter((meal) => meal.day === day).sort((a, b) => a.time.localeCompare(b.time));
 }
 
+/** NICE (UK): 800 to 1,200 kcal a day is a low-energy diet, under 800 a very-low-energy one. Both need professional advice. */
+export const LOW_TARGET_KCAL = 1200;
+export const LOW_TARGET_MESSAGE =
+  "That is very low. Under 1,200 kcal a day, or any target under 18, should only be used when a doctor or dietitian has advised it. Tick the box if one has.";
+
+/** True when the target must not be saved without that advice. */
+export const needsAdvice = (target: number | null, teen: boolean) => target !== null && (teen || target < LOW_TARGET_KCAL);
+
 /** Calorie target from a form value. Empty clears it. Anything else must be a whole number in range. */
 export function parseCalorieTarget(value: unknown): number | null {
   if (value === null || value === "" || value === undefined) return null;

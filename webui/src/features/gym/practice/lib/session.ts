@@ -32,7 +32,8 @@ export function sessionSteps(log: readonly PracticeEntry[], dueReviews: number |
       done: dueReviews === 0,
     },
     { id: "memory", title: "One memory exercise", detail: "About 5 minutes.", href: "/gym/memory", done: didToday("memory") },
-    { id: "think", title: "One thinking drill", detail: "About 5 minutes.", href: "/gym/think/daily", done: didToday("think") },
+    // A whole set, not just one answered question.
+    { id: "think", title: "One thinking drill", detail: "About 5 minutes.", href: "/gym/think/daily", done: log.some((entry) => entry.kind === "think" && entry.activity.startsWith("set:") && practiceDay(entry) === today) },
   ];
 }
 

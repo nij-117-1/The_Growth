@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PATTERNS, SLOTS, barSeconds, describePattern, hitWindow, onsetTimes, scoreTaps, type Pattern, type TapScore } from "../lib/rhythm";
 import { tone, useAudio } from "./audio";
 import { Choices } from "./Choices";
+import { ProgressNote, useResults, type History } from "./results";
 
 const LEVELS = ["Easy", "Medium", "Hard"] as const;
 const SPEEDS = [
@@ -14,11 +15,15 @@ const SPEEDS = [
   { value: 115, label: "Fast" },
 ] as const;
 
-export function RhythmTrainer() {
+export function RhythmTrainer({ history, initialLevel }: { history: History; initialLevel?: string }) {
   const audio = useAudio();
-  const [level, setLevel] = useState<Pattern["level"]>("Easy");
+  const results = useResults(history);
+  const start = LEVELS.find((value) => value === initialLevel) ?? "Easy";
+  const [level, setLevel] = useState<Pattern["level"]>(start);
+  // Easy starts with the pattern on screen; harder levels start by ear.
+  const [shown, setShown] = useState(start === "Easy");
   const [bpm, setBpm] = useState<number>(70);
-  const [pattern, setPattern] = useState<Pattern>(PATTERNS[0]);
+  const [pattern, setPattern] = useState<Pattern>(() => PATTERNS.find((item) => item.level === start)!);
   const [phase, setPhase] = useState<"idle" | "listen" | "tap">("idle");
   const [count, setCount] = useState(0);
   const [result, setResult] = useState<TapScore | null>(null);
@@ -61,7 +66,11 @@ export function RhythmTrainer() {
     const end = bar + barSeconds(bpm) + (mode === "tap" ? margin : 0);
     timer.current = window.setTimeout(() => {
       setPhase("idle");
-      if (mode === "tap") setResult(scoreTaps(onsetTimes(pattern.slots, bpm), taps.current));
+      if (mode !== "tap") return;
+      const scored = scoreTaps(onsetTimes(pattern.slots, bpm), taps.current);
+      setResult(scored);
+      // A round with no taps is not practice.
+      if (taps.current.length) results.save({ activity: `rhythm.${pattern.level}`, correct: scored.score, total: 100 });
     }, (end - context.currentTime) * 1000);
   };
 
@@ -89,19 +98,28 @@ export function RhythmTrainer() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-4">
-        <Choices label="Level" value={level} disabled={busy} options={LEVELS.map((value) => ({ value, label: value }))} onChange={(value) => { setLevel(value); pick(value); }} />
+        <Choices label="Level" value={level} disabled={busy} options={LEVELS.map((value) => ({ value, label: value }))} onChange={(value) => { setLevel(value); setShown(value === "Easy"); pick(value); }} />
         <Choices label="Speed" value={bpm} disabled={busy} options={SPEEDS} onChange={(value) => { setBpm(value); setResult(null); }} />
       </div>
       <section aria-label="Rhythm" className="space-y-4 rounded-xl border bg-card p-4">
-        <div aria-hidden="true" className="flex gap-0.5">
-          {Array.from({ length: SLOTS }, (_, slot) => (
-            <span key={slot} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${slot % 4 === 0 && slot ? "ml-1.5" : ""}`}>
-              <span className={`h-10 w-full rounded ${pattern.slots.includes(slot) ? "bg-primary" : "bg-muted"}`} />
-              <span className="text-xs text-muted-foreground">{slot % 4 === 0 ? slot / 4 + 1 : "·"}</span>
-            </span>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">Claps on: {describePattern(pattern.slots)}</p>
+        {shown || result ? (
+          <>
+            <div aria-hidden="true" className="flex gap-0.5">
+              {Array.from({ length: SLOTS }, (_, slot) => (
+                <span key={slot} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${slot % 4 === 0 && slot ? "ml-1.5" : ""}`}>
+                  <span className={`h-10 w-full rounded ${pattern.slots.includes(slot) ? "bg-primary" : "bg-muted"}`} />
+                  <span className="text-xs text-muted-foreground">{slot % 4 === 0 ? slot / 4 + 1 : "·"}</span>
+                </span>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">Claps on: {describePattern(pattern.slots)}</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">The pattern is hidden. Listen, then tap what you heard. It appears after your try.</p>
+        )}
+        <Button variant="ghost" className="h-11 sm:h-11" aria-pressed={shown} disabled={busy} onClick={() => setShown(!shown)}>
+          {shown ? "Hide pattern" : "Show pattern"}
+        </Button>
         <div className="flex flex-wrap gap-2">
           {busy ? (
             <Button variant="outline" className="h-11 sm:h-11" onClick={stop}>
@@ -148,6 +166,7 @@ export function RhythmTrainer() {
         </p>
         {result && <p className="text-xs text-muted-foreground">Wireless headphones add delay, which can make you look late.</p>}
       </section>
+      <ProgressNote results={results} prefix={`rhythm.${level}`} empty="Tap one rhythm back to set your starting point." />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   );

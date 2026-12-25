@@ -5,6 +5,8 @@
 "use server";
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { recordActivity } from "@/features/activity-log/lib/store";
+import { skillRisk } from "@/features/master-subject/lib/risk";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { resolveToday } from "../practice-log/lib/data";
 import { readSessions, updateSessions } from "../practice-log/lib/store";
@@ -12,7 +14,8 @@ import { LIMITS as LOG_LIMITS } from "../practice-log/types";
 import { loadTaskData } from "./lib/data";
 import { generateOptions } from "./lib/generate";
 import { readState, updateState } from "./lib/store";
-import { asksAboutPain, basicOptions, checkForm, checkPain, SHARP_PAIN_MESSAGE, startTask, withdrawOpen } from "./lib/tasks";
+import { hasRedFlag, RED_FLAG_MESSAGE } from "../martial-arts/lib/plan";
+import { asksAboutPain, basicOptions, checkForm, checkPain, SHARP_PAIN_MESSAGE, startTask, supervisedOptions, withdrawOpen } from "./lib/tasks";
 import { FEELS, LIMITS, type Direction, type Feel, type Pain, type TaskForm, type TaskResult } from "./types";
 
 const NO_SUBJECT = "Choose a master subject first from the Learning page.";
@@ -44,9 +47,10 @@ async function guardPain({ username, scope, today }: Awaited<ReturnType<typeof c
   if (!asksAboutPain(scope.subject.kind)) return { level: "none", where: "" };
   const pain = checkPain(raw);
   if (!pain) throw new Refused("Say whether you have any pain today.");
-  if (pain.level === "sharp") {
+  const redFlag = hasRedFlag(pain.where);
+  if (redFlag || pain.level === "sharp") {
     await updateState(username, scope, (s) => ({ ...s, offer: null, history: withdrawOpen(s.history, today) }));
-    throw new Refused(SHARP_PAIN_MESSAGE);
+    throw new Refused(redFlag ? RED_FLAG_MESSAGE : SHARP_PAIN_MESSAGE);
   }
   return pain;
 }
@@ -77,6 +81,13 @@ export async function makeChoicesAction(
     const task = adjust ? history.find((t) => t.id === adjust.taskId) : undefined;
     if (adjust && (!task || (adjust.direction !== "harder" && adjust.direction !== "easier"))) throw new Refused(GONE);
     const kind = scope.subject!.kind;
+    const { name, profile } = scope.subject!;
+    const fixed = supervisedOptions(skillRisk(name, profile.goal), form.minutes);
+    if (fixed) {
+      if (adjust) throw new Refused("This skill has fixed dry-land tasks only. Practical steps need an instructor.");
+      await updateState(username, scope, (s) => ({ ...s, offer: { date: today, pain: pain.level, source: "fixed", options: fixed } }));
+      return;
+    }
     const ai = await generateOptions({
       kind,
       form,
@@ -158,6 +169,12 @@ export async function finishTaskAction(
           },
         ];
       });
+    }
+    if (status === "done") {
+      const area = { physical: "body", mixed: "body", creative: "craft", knowledge: "knowledge" } as const;
+      await recordActivity(username, [
+        { key: `daily-task:${task.id}`, day: task.date, at: new Date().toISOString(), source: "practice", area: area[scope.subject.kind], proof: "self", label: "Task of the Day" },
+      ]);
     }
     await updateState(username, scope, (s) => ({
       ...s,

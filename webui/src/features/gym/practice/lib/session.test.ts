@@ -9,6 +9,9 @@ const entry = (kind: PracticeEntry["kind"], at: Date): PracticeEntry => ({ at: a
 test("steps are done from today's log and the due count", () => {
   const steps = sessionSteps([entry("memory", now), entry("think", new Date(2026, 0, 9, 12))], 0, "2026-01-10");
   assert.deepEqual(steps.map((step) => step.done), [true, true, false]);
+  // One answered question is not a drill; a finished set is.
+  assert.equal(sessionSteps([entry("think", now)], 0, "2026-01-10")[2].done, false);
+  assert.equal(sessionSteps([{ ...entry("think", now), activity: "set:daily" }], 0, "2026-01-10")[2].done, true);
   assert.equal(sessionSteps([], null, "2026-01-10")[0].done, false);
 });
 

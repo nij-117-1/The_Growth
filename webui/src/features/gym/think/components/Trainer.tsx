@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { recordResultAction } from "../actions";
+import { finishDrillAction, recordResultAction } from "../actions";
 import { buildQuestion, DRILLS, SKILL_NAMES, type DrillId } from "../lib/drills";
 import { checkDigits, cleanDigits } from "../lib/focus";
 import { describeSkill, levelsOf, record, type Progress } from "../lib/progress";
@@ -152,6 +152,10 @@ export function Trainer({ drill, initial }: { drill: DrillId; initial: Progress 
   const next = () => {
     if (!round) return;
     if (round.index + 1 < info.length) return show(round.seed, round.index + 1, progress, round.results);
+    const correct = round.results.filter((r) => r.correct).length;
+    void finishDrillAction({ id: crypto.randomUUID(), drill, correct, total: round.results.length })
+      .then((result) => setUnsaved(!result.ok))
+      .catch(() => setUnsaved(true));
     setDone({ results: round.results, rows: timed ? speedRows(round.results, before.current) : [] });
     setRound(null);
   };

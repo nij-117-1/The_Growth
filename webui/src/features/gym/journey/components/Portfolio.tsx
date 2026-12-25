@@ -224,7 +224,7 @@ export function Portfolio({ initial, today, extraDays }: { initial: WorkItem[]; 
           <AlertDialogHeader>
             <AlertDialogTitle>Delete all {items.length} saved attempts?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes every attempt and its feedback in Create, Studio, Think and Feel, your emotion check-ins and your Think trainer progress. It cannot be undone. The download does not include check-ins or trainer progress.
+              This removes every attempt and its feedback in Create, Studio, Think and Feel, your emotion check-ins, calm notes and ratings, and your Think trainer progress. It cannot be undone. The download does not include check-ins or trainer progress.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <label className="block space-y-1 text-sm font-medium">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { checkImageMeta } from "@/features/practice/visual-feedback/lib/image-check";
+import { FoodSafetyRules } from "@/features/tools/recipe-finder/components/cooking/FoodSafetyRules";
 import { SafetyNote } from "../feel/components/SafetyNote";
 import { suggestsDanger } from "../feel/lib/safety";
 import { coachAction, deleteAttemptAction, listAttemptsAction, newChallengeAction, saveAttemptAction } from "../actions";
@@ -15,6 +16,7 @@ import { APP_INFO } from "../catalog";
 import { LIMITS, type Attempt, type Exercise } from "../types";
 import { useStoredText } from "./useStoredText";
 
+const COOKING = "studio-making-cooking";
 const localDay = (iso: string) => new Date(iso).toLocaleDateString();
 
 export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
@@ -132,6 +134,17 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
               </Button>
             </div>
           </section>
+
+          {exercise.id === COOKING && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">The AI cannot taste your food, and cannot tell from words or a photo whether it is cooked through or safe to eat.</p>
+              <FoodSafetyRules />
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" className="h-11"><Link href="/tools/recipe-finder">Find a recipe</Link></Button>
+                <Button asChild variant="outline" className="h-11"><Link href="/tools/recipe-finder/cookbook">My cookbook</Link></Button>
+              </div>
+            </div>
+          )}
 
           {exercise.input !== "photo" && (
             <label className="block space-y-1 text-sm font-medium">

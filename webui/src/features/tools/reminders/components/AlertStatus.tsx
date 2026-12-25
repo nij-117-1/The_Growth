@@ -43,7 +43,7 @@ export function AlertStatus({ permission, onPermissionChange }: AlertStatusProps
         <p role="status" className="font-medium">{HEADLINE[permission]}</p>
         <p className="text-muted-foreground">
           Reminders fire on any page while this app is open in a tab. A background tab is fine, though it can run a
-          minute late. Closing every tab of the app, or a sleeping device, stops them.
+          minute late. Closing every tab of the app, or a sleeping device, stops them. For bedtime or teeth, use the calendar button on a reminder to add it to your phone or computer calendar.
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">

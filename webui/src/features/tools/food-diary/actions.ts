@@ -6,6 +6,8 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
+import { readBody } from "@/features/body/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
@@ -18,7 +20,9 @@ import {
   buildMeal,
   buildSupplement,
   emptyDiary,
+  LOW_TARGET_MESSAGE,
   MealInputSchema,
+  needsAdvice,
   parseCalorieTarget,
   replaceMeal,
   SupplementInputSchema,
@@ -80,7 +84,7 @@ export async function acceptNoticeAction(): Promise<ActionResult<DiaryData>> {
   }
 }
 
-export async function setCalorieTargetAction(value: unknown): Promise<ActionResult<DiaryData>> {
+export async function setCalorieTargetAction(value: unknown, advised?: boolean): Promise<ActionResult<DiaryData>> {
   const identity = await validateIdentity();
   let target: number | null;
   try {
@@ -89,6 +93,8 @@ export async function setCalorieTargetAction(value: unknown): Promise<ActionResu
     return { ok: false, error: error instanceof Error ? error.message : "Enter a valid target." };
   }
   try {
+    const teen = (await readBody(identity.username)).settings.age === "teen";
+    if (needsAdvice(target, teen) && advised !== true) return { ok: false, error: LOW_TARGET_MESSAGE };
     const diary = await updateDiary(identity.username, (current) => ({ ...current, calorieTarget: target }));
     return { ok: true, data: diary };
   } catch (error) {
@@ -100,7 +106,9 @@ export async function setCalorieTargetAction(value: unknown): Promise<ActionResu
 export async function deleteAllDiaryAction(): Promise<ActionResult<DiaryData>> {
   const identity = await validateIdentity();
   try {
+    const days = new Set((await readDiary(identity.username).catch(() => emptyDiary())).meals.map((m) => m.day));
     const diary = await updateDiary(identity.username, () => emptyDiary());
+    await removeActivity(identity.username, [...days].map((day) => `food-day:${day}`));
     return { ok: true, data: diary };
   } catch (error) {
     return actionFailure(error, "Could not delete food diary");
@@ -202,6 +210,9 @@ export async function saveMealAction(input: unknown, existingId?: string): Promi
       if (current.meals.length >= MAX_MEALS) throw new Error("The diary is full. Delete older meals to add more.");
       return { ...current, meals: [...current.meals, buildMeal({ ...parsed.data, day }, randomUUID(), now)] };
     });
+    await recordActivity(identity.username, [
+      { key: `food-day:${day}`, day, at: null, source: "tools", area: "body", proof: "self", label: "Food diary day" },
+    ]);
     return { ok: true, data: { day, diary: data } };
   } catch (error) {
     if (error instanceof Error && (error.message === CONSENT_REQUIRED || error.message.startsWith("That meal") || error.message.startsWith("The diary is full"))) {
@@ -214,7 +225,12 @@ export async function saveMealAction(input: unknown, existingId?: string): Promi
 export async function deleteMealAction(id: string): Promise<ActionResult<DiaryData>> {
   const identity = await validateIdentity();
   try {
-    const diary = await updateDiary(identity.username, (current) => ({ ...current, meals: current.meals.filter((m) => m.id !== id) }));
+    let day = "";
+    const diary = await updateDiary(identity.username, (current) => {
+      day = current.meals.find((m) => m.id === id)?.day ?? "";
+      return { ...current, meals: current.meals.filter((m) => m.id !== id) };
+    });
+    if (day && !diary.meals.some((m) => m.day === day)) await removeActivity(identity.username, [`food-day:${day}`]);
     return { ok: true, data: diary };
   } catch (error) {
     return actionFailure(error, "Could not delete meal");

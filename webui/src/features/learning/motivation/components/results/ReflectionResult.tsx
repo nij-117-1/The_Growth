@@ -91,7 +91,7 @@ export function ReflectionResult({ result, onAnswer, onRegenerate }: ReflectionR
         <ResultActions getText={() => markdown} filename="reflection-prompts" onRegenerate={onRegenerate} />
         <SaveToNotesButton baseTitle="Reflection prompts" markdown={markdown} />
         <p className="text-xs text-muted-foreground">
-          AI-written questions. Your answers are saved with them in history, and are included in Copy, Download and Save to notes.
+          AI-written questions. Your answers are kept in this browser only, not in your account. To keep them on other devices, use Save to notes. Copy and Download include them too.
         </p>
 
         <section aria-labelledby="reflection-prompts-heading" className="space-y-2">

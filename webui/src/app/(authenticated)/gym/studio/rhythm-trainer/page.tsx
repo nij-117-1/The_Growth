@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { RhythmTrainer } from "@/features/gym/studio/components/RhythmTrainer";
+import { readStudioResults } from "@/features/gym/studio/data";
 import { ToolFrame } from "@/features/gym/studio/components/ToolFrame";
 
 export const metadata: Metadata = { title: "Rhythm trainer | Studio" };
 
-export default function RhythmTrainerPage() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const { level } = await searchParams;
+  const { rows, today } = await readStudioResults();
   return (
-    <ToolFrame back="/gym/studio/music" backLabel="Music" title="Rhythm trainer" blurb="Listen to one bar, then tap it back.">
-      <RhythmTrainer />
+    <ToolFrame back="/gym/studio/music" backLabel="Music" title="Rhythm trainer" blurb="Listen, then tap it back. Your scores are saved.">
+      <RhythmTrainer history={{ rows, today }} initialLevel={typeof level === "string" ? level : undefined} />
     </ToolFrame>
   );
 }

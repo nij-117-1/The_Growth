@@ -4,6 +4,9 @@
 import { randomUUID } from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { logDone } from "@/features/practice/communication/log";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { updateWordsForCurrentUser, getWordsForCurrentUser } from "../lib/words-store";
 import { addWords, answerWord, readWords } from "../lib/words";
 import type { NewWord, SavedWord, WordResult } from "../types";
@@ -49,8 +52,11 @@ export async function restoreWordAction(word: SavedWord): Promise<WordResult<Sav
 }
 
 export async function answerWordAction(id: string, correct: boolean): Promise<WordResult<SavedWord[]>> {
-  return attempt(() => {
+  return attempt(async () => {
     const target = idSchema.parse(id);
-    return updateWordsForCurrentUser((current) => answerWord(current, target, correct === true, new Date()));
+    const words = await updateWordsForCurrentUser((current) => answerWord(current, target, correct === true, new Date()));
+    const { username } = await validateIdentity();
+    await logDone(username, `linguistic:words:${dateKey(new Date())}`, { source: "linguistic", area: "language", proof: "measured", label: "Word review" });
+    return words;
   });
 }

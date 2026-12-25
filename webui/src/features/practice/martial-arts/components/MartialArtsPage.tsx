@@ -53,28 +53,7 @@ export function MartialArtsPage({ initial }: { initial: MartialArtsData }) {
     if (localDay(new Date()) !== initial.today) reload();
   }, [initial.today, reload]);
 
-  const { subject, plan } = data;
-
-  if (!subject) {
-    return (
-      <div className="mx-auto max-w-2xl p-6 max-sm:p-0">
-        <div className="rounded-xl border border-dashed border-border p-8 text-center">
-          <h1 className="text-xl font-semibold">Boxing Coach</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Choose a master subject first. On the Learning page, create a subject such as “Boxing” with the type Physical. Your progress is saved per subject.
-          </p>
-          {loadError ? (
-            <p role="alert" className={`mt-3 ${errorClass}`}>
-              {loadError}
-            </p>
-          ) : null}
-          <Link href="/learning" className="mt-4 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9">
-            Go to the Learning page
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const { plan } = data;
 
   const showCheckIn = !plan || remaking;
 
@@ -83,13 +62,7 @@ export function MartialArtsPage({ initial }: { initial: MartialArtsData }) {
       <header>
         <h1 className="text-2xl font-semibold max-sm:text-xl">Boxing Coach</h1>
         <p className="text-sm text-muted-foreground">
-          This path teaches basic boxing that you train alone.
-          {/box/i.test(subject.name) ? null : (
-            <>
-              {" "}
-              Your subject is <span className="font-medium text-foreground">{subject.name}</span>, and your progress here is saved under it.
-            </>
-          )}
+          This path teaches basic boxing movement that you train alone.
         </p>
       </header>
 

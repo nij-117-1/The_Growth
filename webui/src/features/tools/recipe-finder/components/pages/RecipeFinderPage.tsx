@@ -8,6 +8,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ChefHat } from "lucide-react";
+import Link from "next/link";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -358,6 +359,10 @@ export function RecipeFinderPage() {
             submitPendingLabel="Finding recipes…"
             note="AI-generated. Your typed food list, photo, and preferences are sent to an AI model. This app does not store the photo."
           />
+          <nav aria-label="Cooking" className="flex flex-wrap gap-x-4 text-sm">
+            <Link className="inline-flex min-h-11 items-center underline" href="/tools/recipe-finder/cookbook">My cookbook</Link>
+            <Link className="inline-flex min-h-11 items-center underline" href="/gym/x/studio-making-cooking">Cooking practice with feedback</Link>
+          </nav>
         </form>
       }
       result={

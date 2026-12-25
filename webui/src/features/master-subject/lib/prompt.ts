@@ -4,6 +4,7 @@
  * tests can run it in plain Node. Learner-written text is JSON-quoted (one line, escaped), so it
  * cannot start a new line of instructions or close the data section.
  */
+import { RISK_GUIDANCE, skillRisk } from "./risk";
 import type { ActiveMasterSubject, MasterSubjectKind, MasterSubjectLevel } from "../types";
 
 const KIND_LABEL: Record<MasterSubjectKind, string> = {
@@ -53,8 +54,11 @@ export function masterSubjectPromptBlock(subject: ActiveMasterSubject | null | u
   if (profile.equipment?.trim()) lines.push(`- Equipment or access: ${quote(profile.equipment)}`);
   if (profile.constraints?.trim()) lines.push(`- Constraints to respect: ${quote(profile.constraints)}`);
   if (subject.description.trim()) lines.push(`- About the learner and this subject: ${quote(subject.description)}`);
-  const guidance = guidanceFor(kind);
+  // Water and first aid replace the solo guidance; contact skills add an exception to it.
+  const risk = skillRisk(subject.name, profile.goal);
+  const guidance = risk === "water" || risk === "first-aid" ? null : guidanceFor(kind);
   if (guidance) lines.push(guidance);
+  if (risk) lines.push(RISK_GUIDANCE[risk]);
   lines.push(
     "Use this as background when it is relevant to the request, for example to pick examples, vocabulary, depth, and level.",
     "Do not mention it, quote it, or treat it as a request unless the request itself needs it. If it conflicts with the request, follow the request.",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { activePath } from "@/features/path/lib/paths";
+import { activePath, currentStage } from "@/features/path/lib/paths";
 import { readPaths } from "@/features/path/lib/store";
 import { MapView } from "@/features/path/map/components/MapView";
 import { SetupForm } from "@/features/path/map/components/SetupForm";
@@ -28,7 +28,10 @@ export default async function PathMapPage() {
           </p>
         </header>
         {path ? (
-          <MapView key={path.id} path={path} others={doc.paths.map(({ id, goal }) => ({ id, goal }))} />
+          <MapView key={path.id} path={path} others={doc.paths.map((item) => {
+              const stage = currentStage(item);
+              return { id: item.id, goal: item.goal, stage: stage?.title ?? "", next: stage?.checkpoints.find((point) => !point.done) ?? null };
+            })} />
         ) : (
           <SetupForm canCancel={false} />
         )}

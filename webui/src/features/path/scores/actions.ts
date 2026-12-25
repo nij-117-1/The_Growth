@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { addDays, dateKey } from "@/features/tools/tasks/lib/dates";
 import { readPaths, updateScores } from "../lib/store";
@@ -90,13 +91,17 @@ export async function deleteMetricAction(metricId: string): Promise<ActionResult
   const { username } = await validateIdentity();
   const parsed = id.safeParse(metricId);
   if (!parsed.success) return invalid(parsed.error);
-  return run(username, (doc) => ({
-    doc: {
+  let removed: string[] = [];
+  const result = await run(username, (doc) => {
+    removed = doc.scores.filter((s) => s.metricId === parsed.data).map((s) => `score:${s.id}`);
+    return { doc: {
       metrics: doc.metrics.filter((m) => m.id !== parsed.data),
       scores: doc.scores.filter((s) => s.metricId !== parsed.data),
     },
     data: null,
-  }));
+  }; });
+  if (result.ok) await removeActivity(username, removed);
+  return result;
 }
 
 export async function saveScoreAction(input: z.input<typeof scoreSchema>): Promise<ActionResult<{ newBest: boolean }>> {
@@ -107,7 +112,8 @@ export async function saveScoreAction(input: z.input<typeof scoreSchema>): Promi
   // One day of slack for people whose time zone is ahead of the server.
   if (!isValidDay(date, dateKey(addDays(new Date(), 1)))) return { ok: false, error: "Pick a date that is today or earlier." };
 
-  return run(username, (doc) => {
+  let saved: Score | undefined;
+  const result = await run(username, (doc) => {
     const metric = doc.metrics.find((m) => m.id === metricId);
     if (!metric) throw new UserError("That measure was not found. Reload the page.");
     const read = parseValue(value, metric.unit);
@@ -118,18 +124,26 @@ export async function saveScoreAction(input: z.input<typeof scoreSchema>): Promi
     if (!old && (own.length >= SCORE_LIMITS.perMetric || doc.scores.length >= SCORE_LIMITS.total)) {
       throw new UserError("The scoreboard is full. Download your results, then delete some old ones.");
     }
-    const score: Score = { id: old?.id ?? randomUUID(), pathId: metric.pathId, metricId, value: read.value, date, note };
+    const score: Score = (saved = { id: old?.id ?? randomUUID(), pathId: metric.pathId, metricId, value: read.value, date, note });
     const newBest = !old && own.length > 0 && own.every((s) => beats(score.value, s.value, metric.better));
     return {
       doc: { ...doc, scores: old ? doc.scores.map((s) => (s.id === old.id ? score : s)) : [...doc.scores, score] },
       data: { newBest },
     };
   });
+  if (result.ok && saved) {
+    const path = (await readPaths(username).catch(() => null))?.paths.find((item) => item.id === saved?.pathId);
+    const area = path?.pack === "sport" ? "body" : path?.pack === "medicine" ? "knowledge" : "craft";
+    await recordActivity(username, [{ key: `score:${saved.id}`, day: saved.date, at: null, source: "path", area, proof: "measured", label: "Scoreboard result" }]);
+  }
+  return result;
 }
 
 export async function deleteScoreAction(scoreId: string): Promise<ActionResult<null>> {
   const { username } = await validateIdentity();
   const parsed = id.safeParse(scoreId);
   if (!parsed.success) return invalid(parsed.error);
-  return run(username, (doc) => ({ doc: { ...doc, scores: doc.scores.filter((s) => s.id !== parsed.data) }, data: null }));
+  const result = await run(username, (doc) => ({ doc: { ...doc, scores: doc.scores.filter((s) => s.id !== parsed.data) }, data: null }));
+  if (result.ok) await removeActivity(username, [`score:${parsed.data}`]);
+  return result;
 }

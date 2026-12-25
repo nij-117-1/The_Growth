@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PACK_IDS } from "../../types";
-import { findScenario, SCENARIOS } from "../scenarios";
+import { findScenario, SCENARIOS, TEAM_SCENARIOS } from "../scenarios";
 import { OWN_ID, SITUATION_LIMITS, talkSchema } from "../types";
 import { normalizeSaved, transcript, visibleFor } from "./situations";
 
@@ -15,6 +15,9 @@ test("every pack has four scenarios with unique ids", () => {
     assert.ok(!ids.includes(OWN_ID));
   }
   assert.equal(findScenario("sport", "interview"), null);
+  const all = [...TEAM_SCENARIOS, ...PACK_IDS.flatMap((p) => SCENARIOS[p])].map((s) => s.id);
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(findScenario("sport", "lead-meeting"));
 });
 
 test("turns alternate, start with the person and are capped", () => {

@@ -7,6 +7,8 @@
  */
 "use server";
 
+import { recordActivity } from "@/features/activity-log/lib/store";
+import { getDeviceDay } from "@/features/device-day/server";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
   appendProfileInterview,
@@ -89,6 +91,9 @@ export async function recordInterviewAction(
   try {
     const updated = await appendProfileInterview(profileId, identity.username, parsed.data);
     if (!updated) return { ok: false, error: "That profile no longer exists, so this interview was not saved." };
+    await recordActivity(identity.username, [
+      { key: `interview:${parsed.data.id}`, day: await getDeviceDay(), at: null, source: "practice", area: "life", proof: "session", label: "Mock interview" },
+    ]);
     return { ok: true, data: updated };
   } catch (error) {
     console.error("[interview] recording interview failed:", error);

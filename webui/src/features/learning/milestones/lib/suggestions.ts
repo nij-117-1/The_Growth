@@ -5,6 +5,7 @@
  * and the clean-up of the model's answer. No "server-only", so it is testable in plain Node.
  */
 import { z } from "zod";
+import { RISK_GUIDANCE, type SkillRisk } from "../../../master-subject/lib/risk";
 import { AI_VERIFICATION_METHODS, LIMITS, type MilestoneSuggestion, type SuggestionBatch } from "../types";
 
 export const SuggestionSchema = z.object({
@@ -46,8 +47,14 @@ const BY_KIND: Record<string, string> = {
   knowledge: `This is a knowledge subject. Mix "test" and "self-check" with "portfolio" for applied work. safety_note may be an empty string.`,
 };
 
-export function suggestionInstructions(kind: string | undefined): string {
-  return `${BASE}\n\n${BY_KIND[kind ?? "knowledge"] ?? BY_KIND.knowledge}
+export function suggestionInstructions(kind: string | undefined, risk: SkillRisk | null = null): string {
+  // Water and first aid drop the "trains alone" rules; contact skills keep them with an exception.
+  const byKind =
+    risk === "water" || risk === "first-aid"
+      ? "Milestones may and should require a qualified instructor to watch or sign off. Put safety knowledge first."
+      : (BY_KIND[kind ?? "knowledge"] ?? BY_KIND.knowledge);
+  const override = risk ? `\n\n${RISK_GUIDANCE[risk]}` : "";
+  return `${BASE}\n\n${byKind}${override}
 
 Fields:
 - progression_reasoning: How the steps build on each other and why this order. Write this first.

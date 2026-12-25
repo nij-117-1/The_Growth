@@ -8,6 +8,8 @@
 
 import type { z } from "zod";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { logDone, shortHash } from "../../communication/log";
 import { generate } from "../lib/generate";
 import { choiceText } from "../lib/choice";
 import {
@@ -173,6 +175,7 @@ export async function practiceCoachAction(input: PracticeCoachRequest): Promise<
 export async function evaluatePracticeAttemptAction(
   input: PracticeEvaluateRequest
 ): Promise<ActionResult<PracticeFeedback>> {
+  const { username } = await validateIdentity();
   return safeAction(async () => {
     assertValid(PracticeEvaluateRequestSchema, input, "Invalid practice attempt");
     const data = await generate({
@@ -202,6 +205,7 @@ export async function evaluatePracticeAttemptAction(
       temperature: 0.3,
       orderRule: PRACTICE_FEEDBACK_ORDER_RULE,
     });
+    await logDone(username, `practice:joke:${shortHash(JSON.stringify(input))}`, { source: "practice", area: "craft", proof: "session", label: "Joke delivery practice" });
     return data;
   });
 }

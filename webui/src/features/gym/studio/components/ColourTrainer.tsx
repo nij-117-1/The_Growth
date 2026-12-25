@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { complementRound, css, matchScore, randomColour, type Hsl } from "../lib/colour";
 import { Choices } from "./Choices";
+import { ProgressNote, useResults, type History } from "./results";
 
 const START: Hsl = { h: 180, s: 50, l: 50 };
 const SLIDERS = [
@@ -21,8 +22,10 @@ function Swatch({ colour, label }: { colour: Hsl; label: string }) {
   );
 }
 
-function Match() {
-  const [target, setTarget] = useState<Hsl>({ h: 24, s: 70, l: 55 });
+type Results = ReturnType<typeof useResults>;
+
+function Match({ first, results }: { first: Hsl; results: Results }) {
+  const [target, setTarget] = useState(first);
   const [guess, setGuess] = useState<Hsl>(START);
   const [score, setScore] = useState<number | null>(null);
   return (
@@ -47,7 +50,11 @@ function Match() {
         </label>
       ))}
       {score === null ? (
-        <Button className="h-11 sm:h-11" onClick={() => setScore(matchScore(target, guess))}>
+        <Button className="h-11 sm:h-11" onClick={() => {
+          const value = matchScore(target, guess);
+          setScore(value);
+          results.save({ activity: "colour.match", correct: value, total: 100 });
+        }}>
           Check my match
         </Button>
       ) : (
@@ -70,8 +77,8 @@ function Match() {
   );
 }
 
-function Opposite() {
-  const [round, setRound] = useState(() => complementRound(() => 0.25));
+function Opposite({ first, results }: { first: ReturnType<typeof complementRound>; results: Results }) {
+  const [round, setRound] = useState(first);
   const [picked, setPicked] = useState<number | null>(null);
   return (
     <section aria-label="Find the opposite colour" className="space-y-4 rounded-xl border bg-card p-4">
@@ -85,7 +92,10 @@ function Opposite() {
             key={i}
             type="button"
             disabled={picked !== null}
-            onClick={() => setPicked(i)}
+            onClick={() => {
+              setPicked(i);
+              results.save({ activity: "colour.opposite", correct: i === round.answer ? 1 : 0, total: 1 });
+            }}
             className={`space-y-1 rounded-xl border-2 p-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${picked !== null && i === round.answer ? "border-primary font-bold" : "border-transparent"}`}
           >
             <span className="block h-20 rounded-lg border" style={{ background: css(option) }} />
@@ -110,7 +120,8 @@ function Opposite() {
   );
 }
 
-export function ColourTrainer() {
+export function ColourTrainer({ history, firstMatch, firstOpposite }: { history: History; firstMatch: Hsl; firstOpposite: ReturnType<typeof complementRound> }) {
+  const results = useResults(history);
   const [mode, setMode] = useState<"match" | "opposite">("match");
   return (
     <div className="space-y-4">
@@ -123,7 +134,8 @@ export function ColourTrainer() {
         ]}
         onChange={setMode}
       />
-      {mode === "match" ? <Match /> : <Opposite />}
+      {mode === "match" ? <Match first={firstMatch} results={results} /> : <Opposite first={firstOpposite} results={results} />}
+      <ProgressNote results={results} prefix={`colour.${mode}`} empty="Try one to set your starting point." />
     </div>
   );
 }

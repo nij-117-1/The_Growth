@@ -1,6 +1,61 @@
 /** Ready-made starter stages per pack. They work with no AI and are meant to be edited. */
+import { isMoneyGoal } from "../../../money/lib/topics";
 import type { PackId } from "../../types";
 import type { PlainStage } from "./stages";
+
+/** Used instead of the general stages when the goal is about the person's own money. */
+const MONEY_STAGES: PlainStage[] = [
+  {
+    title: "See where it goes",
+    summary: "Know what comes in and what goes out before changing anything.",
+    checkpoints: [
+      "Write down everything you spend for three days",
+      "List your regular bills and their due dates",
+      "Add up one month of money in and money out",
+      "Find one cost to cut or cancel",
+    ],
+  },
+  {
+    title: "Start an emergency fund",
+    summary: "A small cushion, so a surprise does not become a debt.",
+    checkpoints: [
+      "Choose a first target you can reach, even a small one",
+      "Keep it apart from spending money",
+      "Move an amount on pay day, before you spend",
+      "Decide what counts as an emergency",
+    ],
+  },
+  {
+    title: "Clear costly debt",
+    summary: "Pay at least the minimum on everything, then put extra on one debt. Skip this if you have none.",
+    checkpoints: [
+      "List every debt with its balance, interest rate and minimum payment",
+      "Choose an order: highest interest rate first, or smallest balance first",
+      "Contact a free, official debt advice service if you cannot pay the minimums",
+      "Make this month's payments on time",
+    ],
+  },
+  {
+    title: "Understand your pay and tax",
+    summary: "Read what you earn and what is taken from it. The rules depend on your country.",
+    checkpoints: [
+      "Read one real payslip and look up every line you do not know",
+      "Find your tax authority's official website",
+      "Check whether you must file a tax return, and by when",
+      "Put the deadline in your tasks",
+    ],
+  },
+  {
+    title: "Start investing, carefully",
+    summary: "Only with money you can leave for years. Investments can fall as well as rise.",
+    checkpoints: [
+      "Learn the difference between saving and investing",
+      "Read how fees change a result over many years",
+      "Check any firm is authorised by your financial regulator",
+      "Learn the signs of an investment scam",
+    ],
+  },
+];
 
 const TEMPLATES: Record<PackId, (field: string) => PlainStage[]> = {
   medicine: () => [
@@ -157,6 +212,7 @@ const TEMPLATES: Record<PackId, (field: string) => PlainStage[]> = {
   ],
 };
 
-export function templateStages(pack: PackId, field: string): PlainStage[] {
+export function templateStages(pack: PackId, field: string, goal = ""): PlainStage[] {
+  if (pack === "general" && isMoneyGoal(goal || field)) return MONEY_STAGES;
   return TEMPLATES[pack](field.trim() || "your field");
 }

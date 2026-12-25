@@ -41,8 +41,8 @@ export interface Offer {
   /** "YYYY-MM-DD" */
   date: string;
   pain: PainLevel;
-  /** "basic" means built by fixed rules because the AI was unavailable. */
-  source: "ai" | "basic";
+  /** "basic": fixed rules because the AI was unavailable. "fixed": dry-land only, for water and first aid. */
+  source: "ai" | "basic" | "fixed";
   options: TaskOption[];
 }
 

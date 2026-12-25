@@ -6,6 +6,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,8 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Time yourself out loud, then dictate with the mic button or type what you said.
+        Time yourself out loud, then dictate with the mic button or type what you said. To hear yourself back, use{" "}
+        <Link href="/practice/speech-rehearsal" className="inline-block py-2 underline underline-offset-2">Speech Rehearsal</Link>.
       </p>
     </div>
   );

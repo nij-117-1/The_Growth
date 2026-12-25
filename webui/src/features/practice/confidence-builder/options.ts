@@ -26,6 +26,10 @@ export const focusOptions: ChoiceItem<ConfidenceFocus>[] = [
   { value: "share", label: "Sharing ideas", hint: "Putting your suggestions forward." },
   { value: "decide", label: "Deciding", hint: "Making and standing by your own choices." },
   { value: "everyday", label: "Everyday talk", hint: "Easy chats in daily life." },
+  { value: "listen", label: "Listening", hint: "Asking one question and letting the other person finish." },
+  { value: "say-no", label: "Saying no", hint: "Turning down small requests clearly and kindly." },
+  { value: "thank", label: "Thanking", hint: "Telling people what you appreciate about them." },
+  { value: "reconnect", label: "Reconnecting", hint: "Getting back in touch and keeping friendships going." },
 ];
 
 /** What the focus choice offers: Random first, then the presets. */

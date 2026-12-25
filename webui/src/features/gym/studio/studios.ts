@@ -124,10 +124,35 @@ const ANY: Studio = {
 export const ALL_STUDIOS: Studio[] = [...STUDIOS, ANY];
 export const findStudio = (slug: string) => ALL_STUDIOS.find((studio) => studio.slug === slug);
 
+/** Tools elsewhere in the app that help a studio. */
+export const RELATED_TOOLS: Record<string, { href: string; title: string; blurb: string }[]> = {
+  art: [
+    { href: "/practice/visual-feedback", title: "Visual Feedback", blurb: "Score a drawing and compare it with an earlier one." },
+    { href: "/practice/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." },
+  ],
+  photography: [{ href: "/practice/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
+  music: [
+    { href: "/practice/practice-log", title: "Practice Log", blurb: "Time your practice and note how it went." },
+    { href: "/practice/visual-feedback", title: "Posture check", blurb: "Get comments on a photo of how you sit or hold it." },
+    { href: "/practice/daily-task", title: "Task of the Day", blurb: "A small task for your instrument and level." },
+  ],
+};
+
+/** The studio a typed field belongs to, or null. */
+export function studioForField(field: string): "art" | "music" | null {
+  const words = field.toLowerCase();
+  if (/\b(music|sing|singing|song|songs|guitar|piano|keyboard|violin|flute|drum|drums|tabla|ukulele)\b/.test(words)) return "music";
+  if (/\b(art|draw|drawing|paint|painting|sketch|sketching|illustration)\b/.test(words)) return "art";
+  return null;
+}
+
 /** Interactive tools that run in the browser. */
 export const BROWSER_TOOLS = [
   { studio: "art", slug: "colour-trainer", title: "Colour trainer", blurb: "Mix a colour by eye and find opposite colours." },
   { studio: "art", slug: "figure-timer", title: "Figure drawing timer", blurb: "Draw timed poses, one after another." },
   { studio: "music", slug: "ear-trainer", title: "Ear trainer", blurb: "Listen and name notes, intervals and chords." },
   { studio: "music", slug: "rhythm-trainer", title: "Rhythm trainer", blurb: "Listen to a rhythm, then tap it back." },
+  { studio: "music", slug: "metronome", title: "Metronome", blurb: "A steady click, with silent bars to test you." },
+  { studio: "music", slug: "chord-player", title: "Chord and tune player", blurb: "Type chords or notes and hear them." },
+  { studio: "music", slug: "recorder", title: "Record and listen", blurb: "Record yourself and compare with your first take." },
 ];

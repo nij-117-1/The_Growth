@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { clock, randomPose, type Pose } from "../lib/pose";
 import { tone, useAudio } from "./audio";
 import { Choices } from "./Choices";
+import { useResults, type History } from "./results";
 
 const TIMES = [
   { value: 30, label: "30 sec" },
@@ -38,8 +39,9 @@ function Figure({ pose }: { pose: Pose }) {
   );
 }
 
-export function FigureTimer() {
+export function FigureTimer({ history }: { history: History }) {
   const audio = useAudio();
+  const results = useResults(history);
   const [seconds, setSeconds] = useState<number>(60);
   const [total, setTotal] = useState<number>(5);
   const [images, setImages] = useState<string[]>([]);
@@ -67,6 +69,7 @@ export function FigureTimer() {
     if (session.number >= total) {
       setDone(total);
       setSession(null);
+      results.save({ activity: "figure", correct: total, total });
     } else show(session.number + 1);
   };
 
@@ -155,6 +158,7 @@ export function FigureTimer() {
       >
         <Play aria-hidden="true" /> Start drawing
       </Button>
+      {results.failed && <p role="alert" className="text-sm text-destructive">That session was not saved.</p>}
     </div>
   );
 }

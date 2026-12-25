@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { HabitStore } from "../hooks/useHabitStore";
-import { amountOn, COLOR_CLASSES, describeFrequency, formatTime, isDone, isScheduled } from "../lib/habits";
+import { amountOn, COLOR_CLASSES, describeFrequency, formatTime, isDone, isScheduled, missedTwice } from "../lib/habits";
 import { currentStreak, longestStreak, weekCount } from "../lib/metrics";
 import type { Habit } from "../types";
+import { HabitForm } from "./HabitForm";
 
 interface HabitRowProps {
   store: HabitStore;
@@ -30,6 +31,7 @@ export function HabitRow({ store, habit, day, isToday, timing }: HabitRowProps) 
   const unit = habit.unit ? ` ${habit.unit}` : "";
   // The partial amount before a one-tap completion, so that undo gives it back.
   const before = useRef<Record<string, number>>({});
+  const [easing, setEasing] = useState(false);
 
   function toggle() {
     if (target === null) return store.toggleDay(habit.id, day);
@@ -73,6 +75,27 @@ export function HabitRow({ store, habit, day, isToday, timing }: HabitRowProps) 
         ) : null}
         <span className={cn("size-2.5 shrink-0 rounded-full", colors.bar)} aria-hidden />
       </button>
+
+      {habit.cue || habit.tiny || habit.why ? (
+        <div className="space-y-0.5 break-words px-3 pb-2 text-sm text-muted-foreground">
+          {habit.cue ? <p>After I {habit.cue}</p> : null}
+          {habit.tiny && !done ? <p>Short on time? “{habit.tiny}” counts.</p> : null}
+          {habit.why ? <p>Why: {habit.why}</p> : null}
+        </div>
+      ) : null}
+
+      {isToday && !done && missedTwice(data, habit, day) ? (
+        <details className="px-3 pb-2" onToggle={(event) => setEasing(event.currentTarget.open)}>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Missed a couple of times. Make it easier?</summary>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Make it smaller, move the time, or pause it. All three are fine. You can restore a paused task under Manage.</p>
+            <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => store.setArchived(habit.id, true)}>
+              Pause this task
+            </Button>
+            {easing ? <HabitForm initial={habit} onSave={(input) => store.updateHabit(habit.id, input)} /> : null}
+          </div>
+        </details>
+      ) : null}
 
       {target !== null ? (
         <div className="space-y-2 px-3 pb-3">

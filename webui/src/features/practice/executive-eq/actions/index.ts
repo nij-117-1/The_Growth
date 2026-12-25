@@ -5,6 +5,9 @@
  */
 "use server";
 
+import { recordActivity } from "@/features/activity-log/lib/store";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import type { z } from "zod";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { generate } from "../lib/generate";
@@ -150,6 +153,10 @@ export async function evaluateResponseAction(input: EvaluateRequest): Promise<Ac
       temperature: TEMPERATURE,
       orderRule: EVALUATE_ORDER_RULE,
     });
+    const { username } = await validateIdentity();
+    const day = dateKey(new Date());
+    // Once a day, however many replies are coached.
+    await recordActivity(username, [{ key: `practice:executive-eq:${day}`, day, at: new Date().toISOString(), source: "practice", area: "people", proof: "session", label: "Leadership conversation practice" }]);
     return {
       ...data,
       strengths: asList(data.strengths),

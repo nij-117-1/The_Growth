@@ -57,7 +57,7 @@ export async function loadToday(username: string, now: Date) {
     gym: log && { left: sessionSteps(log, null, today).filter((step) => step.id !== "review" && !step.done) },
     goals: growth?.goals ? { open: growth.goals.open.length, overdue: growth.goals.overdue } : null,
     weeklyReviewDue: reviews && isReviewDue(reviews, now),
-    practiceMinutesLast7Days: practice?.lastSessionAt ? practice.totalMinutesLast7Days : null,
+    practiceMinutesLast7Days: practice?.lastSessionAt && !growth?.loggedThisWeek ? practice.totalMinutesLast7Days : null,
     nextMilestoneTitle: growth?.milestones?.nextMilestoneTitle ?? null,
   };
 

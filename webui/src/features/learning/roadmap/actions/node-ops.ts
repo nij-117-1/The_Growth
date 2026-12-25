@@ -9,6 +9,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recordLearning } from "@/features/learning/lib/activity";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
@@ -73,9 +74,13 @@ export async function addNodeAction(
 /** Flips the done state of the point or subpoint at path. */
 export async function toggleNodeAction(roadmapId: string, path: string[]): Promise<Roadmap> {
   const safePath = safeParse(NodePathInputSchema, path, "Invalid point");
-  return changeTopics(roadmapId, safePath, (topics) =>
+  const saved = await changeTopics(roadmapId, safePath, (topics) =>
     mapAtPath(topics, safePath, (node) => ({ ...node, done: !node.done })),
   );
+  const { username } = await validateIdentity();
+  const done = findAtPath(saved.main_topics, safePath)?.done === true;
+  await recordLearning(username, `roadmap:${roadmapId}:${safePath.join("/")}`.slice(0, 180), "Roadmap point", done);
+  return saved;
 }
 
 /** Sets the title of the point or subpoint at path. */

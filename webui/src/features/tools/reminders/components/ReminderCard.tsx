@@ -1,7 +1,7 @@
 // src/features/tools/reminders/components/ReminderCard.tsx
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { CalendarPlus, Pencil, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { calendarEvents, downloadCalendar } from "../lib/calendar";
 import { describeNext, describeReminder } from "../lib/labels";
 import type { Reminder } from "../types";
 
@@ -32,6 +33,7 @@ interface ReminderCardProps {
 /** One reminder: what, when, the next time, an on/off switch, edit, and delete (which asks first). */
 export function ReminderCard({ reminder, now, onToggle, onEdit, onDelete }: ReminderCardProps) {
   const status = !reminder.enabled ? "Paused" : now ? describeNext(reminder, now) : "\u00a0";
+  const events = calendarEvents(reminder);
 
   return (
     <Card>
@@ -53,6 +55,19 @@ export function ReminderCard({ reminder, now, onToggle, onEdit, onDelete }: Remi
         </div>
         <div className="flex items-center gap-1">
           <p className={cn("min-w-0 flex-1 text-sm", reminder.enabled ? "font-semibold" : "text-muted-foreground")}>{status}</p>
+          {events && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-11 md:size-8"
+              aria-label={`Download a calendar file for ${reminder.name}`}
+              title="Add to your calendar, so it rings when this app is closed"
+              onClick={() => downloadCalendar(reminder.name, events, reminder.id)}
+            >
+              <CalendarPlus />
+            </Button>
+          )}
           <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Edit reminder ${reminder.name}`} onClick={onEdit}>
             <Pencil />
           </Button>

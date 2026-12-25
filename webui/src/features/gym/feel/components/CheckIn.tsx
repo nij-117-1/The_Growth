@@ -11,6 +11,7 @@ import { suggestsDanger } from "../lib/safety";
 import { FAMILIES, INTENSITY, NEEDS, type CheckIn as Entry } from "../types";
 import { BackToFeel } from "./BackToFeel";
 import { Chip } from "./Chip";
+import { MatchedAction } from "./MatchedAction";
 import { PracticeLine, SafetyNote } from "./SafetyNote";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -26,6 +27,7 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
   const [error, setError] = useState("");
   const [danger, setDanger] = useState(false);
   const [confirm, setConfirm] = useState("");
+  const [last, setLast] = useState<Entry | null>(null);
   const [pending, startTransition] = useTransition();
 
   const run = (work: () => Promise<void>) => {
@@ -46,6 +48,7 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
       const result = await saveCheckInAction({ family: family.id, feeling, intensity, trigger, need });
       if (!result.ok) return setError(result.error);
       setHistory((list) => [result.data, ...list]);
+      setLast(result.data);
       setDanger(suggestsDanger(`${trigger} ${need}`));
       setFamily(null);
       setFeeling("");
@@ -85,7 +88,7 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
             <div className="flex flex-wrap gap-2">
               {FAMILIES.map((item) => (
                 <Chip key={item.id} name="family" label={item.label} checked={family?.id === item.id}
-                  onChange={() => { setFamily(item); setFeeling(""); setStatus(""); }} />
+                  onChange={() => { setFamily(item); setFeeling(""); setStatus(""); setLast(null); }} />
               ))}
             </div>
           </fieldset>
@@ -127,6 +130,12 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
                 </div>
               </div>
             </>
+          )}
+
+          {last && (
+            <section aria-label="Something to try now" className="rounded-xl border bg-card p-4">
+              <MatchedAction key={last.id} family={last.family} intensity={last.intensity} />
+            </section>
           )}
 
           {(danger || suggestsDanger(`${trigger} ${need}`)) && <SafetyNote />}

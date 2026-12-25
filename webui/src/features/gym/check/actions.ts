@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logPractice } from "@/features/gym/practice/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { recordSession } from "../progress/lib/store";
 import { REASONING_ITEMS, SPAN_MAX, SPEED_MAX, WORD_COUNT, type CheckResult } from "./lib/check";
 import { addCheck, clearChecks } from "./lib/store";
 
@@ -34,6 +35,7 @@ export async function saveCheckAction(
     if (added) {
       // The result is already saved; a failed practice log must not report it as lost.
       await logPractice(username, { kind: "check", activity: "check", correct: 0, total: 0, ms: null }).catch(() => {});
+      await recordSession(username, { key: `gym:check:${id}`, log: { area: "mind", label: "Brain check-in", proof: "measured" } });
     }
     revalidatePath("/gym/check");
     return { ok: true, history };

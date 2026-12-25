@@ -1,6 +1,6 @@
 /** The activity log: what a person completed. Client-safe. */
 
-export const AREAS = ["mind", "knowledge", "craft", "language", "discipline"] as const;
+export const AREAS = ["mind", "knowledge", "craft", "language", "discipline", "body", "people", "life"] as const;
 export type Area = (typeof AREAS)[number];
 
 export const AREA_LABELS: Record<Area, string> = {
@@ -9,6 +9,9 @@ export const AREA_LABELS: Record<Area, string> = {
   craft: "Craft",
   language: "Language",
   discipline: "Discipline",
+  body: "Body and safety",
+  people: "People",
+  life: "Life and work",
 };
 
 /** Every app that may write to the log. To connect a new app, add it here first (see README.md). */
@@ -20,6 +23,8 @@ export const SOURCE_LABELS = {
   learning: "Learning",
   practice: "Practice",
   linguistic: "Linguistic",
+  skills: "My Skills",
+  tools: "Tools",
 } as const;
 export type SourceId = keyof typeof SOURCE_LABELS;
 

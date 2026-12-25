@@ -1,10 +1,14 @@
 "use client";
 
 /** Practise a conversation: pick who, say what it is about, talk for a few turns, get short feedback. */
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { planTryAction, saveTalkAction } from "@/features/people/actions";
+import { SavedTalks } from "@/features/people/components/SavedTalks";
+import type { SavedTalk } from "@/features/people/lib/model";
 import { replyAction, talkFeedbackAction } from "../actions/talk";
 import { suggestsDanger } from "../lib/safety";
 import { PEOPLE, TALK_LIMITS, type TalkFeedback, type TalkMessage } from "../types";
@@ -12,9 +16,18 @@ import { BackToFeel } from "./BackToFeel";
 import { Chip } from "./Chip";
 import { PracticeLine, SafetyNote } from "./SafetyNote";
 
-export function Talk() {
-  const [who, setWho] = useState<(typeof PEOPLE)[number]>(PEOPLE[0]);
-  const [situation, setSituation] = useState("");
+interface TalkProps {
+  initialSaved: SavedTalk[];
+  /** Filled from a hard conversation plan. */
+  initialSituation?: string;
+}
+
+export function Talk({ initialSaved, initialSituation = "" }: TalkProps) {
+  const [who, setWho] = useState<(typeof PEOPLE)[number]>(initialSituation ? PEOPLE[PEOPLE.length - 1] : PEOPLE[0]);
+  const [situation, setSituation] = useState(initialSituation);
+  const [push, setPush] = useState(false);
+  const [saved, setSaved] = useState(initialSaved);
+  const [kept, setKept] = useState({ feedback: false, plan: false });
   const [messages, setMessages] = useState<TalkMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [feedback, setFeedback] = useState<TalkFeedback | null>(null);
@@ -43,7 +56,7 @@ export function Talk() {
   const send = () =>
     run("Waiting for a reply…", async () => {
       const next: TalkMessage[] = [...messages, { from: "you", text: draft.trim() }];
-      const result = await replyAction({ who: who.id, situation, messages: next });
+      const result = await replyAction({ who: who.id, situation, push, messages: next });
       if (!result.ok) return setError(result.error);
       setMessages([...next, { from: "them", text: result.data.reply.slice(0, TALK_LIMITS.message * 2) }]);
       setDraft("");
@@ -53,10 +66,32 @@ export function Talk() {
 
   const finish = () =>
     run("Reading the conversation…", async () => {
-      const result = await talkFeedbackAction({ who: who.id, situation, messages });
+      const result = await talkFeedbackAction({ who: who.id, situation, push, messages });
       if (!result.ok) return setError(result.error);
       setFeedback(result.data);
+      setKept({ feedback: false, plan: false });
       if (result.data.safetyConcern) setConcern(true);
+    });
+
+  const keep = () =>
+    run("Saving…", async () => {
+      const result = await saveTalkAction({
+        who: who.label,
+        wentWell: feedback!.wentWell.slice(0, 600),
+        tryInstead: feedback!.tryInstead.slice(0, 600),
+        sayThis: feedback!.sayThis.slice(0, 600),
+        yourLines: messages.filter((m) => m.from === "you").map((m) => m.text),
+      });
+      if (!result.ok) return setError(result.error);
+      setSaved(result.data);
+      setKept((k) => ({ ...k, feedback: true }));
+    });
+
+  const tryIt = () =>
+    run("Saving…", async () => {
+      const result = await planTryAction(who.id === "other" ? "person" : who.label.toLowerCase(), feedback!.sayThis);
+      if (!result.ok) return setError(result.error);
+      setKept((k) => ({ ...k, plan: true }));
     });
 
   const restart = () => {
@@ -72,7 +107,10 @@ export function Talk() {
       <BackToFeel />
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Everyday Conversations</h1>
-        <p className="text-sm text-muted-foreground">Try the words here before you say them. The AI plays the other person.</p>
+        <p className="text-sm text-muted-foreground">Try the words here before you say them. The AI plays the other person. Leave out real names.</p>
+        <Link href="/people/hard-talk" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+          Big talk coming? Plan it first
+        </Link>
       </header>
 
       {!started && (
@@ -95,12 +133,16 @@ export function Talk() {
               Use the example
             </Button>
           </div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={push} onChange={(e) => setPush(e.target.checked)} />
+            Practise holding a “no”: they keep pushing
+          </label>
         </>
       )}
 
       {started && (
         <>
-          <p className="rounded-lg border bg-muted p-3 text-sm break-words">With your {who.label.toLowerCase()}: {situation}</p>
+          <p className="rounded-lg border bg-muted p-3 text-sm break-words">With {who.id === "other" ? "someone" : `your ${who.label.toLowerCase()}`}: {situation}</p>
           <ol aria-label="Conversation" className="space-y-2">
             {messages.map((message, index) => (
               <li key={index} className={message.from === "you" ? "flex justify-end" : "flex justify-start"}>
@@ -158,8 +200,19 @@ export function Talk() {
               <p className="text-sm whitespace-pre-wrap text-muted-foreground">{value}</p>
             </div>
           ))}
+          <div className="flex flex-wrap gap-2">
+            <Button className="h-11" variant="outline" onClick={keep} disabled={pending || kept.feedback}>
+              {kept.feedback ? "Feedback saved" : "Save this feedback"}
+            </Button>
+            <Button className="h-11" variant="outline" onClick={tryIt} disabled={pending || kept.plan}>
+              {kept.plan ? "I will ask in two days" : "Try it for real: ask me in two days"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Saving keeps the feedback on your account, not the chat. You can delete it below.</p>
         </section>
       )}
+
+      <SavedTalks items={saved} onChange={setSaved} />
 
       <PracticeLine>
         Your situation and messages are sent to your AI model. This app does not save the chat: leaving the page clears it.

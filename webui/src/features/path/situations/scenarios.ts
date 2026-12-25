@@ -12,6 +12,8 @@ export interface Scenario {
   opening: string;
   detailLabel: string;
   detailExample: string;
+  /** The AI plays several teammates. */
+  group?: boolean;
 }
 
 export const SCENARIOS: Record<PackId, readonly Scenario[]> = {
@@ -131,5 +133,76 @@ export const SCENARIOS: Record<PackId, readonly Scenario[]> = {
   ],
 };
 
+/** Teamwork and first-time leading. Offered with every field. */
+export const TEAM_SCENARIOS: readonly Scenario[] = [
+  {
+    id: "team-plan",
+    title: "Group: split the work",
+    goal: "Get everyone's view, including the quiet one, and agree who does what.",
+    role: "three invented teammates: Sam, who wants to decide alone; Priya, who is quiet; and Alex, who disagrees with Sam",
+    opening: "Sam: Right, I've already decided how we do this. Alex: Hang on, we never talked about it. Priya: …",
+    detailLabel: "What the team has to do",
+    detailExample: "Put on a small fundraising event",
+    group: true,
+  },
+  {
+    id: "team-uneven",
+    title: "Group: someone is not doing their share",
+    goal: "Raise it without blame and agree a fair next step.",
+    role: "two invented teammates: Jordan, who has missed their tasks and is defensive, and Mei, who is fed up",
+    opening: "Mei: I did the whole thing again last night. Jordan: I've been busy, okay?",
+    detailLabel: "The shared work",
+    detailExample: "A group assignment due next week",
+    group: true,
+  },
+  {
+    id: "lead-delegate",
+    title: "Leading: delegate a task",
+    goal: "Hand over a task with the goal, the limits and a time to check in.",
+    role: "a willing but unsure new team member",
+    opening: "You wanted to see me? I hope I haven't done something wrong.",
+    detailLabel: "The task",
+    detailExample: "Running the Saturday stock check",
+  },
+  {
+    id: "lead-feedback",
+    title: "Leading: give hard feedback",
+    goal: "Say what happened and its effect, listen, and agree one change.",
+    role: "a capable team member who has been late lately and feels unappreciated",
+    opening: "Is this about this morning? It was only a few minutes.",
+    detailLabel: "What you need to raise",
+    detailExample: "Late to three shifts this month",
+  },
+  {
+    id: "lead-settle",
+    title: "Leading: settle two teammates",
+    goal: "Hear both sides fairly and agree how they will work together.",
+    role: "two invented teammates, Kim and Ravi, who blame each other",
+    opening: "Kim: Ravi changed my work without asking. Ravi: Because it was wrong.",
+    detailLabel: "What they fell out over",
+    detailExample: "Who was meant to answer a customer",
+    group: true,
+  },
+  {
+    id: "lead-mistake",
+    title: "Leading: own a team mistake",
+    goal: "Say what went wrong and your part, without blaming your team.",
+    role: "a manager above you who wants to know what happened",
+    opening: "The order went out wrong and the customer is unhappy. What happened?",
+    detailLabel: "What went wrong",
+    detailExample: "We missed a delivery date",
+  },
+  {
+    id: "lead-meeting",
+    title: "Leading: a ten-minute meeting",
+    goal: "Open with the purpose, keep to it, and close with names and dates.",
+    role: "three invented teammates: Noor, who drifts off topic; Ben, who stays silent; and Tia, who is practical",
+    opening: "Noor: Before we start, did anyone see what happened at lunch? Tia: Can we get going?",
+    detailLabel: "What the meeting is for",
+    detailExample: "Planning next week's rota",
+    group: true,
+  },
+];
+
 export const findScenario = (pack: PackId, id: string): Scenario | null =>
-  SCENARIOS[pack].find((scenario) => scenario.id === id) ?? null;
+  [...SCENARIOS[pack], ...TEAM_SCENARIOS].find((scenario) => scenario.id === id) ?? null;

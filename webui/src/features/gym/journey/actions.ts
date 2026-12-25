@@ -4,15 +4,19 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { removeActivity } from "@/features/activity-log/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { normalizeInner } from "../feel/lib/calm";
+import { updateInner } from "../feel/lib/inner-store";
 import { updateCheckIns } from "../feel/lib/store";
 import { updateAttempts } from "../lib/store";
 import { clearProgress } from "../think/lib/store";
-import { GYM_APPS, LIMITS, type ActionResult } from "../types";
+import { LIMITS, type ActionResult } from "../types";
+import { GOALS } from "./lib/profile";
 import { saveProfile } from "./lib/store";
 
 const profileSchema = z.object({
-  goals: z.array(z.enum(GYM_APPS)).max(GYM_APPS.length),
+  goals: z.array(z.enum(GOALS)).max(GOALS.length),
   field: z.string().trim().max(LIMITS.field),
   minutes: z.union([z.literal(5), z.literal(10), z.literal(20)]).nullable(),
 });
@@ -35,9 +39,18 @@ export async function deleteAllAttemptsAction(confirmation: string): Promise<Act
   const identity = await validateIdentity();
   if (confirmation !== "DELETE") return { ok: false, error: "Type DELETE to confirm." };
   try {
-    await updateAttempts(identity.username, () => []);
-    await updateCheckIns(identity.username, () => []);
+    const logged: string[] = [];
+    await updateAttempts(identity.username, (list) => {
+      logged.push(...list.flatMap(({ id }) => [`gym:attempt:${id}`, `gym:create:${id}`]));
+      return [];
+    });
+    await updateCheckIns(identity.username, (list) => {
+      logged.push(...list.map(({ id }) => `checkin:${id}`));
+      return [];
+    });
+    await updateInner(identity.username, () => normalizeInner({}));
     await clearProgress(identity.username);
+    await removeActivity(identity.username, logged);
   } catch (error) {
     console.error("[gym] Could not delete all attempts:", error);
     return { ok: false, error: "Could not delete. Try again." };

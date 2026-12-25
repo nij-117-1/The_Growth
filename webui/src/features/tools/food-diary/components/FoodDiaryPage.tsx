@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { localDayKey, lastDays, shiftDay } from "../lib/days";
+import { localDayKey, localTimeKey, lastDays, shiftDay } from "../lib/days";
 import { caloriesByDay, dayTotals } from "../lib/totals";
 import { mealsForDay, parseCalorieTarget } from "../lib/records";
 import {
@@ -18,6 +18,7 @@ import {
   deleteMealAction,
   deleteSupplementAction,
   loadDiaryAction,
+  saveMealAction,
   setCalorieTargetAction,
 } from "../actions";
 import type { DiaryData, MealEntry, SupplementEntry } from "../types";
@@ -28,6 +29,7 @@ import { HistoryChart } from "./HistoryChart";
 import { MealList } from "./MealList";
 import { NutrientPanel } from "./NutrientPanel";
 import { SupplementShelf } from "./SupplementShelf";
+import { WeekSummary } from "./WeekSummary";
 import { useConfirmTap } from "./useConfirmTap";
 
 type DialogState =
@@ -165,7 +167,7 @@ export function FoodDiaryPage() {
           dayLabel={dayLabel}
           mealCount={dayMeals.length}
           busy={pending}
-          onSaveTarget={(value) => {
+          onSaveTarget={(value, advised) => {
             setNotice(null);
             startAction(async () => {
               let parsed: number | null;
@@ -175,7 +177,7 @@ export function FoodDiaryPage() {
                 setNotice(err instanceof Error ? err.message : "Enter a valid target.");
                 return;
               }
-              const result = await setCalorieTargetAction(parsed);
+              const result = await setCalorieTargetAction(parsed, advised);
               if (result.ok) setDiary(result.data);
               else setNotice(result.error);
             });
@@ -199,6 +201,20 @@ export function FoodDiaryPage() {
             onAdd={() => openSupplement(null)}
             onEdit={(s) => openSupplement(s)}
             onDelete={(id) => runAction(() => deleteSupplementAction(id))}
+          />
+          <WeekSummary
+            meals={diary.meals}
+            day={day}
+            busy={pending}
+            onAgain={(meal) =>
+              runAction(async () => {
+                const { id: _id, createdAt: _createdAt, ...input } = meal;
+                void _id;
+                void _createdAt;
+                const result = await saveMealAction({ ...input, day, time: localTimeKey(new Date()) });
+                return result.ok ? { ok: true, data: result.data.diary } : result;
+              })
+            }
           />
           <HistoryChart
             days={history}

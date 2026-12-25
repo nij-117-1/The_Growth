@@ -103,6 +103,8 @@ export interface MakeSessionInput {
   pain: PainLevel;
   painWhere: string;
   minutes: number;
+  /** Chest pain, dizziness, fainting, breathlessness or a recent head knock. Stops the session. */
+  redFlag?: boolean;
 }
 
 export interface CompleteSessionInput {

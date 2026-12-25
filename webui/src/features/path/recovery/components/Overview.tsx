@@ -1,4 +1,5 @@
 /** Today's advice, the last seven days and the weekly load. Read-only. */
+import Link from "next/link";
 import { BatteryLow, CircleHelp, Gauge, Sun, type LucideIcon } from "lucide-react";
 import type { DayLog } from "../../types";
 import type { Readiness } from "../../lib/readiness";
@@ -17,6 +18,8 @@ export function TodayAdvice({ logs, today }: { logs: DayLog[]; today: string }) 
   const { title, text, icon: Icon } = ADVICE[level];
   const why = log && level !== "unknown" ? reasons(log) : [];
   const care = careReasons(logs, today);
+  const slept = week(logs, today).flatMap((day) => (day.log?.sleepHours != null ? [day.log.sleepHours] : []));
+  const shortSleep = slept.length >= 3 && slept.reduce((sum, hours) => sum + hours, 0) / slept.length < 7;
   return (
     <section aria-labelledby="advice-title" className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -27,8 +30,17 @@ export function TodayAdvice({ logs, today }: { logs: DayLog[]; today: string }) 
           </h2>
           <p className="text-sm">{text}</p>
           {why.length > 0 && <p className="text-sm text-muted-foreground">Because {why.join(", ")}.</p>}
+          {(log?.stress ?? 0) >= 4 && (
+            <Link href="/gym/feel/stress" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Feeling stressed? Take a few minutes</Link>
+          )}
         </div>
       </div>
+      {shortSleep && (
+        <p className="rounded-lg border bg-muted/50 p-3 text-sm">
+          Your sleep has averaged under 7 hours this week. Adults usually need 7 or more, teenagers 8 to 10.{" "}
+          <Link href="/body/sleep" className="inline-flex min-h-11 items-center underline underline-offset-4">Work on sleep</Link>
+        </p>
+      )}
       {care.length > 0 && (
         <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
           {care.includes("pain") && <p>You noted pain this week. Stop what hurts and have it checked by a qualified health professional.</p>}

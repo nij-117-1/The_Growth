@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DeviceDaySync } from "@/features/device-day/DeviceDaySync";
+import { getDeviceDay } from "@/features/device-day/server";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { activePath, currentStage } from "@/features/path/lib/paths";
@@ -10,7 +12,6 @@ import { TodaySession } from "@/features/path/today/components/TodaySession";
 import { bodyToday, defaultMinutes, nextCheckpoint, phaseFor, weekOf } from "@/features/path/today/lib/plan";
 import { readToday } from "@/features/path/today/lib/store";
 import { PACKS } from "@/features/path/types";
-import { dateKey } from "@/features/tools/tasks/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,11 @@ const CARD = "rounded-xl border bg-card p-4";
 const ROW =
   "flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
 
-function Shell({ children, intro }: { children: React.ReactNode; intro: string }) {
+function Shell({ children, intro, today }: { children: React.ReactNode; intro: string; today: string }) {
   return (
     <>
       <SetPageTitle title="" />
+      <DeviceDaySync day={today} />
       <div className="mx-auto w-full max-w-6xl space-y-4">
         <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Today&apos;s Training</h1>
@@ -37,7 +39,7 @@ function Shell({ children, intro }: { children: React.ReactNode; intro: string }
 
 export default async function PathTodayPage() {
   const { username } = await validateIdentity();
-  const today = dateKey(new Date());
+  const today = await getDeviceDay();
   const [doc, saved, logs] = await Promise.all([
     readPaths(username).catch((error) => {
       console.error("[path/today] Could not read paths:", error);
@@ -55,7 +57,7 @@ export default async function PathTodayPage() {
 
   if (!doc) {
     return (
-      <Shell intro="One clear session for today.">
+      <Shell today={today} intro="One clear session for today.">
         <div role="alert" className={`${CARD} space-y-3`}>
           <p>Your path could not be loaded. Nothing was lost or changed.</p>
           <Button asChild className="min-h-11">
@@ -69,7 +71,7 @@ export default async function PathTodayPage() {
   const path = activePath(doc);
   if (!path) {
     return (
-      <Shell intro="From where you are now to the top of your field, one day at a time.">
+      <Shell today={today} intro="From where you are now to the top of your field, one day at a time.">
         <section className={`${CARD} max-w-2xl space-y-4 sm:p-6`}>
           <h2 className="text-lg font-semibold">Start with your goal</h2>
           <ol className="list-decimal space-y-1 pl-5">
@@ -102,7 +104,7 @@ export default async function PathTodayPage() {
   ];
 
   return (
-    <Shell intro={`Your goal: ${path.goal}`}>
+    <Shell today={today} intro={`Your goal: ${path.goal}`}>
       {(!saved || !logs) && (
         <p role="alert" className="text-sm text-destructive">
           {!saved ? "Your finished sessions could not be loaded. " : ""}

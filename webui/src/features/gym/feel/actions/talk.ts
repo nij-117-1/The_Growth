@@ -1,10 +1,13 @@
-/** Conversation practice. Nothing is stored; the browser holds the chat and sends it each turn. */
+/** Conversation practice. The chat is never stored; the browser holds it and sends it each turn. */
 "use server";
 
+import { createHash } from "node:crypto";
 import { z } from "zod";
+import { recordActivity } from "@/features/activity-log/lib/store";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import type { ActionResult } from "../../types";
 import { talkSchema, TALK_LIMITS, type TalkFeedback, type TalkInput } from "../types";
 
@@ -54,19 +57,31 @@ async function ask<S extends z.ZodType>(input: TalkInput, instructions: string, 
 }
 
 export async function replyAction(input: TalkInput) {
+  const manner = input.push
+    ? "The writer is practising holding a 'no'. Ask them for something, then when they refuse, push again up to three times, a little harder each time (reasons, then guilt, then sulking). After the third push, accept it if they stayed clear."
+    : "You are a real person with their own feelings, who softens when heard and pushes back when blamed.";
   return ask(
     input,
-    "This is a conversation practice. You play the other person, realistically: a real person with their own feelings, who softens when heard and pushes back when blamed. Never be abusive or demeaning. If safetyConcern is true, drop the role and kindly ask the writer to contact local emergency services or a trusted person.",
+    `This is a conversation practice. You play the other person, realistically. ${manner} Never threaten, be abusive or demeaning. If safetyConcern is true, drop the role and kindly ask the writer to contact local emergency services or a trusted person.`,
     replySchema,
     "say_reply",
   );
 }
 
 export async function talkFeedbackAction(input: TalkInput): Promise<ActionResult<TalkFeedback>> {
-  return ask(
+  const result = await ask(
     input,
-    "You are a warm, honest conversation coach. Give short feedback on the writer's messages only, in plain words. This is practice, not therapy. Never give a score or diagnose anyone. If safetyConcern is true, use tryInstead to kindly ask them to contact local emergency services or a trusted person.",
+    (input.push ? "The writer was practising holding a 'no': judge whether it stayed clear, calm and kind under pushing. " : "") +
+      "You are a warm, honest conversation coach. Give short feedback on the writer's messages only, in plain words. This is practice, not therapy. Never give a score or diagnose anyone. If safetyConcern is true, use tryInstead to kindly ask them to contact local emergency services or a trusted person.",
     feedbackSchema,
     "give_feedback",
   );
+  if (result.ok && !result.data.safetyConcern) {
+    // Same conversation, same key, so asking for feedback twice counts once. No text is logged.
+    const day = dateKey(new Date());
+    const key = createHash("sha256").update(JSON.stringify(input.messages)).digest("hex").slice(0, 16);
+    const { username } = await validateIdentity();
+    await recordActivity(username, [{ key: `gym:talk:${key}`, day, at: new Date().toISOString(), source: "gym", area: "people", proof: "session", label: "Conversation practice" }]);
+  }
+  return result;
 }

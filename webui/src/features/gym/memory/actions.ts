@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { logPractice } from "@/features/gym/practice/lib/store";
-import { ACTIVITIES } from "./lib/exercises";
+import { recordSession } from "../progress/lib/store";
+import { ACTIVITIES, EXERCISES } from "./lib/exercises";
 import { MAX_PALACES, MAX_PLACES, MAX_TEXT, palaceProblem, type Palace } from "./lib/palace";
 import { updatePalaces } from "./lib/store";
 
@@ -22,7 +23,15 @@ const round = z
 export async function recordRoundAction(input: z.input<typeof round>): Promise<{ ok: boolean }> {
   try {
     const { username } = await validateIdentity();
-    await logPractice(username, { kind: "memory", ...round.parse(input) });
+    const done = round.parse(input);
+    await logPractice(username, { kind: "memory", ...done });
+    const { correct, total } = done;
+    const title = EXERCISES[done.activity].title;
+    await recordSession(username, {
+      key: `gym:memory:${randomUUID()}`,
+      result: { area: "memory", activity: title, correct, total },
+      log: { area: "mind", label: `Memory: ${title}`, proof: "measured", correct, total },
+    });
     revalidatePath("/gym/memory");
     return { ok: true };
   } catch {

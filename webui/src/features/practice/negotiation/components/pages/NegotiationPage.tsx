@@ -2,10 +2,11 @@
 /**
  * Negotiation Practice page: set up a negotiation (every setting defaults to Random), trade messages
  * with the opponent, ask the coach to review drafts beside the chat, then get a session report.
- * Finished negotiations are kept in a progress list on this device.
+ * Finished negotiations are kept in a progress list on this device, and on the account if the person turns that on.
  */
 "use client";
 
+import Link from "next/link";
 import { Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -23,6 +24,9 @@ import {
   opponentTurnAction,
   reviewDraftAction,
 } from "../../actions";
+import { SaveToggle } from "@/features/people/components/SaveToggle";
+import { useAccountHistory } from "@/features/people/components/use-history";
+import type { NegotiationItem } from "@/features/people/lib/model";
 import { unwrapAction } from "@/lib/action-result";
 import { recordSession } from "../../lib/progress";
 import {
@@ -57,11 +61,19 @@ const DEFAULTS: ScenarioFormValues = {
 };
 
 const EXAMPLES = [
+  { label: "Chores at home", text: "My flatmate and I disagree about who cleans. I want a fair plan we will both keep." },
+  { label: "Screen time", text: "I want to agree screen time rules with my teenager that we can both live with." },
+  { label: "Family plans", text: "My family expects me at every weekend visit. I want to agree something less often without hurting anyone." },
   { label: "Ask for a raise", text: "I want to ask my manager for a raise. I have taken on more responsibility this year, but budgets are tight." },
   { label: "Rent increase", text: "My landlord wants to raise my rent at renewal. I like the flat and have always paid on time." },
   { label: "Freelance rate", text: "A client says my freelance rate is too high and asks for a discount on a three-month project." },
   { label: "Push back a deadline", text: "A stakeholder wants a release two weeks early with no extra people. I need to protect scope or the date." },
 ];
+
+/** What may go to the account: no outcome text, which the person wrote. */
+function toItem({ scenarioId, title, domain, difficulty, score, reviewCount, endedAt, categories }: NegotiationHistoryEntry): NegotiationItem {
+  return { id: scenarioId, title: title.slice(0, 200), domain: domain.slice(0, 100), difficulty, score, reviewCount, endedAt, categories };
+}
 
 function openingSession(scenario: NegotiationScenarioRecord, opening: string): NegotiationSession {
   const history: ChatMessage[] = [{ role: "opponent", message: opening }];
@@ -97,6 +109,11 @@ export function NegotiationPage() {
     key: HISTORY_KEY,
     initialValue: [],
   });
+
+  const account = useAccountHistory<NegotiationItem>(
+    "negotiation",
+    progress.value.map((entry) => toItem(entry)),
+  );
 
   const generate = useToolRequest<ScenarioFormValues, ScenarioResponse>({
     run: (input) => generateScenarioAction(input).then(unwrapAction),
@@ -193,18 +210,19 @@ export function NegotiationPage() {
           ? { ...current, complete: true, finalOutcome: outcome, report: response }
           : current,
       );
-      progress.setValue((previous) =>
-        recordSession(previous, {
-          scenarioId,
-          title: scenario.title,
-          domain: scenario.domain,
-          difficulty: scenario.difficulty,
-          score: response.overall_score,
-          outcome,
-          reviewCount,
-          endedAt: new Date().toISOString(),
-        }),
-      );
+      const entry: NegotiationHistoryEntry = {
+        scenarioId,
+        title: scenario.title,
+        domain: scenario.domain,
+        difficulty: scenario.difficulty,
+        score: response.overall_score,
+        outcome,
+        reviewCount,
+        endedAt: new Date().toISOString(),
+        categories: response.scores_by_category,
+      };
+      progress.setValue((previous) => recordSession(previous, entry));
+      void account.add(toItem(entry));
     },
   });
 
@@ -272,7 +290,7 @@ export function NegotiationPage() {
   };
 
   const handleClearProgress = () => {
-    const count = progress.value.length;
+    const count = account.items.length;
     if (
       !window.confirm(
         `Clear your progress list? This removes ${count} finished negotiation${count === 1 ? "" : "s"} and their scores. Your current negotiation is not affected.`,
@@ -281,6 +299,7 @@ export function NegotiationPage() {
       return;
     }
     progress.setValue([]);
+    if (account.on) void account.clear();
   };
 
   /** The draft menu's "Clear saved draft" also ends this negotiation, so it asks first, like Discard. */
@@ -339,6 +358,19 @@ export function NegotiationPage() {
                 ))}
               </div>
             </div>
+            <details className="rounded-lg border border-border">
+              <summary className="flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                New to negotiating? Three ideas first
+              </summary>
+              <ul className="list-disc space-y-1 border-t border-border py-3 pr-3 pl-8 text-sm">
+                <li>Walk-away: decide before you start what you will do if there is no deal, and the least you would accept.</li>
+                <li>Ask open questions (what, how) to learn what they need: “What makes that date important?”</li>
+                <li>Trade, do not just give: “I can do that if you can do this.”</li>
+              </ul>
+              <p className="border-t border-border px-3 text-sm">
+                <Link href="/skills/negotiation" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">Step by step, easiest first</Link>
+              </p>
+            </details>
             <details className="group rounded-lg border border-border" open={Boolean(errors.difficulty || errors.stakes || errors.domain || errors.opponent_style) || undefined}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 More options
@@ -396,7 +428,12 @@ export function NegotiationPage() {
             />
           </form>
           <div className="mt-4">
-            <NegotiationProgress history={progress.value} onClear={handleClearProgress} />
+            <NegotiationProgress history={account.items} onClear={handleClearProgress} />
+            <SaveToggle on={account.on} busy={account.busy} error={account.error} onChange={(on) => {
+              // Keep a copy on this device before the account copy is deleted.
+              if (!on) progress.setValue(account.items.map(({ id, ...item }) => ({ scenarioId: id, outcome: "", ...item })));
+              void account.setSaving(on);
+            }} />
           </div>
         </>
       }

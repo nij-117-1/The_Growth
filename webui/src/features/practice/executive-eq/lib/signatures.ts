@@ -23,7 +23,7 @@ Write:
 - opening_hook: the counterpart's first spoken line to the player, under 50 words. Spoken words only: no narration, stage directions or surrounding quotation marks.
 - user_role: the player's role, as given. If you choose it, a job title of at most 8 words.
 - narrative_arc: the player's strategic goal, as given. If you choose it, one plain sentence of at most 15 words.
-- learning_focus: one of diplomatic_refusal, assertive_silence, implied_authority, strategic_ambiguity, as given or chosen.
+- learning_focus: as given (it may be free text), or if asked to choose, one of diplomatic_refusal, assertive_silence, implied_authority, strategic_ambiguity.
 - difficulty_level: one of Rising Star, Seasoned Exec, Ruthless Board, Crisis Mode, as given or chosen.
 
 If "Industry context" names a sector, set the scenario in it. If it is Random, choose a sector.`;

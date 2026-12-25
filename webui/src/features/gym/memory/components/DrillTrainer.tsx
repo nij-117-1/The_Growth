@@ -11,6 +11,7 @@ import { GROCERIES, makeDigits, makePeople, pickWords, type Person } from "../li
 import { sizeFor } from "../lib/levels";
 import { scoreAnyOrder, scoreDigits, scoreInOrder } from "../lib/score";
 import { Face } from "./Face";
+import { UseOnYourOwn } from "./UseOnYourOwn";
 import { BackLink, focusOnMount, newSeed, Result, StudyClock, useRounds } from "./shared";
 
 interface Material {
@@ -92,6 +93,7 @@ export function DrillTrainer({ activity, initialLevel }: { activity: DrillActivi
             </Button>
           </>
         ) : outcome ? (
+          <>
           <Result
             outcome={outcome}
             level={level}
@@ -106,6 +108,8 @@ export function DrillTrainer({ activity, initialLevel }: { activity: DrillActivi
             onRetry={retry}
             onAgain={start}
           />
+          <UseOnYourOwn />
+          </>
         ) : !recalling ? (
           <>
             <h2 ref={focusOnMount} tabIndex={-1} className="font-semibold outline-none">

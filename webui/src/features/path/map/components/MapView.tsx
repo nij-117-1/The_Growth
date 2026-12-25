@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { isMoneyGoal, MONEY_NOTE } from "@/features/money/lib/topics";
 import { cn } from "@/lib/utils";
 import { PACKS, type ActionResult, type CareerPath, type Stage } from "../../types";
 import {
@@ -30,7 +31,7 @@ import { TwoTapButton } from "./TwoTapButton";
 const PANEL = "rounded-xl border bg-card p-4";
 const SUMMARY = "flex min-h-11 cursor-pointer items-center text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function MapView({ path, others }: { path: CareerPath; others: { id: string; goal: string }[] }) {
+export function MapView({ path, others }: { path: CareerPath; others: { id: string; goal: string; stage: string; next: { id: string; text: string } | null }[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -218,6 +219,30 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
             </Button>
           )}
 
+          {others.length > 1 && (
+            <section className={cn(PANEL, "space-y-2")}>
+              <h3 className="text-sm font-semibold">Your other goals</h3>
+              {others.filter((item) => item.id !== path.id).map((item) => (
+                <div key={item.id}>
+                  <p className="text-sm font-medium break-words">{item.goal}</p>
+                  <p className="text-xs text-muted-foreground break-words">{item.stage || "No stages yet"}</p>
+                  {item.next && (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-primary"
+                        checked={false}
+                        disabled={pending}
+                        onChange={() => run(() => tickAction(item.id, item.next!.id, true))}
+                      />
+                      <span className="min-w-0 break-words">{item.next.text}</span>
+                    </label>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+
           <section className={cn(PANEL, "space-y-2")}>
             <h3 className="text-sm font-semibold">Sources</h3>
             {path.sources.length ? (
@@ -236,6 +261,7 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
             )}
             <p className="text-xs text-muted-foreground">
               Rules differ by country and change. Confirm requirements with the official body. {PACKS[path.pack].safety}
+              {isMoneyGoal(path.goal) && ` ${MONEY_NOTE}`}
             </p>
           </section>
 

@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { RiskSafetyCard } from "@/features/master-subject/components/safety-card";
+import { skillRisk } from "@/features/master-subject/lib/risk";
 import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
 import { localDay } from "../../practice-log/lib/dates";
 import { chooseTaskAction, finishTaskAction, loadTaskAction, makeChoicesAction, repeatTaskAction } from "../actions";
@@ -82,6 +84,7 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
   const current = history.find((t) => t.date === today && t.status === "open");
   const finished = history.find((t) => t.date === today && t.status !== "open");
   const askPain = subject.kind !== "knowledge";
+  const risk = skillRisk(subject.name);
   const sharp = askPain && pain.level === "sharp";
 
   const makeChoices = (adjust: { taskId: string; direction: Direction } | null) =>
@@ -101,6 +104,8 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
           </Link>
         ) : null}
       </header>
+
+      {risk ? <RiskSafetyCard risk={risk} /> : null}
 
       {error ? <p role="alert" className={errorClass}>{error}</p> : null}
       <p role="status" className="sr-only">{busy ? "Working on your task…" : ""}</p>
@@ -124,7 +129,7 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
           {offer && !sharp ? (
             <section aria-labelledby="choices-title" className="space-y-3">
               <h2 id="choices-title" className="font-semibold">
-                Pick one{offer.source === "basic" ? " (basic choices: the AI was not available)" : ""}
+                Pick one{offer.source === "basic" ? " (basic choices: the AI was not available)" : offer.source === "fixed" ? " (fixed dry-land choices, not written by AI)" : ""}
               </h2>
               {offer.options.map((option) => (
                 <article key={option.id} className={`${cardClass} space-y-2`}>

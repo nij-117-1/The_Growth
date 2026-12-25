@@ -5,6 +5,7 @@
  * page can say so instead of showing a false zero.
  */
 import "server-only";
+import { readActivity } from "@/features/activity-log/lib/store";
 import { readAttempts } from "@/features/gym/lib/store";
 import { practiceDay } from "@/features/gym/practice/lib/session";
 import { readPracticeLog } from "@/features/gym/practice/lib/store";
@@ -45,7 +46,7 @@ export async function loadGrowth(username: string, now: Date) {
   const today = dateKey(now);
   const lastSevenDays = Array.from({ length: 7 }, (_, index) => dateKey(addDays(now, -index)));
 
-  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path] = await Promise.all([
+  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path, activity] = await Promise.all([
     safe("memory sets", () => getMemorySummary(username, scope, now)),
     safe("question bank", async () => (await listQuestions(username, scope)).filter((q) => isDue(q, now)).length),
     safe("practice", () => getPracticeSummary(username, scope)),
@@ -93,9 +94,12 @@ export async function loadGrowth(username: string, now: Date) {
       const own = done.done.filter((entry) => entry.pathId === active.id);
       return { active: pathLink(active), sessionsLast7Days: sessionsIn(own, rollingWeek(now)).sessions };
     }),
+    safe("activity log", () => readActivity(username)),
   ]);
 
-  return { subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path };
+  const loggedThisWeek = activity?.some((entry) => entry.day >= lastSevenDays[6]) ?? false;
+
+  return { loggedThisWeek, subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path };
 }
 
 export type GrowthData = Awaited<ReturnType<typeof loadGrowth>>;

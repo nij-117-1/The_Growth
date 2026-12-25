@@ -8,6 +8,8 @@
 
 import type { z } from "zod";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { logDone, shortHash } from "../../communication/log";
 import {
   evaluateCommunicationResponse,
   generateCommunicationScenario,
@@ -81,10 +83,13 @@ export async function generateScenarioAction(input: ScenarioFormValues): Promise
 }
 
 export async function evaluateResponseAction(input: EvaluateRequest): Promise<ActionResult<EvaluateResponse>> {
+  const { username } = await validateIdentity();
   return safeAction(async () => {
     const request = parse(EvaluateRequestSchema, input, "Invalid evaluation request");
     const data = await evaluateCommunicationResponse(request);
-    return parse(EvaluateResponseSchema, data, "Invalid clarity evaluation");
+    const result = parse(EvaluateResponseSchema, data, "Invalid clarity evaluation");
+    await logDone(username, `practice:clarity:${shortHash(JSON.stringify(request))}`, { source: "practice", area: "craft", proof: "measured", label: "Clarity practice" });
+    return result;
   });
 }
 

@@ -34,7 +34,7 @@ export function CompleteSession({ plan, onData, onStale }: Props) {
           <CheckCircle2 aria-hidden className="size-5" /> Session done
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Saved and added to your practice log. Next, check your stance with a photo, or open the technique path and mark anything whose pass test you can now do.
+          Saved. Next, check your stance with a photo, or open the technique path and mark anything whose pass test you can now do.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/practice/visual-feedback" className={linkButtonClass}>

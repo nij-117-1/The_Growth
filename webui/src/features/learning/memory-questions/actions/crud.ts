@@ -7,6 +7,7 @@
 "use server";
 
 import { asResult, type ActionResult } from "@/features/learning/memory-helper/lib/action-result";
+import { recordLearning } from "@/features/learning/lib/activity";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
@@ -231,6 +232,7 @@ export async function answerAndPickNextAction(input: AnswerAndPickInput): Promis
       };
     });
     if (!saved) throw new Error("That question no longer exists.");
+    await recordLearning(owner, `quiz:${payload.attemptId}`, "Quiz answer", true, "measured");
 
     return pickFor(owner, scope, payload.next);
   });

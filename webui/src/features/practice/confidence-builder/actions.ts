@@ -1,6 +1,8 @@
 "use server";
 // Server actions for the Confidence Builder. The model runs here only. Every action returns { ok, data } or { ok: false, error }.
 
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { CONFIDENCE_DEFAULTS, focusLabelOf, pickRandomFocus, RANDOM_FOCUS } from "./options";
@@ -217,6 +219,10 @@ export async function saveConfidenceRoundAction(reflection?: string): Promise<Ac
       const withText = text === null ? prev : setReflection(prev, text);
       return finishRound(withText, id, completedAt);
     });
+    if (next.entries.some((entry) => entry.id === id)) {
+      // The task title is AI text built from the person's situation, so the label stays fixed.
+      await recordActivity(identity.username, [{ key: `practice:confidence:${id}`, day: dateKey(new Date()), at: completedAt, source: "practice", area: "people", proof: "self", label: "Real-life confidence task" }]);
+    }
     return { ok: true, data: next };
   } catch (error) {
     return failure(error);
@@ -254,6 +260,7 @@ export async function deleteConfidenceEntryAction(id: string): Promise<ActionRes
     if (typeof id !== "string" || id === "") return { ok: false, error: "This entry could not be found." };
     const identity = await getCurrentIdentity();
     const next = await changeLog(identity.username, (prev) => removeEntry(prev, id));
+    await removeActivity(identity.username, [`practice:confidence:${id}`]);
     return { ok: true, data: next };
   } catch (error) {
     return failure(error);

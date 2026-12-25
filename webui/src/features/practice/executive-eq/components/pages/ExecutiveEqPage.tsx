@@ -13,6 +13,9 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { evaluateResponseAction, hintAction, startScenarioAction, turnAction } from "../../actions";
+import { SaveToggle } from "@/features/people/components/SaveToggle";
+import { useAccountHistory } from "@/features/people/components/use-history";
+import type { EqItem } from "@/features/people/lib/model";
 import { unwrapAction } from "@/lib/action-result";
 import {
   RANDOM_CHOICE,
@@ -47,6 +50,8 @@ const DEFAULTS: ScenarioFormValues = {
   industry_context: RANDOM_CHOICE,
 };
 
+const toItem = (entry: ProgressEntry): EqItem => ({ id: entry.at, ...entry });
+
 /** A simulation counts as work once the user has sent a reply or typed one. */
 function hasWork(session: ExecutiveEqSession | null): boolean {
   return Boolean(session && (session.log.some((message) => message.role === "user") || session.draft.trim()));
@@ -77,6 +82,7 @@ export function ExecutiveEqPage() {
     key: PROGRESS_KEY,
     initialValue: [],
   });
+  const account = useAccountHistory<EqItem>("executive-eq", progress.value.map(toItem));
   const current = session.value;
   // The setup form is open over an existing meeting only when the user asks for a new one.
   const [showSetup, setShowSetup] = useState(false);
@@ -127,12 +133,9 @@ export function ExecutiveEqPage() {
         coach: { response, evaluation },
         grades: [...now.grades, evaluation],
       });
-      progress.setValue(
-        [
-          ...progress.value,
-          { at: new Date().toISOString(), grade: evaluation.strategic_grade, status: evaluation.status_impact },
-        ].slice(-MAX_PROGRESS),
-      );
+      const entry = { at: new Date().toISOString(), grade: evaluation.strategic_grade, status: evaluation.status_impact };
+      progress.setValue([...progress.value, entry].slice(-MAX_PROGRESS));
+      void account.add(toItem(entry));
     },
   });
 
@@ -255,6 +258,7 @@ export function ExecutiveEqPage() {
   const handleClearProgress = () => {
     if (!window.confirm("Clear the coach grade history across all meetings? This cannot be undone.")) return;
     progress.setValue([]);
+    if (account.on) void account.clear();
   };
 
   const inMeeting = current !== null && !showSetup;
@@ -288,7 +292,7 @@ export function ExecutiveEqPage() {
           hintText={visibleHint}
           isHintPending={hint.isPending}
           hintError={hint.error}
-          progress={progress.value}
+          progress={[...account.items].sort((a, b) => a.at.localeCompare(b.at))}
           onDraftChange={handleDraftChange}
           onSubmitToCoach={handleSubmitToCoach}
           onSubmitToNpc={handleSubmitToNpc}
@@ -299,6 +303,7 @@ export function ExecutiveEqPage() {
           onStopNpc={npcTurn.cancel}
         />
       ) : (
+        <>
         <SetupForm
           form={persisted.form}
           isPending={start.isPending}
@@ -308,6 +313,13 @@ export function ExecutiveEqPage() {
           onStop={start.cancel}
           onBack={() => setShowSetup(false)}
         />
+        <div className="mx-auto w-full max-w-3xl px-4 pb-6">
+          <SaveToggle on={account.on} busy={account.busy} error={account.error} onChange={(on) => {
+            if (!on) progress.setValue(account.items.map(({ at, grade, status }) => ({ at, grade, status })).reverse());
+            void account.setSaving(on);
+          }} />
+        </div>
+        </>
       )}
     </>
   );

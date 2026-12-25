@@ -188,4 +188,5 @@ export interface NegotiationHistoryEntry {
   outcome: string;
   reviewCount: number;
   endedAt: string;
+  categories?: EvaluateSessionResponse["scores_by_category"];
 }

@@ -4,13 +4,16 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
+import type { Area } from "@/features/activity-log/types";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { checkImageBytes } from "@/features/practice/visual-feedback/lib/image-check";
 import { findExercise } from "./catalog";
 import { readAttempts, updateAttempts } from "./lib/store";
-import { LIMITS, type ActionResult, type Attempt, type CoachFeedback } from "./types";
+import { LIMITS, type ActionResult, type Attempt, type CoachFeedback, type GymApp } from "./types";
 
 const fail = (error: unknown): { ok: false; error: string } => ({
   ok: false,
@@ -61,6 +64,9 @@ const attemptSchema = z.object({
 });
 export type AttemptInput = z.input<typeof attemptSchema>;
 
+const GYM_AREAS: Record<GymApp, Area> = { create: "craft", studio: "craft", think: "mind", feel: "mind" };
+const attemptKey = (id: string) => `gym:attempt:${id}`;
+
 async function persist(username: string, input: z.output<typeof attemptSchema>, feedback: CoachFeedback | null) {
   const exercise = findExercise(input.exerciseId);
   if (!exercise) throw new Error("Unknown exercise.");
@@ -80,6 +86,9 @@ async function persist(username: string, input: z.output<typeof attemptSchema>, 
     };
     return [saved, ...list.filter((item) => item.id !== id)];
   });
+  // Dated by the first save, so editing an attempt does not count it again.
+  const first = new Date(saved.createdAt);
+  await recordActivity(username, [{ key: attemptKey(id), day: dateKey(first), at: saved.createdAt, source: "gym", area: GYM_AREAS[exercise.app], proof: "self", label: exercise.title }]);
   return saved;
 }
 
@@ -151,6 +160,7 @@ export async function deleteAttemptAction(id: string): Promise<ActionResult<null
   try {
     const identity = await validateIdentity();
     await updateAttempts(identity.username, (list) => list.filter((item) => item.id !== id));
+    await removeActivity(identity.username, [attemptKey(String(id).slice(0, 64))]);
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);

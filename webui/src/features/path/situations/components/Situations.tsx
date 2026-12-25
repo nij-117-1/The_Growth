@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ChevronRight, PenLine } from "lucide-react";
 import { Chip } from "@/features/gym/feel/components/Chip";
 import { PACK_IDS, PACKS, type PackId } from "../../types";
-import { SCENARIOS, type Scenario } from "../scenarios";
+import { SCENARIOS, TEAM_SCENARIOS, type Scenario } from "../scenarios";
 import type { ActivePathInfo, SavedFeedback } from "../types";
 import { Practice } from "./Practice";
 import { SavedList } from "./SavedList";
@@ -88,6 +88,20 @@ export function Situations({ path, initialSaved, savedFailed }: SituationsProps)
                 <PenLine className="size-4 shrink-0" aria-hidden="true" />
               </button>
             </li>
+          </ul>
+          <h2 className="pt-2 font-semibold">Teams and leading</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {TEAM_SCENARIOS.map((scenario) => (
+              <li key={scenario.id}>
+                <button type="button" className={CARD} onClick={() => setChosen({ scenario })}>
+                  <span>
+                    <span className="block font-medium">{scenario.title}</span>
+                    <span className="block text-sm text-muted-foreground">{scenario.goal}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
           </ul>
           <p className="text-xs text-muted-foreground">
             All people here are invented. {PACKS[pack].safety}

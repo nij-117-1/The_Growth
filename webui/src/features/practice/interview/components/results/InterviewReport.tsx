@@ -304,6 +304,9 @@ export function InterviewReport({
             ].join("\n\n")
           }
         />
+        <p className="text-sm">
+          Away from the screen: ask one person who does this job for 15 minutes, and ask what a strong answer sounds like to them.
+        </p>
         <div className="flex flex-wrap gap-2">
           <TwoTapButton
             label="New interview"

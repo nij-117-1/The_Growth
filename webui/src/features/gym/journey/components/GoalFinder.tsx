@@ -6,9 +6,9 @@ import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useStoredText } from "../../components/useStoredText";
-import { GYM_APPS, LIMITS, type GymApp } from "../../types";
+import { LIMITS } from "../../types";
 import { saveGymProfileAction } from "../actions";
-import { FIELD_IDEAS, GOAL_LABELS, MINUTES, type GymProfile, type Minutes } from "../lib/profile";
+import { FIELD_IDEAS, GOAL_LABELS, GOALS, MINUTES, type Goal, type GymProfile, type Minutes } from "../lib/profile";
 
 const FIELD_KEY = "gym.field";
 
@@ -25,7 +25,7 @@ function Chip({ label, ...input }: { label: string } & React.InputHTMLAttributes
 
 export function GoalFinder({ profile }: { profile: GymProfile | null }) {
   const [open, setOpen] = useState(profile === null);
-  const [goals, setGoals] = useState<GymApp[]>(profile?.goals ?? []);
+  const [goals, setGoals] = useState<Goal[]>(profile?.goals ?? []);
   const [field, setField] = useState(profile?.field ?? "");
   const [minutes, setMinutes] = useState<Minutes | null>(profile?.minutes ?? null);
   const [error, setError] = useState("");
@@ -104,7 +104,7 @@ export function GoalFinder({ profile }: { profile: GymProfile | null }) {
       <fieldset>
         <legend className="mb-2 text-sm font-medium">What do you want to grow?</legend>
         <div className="flex flex-wrap gap-2">
-          {GYM_APPS.map((app) => (
+          {GOALS.map((app) => (
             <Chip
               key={app}
               type="checkbox"

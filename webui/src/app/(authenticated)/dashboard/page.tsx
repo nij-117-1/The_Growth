@@ -6,7 +6,9 @@ import { Metadata } from "next";
 import { cookies } from "next/headers";
 import { OverviewDashboard } from "@/features/dashboard/components/OverviewDashboard";
 import { ViewToggle } from "@/features/dashboard/components/ViewToggle";
+import { BodyTodayCard } from "@/features/body/components/BodyTodayCard";
 import { DASHBOARD_VIEW_COOKIE, resolveView } from "@/features/dashboard/lib/view";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { FocusDashboard } from "@/features/today/components/FocusDashboard";
 
 export const dynamic = "force-dynamic";
@@ -22,12 +24,19 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const current = resolveView(view, cookieStore.get(DASHBOARD_VIEW_COOKIE)?.value);
   const Dashboard = current === "focus" ? FocusDashboard : OverviewDashboard;
 
+  const username = current === "focus" ? (await validateIdentity()).username : null;
+
   return (
     <div className="space-y-3">
       <div className={`mx-auto w-full ${current === "focus" ? "max-w-5xl" : "max-w-[90rem]"}`}>
         <ViewToggle current={current} />
       </div>
       <Dashboard denied={denied === "admin"} />
+      {username && (
+        <div className="mx-auto w-full max-w-5xl">
+          <BodyTodayCard username={username} />
+        </div>
+      )}
     </div>
   );
 }

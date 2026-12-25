@@ -31,6 +31,10 @@ export function MemoryHub({ standing }: { standing: Record<Activity, Standing> }
         })}
       </ul>
       <p className="text-xs text-muted-foreground">These train specific memory techniques. They do not measure intelligence.</p>
+      <p className="flex flex-wrap gap-4 text-sm">
+        <Link href="/skills/learning-how-to-learn" className="inline-flex min-h-11 items-center underline underline-offset-4">Learn how to learn</Link>
+        <Link href="/gym/progress" className="inline-flex min-h-11 items-center underline underline-offset-4">My progress</Link>
+      </p>
     </div>
   );
 }

@@ -23,6 +23,9 @@ const EXAMPLES: { label: string; preset: Partial<ReminderDraft> }[] = [
     preset: { name: "Stand up and stretch", every: "45", unit: "minutes", weekdays: [1, 2, 3, 4, 5] },
   },
   { label: "Review the day, daily at 20:00", preset: { name: "Review the day", every: "1", unit: "days", windowStart: "20:00" } },
+  { label: "Start winding down, daily at 21:30", preset: { name: "Wind down for bed", every: "1", unit: "days", windowStart: "21:30" } },
+  { label: "Brush teeth, daily at 07:30", preset: { name: "Brush teeth", every: "1", unit: "days", windowStart: "07:30" } },
+  { label: "Brush teeth before bed, at 21:45", preset: { name: "Brush teeth before bed", every: "1", unit: "days", windowStart: "21:45" } },
 ];
 
 interface RemindersPageProps {

@@ -53,6 +53,9 @@ export function TaskFormCard({ form, pain, askPain, busy, onForm, onPain, onSubm
               <Input id="task-pain-where" value={pain.where} maxLength={LIMITS.painWhere} onChange={(e) => onPain({ ...pain, where: e.target.value })} className="h-11 sm:h-9" />
             </>
           ) : null}
+          <p className="text-xs text-muted-foreground">
+            Chest pain, dizziness, fainting, breathlessness or a recent knock to the head: do not practise, get medical advice.
+          </p>
           {sharp ? (
             <p role="alert" className={errorClass}>
               Do not practise with sharp pain. Rest today, and see a doctor if it is severe or does not settle.

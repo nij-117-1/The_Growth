@@ -1,6 +1,6 @@
 /**
  * A small local check for words that suggest danger, so a kind message can show without any AI.
- * English only and deliberately narrow: it will miss things, so screens also say where to get help.
+ * Mostly English and deliberately narrow: it will miss things, so screens also say where to get help.
  */
 const DANGER = [
   /\bsuicid(e|al)\b/,
@@ -13,6 +13,13 @@ const DANGER = [
   /\b(want|going|plan(ning)?) to (kill|hurt|stab|shoot) (him|her|them|someone|somebody|people|you|my \w+)\b/,
   /\b(he|she|they) (hits?|beats?|chokes?|threatens?) me\b/,
   /\b(afraid|scared|fear) for my (life|safety)\b/,
+  /\bend it all\b/,
+  // A few clear phrases in other languages (Spanish, French, German, Hindi). Not reviewed by a clinician.
+  /\b(quiero morir(me)?|me quiero morir|suicidarme)\b/,
+  /\b(je veux mourir|me suicider)\b/,
+  /\b(ich will sterben|selbstmord)\b/,
+  /\b(marna chaht[ai]|khudkushi|aa?tmahatya)\b/,
+  /आत्महत्या|खुदकुशी|मरना चाहत/,
 ];
 
 export function suggestsDanger(text: string): boolean {

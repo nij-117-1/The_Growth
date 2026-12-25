@@ -3,18 +3,23 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EAR_MODES, makeQuestion, midiToFrequency, noteName, type EarQuestion } from "../lib/music";
+import { EAR_MODES, HOOKS, makeQuestion, midiToFrequency, noteName, type EarQuestion } from "../lib/music";
 import { tone, useAudio } from "./audio";
+import { weakest } from "../lib/results";
 import { Choices } from "./Choices";
+import { ProgressNote, useResults, type History } from "./results";
 
-export function EarTrainer() {
+export function EarTrainer({ history, initialMode }: { history: History; initialMode?: string }) {
   const audio = useAudio();
-  const [modeId, setModeId] = useState(EAR_MODES[0].id);
+  const results = useResults(history);
+  const [modeId, setModeId] = useState((EAR_MODES.find((item) => item.id === initialMode) ?? EAR_MODES[0]).id);
   const [question, setQuestion] = useState<EarQuestion | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
   const [error, setError] = useState("");
   const mode = EAR_MODES.find((item) => item.id === modeId)!;
+
+  const weak = weakest(results.rows, `ear.${mode.id}`);
 
   const play = (root: number, choice: number) => {
     const context = audio();
@@ -26,7 +31,7 @@ export function EarTrainer() {
   };
 
   const next = () => {
-    const fresh = makeQuestion(mode, Math.random, question ?? undefined);
+    const fresh = makeQuestion(mode, Math.random, question ?? undefined, weak);
     setQuestion(fresh);
     setPicked(null);
     play(fresh.root, fresh.answer);
@@ -36,6 +41,7 @@ export function EarTrainer() {
     if (!question || picked !== null) return;
     setPicked(choice);
     setScore((old) => ({ right: old.right + (choice === question.answer ? 1 : 0), total: old.total + 1 }));
+    results.save({ activity: `ear.${mode.id}.${mode.choices[question.answer].label}`, correct: choice === question.answer ? 1 : 0, total: 1 });
   };
 
   const answered = picked !== null && question;
@@ -54,6 +60,22 @@ export function EarTrainer() {
           setScore({ right: 0, total: 0 });
         }}
       />
+      <details key={mode.id} className="rounded-xl border bg-card p-4">
+        <summary className="min-h-11 cursor-pointer content-center font-medium">Meet the sounds first</summary>
+        <ul className="space-y-2 pt-2">
+          {mode.choices.map((choice, i) => (
+            <li key={choice.label} className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" className="h-11 sm:h-11" onClick={() => play(60, i)}>
+                <Play aria-hidden="true" />
+                {choice.label}
+              </Button>
+              {!mode.together && mode.id !== "direction" && HOOKS[choice.label] && (
+                <span className="text-sm text-muted-foreground">Think of {HOOKS[choice.label]}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
       <section aria-label="Question" className="space-y-4 rounded-xl border bg-card p-4">
         <p className="font-medium">{mode.question}</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -85,6 +107,8 @@ export function EarTrainer() {
             : ""}
         </p>
       </section>
+      <ProgressNote results={results} prefix={`ear.${mode.id}`} empty="Answer a few to set your starting point." />
+      {weak.length > 0 && <p className="text-sm">You miss {weak.join(" and ")} most, so they come up more often.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   );

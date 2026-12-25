@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { getTree, listTreeFiles } from "@/features/learning/skill-architect/lib/db";
 import { AiNotConfiguredError } from "@/features/ai/lib/llm";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import {
@@ -207,7 +208,7 @@ export async function setMilestoneStatusAction(
     if (!v.ok) return { ok: false, error: v.error };
     note = v.value;
   }
-  return mutate(subjectId, (current, now) => {
+  const result = await mutate(subjectId, (current, now) => {
     find(current, id);
     return current.map((m) => {
       if (m.id !== id) return m;
@@ -215,6 +216,15 @@ export async function setMilestoneStatusAction(
       return note ? addEvidenceTo(next, note, crypto.randomUUID(), now) : next;
     });
   });
+  if (result.ok) await logMilestone(id, status === "achieved");
+  return result;
+}
+
+async function logMilestone(id: string, achieved: boolean): Promise<void> {
+  const { username } = await validateIdentity();
+  const now = new Date().toISOString();
+  if (!achieved) await removeActivity(username, [`milestone:${id}`]);
+  else await recordActivity(username, [{ key: `milestone:${id}`, day: now.slice(0, 10), at: now, source: "learning", area: "knowledge", proof: "self", label: "Milestone" }]);
 }
 
 export async function moveMilestoneAction(subjectId: string, id: string, direction: -1 | 1): Promise<ActionResult<Milestone[]>> {
@@ -226,10 +236,12 @@ export async function moveMilestoneAction(subjectId: string, id: string, directi
 }
 
 export async function deleteMilestoneAction(subjectId: string, id: string): Promise<ActionResult<Milestone[]>> {
-  return mutate(subjectId, (current) => {
+  const result = await mutate(subjectId, (current) => {
     find(current, id);
     return current.filter((m) => m.id !== id);
   });
+  if (result.ok) await logMilestone(id, false);
+  return result;
 }
 
 export async function addEvidenceAction(subjectId: string, id: string, draft: EvidenceDraft): Promise<ActionResult<Milestone[]>> {

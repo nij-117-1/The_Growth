@@ -4,6 +4,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { PhraseRow } from "../../assistant/components/PhraseRow";
+import { SayItBack } from "./SayItBack";
 import { todayLessonAction } from "../actions/today";
 import type { Lesson } from "../lib/schemas";
 
@@ -59,6 +60,7 @@ export function LearnStep({ placeId, language, lesson, onLesson, onNext }: Learn
           <PhraseRow key={index} item={item} language={language} />
         ))}
       </ul>
+      <SayItBack />
       <Button type="button" className="h-11 md:h-9" onClick={onNext}>
         Use them in a short scene
       </Button>

@@ -2,8 +2,10 @@
 /** Pure, deterministic choice of today's exercise. No clock reads and no randomness. */
 import { daysBetween } from "../../../tools/tasks/lib/dates";
 import type { Exercise, GymApp } from "../../types";
+import type { Goal } from "./profile";
 
-export type Candidate = Pick<Exercise, "id" | "app" | "minutes">;
+/** `craft` is the studio an item belongs to, so the typed field can favour it. */
+export type Candidate = Pick<Exercise, "id" | "app" | "minutes"> & { craft?: string | null; topic?: Goal };
 
 export interface PastPractice {
   exerciseId: string;
@@ -14,10 +16,12 @@ export interface PastPractice {
 
 export interface PickContext {
   today: string;
-  goals: readonly GymApp[];
+  goals: readonly Goal[];
   /** Null means the usual 10 minutes. */
   minutes: number | null;
   history: readonly PastPractice[];
+  /** Studio matching the field the person typed. */
+  craft?: string | null;
 }
 
 export const DEFAULT_MINUTES = 10;
@@ -29,7 +33,7 @@ function hash(text: string): number {
   return value >>> 0;
 }
 
-function score(exercise: Candidate, { today, goals, minutes, history }: PickContext): number {
+function score(exercise: Candidate, { today, goals, minutes, history, craft }: PickContext): number {
   const budget = minutes ?? DEFAULT_MINUTES;
   // Only earlier days shape the order, so today's choice does not jump around.
   const earlier = history.filter((item) => item.day < today);
@@ -38,7 +42,8 @@ function score(exercise: Candidate, { today, goals, minutes, history }: PickCont
   const sinceExercise = daysSince((item) => item.exerciseId === exercise.id);
   const sinceApp = daysSince((item) => item.app === exercise.app);
 
-  let total = goals.includes(exercise.app) ? 100 : 0;
+  let total = goals.includes(exercise.app) || (exercise.topic && goals.includes(exercise.topic)) ? 100 : 0;
+  total += craft && exercise.craft === craft ? 60 : 0;
   total += exercise.minutes <= budget ? 40 : -40 - (exercise.minutes - budget);
   total += Math.min(sinceExercise, 15) * 2 - (sinceExercise <= 2 ? 20 : 0);
   total += Math.min(sinceApp, 7) * 3;

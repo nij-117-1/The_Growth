@@ -27,6 +27,7 @@ export function IdeaGym() {
   const [removed, setRemoved] = useState("");
   const [now, setNow] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [kinds, setKinds] = useState("");
 
   const { step, ideas, endsAt } = round;
   const topic = round.topic || TOPICS[0];
@@ -62,6 +63,7 @@ export function IdeaGym() {
     setIdea("");
     setRemoved("");
     setConfirmClear(false);
+    setKinds("");
   };
 
   return (
@@ -205,8 +207,12 @@ export function IdeaGym() {
               className="min-h-32 text-base"
             />
           </label>
+          <label className="block space-y-1 text-sm font-medium">
+            How many different kinds of ideas are on your list? (optional)
+            <Input type="number" inputMode="numeric" min={1} max={ideas.length} value={kinds} onChange={(e) => setKinds(e.target.value)} className="h-11 w-28 text-base" />
+          </label>
           {!round.best && <p className="text-sm text-muted-foreground">Choose one idea to continue.</p>}
-          <SavePanel saver={saver} exerciseId={ID} disabled={!round.best} onSave={(useAi) => saver.save(topic, formatRound(round), useAi)} />
+          <SavePanel saver={saver} exerciseId={ID} disabled={!round.best} onSave={(useAi) => saver.save(topic, formatRound(round), useAi, { ideas: ideas.length, kinds: Math.min(ideas.length, Math.max(0, Math.floor(Number(kinds) || 0))) })} />
           <div className="flex flex-wrap gap-2 border-t pt-4">
             <Button variant="outline" className="h-11" disabled={saver.pending} onClick={() => update({ step: "list", endsAt: 0 })}>
               Back to my list

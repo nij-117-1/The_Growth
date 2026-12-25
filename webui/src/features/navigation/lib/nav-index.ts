@@ -17,6 +17,16 @@ import {
   LayoutDashboard,
   Network,
   Puzzle,
+  ListChecks,
+  Wallet,
+  PiggyBank,
+  MessagesSquare,
+  HeartPulse,
+  HeartHandshake,
+  Compass,
+  Calculator,
+  Briefcase,
+  BedDouble,
   ScrollText,
   ShieldCheck,
   Sprout,
@@ -45,6 +55,14 @@ export const TASKS_TOOL_ITEMS = [
   { label: "Reminders", href: "/tasks/reminders", icon: Bell },
   { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },
   { label: "Daily Schedule", href: "/tasks/daily-schedule", icon: CalendarClock },
+];
+
+const SKILLS_GROUPS: NavGroup[] = [
+  { items: [{ label: "My Skills", href: "/skills", icon: ListChecks }] },
+  { label: "Body", items: [{ label: "Body", href: "/body", icon: HeartPulse }, { label: "Sleep", href: "/body/sleep", icon: BedDouble }, { label: "Timers", href: "/body/timer", icon: Timer }] },
+  { label: "People", items: [{ label: "Hard conversation", href: "/people/hard-talk", icon: MessagesSquare }, { label: "Promises", href: "/people/promises", icon: HeartHandshake }] },
+  { label: "Money", items: [{ label: "Money", href: "/money", icon: Wallet }, { label: "Practice month", href: "/money/practice", icon: CalendarClock }, { label: "Calculators", href: "/money/calculators", icon: Calculator }, { label: "Budget", href: "/money/budget", icon: PiggyBank }] },
+  { label: "Career", items: [{ label: "Job board", href: "/career", icon: Briefcase }, { label: "CV", href: "/career/cv", icon: ScrollText }, { label: "Choose a skill", href: "/career/choose", icon: Compass }] },
 ];
 
 const TASKS_GROUPS: NavGroup[] = [{ items: [{ label: "Task list", href: "/tasks", icon: CheckSquare }, ...TASKS_TOOL_ITEMS] }];
@@ -96,6 +114,7 @@ export function areaGroups(area: AreaLink | undefined, isAdmin: boolean): NavGro
   if (!area) return [];
   if (area.areaId) return AREAS[area.areaId].groups;
   if (area.key === "growth") return GROWTH_GROUPS;
+  if (area.key === "skills") return SKILLS_GROUPS;
   if (area.key === "agents") return agentGroups(isAdmin);
   if (area.key === "tasks" || area.key === "promise-land") return TASKS_GROUPS;
   return [];
@@ -153,7 +172,18 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Mind Gym", "Ear trainer", "/gym/studio/ear-trainer"],
   ["Mind Gym", "Figure drawing timer", "/gym/studio/figure-timer"],
   ["Mind Gym", "Rhythm trainer", "/gym/studio/rhythm-trainer"],
+  ["Mind Gym", "Metronome", "/gym/studio/metronome"],
+  ["Mind Gym", "Chord and tune player", "/gym/studio/chord-player"],
+  ["Mind Gym", "Record and listen", "/gym/studio/recorder"],
   ["Mind Gym", "Bias Trainer", "/gym/think/bias"],
+  ["Mind Gym", "Maths track", "/gym/think/maths"],
+  ["Mind Gym", "Focus session", "/gym/think/focus-session"],
+  ["Mind Gym", "Decision journal", "/gym/think/decisions"],
+  ["Mind Gym", "My progress", "/gym/progress"],
+  ["Mind Gym", "Stressed now", "/gym/feel/stress"],
+  ["Mind Gym", "Wait ten minutes", "/gym/feel/wait"],
+  ["Mind Gym", "Bounce back", "/gym/feel/bounce-back"],
+  ["Mind Gym", "Feeling patterns", "/gym/feel/patterns"],
   ["Learning", "All learning tools", "/learning/tools"],
   ["Learning", "Course Builder", "/learning/course-builder"],
   ["Learning", "How to Be 1%", "/learning/how-to-be-1-percent"],

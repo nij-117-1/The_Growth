@@ -9,6 +9,11 @@ export const metadata: Metadata = { title: "Think | Mind Gym" };
 
 const MORE = "More practice tools";
 const EXTRAS: HubLink[] = [
+  { title: "Maths", blurb: "Learn topic by topic, with a short starting check.", href: "/gym/think/maths", group: "Learn and apply" },
+  { title: "Focus session", blurb: "One task, a timer, and a short look back.", href: "/gym/think/focus-session", group: "Learn and apply" },
+  { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/gym/think/decisions", group: "Learn and apply" },
+  { title: "Methods, step by step", blurb: "Break it down, work backwards, find the cause, weigh options.", href: "/skills/thinking-and-decisions", group: "Learn and apply" },
+  { title: "My progress", blurb: "This month beside last month.", href: "/gym/progress", group: "Learn and apply" },
   { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/gym/think/bias", group: "Reason it out" },
   { title: "Puzzle", blurb: "Solve a puzzle, with hints when you need them.", href: "/practice/puzzle", group: MORE },
   { title: "Riddle", blurb: "Work out a riddle step by step.", href: "/practice/riddle", group: MORE },

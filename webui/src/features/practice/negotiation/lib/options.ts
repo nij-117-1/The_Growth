@@ -30,6 +30,9 @@ export const domainOptions: FieldOption[] = [
   { value: "project scope and deadline", label: "Project scope and deadline" },
   { value: "freelance rate", label: "Freelance rate" },
   { value: "team resources", label: "Team resources" },
+  { value: "home and chores", label: "Home and chores" },
+  { value: "family plans and rules", label: "Family plans and rules" },
+  { value: "friends and shared plans", label: "Friends and shared plans" },
   { value: "diplomatic", label: "Diplomatic or policy" },
 ];
 

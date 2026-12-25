@@ -13,12 +13,13 @@ import {
   type HabitData,
   type HabitFrequency,
 } from "../types";
-import { isDateKey, weekdayOf } from "./dates";
+import { addDays, dateKey, isDateKey, parseDateKey, weekdayOf } from "./dates";
 
 /** Per-user storage namespace (see user-data-store). Unchanged, so existing data keeps loading. */
 export const HABIT_NAMESPACE = "tools-habit-tracker";
 export const NAME_MAX = 80;
 export const UNIT_MAX = 20;
+export const NOTE_MAX = 120;
 export const MAX_HABITS = 50;
 export const MAX_TARGET = 100_000;
 const ID_MAX = 64;
@@ -41,6 +42,12 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(max, Math.max(min, Math.round(value)))
     : fallback;
+}
+
+/** Optional short text, left out when empty so older saved habits are unchanged. */
+function note<K extends "cue" | "tiny" | "why">(key: K, value: unknown): Partial<Record<K, string>> {
+  const text = typeof value === "string" ? value.trim().slice(0, NOTE_MAX) : "";
+  return (text ? { [key]: text } : {}) as Partial<Record<K, string>>;
 }
 
 function normalizeHabit(item: unknown): Habit[] {
@@ -73,6 +80,9 @@ function normalizeHabit(item: unknown): Habit[] {
       unit: typeof raw.unit === "string" ? raw.unit.trim().slice(0, UNIT_MAX) : "",
       color: HABIT_COLORS.includes(raw.color as HabitColor) ? (raw.color as HabitColor) : "orange",
       time: typeof raw.time === "string" && TIME_PATTERN.test(raw.time) ? raw.time : null,
+      ...note("cue", raw.cue),
+      ...note("tiny", raw.tiny),
+      ...note("why", raw.why),
       archivedAt:
         typeof raw.archivedAt === "string" && !Number.isNaN(Date.parse(raw.archivedAt)) ? raw.archivedAt : null,
     },
@@ -144,6 +154,31 @@ export function amountOn(data: HabitData, habit: Habit, day: string): number {
 export function isDone(data: HabitData, habit: Habit, day: string): boolean {
   const amount = amountOn(data, habit, day);
   return habit.target === null ? amount > 0 : amount >= habit.target;
+}
+
+/** "<habit id>:<day>" for every day a habit is done. Used to keep the activity log in step. */
+export function doneKeys(data: HabitData): Set<string> {
+  const keys = new Set<string>();
+  const days = new Set([...Object.keys(data.completions), ...Object.keys(data.amounts)]);
+  for (const day of days) {
+    for (const habit of data.habits) if (isDone(data, habit, day)) keys.add(`${habit.id}:${day}`);
+  }
+  return keys;
+}
+
+/** True when the last two days it was due (not counting today) were both missed. Weekly habits are left alone. */
+export function missedTwice(data: HabitData, habit: Habit, today: string): boolean {
+  if (habit.frequency === "perWeek") return false;
+  const since = dateKey(new Date(habit.createdAt));
+  let missed = 0;
+  for (let back = 1; back <= 14 && missed < 2; back += 1) {
+    const day = dateKey(addDays(parseDateKey(today), -back));
+    if (day < since) return false;
+    if (!isScheduled(habit, day)) continue;
+    if (isDone(data, habit, day)) return false;
+    missed += 1;
+  }
+  return missed === 2;
 }
 
 export function toggleCompletion(completions: Completions, day: string, habitId: string): Completions {

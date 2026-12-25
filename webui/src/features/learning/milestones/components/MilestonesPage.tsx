@@ -15,6 +15,8 @@ import { Loader2, Plus, Sparkles, Target, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RiskSafetyCard } from "@/features/master-subject/components/safety-card";
+import { skillRisk } from "@/features/master-subject/lib/risk";
 import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
@@ -72,6 +74,7 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
   const subject = data?.subject ?? null;
   const trees = data?.trees ?? [];
   const busy = saving || loading;
+  const risk = skillRisk(subject?.name);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -162,6 +165,8 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
           </div>
         ) : null}
       </header>
+
+      {risk ? <RiskSafetyCard risk={risk} /> : null}
 
       {loading ? (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

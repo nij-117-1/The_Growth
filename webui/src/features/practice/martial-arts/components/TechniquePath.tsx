@@ -101,13 +101,14 @@ export function TechniquePath({ title, stages, techniques, onData }: Props) {
                         {t.progress.lastDrilledOn ? `, last on ${t.progress.lastDrilledOn}` : ""}
                       </p>
                     ) : null}
+                    {t.status === "ready" ? <p className="text-xs text-muted-foreground">Drill it in a finished session before you can pass it.</p> : null}
                     {error?.id === t.id ? (
                       <p role="alert" className={errorClass}>
                         {error.text}
                       </p>
                     ) : null}
                     {t.status !== "locked" ? (
-                      <Button type="button" variant="outline" className="h-11 w-full sm:h-9" disabled={pending} onClick={() => setPassed(t.id, t.status !== "passed")}>
+                      <Button type="button" variant="outline" className="h-11 w-full sm:h-9" disabled={pending || (t.status !== "passed" && t.progress.timesDrilled < 1)} onClick={() => setPassed(t.id, t.status !== "passed")}>
                         {saving ? "Saving…" : t.status === "passed" ? "Undo pass" : "I passed this"}
                         <span className="sr-only">: {t.name}</span>
                       </Button>

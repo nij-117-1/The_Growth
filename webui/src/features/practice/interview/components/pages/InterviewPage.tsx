@@ -27,7 +27,14 @@ import { InterviewReport } from "../results/InterviewReport";
 /** The id of the profile picked for the next interview. Survives a reload. */
 const SELECTED_PROFILE_KEY = "practice.interview.profile.v1";
 
-export function InterviewPage() {
+/** A job from the application tracker, with notes from a real interview. */
+export interface InterviewSeed {
+  role: string;
+  company: string;
+  focus: string;
+}
+
+export function InterviewPage({ seed = null }: { seed?: InterviewSeed | null }) {
   const interview = useInterviewSession();
   const draft = useSetupDraft();
   const { state, isPending, pending, error } = interview;
@@ -35,6 +42,7 @@ export function InterviewPage() {
   const selected = usePersistedState<string | null>({ key: SELECTED_PROFILE_KEY, initialValue: null });
   const [editor, setEditor] = useState<ProfileEditorState>(null);
   const [replaceArmed, setReplaceArmed] = useState(false);
+  const [seedUsed, setSeedUsed] = useState(false);
   const selectedProfile = profiles.profiles?.find((item) => item.id === selected.value) ?? null;
   const watched = draft.form.watch(["candidate_name", "candidate_experience", "candidate_skills"]);
   // The candidate fields differ from the saved profile: the interview uses the edited values.
@@ -86,7 +94,7 @@ export function InterviewPage() {
       return;
     }
     setReplaceArmed(false);
-    void interview.start(values, { profileId: selectedProfile?.id ?? null });
+    void interview.start(values, { profileId: selectedProfile?.id ?? null, focus: seedUsed ? seed?.focus : null });
   };
 
   /** Starts a new interview on the same candidate, leaning on the weak areas from the last one. */
@@ -259,6 +267,31 @@ export function InterviewPage() {
               Undo my edits
             </Button>
           </div>
+        </div>
+      ) : null}
+      {seed ? (
+        <div role="status" className="space-y-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          <p className="break-words">
+            {seedUsed
+              ? "The job is filled in below, and your interview notes will steer the questions."
+              : `Practise again for ${seed.role} at ${seed.company}, using your notes from the real interview.`}
+          </p>
+          {!seedUsed && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                const options = { shouldDirty: true, shouldValidate: true };
+                draft.form.setValue("position_role", seed.role, options);
+                draft.form.setValue("position_company", seed.company, options);
+                draft.form.setValue("job_description", "", options);
+                setSeedUsed(true);
+              }}
+            >
+              Use these notes
+            </Button>
+          )}
         </div>
       ) : null}
       {setupForm}

@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { ArrowRight, Clock } from "lucide-react";
 import { APP_INFO, exercisesFor } from "../../catalog";
+import type { Try } from "../lib/tries";
+import { Tries } from "./Tries";
 
 const OWN_SCREENS: Record<string, string> = {
   "create-idea-gym": "/gym/create/idea-gym",
   "create-mixer": "/gym/create/mixer",
 };
 
-export function CreateHub() {
+export function CreateHub({ tries }: { tries: Try[] }) {
   const info = APP_INFO.create;
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -35,6 +37,11 @@ export function CreateHub() {
           </li>
         ))}
       </ul>
+      <Tries tries={tries} />
+      <p className="flex flex-wrap gap-4 text-sm">
+        <Link href="/skills/creativity" className="inline-flex min-h-11 items-center underline underline-offset-4">The 4-week creativity path</Link>
+        <Link href="/gym/progress" className="inline-flex min-h-11 items-center underline underline-offset-4">My progress</Link>
+      </p>
     </div>
   );
 }

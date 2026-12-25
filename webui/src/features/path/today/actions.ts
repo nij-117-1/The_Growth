@@ -3,10 +3,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
+import { addTrainingMinutes } from "@/features/body/lib/store";
+import { getDeviceDay } from "@/features/device-day/server";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { activePath, currentStage } from "../lib/paths";
 import { readDayLogs, readPaths, updatePaths } from "../lib/store";
 import { PACKS, type ActionResult } from "../types";
@@ -38,9 +40,11 @@ export async function markDoneAction(input: z.input<typeof doneSchema>): Promise
     const path = (await readPaths(username)).paths.find((item) => item.id === entry.pathId);
     const checkpoint = path?.stages.flatMap((stage) => stage.checkpoints).find((item) => item.id === entry.checkpointId);
     if (!checkpoint) return GONE;
-    const date = dateKey(new Date());
+    const date = await getDeviceDay();
     let phase = phaseFor([], entry.checkpointId, date);
+    let before = 0;
     await updateToday(username, (doc) => {
+      before = doc.done.find((item) => item.date === date && item.pathId === entry.pathId && item.checkpointId === entry.checkpointId)?.minutes ?? 0;
       phase = phaseFor(doc.done, entry.checkpointId, date);
       const others = doc.done.filter(
         (item) => !(item.date === date && item.pathId === entry.pathId && item.checkpointId === entry.checkpointId),
@@ -48,6 +52,12 @@ export async function markDoneAction(input: z.input<typeof doneSchema>): Promise
       return { ...doc, done: done ? [...others, { ...entry, date }].slice(-800) : others };
     });
     const log = await syncPracticeLog(username, { ...entry, date, topic: checkpoint.text, phase }, done);
+    const key = `path-session:${entry.pathId}:${entry.checkpointId}:${date}`;
+    const area = path?.pack === "sport" ? "body" : path?.pack === "medicine" ? "knowledge" : "craft";
+    if (done) await recordActivity(username, [{ key, day: date, at: null, source: "path", area, proof: "self", label: "Training session", minutes: entry.minutes }]);
+    else await removeActivity(username, [key]);
+    // Sport sessions also fill the body log, so the minutes are typed once.
+    if (path?.pack === "sport") await addTrainingMinutes(username, date, date, (done ? entry.minutes : 0) - before);
     revalidatePath("/path");
     return { ok: true, data: { log } };
   } catch (error) {
@@ -64,10 +74,12 @@ export async function tickCheckpointAction(input: z.input<typeof tickSchema>): P
     if (!parsed.success) return GONE;
     const { pathId, checkpointId, done } = parsed.data;
     let found = false;
+    let pack = "";
     await updatePaths(username, (doc) => ({
       ...doc,
       paths: doc.paths.map((path) => {
         if (path.id !== pathId) return path;
+        pack = path.pack;
         const stages = path.stages.map((stage) => ({
           ...stage,
           checkpoints: stage.checkpoints.map((item) => {
@@ -80,6 +92,10 @@ export async function tickCheckpointAction(input: z.input<typeof tickSchema>): P
       }),
     }));
     if (!found) return GONE;
+    const key = `path-checkpoint:${checkpointId}`;
+    const area = pack === "sport" ? "body" : pack === "medicine" ? "knowledge" : "craft";
+    if (done) await recordActivity(username, [{ key, day: await getDeviceDay(), at: null, source: "path", area, proof: "self", label: "Path checkpoint" }]);
+    else await removeActivity(username, [key]);
     revalidatePath("/path");
     return { ok: true, data: null };
   } catch (error) {
@@ -108,7 +124,7 @@ export async function aiStepsAction(input: z.input<typeof aiSchema>): Promise<Ac
     const { username } = await validateIdentity();
     const parsed = aiSchema.safeParse(input);
     if (!parsed.success) return GONE;
-    const today = dateKey(new Date());
+    const today = await getDeviceDay();
     const [doc, saved, logs] = await Promise.all([readPaths(username), readToday(username), readDayLogs(username)]);
     const path = activePath(doc);
     const stage = path && currentStage(path);

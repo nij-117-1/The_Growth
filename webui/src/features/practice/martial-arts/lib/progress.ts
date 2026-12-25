@@ -56,6 +56,7 @@ export function setPassed(
   const current = progress[view.id] ?? { timesDrilled: 0 };
   if (passed) {
     if (view.status === "locked") return { ok: false, error: "This technique is still locked. Pass what it builds on first." };
+    if (!current.passedAt && current.timesDrilled < 1) return { ok: false, error: "Drill it in at least one finished session before passing it." };
     return { ok: true, progress: { ...progress, [view.id]: { ...current, passedAt: current.passedAt ?? nowIso } } };
   }
   const { passedAt: _passedAt, ...rest } = current;

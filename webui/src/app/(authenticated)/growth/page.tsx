@@ -27,7 +27,7 @@ export default async function GrowthPage() {
     overdueGoals: data.goals?.overdue ?? 0,
     // Unknown is not zero: do not suggest adding a goal when goals could not be read.
     openGoals: data.goals?.open.length ?? 1,
-    practiceMinutesLast7Days: practice?.lastSessionAt ? practice.totalMinutesLast7Days : null,
+    practiceMinutesLast7Days: practice?.lastSessionAt && !data.loggedThisWeek ? practice.totalMinutesLast7Days : null,
     nextMilestoneTitle: data.milestones?.nextMilestoneTitle ?? null,
     weeklyReviewDue: data.reviews !== null && isReviewDue(data.reviews, now),
   });

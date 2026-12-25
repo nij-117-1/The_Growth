@@ -1,5 +1,5 @@
 // src/features/practice/negotiation/lib/progress.ts
-/** Progress across finished negotiations on this device. Pure functions. */
+/** Progress across finished negotiations kept by the page. Pure functions. */
 import type { NegotiationHistoryEntry } from "../types";
 
 /** Keeps the list short enough to store and to read. */
@@ -10,7 +10,7 @@ export function recordSession(history: NegotiationHistoryEntry[], entry: Negotia
   return [entry, ...history.filter((item) => item.scenarioId !== entry.scenarioId)].slice(0, MAX_HISTORY);
 }
 
-export function averageScore(history: NegotiationHistoryEntry[]): number | null {
+export function averageScore(history: Pick<NegotiationHistoryEntry, "score">[]): number | null {
   if (history.length === 0) return null;
   const total = history.reduce((sum, entry) => sum + entry.score, 0);
   return Math.round(total / history.length);

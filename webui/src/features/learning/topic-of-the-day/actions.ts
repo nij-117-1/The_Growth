@@ -1,6 +1,8 @@
 // src/features/learning/topic-of-the-day/actions.ts
 "use server";
 
+import { recordLearning } from "@/features/learning/lib/activity";
+
 import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
@@ -117,6 +119,7 @@ export async function setTopicDoneAction(topicId: string, done: boolean): Promis
       if (!current.topics.some((topic) => topic.id === topicId)) throw new Error("Topic not found.");
       return setTopicDone(current, topicId, done ? Date.now() : undefined);
     });
+    await recordLearning(identity.username, `topic:${topicId}`, "Topic of the day", done);
     return { ok: true, data };
   } catch (error) {
     return failure(error);

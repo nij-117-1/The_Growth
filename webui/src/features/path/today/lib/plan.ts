@@ -34,6 +34,8 @@ export interface Body {
 export function bodyToday(logs: DayLog[], today: string): Body {
   const log = logs
     .filter((item) => typeof item?.date === "string" && item.date <= today && daysBetween(item.date, today) <= 1)
+    // A workout's minutes alone say nothing about the body, so they must not hide yesterday's check-in.
+    .filter((item) => item.pain || [item.sleepHours, item.soreness, item.energy, item.stress].some((value) => value != null))
     .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
   const reasons = log
     ? [

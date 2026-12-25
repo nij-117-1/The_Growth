@@ -29,6 +29,7 @@ import {
 } from "../../types";
 import { rewriterProcessAction } from "../../actions/process";
 import { RewriterResult } from "../results/RewriterResult";
+import { FixItFirst } from "../FixItFirst";
 import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
 import { examplesFor } from "@/features/linguistic/translator/lib/examples";
 import { KEEP_TONE, adjustments, audienceOptions, examples, goalOptions, toneOptions } from "../../lib/options";
@@ -62,6 +63,7 @@ function isStale(result: RewriteOutcome, form: Partial<RewriteFormValues>): bool
 export function RewriterPage() {
   // Bumped when a saved entry is reopened, so phones move to the result page.
   const [openedKey, setOpenedKey] = useState(0);
+  const [fixFirst, setFixFirst] = useState(false);
   const persisted = usePersistedForm<RewriteFormValues, RewriteOutcome>({
     schema: RewriteFormSchema,
     storageKey: STORAGE_KEY,
@@ -227,6 +229,11 @@ export function RewriterPage() {
             />
           </OptionalFields>
 
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={fixFirst} onChange={(event) => setFixFirst(event.target.checked)} />
+            Let me fix it first (hide the AI version until I have tried)
+          </label>
+
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -252,6 +259,7 @@ export function RewriterPage() {
                 Your text or settings changed. This result is from before; press Rewrite to update it.
               </p>
             )}
+            <FixItFirst key={result.rewritten_text} active={fixFirst} original={result.source_text ?? ""} hints={result.improvements_made}>
             <RewriterResult
               result={result}
               actions={
@@ -263,6 +271,7 @@ export function RewriterPage() {
                 />
               }
             />
+            </FixItFirst>
             <div role="group" aria-label="Adjust the rewrite" className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
               <span className="text-sm text-muted-foreground max-md:col-span-full">Try again:</span>
               {adjustments.map((adjustment) => (

@@ -12,6 +12,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recordLearning } from "@/features/learning/lib/activity";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getTree, updateTree } from "../lib/db";
 import { reconcileCompleted, applyProgressUpdate, assertUnchanged } from "../lib/progress";
@@ -33,11 +34,14 @@ async function loadOwnedTree(id: string): Promise<SkillArchitectTree> {
 export async function setCompletedSkillsAction(id: string, completed: string[]): Promise<SkillArchitectTree> {
   const identity = await validateIdentity();
   const cleaned = (Array.isArray(completed) ? completed : []).filter((skill): skill is string => typeof skill === "string");
-  const updated = await updateTree(id, identity.username, (tree) => ({
-    ...tree,
-    completed_skills: reconcileCompleted(cleaned, tree.response.skill_tree_levels),
-    updated_at: now(),
-  }));
+  let before: string[] = [];
+  const updated = await updateTree(id, identity.username, (tree) => {
+    before = tree.completed_skills ?? [];
+    return { ...tree, completed_skills: reconcileCompleted(cleaned, tree.response.skill_tree_levels), updated_at: now() };
+  });
+  const after = updated.completed_skills ?? [];
+  for (const skill of after.filter((item) => !before.includes(item))) await recordLearning(identity.username, `skill-tree:${id}:${skill}`.slice(0, 180), "Skill tree step");
+  for (const skill of before.filter((item) => !after.includes(item))) await recordLearning(identity.username, `skill-tree:${id}:${skill}`.slice(0, 180), "Skill tree step", false);
   revalidatePath(`/learning/skill-architect/${id}`);
   return updated;
 }

@@ -1,6 +1,6 @@
 /** Pure rules for the practice log: what counts as practice outside saved exercises. */
 
-export const PRACTICE_KINDS = ["think", "memory", "check"] as const;
+export const PRACTICE_KINDS = ["think", "memory", "check", "studio"] as const;
 export type PracticeKind = (typeof PRACTICE_KINDS)[number];
 
 export interface PracticeEntry {

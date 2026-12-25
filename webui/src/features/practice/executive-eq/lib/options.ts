@@ -11,6 +11,10 @@ export const learningFocusOptions: FieldOption[] = [
   { value: "assertive_silence", label: "Assertive silence" },
   { value: "implied_authority", label: "Implied authority" },
   { value: "strategic_ambiguity", label: "Strategic ambiguity" },
+  { value: "clear kind feedback", label: "Clear, kind feedback" },
+  { value: "delegating clearly", label: "Delegating clearly" },
+  { value: "owning a mistake honestly", label: "Owning a mistake" },
+  { value: "including everyone in a decision", label: "Including everyone" },
 ];
 
 export const difficultyOptions: FieldOption[] = [
@@ -23,6 +27,9 @@ export const difficultyOptions: FieldOption[] = [
 
 export const roleOptions: FieldOption[] = [
   { value: "random", label: "Random" },
+  { value: "First-time manager", label: "First-time manager" },
+  { value: "Team captain", label: "Team captain" },
+  { value: "Shift lead", label: "Shift lead" },
   { value: "Chief Executive Officer", label: "Chief Executive Officer" },
   { value: "Chief Technology Officer", label: "Chief Technology Officer" },
   { value: "Chief Financial Officer", label: "Chief Financial Officer" },
@@ -35,6 +42,11 @@ export const roleOptions: FieldOption[] = [
 
 export const narrativeArcOptions: FieldOption[] = [
   { value: "random", label: "Random" },
+  { value: "Delegate a task to someone you lead", label: "Delegate a task" },
+  { value: "Give hard feedback to someone you lead", label: "Give hard feedback" },
+  { value: "Settle a disagreement between two teammates", label: "Settle two teammates" },
+  { value: "Own a mistake your team made", label: "Own a team mistake" },
+  { value: "Run a ten-minute team meeting that ends with clear jobs", label: "Run a 10-minute meeting" },
   { value: "Delay a product launch without admitting a defect", label: "Delay a launch without admitting a defect" },
   { value: "Deflect a hostile takeover approach", label: "Deflect a hostile takeover approach" },
   { value: "Get budget approved after a missed quarter", label: "Get budget approved after a missed quarter" },
@@ -66,6 +78,10 @@ export const learningFocusHelp: Record<string, string> = {
   assertive_silence: "Hold your position by saying less, not more.",
   implied_authority: "Show you have the power without stating it.",
   strategic_ambiguity: "Keep your options open without committing or misleading.",
+  "clear kind feedback": "Say what happened, its effect and what you want next.",
+  "delegating clearly": "Hand over a task with the goal, the limits and when to check in.",
+  "owning a mistake honestly": "Say what went wrong and your part, then the fix.",
+  "including everyone in a decision": "Hear the quiet voices, then say who does what.",
 };
 
 export const difficultyHelp: Record<string, string> = {

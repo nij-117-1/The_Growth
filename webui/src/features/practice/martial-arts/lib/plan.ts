@@ -15,6 +15,15 @@ import {
 export const SHARP_PAIN_MESSAGE =
   "No training today. Sharp pain means rest. If it persists or gets worse, see a doctor.";
 
+export const RED_FLAG_MESSAGE =
+  "Stop: no training today. Chest pain, dizziness, fainting, breathlessness or a knock to the head need medical advice first. If it is sudden, severe or happening now, call your emergency number (for example 999, 112 or 911).";
+
+/** Symptoms that stop any session, whatever pain level was picked. Errs on the side of stopping. */
+const RED_FLAGS =
+  /\b(chest|heart|palpitations?|dizz(y|iness)|light[- ]?headed(ness)?|faint(ed|ing|ness)?|passed out|black(ed)?[- ]?out|breathless(ness)?|short(ness)? of breath|can'?t breathe|(hard|trouble|difficulty) (to )?breath(e|ing)|concuss(ed|ion)?|(blurred|double) vision|(hit|bang(ed)?|knock(ed)?|bump(ed)?|blow)( (to|on))?( (my|the|his|her|their))? head|head (injury|knock|bang|bump|blow|hit))\b/i;
+
+export const hasRedFlag = (text: string): boolean => RED_FLAGS.test(text);
+
 const MILD_NOTE = "Go slowly with no power, and stop if the pain grows.";
 const MILD_MAX_ROUNDS = 2;
 const MILD_TIME_SHARE = 0.6;
@@ -55,6 +64,7 @@ export function checkMakeInput(raw: unknown): CheckedMakeInput {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const pain = PAIN_LEVELS.find((p) => p === r.pain);
   if (!pain) return { ok: false, error: "Say whether you have any pain today." };
+  if (r.redFlag === true || (typeof r.painWhere === "string" && hasRedFlag(r.painWhere))) return { ok: false, error: RED_FLAG_MESSAGE };
   if (pain === "sharp") return { ok: false, error: SHARP_PAIN_MESSAGE };
   const minutes = SESSION_MINUTES.find((m) => m === r.minutes);
   if (!minutes) return { ok: false, error: "Choose how many minutes you have." };
@@ -78,10 +88,10 @@ const AREAS: Record<Area, { words: RegExp; avoid: TechniqueKind[]; avoidIds?: st
     avoidIds: TURNING_PUNCHES,
   },
   trunk: {
-    words: /\b(back|spine|ribs?|side|abs?|stomach|core|chest|obliques?)\b/i,
+    words: /\b(back|spine|ribs?|side|abs?|stomach|core|obliques?)\b/i,
     avoid: ["punch", "combination", "defence"],
   },
-  head: { words: /\b(neck|head|jaw)\b/i, avoid: ["defence"] },
+  head: { words: /\b(neck|head|jaw)\b/i, avoid: ["punch", "combination", "defence", "footwork"] },
 };
 
 function painAreas(painWhere: string): Area[] {
@@ -230,19 +240,35 @@ export function buildBasicPlan({ views, pain, painWhere, minutes }: PlanRequest)
   };
 }
 
-/** Lines that send the learner to other people, claim the AI watched them, or add unsafe training are dropped. */
-const FORBIDDEN =
-  /\b(coach(es)?|trainers?|instructors?|partners?|spar(ring)?|i (can )?(see|saw|watched|noticed)|your (form|technique) (was|looked|(is|looks) (great|good|excellent|perfect|solid|clean|correct|better|improving))|(heavy|punching) bags?|(hit|punch|strike)(ing)? (a|the) (wall|bag|tree|door)|dumbbells?|kettlebells?|weights|weighted|(push|train|work) through (the |any )?(pain|discomfort)|ignore (the |any )?(pain|discomfort)|full (power|force)|as hard as|max(imum)? (power|force))\b/i;
+/** Claims the AI watched them, or unsafe training. Always dropped. */
+const UNSAFE =
+  /\b(i (can )?(see|saw|watched|noticed)|your (form|technique) (was|looked|(is|looks) (great|good|excellent|perfect|solid|clean|correct|better|improving))|(heavy|punching) bags?|(hit|punch|strike)(ing)? (a|the) (wall|bag|tree|door)|dumbbells?|kettlebells?|weights|weighted|(push|train|work) through (the |any )?(pain|discomfort)|ignore (the |any )?(pain|discomfort)|full (power|force)|as hard as|max(imum)? (power|force))\b/i;
+
+/** Lines that send the learner to other people. Dropped unless they are a safety referral. */
+const OTHER_PEOPLE = /\b(coach(es)?|trainers?|instructors?|partners?|spar(ring)?)\b/i;
+
+/** Names a qualified person, or says not to do it without one. */
+const SUPERVISION =
+  /\b((qualified|certified|accredited|trained|swimming|lifesaving|first[- ]aid)( \w+)? (coach|instructor|teacher|trainer)s?|(only|never|not|don'?t)\b[^.;]*\b(with|without|under)\b[^.;]*\b(coach|instructor|teacher)|lifeguards?|in[- ]person (class|course|lesson))\b/i;
+
+/** What makes supervision a matter of safety. */
+const RISK =
+  /\b(water|swim(s|ming)?|pool|sea|river|lake|div(e|ing)|first[- ]aid|cpr|chok\w*|bleed\w*|spar(ring)?|contact|grabs?|holds?|throws?|chokes?|weapons?|self[- ]defen[cs]e|safe(ly|ty)?|injur\w*)\b/i;
 
 /** Harmless wording that would otherwise match: "no partner needed", "never push through pain", shoes. */
 const HARMLESS =
-  /\b(no|without|never|avoid|don'?t|do not)( use| using| need( for)?)?( a| an| any| the)? (coach|partner|sparring|(heavy|punching) bags?|weights|dumbbells?|full (power|force)|(push|train|work) through (the |any )?(pain|discomfort)|ignore (the |any )?(pain|discomfort))( or( a| an)? (coach|partner))?\b|\b(wear|wearing|in)( your)? trainers\b/gi;
+  /\b(no|without|never|avoid|don'?t|do not)( use| using| need( for)?)?( a| an| any| the)? (coach|partner|sparring|(heavy|punching) bags?|weights|dumbbells?|full (power|force)|(push|train|work) through (the |any )?(pain|discomfort)|ignore (the |any )?(pain|discomfort))( or( a| an)? (coach|partner))?\b(?![^.;]*\b(instructor|lifeguard|qualified)\b)|\b(wear|wearing|in)( your)? trainers\b/gi;
 
-/** One trimmed line, or "" when it breaks the solo and safety rules above. */
+/** True for a sentence that sends the learner to qualified supervision for safety. */
+export const isSafetyReferral = (text: string): boolean => SUPERVISION.test(text) && RISK.test(text);
+
+/** One trimmed line, or "" when it breaks the solo and safety rules above. Safety referrals are kept. */
 export function safeLine(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   const text = value.trim().slice(0, max);
-  return FORBIDDEN.test(text.replace(HARMLESS, "")) ? "" : text;
+  const rest = text.replace(HARMLESS, "");
+  if (UNSAFE.test(rest)) return "";
+  return OTHER_PEOPLE.test(rest) && !isSafetyReferral(text) ? "" : text;
 }
 
 function lines(value: unknown, maxItems: number): string[] {

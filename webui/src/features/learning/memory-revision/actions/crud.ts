@@ -6,6 +6,7 @@
 "use server";
 
 import { asResult, type ActionResult } from "@/features/learning/memory-helper/lib/action-result";
+import { recordLearning } from "@/features/learning/lib/activity";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
@@ -131,6 +132,7 @@ export async function gradeMemorySetAction(id: string, grade: Grade): Promise<Ac
     const now = new Date();
     const saved = await dbUpdate(id, identity.username, scope, (current) => applyGrade(current, parsed.data, now));
     if (!saved) throw new Error("That saved set no longer exists.");
+    await recordLearning(identity.username, `revision:${id}:${now.toISOString().slice(0, 10)}`, "Revision review");
     const queue = buildDueQueue(await dbList(identity.username, scope), now);
     return { set: saved, queue: toQueueView(queue, now.getTime()) };
   });

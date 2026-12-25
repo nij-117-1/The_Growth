@@ -9,6 +9,7 @@ import { readAnnouncement } from "@/features/announcement/store";
 import { hasAdminRole } from "@/features/auth/lib/policy";
 import { findUserByUsername } from "@/features/auth/lib/user-store";
 import { DashboardNotices } from "@/features/dashboard/components/DashboardNotices";
+import { HowNow } from "@/features/gym/feel/components/HowNow";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { loadToday } from "../lib/data";
@@ -83,6 +84,8 @@ export async function FocusDashboard({ denied }: { denied: boolean }) {
           </Button>
         </section>
       )}
+
+      <HowNow />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">

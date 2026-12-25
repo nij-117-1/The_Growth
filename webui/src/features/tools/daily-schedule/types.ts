@@ -22,6 +22,12 @@ export interface Habit {
   color: HabitColor;
   /** Time of day to do it, as 24-hour HH:MM. null means any time. */
   time: string | null;
+  /** "After I ..., I will": what comes just before it. */
+  cue?: string;
+  /** The two-minute version that still counts. */
+  tiny?: string;
+  /** Why it matters to the person. */
+  why?: string;
   /** Archived habits keep their history but leave Today and new metrics. */
   archivedAt: string | null;
 }

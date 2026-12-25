@@ -32,11 +32,25 @@ export const EAR_MODES: EarMode[] = [
     choices: [interval("Higher", 5), interval("Lower", -5), interval("Same", 0)],
   },
   {
+    id: "pair",
+    name: "5th or octave",
+    question: "How far apart are the two notes?",
+    together: false,
+    choices: [interval("Perfect 5th", 7), interval("Octave", 12)],
+  },
+  {
     id: "easy",
     name: "Easy intervals",
     question: "How far apart are the two notes?",
     together: false,
     choices: [interval("Major 3rd", 4), interval("Perfect 5th", 7), interval("Octave", 12)],
+  },
+  {
+    id: "six",
+    name: "Six intervals",
+    question: "How far apart are the two notes?",
+    together: false,
+    choices: [interval("Major 2nd", 2), interval("Major 3rd", 4), interval("Perfect 4th", 5), interval("Perfect 5th", 7), interval("Major 6th", 9), interval("Octave", 12)],
   },
   {
     id: "intervals",
@@ -64,10 +78,26 @@ export interface EarQuestion {
   answer: number;
 }
 
+/** A well-known tune that starts with the interval, as a memory hook. */
+export const HOOKS: Record<string, string> = {
+  "Minor 2nd": "the Jaws theme",
+  "Major 2nd": "Frère Jacques",
+  "Minor 3rd": "Greensleeves",
+  "Major 3rd": "When the Saints Go Marching In",
+  "Perfect 4th": "Here Comes the Bride",
+  Tritone: "The Simpsons theme",
+  "Perfect 5th": "Twinkle, Twinkle, Little Star",
+  "Major 6th": "My Bonnie Lies over the Ocean",
+  Octave: "Somewhere over the Rainbow",
+};
+
 /** A root from C3 to B4 and one choice. Never repeats the previous pair. `random` returns [0, 1). */
-export function makeQuestion(mode: EarMode, random: () => number, previous?: EarQuestion): EarQuestion {
+export function makeQuestion(mode: EarMode, random: () => number, previous?: EarQuestion, focus: readonly string[] = []): EarQuestion {
   let root = 48 + Math.floor(random() * 24);
-  const answer = Math.floor(random() * mode.choices.length);
+  let answer = Math.floor(random() * mode.choices.length);
+  // Weak answers come up in about half the questions.
+  const weak = mode.choices.flatMap((choice, i) => (focus.includes(choice.label) ? [i] : []));
+  if (weak.length && random() < 0.5) answer = weak[Math.floor(random() * weak.length)];
   if (previous && previous.root === root && previous.answer === answer) root = 48 + ((root - 48 + 1) % 24);
   return { root, answer };
 }

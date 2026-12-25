@@ -76,7 +76,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
             <section className="space-y-3 rounded-xl border border-dashed border-border p-6 text-center">
               <h2 className="font-semibold">Nothing logged yet</h2>
               <p className="text-sm text-muted-foreground">
-                Completed work from connected apps will appear here. No app is connected to the log yet, so earlier work is not shown.
+                Work you complete from now on appears here. Earlier work is not shown.
               </p>
               <Button asChild variant="outline" className="h-11">
                 <Link href="/dashboard">See today&apos;s list</Link>

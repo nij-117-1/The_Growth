@@ -2,6 +2,7 @@
 /** Create or edit a scheduled task: name, time of day, how often, whether it is yes/no or counted, and its colour. */
 "use client";
 
+import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { HabitInput } from "../hooks/useHabitStore";
-import { COLOR_CLASSES, MAX_TARGET, NAME_MAX, UNIT_MAX } from "../lib/habits";
+import { COLOR_CLASSES, MAX_TARGET, NAME_MAX, NOTE_MAX, UNIT_MAX } from "../lib/habits";
 import { HABIT_COLORS, type Habit, type HabitColor, type HabitFrequency } from "../types";
 
 const WEEKDAY_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
@@ -34,6 +35,10 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
   const [color, setColor] = useState<HabitColor>(initial?.color ?? "orange");
   // New tasks start with a time to adjust; an edited task keeps "any time" if that is what it had.
   const [time, setTime] = useState(initial ? (initial.time ?? "") : "09:00");
+
+  const [cue, setCue] = useState(initial?.cue ?? "");
+  const [tiny, setTiny] = useState(initial?.tiny ?? "");
+  const [why, setWhy] = useState(initial?.why ?? "");
 
   const weekdayError = frequency === "weekdays" && weekdays.length === 0 ? "Pick at least one day." : null;
   const targetError = counted && (!Number.isFinite(target) || target < 1) ? "Target must be at least 1." : null;
@@ -68,6 +73,9 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
       unit: counted ? unit.trim().slice(0, UNIT_MAX) : "",
       color,
       time: time || null,
+      cue: cue.trim(),
+      tiny: tiny.trim(),
+      why: why.trim(),
     });
   }
 
@@ -196,6 +204,27 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               </div>
             ) : null}
           </fieldset>
+
+          <details open={Boolean(initial?.cue || initial?.tiny || initial?.why)}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Make it easier to keep (optional)</summary>
+            <div className="space-y-3 pt-1">
+              {(
+                [
+                  ["cue", "After I…", "e.g. finish breakfast", cue, setCue],
+                  ["tiny", "Two-minute version that still counts", "e.g. read one page", tiny, setTiny],
+                  ["why", "Why this matters to me", "e.g. I sleep better", why, setWhy],
+                ] as const
+              ).map(([key, label, placeholder, value, set]) => (
+                <div key={key} className="space-y-1">
+                  <Label htmlFor={`${id}-${key}`}>{label}</Label>
+                  <Input id={`${id}-${key}`} value={value} maxLength={NOTE_MAX} placeholder={placeholder} onChange={(event) => set(event.target.value)} className="h-11 md:h-9" />
+                </div>
+              ))}
+              <p className="text-sm text-muted-foreground">
+                Want a reminder? <Link href="/tasks/reminders" className="underline">Add one in Reminders</Link> (save this task first).
+              </p>
+            </div>
+          </details>
 
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Colour</legend>

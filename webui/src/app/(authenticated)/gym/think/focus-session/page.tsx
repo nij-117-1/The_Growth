@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { deleteFocusAction } from "@/features/gym/focus/actions";
+import { FocusTimer } from "@/features/gym/focus/components/FocusTimer";
+import { WENT_LABELS } from "@/features/gym/focus/lib/focus";
+import { readFocus } from "@/features/gym/focus/lib/store";
+import { ConfirmButton } from "@/features/gym/progress/components/ConfirmButton";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Focus session | Mind Gym" };
+
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
+export default async function FocusPage() {
+  const { username } = await validateIdentity();
+  const sessions = (await readFocus(username)).slice(0, 10);
+  return (
+    <>
+      <SetPageTitle title="" />
+      <div className="mx-auto w-full max-w-5xl space-y-4">
+        <nav aria-label="Back" className="text-sm">
+          <Link href="/gym/think" className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:underline sm:min-h-6">
+            ← Think
+          </Link>
+        </nav>
+        <header>
+          <h1 className="text-2xl font-bold tracking-tight">Focus session</h1>
+          <p className="text-sm text-muted-foreground">One task, one stretch of time.</p>
+        </header>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <FocusTimer />
+          <section aria-labelledby="focus-past" className="space-y-2">
+            <h2 id="focus-past" className="font-semibold">Recent sessions</h2>
+            {sessions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Your sessions appear here, for example “Read chapter 3, 25 min”.</p>
+            ) : (
+              <ul className="space-y-2">
+                {sessions.map((s) => (
+                  <li key={s.id} className="rounded-xl border bg-card p-3 text-sm">
+                    <p className="font-medium break-words">{s.task}</p>
+                    <p className="text-muted-foreground">
+                      {day.format(new Date(s.at))} · {s.minutes} min · {s.distractions} distractions · {WENT_LABELS[s.went]}
+                    </p>
+                    <ConfirmButton label="Delete" confirm="Tap again to delete this session" action={deleteFocusAction.bind(null, s.id)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

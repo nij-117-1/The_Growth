@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { APP_INFO } from "../../catalog";
 import type { Exercise } from "../../types";
 
-export type PickView = Pick<Exercise, "id" | "app" | "title" | "blurb" | "minutes">;
+export type PickView = Pick<Exercise, "id" | "app" | "title" | "blurb" | "minutes"> & { href: string };
 
 export function TodayPick({ picks, doneToday }: { picks: PickView[]; doneToday: boolean }) {
   const [index, setIndex] = useState(0);
@@ -38,7 +38,7 @@ export function TodayPick({ picks, doneToday }: { picks: PickView[]; doneToday: 
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button asChild variant="outline" className="h-12 px-8 text-base sm:h-11">
-          <Link href={`/gym/x/${pick.id}`}>
+          <Link href={pick.href}>
             Start
             <ArrowRight aria-hidden="true" />
           </Link>

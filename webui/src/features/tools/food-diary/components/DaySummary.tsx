@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { LOW_TARGET_KCAL } from "../lib/records";
 import type { DayTotals } from "../types";
 
 interface DaySummaryProps {
@@ -16,18 +17,19 @@ interface DaySummaryProps {
   dayLabel: string;
   mealCount: number;
   busy: boolean;
-  onSaveTarget: (value: string) => void;
+  onSaveTarget: (value: string, advised: boolean) => void;
 }
 
 export function DaySummary({ totals, target, dayLabel, mealCount, busy, onSaveTarget }: DaySummaryProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(target ? String(target) : "");
+  const [advised, setAdvised] = useState(false);
   const pct = target ? Math.min(100, Math.round((totals.calories_kcal / target) * 100)) : 0;
   const over = target !== null && totals.calories_kcal > target ? totals.calories_kcal - target : 0;
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    onSaveTarget(draft);
+    onSaveTarget(draft, advised);
     setEditing(false);
   }
 
@@ -57,6 +59,12 @@ export function DaySummary({ totals, target, dayLabel, mealCount, busy, onSaveTa
           )}
         </div>
 
+        {target !== null && target < LOW_TARGET_KCAL && (
+          <p className="rounded-lg border border-destructive/40 p-3 text-sm">
+            Your target is under 1,200 kcal. Please keep it only if a doctor or dietitian is following you.
+          </p>
+        )}
+
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <Macro label="Protein" value={`${totals.protein_g} g`} />
           <Macro label="Carbs" value={`${totals.carbs_g} g`} />
@@ -84,7 +92,16 @@ export function DaySummary({ totals, target, dayLabel, mealCount, busy, onSaveTa
                 Cancel
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">Leave it empty to track without a target. Between 500 and 10,000 kcal.</p>
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={advised} onChange={(e) => setAdvised(e.target.checked)} />
+              A doctor or dietitian has advised this target
+            </label>
+            {draft !== "" && Number(draft) < LOW_TARGET_KCAL && (
+              <p role="alert" className="text-destructive">
+                Under 1,200 kcal a day is very low. It can harm your health without medical supervision. If food or weight worries you, talk to a doctor.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">Leave it empty to track without a target. Between 500 and 10,000 kcal. Under 18, set a target only on medical advice.</p>
           </form>
         ) : (
           <Button

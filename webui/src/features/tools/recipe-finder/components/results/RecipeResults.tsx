@@ -13,6 +13,9 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { cn } from "@/lib/utils";
 import type { Recipe, RecipeFinderResult } from "../../types";
 import { plainStep, recipesToMarkdown } from "../../lib/markdown";
+import { CookMode } from "../cooking/CookMode";
+import { FoodSafetyRules } from "../cooking/FoodSafetyRules";
+import { MadeIt } from "../cooking/MadeIt";
 
 // Theme tokens only. The label text carries the difficulty, so colour is not the only signal.
 const DIFFICULTY_CLASS: Record<Recipe["difficulty"], string> = {
@@ -96,6 +99,11 @@ function RecipeCard({ recipe, index }: { recipe: Recipe; index: number }) {
             </div>
           </div>
         )}
+
+        <div className="flex flex-wrap items-start gap-2 border-t pt-4">
+          <CookMode name={recipe.name} steps={recipe.steps.map(plainStep)} />
+          <MadeIt name={recipe.name} total_time={recipe.total_time} steps={recipe.steps.map(plainStep)} />
+        </div>
         </div>
       </details>
       </CardContent>
@@ -130,6 +138,7 @@ export function RecipeResults({
           ingredients. Check every label before you cook or eat.
         </p>
       )}
+      <FoodSafetyRules />
       <MarkdownContent size="compact" content={result.summary} />
 
       {result.recipes.length ? (

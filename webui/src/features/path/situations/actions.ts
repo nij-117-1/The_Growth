@@ -3,9 +3,11 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { activePath } from "../lib/paths";
 import { readPaths } from "../lib/store";
 import { PACKS, type ActionResult } from "../types";
@@ -20,6 +22,9 @@ const COMMON = [
   "If the situation asks for something unsuitable or harmful, say kindly that you cannot practise that and suggest a suitable version.",
   "Set safetyConcern to true only if the learner seems to be in real danger or to threaten real harm to someone (self-harm, violence, abuse). A difficult topic inside the role play, such as illness or bad news, is not danger.",
 ].join(" ");
+
+const GROUP =
+  "This is a group scene. Play all the named teammates: in a reply, write each speaker's words as 'Name: words', at most two speakers, with one quieter person and one who talks over others. In feedback, say whether the learner included everyone and agreed who does what.";
 
 const replySchema = z.object({
   safetyConcern: z.boolean(),
@@ -51,7 +56,7 @@ async function ask<S extends z.ZodType>(input: TalkInput, task: string, schema: 
   const result = await runStructured({
     client,
     modelName,
-    instructions: `${task} ${COMMON}`,
+    instructions: `${task} ${COMMON} ${scenario?.group ? GROUP : ""}`,
     sections: [
       { label: "Kind of field", value: PACKS[pack].name },
       { label: "The learner's field", value: path?.pack === pack ? path.field : "" },
@@ -124,6 +129,7 @@ export async function feedbackAction(input: TalkInput): Promise<ActionResult<Fee
       } catch {
         // The person still gets the feedback; the screen says it was not saved.
       }
+      await recordActivity(result.username, [{ key: `path:situation:${record.id}`, day: dateKey(new Date()), at: record.createdAt, source: "path", area: "people", proof: "session", label: "Situation practice" }]);
     }
     return { ok: true, data: { feedback, safetyConcern, saved } };
   } catch {
@@ -137,6 +143,7 @@ export async function deleteFeedbackAction(id: string): Promise<ActionResult<nul
     const parsed = z.string().min(1).max(64).safeParse(id);
     if (!parsed.success) return { ok: false, error: "Could not delete. Reload the page and try again." };
     await updateSaved(identity.username, (list) => list.filter((item) => item.id !== parsed.data));
+    await removeActivity(identity.username, [`path:situation:${parsed.data}`]);
     return { ok: true, data: null };
   } catch {
     return { ok: false, error: "Could not delete. Try again." };

@@ -1,6 +1,7 @@
 /** Pure rules for Task of the Day: input checks, history, the no-AI choices and AI clean-up. No server imports. */
 import { isValidDay } from "../../practice-log/lib/dates";
 import { safeLine } from "../../martial-arts/lib/plan";
+import type { SkillRisk } from "../../../master-subject/lib/risk";
 import { MASTER_SUBJECT_LEVELS, type MasterSubjectKind } from "../../../master-subject/types";
 import {
   FEELS,
@@ -79,7 +80,7 @@ export function normalizeState(raw: unknown): TaskState {
   const options = (Array.isArray(o.options) ? o.options : []).flatMap((x) => toOption(x) ?? []);
   const pain = PAIN_LEVELS.find((p) => p === o.pain);
   const offer: Offer | null =
-    options.length && pain && isValidDay(o.date) ? { date: o.date, pain, source: o.source === "ai" ? "ai" : "basic", options } : null;
+    options.length && pain && isValidDay(o.date) ? { date: o.date, pain, source: o.source === "ai" || o.source === "fixed" ? o.source : "basic", options } : null;
   return { form: checkForm(r.form), offer, history: history.slice(0, HISTORY_SIZE) };
 }
 
@@ -91,6 +92,33 @@ export function startTask(history: readonly DailyTask[], option: TaskOption, id:
 
 export function withdrawOpen(history: readonly DailyTask[], date: string): DailyTask[] {
   return history.filter((t) => !(t.status === "open" && t.date === date));
+}
+
+const DRY_LAND: Record<"water" | "first-aid", [string, string[], string][]> = {
+  water: [
+    ["Learn one water safety rule", ["Read one safety step on your swimming ladder.", "Say it aloud from memory."], "You can explain it without looking."],
+    ["Practise the rescue decision", ["Picture someone in trouble in the water.", "Say what you would do: call for help, then reach or throw. Do not go in."], "Your first action was calling for help."],
+    ["Plan your next supervised swim", ["Find a lifeguarded pool or a lesson time.", "Note who will go with you."], "You have a place, a time and a person."],
+  ],
+  "first-aid": [
+    ["Recall the first actions", ["Open your first aid ladder and read one step.", "Close it and say the first two actions aloud."], "Calling for help was one of them."],
+    ["Try a first aid scene", ["Open Safety drills and answer the first aid scenes."], "You can say why each answer is right."],
+    ["Check your course date", ["Open Safety drills and courses.", "Note when your course is, or when your certificate expires."], "You know the next date."],
+  ],
+};
+
+/** Water and first aid subjects get only these dry-land choices, never AI-written practice. */
+export function supervisedOptions(risk: SkillRisk | null, minutes: TaskForm["minutes"]): TaskOption[] | null {
+  if (risk !== "water" && risk !== "first-aid") return null;
+  return DRY_LAND[risk].map(([title, steps, selfCheck], i) => ({
+    id: `fixed-${i}`,
+    kind: OPTION_KINDS[i]!,
+    title,
+    why: "Safe to do alone, on dry land. Practical skills need a qualified instructor.",
+    steps,
+    selfCheck,
+    minutes: i === 2 ? LIGHT_MINUTES : minutes,
+  }));
 }
 
 /** Fixed choices used when the AI is unavailable. They never invent technique for the subject. */

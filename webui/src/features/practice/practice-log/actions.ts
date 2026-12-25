@@ -6,6 +6,7 @@
  */
 "use server";
 
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { debriefSession } from "./lib/debrief";
@@ -70,6 +71,12 @@ export async function savePracticeSessionAction(input: unknown, clientToday?: st
 
     if (missing) return { ok: false, error: "That session no longer exists. Reload the page." };
     if (full) return { ok: false, error: `You have reached ${LIMITS.maxSessionsPerSubject} sessions for this subject. Delete old ones first.` };
+    // Entries added by My Path are already in the activity log.
+    if (!savedId.startsWith("path-")) {
+      await recordActivity(username, [
+        { key: `practice-log:${savedId}`, day: value.date, at: null, source: "practice", area: "craft", proof: "self", label: "Practice session", minutes: value.minutes },
+      ]);
+    }
     return { ok: true, data: await loadPracticeLogData(username, clientToday), savedId };
   } catch (error) {
     return fail(error, "Could not save the session.");
@@ -83,6 +90,7 @@ export async function deletePracticeSessionAction(id: string, clientToday?: stri
     const scope = await getMasterSubjectScope(username);
     if (!scope.activeId) return { ok: false, error: NO_SUBJECT };
     await updateSessions(username, scope, (current) => current.filter((s) => s.id !== id));
+    await removeActivity(username, [`practice-log:${id}`]);
     return { ok: true, data: await loadPracticeLogData(username, clientToday) };
   } catch (error) {
     return fail(error, "Could not delete the session.");

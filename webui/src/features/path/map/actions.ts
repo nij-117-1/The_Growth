@@ -55,7 +55,7 @@ export async function createPathAction(input: SetupInput): Promise<ActionResult<
     const { now, mode, ...details } = parsed.data;
     if ((await readPaths(username)).paths.length >= LIMITS.paths) return { ok: false, error: TOO_MANY };
 
-    let plain = templateStages(details.pack, details.field);
+    let plain = templateStages(details.pack, details.field, details.goal);
     let sources: CareerPath["sources"] = [];
     let searched = true;
     if (mode === "ai") {

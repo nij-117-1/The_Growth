@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { localDay } from "../../practice-log/lib/dates";
 import { makeSessionAction } from "../actions";
-import { SHARP_PAIN_MESSAGE } from "../lib/plan";
+import { hasRedFlag, RED_FLAG_MESSAGE, SHARP_PAIN_MESSAGE } from "../lib/plan";
 import { LIMITS, PAIN_LEVELS, SESSION_MINUTES, type MartialArtsData, type PainLevel } from "../types";
 import { callCoach, choiceClass, errorClass, REST_MESSAGE } from "./shared";
 
@@ -31,17 +31,19 @@ export function SessionCheckIn({ disabled, replacing, unfinished, onWithdrawn, o
   const [minutes, setMinutes] = useState<number>(SESSION_MINUTES[1]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const sharp = pain === "sharp";
+  const [symptoms, setSymptoms] = useState(false);
+  const redFlag = symptoms || (pain !== "none" && hasRedFlag(painWhere));
+  const sharp = pain === "sharp" || redFlag;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if ((sharp && !unfinished) || pending) return;
     setError(null);
     startTransition(async () => {
-      const r = await callCoach(() => makeSessionAction({ pain, painWhere: pain === "none" ? "" : painWhere.trim(), minutes }, localDay(new Date())));
+      const r = await callCoach(() => makeSessionAction({ pain, painWhere: pain === "none" ? "" : painWhere.trim(), minutes, redFlag }, localDay(new Date())));
       if (r.ok) onData(r.data);
       // The server refuses sharp pain and withdraws the unfinished plan; the rest message is already on screen.
-      else if (sharp && r.error === SHARP_PAIN_MESSAGE) onWithdrawn();
+      else if (sharp && (r.error === SHARP_PAIN_MESSAGE || r.error === RED_FLAG_MESSAGE)) onWithdrawn();
       else {
         setError(r.error);
         if (pain !== "none" && unfinished) onStale();
@@ -74,9 +76,14 @@ export function SessionCheckIn({ disabled, replacing, unfinished, onWithdrawn, o
         </div>
       ) : null}
 
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={symptoms} onChange={(e) => setSymptoms(e.target.checked)} disabled={pending} className="size-5 shrink-0" />
+        Chest pain, dizziness, fainting, breathlessness or a recent knock to the head
+      </label>
+
       {sharp ? (
         <p role="alert" className={errorClass}>
-          {REST_MESSAGE}
+          {redFlag ? RED_FLAG_MESSAGE : REST_MESSAGE}
         </p>
       ) : (
         <fieldset disabled={pending}>

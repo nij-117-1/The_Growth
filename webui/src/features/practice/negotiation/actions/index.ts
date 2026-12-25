@@ -10,6 +10,9 @@
 "use server";
 
 import type { z } from "zod";
+import { recordActivity } from "@/features/activity-log/lib/store";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { ModelTier } from "@/features/ai/types";
@@ -161,6 +164,11 @@ export async function evaluateSessionAction(input: EvaluateSessionRequest): Prom
       toolDescription: "Return the overall score, the category scores, and the written feedback for the session.",
       orderRule: evaluationOrder,
     });
+    const { username } = await validateIdentity();
+    await recordActivity(username, [{
+      key: `practice:negotiation:${data.scenario.id}`.slice(0, 120), day: dateKey(new Date()), at: new Date().toISOString(),
+      source: "practice", area: "people", proof: "session", label: "Negotiation practice",
+    }]);
     return { ...output, status: "success" };
   });
 }
