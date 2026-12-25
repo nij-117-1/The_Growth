@@ -11,11 +11,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getPageModelState, selectPageModel } from "../actions/profiles";
 import {
   AI_PAGE_COOKIE,
   AI_PROFILES_CHANGED_EVENT,
+  MODEL_TIER_HINTS,
   MODEL_TIER_LABELS,
   MODEL_TIERS,
   type AiProfileOption,
@@ -110,24 +119,52 @@ function TierPicker({ tier, profiles, selectedId, disabled, onChoose }: TierPick
   // Only show a value the list contains. Otherwise the picker would look empty for a model in use.
   const value = profiles.some((p) => p.id === selectedId) ? (selectedId ?? undefined) : undefined;
 
+  // Profiles marked for one tier are listed under that tier's heading, with its hint. Profiles
+  // with no tier (shared keys that can serve either tier) get their own group.
+  const tierProfiles = profiles.filter((p) => p.tier === tier);
+  const anyTierProfiles = profiles.filter((p) => p.tier === null);
+  const hint = MODEL_TIER_HINTS[tier];
+
   return (
     <div className="flex min-w-0 items-center gap-1">
       <span className="hidden whitespace-nowrap text-xs text-muted-foreground max-md:inline min-[1700px]:inline">{label}</span>
       <Select value={value} onValueChange={onChoose} disabled={disabled}>
         <SelectTrigger
           className="h-11 w-32 min-w-0 max-md:w-full md:h-8 md:max-lg:w-24 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-40"
-          aria-label={`${label} model for this page`}
-          title={`${label} model for this page`}
+          aria-label={`${label} model for this page. ${hint}`}
+          title={`${label} model: ${hint}`}
         >
           <SelectValue placeholder="Not set" />
         </SelectTrigger>
         <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
-          {profiles.map((profile) => (
-            <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
-              {profile.name}
-              {profile.isDefault ? " (default)" : ""}
-            </SelectItem>
-          ))}
+          {tierProfiles.length > 0 && (
+            <SelectGroup>
+              <SelectLabel className="whitespace-normal text-xs leading-snug">
+                <span className="font-semibold text-foreground">{label} model</span>
+                <span className="block text-muted-foreground">{hint}</span>
+              </SelectLabel>
+              {tierProfiles.map((profile) => (
+                <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
+                  {profile.name}
+                  {profile.isDefault ? " (default)" : ""}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          )}
+          {anyTierProfiles.length > 0 && (
+            <SelectGroup>
+              <SelectLabel className="whitespace-normal text-xs leading-snug">
+                <span className="font-semibold text-foreground">Either tier</span>
+                <span className="block text-muted-foreground">Shared models that can serve light or complex tasks.</span>
+              </SelectLabel>
+              {anyTierProfiles.map((profile) => (
+                <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
+                  {profile.name}
+                  {profile.isDefault ? " (default)" : ""}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          )}
         </SelectContent>
       </Select>
     </div>

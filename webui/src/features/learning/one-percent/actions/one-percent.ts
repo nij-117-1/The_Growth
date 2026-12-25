@@ -14,7 +14,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import {
@@ -81,8 +81,14 @@ function toView(session: OnePercentSession): OnePercentSessionView {
   return view as OnePercentSessionView;
 }
 
-async function requireSession(id: string, owner: string): Promise<OnePercentSession> {
+/** The path when it is the owner's and under the active master subject. */
+async function readScoped(id: string, owner: string): Promise<OnePercentSession | null> {
   const session = await readSession(id, owner);
+  return session && inMasterSubjectScope(session, await getMasterSubjectScope(owner)) ? session : null;
+}
+
+async function requireSession(id: string, owner: string): Promise<OnePercentSession> {
+  const session = await readScoped(id, owner);
   if (!session) throw new Error(SESSION_MISSING);
   return session;
 }
@@ -188,7 +194,7 @@ export async function listOnePercentSessionsAction(): Promise<SessionList> {
 
 export async function getOnePercentSessionAction(id: string): Promise<OnePercentSessionView | null> {
   const owner = await ownerOf();
-  const session = await readSession(id, owner);
+  const session = await readScoped(id, owner);
   return session ? toView(session) : null;
 }
 

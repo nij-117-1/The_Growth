@@ -1,8 +1,6 @@
-/** Read-only tools over the user's PDF library. Same folder and subject scope as the reader pages. */
+/** Read-only tools over the user's PDF library. Same folder as the reader pages. */
 import path from "node:path";
 import { z } from "zod";
-import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { rankPages, tokenize } from "@/features/reader/lib/ask";
 import { pageTexts } from "@/features/reader/lib/text-index";
 import type { DocMeta, Mark } from "@/features/reader/types";
@@ -21,18 +19,14 @@ function readerRoot(username: string): string {
 
 async function visibleDocs(username: string): Promise<DocMeta[]> {
   const root = readerRoot(username);
-  const [index, scope] = await Promise.all([
-    readJsonFileStrict<{ docs: DocMeta[] }>(path.join(root, "index.json"), { docs: [] }),
-    getMasterSubjectScope(username),
-  ]);
+  const index = await readJsonFileStrict<{ docs: DocMeta[] }>(path.join(root, "index.json"), { docs: [] });
   return index.docs
-    .filter((doc) => scope.activeId === null || inMasterSubjectScope(doc, scope))
     .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt));
 }
 
 async function findDoc(username: string, id: string): Promise<DocMeta> {
   const doc = (await visibleDocs(username)).find((item) => item.id === id);
-  if (!doc) throw new Error("No such document in the current subject.");
+  if (!doc) throw new Error("No such document.");
   return doc;
 }
 

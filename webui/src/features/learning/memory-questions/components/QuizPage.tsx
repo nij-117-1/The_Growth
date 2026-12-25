@@ -24,7 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { answerAndPickNextAction, pickQuizQuestionAction } from "../actions/crud";
-import { bumpQuizSession, EMPTY_SESSION, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
+import { bumpQuizSession, EMPTY_SESSION, QUIZ_SESSION_KEY, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import type { MemoryQuestion, QuizMode, QuizPick, QuizPickParams } from "../types";
 import { CaughtUpPanel, EarlyDonePanel, SessionSummary } from "./QuizStates";
 
@@ -58,6 +59,7 @@ export function QuizPage({ topic }: { topic?: string }) {
   const [session, setSession] = useState<QuizSessionCounts>(EMPTY_SESSION);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState<RetryStep | null>(null);
+  const quizKey = useSubjectStorageKey()(QUIZ_SESSION_KEY);
   const [isPending, startTransition] = useTransition();
   // Synchronous guard: blocks a second grade or skip before React re-renders.
   const inFlight = useRef(false);
@@ -91,11 +93,11 @@ export function QuizPage({ topic }: { topic?: string }) {
           correct: step.correct,
           next: step.next,
         }));
-        setSession(bumpQuizSession(step.correct ? "knew" : "missed"));
+        setSession(bumpQuizSession(quizKey, step.correct ? "knew" : "missed"));
         setPick(next);
       } else {
         const next = unwrap(await pickQuizQuestionAction(step.next));
-        if (step.countSkip) setSession(bumpQuizSession("skipped"));
+        if (step.countSkip) setSession(bumpQuizSession(quizKey, "skipped"));
         setPick(next);
       }
       setRevealed(false);
@@ -108,7 +110,7 @@ export function QuizPage({ topic }: { topic?: string }) {
       );
       setRetry(step);
     }
-  }, []);
+  }, [quizKey]);
 
   const run = useCallback(
     (step: RetryStep) => {
@@ -132,7 +134,7 @@ export function QuizPage({ topic }: { topic?: string }) {
     startTransition(async () => {
       try {
         const next = unwrap(await pickQuizQuestionAction({ mode: "due", excludeId: null, skipIds: [], label: topic }));
-        setSession(readQuizSession());
+        setSession(readQuizSession(quizKey));
         setPick(next);
       } catch (err) {
         setLoadError(messageOf(err, "Could not load a question."));
@@ -140,7 +142,7 @@ export function QuizPage({ topic }: { topic?: string }) {
         setLoaded(true);
       }
     });
-  }, [topic]);
+  }, [topic, quizKey]);
 
   useEffect(() => {
     runLoad();
@@ -210,7 +212,7 @@ export function QuizPage({ topic }: { topic?: string }) {
   }
 
   function startNewSession() {
-    setSession(resetQuizSession());
+    setSession(resetQuizSession(quizKey));
   }
 
   // Keyboard review loop: Space or S shows the answer, then K (knew it) or M (missed it).

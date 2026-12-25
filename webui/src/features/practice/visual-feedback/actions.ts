@@ -68,7 +68,6 @@ export async function generateFeedbackAction(file: File | null, input: unknown):
       toolDescription: "Return the observations, a 1-5 rating per rubric criterion, strengths, fixes, a drill and the limits of a photo.",
       orderRule: feedbackOrder,
       temperature: TEMPERATURE,
-      masterSubject: scope.subject,
     });
     if (!result.ok) {
       console.error("Visual feedback failed:", result.error);

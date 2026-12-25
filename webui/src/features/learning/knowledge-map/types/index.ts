@@ -82,6 +82,8 @@ export type MapSource = z.infer<typeof MapSourceSchema>;
 export const KnowledgeMapSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
+  /** The master subject the map belongs to. Untagged maps belong to the oldest subject. */
+  masterSubjectId: z.string().optional(),
   subject: z.string().min(1, "Give the map a subject").max(SUBJECT_MAX),
   root: KnowledgeNodeSchema,
   source: MapSourceSchema.optional(),

@@ -7,7 +7,7 @@
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { newSeed } from "@/lib/seed";
 import { stripUnlistedLinks } from "@/features/learning/resource-suggestor/lib/sources";
 import { normalizeNewsUrl, type NewsHit } from "./parse-news";

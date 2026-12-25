@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { appendTasks, describeAppend, listHistory } from "./lib/learning-tasks";
 import { normalizeGuideTasks } from "./lib/normalize";
@@ -68,7 +68,7 @@ export async function saveLearningTaskList(tasks: LearningTask[], subjectId: str
 export async function loadLearningTaskDraft(): Promise<ActionResult<GenerateDraft>> {
   try {
     const identity = await getCurrentIdentity();
-    return { ok: true, data: await readGenerateDraft(identity.username) };
+    return { ok: true, data: await readGenerateDraft(identity.username, await getMasterSubjectScope(identity.username)) };
   } catch (error) {
     return failure(error);
   }
@@ -77,7 +77,7 @@ export async function loadLearningTaskDraft(): Promise<ActionResult<GenerateDraf
 export async function saveLearningTaskDraft(draft: GenerateDraft): Promise<ActionResult> {
   try {
     const identity = await getCurrentIdentity();
-    await writeGenerateDraft(identity.username, draft);
+    await writeGenerateDraft(identity.username, draft, await getMasterSubjectScope(identity.username));
     return { ok: true, data: undefined };
   } catch (error) {
     return failure(error);
@@ -132,7 +132,7 @@ export async function generateLearningTasks(input: TaskFormValues): Promise<Acti
     const batch = normalizeGuideTasks(result.data);
     // Saved here as well as by the page, so the tasks survive if the user left while they were written.
     if (batch.tasks.length > 0) {
-      await writeGenerateDraft(identity.username, { form: values, batch }).catch((error: unknown) => {
+      await writeGenerateDraft(identity.username, { form: values, batch }, scope).catch((error: unknown) => {
         console.error("[learning-tasks] Could not save the generated batch:", error);
       });
     }

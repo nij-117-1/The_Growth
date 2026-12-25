@@ -17,7 +17,6 @@ import type { ReadableStream as NodeWebStream } from "node:stream/web";
 import { dataLocationFromEnv } from "@/lib/data-dir";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { readJsonFileStrict, updateJsonFile } from "@/features/user-data/lib/json-file";
 import { applyOps } from "./geometry";
 import { DocIdSchema, type DocMeta, type Mark, type MarkOp } from "../types";
@@ -51,11 +50,9 @@ async function readIndex(root: string): Promise<Index> {
 }
 
 export async function listDocuments(): Promise<DocMeta[]> {
-  const { username, root } = await currentReader();
-  const [index, scope] = await Promise.all([readIndex(root), getMasterSubjectScope(username)]);
-  // With no subject set up there is nothing to filter by.
+  const { root } = await currentReader();
+  const index = await readIndex(root);
   return index.docs
-    .filter((doc) => scope.activeId === null || inMasterSubjectScope(doc, scope))
     .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt));
 }
 

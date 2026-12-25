@@ -10,7 +10,6 @@
 import { getLlmForCurrentUser, getCurrentIdentity } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
-import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { choiceText } from "@/lib/random-choice";
 import { WotdFormSchema, type ActionResult, type WotdFormValues, type WotdResponse } from "../types";
 import {
@@ -53,8 +52,7 @@ export async function wotdGenerateAction(input: WotdFormValues): Promise<ActionR
       sent && Math.abs(Date.parse(sent) - Date.parse(serverDay)) <= MAX_DATE_DRIFT_MS ? sent : serverDay;
 
     const identity = await getCurrentIdentity();
-    const subjectId = (await getMasterSubjectScope(identity.username)).activeId;
-    const key = subjectId ? `${settingsKey(values)}@${subjectId}` : settingsKey(values);
+    const key = settingsKey(values);
 
     let avoid: string[] = [];
     try {
@@ -102,7 +100,6 @@ export async function wotdGenerateAction(input: WotdFormValues): Promise<ActionR
       date: today,
       target_language: values.target_language,
       native_language: values.native_language,
-      ...(subjectId ? { masterSubjectId: subjectId } : {}),
     };
     try {
       return { ok: true, data: await saveTodaysWord(today, key, word) };

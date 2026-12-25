@@ -119,7 +119,7 @@ async function loadBranch(username: string, ref: ImportRef): Promise<{ branch: I
     }
     case "one-percent": {
       const session = await readSession(ref.id, username);
-      const plan = session && currentPlan(session.versions);
+      const plan = session && inMasterSubjectScope(session, await getMasterSubjectScope(username)) && currentPlan(session.versions);
       if (!session || !plan) return null;
       const sections = PLAN_SECTIONS.map((section) => ({ title: section.title, body: plan[section.id] }));
       return { branch: planBranch(session.form.field, sections), module: "one-percent" };

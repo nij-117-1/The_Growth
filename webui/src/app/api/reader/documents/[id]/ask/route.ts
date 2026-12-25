@@ -6,7 +6,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type OpenAI from "openai";
 import { AiNotConfiguredError, getLlmForCurrentUser, type ResolvedAi } from "@/features/ai/lib/llm";
-import { currentMasterSubject, masterSubjectPromptBlock } from "@/features/master-subject/lib/context";
 import { AskSchema, pickPages, type AskEvent, type AskRequest, type PageText } from "@/features/reader/lib/ask";
 import { currentReader, getDocument, ReaderError } from "@/features/reader/lib/store";
 import { pageTexts } from "@/features/reader/lib/text-index";
@@ -69,7 +68,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (error instanceof AiNotConfiguredError) return NextResponse.json({ error: error.message }, { status: 400 });
     throw error;
   }
-  const subject = masterSubjectPromptBlock(await currentMasterSubject());
 
   const encoder = new TextEncoder();
   let closed = false;
@@ -116,7 +114,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           {
             model: llm.modelName,
             stream: true,
-            messages: [{ role: "system", content: `${INSTRUCTIONS}${subject}` }, ...ask.history, { role: "user", content }],
+            messages: [{ role: "system", content: INSTRUCTIONS }, ...ask.history, { role: "user", content }],
           },
           { signal: request.signal },
         );

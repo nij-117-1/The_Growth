@@ -1,13 +1,16 @@
 // src/features/learning/knowledge-map/lib/db.ts
 /**
  * Per-user storage for knowledge maps. Server-only. One file per user in the "knowledge-maps"
- * namespace. Maps are not tied to the master subject: each map carries its own subject.
+ * namespace. A map belongs to the master subject active when it was created, and is listed and read
+ * only under that subject. (`subject` is the map's own title.)
  *
  * Saves are checked against the map's version inside the file lock, so two saves from two tabs
  * cannot both win. The loser gets the latest saved map back and nothing is written.
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { KnowledgeMapSchema, MAX_MAPS, type KnowledgeMap, type KnowledgeNode, type MapSource } from "../types";
 import { newNode } from "./node-ops";
@@ -67,13 +70,12 @@ async function updateFile(username: string, change: (file: MapFile) => void | Pr
 }
 
 export async function listMaps(username: string): Promise<KnowledgeMap[]> {
-  const file = await readFile(username);
-  return [...file.maps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const [file, scope] = await Promise.all([readFile(username), getMasterSubjectScope(username)]);
+  return file.maps.filter((map) => inMasterSubjectScope(map, scope)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function getMap(username: string, id: string): Promise<KnowledgeMap | null> {
-  const file = await readFile(username);
-  return file.maps.find((map) => map.id === id) ?? null;
+  return (await listMaps(username)).find((map) => map.id === id) ?? null;
 }
 
 /** Starts a map with one origin node, or with an imported branch as its starting tree. */
@@ -82,10 +84,13 @@ export async function createMap(
   subject: string,
   imported?: { root: KnowledgeNode; source: MapSource },
 ): Promise<KnowledgeMap> {
+  const scope = await getMasterSubjectScope(username);
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
   const now = new Date().toISOString();
   const map: KnowledgeMap = {
     id: randomUUID(),
     owner: username,
+    masterSubjectId: scope.activeId,
     subject,
     root: imported ? { ...imported.root, title: subject } : newNode(subject),
     ...(imported ? { source: imported.source } : {}),
@@ -94,7 +99,7 @@ export async function createMap(
     version: 0,
   };
   await updateFile(username, (file) => {
-    if (file.maps.length >= MAX_MAPS) throw new Error(`You can keep up to ${MAX_MAPS} knowledge maps. Delete one to make room.`);
+    if (file.maps.filter((item) => inMasterSubjectScope(item, scope)).length >= MAX_MAPS) throw new Error(`You can keep up to ${MAX_MAPS} knowledge maps. Delete one to make room.`);
     file.maps.unshift(map);
   });
   return map;
@@ -115,6 +120,8 @@ export async function saveMap(username: string, next: KnowledgeMap, expectedVers
       const saved: KnowledgeMap = {
         ...next,
         owner: username,
+        // Fixed at creation, whatever the client sends.
+        masterSubjectId: stored.masterSubjectId,
         createdAt: stored.createdAt,
         version: stored.version + 1,
       };

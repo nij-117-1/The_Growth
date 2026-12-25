@@ -6,7 +6,7 @@
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import type { SkillArchitectRequest, SkillArchitectResponse } from "../types";
 
 const INSTRUCTIONS = `You are an expert Skill Architect and "Root Skill Teller".

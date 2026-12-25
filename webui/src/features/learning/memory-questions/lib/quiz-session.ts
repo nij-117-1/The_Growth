@@ -13,16 +13,17 @@ export interface QuizSessionCounts {
 
 export const EMPTY_SESSION: QuizSessionCounts = { knew: 0, missed: 0, skipped: 0 };
 
-const STORAGE_KEY = "memory-quiz-session";
+/** Base key. Callers pass the active subject's version of it. */
+export const QUIZ_SESSION_KEY = "memory-quiz-session";
 
 function countOf(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
-export function readQuizSession(): QuizSessionCounts {
+export function readQuizSession(key: string): QuizSessionCounts {
   if (typeof window === "undefined") return EMPTY_SESSION;
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(key);
     if (!raw) return EMPTY_SESSION;
     const parsed = JSON.parse(raw) as Partial<Record<keyof QuizSessionCounts, unknown>>;
     return { knew: countOf(parsed.knew), missed: countOf(parsed.missed), skipped: countOf(parsed.skipped) };
@@ -31,23 +32,23 @@ export function readQuizSession(): QuizSessionCounts {
   }
 }
 
-function writeQuizSession(counts: QuizSessionCounts): void {
+function writeQuizSession(key: string, counts: QuizSessionCounts): void {
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(counts));
+    window.sessionStorage.setItem(key, JSON.stringify(counts));
   } catch {
     // Storage is blocked or full. The counts still show for this page visit.
   }
 }
 
 /** Adds one to a count and returns the new totals. */
-export function bumpQuizSession(kind: keyof QuizSessionCounts): QuizSessionCounts {
-  const current = readQuizSession();
+export function bumpQuizSession(key: string, kind: keyof QuizSessionCounts): QuizSessionCounts {
+  const current = readQuizSession(key);
   const next = { ...current, [kind]: current[kind] + 1 };
-  writeQuizSession(next);
+  writeQuizSession(key, next);
   return next;
 }
 
-export function resetQuizSession(): QuizSessionCounts {
-  writeQuizSession(EMPTY_SESSION);
+export function resetQuizSession(key: string): QuizSessionCounts {
+  writeQuizSession(key, EMPTY_SESSION);
   return EMPTY_SESSION;
 }

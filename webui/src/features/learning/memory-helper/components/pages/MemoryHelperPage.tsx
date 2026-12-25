@@ -19,6 +19,7 @@ import { FormActions } from "@/features/learning/explainer/components/FormAction
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { MemoryRequestFormSchema, type MemoryResponse } from "../../types";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import { memoryProcessAction } from "../../actions/process";
 import { MemoryProcessResult } from "../results/MemoryProcessResult";
 import { techniqueDescriptions, techniqueOptions } from "../../lib/options";
@@ -30,9 +31,9 @@ const STORAGE_KEY = "learning.memory-helper.process.v1";
 const GENERATED_FROM_KEY = "learning.memory-helper.generated-from.v1";
 const TOPIC_MAX = 2000;
 
-function readGeneratedFrom(): MemoryRequestFormValues | null {
+function readGeneratedFrom(key: string): MemoryRequestFormValues | null {
   try {
-    const raw = window.localStorage.getItem(GENERATED_FROM_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = MemoryRequestFormSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
@@ -41,10 +42,10 @@ function readGeneratedFrom(): MemoryRequestFormValues | null {
   }
 }
 
-function writeGeneratedFrom(values: MemoryRequestFormValues | null) {
+function writeGeneratedFrom(key: string, values: MemoryRequestFormValues | null) {
   try {
-    if (values) window.localStorage.setItem(GENERATED_FROM_KEY, JSON.stringify(values));
-    else window.localStorage.removeItem(GENERATED_FROM_KEY);
+    if (values) window.localStorage.setItem(key, JSON.stringify(values));
+    else window.localStorage.removeItem(key);
   } catch {
     // Storage blocked or full: the saved set falls back to the current form values.
   }
@@ -53,18 +54,18 @@ function writeGeneratedFrom(values: MemoryRequestFormValues | null) {
 // The saved set made from the current result. Progress is kept on that set, so this links them.
 const SAVED_SET_KEY = "learning.memory-helper.saved-set.v1";
 
-function readSavedSetId(): string | null {
+function readSavedSetId(key: string): string | null {
   try {
-    return window.localStorage.getItem(SAVED_SET_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeSavedSetId(id: string | null) {
+function writeSavedSetId(key: string, id: string | null) {
   try {
-    if (id) window.localStorage.setItem(SAVED_SET_KEY, id);
-    else window.localStorage.removeItem(SAVED_SET_KEY);
+    if (id) window.localStorage.setItem(key, id);
+    else window.localStorage.removeItem(key);
   } catch {
     // Storage blocked or full: the saved link is lost on reload, the set itself is kept.
   }
@@ -76,6 +77,9 @@ const DEFAULTS: MemoryRequestFormValues = {
 };
 
 export function MemoryHelperPage() {
+  const subjectKey = useSubjectStorageKey();
+  const generatedFromKey = subjectKey(GENERATED_FROM_KEY);
+  const savedSetKey = subjectKey(SAVED_SET_KEY);
   const persisted = usePersistedForm<MemoryRequestFormValues, MemoryResponse>({
     schema: MemoryRequestFormSchema,
     storageKey: STORAGE_KEY,
@@ -90,9 +94,9 @@ export function MemoryHelperPage() {
   const [progressError, setProgressError] = useState<string | null>(null);
   const commitGeneratedFrom = (values: MemoryRequestFormValues | null) => {
     setGeneratedFrom(values);
-    writeGeneratedFrom(values);
+    writeGeneratedFrom(generatedFromKey, values);
     setSavedSetId(null);
-    writeSavedSetId(null);
+    writeSavedSetId(savedSetKey, null);
     setProgressError(null);
   };
 
@@ -106,24 +110,24 @@ export function MemoryHelperPage() {
   });
 
   useEffect(() => {
-    const stored = readGeneratedFrom();
+    const stored = readGeneratedFrom(generatedFromKey);
     if (stored) startTransition(() => setGeneratedFrom(stored));
-    const storedSetId = readSavedSetId();
+    const storedSetId = readSavedSetId(savedSetKey);
     if (storedSetId) startTransition(() => setSavedSetId(storedSetId));
-  }, []);
+  }, [generatedFromKey, savedSetKey]);
 
   // Opening the page with a saved result: take the done steps from the saved set, which is
   // the source of truth (the revision page may have changed them since).
   const setPersistedResult = persisted.setResult;
   useEffect(() => {
-    const storedId = readSavedSetId();
+    const storedId = readSavedSetId(savedSetKey);
     if (!storedId) return;
     let cancelled = false;
     getMemorySetAction(storedId)
       .then(({ set }) => {
         if (cancelled) return;
         if (!set) {
-          writeSavedSetId(null);
+          writeSavedSetId(savedSetKey, null);
           setSavedSetId(null);
           return;
         }
@@ -137,7 +141,7 @@ export function MemoryHelperPage() {
     return () => {
       cancelled = true;
     };
-  }, [setPersistedResult]);
+  }, [savedSetKey, setPersistedResult]);
 
   const errors = persisted.form.formState.errors;
   // persisted.result is updated on every success and by step progress, so it takes precedence over tool.data.
@@ -256,7 +260,7 @@ export function MemoryHelperPage() {
                 savedId={savedSetId}
                 onSaved={(id) => {
                   setSavedSetId(id);
-                  writeSavedSetId(id);
+                  writeSavedSetId(savedSetKey, id);
                 }}
               />
             </div>

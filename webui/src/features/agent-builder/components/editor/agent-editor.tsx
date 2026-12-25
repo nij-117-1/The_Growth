@@ -30,6 +30,7 @@ import type { PublicAgent, SkillConfig } from "../../lib/agent-store";
 import { INSTRUCTION_TEMPLATES } from "../../lib/instruction-templates";
 import { KEEP_CURRENT_MODEL } from "../../lib/model-choice";
 import { MarkdownEditor } from "../markdown-editor";
+import { PromptAssist } from "../prompt-assist";
 import { McpServersField } from "../mcp-servers-field";
 import { SkillsField, type SkillRow } from "../skills-field";
 import { TestPanel } from "./test-panel";
@@ -312,6 +313,14 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                     </DropdownMenu>
                   )
                 }
+              />
+              <PromptAssist
+                kind="agent"
+                idPrefix="agent"
+                value={instructions}
+                onChange={edit(setInstructions)}
+                name={name}
+                description={description}
               />
               <div className="space-y-1.5">
                 <Label htmlFor="agent-starters">Example questions (optional)</Label>

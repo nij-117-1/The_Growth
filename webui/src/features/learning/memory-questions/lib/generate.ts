@@ -6,7 +6,7 @@
  */
 import "server-only";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { GeneratedQuestionsSchema, type GeneratedQuestions } from "../types";
 
 const INSTRUCTIONS = `You write quiz questions for active recall. The learner reads the content once and will be quizzed later, so each question must test one specific fact from it.

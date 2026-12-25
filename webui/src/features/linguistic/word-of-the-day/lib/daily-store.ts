@@ -10,8 +10,6 @@
 import "server-only";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
-import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { WotdResponseSchema, type WotdResponse } from "../types";
 
 const NAMESPACE = "word-of-the-day";
@@ -54,12 +52,12 @@ export async function findTodaysWord(day: string, key: string): Promise<WotdResp
 }
 
 /**
- * Earlier words for the active master subject, newest day first, each word once.
+ * Earlier words newest day first, each word once.
  * Damaged entries are skipped.
  */
 export async function getPastWordsForCurrentUser(): Promise<WotdResponse[]> {
   const identity = await getCurrentIdentity();
-  const [days, scope] = await Promise.all([readDays(), getMasterSubjectScope(identity.username)]);
+  const days = await readDays();
   const seen = new Set<string>();
   const words: WotdResponse[] = [];
   for (const day of Object.keys(days).sort().reverse()) {
@@ -67,7 +65,6 @@ export async function getPastWordsForCurrentUser(): Promise<WotdResponse[]> {
       const parsed = WotdResponseSchema.safeParse(entry);
       if (!parsed.success) continue;
       const word = { ...parsed.data, date: parsed.data.date ?? day };
-      if (scope.activeId !== null && !inMasterSubjectScope(word, scope)) continue;
       const id = `${word.target_language ?? ""}|${word.word.toLowerCase()}`;
       if (seen.has(id)) continue;
       seen.add(id);

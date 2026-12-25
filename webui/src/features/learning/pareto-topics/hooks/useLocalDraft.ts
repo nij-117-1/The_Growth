@@ -2,8 +2,10 @@
 // src/features/learning/pareto-topics/hooks/useLocalDraft.ts
 /** Browser-only UI draft (localStorage) for the new-list form. Saved lists live on the server. */
 import { useEffect, useState } from "react";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 
-export function useLocalDraft<T>(key: string, defaults: T, normalize: (raw: unknown) => T) {
+export function useLocalDraft<T>(baseKey: string, defaults: T, normalize: (raw: unknown) => T) {
+  const key = useSubjectStorageKey()(baseKey);
   const [value, setValue] = useState<T>(defaults);
   const [ready, setReady] = useState(false);
 

@@ -57,6 +57,8 @@ interface Options {
   initial: Record<string, string>;
   /** First session only: read pre-server localStorage drafts as a fallback. */
   legacyFallback: boolean;
+  /** Where those drafts are read from and cleared. */
+  device: KeyValueStorage;
   onState: (state: SaveState, detail?: string) => void;
   onSaved: (updatedAt: string, name: string) => void;
 }
@@ -95,7 +97,7 @@ export class ServerSessionStorage implements KeyValueStorage {
   getItem(key: string): string | null {
     const hit = this.cache.get(key);
     if (hit !== undefined) return hit;
-    if (this.options.legacyFallback && !this.pending.has(key)) return deviceStorage.getItem(key);
+    if (this.options.legacyFallback && !this.pending.has(key)) return this.options.device.getItem(key);
     return null;
   }
 
@@ -106,7 +108,7 @@ export class ServerSessionStorage implements KeyValueStorage {
 
   removeItem(key: string): void {
     this.cache.delete(key);
-    if (this.options.legacyFallback) deviceStorage.removeItem(key);
+    if (this.options.legacyFallback) this.options.device.removeItem(key);
     this.queue(key, null);
   }
 
@@ -155,7 +157,7 @@ export class ServerSessionStorage implements KeyValueStorage {
         this.retries = 0;
         if (this.options.legacyFallback) {
           for (const [key, value] of Object.entries(batch)) {
-            if (value !== null) deviceStorage.removeItem(key);
+            if (value !== null) this.options.device.removeItem(key);
           }
         }
         if (this.disposed) {

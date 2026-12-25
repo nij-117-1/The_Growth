@@ -7,10 +7,16 @@
  * persistence hooks write (form drafts, results, chat state). Because it lives
  * on the server it follows the signed-in account to any device.
  *
+ * Sessions of learning tools belong to the master subject they were created under: only the
+ * active subject's sessions are listed or opened. Writes by id stay allowed after a subject
+ * switch, so a save that finishes late is not lost.
+ *
  * Every read-modify-write runs under a per-file lock so two hooks saving at
  * the same moment cannot overwrite each other.
  */
 import "server-only";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { DEFAULT_SESSION_NAME, deriveSessionName, isDefaultSessionName } from "./session-name";
 
@@ -19,6 +25,8 @@ export interface SessionMeta {
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** Set on learning-tool sessions. Untagged sessions belong to the oldest subject. */
+  masterSubjectId?: string;
 }
 
 interface SessionFile {
@@ -92,6 +100,21 @@ function withMain(file: SessionFile): SessionFile {
   return { sessions: [main], data: { [main.id]: {} } };
 }
 
+/** The subject that limits this tool's sessions. Null when the tool is not split by subject. */
+async function scopeFor(username: string, toolId: string): Promise<MasterSubjectScope | null> {
+  if (!toolId.startsWith("learning.")) return null;
+  const scope = await getMasterSubjectScope(username);
+  return scope.activeId ? scope : null;
+}
+
+function visible(sessions: SessionMeta[], scope: MasterSubjectScope | null): SessionMeta[] {
+  return scope ? sessions.filter((meta) => inMasterSubjectScope(meta, scope)) : sessions;
+}
+
+function tagged(meta: SessionMeta, scope: MasterSubjectScope | null): SessionMeta {
+  return scope?.activeId ? { ...meta, masterSubjectId: scope.activeId } : meta;
+}
+
 /** Gives an unnamed session the name of the user's first query, once there is one. */
 function named(meta: SessionMeta, data: Record<string, string> | undefined): SessionMeta {
   if (!isDefaultSessionName(meta.name)) return meta;
@@ -100,8 +123,8 @@ function named(meta: SessionMeta, data: Record<string, string> | undefined): Ses
 }
 
 /** Newest first, with names filled in for sessions saved before naming existed. */
-function listed(file: SessionFile): SessionMeta[] {
-  return byRecent(file.sessions.map((meta) => named(meta, file.data[meta.id])));
+function listed(file: SessionFile, scope: MasterSubjectScope | null): SessionMeta[] {
+  return byRecent(visible(file.sessions, scope).map((meta) => named(meta, file.data[meta.id])));
 }
 
 async function mutate<T>(
@@ -127,7 +150,7 @@ export async function readAllSessionData(
   toolId: string
 ): Promise<Array<SessionMeta & { data: Record<string, string> }>> {
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
-  return listed(file).map((meta) => ({ ...meta, data: file.data[meta.id] ?? {} }));
+  return listed(file, await scopeFor(username, toolId)).map((meta) => ({ ...meta, data: file.data[meta.id] ?? {} }));
 }
 
 export interface OpenResult {
@@ -144,16 +167,23 @@ export async function openTool(
   preferredId?: string
 ): Promise<OpenResult> {
   const ns = namespace(toolId);
+  const scope = await scopeFor(username, toolId);
   let file = await readUserData<SessionFile>(username, ns, emptyFile());
   const unsavedName = file.sessions.some((meta) => named(meta, file.data[meta.id]) !== meta);
-  if (file.sessions.length === 0 || unsavedName) {
+  if (file.sessions.length === 0 || unsavedName || visible(file.sessions, scope).length === 0) {
     // Store the names, so a later edit of the form cannot change them.
     file = await mutate(username, toolId, (current) => {
       const next = { ...current, sessions: current.sessions.map((meta) => named(meta, current.data[meta.id])) };
+      // A subject with no session of this tool yet gets a fresh one.
+      if (visible(next.sessions, scope).length === 0) {
+        const fresh = tagged(freshMeta(DEFAULT_SESSION_NAME), scope);
+        next.sessions = [fresh, ...next.sessions];
+        next.data = { ...next.data, [fresh.id]: {} };
+      }
       return { file: next, result: next };
     });
   }
-  const sessions = byRecent(file.sessions);
+  const sessions = byRecent(visible(file.sessions, scope));
   const preferred = preferredId && sessions.find((item) => item.id === preferredId);
   const active = preferred || sessions[0];
   return {
@@ -167,7 +197,7 @@ export async function openTool(
 /** Read-only: a tool's sessions, newest first. Unlike openTool, it never creates a session. */
 export async function listToolSessions(username: string, toolId: string): Promise<SessionMeta[]> {
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
-  return listed(file);
+  return listed(file, await scopeFor(username, toolId));
 }
 
 export async function openSession(
@@ -177,9 +207,10 @@ export async function openSession(
 ): Promise<{ data: Record<string, string>; updatedAt: string; sessions: SessionMeta[] } | null> {
   assertSessionId(sessionId);
   const file = await readUserData<SessionFile>(username, namespace(toolId), emptyFile());
-  const meta = file.sessions.find((item) => item.id === sessionId);
+  const scope = await scopeFor(username, toolId);
+  const meta = visible(file.sessions, scope).find((item) => item.id === sessionId);
   if (!meta) return null;
-  return { data: file.data[sessionId] ?? {}, updatedAt: meta.updatedAt, sessions: listed(file) };
+  return { data: file.data[sessionId] ?? {}, updatedAt: meta.updatedAt, sessions: listed(file, scope) };
 }
 
 export interface SaveResult {
@@ -225,11 +256,12 @@ export async function saveKeys(
 }
 
 export async function createSession(username: string, toolId: string, name: string): Promise<SessionMeta> {
+  const scope = await scopeFor(username, toolId);
   return mutate(username, toolId, (file) => {
-    if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
+    if (visible(file.sessions, scope).length >= MAX_SESSIONS_PER_TOOL) {
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
-    const meta = freshMeta(name || DEFAULT_SESSION_NAME);
+    const meta = tagged(freshMeta(name || DEFAULT_SESSION_NAME), scope);
     return {
       file: { sessions: [meta, ...file.sessions], data: { ...file.data, [meta.id]: {} } },
       result: meta,
@@ -243,15 +275,17 @@ export async function duplicateSession(
   sourceId: string
 ): Promise<{ meta: SessionMeta; data: Record<string, string> }> {
   assertSessionId(sourceId);
+  const scope = await scopeFor(username, toolId);
   return mutate(username, toolId, (file) => {
-    const source = file.sessions.find((item) => item.id === sourceId);
+    const source = visible(file.sessions, scope).find((item) => item.id === sourceId);
     if (!source) throw new SessionError("Session not found.", true);
-    if (file.sessions.length >= MAX_SESSIONS_PER_TOOL) {
+    if (visible(file.sessions, scope).length >= MAX_SESSIONS_PER_TOOL) {
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
     const sourceName = named(source, file.data[sourceId]).name;
-    const meta = freshMeta(
-      isDefaultSessionName(sourceName) ? DEFAULT_SESSION_NAME : `${sourceName} (copy)`.slice(0, 60)
+    const meta = tagged(
+      freshMeta(isDefaultSessionName(sourceName) ? DEFAULT_SESSION_NAME : `${sourceName} (copy)`.slice(0, 60)),
+      scope,
     );
     const data = { ...(file.data[sourceId] ?? {}) };
     return {
@@ -284,14 +318,15 @@ export async function removeSession(
   sessionId: string
 ): Promise<SessionMeta[]> {
   assertSessionId(sessionId);
+  const scope = await scopeFor(username, toolId);
   return mutate(username, toolId, (file) => {
     const sessions = file.sessions.filter((item) => item.id !== sessionId);
     const data = { ...file.data };
     delete data[sessionId];
-    if (sessions.length === 0) {
-      const fresh = freshMeta(DEFAULT_SESSION_NAME);
-      return { file: { sessions: [fresh], data: { [fresh.id]: {} } }, result: [fresh] };
+    if (visible(sessions, scope).length === 0) {
+      const fresh = tagged(freshMeta(DEFAULT_SESSION_NAME), scope);
+      return { file: { sessions: [fresh, ...sessions], data: { ...data, [fresh.id]: {} } }, result: [fresh] };
     }
-    return { file: { sessions, data }, result: listed({ sessions, data }) };
+    return { file: { sessions, data }, result: listed({ sessions, data }, scope) };
   });
 }

@@ -1,6 +1,8 @@
 // src/features/learning/skill-architect/lib/db.ts
 /**
  * File-backed storage for generated skill trees, scoped by owner username.
+ * Trees belong to the master subject active when they were saved. Listing and reading show
+ * only the active subject's trees.
  * Each tree lives in its own file under DATA_DIR/skill-architect/<id>.json so
  * concurrent users never contend for a single shared file. Missing/corrupt
  * files degrade gracefully to empty results.
@@ -8,6 +10,8 @@
  * Every read-modify-write goes through updateTree, which runs under the file lock
  * (updateJsonFile). Loading a tree also fills in skill ids for older trees.
  */
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { dataPath } from "@/lib/data-dir";
 import { promises as fs } from "fs";
 import path from "path";
@@ -57,13 +61,14 @@ export async function listTreeFiles(owner: string): Promise<SkillArchitectTree[]
     return [];
   }
 
+  const scope = await getMasterSubjectScope(owner);
   const trees: SkillArchitectTree[] = [];
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     const id = name.replace(/\.json$/, "");
     if (!TREE_ID_PATTERN.test(id)) continue;
     const tree = await readTreeFile(id);
-    if (tree && tree.owner === owner) trees.push(tree);
+    if (tree && tree.owner === owner && inMasterSubjectScope(tree, scope)) trees.push(tree);
   }
   return trees.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
@@ -71,7 +76,7 @@ export async function listTreeFiles(owner: string): Promise<SkillArchitectTree[]
 export async function getTree(id: string, owner: string): Promise<SkillArchitectTree | null> {
   const tree = await readTreeFile(id);
   if (!tree || tree.owner !== owner) return null;
-  return tree;
+  return inMasterSubjectScope(tree, await getMasterSubjectScope(owner)) ? tree : null;
 }
 
 /**
@@ -97,9 +102,12 @@ export async function updateTree(
   return tree;
 }
 
+/** Saves a new tree under the active master subject. */
 export async function saveTree(tree: SkillArchitectTree): Promise<SkillArchitectTree> {
-  await writeTreeFile(tree);
-  return tree;
+  const { activeId } = await getMasterSubjectScope(tree.owner);
+  const next = activeId ? { ...tree, masterSubjectId: tree.masterSubjectId ?? activeId } : tree;
+  await writeTreeFile(next);
+  return next;
 }
 
 export function deleteTreeFile(id: string, owner: string): Promise<boolean> {

@@ -28,6 +28,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionList } from "./session-list";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import { DEFAULT_SESSION_NAME } from "../lib/session-name";
 import {
   createSessionAction,
@@ -84,11 +85,29 @@ export function useSessions(): SessionsContextValue | null {
 }
 
 /**
+ * This device's localStorage, with a separate key per master subject on learning pages.
+ * Outside them the keys are unchanged.
+ */
+function useSubjectDeviceStorage(): KeyValueStorage {
+  const subjectKey = useSubjectStorageKey();
+  return useMemo(
+    () => ({
+      getItem: (key: string) => deviceStorage.getItem(subjectKey(key)),
+      setItem: (key: string, value: string) => deviceStorage.setItem(subjectKey(key), value),
+      removeItem: (key: string) => deviceStorage.removeItem(subjectKey(key)),
+    }),
+    [subjectKey]
+  );
+}
+
+/**
  * Storage for persistence hooks. Inside `ToolSessions` it is the active server
  * session; elsewhere it is this device's localStorage.
  */
 export function useSessionScope() {
-  const storage = useContext(StorageContext) ?? deviceStorage;
+  const server = useContext(StorageContext);
+  const device = useSubjectDeviceStorage();
+  const storage = server ?? device;
   const scope = useCallback((key: string) => key, []);
   return { storage, scope };
 }
@@ -164,10 +183,6 @@ function blockedWhileWorking(toolId: string, setNotice: (value: string | null) =
   return true;
 }
 
-function readPreferred(toolId: string): string | undefined {
-  return deviceStorage.getItem(activeKey(toolId)) ?? undefined;
-}
-
 function toMeta(id: string): SessionMeta {
   const now = new Date().toISOString();
   return { id, name: DEFAULT_SESSION_NAME, createdAt: now, updatedAt: now };
@@ -186,6 +201,8 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
   const [epoch, setEpoch] = useState(0);
   const [storage, setStorage] = useState<ServerSessionStorage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Drafts and the last opened session are kept per master subject on this device.
+  const device = useSubjectDeviceStorage();
 
   const storageRef = useRef<ServerSessionStorage | null>(null);
   const stampRef = useRef("");
@@ -203,6 +220,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
         sessionId,
         initial: data,
         legacyFallback: sessionId === "main",
+        device,
         onState: (state, detail) => {
           setSaveState(state);
           setSaveError(state === "error" ? (detail ?? "Could not save.") : null);
@@ -220,9 +238,9 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
       storageRef.current = next;
       setStorage(next);
       setActiveId(sessionId);
-      deviceStorage.setItem(activeKey(toolId), sessionId);
+      device.setItem(activeKey(toolId), sessionId);
     },
-    [toolId]
+    [toolId, device]
   );
 
   /** Re-reads the active session, only when this page has nothing unsaved. */
@@ -246,7 +264,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
     try {
       // Coming straight back to this tool: let the previous page finish saving first.
       await sessionWritesSettled(toolId);
-      const result = await openToolSessionsAction(toolId, initialRef.current ?? readPreferred(toolId));
+      const result = await openToolSessionsAction(toolId, initialRef.current ?? device.getItem(activeKey(toolId)) ?? undefined);
       initialRef.current = undefined;
       setSessions(result.sessions);
       buildStorage(result.activeId, result.data, result.updatedAt);
@@ -261,7 +279,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
       setActiveId("main");
       setStatus("offline");
     }
-  }, [toolId, buildStorage, refresh]);
+  }, [toolId, device, buildStorage, refresh]);
 
   useEffect(() => {
     mountedTools.set(toolId, (mountedTools.get(toolId) ?? 0) + 1);
@@ -445,7 +463,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
 
   return (
     <SessionsContext.Provider value={value}>
-      <StorageContext.Provider value={status === "offline" ? deviceStorage : storage}>
+      <StorageContext.Provider value={status === "offline" ? null : storage}>
         {notice && (
           <p role="alert" className="mx-auto w-full max-w-7xl pb-3 text-sm text-warning">
             {notice}

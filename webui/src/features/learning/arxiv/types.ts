@@ -72,6 +72,8 @@ export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 /** One saved chat per user and paper, stored at DATA_DIR/arxiv-chat/<owner-hash>/<paper-id>.json. */
 export const PaperChatSchema = z.object({
   owner: z.string().min(1),
+  /** The master subject the chat belongs to. Untagged chats belong to the oldest subject. */
+  masterSubjectId: z.string().optional(),
   paper_id: z.string().min(1),
   paper_title: z.string(),
   messages: z.array(ChatMessageSchema).default([]),

@@ -13,7 +13,8 @@ export default async function LanguageProfilesPage() {
   return (
     <>
       <SetPageTitle title="Language Profiles" />
-      <LanguageProfilesManager initialState={initialState} />
+      {/* Re-read when the pair is switched or added from the navbar. */}
+      <LanguageProfilesManager key={`${initialState.activeProfileId}:${initialState.profiles.length}`} initialState={initialState} />
     </>
   );
 }

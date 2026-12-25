@@ -2,7 +2,7 @@
 /** Server-only model call that suggests milestones. Nothing is saved here. */
 import "server-only";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import type { ActiveMasterSubject } from "@/features/master-subject/types";
 import type { Milestone, SuggestionBatch } from "../types";
 import { SUGGESTION_ORDER, SuggestionSchema, normalizeSuggestions, suggestionInstructions, type SuggestionContext } from "./suggestions";

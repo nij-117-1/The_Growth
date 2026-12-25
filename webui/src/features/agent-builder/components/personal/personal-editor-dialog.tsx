@@ -12,6 +12,7 @@ import { FormSection } from "@/components/ui/form-layout";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { generatePersonalDraft } from "../../actions/personal-actions";
+import { PromptAssist } from "../prompt-assist";
 import { Switch } from "@/components/ui/switch";
 import { EMPTY_PERSONAL_DRAFT, PERSONAL_LIMITS, draftFromPersonal, parseStarterText, personalFieldErrors, type PersonalAgent, type PersonalDraft } from "../../lib/personal-model";
 
@@ -198,6 +199,14 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
               onChange={(event) => patch({ systemPrompt: event.target.value })}
             />
             <FieldError id="persona-prompt">{fieldErrors.systemPrompt}</FieldError>
+            <PromptAssist
+              kind="persona"
+              idPrefix="persona"
+              value={draft.systemPrompt}
+              onChange={(systemPrompt) => patch({ systemPrompt })}
+              name={draft.name}
+              description={draft.description}
+            />
           </div>
 
           <div className="space-y-2">

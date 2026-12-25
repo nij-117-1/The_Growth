@@ -89,6 +89,8 @@ export type TreeUpdate = z.infer<typeof TreeUpdateSchema>;
 export const SkillArchitectTreeSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
+  /** The master subject the tree belongs to. Untagged trees belong to the oldest subject. */
+  masterSubjectId: z.string().optional(),
   topic: z.string().min(1),
   created_at: z.string(),
   updated_at: z.string(),

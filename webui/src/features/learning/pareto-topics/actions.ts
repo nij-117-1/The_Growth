@@ -2,7 +2,7 @@
 "use server";
 
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { z } from "zod";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoResult, ParetoTopic } from "./types";

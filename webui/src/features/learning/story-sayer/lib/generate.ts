@@ -2,7 +2,7 @@
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { newSeed } from "@/lib/seed";
 import type { Chapter } from "../types";
 import { cast, draftProblems, newEntities, sealFacts, sealLinks } from "./ledger";

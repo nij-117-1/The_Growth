@@ -8,7 +8,8 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { ResolvedAi } from "@/features/ai/lib/llm";
-import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
+import { type OrderRule } from "@/features/ai/lib/structured";
 import type { ActionResult } from "./result";
 
 const EXPLAINER_TEMPERATURE = 0.4;

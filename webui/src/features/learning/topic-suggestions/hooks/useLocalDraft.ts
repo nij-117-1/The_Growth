@@ -5,8 +5,10 @@
  * Saved topics live on the server (see lib/store.ts). Stored JSON is checked by `normalize` before use.
  */
 import { useEffect, useState } from "react";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 
-export function useLocalDraft<T>(key: string, defaults: T, normalize: (raw: unknown) => T) {
+export function useLocalDraft<T>(baseKey: string, defaults: T, normalize: (raw: unknown) => T) {
+  const key = useSubjectStorageKey()(baseKey);
   const [value, setValue] = useState<T>(defaults);
   const [ready, setReady] = useState(false);
 

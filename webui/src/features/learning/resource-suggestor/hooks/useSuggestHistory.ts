@@ -8,6 +8,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import type { RefinementId, ResourceSuggestorFormValues, ResourceSuggestorResponse } from "../types";
 import { RefinementIdSchema, ResourceSuggestorResponseSchema, SearchModeSchema } from "../types";
 
@@ -60,16 +61,16 @@ let cachedRaw: string | null | undefined;
 let cachedEntries: SuggestHistoryEntry[] = EMPTY;
 const listeners = new Set<() => void>();
 
-function readRaw(): string | null {
+function readRaw(key: string): string | null {
   try {
-    return window.localStorage.getItem(HISTORY_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function getSnapshot(): SuggestHistoryEntry[] {
-  const raw = readRaw();
+function getSnapshot(key: string): SuggestHistoryEntry[] {
+  const raw = readRaw(key);
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     cachedEntries = parseEntries(raw);
@@ -90,31 +91,32 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-function write(entries: SuggestHistoryEntry[]): void {
+function write(key: string, entries: SuggestHistoryEntry[]): void {
   try {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, HISTORY_LIMIT)));
+    window.localStorage.setItem(key, JSON.stringify(entries.slice(0, HISTORY_LIMIT)));
   } catch (error) {
-    console.error(`[useSuggestHistory] Failed to persist "${HISTORY_KEY}":`, error);
+    console.error(`[useSuggestHistory] Failed to persist "${key}":`, error);
   }
   listeners.forEach((listener) => listener());
 }
 
 export function useSuggestHistory() {
-  const entries = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const key = useSubjectStorageKey()(HISTORY_KEY);
+  const entries = useSyncExternalStore(subscribe, () => getSnapshot(key), getServerSnapshot);
 
   /** Adds a run to the front of the list, dropping the oldest beyond the limit. */
   const add = useCallback((entry: SuggestHistoryEntry) => {
-    write([entry, ...getSnapshot().filter((e) => e.id !== entry.id)]);
-  }, []);
+    write(key, [entry, ...getSnapshot(key).filter((e) => e.id !== entry.id)]);
+  }, [key]);
 
   /** Replaces the stored result for one run (used when a resource is saved or marked done). */
   const updateResult = useCallback((id: string, result: ResourceSuggestorResponse) => {
-    write(getSnapshot().map((e) => (e.id === id ? { ...e, result } : e)));
-  }, []);
+    write(key, getSnapshot(key).map((e) => (e.id === id ? { ...e, result } : e)));
+  }, [key]);
 
   const clear = useCallback(() => {
-    write([]);
-  }, []);
+    write(key, []);
+  }, [key]);
 
   return { entries, add, updateResult, clear };
 }

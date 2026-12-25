@@ -1,12 +1,14 @@
 // src/features/learning/arxiv/lib/chat-store.ts
 /**
- * Server-only storage for paper chats. One file per user and paper, under
+ * Server-only storage for paper chats. One file per user, master subject and paper, under
  * DATA_DIR/arxiv-chat/<hash of owner>/. The owner is always the signed-in user.
  */
 import "server-only";
 import { createHash } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
+import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
+import { subjectStorageKey } from "@/features/master-subject/lib/storage-key";
 import { dataPath } from "@/lib/data-dir";
 import { withFileLock, writeJsonAtomic } from "@/features/user-data/lib/json-file";
 import { PaperChatSchema, type ChatMessage, type PaperChat } from "../types";
@@ -17,13 +19,14 @@ function ownerDir(owner: string): string {
   return dataPath("arxiv-chat", createHash("sha256").update(owner).digest("hex").slice(0, 24));
 }
 
-function chatFile(owner: string, paperId: string): string {
-  return path.join(ownerDir(owner), `${paperId.replace(/[^a-z0-9.\-]/gi, "_")}.json`);
+function chatFile(owner: string, paperId: string, scope: MasterSubjectScope): string {
+  // The oldest subject keeps the plain name, so chats saved before this stay with it.
+  return path.join(ownerDir(owner), `${subjectStorageKey(paperId.replace(/[^a-z0-9.\-]/gi, "_"), scope)}.json`);
 }
 
-export async function loadChat(owner: string, paperId: string): Promise<PaperChat | null> {
+export async function loadChat(owner: string, paperId: string, scope: MasterSubjectScope): Promise<PaperChat | null> {
   try {
-    const raw = JSON.parse(await fs.readFile(chatFile(owner, paperId), "utf8")) as unknown;
+    const raw = JSON.parse(await fs.readFile(chatFile(owner, paperId, scope), "utf8")) as unknown;
     const parsed = PaperChatSchema.safeParse(raw);
     return parsed.success && parsed.data.owner === owner ? parsed.data : null;
   } catch {
@@ -37,14 +40,16 @@ export async function appendTurn(
   paperId: string,
   paperTitle: string,
   turn: [ChatMessage, ChatMessage],
+  scope: MasterSubjectScope,
 ): Promise<PaperChat> {
-  const file = chatFile(owner, paperId);
+  const file = chatFile(owner, paperId, scope);
   await fs.mkdir(ownerDir(owner), { recursive: true });
   return withFileLock(file, async () => {
-    const existing = await loadChat(owner, paperId);
+    const existing = await loadChat(owner, paperId, scope);
     const timestamp = new Date().toISOString();
     const chat: PaperChat = {
       owner,
+      masterSubjectId: scope.activeId ?? undefined,
       paper_id: paperId,
       paper_title: paperTitle,
       messages: [...(existing?.messages ?? []), ...turn].slice(-MAX_STORED_MESSAGES),
@@ -56,8 +61,8 @@ export async function appendTurn(
   });
 }
 
-export async function clearChat(owner: string, paperId: string): Promise<void> {
-  const file = chatFile(owner, paperId);
+export async function clearChat(owner: string, paperId: string, scope: MasterSubjectScope): Promise<void> {
+  const file = chatFile(owner, paperId, scope);
   await withFileLock(file, async () => {
     await fs.unlink(file).catch(() => undefined);
   });

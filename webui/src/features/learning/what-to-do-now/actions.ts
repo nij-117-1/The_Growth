@@ -9,7 +9,7 @@ import { z } from "zod";
 import { listRoadmapsAction } from "@/features/learning/roadmap/actions/crud";
 import { nextOpenTitle } from "@/features/learning/roadmap/lib/progress";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { toWhatToDoNowResult } from "./lib/normalise";
 import { whatToDoNowInstructions, whatToDoNowOrder, whatToDoNowSchema } from "./lib/schema";
 import { readWhatToDoNowDraft, writeWhatToDoNowDraft } from "./lib/store";

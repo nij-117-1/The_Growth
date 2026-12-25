@@ -3,6 +3,7 @@
 import "server-only";
 import { readUserData, updateUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
+import { subjectStorageKey } from "@/features/master-subject/lib/storage-key";
 import type { GenerateDraft, LearningTask } from "../types";
 import { normalizeDraft, normalizeList } from "./learning-tasks";
 import { listOf } from "./text";
@@ -53,11 +54,16 @@ export async function writeTaskList(username: string, tasks: LearningTask[], sco
   await updateTaskList(username, scope, () => tasks);
 }
 
-export async function readGenerateDraft(username: string): Promise<GenerateDraft> {
-  const draft = normalizeDraft(await readUserData<unknown>(username, DRAFT_NAMESPACE, null));
+/** One draft per master subject. Namespaces cannot hold ":", so the key's separator becomes "-". */
+function draftNamespace(scope: MasterSubjectScope): string {
+  return subjectStorageKey(DRAFT_NAMESPACE, scope).replace(":", "-");
+}
+
+export async function readGenerateDraft(username: string, scope: MasterSubjectScope): Promise<GenerateDraft> {
+  const draft = normalizeDraft(await readUserData<unknown>(username, draftNamespace(scope), null));
   return { form: draft.form, batch: draft.batch };
 }
 
-export async function writeGenerateDraft(username: string, draft: GenerateDraft): Promise<void> {
-  await writeUserData(username, DRAFT_NAMESPACE, normalizeDraft(draft));
+export async function writeGenerateDraft(username: string, draft: GenerateDraft, scope: MasterSubjectScope): Promise<void> {
+  await writeUserData(username, draftNamespace(scope), normalizeDraft(draft));
 }

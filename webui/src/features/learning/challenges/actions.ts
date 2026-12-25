@@ -9,7 +9,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { toAnswerCheck, toChallengeResult } from "./lib/normalise";
 import {
   answerCheckInstructions,

@@ -5,31 +5,33 @@
  * Navbar control that shows the active master subject and switches it. Saved data in the app
  * follows the choice, so the router refreshes server components after a change.
  */
-import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { selectMasterSubject } from "../actions/master-subjects";
 import { useMasterSubjects } from "../hooks/use-master-subjects";
 import { KIND_INFO } from "./kind-info";
-import { notifyMasterSubjectChanged, type MasterSubjectsState } from "../types";
+import { MasterSubjectFormDialog } from "./master-subject-form-dialog";
+import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "../types";
+
+/** Select value of the "Add subject" row. Never a real subject id. */
+const ADD = "__add__";
 
 export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsState | null }) {
   const { state, loaded } = useMasterSubjects(initial);
   const [pending, startTransition] = useTransition();
+  const [adding, setAdding] = useState(false);
 
   if (!loaded || !state) return null;
 
-  if (state.subjects.length === 0) {
-    return (
-      <Link href="/learning" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
-        Choose subject
-      </Link>
-    );
-  }
-
   function choose(id: string) {
+    if (id === ADD) {
+      setAdding(true);
+      return;
+    }
     startTransition(async () => {
       const result = await selectMasterSubject(id);
       if (!result.ok) {
@@ -39,6 +41,30 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
       // selectMasterSubject calls revalidatePath, so the current page re-renders without a second refresh.
       notifyMasterSubjectChanged();
     });
+  }
+
+  const dialog = (
+    <MasterSubjectFormDialog
+      open={adding}
+      onOpenChange={setAdding}
+      subject={null}
+      onSaved={(subject) => {
+        notifyMasterSubjectChanged();
+        choose(subject.id);
+      }}
+    />
+  );
+
+  if (state.subjects.length === 0) {
+    return (
+      <>
+        <Button variant="outline" size="sm" className="h-11 whitespace-nowrap md:h-8" onClick={() => setAdding(true)}>
+          <Plus className="size-4" aria-hidden="true" />
+          Add subject
+        </Button>
+        {dialog}
+      </>
+    );
   }
 
   return (
@@ -57,8 +83,15 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
               </Badge>
             </SelectItem>
           ))}
+          {state.subjects.length < MAX_MASTER_SUBJECTS && (
+            <SelectItem value={ADD} className="max-lg:min-h-11">
+              <Plus className="size-4" aria-hidden="true" />
+              Add subject
+            </SelectItem>
+          )}
         </SelectContent>
       </Select>
+      {dialog}
     </div>
   );
 }

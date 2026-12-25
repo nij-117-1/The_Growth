@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
 import type { ActionResult, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
 import { dailyDate } from "./lib/daily";

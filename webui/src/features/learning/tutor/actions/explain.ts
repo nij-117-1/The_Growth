@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { unstable_rethrow } from "next/navigation";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import {
   TutorFollowUpSchema,

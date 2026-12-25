@@ -8,7 +8,7 @@ import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
 import type { MemoryRequest, MemoryResponse } from "../types";
 
 const INSTRUCTIONS = `You are a Memory Specialist. Your goal is to transform complex information into memorable chunks using cognitive science techniques. You create structured study aids, mnemonics, or mental frameworks to help humans retain data long-term.

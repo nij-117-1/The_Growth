@@ -9,7 +9,8 @@
 import { newSeed } from "@/lib/seed";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured, type OrderRule } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
+import { type OrderRule } from "@/features/ai/lib/structured";
 import {
   BridgeFormSchema,
   BridgeRequestSchema,

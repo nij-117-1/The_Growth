@@ -7,6 +7,7 @@
 
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { unstable_rethrow } from "next/navigation";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
 import { parseArxivId } from "../lib/arxiv-id";
 import { buildArxivQuery } from "../lib/atom";
@@ -116,7 +117,7 @@ export async function getPaperAction(input: unknown): Promise<ArxivResult<Loaded
       (text) => (text === null ? ("missing" as const) : ("available" as const)),
       () => "failed" as const,
     );
-    const chat = await loadChat(identity.username, id);
+    const chat = await loadChat(identity.username, id, await getMasterSubjectScope(identity.username));
     return { paper, text_status, chat };
   });
 }
@@ -136,7 +137,9 @@ export async function askPaperAction(paperRef: string, input: unknown): Promise<
       throw new Error("The full text of this paper is not available for chat. Read it on arXiv instead.");
     }
 
-    const existing = await loadChat(identity.username, id);
+    // Read once, so the turn is saved under the subject it was asked in.
+    const scope = await getMasterSubjectScope(identity.username);
+    const existing = await loadChat(identity.username, id, scope);
     const chunks = splitIntoChunks(text);
     const picked = pickContext(chunks, question, CONTEXT_BUDGET_CHARS);
     const note =
@@ -157,14 +160,14 @@ export async function askPaperAction(paperRef: string, input: unknown): Promise<
     return appendTurn(identity.username, id, paper.title, [
       { role: "user", content: question },
       { role: "assistant", content: result.answer },
-    ]);
+    ], scope);
   });
 }
 
 export async function clearPaperChatAction(paperRef: string): Promise<ArxivResult<null>> {
   const identity = await validateIdentity();
   return attempt(async () => {
-    await clearChat(identity.username, resolveId(paperRef));
+    await clearChat(identity.username, resolveId(paperRef), await getMasterSubjectScope(identity.username));
     return null;
   });
 }

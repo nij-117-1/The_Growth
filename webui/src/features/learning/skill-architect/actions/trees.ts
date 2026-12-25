@@ -72,10 +72,10 @@ export async function saveTreeAction(input: unknown): Promise<SkillArchitectTree
 
   // normalizeTree gives every root skill a stable id before the first save.
   const validated = normalizeTree(safeParse(SkillArchitectTreeSchema, tree, "Invalid skill tree document"));
-  await saveTree(validated);
+  const saved = await saveTree(validated);
 
   revalidatePath("/learning/knowledge-map");
-  return validated;
+  return saved;
 }
 
 export async function deleteTreeAction(id: string): Promise<void> {

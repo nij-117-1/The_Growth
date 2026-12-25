@@ -7,6 +7,8 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { memoryResourceId } from "./agent-store";
 import { CONCEPTS_KEY, readConcepts, readSettings, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
 import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
@@ -62,24 +64,30 @@ function toChatThread(thread: StoredThread): ChatThread {
   };
 }
 
+/** The learning Tutor. Its conversations belong to a master subject; other agents' do not. */
+const TUTOR_AGENT_ID = "builtin-explainer";
+
 export async function listOwnedThreads(agentId: string, username: string): Promise<ChatThread[]> {
   const { threads } = await getThreadMemory().listThreads({
     filter: { resourceId: memoryResourceId(agentId, username) },
     perPage: false,
   });
+  const scope = agentId === TUTOR_AGENT_ID ? await getMasterSubjectScope(username) : null;
   return threads
     .filter((thread) => thread.metadata?.agentId === agentId)
+    .filter((thread) => !scope?.activeId || inMasterSubjectScope({ masterSubjectId: thread.metadata?.masterSubjectId as string | undefined }, scope))
     .map((thread) => toChatThread(thread as StoredThread))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function createOwnedThread(agentId: string, username: string): Promise<ChatThread> {
   const threadId = randomUUID();
+  const subjectId = agentId === TUTOR_AGENT_ID ? (await getMasterSubjectScope(username)).activeId : null;
   const thread = await getThreadMemory().createThread({
     threadId,
     resourceId: memoryResourceId(agentId, username),
     title: DEFAULT_THREAD_TITLE,
-    metadata: { agentId, rootThreadId: threadId },
+    metadata: { agentId, rootThreadId: threadId, ...(subjectId ? { masterSubjectId: subjectId } : {}) },
   });
   return toChatThread(thread as StoredThread);
 }
@@ -188,6 +196,8 @@ export async function branchOwnedThread(
     rootThreadId: typeof source.metadata?.rootThreadId === "string" ? source.metadata.rootThreadId : sourceThreadId,
     parentThreadId: sourceThreadId,
     forkOrdinal: userOrdinal,
+    // A branch stays in its source's subject.
+    ...(source.metadata?.masterSubjectId ? { masterSubjectId: source.metadata.masterSubjectId } : {}),
     [SETTINGS_KEY]: readSettings(source.metadata),
     [CONCEPTS_KEY]: readConcepts(source.metadata),
     // Always set, so a copy of the source metadata cannot carry a summary past the branch point.

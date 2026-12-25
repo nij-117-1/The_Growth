@@ -9,7 +9,8 @@ import { newSeed } from "@/lib/seed";
 import "server-only";
 import { z } from "zod";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
-import { runStructured, type StructuredResult } from "@/features/ai/lib/structured";
+import { runStructured } from "@/features/learning/lib/structured";
+import { type StructuredResult } from "@/features/ai/lib/structured";
 import type {
   DailyPlannerRequest,
   DailyPlannerResponse,

@@ -6,6 +6,7 @@ import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/languag
 import { getActiveProfile } from "@/features/linguistic/language-profiles/lib/profiles";
 import { ActiveLanguageNotice } from "@/features/linguistic/language-profiles/components/ActiveLanguageNotice";
 import { HubNextSteps } from "@/features/linguistic/language-profiles/components/HubNextSteps";
+import { AddPairButton } from "@/features/linguistic/language-profiles/components/AddPairButton";
 import { PairSetup } from "@/features/linguistic/language-profiles/components/PairSetup";
 import { PhoneToolList } from "@/features/linguistic/language-profiles/components/PhoneToolList";
 
@@ -55,6 +56,7 @@ export default async function LinguisticPage() {
       </header>
 
       <ActiveLanguageNotice profile={profile} />
+      <AddPairButton />
 
       <HubNextSteps />
 
