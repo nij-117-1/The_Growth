@@ -4,11 +4,12 @@
  * and state transitions. Safe to import from both server and client code.
  * Ported from the React Native app's language-profiles/lib/profiles.ts.
  */
-import type { LanguageProfile, LanguageProfilesState } from "../types";
+import { LEVELS, type LanguageProfile, type LanguageProfilesState, type Level } from "../types";
 import { LANGUAGE_OPTIONS } from "./options";
 
 export const PROFILE_TEXT_MAX = 100;
 export const PROFILES_MAX = 20;
+export const GOAL_MAX = 200;
 
 /** Thrown by pure state transitions when a request breaks a rule. The message is safe to show. */
 export class ProfileError extends Error {
@@ -75,7 +76,32 @@ function readProfile(raw: unknown): LanguageProfile | null {
   if (typeof id !== "string" || !id) return null;
   if (typeof name !== "string" || typeof nativeLanguage !== "string" || typeof targetLanguage !== "string") return null;
   if (!name.trim() || !nativeLanguage.trim() || !targetLanguage.trim()) return null;
-  return { id, name: name.trim(), nativeLanguage: nativeLanguage.trim(), targetLanguage: targetLanguage.trim() };
+  const level = LEVELS.find((item) => item === raw.level);
+  const goal = typeof raw.goal === "string" ? raw.goal.trim().slice(0, GOAL_MAX) : "";
+  return {
+    id,
+    name: name.trim(),
+    nativeLanguage: nativeLanguage.trim(),
+    targetLanguage: targetLanguage.trim(),
+    ...(level && { level }),
+    ...(goal && { goal }),
+  };
+}
+
+/** Saves the level and goal of one pair. An empty goal removes it. Unknown ids change nothing. */
+export function setLearningInState(
+  state: LanguageProfilesState,
+  id: string,
+  level: Level,
+  goal: string,
+): LanguageProfilesState {
+  const text = goal.trim().slice(0, GOAL_MAX);
+  return {
+    ...state,
+    profiles: state.profiles.map((item) =>
+      item.id === id ? { ...item, level, goal: text || undefined } : item,
+    ),
+  };
 }
 
 /** Turns saved data into a valid state: drops broken entries and always keeps one active profile. */
@@ -120,7 +146,12 @@ export function upsertProfileInState(state: LanguageProfilesState, profile: Lang
     throw new ProfileError(`You can keep up to ${PROFILES_MAX} profiles. Delete one first.`);
   }
   const profiles = exists
-    ? state.profiles.map((item) => (item.id === profile.id ? profile : item))
+    ? state.profiles.map((item) => {
+        if (item.id !== profile.id) return item;
+        // Level and goal belong to the language being learned, so a rename keeps them.
+        const sameTarget = cleanLanguage(item.targetLanguage).toLowerCase() === cleanLanguage(profile.targetLanguage).toLowerCase();
+        return sameTarget ? { level: item.level, goal: item.goal, ...profile } : profile;
+      })
     : [...state.profiles, profile];
   return { ...state, profiles };
 }

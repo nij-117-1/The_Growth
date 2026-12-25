@@ -52,7 +52,8 @@ export async function wotdGenerateAction(input: WotdFormValues): Promise<ActionR
       sent && Math.abs(Date.parse(sent) - Date.parse(serverDay)) <= MAX_DATE_DRIFT_MS ? sent : serverDay;
 
     const identity = await getCurrentIdentity();
-    const key = settingsKey(values);
+    // A new level gets a new word the same day.
+    const key = settingsKey(values) + (pair.level ?? "");
 
     let avoid: string[] = [];
     try {
@@ -84,6 +85,8 @@ export async function wotdGenerateAction(input: WotdFormValues): Promise<ActionR
           label: "Thematic focus",
           value: choiceText(values.theme, "Random: choose a theme with a rich word behind it."),
         },
+        { label: "Learner's CEFR level", value: pair.level },
+        { label: "Learner's goal", value: pair.goal },
         { label: "Words already given", value: avoid.join(", ") },
         { label: "User custom instructions", value: values.custom_instructions },
       ],

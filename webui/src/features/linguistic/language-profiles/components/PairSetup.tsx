@@ -9,16 +9,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { activateLanguageProfileAction, saveLanguageProfileAction } from "../actions";
+import { activateLanguageProfileAction, saveLanguageProfileAction, saveLearningAction } from "../actions";
 import { cleanLanguage, DEFAULT_PROFILE, describePair, samePair, validateProfile } from "../lib/profiles";
 import type { LanguageProfilesState } from "../types";
 import { LanguageField } from "./LanguageField";
+import { LearningFields } from "./LearningFields";
+import type { Level } from "../types";
 
 export function PairSetup({ initialState }: { initialState: LanguageProfilesState }) {
   const router = useRouter();
   const [state, setState] = useState(initialState);
   const [nativeLanguage, setNativeLanguage] = useState(DEFAULT_PROFILE.nativeLanguage);
   const [targetLanguage, setTargetLanguage] = useState("");
+  const [level, setLevel] = useState<Level>("A1");
+  const [goal, setGoal] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +44,16 @@ export function PairSetup({ initialState }: { initialState: LanguageProfilesStat
     router.refresh();
   }
 
+  async function saveLearningThenActivate(id: string) {
+    const result = await saveLearningAction({ id, level, goal });
+    if (!result.ok) {
+      setBusy(false);
+      setError(result.error);
+      return;
+    }
+    await activate(id);
+  }
+
   async function start() {
     const pair = { nativeLanguage: cleanLanguage(nativeLanguage), targetLanguage: cleanLanguage(targetLanguage) };
     if (!pair.targetLanguage) {
@@ -56,7 +70,7 @@ export function PairSetup({ initialState }: { initialState: LanguageProfilesStat
     setError(null);
 
     const existing = state.profiles.find((profile) => samePair(profile, pair));
-    if (existing) return activate(existing.id);
+    if (existing) return saveLearningThenActivate(existing.id);
 
     // Replace the placeholder instead of leaving a pair the learner never asked for.
     const id = untouched ? DEFAULT_PROFILE.id : null;
@@ -68,7 +82,7 @@ export function PairSetup({ initialState }: { initialState: LanguageProfilesStat
     }
     setState(result.data);
     const added = result.data.profiles.find((profile) => samePair(profile, pair));
-    if (added) return activate(added.id);
+    if (added) return saveLearningThenActivate(added.id);
     setBusy(false);
     setError("The pair couldn't be saved. Please try again.");
   }
@@ -108,6 +122,7 @@ export function PairSetup({ initialState }: { initialState: LanguageProfilesStat
               disabled={busy}
             />
           </div>
+          <LearningFields level={level} goal={goal} disabled={busy} onLevelChange={setLevel} onGoalChange={setGoal} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

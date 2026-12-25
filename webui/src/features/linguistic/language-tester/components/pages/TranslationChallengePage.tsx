@@ -13,6 +13,9 @@ import { TesterLayout } from "../TesterLayout";
 import { ResultHeader, TesterEmpty } from "../TesterParts";
 import { TranslationChallengeResult } from "../results/TranslationChallengeResult";
 
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
+
 const DEFAULTS: ChallengeFormValues = {
   level: "B1",
   scenario: RANDOM_CHOICE,
@@ -22,13 +25,16 @@ const DEFAULTS: ChallengeFormValues = {
 };
 
 export function TranslationChallengePage() {
+  const savedLevel = useLanguagePair().profile.level;
+  const defaults = { ...DEFAULTS, level: savedLevel ?? DEFAULTS.level };
   const t = useTester({
     schema: ChallengeFormSchema,
     resultSchema: ChallengeResultSchema,
     storageKey: "linguistic.language-tester.challenge.v1",
-    defaults: DEFAULTS,
+    defaults,
     action: challengeGenerateAction,
   });
+  useFollowLevel("challenge", true, (level) => t.persisted.form.setValue("level", level));
   const pair = { native: t.pair.nativeLanguage, target: t.pair.targetLanguage };
 
   const examples = ["Asking for directions", "A doctor's appointment", "Negotiating a rent"].map((scenario) => ({

@@ -8,6 +8,9 @@ import { ActiveLanguageNotice } from "@/features/linguistic/language-profiles/co
 import { HubNextSteps } from "@/features/linguistic/language-profiles/components/HubNextSteps";
 import { AddPairButton } from "@/features/linguistic/language-profiles/components/AddPairButton";
 import { PairSetup } from "@/features/linguistic/language-profiles/components/PairSetup";
+import { LearningSettings } from "@/features/linguistic/language-profiles/components/LearningSettings";
+import { getWordsForCurrentUser } from "@/features/linguistic/words/lib/words-store";
+import { dueWords } from "@/features/linguistic/words/lib/words";
 import { PhoneToolList } from "@/features/linguistic/language-profiles/components/PhoneToolList";
 
 export const metadata: Metadata = {
@@ -42,6 +45,12 @@ export default async function LinguisticPage() {
 
   const profile = getActiveProfile(languages);
 
+  const words = await getWordsForCurrentUser().catch((error) => {
+    console.error("[linguistic] Could not load saved words:", error);
+    return [];
+  });
+  const dueCount = dueWords(words, profile.targetLanguage, new Date()).length;
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 max-md:space-y-4 md:space-y-8">
       <SetPageTitle title="Linguistic" />
@@ -58,7 +67,9 @@ export default async function LinguisticPage() {
       <ActiveLanguageNotice profile={profile} />
       <AddPairButton />
 
-      <HubNextSteps />
+      <LearningSettings key={profile.id} profile={profile} />
+
+      <HubNextSteps dueCount={dueCount} />
 
       <section aria-labelledby="all-tools-heading" className="space-y-4 border-t pt-6">
         <h2 id="all-tools-heading" className="text-xl font-semibold">

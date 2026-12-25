@@ -13,6 +13,7 @@ import type { WotdResponse } from "../../types";
 import { exampleOf, wotdDetails, wotdToMarkdown } from "../../lib/format";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 import { PracticeBox } from "./PracticeBox";
+import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 
 export function WordOfTheDayResult({ result }: { result: WotdResponse }) {
@@ -34,6 +35,18 @@ export function WordOfTheDayResult({ result }: { result: WotdResponse }) {
                 {result.word}
               </h2>
               <ListenButton className="h-11 shrink-0 max-md:border-border md:h-8" text={result.word} label="the word" language={language} />
+              {language && (
+                <SaveWordButton
+                  word={{
+                    language,
+                    text: result.word,
+                    meaning: translation || result.primary_definition.slice(0, 1000),
+                    reading,
+                    example: example.sentence,
+                    source: "word-of-the-day",
+                  }}
+                />
+              )}
             </div>
             {reading && <p className="text-base text-muted-foreground">{reading}</p>}
             {translation && <p dir="auto" className="text-lg font-medium">{translation}</p>}

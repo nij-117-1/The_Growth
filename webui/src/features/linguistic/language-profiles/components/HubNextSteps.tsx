@@ -35,9 +35,19 @@ const SHORTCUTS = [
   { label: "Be taught a topic", href: "/linguistic/lesson", icon: GraduationCap },
 ];
 
-export function HubNextSteps() {
+export function HubNextSteps({ dueCount }: { dueCount: number }) {
   return (
     <div className="space-y-6 max-md:space-y-5">
+      {dueCount > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted p-3">
+          <p className="text-sm font-medium">
+            {dueCount === 1 ? "1 saved word is" : `${dueCount} saved words are`} ready to review
+          </p>
+          <Button asChild variant="outline" size="sm" className="h-11 md:h-8">
+            <Link href="/linguistic/words">Review</Link>
+          </Button>
+        </div>
+      )}
       <section aria-labelledby="next-heading" className="space-y-3">
         <h2 id="next-heading" className="text-lg font-semibold">
           Today, in three steps

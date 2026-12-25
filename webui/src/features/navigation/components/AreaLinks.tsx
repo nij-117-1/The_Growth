@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
 
 /** Areas shown directly in the bar. Everything else goes under "More". */
-const PRIMARY_AREA_KEYS = new Set(["dashboard", "growth", "learning", "practice", "linguistic", "tools", "notes", "tasks", "chat"]);
+const PRIMARY_AREA_KEYS = new Set(["dashboard", "growth", "learning", "practice", "linguistic", "tools", "notes", "tasks", "chat", "gym", "path"]);
 
 const linkBase =
   "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";

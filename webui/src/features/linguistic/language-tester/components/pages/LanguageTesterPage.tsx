@@ -11,6 +11,9 @@ import { TesterLayout } from "../TesterLayout";
 import { ResultHeader, TesterEmpty } from "../TesterParts";
 import { AssessmentQuiz } from "../quiz/AssessmentQuiz";
 
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
+
 const DEFAULTS: AssessmentFormValues = {
   level: "B1",
   num_questions: 5,
@@ -20,13 +23,16 @@ const DEFAULTS: AssessmentFormValues = {
 };
 
 export function LanguageTesterPage() {
+  const savedLevel = useLanguagePair().profile.level;
+  const defaults = { ...DEFAULTS, level: savedLevel ?? DEFAULTS.level };
   const t = useTester({
     schema: AssessmentFormSchema,
     resultSchema: AssessmentResultSchema,
     storageKey: "linguistic.language-tester.assessment.v1",
-    defaults: DEFAULTS,
+    defaults,
     action: assessmentGenerateAction,
   });
+  useFollowLevel("assessment", true, (level) => t.persisted.form.setValue("level", level));
 
   const examples = ["Ordering food at a café", "Asking for directions", "A job interview"].map((scenario) => ({
     label: scenario,

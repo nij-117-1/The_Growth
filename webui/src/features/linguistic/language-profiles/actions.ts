@@ -11,7 +11,9 @@ import {
   cleanLanguage,
   createProfileId,
   ProfileError,
+  GOAL_MAX,
   removeProfileFromState,
+  setLearningInState,
   upsertProfileInState,
   validateProfile,
 } from "./lib/profiles";
@@ -19,6 +21,7 @@ import {
   getLanguageProfilesForCurrentUser,
   updateLanguageProfilesForCurrentUser,
 } from "./lib/profiles-store";
+import { LEVELS, type Level } from "./types";
 import type { ActionResult, LanguageProfile, LanguageProfileInput, LanguageProfilesState } from "./types";
 
 const SAVE_FAILED = "Changes couldn't be saved. Please try again.";
@@ -91,5 +94,24 @@ export async function activateLanguageProfileAction(id: string): Promise<ActionR
     return { ok: true, data };
   } catch (error) {
     return failure(error, "Could not switch profile.");
+  }
+}
+
+const learningSchema = z.object({ id: idSchema, level: z.enum(LEVELS), goal: z.string().max(GOAL_MAX) });
+
+/** Saves the level and goal for one language pair. */
+export async function saveLearningAction(raw: {
+  id: string;
+  level: Level;
+  goal: string;
+}): Promise<ActionResult<LanguageProfilesState>> {
+  const parsed = learningSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: `Pick a level and keep the goal to ${GOAL_MAX} characters.` };
+  const { id, level, goal } = parsed.data;
+  try {
+    const data = await updateLanguageProfilesForCurrentUser((current) => setLearningInState(current, id, level, goal));
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, SAVE_FAILED);
   }
 }

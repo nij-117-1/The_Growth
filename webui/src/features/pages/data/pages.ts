@@ -48,6 +48,14 @@ export const pages: Page[] = [
     tags: ["linguistic", "idioms", "language", "expressions", "education"]
   },
   {
+    id: "my-words",
+    title: "My Words",
+    description: "Review the words you saved with spaced repetition.",
+    href: "/linguistic/words",
+    category: "Education",
+    tags: ["linguistic", "vocabulary", "review", "language", "education"]
+  },
+  {
     id: "word-of-the-day",
     title: "Word of the Day",
     description: "Discover a rich word from a target language with pronunciation, morphology, and history.",
@@ -822,5 +830,125 @@ export const pages: Page[] = [
     href: "/tools/rss",
     category: "Tools",
     tags: ["tools", "rss", "feeds", "reading"]
+  },
+  {
+    id: "gym-today",
+    title: "Mind Gym",
+    description: "One short exercise a day for creativity, thinking and feelings.",
+    href: "/gym",
+    category: "Education",
+    tags: ["mind gym", "daily", "creativity", "iq", "eq"]
+  },
+  {
+    id: "gym-create",
+    title: "Create",
+    description: "Exercises that help you have more and better ideas.",
+    href: "/gym/create",
+    category: "Education",
+    tags: ["creativity", "ideas"]
+  },
+  {
+    id: "gym-studio",
+    title: "Studio",
+    description: "Practise art, music, writing or any other field.",
+    href: "/gym/studio",
+    category: "Education",
+    tags: ["art", "music", "drawing", "writing"]
+  },
+  {
+    id: "gym-think",
+    title: "Think",
+    description: "Train logic, patterns, focus and judgement.",
+    href: "/gym/think",
+    category: "Education",
+    tags: ["logic", "puzzles", "reasoning", "iq"]
+  },
+  {
+    id: "gym-feel",
+    title: "Feel",
+    description: "Name feelings, calm down and practise conversations.",
+    href: "/gym/feel",
+    category: "Education",
+    tags: ["eq", "emotions", "empathy"]
+  },
+  {
+    id: "gym-session",
+    title: "Daily brain session",
+    description: "Review, memory and thinking in about 15 minutes.",
+    href: "/gym/session",
+    category: "Education",
+    tags: ["memory", "brain", "daily"]
+  },
+  {
+    id: "gym-memory",
+    title: "Memory Gym",
+    description: "Train recall with words, numbers, names, lists and a memory palace.",
+    href: "/gym/memory",
+    category: "Education",
+    tags: ["memory", "memory palace", "recall"]
+  },
+  {
+    id: "gym-check",
+    title: "Brain check-in",
+    description: "A short test to compare your own memory, speed and reasoning over time.",
+    href: "/gym/check",
+    category: "Education",
+    tags: ["memory", "speed", "progress"]
+  },
+  {
+    id: "path-today",
+    title: "My Path",
+    description: "Your goal and one clear thing to do today.",
+    href: "/path",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-map",
+    title: "Path map",
+    description: "The stages from today to the top of your field.",
+    href: "/path/map",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-scores",
+    title: "Scoreboard",
+    description: "Track the results that matter in your field.",
+    href: "/path/scores",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-situations",
+    title: "Real situations",
+    description: "Practise the moments that count.",
+    href: "/path/situations",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-recovery",
+    title: "Body and recovery",
+    description: "Sleep, energy, soreness and training load.",
+    href: "/path/recovery",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-coach",
+    title: "Coach circle",
+    description: "Let a mentor follow your progress and comment.",
+    href: "/path/coach",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
+    id: "path-known",
+    title: "Get known",
+    description: "Build real work and a reputation.",
+    href: "/path/known",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
   }
 ];

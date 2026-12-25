@@ -44,6 +44,7 @@ export async function assessmentGenerateAction(input: AssessmentFormValues): Pro
         { label: "Number of questions", value: String(form.num_questions) },
         { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic everyday scenario.") },
         { label: "User details", value: choiceText(form.user_details, "Random: choose a plausible persona.") },
+        { label: "Learner's goal", value: pair.goal },
         { label: "Seed", value: seed },
         { label: "Custom instructions", value: form.custom_instructions },
       ],

@@ -59,6 +59,8 @@ export const MemoryQuestionSchema = z.object({
   answer: z.string(),
   /** The question type the learner chose when generating. Optional for questions saved before this field existed. */
   questionType: z.string().optional(),
+  /** Set item this card came from (memory-revision/lib/missed.ts), so it is not added twice. */
+  sourceKey: z.string().optional(),
   /** Leitner box, 0 (just missed or new) to 5 (well known). Sets the review gap. */
   box: z.number().int().min(0),
   /** When the question is next due for review (ISO string). */

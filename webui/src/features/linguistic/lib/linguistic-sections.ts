@@ -4,6 +4,7 @@
  * and the Linguistic All page, so both always match. Edit this file to regroup tools.
  */
 import type { ToolSection } from "@/features/learning/lib/tool-section";
+import { wordsTools } from "@/features/linguistic/lib/words-tools";
 import { idiomsTools } from "@/features/linguistic/lib/idioms-tools";
 import { wordOfTheDayTools } from "@/features/linguistic/lib/word-of-the-day-tools";
 import { sentenceOfTheDayTools } from "@/features/linguistic/lib/sentence-of-the-day-tools";
@@ -16,6 +17,7 @@ import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
 
 export const linguisticSections: ToolSection[] = [
+  { id: "words", label: "My Words", tools: wordsTools },
   { id: "idioms", label: "Idioms", tools: idiomsTools },
   { id: "word-of-the-day", label: "Word of the Day", tools: wordOfTheDayTools },
   { id: "sentence-of-the-day", label: "Sentence of the Day", tools: sentenceOfTheDayTools },

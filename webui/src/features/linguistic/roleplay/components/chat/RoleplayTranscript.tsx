@@ -33,6 +33,7 @@ export function RoleplayTranscript({ messages, isPending }: RoleplayTranscriptPr
                   layout="prose"
                   size="compact"
                   dir="auto"
+                  language={message.language}
                   className="text-foreground"
                 />
                 {message.feedback &&

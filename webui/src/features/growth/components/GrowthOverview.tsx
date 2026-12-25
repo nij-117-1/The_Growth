@@ -41,7 +41,7 @@ function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
 }
 
 export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[] }) {
-  const { memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews } = data;
+  const { memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym } = data;
   const [first, ...rest] = steps;
   const lastChange = reviews?.find((review) => review.changeNext)?.changeNext;
   const dueReviews = memory && questionsDue !== null ? memory.dueNow + questionsDue : null;
@@ -200,6 +200,23 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
       <StatGrid title="Today" stats={today} />
       <StatGrid title="Last 7 days" stats={week} />
       <StatGrid title="Overall" stats={overall} />
+
+      <p className="text-sm">
+        <Link
+          href={gym?.attempts ? "/gym/work" : "/gym"}
+          className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">Mind Gym: </span>
+            {gym === null
+              ? "Could not load"
+              : gym.days
+                ? `practised on ${gym.days} of the last 7 days (saved attempts: ${gym.attempts})`
+                : "nothing in the last 7 days. One exercise takes about 10 minutes."}
+          </span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      </p>
     </div>
   );
 }

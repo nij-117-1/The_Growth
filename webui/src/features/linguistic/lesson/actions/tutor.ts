@@ -61,7 +61,7 @@ export async function lessonTutorTurnAction(input: {
       level: request.level,
       nativeLanguage: pair.nativeLanguage,
       targetLanguage: pair.targetLanguage,
-      additionalInstructions: request.additional_instructions,
+      additionalInstructions: [pair.goal && `Learner's goal: ${pair.goal}`, request.additional_instructions].filter(Boolean).join("\n"),
       history: request.history,
       message: request.message,
     });

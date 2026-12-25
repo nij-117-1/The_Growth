@@ -4,7 +4,8 @@
  * the learner sees "You're caught up" with the next review time, and can practise early:
  * that mode uses only questions that are not due yet, and it never mixes into the due queue.
  *
- * The learner recalls the answer, reveals it, then marks it knew or missed. Counts for
+ * The learner recalls the answer (and may type it), reveals it, then marks it knew or missed.
+ * A typed answer only suggests a mark (lib/compare.ts); the learner decides. Counts for
  * this tab's session (knew, missed, skipped) are kept in sessionStorage and shown when the
  * queue runs out.
  *
@@ -23,7 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { Textarea } from "@/components/ui/textarea";
 import { answerAndPickNextAction, pickQuizQuestionAction } from "../actions/crud";
+import { suggestGrade } from "../lib/compare";
 import { bumpQuizSession, EMPTY_SESSION, QUIZ_SESSION_KEY, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
 import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import type { MemoryQuestion, QuizMode, QuizPick, QuizPickParams } from "../types";
@@ -51,6 +54,8 @@ function newAttemptId(): string {
 export function QuizPage({ topic }: { topic?: string }) {
   const [pick, setPick] = useState<QuizPick | null>(null);
   const [revealed, setRevealed] = useState(false);
+  // Optional answer typed before the reveal. Cleared when the next card loads.
+  const [typed, setTyped] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<QuizMode>("due");
@@ -101,6 +106,7 @@ export function QuizPage({ topic }: { topic?: string }) {
         setPick(next);
       }
       setRevealed(false);
+      setTyped("");
     } catch (err) {
       setError(
         messageOf(
@@ -242,6 +248,7 @@ export function QuizPage({ topic }: { topic?: string }) {
   const answered = session.knew + session.missed;
   const score = answered ? Math.round((session.knew / answered) * 100) : 0;
   const practising = mode === "early";
+  const suggestion = revealed && current ? suggestGrade(typed, current.answer) : null;
 
   /** Shown when there is no question: caught up, early practice finished, or an empty bank. */
   function renderNoQuestion() {
@@ -384,7 +391,14 @@ export function QuizPage({ topic }: { topic?: string }) {
 
               {revealed ? (
                 <div className="space-y-4">
-                  <div className="rounded-lg border bg-muted/40 p-4">
+                  <div className={typed.trim() ? "grid gap-3 sm:grid-cols-2" : undefined}>
+                  {typed.trim() && (
+                    <div className="min-w-0 rounded-lg border border-border p-4">
+                      <p className="text-xs font-medium text-muted-foreground">Your answer</p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{typed}</p>
+                    </div>
+                  )}
+                  <div className="min-w-0 rounded-lg border bg-muted/40 p-4">
                     <p ref={answerLabelRef} tabIndex={-1} className="text-xs font-medium text-muted-foreground outline-none">
                       Answer
                     </p>
@@ -392,18 +406,47 @@ export function QuizPage({ topic }: { topic?: string }) {
                       <MarkdownContent content={current.answer} listen={false} />
                     </div>
                   </div>
+                  </div>
+                  {suggestion && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Suggestion from a simple text match: {suggestion === "knew" ? "you knew it" : "you missed it"}. You decide.
+                    </p>
+                  )}
                   <div className="grid gap-2 max-md:grid-cols-2 sm:grid-cols-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-                    <Button type="button" variant="outline" className="h-12 gap-2" disabled={isPending} onClick={() => answer(false)}>
+                    <Button type="button" variant={suggestion === "missed" ? "default" : "outline"} className="h-12 gap-2" disabled={isPending} onClick={() => answer(false)}>
                       <X className="h-4 w-4" aria-hidden />
                       I missed it
                     </Button>
-                    <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => answer(true)}>
+                    <Button type="button" variant={suggestion === "missed" ? "outline" : "default"} className="h-12 gap-2" disabled={isPending} onClick={() => answer(true)}>
                       <Check className="h-4 w-4" aria-hidden />
                       I knew it
                     </Button>
                   </div>
                 </div>
               ) : (
+                <>
+                <div className="space-y-1.5">
+                  <label htmlFor="quiz-typed-answer" className="text-sm font-medium">
+                    Your answer (optional)
+                  </label>
+                  <Textarea
+                    id="quiz-typed-answer"
+                    rows={2}
+                    maxLength={2000}
+                    value={typed}
+                    disabled={isPending}
+                    aria-describedby="quiz-typed-answer-hint"
+                    onChange={(event) => setTyped(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                      event.preventDefault();
+                      setRevealed(true);
+                    }}
+                  />
+                  <p id="quiz-typed-answer-hint" className="text-xs text-muted-foreground">
+                    Enter shows the answer. Shift+Enter adds a line. It is not saved or sent anywhere.
+                  </p>
+                </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                   <Button type="button" className="h-12 gap-2" disabled={isPending} onClick={() => setRevealed(true)}>
                     <Eye className="h-4 w-4" aria-hidden />
@@ -413,6 +456,7 @@ export function QuizPage({ topic }: { topic?: string }) {
                     Skip for now
                   </Button>
                 </div>
+                </>
               )}
               <p className="hidden text-xs text-muted-foreground sm:block">
                 {revealed ? "Keys: K = knew it, M = missed it" : "Keys: Space or S = show answer"}

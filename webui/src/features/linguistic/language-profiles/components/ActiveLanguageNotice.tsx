@@ -17,6 +17,7 @@ export function ActiveLanguageNotice({ profile }: { profile: LanguageProfile }) 
         <span className="text-muted-foreground max-md:block max-md:text-xs">
           {" "}
           <span className="max-md:hidden">· </span>your language: <bdi>{profile.nativeLanguage}</bdi>
+          {profile.level && ` · level ${profile.level}`}
         </span>
       </p>
       <Button asChild variant="outline" size="sm" className="h-11 md:h-8">

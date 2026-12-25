@@ -26,7 +26,7 @@ Rules:
 - rewritten_text is ready to paste: no preamble, quotes, or Markdown that the original did not have. Keep paragraph breaks.
 - rationale is one to three short sentences.
 - improvements_made has up to six items, most important first, so the writer can learn from them. Each is one line in the form: "old wording" → "new wording": why. For a change with no short quote, write what changed and why. Return an empty list if nothing needed changing.
-- Write the rationale and the improvements in English, quoting the text in its own language.`;
+- Write the rationale and the improvements in the "Explanation language" (English when none is given), quoting the text in its own language.`;
 
 export const rewriterOutputSchema = z.object({
   rationale: z.string().describe("Short explanation of the approach."),

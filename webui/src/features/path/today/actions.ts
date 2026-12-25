@@ -1,0 +1,160 @@
+/** Server Actions for Today's Training. The owner comes from validateIdentity(). */
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
+import { runStructured } from "@/features/ai/lib/structured";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
+import { activePath, currentStage } from "../lib/paths";
+import { readDayLogs, readPaths, updatePaths } from "../lib/store";
+import { PACKS, type ActionResult } from "../types";
+import { bodyToday, buildSession, nextCheckpoint, phaseFor, sessionKey } from "./lib/plan";
+import { readToday, updateToday } from "./lib/store";
+import { MINUTE_CHOICES, type SavedSteps } from "./types";
+
+const id = z.string().min(1).max(64);
+const minutes = z.union([z.literal(MINUTE_CHOICES[0]), z.literal(MINUTE_CHOICES[1]), z.literal(MINUTE_CHOICES[2])]);
+
+function fail(error: unknown): { ok: false; error: string } {
+  console.error("[path/today]", error);
+  return { ok: false, error: "That did not work. Please try again." };
+}
+
+const GONE = { ok: false, error: "Your path has changed. Reload the page." } as const;
+
+const doneSchema = z.object({ pathId: id, checkpointId: id, minutes: z.number().int().min(1).max(240), done: z.boolean() });
+
+/** Marks today's session on a checkpoint as done, or takes that back. */
+export async function markDoneAction(input: z.input<typeof doneSchema>): Promise<ActionResult<null>> {
+  try {
+    const { username } = await validateIdentity();
+    const parsed = doneSchema.safeParse(input);
+    if (!parsed.success) return GONE;
+    const { done, ...entry } = parsed.data;
+    const path = (await readPaths(username)).paths.find((item) => item.id === entry.pathId);
+    if (!path?.stages.some((stage) => stage.checkpoints.some((item) => item.id === entry.checkpointId))) return GONE;
+    const date = dateKey(new Date());
+    await updateToday(username, (doc) => {
+      const others = doc.done.filter(
+        (item) => !(item.date === date && item.pathId === entry.pathId && item.checkpointId === entry.checkpointId),
+      );
+      return { ...doc, done: done ? [...others, { ...entry, date }].slice(-800) : others };
+    });
+    revalidatePath("/path");
+    return { ok: true, data: null };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+const tickSchema = z.object({ pathId: id, checkpointId: id, done: z.boolean() });
+
+export async function tickCheckpointAction(input: z.input<typeof tickSchema>): Promise<ActionResult<null>> {
+  try {
+    const { username } = await validateIdentity();
+    const parsed = tickSchema.safeParse(input);
+    if (!parsed.success) return GONE;
+    const { pathId, checkpointId, done } = parsed.data;
+    let found = false;
+    await updatePaths(username, (doc) => ({
+      ...doc,
+      paths: doc.paths.map((path) => {
+        if (path.id !== pathId) return path;
+        const stages = path.stages.map((stage) => ({
+          ...stage,
+          checkpoints: stage.checkpoints.map((item) => {
+            if (item.id !== checkpointId) return item;
+            found = true;
+            return { ...item, done };
+          }),
+        }));
+        return { ...path, stages, updatedAt: new Date().toISOString() };
+      }),
+    }));
+    if (!found) return GONE;
+    revalidatePath("/path");
+    return { ok: true, data: null };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+const stepsSchema = z.object({
+  steps: z
+    .array(
+      z.object({
+        title: z.string().describe("Short name of the step."),
+        time: z.string().describe('How long, for example "10 min".'),
+        how: z.string().describe("Exactly what to do, in plain words, under 50 words."),
+      }),
+    )
+    .describe("3 to 6 steps whose times add up to the session length."),
+  watchOut: z.string().describe("One common mistake or safety point for this session."),
+});
+
+const aiSchema = z.object({ minutes, full: z.boolean() });
+
+/** Writes detailed steps for the same session the page shows, and keeps them for today. */
+export async function aiStepsAction(input: z.input<typeof aiSchema>): Promise<ActionResult<SavedSteps>> {
+  try {
+    const { username } = await validateIdentity();
+    const parsed = aiSchema.safeParse(input);
+    if (!parsed.success) return GONE;
+    const today = dateKey(new Date());
+    const [doc, saved, logs] = await Promise.all([readPaths(username), readToday(username), readDayLogs(username)]);
+    const path = activePath(doc);
+    const stage = path && currentStage(path);
+    const checkpoint = nextCheckpoint(stage);
+    if (!path || !stage || !checkpoint) return GONE;
+
+    const body = bodyToday(logs, today);
+    const level = parsed.data.full && body.level === "easy" ? "normal" : body.level;
+    const session = buildSession({
+      pack: path.pack,
+      phase: phaseFor(saved.done, checkpoint.id, today),
+      topic: checkpoint.text,
+      minutes: parsed.data.minutes,
+      level,
+    });
+
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      instructions: `You plan one practice session for a person working towards a long-term goal. The person may be a teenager.
+Keep to the session length, type and outline given. Use plain words. Be concrete about what to do.
+If the pace is "rest", include no physical training and nothing strenuous. If it is "easy", keep it light.
+Never advise training through pain, losing weight fast, supplements, drugs or giving up sleep. Do not promise results.
+Safety rule for this field: ${PACKS[path.pack].safety}`,
+      sections: [
+        { label: "Goal", value: path.goal },
+        { label: "Field", value: path.field },
+        { label: "Current stage", value: stage.title },
+        { label: "Checkpoint to work on", value: checkpoint.text },
+        { label: "Session type", value: session.name },
+        { label: "Session length", value: `${session.minutes} minutes` },
+        { label: "Pace", value: level === "unknown" ? "normal" : level },
+        { label: "Outline", value: session.blocks.map((block) => `${block.minutes} min: ${block.title}. ${block.how}`).join("\n") },
+      ],
+      schema: stepsSchema,
+      toolName: "give_steps",
+      toolDescription: "Return the detailed steps.",
+      temperature: 0.4,
+    });
+    if (!result.ok || result.data.steps.length === 0) {
+      console.error("[path/today] AI steps failed:", result.ok ? "no steps" : result.error);
+      return { ok: false, error: "The AI could not write the steps. Your session above still works." };
+    }
+    const detail: SavedSteps = {
+      steps: result.data.steps.slice(0, 8),
+      watchOut: result.data.watchOut,
+      key: sessionKey(today, checkpoint.id, session),
+    };
+    await updateToday(username, (current) => ({ ...current, detail }));
+    return { ok: true, data: detail };
+  } catch (error) {
+    return fail(error);
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * The learner's saved idioms on this device: reopen a lesson, hear it, remove it, or hide the
+ * The learner's saved idioms: reopen a lesson, hear it, remove it, or hide the
  * meanings to test memory. Hidden until something is saved.
  */
 "use client";
@@ -112,7 +112,7 @@ export function SavedIdioms({ items, onOpen, onRemove, disabled }: SavedIdiomsPr
           </Button>
         )}
         <p className="text-xs text-muted-foreground">
-          Saved on this device. New idioms in the same language will avoid these.
+          Saved to My Words, so they come back for review. New idioms avoid these.
         </p>
       </CardContent>
     </Card>

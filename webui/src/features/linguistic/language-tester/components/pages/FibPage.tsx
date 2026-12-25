@@ -11,6 +11,9 @@ import { TesterLayout } from "../TesterLayout";
 import { ResultHeader, TesterEmpty } from "../TesterParts";
 import { FibQuiz } from "../quiz/FibQuiz";
 
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
+
 const DEFAULTS: FibFormValues = {
   level: "B1",
   num_questions: 5,
@@ -20,13 +23,16 @@ const DEFAULTS: FibFormValues = {
 };
 
 export function FibPage() {
+  const savedLevel = useLanguagePair().profile.level;
+  const defaults = { ...DEFAULTS, level: savedLevel ?? DEFAULTS.level };
   const t = useTester({
     schema: FibFormSchema,
     resultSchema: FibResultSchema,
     storageKey: "linguistic.language-tester.fib.v1",
-    defaults: DEFAULTS,
+    defaults,
     action: fibGenerateAction,
   });
+  useFollowLevel("fib", true, (level) => t.persisted.form.setValue("level", level));
 
   const examples = ["At the pharmacy", "Booking a hotel room", "Shopping for clothes"].map((scenario) => ({
     label: scenario,

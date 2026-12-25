@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Check, Copy, Theater, Undo2 } from "lucide-react";
 import { newSeed } from "@/lib/seed";
@@ -73,6 +74,8 @@ export function RoleplayPage() {
   const isPhone = useIsPhone();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hint, setHint] = useState("");
+
+  useFollowLevel("roleplay", settings.hydrated, (next) => settings.setValue((current) => ({ ...current, level: next })));
 
   const messages = history.value;
   const persona = settings.value.system_prompt;

@@ -5,6 +5,9 @@
  * page can say so instead of showing a false zero.
  */
 import "server-only";
+import { readAttempts } from "@/features/gym/lib/store";
+import { practiceDay } from "@/features/gym/practice/lib/session";
+import { readPracticeLog } from "@/features/gym/practice/lib/store";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { getMemorySummary } from "@/features/learning/memory-revision/lib/summary";
 import { listQuestions } from "@/features/learning/memory-questions/lib/db";
@@ -38,7 +41,7 @@ export async function loadGrowth(username: string, now: Date) {
   const today = dateKey(now);
   const lastSevenDays = Array.from({ length: 7 }, (_, index) => dateKey(addDays(now, -index)));
 
-  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews] = await Promise.all([
+  const [memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym] = await Promise.all([
     safe("memory sets", () => getMemorySummary(username, scope, now)),
     safe("question bank", async () => (await listQuestions(username, scope)).filter((q) => isDue(q, now)).length),
     safe("practice", () => getPracticeSummary(username, scope)),
@@ -73,9 +76,15 @@ export async function loadGrowth(username: string, now: Date) {
       };
     }),
     safe("weekly reviews", () => loadReviews(username)),
+    safe("mind gym", async () => {
+      const [attempts, log] = await Promise.all([readAttempts(username), readPracticeLog(username)]);
+      const recent = (days: string[]) => days.filter((day) => day >= lastSevenDays[6]);
+      const saved = recent(attempts.map((attempt) => dateKey(new Date(attempt.createdAt))));
+      return { attempts: saved.length, days: new Set([...saved, ...recent(log.map(practiceDay))]).size };
+    }),
   ]);
 
-  return { subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews };
+  return { subject: scope.subject?.name ?? null, memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym };
 }
 
 export type GrowthData = Awaited<ReturnType<typeof loadGrowth>>;

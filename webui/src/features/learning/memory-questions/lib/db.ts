@@ -78,6 +78,27 @@ export function appendQuestions(items: MemoryQuestion[]): Promise<void> {
 }
 
 /**
+ * Adds and updates several cards in one locked step. `plan` sees this owner's cards in the scope,
+ * so two calls at once cannot both add the same card.
+ */
+export function mergeQuestions(
+  owner: string,
+  scope: MasterSubjectScope,
+  plan: (current: MemoryQuestion[]) => { added: MemoryQuestion[]; reset: MemoryQuestion[] },
+): Promise<{ added: number; reset: number }> {
+  return serialize(async () => {
+    const all = await readAll();
+    const mine = (item: MemoryQuestion) => item.owner === owner && inMasterSubjectScope(item, scope);
+    const { added, reset } = plan(all.filter(mine));
+    if (added.length + reset.length > 0) {
+      const changed = new Map(reset.map((item) => [item.id, item]));
+      await writeAll([...all.map((item) => (mine(item) ? (changed.get(item.id) ?? item) : item)), ...added]);
+    }
+    return { added: added.length, reset: reset.length };
+  });
+}
+
+/**
  * Applies `mutate` to the stored question under the lock, then saves it. The mutator sees the
  * stored record, so a caller cannot overwrite fields it did not change (review history, schedule).
  * Returns null when the question is not found. If `mutate` returns the same object, nothing is written.

@@ -36,6 +36,8 @@ interface MarkdownContentProps {
   enableMath?: boolean;
   /** Show a Listen control that reads the response aloud. On by default. */
   listen?: boolean;
+  /** Language name of the content, for example "Japanese", so Listen picks a matching voice. */
+  language?: string;
   /**
    * "auto" (default) uses "cards" when the content has several "##" sections or any "###" item,
    * and "prose" for a short reply. "prose" always renders one document. "cards" always splits it
@@ -93,8 +95,9 @@ function MarkdownCards({
   variant,
   enableMath,
   listen,
+  language,
   defaultOpen,
-}: Required<Pick<MarkdownContentProps, "content" | "variant" | "enableMath" | "listen" | "defaultOpen">> & { className?: string }) {
+}: Required<Pick<MarkdownContentProps, "content" | "variant" | "enableMath" | "listen" | "defaultOpen">> & { className?: string; language?: string }) {
   const sections = splitMarkdownCards(content);
   const cards = (
     <div className={cn("min-w-0 space-y-4", className)}>
@@ -144,7 +147,7 @@ function MarkdownCards({
       {cards}
       {content.trim() && (
         <div className="mt-1 flex justify-end">
-          <ListenButton text={content} label="response" />
+          <ListenButton text={content} label="response" language={language} />
         </div>
       )}
     </div>
@@ -157,6 +160,7 @@ export function MarkdownContent({
   variant = "default",
   enableMath = true,
   listen = true,
+  language,
   layout = "auto",
   defaultOpen = false,
   dir,
@@ -180,6 +184,7 @@ export function MarkdownContent({
         variant={variant}
         enableMath={enableMath}
         listen={listen}
+        language={language}
         defaultOpen={defaultOpen}
       />
     );
@@ -349,7 +354,7 @@ export function MarkdownContent({
       {article}
       {content.trim() && (
         <div className="mt-1 flex justify-end">
-          <ListenButton text={content} label="response" />
+          <ListenButton text={content} label="response" language={language} />
         </div>
       )}
     </div>

@@ -4,15 +4,7 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 
 ## Project layout
 - `src/app/`: App Router routes. Authenticated pages live under `(authenticated)/`. Pages read data in server components and pass it to client components.
-- `src/features/<area>/<tool>/`: one folder per tool, with `actions/` (Server Actions), `lib/` (pure logic, DB, AI calls), `types/` (zod schemas), `components/`.
-- `src/components/ui/`: shared primitives (Button, Card, Badge, Input, Textarea, Select, Dialog, Tabs, Sheet) and the shared `MarkdownContent`.
-- `src/features/learning/explainer/`: the shared tool shell (`ExplainerPageShell`, `DraftStatus`, `FormActions`, `ResultActions`, `fields`). Reuse these for generator tools.
-- `src/features/agent-builder/` is built on Mastra and has its own `README.md`. `src/features/reader/` is the PDF reader.
-- Next.js here may differ from what you remember. Check `node_modules/next/dist/docs/` before you use an API you are unsure of.
-
-## Markdown rendering (read before changing any result)
-- All Markdown output renders through `src/components/ui/markdown-content.tsx` (`MarkdownContent`). Do not add a second Markdown renderer.
-- `layout="auto"` (default) switches to cards when the content has several sections or any `###` item, unless `components` or `urlTransform` is passed. `layout="prose"` always renders one document. Use it for short answers.
+- `src/features/<area>/<tool>/`: one folder per tool,layout="auto"` (default) switches to cards when the content has several sections or any `###` item, unless `components` or `urlTransform` is passed. `layout="prose"` always renders one document. Use it for short answers.
 - `layout="cards"` splits the content into cards:
   - `## Heading` or a `---` line starts a section card.
   - `### Item` inside a section becomes a collapsible item card. Items start collapsed (pass `defaultOpen` to open them on first paint), so a long result fits on screen and the user opens what they need.

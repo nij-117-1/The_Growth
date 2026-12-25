@@ -13,12 +13,14 @@ import {
   Languages,
   LayoutDashboard,
   MessagesSquare,
+  Sparkles,
   ShieldCheck,
   Sprout,
   Swords,
   Target,
   Wrench,
   type LucideIcon,
+  Route,
 } from "lucide-react";
 import type { AreaId } from "@/config/navigation-areas";
 
@@ -36,6 +38,8 @@ export interface AreaLink {
 export const AREA_LINKS: AreaLink[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, prefixes: ["/dashboard"] },
   { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
+  { key: "path", label: "My Path", href: "/path", icon: Route, prefixes: ["/path"], areaId: "path" },
+  { key: "gym", label: "Mind Gym", href: "/gym", icon: Sparkles, prefixes: ["/gym"], areaId: "gym" },
   { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
   { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning" },
   { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice" },

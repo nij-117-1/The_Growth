@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ChatBubble, ChatLog, TypingBubble } from "@/features/linguistic/components/ChatParts";
 import type { LessonTutorUiMessage } from "../../types";
@@ -15,6 +16,8 @@ interface LessonTutorTranscriptProps {
 }
 
 export function LessonTutorTranscript({ messages, isPending }: LessonTutorTranscriptProps) {
+  // The tutor explains in the native language; target phrases have their own buttons.
+  const { nativeLanguage } = useToolLanguagePair();
   return (
     <ChatLog count={messages.length} pending={isPending}>
       {messages.map((message, index) => {
@@ -49,6 +52,7 @@ export function LessonTutorTranscript({ messages, isPending }: LessonTutorTransc
                   size="compact"
                   dir="auto"
                   enableMath={false}
+                  language={nativeLanguage}
                   className="text-foreground"
                 />
                 {message.phrases && message.phrases.length > 0 && (

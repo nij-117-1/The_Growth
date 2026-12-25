@@ -8,12 +8,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
+import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 import type { TaughtPhrase } from "../../lib/transcript";
 
 function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }) {
   const [revealed, setRevealed] = useState(false);
   return (
-    <li className="flex items-center gap-2">
+    <li className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 break-words text-sm">
         <p dir="auto" lang={speechLang(phrase.targetLanguage)} className="font-semibold">
           {phrase.text}
@@ -34,6 +35,12 @@ function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }
         )}
       </div>
       <ListenButton text={phrase.text} language={phrase.targetLanguage} rate={0.9} label={phrase.text} className="h-11 shrink-0 max-md:w-11 max-md:px-0 max-md:[&>span]:sr-only md:h-8" />
+      {phrase.targetLanguage && (
+        <SaveWordButton
+          className="shrink-0"
+          word={{ language: phrase.targetLanguage, text: phrase.text, meaning: phrase.meaning, source: "lesson" }}
+        />
+      )}
     </li>
   );
 }

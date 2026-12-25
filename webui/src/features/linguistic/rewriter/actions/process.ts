@@ -8,6 +8,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
+import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { RewriteFormSchema, type RewriteActionResult, type RewriteFormValues } from "../types";
 import {
   REWRITER_TOOL_DESCRIPTION,
@@ -30,6 +31,8 @@ export async function rewriterProcessAction(input: RewriteFormValues): Promise<R
 
   try {
     const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
+    // Without a chosen pair the rewriter still works, and explains in English.
+    const pair = await getChosenLanguagePairForCurrentUser().catch(() => null);
     const result = await runStructured({
       client,
       modelName,
@@ -40,6 +43,7 @@ export async function rewriterProcessAction(input: RewriteFormValues): Promise<R
         { label: "Audience", value: values.audience },
         { label: "Transformation goal", value: goalInstructions[values.transformation_goal] },
         { label: "Custom instructions", value: values.custom_instructions },
+        { label: "Explanation language", value: pair?.nativeLanguage },
       ],
       schema: rewriterOutputSchema,
       toolName: REWRITER_TOOL_NAME,

@@ -11,6 +11,7 @@ import {
   Languages,
   MessageSquare,
   ShieldCheck,
+  Sparkles,
   Sprout,
   Swords,
   Wrench,
@@ -18,6 +19,7 @@ import {
   BookOpenText,
   ClipboardCheck,
   type LucideIcon,
+  Route,
 } from "lucide-react";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
 
@@ -58,6 +60,24 @@ export const HUBS: HubConfig[] = [
     href: "/growth",
     icon: Sprout,
     accent: "border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400",
+  },
+  {
+    key: "path",
+    title: "My Path",
+    tagline: "Aim high",
+    description: "Name your goal, see the stages to the top and get one clear thing to do today.",
+    href: "/path",
+    icon: Route,
+    accent: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  {
+    key: "gym",
+    title: "Mind Gym",
+    tagline: "Create, think, feel",
+    description: "Ten-minute exercises for creativity, art, music and any craft, reasoning and emotional skills.",
+    href: "/gym",
+    icon: Sparkles,
+    accent: "border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400",
   },
   {
     key: "learning",

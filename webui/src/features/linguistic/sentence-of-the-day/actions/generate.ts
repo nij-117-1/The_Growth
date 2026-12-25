@@ -19,7 +19,7 @@ import {
   sentenceInstructions,
   sentenceOutputSchema,
 } from "../lib/prompt";
-import { findStoredSentence, storeSentence } from "../lib/history";
+import { findStoredSentence, getSentenceHistoryForCurrentUser, storeSentence } from "../lib/history";
 import { resolveToday } from "../lib/format";
 
 const TEMPERATURE = 0.7;
@@ -53,6 +53,15 @@ export async function sentenceOfTheDayAction(
       console.error("[sentence-of-the-day] Could not read stored sentences:", error);
     }
 
+    const given = await getSentenceHistoryForCurrentUser()
+      .then((entries) =>
+        entries
+          .filter((entry) => entry.target_language === pair.targetLanguage)
+          .slice(0, 30)
+          .map((entry) => entry.target_sentence),
+      )
+      .catch(() => []);
+
     const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({
       client,
@@ -71,6 +80,8 @@ export async function sentenceOfTheDayAction(
           value: choiceText(complexity_level, "Random: choose a level that suits the sentence."),
         },
         { label: "Seed", value: `${today}_${pair.targetLanguage}` },
+        { label: "Learner's goal", value: pair.goal },
+        { label: "Sentences already given", value: given.join("\n") },
       ],
       schema: sentenceOutputSchema,
       toolName: SENTENCE_TOOL_NAME,

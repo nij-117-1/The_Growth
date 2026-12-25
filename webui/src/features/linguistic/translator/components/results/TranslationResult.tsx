@@ -14,6 +14,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import type { TranslationResponse } from "../../types";
 import { translationMarkdown } from "../../lib/format";
+import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 
@@ -191,13 +192,17 @@ export function TranslationResult({ result, studyLanguage, onRegenerate, disable
             <h2 id={`${id}-phrases`} className="text-sm font-semibold">Phrases to learn</h2>
             <ul className="divide-y divide-border rounded-lg border border-border">
               {result.key_phrases.map((item, index) => (
-                <li key={`${index}-${item.phrase}`} className="flex items-center gap-3 px-3 py-2">
+                <li key={`${index}-${item.phrase}`} className="flex flex-wrap items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1 break-words text-sm">
                     <span dir="auto" lang={speechLang(studyLanguage)} className="text-base font-medium">{item.phrase}</span>
                     {item.reading && <span className="ml-2 italic text-muted-foreground">{item.reading}</span>}
                     <p dir="auto" className="text-muted-foreground">{item.meaning}</p>
                   </div>
                   <ListenButton text={item.phrase} language={studyLanguage} label={item.phrase} className="h-11 shrink-0 sm:h-8" />
+                  <SaveWordButton
+                    className="shrink-0"
+                    word={{ language: studyLanguage, text: item.phrase, meaning: item.meaning, reading: item.reading, source: "translator" }}
+                  />
                 </li>
               ))}
             </ul>

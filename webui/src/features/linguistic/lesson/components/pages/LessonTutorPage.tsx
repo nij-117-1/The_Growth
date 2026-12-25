@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { ArrowRight, GraduationCap, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function LessonTutorPage() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [confirmNext, setConfirmNext] = useState(false);
+  useFollowLevel("lesson", settings.hydrated, (next) => settings.setValue((current) => ({ ...current, level: next })));
 
   const messages = history.value;
   const started = messages.length > 0;

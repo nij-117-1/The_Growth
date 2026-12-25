@@ -14,6 +14,7 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import type { SentenceResponse } from "../../types";
 import { sentenceToMarkdown } from "../../lib/format";
 import { speechLang } from "@/features/voice/lib/speech-lang";
+import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { RecallPractice } from "./RecallPractice";
 
@@ -89,6 +90,17 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
                 </p>
               )}
               <ListenButton className="h-11 shrink-0 max-md:w-full max-md:border-border md:h-8" rate={0.9} text={result.target_sentence} language={language} label="sentence" />
+              {result.target_language && (
+                <SaveWordButton
+                  word={{
+                    language: result.target_language,
+                    text: result.target_sentence,
+                    meaning: result.natural_translation || result.literal_translation,
+                    reading: result.pronunciation.slice(0, 500),
+                    source: "sentence",
+                  }}
+                />
+              )}
             </div>
 
             {stage === "guess" ? (

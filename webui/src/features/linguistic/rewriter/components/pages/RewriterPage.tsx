@@ -29,6 +29,8 @@ import {
 } from "../../types";
 import { rewriterProcessAction } from "../../actions/process";
 import { RewriterResult } from "../results/RewriterResult";
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { examplesFor } from "@/features/linguistic/translator/lib/examples";
 import { KEEP_TONE, adjustments, audienceOptions, examples, goalOptions, toneOptions } from "../../lib/options";
 
 const STORAGE_KEY = "linguistic.rewriter.process.v1";
@@ -85,6 +87,16 @@ export function RewriterPage() {
     const parsed = RewriteOutcomeSchema.safeParse(persisted.result);
     return parsed.success ? parsed.data : null;
   }, [persisted.result]);
+
+  // Examples in the language being learned, when there are some; otherwise the English set.
+  const { profile, chosen } = useLanguagePair();
+  const localExamples = chosen && profile.targetLanguage.toLowerCase() !== "english" ? examplesFor(profile.targetLanguage) : [];
+  const starters = localExamples.length
+    ? localExamples.map((text, index) => ({
+        label: `Example ${index + 1}`,
+        values: { ...examples[0].values, original_text: text, target_tone: KEEP_TONE },
+      }))
+    : examples;
 
   const length = values.original_text?.length ?? 0;
   const goalHint = goalOptions.find((goal) => goal.value === values.transformation_goal)?.hint;
@@ -147,7 +159,7 @@ export function RewriterPage() {
             {length === 0 && (
               <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-3">
                 <span className="text-sm text-muted-foreground max-md:col-span-full sm:text-xs">Try an example:</span>
-                {examples.map((example) => (
+                {starters.map((example) => (
                   <Button
                     key={example.label}
                     type="button"

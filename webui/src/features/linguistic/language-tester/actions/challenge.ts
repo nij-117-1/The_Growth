@@ -36,6 +36,7 @@ export async function challengeGenerateAction(input: ChallengeFormValues): Promi
         { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic scenario for this level.") },
         { label: "User persona", value: choiceText(form.user_persona, "Random: choose a plausible persona.") },
         { label: "Test type", value: testType },
+        { label: "Learner's goal", value: pair.goal },
         { label: "Seed", value: seed },
         { label: "Custom instructions", value: form.custom_instructions },
       ],
@@ -69,6 +70,7 @@ export async function challengeCheckAction(input: ChallengeCheckRequest): Promis
       sections: [
         { label: "Native language", value: pair.nativeLanguage },
         { label: "Target language", value: pair.targetLanguage },
+        { label: "Learner's CEFR level", value: pair.level },
         { label: "Test type", value: form.direction },
         { label: "Source text", value: form.source_text },
         { label: "Reference answer", value: form.correct_reference },

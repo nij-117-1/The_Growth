@@ -1,0 +1,79 @@
+/** Server Actions for Memory Gym. The owner comes from validateIdentity(). */
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { logPractice } from "@/features/gym/practice/lib/store";
+import { ACTIVITIES } from "./lib/exercises";
+import { MAX_PALACES, MAX_PLACES, MAX_TEXT, palaceProblem, type Palace } from "./lib/palace";
+import { updatePalaces } from "./lib/store";
+
+const round = z
+  .object({
+    activity: z.enum(ACTIVITIES),
+    correct: z.number().int().min(0).max(100),
+    total: z.number().int().min(1).max(100),
+    ms: z.number().min(0).max(3_600_000),
+  })
+  .refine((r) => r.correct <= r.total);
+
+export async function recordRoundAction(input: z.input<typeof round>): Promise<{ ok: boolean }> {
+  try {
+    const { username } = await validateIdentity();
+    await logPractice(username, { kind: "memory", ...round.parse(input) });
+    revalidatePath("/gym/memory");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+const palaceInput = z.object({
+  id: z.string().max(64).nullable(),
+  name: z.string().trim().max(MAX_TEXT),
+  places: z.array(z.string().trim().min(1).max(MAX_TEXT)).max(MAX_PLACES),
+});
+
+export type PalaceResult = { ok: true; palaces: Palace[] } | { ok: false; error: string };
+
+export async function savePalaceAction(input: z.input<typeof palaceInput>): Promise<PalaceResult> {
+  try {
+    const { username } = await validateIdentity();
+    const parsed = palaceInput.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Check the name and places, then try again." };
+    const { id, name, places } = parsed.data;
+    const problem = palaceProblem(name, places);
+    if (problem) return { ok: false, error: problem };
+    let refused = "";
+    const palaces = await updatePalaces(username, (list) => {
+      if (id) {
+        if (!list.some((p) => p.id === id)) refused = "That palace no longer exists. Reload the page.";
+        return list.map((p) => (p.id === id ? { id, name, places } : p));
+      }
+      if (list.length >= MAX_PALACES) {
+        refused = `You can keep up to ${MAX_PALACES} palaces. Delete one first.`;
+        return list;
+      }
+      return [...list, { id: randomUUID(), name, places }];
+    });
+    if (refused) return { ok: false, error: refused };
+    revalidatePath("/gym/memory/palace");
+    return { ok: true, palaces };
+  } catch {
+    return { ok: false, error: "Your palace could not be saved. Your text is still here, so try again." };
+  }
+}
+
+export async function deletePalaceAction(id: string): Promise<PalaceResult> {
+  try {
+    const { username } = await validateIdentity();
+    const target = z.string().max(64).parse(id);
+    const palaces = await updatePalaces(username, (list) => list.filter((p) => p.id !== target));
+    revalidatePath("/gym/memory/palace");
+    return { ok: true, palaces };
+  } catch {
+    return { ok: false, error: "The palace could not be deleted. Try again." };
+  }
+}

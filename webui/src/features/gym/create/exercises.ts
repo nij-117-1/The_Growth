@@ -1,0 +1,131 @@
+import type { Exercise } from "../types";
+
+export const createExercises: Exercise[] = [
+  {
+    id: "create-idea-gym",
+    app: "create",
+    title: "Idea Gym",
+    blurb: "List lots of ideas, then pick one and make it better.",
+    minutes: 8,
+    input: "text",
+    challenge: "Give one open question that invites many ideas, from everyday life or the person's field.",
+    starters: [
+      "How many ways could you use an empty glass jar?",
+      "How could a long wait in a queue become enjoyable?",
+      "What could make mornings easier at home?",
+      "How could neighbours get to know each other?",
+      "What could you do with one free hour and no screen?",
+      "How could you teach something you know to a complete beginner?",
+    ],
+    coach:
+      "Praise the range of ideas, point to the most promising one, and suggest one concrete way to make the chosen idea more useful or more original.",
+    placeholder: "One idea per line. Then write which one is best and how you would improve it.",
+  },
+  {
+    id: "create-challenge",
+    app: "create",
+    title: "Creative Challenge",
+    blurb: "Make one small thing with a limit to push against.",
+    minutes: 10,
+    input: "either",
+    usesField: true,
+    challenge:
+      "Ask the person to make one small thing, in their field if given, with one clear limit (time, material, size or a rule). It must be doable in 10 minutes with things at hand.",
+    starters: [
+      "Write a story in exactly six words about a lost key.",
+      "Draw a chair using no more than five lines.",
+      "Make something useful from one sheet of paper, without glue or scissors.",
+      "Describe your day without using the letter “e” in at least one full sentence.",
+      "Make a short rhythm using only things on your table. Describe or photograph it.",
+      "Plan a meal from three ingredients you already have, and give it a name.",
+    ],
+    coach:
+      "Look at how the person used the limit and what choice makes the piece their own. Suggest one small change to try.",
+    placeholder: "Write what you made, or describe it.",
+  },
+  {
+    id: "create-mixer",
+    app: "create",
+    title: "Idea Mixer",
+    blurb: "Put two unrelated things together and see what comes out.",
+    minutes: 5,
+    input: "text",
+    challenge: "Name two very different everyday things and ask the person to combine them into one new idea.",
+    starters: [
+      "Combine an umbrella and a library into one new idea.",
+      "Combine a bicycle and a kitchen into one new idea.",
+      "Combine a pillow and an alarm into one new idea.",
+      "Combine a garden and a phone booth into one new idea.",
+      "Combine a board game and a bus stop into one new idea.",
+      "Combine a lamp and a diary into one new idea.",
+    ],
+    coach:
+      "Check that the idea really uses something from both things. Say who might enjoy it and suggest one way to strengthen the link.",
+    placeholder: "What is it? Who is it for? How does it work?",
+  },
+  {
+    id: "create-reinvent",
+    app: "create",
+    title: "Reinvent It",
+    blurb: "Change something that exists: swap, remove, reverse or combine.",
+    minutes: 8,
+    input: "text",
+    usesField: true,
+    challenge:
+      "Pick one familiar thing, from the person's field if given, and ask them to change it using one move: swap a part, remove a part, reverse something, or combine it with something else.",
+    starters: [
+      "Swap: what if a classroom swapped its chairs for something else? Describe the new lesson.",
+      "Remove: design a restaurant with no menu. How do people order?",
+      "Reverse: what if the shop came to you and you stayed still? Describe it.",
+      "Combine: add one new job to an ordinary doormat.",
+      "Remove: make an alarm clock with no sound. How does it wake you?",
+      "Reverse: plan a birthday where the guests get the surprise.",
+    ],
+    coach:
+      "Say what the change makes possible that was not possible before, name one practical snag, and suggest another move (swap, remove, reverse, combine) to try.",
+    placeholder: "What did you change, and what happens now?",
+  },
+  {
+    id: "create-unblock",
+    app: "create",
+    title: "Creative Unblock",
+    blurb: "Stuck? Find one tiny first step.",
+    minutes: 3,
+    input: "text",
+    usesField: true,
+    challenge:
+      "Ask one gentle question or give one tiny playful action (under two minutes) that helps a stuck person start making something. No pressure and no blame.",
+    starters: [
+      "What are you stuck on? Then write the worst possible first version of it, on purpose.",
+      "Name one part of your project so small you could do it in two minutes.",
+      "Describe what you want to make as if telling a friend. Start with “It’s sort of like…”.",
+      "List three things you already know about it. Rough notes are fine.",
+      "If it only had to be fun for you, what would you try first?",
+      "Look around you. Pick one object and use it as your starting point.",
+    ],
+    coach:
+      "The person is stuck. Be encouraging and never blame them. In nextStep give exactly one tiny action that takes under two minutes.",
+    placeholder: "Anything counts. Half a sentence is fine.",
+  },
+  {
+    id: "create-journal",
+    app: "create",
+    title: "Inspiration Journal",
+    blurb: "Note something you noticed and turn it into an idea.",
+    minutes: 3,
+    input: "either",
+    private: true,
+    challenge: "Ask the person to notice one specific thing around them today and say what idea it could start.",
+    starters: [
+      "What did you notice today that others might have missed? What could it become?",
+      "What annoyed you a little today? What would fix it?",
+      "What colour, sound or smell stayed with you? What does it make you want to make?",
+      "What did you hear someone say that stuck? Turn it into a title or an idea.",
+      "What worked really well today? Where else could that trick be used?",
+      "What made you curious? Write the question and one guess.",
+    ],
+    coach:
+      "Reflect back what is interesting in the observation and offer one or two ways to turn it into something the person could make or try.",
+    placeholder: "I noticed… It gives me the idea to…",
+  },
+];

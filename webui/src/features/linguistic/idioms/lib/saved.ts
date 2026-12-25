@@ -1,97 +1,117 @@
-// src/features/linguistic/idioms/lib/saved.ts
 /**
- * Saved-idioms list, kept in localStorage on this device. Saved idioms are
- * passed to the generator as "avoid" so the learner does not see them again.
+ * Saved idioms. They are part of My Words, so they follow the learner to every device and come
+ * back in review. Saved idioms are passed to the generator as "avoid".
+ * Idioms saved by earlier versions in this browser are moved over once.
  */
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
-import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
+import { addWordsAction, listWordsAction, removeWordAction, restoreWordAction } from "@/features/linguistic/words/actions/words";
+import { wordKey } from "@/features/linguistic/words/lib/words";
+import type { NewWord, SavedWord, WordResult } from "@/features/linguistic/words/types";
 import { IdiomLessonSchema, type IdiomLesson } from "../types";
 
-const STORAGE_KEY = "linguistic.idioms.saved.v1";
+const LEGACY_KEY = "linguistic.idioms.saved.v1";
 
-const SavedIdiomSchema = z.object({
-  id: z.string(),
+const LegacySchema = z.object({
   idiom: z.string(),
   meaning: z.string(),
   targetLanguage: z.string(),
-  savedAt: z.string(),
-  /** The full lesson, so it can be reopened. Missing on entries saved by earlier versions. */
   lesson: IdiomLessonSchema.optional().catch(undefined),
 });
-export type SavedIdiom = z.infer<typeof SavedIdiomSchema>;
 
-const EMPTY: SavedIdiom[] = [];
+export interface SavedIdiom {
+  id: string;
+  idiom: string;
+  meaning: string;
+  targetLanguage: string;
+  lesson?: IdiomLesson;
+  word: SavedWord;
+}
 
-function idiomId(idiom: string, targetLanguage: string): string {
-  return `${targetLanguage.trim().toLowerCase()}::${idiom.trim().toLowerCase()}`;
+function toWord(idiom: string, meaning: string, language: string, lesson?: IdiomLesson): NewWord {
+  return { language, text: idiom.trim(), meaning: meaning.trim().slice(0, 1000) || idiom, lesson, source: "idiom" };
+}
+
+function readLegacy(): NewWord[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(LEGACY_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((item) => {
+      const parsed = LegacySchema.safeParse(item);
+      if (!parsed.success) return [];
+      const { idiom, meaning, targetLanguage, lesson } = parsed.data;
+      return [toWord(idiom, meaning, targetLanguage, lesson)];
+    });
+  } catch {
+    return [];
+  }
 }
 
 export function useSavedIdioms() {
-  const { value, setValue } = usePersistedState<SavedIdiom[]>({
-    key: STORAGE_KEY,
-    initialValue: EMPTY,
-    debounceMs: 0,
-  });
+  const [words, setWords] = useState<SavedWord[]>([]);
 
-  // Drop anything malformed in storage rather than trusting it.
-  const items = useMemo(
+  const apply = useCallback(async (request: Promise<WordResult<SavedWord[]>>) => {
+    try {
+      const result = await request;
+      if (result.ok) setWords(result.data);
+      else toast.error(result.error);
+      return result.ok;
+    } catch {
+      toast.error("Could not reach the server. Try again.");
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const legacy = readLegacy();
+      const result = await (legacy.length > 0 ? addWordsAction(legacy) : listWordsAction()).catch(() => null);
+      if (!result?.ok) return;
+      // The old copy is removed only once the server has it.
+      if (legacy.length > 0) window.localStorage.removeItem(LEGACY_KEY);
+      if (active) setWords(result.data);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const items = useMemo<SavedIdiom[]>(
     () =>
-      Array.isArray(value)
-        ? value.flatMap((item) => {
-            const parsed = SavedIdiomSchema.safeParse(item);
-            return parsed.success ? [parsed.data] : [];
-          })
-        : EMPTY,
-    [value]
+      words
+        .filter((word) => word.source === "idiom")
+        .map((word) => ({
+          id: word.id,
+          idiom: word.text,
+          meaning: word.meaning,
+          targetLanguage: word.language,
+          lesson: word.lesson,
+          word,
+        })),
+    [words],
   );
 
   const isSaved = useCallback(
-    (idiom: string, targetLanguage: string) =>
-      items.some((item) => item.id === idiomId(idiom, targetLanguage)),
-    [items]
+    (idiom: string, language: string) => {
+      const key = wordKey(language, idiom);
+      return words.some((word) => wordKey(word.language, word.text) === key);
+    },
+    [words],
   );
 
   const save = useCallback(
-    (lesson: IdiomLesson, targetLanguage: string) => {
-      const idiom = lesson.idiom_in_target_language;
-      const id = idiomId(idiom, targetLanguage);
-      setValue((prev) => {
-        const current = Array.isArray(prev) ? prev : EMPTY;
-        if (current.some((item) => item.id === id)) return current;
-        return [
-          {
-            id,
-            idiom: idiom.trim(),
-            meaning: lesson.figurative_meaning.trim(),
-            targetLanguage,
-            savedAt: new Date().toISOString(),
-            lesson,
-          },
-          ...current,
-        ];
-      });
-    },
-    [setValue]
+    (lesson: IdiomLesson, language: string) =>
+      void apply(addWordsAction([toWord(lesson.idiom_in_target_language, lesson.figurative_meaning, language, lesson)])),
+    [apply],
   );
 
-  const remove = useCallback(
-    (id: string) => setValue((prev) => (Array.isArray(prev) ? prev : EMPTY).filter((item) => item.id !== id)),
-    [setValue]
-  );
-
+  const remove = useCallback((id: string) => void apply(removeWordAction(id)), [apply]);
   /** Puts back an item removed by mistake (used by the Undo action). */
-  const restore = useCallback(
-    (item: SavedIdiom) =>
-      setValue((prev) => {
-        const current = Array.isArray(prev) ? prev : EMPTY;
-        if (current.some((existing) => existing.id === item.id)) return current;
-        return [item, ...current];
-      }),
-    [setValue]
-  );
+  const restore = useCallback((item: SavedIdiom) => void apply(restoreWordAction(item.word)), [apply]);
 
   return { items, isSaved, save, remove, restore };
 }

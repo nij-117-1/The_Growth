@@ -18,6 +18,8 @@ Input guidance:
 - Context setting: business, casual, literary, romantic, or travel.
 - Complexity level: beginner, intermediate, advanced, or native-level.
 - Seed: entropy for variety.
+- Learner's goal: why they are learning. Prefer sentences that serve it. May be empty.
+- Sentences already given: never repeat any of these or a close variant.
 
 Writing rules:
 - Give one sentence that a learner can say aloud, at most about 20 words.

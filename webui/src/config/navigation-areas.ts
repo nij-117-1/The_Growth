@@ -12,6 +12,23 @@ import {
   GraduationCap,
   Languages,
   CreditCard,
+  Brush,
+  FolderOpen,
+  HeartHandshake,
+  Lightbulb,
+  BedDouble,
+  Brain,
+  Gauge,
+  ListChecks,
+  ChartNoAxesColumn,
+  Map as MapIcon,
+  Megaphone,
+  Route,
+  Swords,
+  UserCheck,
+  Puzzle,
+  Sparkles,
+  Sun,
   Settings,
   ShieldCheck,
   Users,
@@ -25,7 +42,7 @@ import { practiceSections } from "@/features/practice/lib/practice-sections";
 import { linguisticSections } from "@/features/linguistic/lib/linguistic-sections";
 import { toolsSections } from "@/features/tools/lib/tools-sections";
 
-export type AreaId = "learning" | "practice" | "linguistic" | "tools" | "admin";
+export type AreaId = "learning" | "practice" | "linguistic" | "tools" | "gym" | "path" | "admin";
 
 export interface NavItem {
   label: string;
@@ -95,6 +112,50 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     title: "Tools",
     icon: Wrench,
     groups: groupsFromSections(toolsSections),
+  },
+
+  path: {
+    title: "My Path",
+    icon: Route,
+    homeHref: "/path",
+    groups: [
+      { items: [{ label: "Today", href: "/path", icon: Sun }, { label: "Path map", href: "/path/map", icon: MapIcon }] },
+      {
+        label: "Grow",
+        items: [
+          { label: "Scoreboard", href: "/path/scores", icon: ChartNoAxesColumn },
+          { label: "Real situations", href: "/path/situations", icon: Swords },
+          { label: "Body and recovery", href: "/path/recovery", icon: BedDouble },
+        ],
+      },
+      {
+        label: "People",
+        items: [
+          { label: "Coach circle", href: "/path/coach", icon: UserCheck },
+          { label: "Get known", href: "/path/known", icon: Megaphone },
+        ],
+      },
+    ],
+  },
+
+  gym: {
+    title: "Mind Gym",
+    icon: Sparkles,
+    homeHref: "/gym",
+    groups: [
+      { items: [{ label: "Today", href: "/gym", icon: Sun }, { label: "Daily session", href: "/gym/session", icon: ListChecks }] },
+      {
+        label: "Train",
+        items: [
+          { label: "Create", href: "/gym/create", icon: Lightbulb },
+          { label: "Studio", href: "/gym/studio", icon: Brush },
+          { label: "Think", href: "/gym/think", icon: Puzzle },
+          { label: "Memory", href: "/gym/memory", icon: Brain },
+          { label: "Feel", href: "/gym/feel", icon: HeartHandshake },
+        ],
+      },
+      { label: "Yours", items: [{ label: "Check-in", href: "/gym/check", icon: Gauge }, { label: "My work", href: "/gym/work", icon: FolderOpen }] },
+    ],
   },
 
   admin: {

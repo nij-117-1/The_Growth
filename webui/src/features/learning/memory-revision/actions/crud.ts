@@ -9,6 +9,7 @@ import { asResult, type ActionResult } from "@/features/learning/memory-helper/l
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { safeParse } from "@/lib/validate";
+import { mergeQuestions } from "@/features/learning/memory-questions/lib/db";
 import {
   SaveMemorySetInputSchema,
   SetProgressInputSchema,
@@ -28,6 +29,7 @@ import {
   updateSetProgress as dbUpdateProgress,
 } from "../lib/db";
 import { buildDueQueue, type DueQueue } from "../lib/queue";
+import { missedItemsOf, planMissed } from "../lib/missed";
 import { applyGrade, isNewSet } from "../lib/review-set";
 import type { Grade } from "../lib/scheduler";
 
@@ -172,5 +174,29 @@ export async function deleteMemorySetAction(id: string): Promise<ActionResult<bo
     const identity = await validateIdentity();
     const scope = await getMasterSubjectScope(identity.username);
     return dbDelete(id, identity.username, scope);
+  });
+}
+
+/**
+ * Puts the ticked items of a set into the question bank, due now. The text comes from the
+ * stored set, not the client. Separate from grading, so a failure here never loses a grade.
+ */
+export async function addMissedItemsAction(id: string, indexes: number[]): Promise<ActionResult<{ added: number; reset: number }>> {
+  return asResult(async () => {
+    const identity = await validateIdentity();
+    const scope = await getMasterSubjectScope(identity.username);
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!Array.isArray(indexes) || indexes.length > 200 || !indexes.every((i) => Number.isInteger(i) && i >= 0)) {
+      throw new Error("Invalid missed items");
+    }
+    const set = await dbGet(id, identity.username, scope);
+    if (!set) throw new Error("This set no longer exists.");
+    const context = {
+      owner: identity.username,
+      masterSubjectId: scope.activeId,
+      now: new Date().toISOString(),
+      newId: () => crypto.randomUUID(),
+    };
+    return mergeQuestions(identity.username, scope, (current) => planMissed(current, missedItemsOf(set, indexes), context));
   });
 }

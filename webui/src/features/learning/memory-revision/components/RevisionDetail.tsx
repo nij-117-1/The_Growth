@@ -5,6 +5,7 @@
  * Four grades (Again, Hard, Good, Easy; keys 1 to 4) schedule the next review with
  * lib/scheduler.ts, and each button shows the gap it would give. A review before the set
  * is due is early: it is recorded and marked, and only "Again" moves the schedule.
+ * Items ticked as missed are added to the question bank (due now) after the grade is saved.
  * After a grade the panel shows the next step, so a set cannot be graded twice by accident.
  * The title and hooks can be edited in place.
  */
@@ -26,12 +27,14 @@ import { buildHooksMarkdown, explanationTitle } from "@/features/learning/memory
 import { RetentionPlanList } from "@/features/learning/memory-helper/components/results/RetentionPlanList";
 import { toRetentionSteps } from "@/features/learning/memory-helper/lib/plan";
 import {
+  addMissedItemsAction,
   deleteMemorySetAction,
   gradeMemorySetAction,
   setMemorySetProgressAction,
   updateMemorySetAction,
   type DueQueueView,
 } from "../actions/crud";
+import { missedMessage } from "../lib/missed";
 import { schedulerStateOf } from "../lib/review-set";
 import { formatInterval, GRADES, previewIntervals, type Grade } from "../lib/scheduler";
 import type { MemorySet } from "../types";
@@ -75,6 +78,9 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   const [revealed, setRevealed] = useState(() => Date.parse(initialSet.dueAt) > asOf);
   const [graded, setGraded] = useState(false);
   const [draft, setDraft] = useState<{ title: string; hooks: HookDraft[] } | null>(null);
+  // Hook indexes ticked as missed, and what happened when they were sent to the question bank.
+  const [missed, setMissed] = useState<number[]>([]);
+  const [missedResult, setMissedResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [queue, setQueue] = useState<DueQueueView>(initialQueue);
   const [isPending, startTransition] = useTransition();
   const gradeRef = useRef<(grade: Grade) => void>(() => {});
@@ -104,8 +110,26 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         setNotice(reviewNotice(updated, grade, now));
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save your review. Please try again.");
+        return;
       }
+      await sendMissed();
     });
+  }
+
+  async function sendMissed() {
+    setMissedResult(null);
+    if (missed.length === 0) return;
+    try {
+      const { added, reset } = unwrap(await addMissedItemsAction(set.id, missed));
+      setMissedResult({ ok: true, text: missedMessage(added, reset) });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "Please try again.";
+      setMissedResult({ ok: false, text: `Your grade is saved, but the missed items were not added to the question bank. ${reason}` });
+    }
+  }
+
+  function toggleMissed(index: number) {
+    setMissed((current) => (current.includes(index) ? current.filter((i) => i !== index) : [...current, index]));
   }
 
   // Keyboard shortcuts 1 to 4 grade the set while the hooks are visible and no field has focus.
@@ -118,7 +142,8 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     function onKey(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      const isCheckbox = target instanceof HTMLInputElement && target.type === "checkbox";
+      if (target && !isCheckbox && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
       const grade = GRADES.find((g) => GRADE_META[g].key === event.key);
       if (grade) {
         event.preventDefault();
@@ -149,6 +174,8 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   function testMyself() {
     setNotice(null);
     setGraded(false);
+    setMissed([]);
+    setMissedResult(null);
     setRevealed(false);
   }
 
@@ -184,6 +211,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         const updated = unwrap(await updateMemorySetAction(set.id, { title: draft.title, memory_hooks: draft.hooks }));
         setSet(updated);
         setDraft(null);
+        setMissed([]);
         setNotice("Changes saved.");
         router.refresh();
       } catch (err) {
@@ -349,10 +377,49 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
 
               <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" defaultOpen />
 
+              {!graded && set.memory_hooks.length > 0 && (
+                <Card>
+                  <CardContent className="min-w-0 p-4 sm:p-5">
+                    <fieldset className="space-y-1" disabled={isPending}>
+                      <legend className="text-sm font-medium">Missed any? Tick them (optional)</legend>
+                      <p className="text-xs text-muted-foreground">
+                        When you grade the set, ticked items join your question bank as single questions, due now.
+                      </p>
+                      {set.memory_hooks.map((item, index) => (
+                        <label key={index} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm md:min-h-8">
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-primary"
+                            checked={missed.includes(index)}
+                            onChange={() => toggleMissed(index)}
+                          />
+                          <span className="min-w-0 break-words">{item.concept}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Phones: pinned to the bottom while the hooks are read, so grading is always in reach. */}
               <Card className="border-primary/30 bg-primary/5 max-md:sticky max-md:bottom-2 max-md:z-10 max-md:bg-card max-md:py-3 max-md:shadow-lg">
                 <CardContent className="space-y-3 p-4 max-md:space-y-2 max-md:px-3 max-md:py-0 sm:p-5">
                   {graded ? (
+                    <div className="space-y-2">
+                    {missedResult ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <p role={missedResult.ok ? "status" : "alert"} className={missedResult.ok ? undefined : "text-destructive"}>
+                          {missedResult.text}
+                        </p>
+                        {!missedResult.ok && (
+                          <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-9" disabled={isPending} onClick={() => startTransition(sendMissed)}>
+                            Try adding again
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      isPending && missed.length > 0 && <p role="status" className="text-sm text-muted-foreground">Adding missed items…</p>
+                    )}
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <p role="status" className="text-sm font-medium">
                         {notice} {nextInQueue ? `${queue.count} still due today.` : "Nothing else is due now."}
@@ -362,6 +429,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                           {nextInQueue ? "Next set" : "All saved sets"}
                         </Link>
                       </Button>
+                    </div>
                     </div>
                   ) : (
                     <>

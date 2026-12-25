@@ -5,6 +5,8 @@
  */
 "use client";
 
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
+import { sentenceLevel } from "@/features/linguistic/language-profiles/lib/levels";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Quote } from "lucide-react";
@@ -91,8 +93,12 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
   const persisted = usePersistedForm<SentenceFormValues, SentenceResponse>({
     schema: SentenceFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: DEFAULTS,
+    defaults: {
+      ...DEFAULTS,
+      complexity_level: profile.level ? sentenceLevel(profile.level) : DEFAULTS.complexity_level,
+    },
   });
+  useFollowLevel("sentence", true, (level) => persisted.form.setValue("complexity_level", sentenceLevel(level)));
   const { setResult } = persisted;
   // An earlier sentence picked from the list.
   const [opened, setOpened] = useState<SentenceResponse | null>(null);

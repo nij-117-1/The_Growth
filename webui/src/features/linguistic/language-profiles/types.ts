@@ -1,10 +1,17 @@
 // src/features/linguistic/language-profiles/types.ts
 
+export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export type Level = (typeof LEVELS)[number];
+
 export interface LanguageProfile {
   id: string;
   name: string;
   nativeLanguage: string;
   targetLanguage: string;
+  /** The learner's CEFR level in the target language. Missing until they set it. */
+  level?: Level;
+  /** Why they are learning, in their own words. */
+  goal?: string;
 }
 
 export interface LanguageProfilesState {

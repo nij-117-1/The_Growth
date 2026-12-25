@@ -16,6 +16,8 @@ Input guidance:
 - Native language: write every explanation and translation in this language.
 - Word style: basic, academic, poetic, or slang. Choose a word of that kind.
 - Thematic focus: the theme the word belongs to.
+- Learner's CEFR level: the word and its example must be useful and understandable at this level. This matters more than the word style: at A1 and A2 choose a common everyday word, never a rare or literary one.
+- Learner's goal: why they are learning. Prefer words that serve it.
 - Words already given: never choose any of these again.
 - User custom instructions: the learner's preference about which word to pick, such as "untranslatable words only". Follow it when it is about choosing or explaining the word.
 

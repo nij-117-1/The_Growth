@@ -33,6 +33,7 @@ export async function fibGenerateAction(input: FibFormValues): Promise<ActionRes
         { label: "Number of questions", value: String(form.num_questions) },
         { label: "Scenario", value: choiceText(form.scenario, "Random: choose a realistic everyday scenario.") },
         { label: "User details", value: choiceText(form.user_details, "Random: choose a plausible persona.") },
+        { label: "Learner's goal", value: pair.goal },
         { label: "Seed", value: seed },
         { label: "Custom instructions", value: form.custom_instructions },
       ],
@@ -66,6 +67,7 @@ export async function fibEvaluateAction(input: EvaluationRequest): Promise<Actio
       instructions: EVALUATION_INSTRUCTIONS,
       sections: [
         { label: "Native language", value: pair.nativeLanguage },
+        { label: "Learner's CEFR level", value: pair.level },
         { label: "Sentence context", value: form.sentence_context },
         { label: "Correct word", value: form.correct_word },
         { label: "User answer", value: form.user_answer },

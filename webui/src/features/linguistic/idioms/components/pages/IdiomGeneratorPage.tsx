@@ -6,6 +6,9 @@
  */
 "use client";
 
+import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
+import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
+import { idiomLevel } from "@/features/linguistic/language-profiles/lib/levels";
 import { useCallback, useMemo, useState } from "react";
 import type { z } from "zod";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
@@ -55,6 +58,7 @@ export function IdiomGeneratorPage() {
   const isPhone = useIsPhone();
   const saved = useSavedIdioms();
   const pair = useToolLanguagePair();
+  const savedLevel = useLanguagePair().profile.level;
   const { remove: removeSavedIdiom, restore: restoreSavedIdiom } = saved;
 
   // Removing a saved idiom is one tap, so offer Undo rather than a confirm dialog.
@@ -73,8 +77,9 @@ export function IdiomGeneratorPage() {
   const persisted = usePersistedForm<IdiomFormValues, IdiomLesson>({
     schema: IdiomFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: DEFAULTS,
+    defaults: { ...DEFAULTS, user_proficiency: savedLevel ? idiomLevel(savedLevel) : DEFAULTS.user_proficiency },
   });
+  useFollowLevel("idioms", true, (level) => persisted.form.setValue("user_proficiency", idiomLevel(level)));
   const result = persisted.result;
   // Lessons stored by earlier versions have no language: assume the current pair.
   const resultLanguage = result?.target_language || pair.targetLanguage;
