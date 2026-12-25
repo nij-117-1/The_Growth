@@ -21,7 +21,8 @@ export function Breadcrumbs() {
   const { area, item } = locate(pathname, true);
   if (!area || !item || pathname === item.href) return null;
 
-  const last = pathname.slice(pathname.lastIndexOf("/") + 1) === "new" ? "New" : "Details";
+  const segment = pathname.slice(pathname.lastIndexOf("/") + 1);
+  const last = segment === "new" ? "New" : segment === "build" ? "Build with AI" : "Details";
   const current = title && title !== item.label ? title : last;
 
   return (

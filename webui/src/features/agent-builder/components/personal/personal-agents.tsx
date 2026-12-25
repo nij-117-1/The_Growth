@@ -5,7 +5,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, MessageSquare, Pencil, Plus, Star } from "lucide-react";
+import { Copy, MessageSquare, Pencil, Plus, Sparkles, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,9 +48,16 @@ export function PersonalAgents({ agents, defaultAgentId, editId }: PersonalAgent
           <h2 id="personal-heading" className="text-lg font-semibold">Your own agents</h2>
           <p className="text-sm text-muted-foreground">Your instructions and model settings, for chat only. Nobody else can see them.</p>
         </div>
-        <Button className="h-11 shrink-0 md:h-9" onClick={() => setEditing("new")}>
-          <Plus aria-hidden="true" /> New agent
-        </Button>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button asChild variant="secondary" className="h-11 md:h-9">
+            <Link href="/agent-builder/setup/build">
+              <Sparkles aria-hidden="true" /> Build with AI
+            </Link>
+          </Button>
+          <Button className="h-11 md:h-9" onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" /> New agent
+          </Button>
+        </div>
       </div>
 
       {agents.length === 0 ? (
@@ -79,6 +86,11 @@ export function PersonalAgents({ agents, defaultAgentId, editId }: PersonalAgent
                   </Button>
                   <Button variant="ghost" size="icon" className={ICON} onClick={() => setEditing(agent)} aria-label={`Edit ${agent.name}`} title="Edit">
                     <Pencil />
+                  </Button>
+                  <Button asChild variant="ghost" size="icon" className={ICON}>
+                    <Link href={`/agent-builder/setup/build?mine=${agent.id}`} aria-label={`Edit ${agent.name} as cards`} title="Edit as cards">
+                      <Sparkles />
+                    </Link>
                   </Button>
                   <Button variant="ghost" size="icon" className={ICON} disabled={pending} onClick={() => run(() => duplicatePersonalAgent(agent.id), "Agent copied.")} aria-label={`Duplicate ${agent.name}`} title="Duplicate">
                     <Copy />

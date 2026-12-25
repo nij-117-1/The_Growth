@@ -10,6 +10,12 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - `app/api/agent-builder/preview/route.ts`: runs an unsaved draft.
 - `lib/model-fields.ts` and `lib/parse-skills.ts`: shared by the save action and the preview route.
 
+## Build with AI
+
+- `/agent-builder/setup/build` turns an idea into cards (`components/deck/`). `?mine=<id>` opens a personal agent, `?agent=<id>` a shared one (administrators).
+- Cards are only a view of the instructions: one `## Heading` section each (`lib/persona-deck.ts`, tested by `persona-deck.test.ts`). Text that matches no card stays as an extra card.
+- Saving an existing shared agent changes its name, description, instructions, and starters only.
+
 ## Prebuilt agents
 
 - Defined in `prebuilt/` (`types.ts` is the contract, `registry.ts` the list, one file per area under `agents/`). They are not stored in `agents.json`.
@@ -66,8 +72,9 @@ The Tutor (id `builtin-explainer`) replaced Tutor Chat. `lib/tutor-import.ts` tu
 
 - The preview route never runs tools or sub-agents. Running them from a draft would skip the approval rules of a saved agent.
 - The preview stores nothing: no thread, memory, or trace.
+- Any signed-in user may preview a personal draft (`kind: "personal"`): their own chat model, instructions only, rate limited.
 - Stored keys and tool tokens never reach the browser. Duplicate copies them on the server.
-- Agents are shared, so creating, editing, deleting, testing, and tool discovery need an administrator (`lib/admin.ts`). Check it in the action or route, not only in the page.
+- Agents are shared, so creating, editing, deleting, testing them, and tool discovery need an administrator (`lib/admin.ts`). Check it in the action or route, not only in the page.
 - Chat compression changes only what the model is sent. Saved messages are never edited or deleted. The rules are in `lib/compression.ts` (tested by `compression.test.ts`), and `lib/compression-processor.ts` applies them.
 - Skills and saved prompts are copied into an agent. Later Studio edits do not change the agent.
 

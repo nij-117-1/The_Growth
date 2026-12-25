@@ -15,6 +15,10 @@ import { VoiceTextarea } from "@/features/voice";
 
 /** What the preview route needs to run the agent as it is in the form right now. */
 export interface AgentDraft {
+  /** A user's own agent runs on their chat model, so it needs no profile. */
+  kind?: "personal";
+  /** A personal agent's model name override. */
+  model?: string;
   agentId?: string;
   name: string;
   instructions: string;
@@ -35,7 +39,8 @@ export function TestPanel({ draft, starters, skipped }: TestPanelProps) {
   const { messages, sendMessage, setMessages, regenerate, status, error, stop, clearError } = useChat({ transport });
   const scrollRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
-  const ready = Boolean(draft.instructions.trim() && draft.profileId);
+  const hasModel = draft.kind === "personal" || Boolean(draft.profileId);
+  const ready = Boolean(draft.instructions.trim()) && hasModel;
   const last = messages.at(-1);
   const waiting = busy && !(last?.role === "assistant" && last.parts.some((part) => part.type === "text" && part.text));
 
@@ -76,7 +81,7 @@ export function TestPanel({ draft, starters, skipped }: TestPanelProps) {
             <p>
               {ready
                 ? "Send a message to see how your agent answers. Then adjust the instructions and try again."
-                : !draft.profileId
+                : !hasModel
                   ? "Choose a model to start testing."
                   : "Write instructions to start testing."}
             </p>

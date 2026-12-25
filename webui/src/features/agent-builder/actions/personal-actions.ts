@@ -49,21 +49,26 @@ async function attempt(task: () => Promise<void>): Promise<Result> {
 }
 
 /** Creates an agent (no id) or updates one. */
-export async function savePersonalAgent(id: string | null, draft: PersonalDraft): Promise<Result> {
+export async function savePersonalAgent(
+  id: string | null,
+  draft: PersonalDraft,
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const username = await currentUser();
-  return attempt(async () => {
+  const savedId = id ?? `${PERSONAL_PREFIX}${randomUUID()}`;
+  const result = await attempt(async () => {
     const problem = validatePersonalDraft(draft);
     if (problem) throw new Error(problem);
     const now = new Date().toISOString();
     await updatePersonalState(username, (current) => {
       if (id === null) {
         if (current.agents.length >= MAX_PERSONAL_AGENTS) throw new Error(`You can have up to ${MAX_PERSONAL_AGENTS} agents of your own.`);
-        return { ...current, agents: [...current.agents, createPersonal(draft, `${PERSONAL_PREFIX}${randomUUID()}`, now)] };
+        return { ...current, agents: [...current.agents, createPersonal(draft, savedId, now)] };
       }
       if (!current.agents.some((agent) => agent.id === id)) throw new Error("This agent no longer exists.");
       return { ...current, agents: current.agents.map((agent) => (agent.id === id ? updatePersonal(agent, draft, now) : agent)) };
     });
   });
+  return result.ok ? { ok: true, id: savedId } : result;
 }
 
 export async function duplicatePersonalAgent(id: string): Promise<Result> {

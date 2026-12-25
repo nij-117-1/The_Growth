@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,12 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
               Create your first agent
             </Link>
           </Button>
+          <Button asChild variant="secondary" className="h-11 md:h-9">
+            <Link href="/agent-builder/setup/build">
+              <Sparkles aria-hidden="true" />
+              Build with AI
+            </Link>
+          </Button>
           <span className="text-sm text-muted-foreground max-md:text-center">or start from</span>
           {INSTRUCTION_TEMPLATES.slice(1).map((template) => (
             <Button key={template.label} asChild variant="outline" className="h-11 md:h-9">
@@ -159,8 +165,14 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
         {isAdmin && (
           <>
             {/* A bar in the thumb zone on phones. */}
-            <div className="flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:contents">
-              <Button asChild className="h-11 w-full md:h-9 md:w-auto">
+            <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
+              <Button asChild variant="secondary" className="h-11 flex-1 md:h-9 md:flex-none">
+                <Link href="/agent-builder/setup/build">
+                  <Sparkles aria-hidden="true" />
+                  Build with AI
+                </Link>
+              </Button>
+              <Button asChild className="h-11 flex-1 md:h-9 md:flex-none">
                 <Link href="/agent-builder/setup/new">
                   <Plus aria-hidden="true" />
                   New agent
@@ -236,6 +248,12 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
                               </Link>
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+                            <Link href={`/agent-builder/setup/build?agent=${agent.id}`}>
+                              <Sparkles aria-hidden="true" />
+                              Edit as cards
+                            </Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => duplicate(agent)}>
                             <Copy aria-hidden="true" />
                             Duplicate
