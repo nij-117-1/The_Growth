@@ -7,17 +7,18 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - `src/features/<area>/<tool>/`: one folder per tool, with `actions/` (Server Actions), `lib/` (pure logic, DB, AI calls), `types/` (zod schemas), `components/`.
 - `src/components/ui/`: shared primitives (Button, Card, Badge, Input, Textarea, Select, Dialog, Tabs, Sheet) and the shared `MarkdownContent`.
 - `src/features/learning/explainer/`: the shared tool shell (`ExplainerPageShell`, `DraftStatus`, `FormActions`, `ResultActions`, `fields`). Reuse these for generator tools.
+- `src/features/agent-builder/` is built on Mastra and has its own `README.md`. `src/features/reader/` is the PDF reader.
 - Next.js here may differ from what you remember. Check `node_modules/next/dist/docs/` before you use an API you are unsure of.
 
 ## Markdown rendering (read before changing any result)
 - All Markdown output renders through `src/components/ui/markdown-content.tsx` (`MarkdownContent`). Do not add a second Markdown renderer.
-- `layout="prose"` (default) renders one document. Use it for short answers.
+- `layout="auto"` (default) switches to cards when the content has several sections or any `###` item, unless `components` or `urlTransform` is passed. `layout="prose"` always renders one document. Use it for short answers.
 - `layout="cards"` splits the content into cards:
   - `## Heading` or a `---` line starts a section card.
-  - `### Item` inside a section becomes a collapsible item card. Items start collapsed, so a long result fits on screen and the user opens what they need.
+  - `### Item` inside a section becomes a collapsible item card. Items start collapsed (pass `defaultOpen` to open them on first paint), so a long result fits on screen and the user opens what they need.
   - Lines inside fenced code blocks are never split. The splitter is `src/lib/markdown-cards.ts`. It is pure, so test it in plain Node.
 - Keep the `listen`, `enableMath`, and `variant` props working. Other tools depend on them.
-- When you write a prompt for a result with several parts, ask the model for `##` sections and `###` items. For a plan, ask for numbered steps. `planAsSteps` (`features/learning/memory-helper/lib/plan.ts`) turns numbered or bulleted lines into one card per step.
+- When you write a prompt for a result with several parts, ask the model for `##` sections and `###` items. For a plan, return structured steps from the schema, not one text block (see `retention_plan` in `features/learning/memory-helper/types`). `toRetentionSteps` (`features/learning/memory-helper/lib/plan.ts`) converts older text plans.
 - Use `layout="cards"` when a result has several sections or many items. Keep prose for short replies.
 
 ## UI and UX rules
@@ -25,7 +26,7 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - Touch targets are at least 44px on phones (24px is the WCAG minimum). Keep one primary action per view.
 - Show every state: empty (with a real example), loading (name the step, keep the input visible), error (plain message, input kept), and success (next actions: copy, download, regenerate, save).
 - Use progressive disclosure. Collapse long secondary content instead of making the user scroll. Use native `<details>` for expandable parts.
-- Use theme tokens (`bg-card`, `text-muted-foreground`, `border-border`, `ring-ring`). No hard-coded colours. Check light and dark mode.
+- Use theme tokens (`bg-card`, `text-muted-foreground`, `border-border`, `ring-ring`). No hard-coded colours in new code (some older code has them; do not copy it or clean it up unasked). Check light and dark mode.
 - Destructive actions need a confirm that names the object, or an undo. The two-tap pattern in `DraftStatus` is the house style.
 - AI features: label output as AI-generated, say what data goes to the model, and let the user regenerate or correct it. Do not present uncertain output as fact.
 - Accessibility: every control keyboard-reachable with a visible focus ring. Icon-only buttons have an `aria-label`. Errors use `role="alert"`. Progress uses `role="status"`. Respect `prefers-reduced-motion`.
@@ -36,12 +37,13 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - `"use server"` files export only async functions. Types are fine.
 
 ## Data and AI calls
-- Per-user data is stored as JSON under `DATA_DIR` (`lib/data-dir`). Follow the roadmap store pattern. This is fine for a small number of users. Before the data grows, plan a move to a database (see the skills below).
+- Per-user data is stored as JSON under `DATA_DIR` (`lib/data-dir`). Follow the roadmap store pattern (`features/learning/roadmap/lib/db.ts`): run every read-modify-write inside `withFileLock` and write with `writeJsonAtomic` (`features/user-data/lib/json-file.ts`). Not every older store does this. Users can also be stored in MongoDB (`USER_DB_TYPE=mongo`). JSON files are fine for a small number of users. Before the data grows, plan a move to a database (see the skills below).
 - The owner always comes from `validateIdentity()` in the server action, never from the client. Scope records to the active master subject with `inMasterSubjectScope`.
-- AI calls that are server-only import `"server-only"` and use `runStructured` (`features/ai/lib/structured.ts`) with a zod schema. Do not call the model from the client.
+- AI calls stay on the server: import `"server-only"` in the module and use `runStructured` (`features/ai/lib/structured.ts`) with a zod schema. Do not call the model from the client. Chat-style text replies (chatbot, debate, negotiation, reader ask) call `chat.completions.create` on the client from `getLlmForCurrentUser`.
 
 ## Verification
 - Default check after a change: the TypeScript check, `npx tsc --noEmit -p .`, from `webui/`.
+- There is no `test` script. Pure logic has `*.test.ts` files next to it that use `node:test`. Run one from `webui/` with `node -e "require('jiti')(process.cwd())('./src/path/to/file.test.ts')"`. Run the matching test when you change that logic, and write new tests the same way.
 - Do not run `next build` or the dev server unless the user asks. A full build is slow and can fail for unrelated work in progress.
 - Run lint on the files you changed only when asked.
 - When you cannot run the app, say the result is from code reading, and name what you did not check (layout at sizes, contrast, real data).
@@ -50,6 +52,8 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 Skills live in `.opencode/skills/` at the repository root. Load a skill with its folder name only when the task needs it. Do not load skills that are not relevant to the request. For a small fix, no skill is usually needed. Skip loading a skill if you already have what it covers from this file.
 
 UI and product
+- `product-designer`: a request that spans features, user experience and screens together. It loads the specialist skills it needs, so do not load them all up front.
+- `product-capability-design`: what a feature should be able to do, and what to build next.
 - `ui-ux-design-review`: designing or fixing a screen, its states, and its responsive layout. Desktop template first.
 - `mobile-responsive-audit`: a phone and tablet audit with fixes, after the desktop layout is done.
 - `product-feature-evaluation`: a critique of a feature and a ranked list of what to improve next.
@@ -57,15 +61,15 @@ UI and product
 
 Building
 - `nextjs-development`: pages, Server Actions, route handlers, and caching in this App Router app.
-- `typescript-development`: strict types, zod validation at boundaries, and Vitest-style tests for pure logic.
+- `typescript-development`: strict types, zod validation at boundaries, and tests for pure logic (use `node:test` as above, not Vitest).
 - `api-design`: the shape of Server Actions and route handlers that other clients may call.
 - `llm-form-structured-output`: the form-to-model pattern (labelled sections, one forced tool call, reasoning before numbers). Use it for any new AI generator.
 - `code-split-and-standardise`: when a file grows past a few hundred lines or mixes concerns.
 
 Data and scale
-- `database-design-and-migrations`: moving the JSON stores to a real database, with safe migrations. The per-user JSON files have no locking, so two writes at once can lose data.
+- `database-design-and-migrations`: moving the JSON stores to a real database, with safe migrations. Stores that skip `withFileLock` can lose data when two writes happen at once.
 - `scalability-reliability-testing`: load and concurrency checks before many users rely on the JSON stores.
-- `test-automation`: tests for the pure logic in `review.ts`, `markdown-cards.ts`, and `plan.ts`, and UI flows with Playwright.
+- `test-automation`: tests for the pure logic in `features/learning/memory-questions/lib/review.ts`, `markdown-cards.ts`, and `plan.ts`, and UI flows with Playwright.
 
 Safety, privacy, and review
 - `security-code-review`: auth, owner scoping, and any code that stores user content or calls a model.
@@ -76,7 +80,7 @@ Safety, privacy, and review
 Documentation
 - `codebase-documentation`: module READMEs for the learning features, and a map of where changes belong.
 
-Not used in this app: `mastra-agents`, `ax-llm-signatures`, and `dspy-modules` (the app calls the model through its own `runStructured` helper), and the Python, Rust, and React Native skills (different stacks).
+Use `mastra-agents` only for `features/agent-builder`; other AI features call the model as described under Data and AI calls. Not used in this app: `ax-llm-signatures`, `dspy-modules`, and the Python, Rust, and React Native skills (different stacks).
 
 ## Token economy
 - Search before you read. Use grep or glob to find the right file and line, then read only that range with offset and limit. Do not read whole large files.

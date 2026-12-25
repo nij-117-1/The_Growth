@@ -92,6 +92,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </p>
       </header>
 
+      {/* Own boundary: the external quote call must not hold back the rest of the page.
+          It sits right under the header so the motivation is the first thing seen. */}
+      <Suspense fallback={<MotivationQuoteSkeleton />}>
+        <MotivationQuote />
+      </Suspense>
+
       {denied === "admin" && !isAdmin && (
         <FormMessage tone="info">That page is for admins. Ask one if you need access.</FormMessage>
       )}
@@ -148,11 +154,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </ul>
       </section>
 
-      {/* Own boundary: the external quote call must not hold back the rest of the page.
-          It sits at the bottom so the goals and tasks stay above the fold. */}
-      <Suspense fallback={<MotivationQuoteSkeleton />}>
-        <MotivationQuote />
-      </Suspense>
     </div>
   );
 }
