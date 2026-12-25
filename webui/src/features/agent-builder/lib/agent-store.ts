@@ -45,6 +45,10 @@ export interface AgentConfig {
   id: string;
   /** Set only for a prebuilt agent: the user it is running for. Never stored. */
   owner?: string;
+  /** A user's own agent (with `owner`). Prebuilt ones have only `owner`. */
+  personal?: { temperature: number; topP: number; maxTokens: number };
+  /** Kept out of the traces administrators can read. */
+  untraced?: boolean;
   name: string;
   description: string;
   instructions: string;

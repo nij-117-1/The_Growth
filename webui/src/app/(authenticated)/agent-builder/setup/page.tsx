@@ -8,7 +8,10 @@ import { Bot } from "lucide-react";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
+import { PersonalAgents } from "@/features/agent-builder/components/personal/personal-agents";
 import { PrebuiltAgents } from "@/features/agent-builder/components/prebuilt-agents";
+import { importPersonas } from "@/features/agent-builder/lib/personal-import";
+import { personalState } from "@/features/agent-builder/lib/personal-store";
 import { loadPrebuiltCards } from "@/features/agent-builder/lib/prebuilt-cards";
 import { listAgents, toPublicAgent } from "@/features/agent-builder/lib/agent-store";
 import { listOwnedThreads } from "@/features/agent-builder/lib/chat-threads";
@@ -18,8 +21,11 @@ import { hasAdminRole } from "@/features/auth/lib/policy";
 
 export const dynamic = "force-dynamic";
 
-export default async function AgentSetupPage() {
+export default async function AgentSetupPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const identity = await validateIdentity();
+  const { edit } = await searchParams;
+  await importPersonas(identity.username);
+  const personal = await personalState(identity.username);
   const isAdmin = hasAdminRole(identity.groups);
 
   const agentConfigs = await listAgents();
@@ -53,6 +59,15 @@ export default async function AgentSetupPage() {
       />
 
       <AgentsManager agents={agents} activity={activity} isAdmin={isAdmin} />
+
+      <div className="mt-8">
+        <PersonalAgents
+          key={edit ?? ""}
+          agents={personal.agents}
+          defaultAgentId={personal.defaultAgentId}
+          editId={typeof edit === "string" ? edit : undefined}
+        />
+      </div>
 
       <div className="mt-8">
         <PrebuiltAgents agents={prebuilt} />

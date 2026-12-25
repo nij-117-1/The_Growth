@@ -1,7 +1,7 @@
 // src/features/agent-builder/lib/resolve-agent.ts
 /**
- * Finds an agent for chat: a saved one, or a prebuilt one set up for this user
- * with this user's model. Server only.
+ * Finds an agent for chat: a saved one, or a prebuilt or personal one set up for
+ * this user with this user's model. Server only.
  */
 import "server-only";
 import { resolveProfile } from "@/features/ai/lib/llm";
@@ -9,6 +9,8 @@ import { revealApiKey } from "@/features/ai/lib/store";
 import { findPrebuilt } from "../prebuilt/registry";
 import type { PrebuiltAgent } from "../prebuilt/types";
 import { getAgent, type AgentConfig } from "./agent-store";
+import type { PersonalAgent } from "./personal-model";
+import { findPersonal } from "./personal-store";
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 /** The page whose model choice in the navbar prebuilt agents follow. */
@@ -34,12 +36,41 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     skills: [],
     starters: agent.starters,
     createdAt: "",
+    untraced: agent.untraced,
     // Rebuilds the cached runtime when the user picks or edits a model.
     updatedAt: [profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
   };
 }
 
+/** A user's own agent in the shape the runtime runs: their instructions, no tools. */
+export async function personalConfig(agent: PersonalAgent, username: string): Promise<AgentConfig> {
+  const profile = await resolveProfile(username, CHAT_PAGE_KEY, "complex");
+  const baseUrl = profile?.baseUrl.trim() || DEFAULT_BASE_URL;
+  const model = profile ? agent.model || profile.modelName.trim() : "";
+  return {
+    id: agent.id,
+    owner: username,
+    personal: { temperature: agent.temperature, topP: agent.topP, maxTokens: agent.maxTokens },
+    untraced: true,
+    name: agent.name,
+    description: agent.description,
+    instructions: agent.systemPrompt,
+    baseUrl,
+    model,
+    apiKey: profile ? revealApiKey(profile).trim() : "",
+    mcpServers: [],
+    subAgentIds: [],
+    memoryEnabled: false,
+    skills: [],
+    starters: agent.starters,
+    createdAt: agent.createdAt,
+    updatedAt: [agent.updatedAt, profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
+  };
+}
+
 export async function resolveAgent(id: string, username: string): Promise<AgentConfig | undefined> {
   const prebuilt = findPrebuilt(id);
-  return prebuilt ? prebuiltConfig(prebuilt, username) : getAgent(id);
+  if (prebuilt) return prebuiltConfig(prebuilt, username);
+  const personal = await findPersonal(username, id);
+  return personal ? personalConfig(personal, username) : getAgent(id);
 }

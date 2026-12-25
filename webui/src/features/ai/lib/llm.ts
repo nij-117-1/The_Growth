@@ -76,7 +76,6 @@ export function isAdmin(identity: UserIdentity): boolean {
 /** Chat modes moved under /chat. Model choices stay stored under the old page keys. */
 const PAGE_KEY_ALIASES: Record<string, string> = {
   "/chat/agents": "/chat",
-  "/chat/personas": "/tools/chatbot",
 };
 
 /** Turns a raw path into a stable page key ("/tools/vision/"  ->  "/tools/vision"). Null if unusable. */

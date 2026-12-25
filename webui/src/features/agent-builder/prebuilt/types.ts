@@ -5,7 +5,7 @@
  */
 import type { Tool } from "@mastra/core/tools";
 
-export const PREBUILT_CATEGORIES = ["Learning", "Productivity", "Practice and language", "Writing and prompts"] as const;
+export const PREBUILT_CATEGORIES = ["General", "Learning", "Productivity", "Practice and language", "Writing and prompts"] as const;
 export type PrebuiltCategory = (typeof PREBUILT_CATEGORIES)[number];
 
 export interface PrebuiltContext {
@@ -29,7 +29,10 @@ export interface FollowUp {
 }
 
 /** Agents every user has, without switching them on. */
-export const ALWAYS_ON_IDS: readonly string[] = ["builtin-explainer"];
+export const ALWAYS_ON_IDS: readonly string[] = ["builtin-assistant", "builtin-explainer"];
+
+/** The agent chat opens with when the user has not chosen one. */
+export const DEFAULT_AGENT_ID = "builtin-assistant";
 
 export interface PrebuiltAgent {
   /** Stable, part of chat URLs and the memory key. Never change it once released. */
@@ -53,4 +56,6 @@ export interface PrebuiltAgent {
   math?: boolean;
   /** Adds the user's active master subject to the instructions. */
   usesMasterSubject?: boolean;
+  /** Keeps these chats out of the traces administrators can read. */
+  untraced?: boolean;
 }

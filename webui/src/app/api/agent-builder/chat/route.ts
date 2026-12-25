@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const remote = config ? undefined : await getA2AAgent(agentId);
   if (!config && !remote) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
 
-  if (config?.owner && !(await enabledPrebuiltIds(username)).has(config.id)) {
+  if (config?.owner && !config.personal && !(await enabledPrebuiltIds(username)).has(config.id)) {
     return NextResponse.json({ error: "This agent is turned off. Turn it on to continue." }, { status: 403 });
   }
 

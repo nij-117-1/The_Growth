@@ -184,12 +184,30 @@ function prebuiltInstructions(instructions: string): string {
   return withStandingRules(instructions, new Date());
 }
 
+const NO_MODEL = "Add a model profile in Settings > AI, or ask an admin to configure a shared key.";
+
+/** A personal agent sends its owner's instructions and settings, and nothing else. */
+function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig["personal"]> }): Agent {
+  if (!config.model || !config.apiKey) throw new Error(NO_MODEL);
+  const { temperature, topP, maxTokens } = config.personal;
+  return new Agent({
+    id: config.id,
+    name: config.name,
+    description: config.description || undefined,
+    instructions: config.instructions,
+    model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
+    defaultOptions: { modelSettings: { temperature, topP, ...(maxTokens > 0 ? { maxOutputTokens: maxTokens } : {}) } },
+    memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
+    inputProcessors: [compressionProcessor(getThreadMemory)],
+  });
+}
+
 /** A prebuilt agent uses the tools defined in code, bound to the user it runs for. */
 function buildPrebuilt(config: AgentConfig, username: string): Agent {
   const definition = findPrebuilt(config.id);
   if (!definition) throw new Error("This agent no longer exists.");
   if (!config.model || !config.apiKey) {
-    throw new Error("Add a model profile in Settings > AI, or ask an admin to configure a shared key.");
+    throw new Error(NO_MODEL);
   }
   return new Agent({
     id: config.id,
@@ -242,7 +260,8 @@ export async function getAgentRuntime(config: AgentConfig): Promise<Mastra> {
 
   const state: BuildState = { agents, built: new Map(), clients: [] };
   try {
-    if (config.owner) state.built.set(config.id, buildPrebuilt(config, config.owner));
+    if (config.personal) state.built.set(config.id, buildPersonal({ ...config, personal: config.personal }));
+    else if (config.owner) state.built.set(config.id, buildPrebuilt(config, config.owner));
     else await buildAgent(config, state, false);
   } catch (error) {
     await disconnectAll(state.clients);
@@ -252,7 +271,7 @@ export async function getAgentRuntime(config: AgentConfig): Promise<Mastra> {
   const mastra = new Mastra({
     agents: Object.fromEntries(state.built),
     storage: getStorage(),
-    observability: getObservability(),
+    ...(config.untraced ? {} : { observability: getObservability() }),
   });
 
   if (cached) await disconnectAll(cached.mcpClients);

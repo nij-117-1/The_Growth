@@ -1,8 +1,34 @@
-// src/features/tools/chatbot/lib/persona-model.ts
-/** Persona rules: validation, cleaning, and reading saved personas. Pure functions only. */
-import type { Persona, PersonaDraft } from "../types";
+// src/features/agent-builder/lib/personal-model.ts
+/**
+ * Personal agents: a user's own instructions and model settings, seen only by
+ * them. They have no tools. These replaced the old chat personas. Pure.
+ */
+export interface PersonalAgent {
+  /** Starts with "my-", which no saved or prebuilt agent does. */
+  id: string;
+  name: string;
+  description: string;
+  avatar: string;
+  systemPrompt: string;
+  /** Optional model name override. Empty uses the chat model from Settings > AI. */
+  model: string;
+  temperature: number;
+  topP: number;
+  /** 0 leaves it to the provider. */
+  maxTokens: number;
+  starters: string[];
+  /** Reads each finished reply aloud. */
+  autoSpeak: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export const PERSONA_LIMITS = {
+export type PersonalDraft = Omit<PersonalAgent, "id" | "createdAt" | "updatedAt">;
+
+export const PERSONAL_PREFIX = "my-";
+export const MAX_PERSONAL_AGENTS = 100;
+
+export const PERSONAL_LIMITS = {
   nameChars: 60,
   descriptionChars: 200,
   systemPromptChars: 8000,
@@ -15,7 +41,7 @@ export const PERSONA_LIMITS = {
 
 export const DEFAULT_AVATAR = "🤖";
 
-export const EMPTY_PERSONA_DRAFT: PersonaDraft = {
+export const EMPTY_PERSONAL_DRAFT: PersonalDraft = {
   name: "",
   description: "",
   avatar: DEFAULT_AVATAR,
@@ -25,9 +51,10 @@ export const EMPTY_PERSONA_DRAFT: PersonaDraft = {
   topP: 1,
   maxTokens: 0,
   starters: [],
+  autoSpeak: false,
 };
 
-export function draftFromPersona(persona: Persona): PersonaDraft {
+export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
   return {
     name: persona.name,
     description: persona.description,
@@ -38,93 +65,83 @@ export function draftFromPersona(persona: Persona): PersonaDraft {
     topP: persona.topP,
     maxTokens: persona.maxTokens,
     starters: persona.starters,
+    autoSpeak: persona.autoSpeak,
   };
 }
 
-export type PersonaFieldErrors = Partial<Record<keyof PersonaDraft, string>>;
+export type PersonalFieldErrors = Partial<Record<keyof PersonalDraft, string>>;
 
 /** One message per invalid field, in the order the editor shows them. */
-export function personaFieldErrors(draft: PersonaDraft): PersonaFieldErrors {
-  const errors: PersonaFieldErrors = {};
+export function personalFieldErrors(draft: PersonalDraft): PersonalFieldErrors {
+  const errors: PersonalFieldErrors = {};
   const name = draft.name.trim();
-  if (!name) errors.name = "Give the persona a name.";
-  else if (name.length > PERSONA_LIMITS.nameChars) errors.name = `Keep the name under ${PERSONA_LIMITS.nameChars} characters.`;
-  if (draft.description.trim().length > PERSONA_LIMITS.descriptionChars) {
-    errors.description = `Keep the description under ${PERSONA_LIMITS.descriptionChars} characters.`;
+  if (!name) errors.name = "Give the agent a name.";
+  else if (name.length > PERSONAL_LIMITS.nameChars) errors.name = `Keep the name under ${PERSONAL_LIMITS.nameChars} characters.`;
+  if (draft.description.trim().length > PERSONAL_LIMITS.descriptionChars) {
+    errors.description = `Keep the description under ${PERSONAL_LIMITS.descriptionChars} characters.`;
   }
-  if (draft.systemPrompt.length > PERSONA_LIMITS.systemPromptChars) {
-    errors.systemPrompt = `Keep the system prompt under ${PERSONA_LIMITS.systemPromptChars} characters.`;
+  if (draft.systemPrompt.length > PERSONAL_LIMITS.systemPromptChars) {
+    errors.systemPrompt = `Keep the system prompt under ${PERSONAL_LIMITS.systemPromptChars} characters.`;
   }
   if (!(draft.temperature >= 0 && draft.temperature <= 2)) errors.temperature = "Temperature must be between 0 and 2.";
   if (!(draft.topP > 0 && draft.topP <= 1)) errors.topP = "Top P must be above 0 and at most 1.";
-  if (!Number.isInteger(draft.maxTokens) || draft.maxTokens < 0 || draft.maxTokens > PERSONA_LIMITS.maxTokens) {
-    errors.maxTokens = `Max tokens must be 0 (provider default) or a whole number up to ${PERSONA_LIMITS.maxTokens}.`;
+  if (!Number.isInteger(draft.maxTokens) || draft.maxTokens < 0 || draft.maxTokens > PERSONAL_LIMITS.maxTokens) {
+    errors.maxTokens = `Max tokens must be 0 (provider default) or a whole number up to ${PERSONAL_LIMITS.maxTokens}.`;
   }
   return errors;
 }
 
-export function validatePersonaDraft(draft: PersonaDraft): string | null {
-  return Object.values(personaFieldErrors(draft))[0] ?? null;
+export function validatePersonalDraft(draft: PersonalDraft): string | null {
+  return Object.values(personalFieldErrors(draft))[0] ?? null;
 }
 
 export function cleanStarters(lines: readonly string[]): string[] {
   return lines
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
-    .slice(0, PERSONA_LIMITS.starterCount)
-    .map((line) => line.slice(0, PERSONA_LIMITS.starterChars));
+    .slice(0, PERSONAL_LIMITS.starterCount)
+    .map((line) => line.slice(0, PERSONAL_LIMITS.starterChars));
 }
 
 export function parseStarterText(text: string): string[] {
   return cleanStarters(text.split("\n"));
 }
 
-function cleanDraft(draft: PersonaDraft): PersonaDraft {
+function cleanDraft(draft: PersonalDraft): PersonalDraft {
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
-    avatar: Array.from(draft.avatar.trim()).slice(0, PERSONA_LIMITS.avatarChars).join("") || DEFAULT_AVATAR,
+    avatar: Array.from(draft.avatar.trim()).slice(0, PERSONAL_LIMITS.avatarChars).join("") || DEFAULT_AVATAR,
     systemPrompt: draft.systemPrompt.trim(),
     model: draft.model.trim(),
     temperature: Math.round(draft.temperature * 100) / 100,
     topP: Math.round(draft.topP * 100) / 100,
     maxTokens: Math.round(draft.maxTokens),
     starters: cleanStarters(draft.starters),
+    autoSpeak: draft.autoSpeak === true,
   };
 }
 
-export function createPersona(draft: PersonaDraft, id: string, now: string): Persona {
+export function createPersonal(draft: PersonalDraft, id: string, now: string): PersonalAgent {
   return { id, ...cleanDraft(draft), createdAt: now, updatedAt: now };
 }
 
-export function updatePersona(persona: Persona, draft: PersonaDraft, now: string): Persona {
+export function updatePersonal(persona: PersonalAgent, draft: PersonalDraft, now: string): PersonalAgent {
   return { ...persona, ...cleanDraft(draft), updatedAt: now };
 }
 
-export function duplicatePersona(persona: Persona, id: string, now: string): Persona {
+export function duplicatePersonal(persona: PersonalAgent, id: string, now: string): PersonalAgent {
   return {
     ...persona,
     id,
-    name: `${persona.name} (copy)`.slice(0, PERSONA_LIMITS.nameChars),
+    name: `${persona.name} (copy)`.slice(0, PERSONAL_LIMITS.nameChars),
     createdAt: now,
     updatedAt: now,
   };
 }
 
-export function seedPersona(id: string, now: string): Persona {
-  return createPersona(
-    {
-      ...EMPTY_PERSONA_DRAFT,
-      name: "General Assistant",
-      description: "A clear, helpful assistant for everyday questions.",
-      avatar: "✨",
-      systemPrompt: "You are a helpful assistant. Answer clearly and concisely, and say when you are not sure.",
-      starters: ["Summarise a topic for me", "Help me plan my day", "Explain this like I am new to it"],
-    },
-    id,
-    now,
-  );
-}
+/** The instructions of the "General Assistant" persona every user was given. The built-in Assistant replaces it. */
+export const OLD_SEED_PROMPT = "You are a helpful assistant. Answer clearly and concisely, and say when you are not sure.";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -134,9 +151,9 @@ function number(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-export function normalizePersonas(value: unknown): Persona[] {
+export function normalizePersonalAgents(value: unknown): PersonalAgent[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((item): Persona[] => {
+  return value.flatMap((item): PersonalAgent[] => {
     if (!item || typeof item !== "object") return [];
     const raw = item as Record<string, unknown>;
     if (typeof raw.id !== "string" || typeof raw.name !== "string") return [];
@@ -156,6 +173,7 @@ export function normalizePersonas(value: unknown): Persona[] {
         topP: number(raw.topP, 1),
         maxTokens: number(raw.maxTokens, 0),
         starters,
+        autoSpeak: raw.autoSpeak === true,
         createdAt: text(raw.createdAt) || epoch,
         updatedAt: text(raw.updatedAt) || epoch,
       },
@@ -164,13 +182,13 @@ export function normalizePersonas(value: unknown): Persona[] {
 }
 
 /** Turns a model-written persona into the fields the editor fills in. Pure. */
-export function normalizeGeneratedPersona(raw: unknown): Pick<PersonaDraft, "name" | "description" | "avatar" | "systemPrompt" | "starters"> {
+export function normalizeGeneratedAgent(raw: unknown): Pick<PersonalDraft, "name" | "description" | "avatar" | "systemPrompt" | "starters"> {
   const record: Record<string, unknown> = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const field = (key: string): string => (typeof record[key] === "string" ? (record[key] as string).trim() : "");
 
-  const name = field("name").slice(0, PERSONA_LIMITS.nameChars);
-  const systemPrompt = field("systemPrompt").slice(0, PERSONA_LIMITS.systemPromptChars).trim();
-  if (!name || !systemPrompt) throw new Error("The assistant did not write a persona. Please try again.");
+  const name = field("name").slice(0, PERSONAL_LIMITS.nameChars);
+  const systemPrompt = field("systemPrompt").slice(0, PERSONAL_LIMITS.systemPromptChars).trim();
+  if (!name || !systemPrompt) throw new Error("The assistant did not write an agent. Please try again.");
 
   const starterLines = field("starters")
     .split("\n")
@@ -178,8 +196,8 @@ export function normalizeGeneratedPersona(raw: unknown): Pick<PersonaDraft, "nam
 
   return {
     name,
-    description: field("description").slice(0, PERSONA_LIMITS.descriptionChars),
-    avatar: Array.from(field("avatar")).slice(0, PERSONA_LIMITS.avatarChars).join("") || DEFAULT_AVATAR,
+    description: field("description").slice(0, PERSONAL_LIMITS.descriptionChars),
+    avatar: Array.from(field("avatar")).slice(0, PERSONAL_LIMITS.avatarChars).join("") || DEFAULT_AVATAR,
     systemPrompt,
     starters: parseStarterText(starterLines.join("\n")),
   };

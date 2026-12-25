@@ -6,6 +6,8 @@
  */
 "use client";
 
+import { speakText } from "@/features/tools/text-to-speech/lib/browser-speech";
+import { messageText } from "../../lib/chat-export";
 import { errorText } from "../../lib/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
@@ -39,6 +41,8 @@ interface ConversationProps {
   followUps?: FollowUp[];
   keyConcepts?: boolean;
   math?: boolean;
+  /** Reads each finished reply aloud. */
+  autoSpeak?: boolean;
   /** False for remote (A2A) agents, which can't be branched. */
   supportsBranching: boolean;
   onMessageSent: () => void;
@@ -66,6 +70,7 @@ export function Conversation({
   followUps,
   keyConcepts,
   math,
+  autoSpeak,
   supportsBranching,
   onMessageSent,
   onBranch,
@@ -245,11 +250,16 @@ export function Conversation({
       onMessageSent();
       // A stopped or failed reply gets no concepts.
       reload()
-        .then((history) => status === "ready" && listConcepts(history))
+        .then((history) => {
+          if (status !== "ready") return;
+          listConcepts(history);
+          const last = history.messages.at(-1);
+          if (autoSpeak && last?.role === "assistant") speakText(messageText(last), { onError: (message) => toast.error(message) });
+        })
         .catch(() => undefined);
     }
     wasBusy.current = busy;
-  }, [busy, status, onMessageSent, reload, listConcepts]);
+  }, [busy, status, onMessageSent, reload, listConcepts, autoSpeak]);
 
   // A tool waiting for an admin can only resolve elsewhere, so check for the decision.
   useEffect(() => {

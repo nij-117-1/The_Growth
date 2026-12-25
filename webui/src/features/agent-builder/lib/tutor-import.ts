@@ -8,9 +8,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { dataPath } from "@/lib/data-dir";
-import { memoryResourceId } from "./agent-store";
 import { CONCEPTS_KEY, replyKey, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
-import { getThreadMemory } from "./mastra-runtime";
+import { importThread } from "./thread-import";
 import { readTutorSession, tutorThreadId, type TutorSession } from "./tutor-sessions";
 
 const AGENT_ID = "builtin-explainer";
@@ -40,11 +39,7 @@ async function sessionsOf(username: string): Promise<TutorSession[]> {
 }
 
 async function importSession(session: TutorSession) {
-  const memory = getThreadMemory();
   const threadId = tutorThreadId(session.id);
-  const resourceId = memoryResourceId(AGENT_ID, session.owner);
-  if (await memory.getThreadById({ threadId })) return;
-
   let concepts: Record<string, KeyConcept[]> = {};
   for (const message of session.messages) {
     if (message.concepts.length) concepts = withConcepts(concepts, replyKey(message.text.trim()), message.concepts);
@@ -53,37 +48,20 @@ async function importSession(session: TutorSession) {
   // The old files kept no time per message: spread them in order between the session's two dates.
   const start = Date.parse(session.createdAt);
   const gap = Math.max(1, Math.floor((Date.parse(session.updatedAt) - start) / Math.max(1, session.messages.length)));
-  const messages = session.messages.map((message, index) => ({
-    id: `${threadId}-${index}`,
-    role: message.role,
-    threadId,
-    resourceId,
-    createdAt: new Date(start + index * gap),
-    content: { format: 2 as const, parts: [{ type: "text" as const, text: message.text }] },
-  }));
 
-  // Messages first: a thread that exists is taken as fully imported.
-  await memory.saveThread({
-    thread: {
-      id: `${threadId}`,
-      resourceId,
-      title: session.title.slice(0, 80),
-      createdAt: new Date(session.createdAt),
-      updatedAt: new Date(session.updatedAt),
-      metadata: {
-        agentId: AGENT_ID,
-        rootThreadId: threadId,
-        [SETTINGS_KEY]: { topic: session.topic.slice(0, 300), background: session.background.slice(0, 2000) },
-        [CONCEPTS_KEY]: concepts,
-      },
+  await importThread({
+    threadId,
+    agentId: AGENT_ID,
+    username: session.owner,
+    title: session.title,
+    createdAt: new Date(session.createdAt),
+    updatedAt: new Date(session.updatedAt),
+    metadata: {
+      [SETTINGS_KEY]: { topic: session.topic.slice(0, 300), background: session.background.slice(0, 2000) },
+      [CONCEPTS_KEY]: concepts,
     },
+    messages: session.messages.map(({ role, text }, index) => ({ role, text, createdAt: new Date(start + index * gap) })),
   });
-  try {
-    if (messages.length) await memory.saveMessages({ messages });
-  } catch (error) {
-    await memory.deleteThread(threadId);
-    throw error;
-  }
 }
 
 async function run(username: string) {

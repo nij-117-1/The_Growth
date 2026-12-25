@@ -1,7 +1,7 @@
 "use client";
 
-// src/features/tools/chatbot/components/PersonaEditorDialog.tsx
-/** Create or edit a persona. The "Write with AI" box fills the descriptive fields from a short idea. */
+// src/features/agent-builder/components/personal/personal-editor-dialog.tsx
+/** Create or edit a personal agent. The "Write with AI" box fills the descriptive fields from a short idea. */
 import { useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -11,15 +11,15 @@ import { Input } from "@/components/ui/input";
 import { FormSection } from "@/components/ui/form-layout";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
-import { generatePersonaDraft } from "../actions";
-import { EMPTY_PERSONA_DRAFT, PERSONA_LIMITS, draftFromPersona, parseStarterText, personaFieldErrors } from "../lib/persona-model";
-import type { Persona, PersonaDraft } from "../types";
+import { generatePersonalDraft } from "../../actions/personal-actions";
+import { Switch } from "@/components/ui/switch";
+import { EMPTY_PERSONAL_DRAFT, PERSONAL_LIMITS, draftFromPersonal, parseStarterText, personalFieldErrors, type PersonalAgent, type PersonalDraft } from "../../lib/personal-model";
 
 interface Props {
-  persona: Persona | null;
+  persona: PersonalAgent | null;
   onCancel: () => void;
   /** Resolves to an error message when the save failed. */
-  onSave: (draft: PersonaDraft) => Promise<string | null>;
+  onSave: (draft: PersonalDraft) => Promise<string | null>;
 }
 
 /** DOM id of each validated field. */
@@ -42,22 +42,22 @@ function FieldError({ id, children }: { id: string; children?: ReactNode }) {
 /** Number inputs keep NaN while empty, so clearing one does not silently become 0. */
 const numberValue = (value: number) => (Number.isNaN(value) ? "" : value);
 
-export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
-  const [draft, setDraft] = useState<PersonaDraft>(persona ? draftFromPersona(persona) : EMPTY_PERSONA_DRAFT);
+export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
+  const [draft, setDraft] = useState<PersonalDraft>(persona ? draftFromPersonal(persona) : EMPTY_PERSONAL_DRAFT);
   const [starterText, setStarterText] = useState((persona?.starters ?? []).join("\n"));
   const [idea, setIdea] = useState("");
   const [writing, setWriting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [beforeAi, setBeforeAi] = useState<{ draft: PersonaDraft; starterText: string } | null>(null);
+  const [beforeAi, setBeforeAi] = useState<{ draft: PersonalDraft; starterText: string } | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [initial] = useState(() => JSON.stringify([draft, starterText]));
   const dirty = JSON.stringify([draft, starterText]) !== initial;
-  const fieldErrors = attempted ? personaFieldErrors(draft) : {};
+  const fieldErrors = attempted ? personalFieldErrors(draft) : {};
 
-  const patch = (changes: Partial<PersonaDraft>) => setDraft((prev) => ({ ...prev, ...changes }));
+  const patch = (changes: Partial<PersonalDraft>) => setDraft((prev) => ({ ...prev, ...changes }));
 
   const invalid = (field: FieldName, hintId?: string) => ({
     "aria-invalid": fieldErrors[field] ? true : undefined,
@@ -68,7 +68,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
     if (writing || !idea.trim()) return;
     setWriting(true);
     setError(null);
-    const result = await generatePersonaDraft(idea).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
+    const result = await generatePersonalDraft(idea).catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
     setWriting(false);
     if (!result.ok) {
       setError(result.error);
@@ -84,7 +84,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
       starters: result.data.starters,
     });
     setStarterText(result.data.starters.join("\n"));
-    toast.success("Persona written. Review it before saving.");
+    toast.success("Agent written. Review it before saving.");
   };
 
   const undoAi = () => {
@@ -95,8 +95,8 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
   };
 
   const submit = async () => {
-    const next: PersonaDraft = { ...draft, starters: parseStarterText(starterText) };
-    const problems = Object.keys(personaFieldErrors(next)) as FieldName[];
+    const next: PersonalDraft = { ...draft, starters: parseStarterText(starterText) };
+    const problems = Object.keys(personalFieldErrors(next)) as FieldName[];
     setAttempted(true);
     setError(null);
     if (problems.length > 0) {
@@ -120,13 +120,13 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
         onEscapeKeyDown={(event) => dirty && event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{persona ? "Edit persona" : "New persona"}</DialogTitle>
-          <DialogDescription>Only the name is required. Saved on your account.</DialogDescription>
+          <DialogTitle>{persona ? "Edit agent" : "New agent"}</DialogTitle>
+          <DialogDescription>Only you can see it. Only the name is required. It has no tools.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2 rounded-md border p-3">
-            <Label htmlFor="persona-idea">Describe the persona</Label>
+            <Label htmlFor="persona-idea">Describe the agent</Label>
             <p className="text-xs text-muted-foreground">
               Your idea is sent to the AI model set in Settings &gt; AI. The AI fills the fields below; review them before saving.
             </p>
@@ -134,7 +134,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               <VoiceInput wrapperClassName="min-w-0 sm:flex-1" className="h-11 md:h-11 lg:h-8"
                 id="persona-idea"
                 placeholder="e.g. A patient maths tutor who explains each step for teenagers"
-                maxLength={PERSONA_LIMITS.ideaChars}
+                maxLength={PERSONAL_LIMITS.ideaChars}
                 value={idea}
                 onChange={(event) => setIdea(event.target.value)}
                 onKeyDown={(event) => {
@@ -145,7 +145,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
                 <Sparkles className="size-4" /> {writing ? "Writing…" : "Write with AI"}
               </Button>
             </div>
-            {writing && <p role="status" className="text-xs text-muted-foreground">Writing the persona…</p>}
+            {writing && <p role="status" className="text-xs text-muted-foreground">Writing the agent…</p>}
             {beforeAi && (
               <Button type="button" variant="link" className="h-11 px-0 sm:h-11 lg:h-8" onClick={undoAi}>
                 Undo AI fill
@@ -153,7 +153,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             )}
           </div>
 
-          <FormSection title="Persona details">
+          <FormSection title="Agent details">
           <div className="grid gap-4 sm:grid-cols-[1fr_96px]">
             <div className="space-y-2">
               <Label htmlFor="persona-name">Name</Label>
@@ -162,7 +162,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
                 required
                 {...invalid("name")}
                 placeholder="Maths tutor"
-                maxLength={PERSONA_LIMITS.nameChars}
+                maxLength={PERSONAL_LIMITS.nameChars}
                 value={draft.name}
                 onChange={(event) => patch({ name: event.target.value })}
               />
@@ -180,7 +180,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               id="persona-description"
               {...invalid("description")}
               placeholder="Explains algebra step by step"
-              maxLength={PERSONA_LIMITS.descriptionChars}
+              maxLength={PERSONAL_LIMITS.descriptionChars}
               value={draft.description}
               onChange={(event) => patch({ description: event.target.value })}
             />
@@ -211,8 +211,8 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
               onChange={(event) => setStarterText(event.target.value)}
             />
             <p id="persona-starters-hint" className="text-xs text-muted-foreground">
-              One per line, up to {PERSONA_LIMITS.starterCount}.
-              {starterText.split("\n").filter((line) => line.trim()).length > PERSONA_LIMITS.starterCount && " Extra lines will not be saved."}
+              One per line, up to {PERSONAL_LIMITS.starterCount}.
+              {starterText.split("\n").filter((line) => line.trim()).length > PERSONAL_LIMITS.starterCount && " Extra lines will not be saved."}
             </p>
           </div>
           </FormSection>
@@ -267,7 +267,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
                   id="persona-max-tokens"
                   type="number"
                   min={0}
-                  max={PERSONA_LIMITS.maxTokens}
+                  max={PERSONAL_LIMITS.maxTokens}
                   inputMode="numeric"
                   {...invalid("maxTokens", "persona-max-tokens-hint")}
                   value={numberValue(draft.maxTokens)}
@@ -279,6 +279,11 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             </div>
           </details>
 
+          <div className="flex min-h-11 items-center justify-between gap-4">
+            <Label htmlFor="persona-autospeak">Read replies aloud</Label>
+            <Switch id="persona-autospeak" checked={draft.autoSpeak} onCheckedChange={(checked) => patch({ autoSpeak: checked })} />
+          </div>
+
           {error && <p ref={(node) => node?.scrollIntoView({ block: "nearest" })} role="alert" className="text-sm text-destructive max-lg:scroll-mb-24">{error}</p>}
         </div>
 
@@ -288,7 +293,7 @@ export function PersonaEditorDialog({ persona, onCancel, onSave }: Props) {
             Cancel
           </Button>
           <Button className="h-11 sm:h-11 lg:h-9" onClick={submit} disabled={saving || writing}>
-            {saving ? "Saving…" : "Save persona"}
+            {saving ? "Saving…" : "Save agent"}
           </Button>
         </DialogFooter>
       </DialogContent>

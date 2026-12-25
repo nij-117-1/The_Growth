@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Bot, Loader2, MessageSquare } from "lucide-react";
+import { ArrowLeft, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -33,6 +33,7 @@ import { ChatHeader } from "./chat-header";
 import { ChatSidebar } from "./chat-sidebar";
 import { Conversation } from "./conversation";
 import { MemoryDialog } from "./memory-dialog";
+import { NewChat } from "./new-chat";
 import { TurnOnButton } from "./turn-on-button";
 
 /** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory, tool approvals, or branching. */
@@ -46,6 +47,10 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   prebuilt?: boolean;
   /** A prebuilt agent the user switched off. Its conversations are read-only. */
   disabled?: boolean;
+  /** The user's own agent. */
+  personal?: boolean;
+  /** Reads each finished reply aloud. */
+  autoSpeak?: boolean;
   /** Per-chat settings the agent asks for. */
   settings?: ChatSettingField[];
   followUps?: FollowUp[];
@@ -82,7 +87,7 @@ interface PendingSend {
   text: string;
 }
 
-function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents: AgentOption[]; noAgentsHint: string; canEditAgents: boolean }) {
+function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agents: AgentOption[]; defaultAgentId: string; canEditAgents: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agentId = searchParams.get("agent") ?? "";
@@ -125,6 +130,13 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
     };
   }, [agentId]);
 
+  // Plain chat opens ready to use: the user's default agent, without a picking step.
+  useEffect(() => {
+    if (agentId) return;
+    const fallback = agents.find((agent) => agent.id === defaultAgentId && !agent.disabled) ?? agents.find((agent) => !agent.disabled);
+    if (fallback) router.replace(chatUrl(fallback.id), { scroll: false });
+  }, [agentId, agents, defaultAgentId, router]);
+
   // Open the most recent conversation when the agent has one but the URL names none.
   useEffect(() => {
     if (!agentId || !threadsReady || threadId || threads.length === 0) return;
@@ -160,6 +172,18 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
       goTo(chatUrl(agentId, thread.id));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create conversation");
+    }
+  }
+
+  /** The first message of an agent with no conversations yet: create one, then send into it. */
+  async function startWith(text: string) {
+    try {
+      const thread = await createChatThread(agentId);
+      setThreadState((current) => (current?.agentId === agentId ? { agentId, items: [thread, ...current.items] } : current));
+      setPendingSend({ threadId: thread.id, text });
+      router.replace(chatUrl(agentId, thread.id), { scroll: false });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to start the conversation");
     }
   }
 
@@ -280,7 +304,13 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
             }
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
-            editHref={canEditAgents && activeAgent?.kind === "agent" && !activeAgent.prebuilt ? `/agent-builder/setup/${activeAgent.id}` : undefined}
+            editHref={
+              activeAgent?.personal
+                ? `/agent-builder/setup?edit=${activeAgent.id}`
+                : canEditAgents && activeAgent?.kind === "agent" && !activeAgent.prebuilt
+                  ? `/agent-builder/setup/${activeAgent.id}`
+                  : undefined
+            }
           />
           {activeAgent?.kind === "agent" && (
             <MemoryDialog
@@ -304,6 +334,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               starters={activeAgent.starters}
               settingFields={activeAgent.settings}
               followUps={activeAgent.followUps}
+              autoSpeak={activeAgent.autoSpeak}
               keyConcepts={activeAgent.keyConcepts}
               math={activeAgent.math}
               supportsBranching={supportsBranching && !activeAgent.disabled}
@@ -316,50 +347,20 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               pendingText={pendingSend?.threadId === threadId ? pendingSend.text : undefined}
               onPendingSent={clearPending}
             />
+          ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && !activeAgent.settings ? (
+            <NewChat key={activeAgent.id} agent={activeAgent} onSend={startWith} />
           ) : (
             <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center] md:px-6">
-              {!activeAgent ? (
-                agents.length === 0 ? (
-                  <>
-                    <MessageSquare className="size-7 text-muted-foreground/60" aria-hidden="true" />
-                    <p className="text-sm font-medium">No agents yet</p>
-                    <p className="max-w-sm text-xs text-muted-foreground">{noAgentsHint}</p>
-                    <Button asChild variant="outline" className="h-11 md:h-9">
-                      <Link href="/agent-builder/setup">Manage agents</Link>
-                    </Button>
-                  </>
-                ) : (
-                  <div className="w-full max-w-xl space-y-4">
-                    <div className="space-y-1">
-                      <p className="text-lg font-semibold">Choose an agent to start</p>
-                      <p className="text-sm text-muted-foreground">Your conversations are kept per agent.</p>
-                    </div>
-                    <div className="grid gap-2 text-left sm:grid-cols-2">
-                      {agents.filter((agent) => !agent.disabled).map((agent) => (
-                        <button
-                          key={agent.id}
-                          type="button"
-                          onClick={() => selectAgent(agent.id)}
-                          className="flex min-h-11 items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Bot className="size-4" aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{agent.name}</span>
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {agent.kind === "a2a" ? "Remote agent" : agent.model}
-                            </span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                    <Button asChild variant="link" className="h-11">
-                      <Link href="/agent-builder/setup">Manage agents</Link>
-                    </Button>
-                  </div>
-                )
-              ) : !threadsReady ? (
+              {!activeAgent && agentId ? (
+                <>
+                  <MessageSquare className="size-7 text-muted-foreground/60" aria-hidden="true" />
+                  <p className="text-sm font-medium">This agent is not available</p>
+                  <p className="max-w-sm text-xs text-muted-foreground">It was deleted or turned off. Pick another one above.</p>
+                  <Button asChild variant="outline" className="h-11 md:h-9">
+                    <Link href="/agent-builder/setup">Manage agents</Link>
+                  </Button>
+                </>
+              ) : !activeAgent || !threadsReady ? (
                 <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
               ) : (
                 <>
@@ -407,15 +408,14 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
   );
 }
 
-const DEFAULT_NO_AGENTS_HINT = "No agents yet. Create one in Agent Builder, under My agents.";
-
 export function ChatWorkspace({
   agents,
-  noAgentsHint = DEFAULT_NO_AGENTS_HINT,
+  defaultAgentId = "",
   canEditAgents = false,
 }: {
   agents: AgentOption[];
-  noAgentsHint?: string;
+  /** Opened when the URL names no agent. Falls back to the first one. */
+  defaultAgentId?: string;
   /** Adds an "Edit agent" link for saved agents. */
   canEditAgents?: boolean;
 }) {
@@ -427,7 +427,7 @@ export function ChatWorkspace({
         </div>
       }
     >
-      <ChatWorkspaceContent agents={agents} noAgentsHint={noAgentsHint} canEditAgents={canEditAgents} />
+      <ChatWorkspaceContent agents={agents} defaultAgentId={defaultAgentId} canEditAgents={canEditAgents} />
     </Suspense>
   );
 }

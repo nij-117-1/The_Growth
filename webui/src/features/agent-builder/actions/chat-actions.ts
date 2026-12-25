@@ -89,7 +89,7 @@ export async function createChatThread(agentId: string): Promise<ChatThread> {
   const username = await currentUser();
   const config = await resolveAgent(agentId, username);
   if (!config && !(await getA2AAgent(agentId))) throw new Error("This agent no longer exists.");
-  if (config?.owner && !(await enabledPrebuiltIds(username)).has(agentId)) {
+  if (config?.owner && !config.personal && !(await enabledPrebuiltIds(username)).has(agentId)) {
     throw new Error("This agent is turned off. Turn it on to start a chat.");
   }
   return createOwnedThread(agentId, username);

@@ -149,7 +149,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   },
   {
     title: "Chat",
-    description: "Agents, including a tutor, and personas.",
+    description: "One chat for every agent.",
     href: "/chat",
     icon: MessageSquare,
     accent: "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",

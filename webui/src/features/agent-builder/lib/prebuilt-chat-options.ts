@@ -1,14 +1,16 @@
 // src/features/agent-builder/lib/prebuilt-chat-options.ts
 /**
- * Prebuilt agents for the chat picker: the ones switched on, plus switched-off
- * ones that still have conversations, so those stay readable. Server only.
+ * The user's agents for the chat picker: their own, the prebuilt ones switched on,
+ * and switched-off ones that still have conversations, so those stay readable. Server only.
  */
 import "server-only";
 import type { ChatAgentOption } from "../components/chat/chat-workspace";
 import { PREBUILT_AGENTS } from "../prebuilt/registry";
 import { listOwnedThreads } from "./chat-threads";
+import { DEFAULT_AGENT_ID } from "../prebuilt/types";
+import { personalState } from "./personal-store";
 import { enabledPrebuiltIds } from "./prebuilt-store";
-import { prebuiltConfig } from "./resolve-agent";
+import { personalConfig, prebuiltConfig } from "./resolve-agent";
 
 export async function loadPrebuiltChatOptions(username: string): Promise<ChatAgentOption[]> {
   const enabled = await enabledPrebuiltIds(username);
@@ -35,4 +37,26 @@ export async function loadPrebuiltChatOptions(username: string): Promise<ChatAge
     }),
   );
   return options.filter((option) => option !== null);
+}
+
+/** The user's own agents for the chat picker. */
+export async function loadPersonalChatOptions(username: string): Promise<{ options: ChatAgentOption[]; defaultAgentId: string }> {
+  const { agents, defaultAgentId } = await personalState(username);
+  const options = await Promise.all(
+    agents.map(async (agent): Promise<ChatAgentOption> => {
+      const { model } = await personalConfig(agent, username);
+      return {
+        id: agent.id,
+        name: `${agent.avatar} ${agent.name}`,
+        description: agent.description,
+        starters: agent.starters,
+        memoryEnabled: false,
+        model: model || "No model set",
+        kind: "agent",
+        personal: true,
+        autoSpeak: agent.autoSpeak,
+      };
+    }),
+  );
+  return { options, defaultAgentId: defaultAgentId || DEFAULT_AGENT_ID };
 }

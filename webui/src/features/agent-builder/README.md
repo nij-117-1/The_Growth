@@ -17,6 +17,12 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
 - Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
 
+## Personal agents
+
+- A user's own instructions and model settings, with no tools (`lib/personal-model.ts`, `lib/personal-store.ts`). Only their owner can see or run them, so any signed-in user may create them.
+- Ids start with `my-`. They are never traced, and neither is the built-in Assistant (`untraced`), because administrators can read traces.
+- They replaced chat personas. `lib/personal-import.ts` brings old personas and their chats over once, and never changes the old files.
+
 ## Chat features a prebuilt agent can turn on
 
 Set these on its definition (`prebuilt/types.ts`). Saved agents don't have them yet.

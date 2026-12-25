@@ -29,12 +29,14 @@ export interface HeaderAgent {
   /** Model name shown next to the agent so the reader knows what answers. */
   model?: string;
   prebuilt?: boolean;
+  personal?: boolean;
   disabled?: boolean;
 }
 
 const GROUPS = [
   { label: "Prebuilt", has: (agent: HeaderAgent) => Boolean(agent.prebuilt) && !agent.disabled },
-  { label: "My agents", has: (agent: HeaderAgent) => !agent.prebuilt },
+  { label: "Your own", has: (agent: HeaderAgent) => Boolean(agent.personal) },
+  { label: "Shared", has: (agent: HeaderAgent) => !agent.prebuilt && !agent.personal },
   { label: "Turned off", has: (agent: HeaderAgent) => Boolean(agent.disabled) },
 ];
 
