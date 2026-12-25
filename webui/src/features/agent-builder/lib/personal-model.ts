@@ -21,6 +21,10 @@ export interface PersonalAgent {
   autoSpeak: boolean;
   /** New chats start with a canvas. Each chat can switch it. */
   canvas?: boolean;
+  /** Can be picked for a chat room. */
+  chatRoomEligible?: boolean;
+  /** Talk only. Personal agents never have tools, so this only marks intent. */
+  persona?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -55,6 +59,8 @@ export const EMPTY_PERSONAL_DRAFT: PersonalDraft = {
   starters: [],
   autoSpeak: false,
   canvas: false,
+  chatRoomEligible: false,
+  persona: false,
 };
 
 export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
@@ -70,6 +76,8 @@ export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
     starters: persona.starters,
     autoSpeak: persona.autoSpeak,
     canvas: persona.canvas === true,
+    chatRoomEligible: persona.chatRoomEligible === true || persona.persona === true,
+    persona: persona.persona === true,
   };
 }
 
@@ -124,6 +132,8 @@ function cleanDraft(draft: PersonalDraft): PersonalDraft {
     starters: cleanStarters(draft.starters),
     autoSpeak: draft.autoSpeak === true,
     canvas: draft.canvas === true,
+    persona: draft.persona === true,
+    chatRoomEligible: draft.persona === true || draft.chatRoomEligible === true,
   };
 }
 
@@ -180,6 +190,8 @@ export function normalizePersonalAgents(value: unknown): PersonalAgent[] {
         starters,
         autoSpeak: raw.autoSpeak === true,
         canvas: raw.canvas === true,
+        chatRoomEligible: raw.chatRoomEligible === true || raw.persona === true,
+        persona: raw.persona === true,
         createdAt: text(raw.createdAt) || epoch,
         updatedAt: text(raw.updatedAt) || epoch,
       },

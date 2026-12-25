@@ -54,6 +54,7 @@ export async function loadPersonalChatOptions(username: string): Promise<{ optio
         model: model || "No model set",
         kind: "agent",
         personal: true,
+        persona: agent.persona === true,
         autoSpeak: agent.autoSpeak,
       };
     }),

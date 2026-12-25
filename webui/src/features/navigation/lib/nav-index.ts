@@ -164,6 +164,7 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Tools", "RSS Feed Manager", "/tools/rss/manager"],
   ["Tools", "RSS Viewer", "/tools/rss/viewer"],
   ["Chat", "Chat agents", "/chat/agents"],
+  ["Chat", "Chat rooms", "/chat/rooms"],
 ];
 
 export interface SearchablePage {

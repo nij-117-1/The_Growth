@@ -94,6 +94,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [dashboard, setDashboard] = useState(agent?.dashboardEnabled ?? false);
   const [canvas, setCanvas] = useState(agent?.canvasEnabled ?? false);
   const [cardsOn, setCardsOn] = useState(agent?.cardsEnabled ?? false);
+  const [persona, setPersona] = useState(agent?.persona ?? false);
+  const [chatRoomEligible, setChatRoomEligible] = useState(agent?.chatRoomEligible ?? false);
   const [cards, setCards] = useState<string[]>(() => (agent?.cards ?? []).map((card) => JSON.stringify(card, null, 2)));
   const [subAgentIds, setSubAgentIds] = useState<string[]>(agent?.subAgentIds ?? []);
   const [skills, setSkills] = useState<SkillRow[]>(() =>
@@ -167,6 +169,10 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     else formData.delete("dashboardEnabled");
     if (canvas) formData.set("canvasEnabled", "on");
     else formData.delete("canvasEnabled");
+    if (persona) formData.set("persona", "on");
+    else formData.delete("persona");
+    if (chatRoomEligible || persona) formData.set("chatRoomEligible", "on");
+    else formData.delete("chatRoomEligible");
     if (cardsOn) formData.set("cardsEnabled", "on");
     else formData.delete("cardsEnabled");
     formData.delete("cards");
@@ -353,8 +359,26 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
           </Panel>
 
           <Panel>
-            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard || canvas || cardsOn}>
-              {[
+            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard || canvas || cardsOn || persona || chatRoomEligible}>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Chat rooms</legend>
+                <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
+                  <input type="checkbox" checked={chatRoomEligible || persona} disabled={persona} onChange={(event) => edit(setChatRoomEligible)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">Can join chat rooms</span>
+                    <span className="block text-muted-foreground">Lets you pick this agent when you start a room with several agents. It talks only in rooms and gets no tools there.</span>
+                  </span>
+                </label>
+                <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
+                  <input type="checkbox" checked={persona} onChange={(event) => edit(setPersona)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">Persona (talk only)</span>
+                    <span className="block text-muted-foreground">An agent for conversation only, in chat and in rooms. It has no tools, memory, skills, canvas, cards, or helpers, and turning this on clears them when you save.</span>
+                  </span>
+                </label>
+              </fieldset>
+
+              {!persona && [
                 { label: "Allow memory", help: "Keeps notes about each user in this agent's own files. Users can see, edit, and turn it off.", on: memory, set: setMemory },
                 { label: "Allow profile", help: "Reads and updates the user's shared profile. It can reach this agent's tools.", on: profile, set: setProfile },
                 { label: "Allow dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
@@ -370,24 +394,28 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 </label>
               ))}
 
-              {cardsOn && (
+              {cardsOn && !persona && (
                 <div className="space-y-2">
                   <h3 className="text-sm font-medium">Cards</h3>
                   <CardsField value={cards} onChange={edit(setCards)} instructions={instructions} onInstructionsChange={edit(setInstructions)} />
                 </div>
               )}
 
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium">Tools (MCP servers)</h3>
-                <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} onEdit={() => setDirty(true)} />
-              </div>
+              {!persona && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium">Tools (MCP servers)</h3>
+                  <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} onEdit={() => setDirty(true)} />
+                </div>
+              )}
 
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium">Skills</h3>
-                <SkillsField rows={skills} onChange={edit(setSkills)} library={skillLibrary} />
-              </div>
+              {!persona && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium">Skills</h3>
+                  <SkillsField rows={skills} onChange={edit(setSkills)} library={skillLibrary} />
+                </div>
+              )}
 
-              <fieldset className="space-y-2">
+              {!persona && <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Helpers (sub-agents)</legend>
                 {candidates.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Create another agent to let this one hand work to it.</p>
@@ -412,7 +440,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">Each helper uses its own model, tools, and approvals.</p>
-              </fieldset>
+              </fieldset>}
             </FormSection>
           </Panel>
 

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useBackLayer } from "../use-back-layer";
 import { PhoneSheet, SHEET_ROW } from "./phone-sheet";
+import { PersonaBadge } from "./persona-badge";
 
 export interface HeaderAgent {
   id: string;
@@ -30,6 +31,8 @@ export interface HeaderAgent {
   model?: string;
   prebuilt?: boolean;
   personal?: boolean;
+  /** Talk-only agent: no tools. Shows a Persona badge. */
+  persona?: boolean;
   disabled?: boolean;
 }
 
@@ -127,6 +130,7 @@ export function ChatHeader({
                   {agents.filter(group.has).map((agent) => (
                     <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-8 font-semibold" : "min-h-8"}>
                       <span className="min-w-0 truncate">{agent.name}</span>
+                      {agent.persona && <PersonaBadge />}
                       {(agent.kind === "a2a" || agent.model) && (
                         <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
                           {agent.kind === "a2a" ? "Remote" : agent.model}
@@ -236,7 +240,10 @@ export function ChatHeader({
                     onClick={() => agentsLayer.leave(agent.id !== activeAgentId ? () => onAgentChange(agent.id) : undefined)}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{agent.name}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="block truncate font-medium">{agent.name}</span>
+                        {agent.persona && <PersonaBadge />}
+                      </span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {agent.kind === "a2a" ? "Remote agent" : agent.model}
                       </span>

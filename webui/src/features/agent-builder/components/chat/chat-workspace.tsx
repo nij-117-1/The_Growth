@@ -49,6 +49,8 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   disabled?: boolean;
   /** The user's own agent. */
   personal?: boolean;
+  /** Talk-only agent with no tools. Shows a Persona badge. */
+  persona?: boolean;
   /** Reads each finished reply aloud. */
   autoSpeak?: boolean;
   /** Per-chat settings the agent asks for. */

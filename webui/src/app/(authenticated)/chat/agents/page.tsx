@@ -26,7 +26,7 @@ export default async function AgentChatPage() {
   const options: ChatAgentOption[] = [
     ...prebuilt,
     ...personal.options,
-    ...agents.map(({ id, name, model, memoryEnabled, description, starters, updatedAt }) => ({
+    ...agents.map(({ id, name, model, memoryEnabled, description, starters, updatedAt, persona }) => ({
       updatedAt,
       id,
       name,
@@ -34,6 +34,7 @@ export default async function AgentChatPage() {
       memoryEnabled,
       description,
       starters,
+      persona: persona === true,
       kind: "agent" as const,
     })),
     ...remoteAgents.map(({ id, name }) => ({ id, name, model: "A2A", memoryEnabled: false, kind: "a2a" as const })),

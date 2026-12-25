@@ -231,6 +231,18 @@ export async function getLlmForCurrentUser(options: { tier?: ModelTier } = {}): 
   return buildClient(profile);
 }
 
+/** Counts one call against the user's per-minute limit. Throws AiRateLimitError when over. For calls that use an agent's own key. */
+export function takeAiCallSlot(username: string): void {
+  if (!aiCallLimiter.take(username)) throw new AiRateLimitError();
+}
+
+/** A client on the user's profile for a tier, without a page context. Null when no profile is set. Server only. */
+export async function llmClientForUsername(username: string, tier: ModelTier): Promise<ResolvedAi | null> {
+  takeAiCallSlot(username);
+  const profile = await resolveProfile(username, null, tier);
+  return profile ? buildClient(profile) : null;
+}
+
 /** Safe status summary for the browser (no secrets). */
 export async function getAiStatusForUser(username: string): Promise<AiStatus> {
   const profile = await resolveProfile(username, null);

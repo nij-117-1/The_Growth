@@ -162,7 +162,8 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
 
   // Throws if a selected MCP server is unreachable, so the chat can report it
   // instead of silently running without tools.
-  const { tools: loaded, client } = await loadSelectedTools(config.mcpServers);
+  // A persona is talk-only, so it never loads tools, even if a saved copy still lists some.
+  const { tools: loaded, client } = await loadSelectedTools(config.persona ? [] : config.mcpServers);
   if (client) state.clients.push(client);
   const tools = Object.fromEntries(
     Object.entries(loaded).map(([key, tool]) => [key, gateTool(key, tool, levelForTool(config, key), isSub)]),
@@ -175,7 +176,7 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
     subAgents[subAgentKey(sub)] = await buildAgent(sub, state, true);
   }
 
-  const memory = await memoryParts(config, state.username, state.choices);
+  const memory = config.persona ? { tools: {}, processors: [] } : await memoryParts(config, state.username, state.choices);
   const agent = new Agent({
     id: config.id,
     name: config.name,
@@ -187,10 +188,10 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
       url: config.baseUrl,
       apiKey: config.apiKey,
     },
-    skills: config.skills.map((skill) => createSkill(skill)),
+    skills: config.persona ? [] : config.skills.map((skill) => createSkill(skill)),
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
     tools: { ...tools, ...memory.tools },
-    agents: subAgents,
+    agents: config.persona ? {} : subAgents,
     inputProcessors: [compressionProcessor(getThreadMemory), ...memory.processors, canvasTrimProcessor],
   });
   state.built.set(config.id, agent);

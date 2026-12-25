@@ -293,6 +293,31 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
             <Switch id="persona-autospeak" checked={draft.autoSpeak} onCheckedChange={(checked) => patch({ autoSpeak: checked })} />
           </div>
 
+          <div className="flex min-h-11 items-start justify-between gap-4">
+            <div className="min-w-0">
+              <Label htmlFor="persona-talk-only">Persona (talk only)</Label>
+              <p className="text-xs text-muted-foreground">Only for talking. It is the same in chat and in rooms, and it has no tools.</p>
+            </div>
+            <Switch
+              id="persona-talk-only"
+              checked={draft.persona === true}
+              onCheckedChange={(checked) => patch({ persona: checked, chatRoomEligible: checked || draft.chatRoomEligible === true })}
+            />
+          </div>
+
+          <div className="flex min-h-11 items-start justify-between gap-4">
+            <div className="min-w-0">
+              <Label htmlFor="persona-room-eligible">Can join chat rooms</Label>
+              <p className="text-xs text-muted-foreground">Lets you add this agent to a group chat room with other agents.</p>
+            </div>
+            <Switch
+              id="persona-room-eligible"
+              checked={draft.chatRoomEligible === true || draft.persona === true}
+              disabled={draft.persona === true}
+              onCheckedChange={(checked) => patch({ chatRoomEligible: checked })}
+            />
+          </div>
+
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input
               type="checkbox"

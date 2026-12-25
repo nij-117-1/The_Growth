@@ -12,6 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { decryptSecret, encryptSecret } from "@/features/ai/lib/crypto";
 import type { CardDefinition } from "./custom-cards";
+import { withFileLock } from "@/features/user-data/lib/json-file";
 
 /**
  * Who must approve a tool call before it runs. "user" pauses the chat for the
@@ -70,6 +71,10 @@ export interface AgentConfig {
   /** Custom cards the agent can show beside the chat. Kept while switched off. */
   cardsEnabled?: boolean;
   cards?: CardDefinition[];
+  /** Can be picked for a chat room. */
+  chatRoomEligible?: boolean;
+  /** Talk-only agent: it runs with no tools, memory, skills, or sub-agents, in every chat. */
+  persona?: boolean;
   /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
   starters: string[];
   /** The model profile the agent was saved from. Its fields were copied, so this is only a reference. */
@@ -89,7 +94,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -147,6 +152,8 @@ async function readAll(): Promise<AgentConfig[]> {
       canvasEnabled: agent.canvasEnabled ?? false,
       cardsEnabled: agent.cardsEnabled ?? false,
       cards: agent.cards ?? [],
+      chatRoomEligible: agent.chatRoomEligible ?? false,
+      persona: agent.persona ?? false,
       starters: agent.starters ?? [],
     }));
   } catch (error) {
@@ -171,11 +178,14 @@ export async function getAgent(id: string): Promise<AgentConfig | undefined> {
 }
 
 export async function createAgent(input: AgentInput): Promise<AgentConfig> {
-  const agents = await readAll();
-  const now = new Date().toISOString();
-  const agent: AgentConfig = { id: randomUUID(), ...input, createdAt: now, updatedAt: now };
-  await writeAll([...agents, agent]);
-  return agent;
+  // The whole read-modify-write runs under the file lock, so two saves cannot drop each other.
+  return withFileLock(storePath(), async () => {
+    const agents = await readAll();
+    const now = new Date().toISOString();
+    const agent: AgentConfig = { id: randomUUID(), ...input, createdAt: now, updatedAt: now };
+    await writeAll([...agents, agent]);
+    return agent;
+  });
 }
 
 /**
@@ -184,6 +194,10 @@ export async function createAgent(input: AgentInput): Promise<AgentConfig> {
  * the saved token when its name and URL are unchanged.
  */
 export async function updateAgent(id: string, input: AgentInput): Promise<AgentConfig | undefined> {
+  return withFileLock(storePath(), () => updateAgentLocked(id, input));
+}
+
+async function updateAgentLocked(id: string, input: AgentInput): Promise<AgentConfig | undefined> {
   const agents = await readAll();
   const index = agents.findIndex((agent) => agent.id === id);
   if (index === -1) return undefined;
@@ -231,11 +245,13 @@ export function subAgentsWouldLoop(agents: AgentConfig[], ownerId: string, subAg
 }
 
 export async function deleteAgent(id: string): Promise<boolean> {
-  const agents = await readAll();
-  if (!agents.some((agent) => agent.id === id)) return false;
-  const remaining = agents
-    .filter((agent) => agent.id !== id)
-    .map((agent) => ({ ...agent, subAgentIds: agent.subAgentIds.filter((subId) => subId !== id) }));
-  await writeAll(remaining);
-  return true;
+  return withFileLock(storePath(), async () => {
+    const agents = await readAll();
+    if (!agents.some((agent) => agent.id === id)) return false;
+    const remaining = agents
+      .filter((agent) => agent.id !== id)
+      .map((agent) => ({ ...agent, subAgentIds: agent.subAgentIds.filter((subId) => subId !== id) }));
+    await writeAll(remaining);
+    return true;
+  });
 }

@@ -78,11 +78,14 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
 
   const subAgentIds = [...new Set(formData.getAll("subAgentIds").map(String).filter(Boolean))];
 
-  const memoryEnabled = formData.get("memoryEnabled") === "on";
-  const profileEnabled = formData.get("profileEnabled") === "on";
-  const dashboardEnabled = formData.get("dashboardEnabled") === "on";
-  const canvasEnabled = formData.get("canvasEnabled") === "on";
-  const cardsEnabled = formData.get("cardsEnabled") === "on";
+  // A persona is talk-only: it keeps no tools, memory, skills, canvas, cards, or sub-agents, and it can join rooms.
+  const persona = formData.get("persona") === "on";
+  const chatRoomEligible = persona || formData.get("chatRoomEligible") === "on";
+  const memoryEnabled = !persona && formData.get("memoryEnabled") === "on";
+  const profileEnabled = !persona && formData.get("profileEnabled") === "on";
+  const dashboardEnabled = !persona && formData.get("dashboardEnabled") === "on";
+  const canvasEnabled = !persona && formData.get("canvasEnabled") === "on";
+  const cardsEnabled = !persona && formData.get("cardsEnabled") === "on";
   // While cards are off, an unfinished definition must not block saving, so only valid ones are kept.
   const cardTexts = formData.getAll("cards").map(String).filter((text) => text.trim());
   const cards = parseCardDefinitions(cardsEnabled ? cardTexts : cardTexts.filter((text) => typeof parseCardDefinition(text) !== "string"));
@@ -99,7 +102,10 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
     .slice(0, 4);
   if (starters.some((starter) => starter.length > 200)) return "Example prompts must be 200 characters or fewer.";
 
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, skills, starters };
+  if (persona) {
+    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters };
+  }
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

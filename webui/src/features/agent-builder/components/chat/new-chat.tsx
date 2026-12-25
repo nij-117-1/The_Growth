@@ -5,6 +5,7 @@
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatInput } from "./chat-input";
+import { PersonaBadge } from "./persona-badge";
 import type { ChatAgentOption } from "./chat-workspace";
 
 export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (text: string) => void }) {
@@ -15,7 +16,10 @@ export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (te
           <Bot className="size-6" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-lg font-semibold">How can {agent.name} help?</h3>
+          <h3 className="flex flex-wrap items-center justify-center gap-2 text-lg font-semibold">
+            How can {agent.name} help?
+            {agent.persona && <PersonaBadge />}
+          </h3>
           {agent.description && <p className="max-w-md text-sm text-muted-foreground">{agent.description}</p>}
         </div>
         <div className="flex w-full max-w-3xl flex-wrap justify-center gap-2">
