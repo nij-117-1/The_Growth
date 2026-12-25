@@ -2,11 +2,11 @@
 "use server";
 
 /**
- * Server actions for the agent setup page. Each action checks the session
- * before touching the agent store.
+ * Server actions for the agent setup page. Agents are shared, so each action
+ * requires an administrator before touching the agent store.
  */
 import { revalidatePath } from "next/cache";
-import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { ADMIN_ONLY_ERROR, agentAdmin } from "../lib/admin";
 import { resolveModelFields, type ModelFields } from "../lib/model-fields";
 import { parseSkills } from "../lib/parse-skills";
 import {
@@ -108,7 +108,8 @@ async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string
 }
 
 export async function saveAgentAction(formData: FormData): Promise<SaveAgentResult> {
-  const identity = await validateIdentity();
+  const identity = await agentAdmin();
+  if (!identity) return { ok: false, error: ADMIN_ONLY_ERROR };
 
   const id = String(formData.get("id") ?? "");
   const parsed = parseInput(formData);
@@ -141,7 +142,7 @@ export async function saveAgentAction(formData: FormData): Promise<SaveAgentResu
 
 /** Copies an agent, including its stored key and tool tokens, which never reach the browser. */
 export async function duplicateAgentAction(id: string): Promise<SaveAgentResult> {
-  await validateIdentity();
+  if (!(await agentAdmin())) return { ok: false, error: ADMIN_ONLY_ERROR };
 
   const source = await getAgent(id);
   if (!source) return { ok: false, error: "This agent no longer exists. Refresh the page." };
@@ -162,7 +163,7 @@ export async function duplicateAgentAction(id: string): Promise<SaveAgentResult>
 }
 
 export async function deleteAgentAction(id: string): Promise<ActionResult> {
-  await validateIdentity();
+  if (!(await agentAdmin())) return { ok: false, error: ADMIN_ONLY_ERROR };
 
   const removed = await deleteAgent(id);
   if (!removed) return { ok: false, error: "This agent no longer exists. Refresh the page." };

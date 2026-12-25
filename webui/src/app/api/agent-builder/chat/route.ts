@@ -7,7 +7,6 @@
 import { handleChatStream } from "@mastra/ai-sdk";
 import { createUIMessageStreamResponse } from "ai";
 import { NextResponse } from "next/server";
-import { getAgent } from "@/features/agent-builder/lib/agent-store";
 import { getA2AAgent } from "@/features/agent-builder/lib/a2a-agent-store";
 import { a2aReplyStream } from "@/features/agent-builder/lib/a2a-chat";
 import {
@@ -18,6 +17,8 @@ import {
 import { userApprovalGate } from "@/features/agent-builder/lib/approval-policy";
 import { memoryResourceId } from "@/features/agent-builder/lib/agent-store";
 import { getAgentRuntime, getThreadMemory } from "@/features/agent-builder/lib/mastra-runtime";
+import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
+import { resolveAgent } from "@/features/agent-builder/lib/resolve-agent";
 import { currentUsername } from "@/features/agent-builder/lib/session";
 
 interface MessagePart {
@@ -30,9 +31,13 @@ export async function POST(req: Request) {
   if (!username) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { agentId, threadId, messages } = await req.json();
-  const config = await getAgent(agentId);
+  const config = await resolveAgent(agentId, username);
   const remote = config ? undefined : await getA2AAgent(agentId);
   if (!config && !remote) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+
+  if (config?.owner && !(await enabledPrebuiltIds(username)).has(config.id)) {
+    return NextResponse.json({ error: "This agent is turned off. Turn it on to continue." }, { status: 403 });
+  }
 
   const thread = await findOwnedThread(agentId, threadId, username);
   if (!thread) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });

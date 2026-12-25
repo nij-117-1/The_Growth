@@ -8,11 +8,13 @@ import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { A2AAgentsManager } from "@/features/agent-builder/components/a2a/a2a-agents-manager";
 import { listA2AAgents } from "@/features/agent-builder/lib/a2a-agent-store";
+import { hasAdminRole } from "@/features/auth/lib/policy";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function A2AAgentsPage() {
-  const agents = await listA2AAgents();
+  const [agents, identity] = await Promise.all([listA2AAgents(), validateIdentity()]);
 
   return (
     <div className={PHONE_PAGE}>
@@ -22,7 +24,7 @@ export default async function A2AAgentsPage() {
         description="Connect agents that run elsewhere over the A2A protocol, then chat with them like any other agent."
       />
 
-      <A2AAgentsManager agents={agents} />
+      <A2AAgentsManager agents={agents} canManage={hasAdminRole(identity.groups)} />
     </div>
   );
 }

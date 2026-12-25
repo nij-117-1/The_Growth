@@ -2,11 +2,11 @@
 "use server";
 
 /**
- * Server actions for the A2A Agents page. Each action checks the session before
- * touching the store. Agent cards are fetched on the server.
+ * Server actions for the A2A Agents page. Each action requires an
+ * administrator before touching the store. Agent cards are fetched on the server.
  */
 import { revalidatePath } from "next/cache";
-import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { ADMIN_ONLY_ERROR, agentAdmin } from "../lib/admin";
 import {
   createA2AAgent,
   deleteA2AAgent,
@@ -27,7 +27,7 @@ function errorMessage(error: unknown) {
 }
 
 export async function addA2AAgentAction(sourceUrl: string): Promise<A2AActionResult> {
-  await validateIdentity();
+  if (!(await agentAdmin())) return { ok: false, error: ADMIN_ONLY_ERROR };
   try {
     const card = await fetchAgentCard(sourceUrl);
     await createA2AAgent({ sourceUrl: sourceUrl.trim(), ...card });
@@ -39,7 +39,7 @@ export async function addA2AAgentAction(sourceUrl: string): Promise<A2AActionRes
 }
 
 export async function refreshA2AAgentAction(id: string): Promise<A2AActionResult> {
-  await validateIdentity();
+  if (!(await agentAdmin())) return { ok: false, error: ADMIN_ONLY_ERROR };
   try {
     const current = await getA2AAgent(id);
     if (!current) return { ok: false, error: "This A2A agent no longer exists." };
@@ -53,7 +53,7 @@ export async function refreshA2AAgentAction(id: string): Promise<A2AActionResult
 }
 
 export async function removeA2AAgentAction(id: string): Promise<A2AActionResult> {
-  await validateIdentity();
+  if (!(await agentAdmin())) return { ok: false, error: ADMIN_ONLY_ERROR };
   const removed = await deleteA2AAgent(id);
   if (!removed) return { ok: false, error: "This A2A agent no longer exists." };
   refreshPages();

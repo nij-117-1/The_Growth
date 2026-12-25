@@ -9,12 +9,14 @@
 
 import { Brain, Check, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useBackLayer } from "../use-back-layer";
@@ -26,7 +28,15 @@ export interface HeaderAgent {
   kind: "agent" | "a2a";
   /** Model name shown next to the agent so the reader knows what answers. */
   model?: string;
+  prebuilt?: boolean;
+  disabled?: boolean;
 }
+
+const GROUPS = [
+  { label: "Prebuilt", has: (agent: HeaderAgent) => Boolean(agent.prebuilt) && !agent.disabled },
+  { label: "My agents", has: (agent: HeaderAgent) => !agent.prebuilt },
+  { label: "Turned off", has: (agent: HeaderAgent) => Boolean(agent.disabled) },
+];
 
 interface ChatHeaderProps {
   agents: HeaderAgent[];
@@ -109,17 +119,26 @@ export function ChatHeader({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-56">
-              {agents.map((agent) => (
-                <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-8 font-semibold" : "min-h-8"}>
-                  <span className="min-w-0 truncate">{agent.name}</span>
-                  {(agent.kind === "a2a" || agent.model) && (
-                    <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
-                      {agent.kind === "a2a" ? "Remote" : agent.model}
-                    </span>
-                  )}
-                </DropdownMenuItem>
+              {GROUPS.filter((group) => agents.some(group.has)).map((group) => (
+                <Fragment key={group.label}>
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">{group.label}</DropdownMenuLabel>
+                  {agents.filter(group.has).map((agent) => (
+                    <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-8 font-semibold" : "min-h-8"}>
+                      <span className="min-w-0 truncate">{agent.name}</span>
+                      {(agent.kind === "a2a" || agent.model) && (
+                        <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                          {agent.kind === "a2a" ? "Remote" : agent.model}
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </Fragment>
               ))}
               {agents.length === 0 && <DropdownMenuItem disabled>No agents yet</DropdownMenuItem>}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className="min-h-8">
+                <Link href="/agent-builder/setup">Manage agents</Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -202,26 +221,34 @@ export function ChatHeader({
 
       <PhoneSheet open={agentsOpen} onOpenChange={(open) => !open && agentsLayer.leave()} title="Choose an agent" description="Your conversations are kept per agent.">
         {agents.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">No agents yet</p>}
-        <ul>
-          {agents.map((agent) => (
-            <li key={agent.id}>
-              <button
-                type="button"
-                aria-current={agent.id === activeAgentId ? "true" : undefined}
-                className={SHEET_ROW}
-                onClick={() => agentsLayer.leave(agent.id !== activeAgentId ? () => onAgentChange(agent.id) : undefined)}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{agent.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {agent.kind === "a2a" ? "Remote agent" : agent.model}
-                  </span>
-                </span>
-                {agent.id === activeAgentId && <Check aria-hidden="true" />}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {GROUPS.filter((group) => agents.some(group.has)).map((group) => (
+          <Fragment key={group.label}>
+            <p className="px-3 pt-2 text-xs font-medium text-muted-foreground">{group.label}</p>
+            <ul>
+              {agents.filter(group.has).map((agent) => (
+                <li key={agent.id}>
+                  <button
+                    type="button"
+                    aria-current={agent.id === activeAgentId ? "true" : undefined}
+                    className={SHEET_ROW}
+                    onClick={() => agentsLayer.leave(agent.id !== activeAgentId ? () => onAgentChange(agent.id) : undefined)}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{agent.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {agent.kind === "a2a" ? "Remote agent" : agent.model}
+                      </span>
+                    </span>
+                    {agent.id === activeAgentId && <Check aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
+        <Link href="/agent-builder/setup" className={SHEET_ROW}>
+          Manage agents
+        </Link>
       </PhoneSheet>
 
       <PhoneSheet open={actionsOpen} onOpenChange={(open) => !open && actionsLayer.leave()} title={title || active?.name || "Chat"} description="Actions for this chat.">

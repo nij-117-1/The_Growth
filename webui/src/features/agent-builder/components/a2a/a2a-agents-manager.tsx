@@ -23,9 +23,11 @@ import { TwoTapDeleteButton } from "../two-tap-delete-button";
 
 interface A2AAgentsManagerProps {
   agents: A2AAgentConfig[];
+  /** Adding, refreshing, and removing are for administrators. */
+  canManage: boolean;
 }
 
-export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
+export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
   const router = useRouter();
   const [address, setAddress] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -78,49 +80,51 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-      <Card className="min-w-0 shrink-0">
-        <CardHeader>
-          <CardTitle>Add an A2A agent</CardTitle>
-          <CardDescription className="wrap-anywhere">
-            Enter the address where the agent runs, such as http://localhost:8000. The agent card is read from
-            /.well-known/agent-card.json.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="flex flex-col gap-2 sm:flex-row"
-            onSubmit={(event) => {
-              event.preventDefault();
-              add();
-            }}
-          >
-            <Input
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              placeholder="http://localhost:8000"
-              aria-label="A2A agent address"
-              className="h-11 text-base md:h-8 md:text-sm"
-              inputMode="url"
-              enterKeyHint="go"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={adding}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "a2a-error" : undefined}
-            />
-            <Button type="submit" className="h-11 md:h-8" disabled={adding || !address.trim()}>
-              {adding ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
-              Add agent
-            </Button>
-          </form>
-          {error && (
-            <p id="a2a-error" role="alert" className="mt-2 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      {canManage && (
+        <Card className="min-w-0 shrink-0">
+          <CardHeader>
+            <CardTitle>Add an A2A agent</CardTitle>
+            <CardDescription className="wrap-anywhere">
+              Enter the address where the agent runs, such as http://localhost:8000. The agent card is read from
+              /.well-known/agent-card.json.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              className="flex flex-col gap-2 sm:flex-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                add();
+              }}
+            >
+              <Input
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder="http://localhost:8000"
+                aria-label="A2A agent address"
+                className="h-11 text-base md:h-8 md:text-sm"
+                inputMode="url"
+                enterKeyHint="go"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={adding}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "a2a-error" : undefined}
+              />
+              <Button type="submit" className="h-11 md:h-8" disabled={adding || !address.trim()}>
+                {adding ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                Add agent
+              </Button>
+            </form>
+            {error && (
+              <p id="a2a-error" role="alert" className="mt-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* With agents connected, chatting is the main task on small screens. */}
       <Card className={cn("min-w-0 shrink-0", agents.length > 0 && "max-lg:order-first")}>
@@ -128,7 +132,9 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
           <CardTitle>Connected agents</CardTitle>
           <CardDescription>
             {agents.length === 0
-              ? "None yet. Add one above if you already run an agent that speaks the A2A protocol."
+              ? canManage
+                ? "None yet. Add one above if you already run an agent that speaks the A2A protocol."
+                : "None yet. Ask an administrator to add one."
               : `${agents.length} agent${agents.length === 1 ? "" : "s"} available on the chat page.`}
           </CardDescription>
         </CardHeader>
@@ -170,18 +176,22 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                         </p>
                       </div>
                     </details>
-                    <div className="grid grid-cols-[1fr_auto_auto] gap-2">
+                    <div className={cn("grid gap-2", canManage && "grid-cols-[1fr_auto_auto]")}>
                       <Button className="h-11" asChild>
                         <Link href={`/chat/agents?agent=${agent.id}`}>
                           <MessageSquare aria-hidden="true" />
                           Chat
                         </Link>
                       </Button>
-                      <Button variant="outline" className="size-11 px-0" onClick={() => refresh(agent)} disabled={busy}>
-                        {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
-                        <span className="sr-only">Refresh</span>
-                      </Button>
-                      <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact className="md:min-h-11 md:min-w-11" />
+                      {canManage && (
+                        <>
+                          <Button variant="outline" className="size-11 px-0" onClick={() => refresh(agent)} disabled={busy}>
+                            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
+                            <span className="sr-only">Refresh</span>
+                          </Button>
+                          <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact className="md:min-h-11 md:min-w-11" />
+                        </>
+                      )}
                     </div>
                   </li>
                 );
@@ -231,11 +241,15 @@ export function A2AAgentsManager({ agents }: A2AAgentsManagerProps) {
                               Chat
                             </Link>
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => refresh(agent)} disabled={busy}>
-                            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
-                            Refresh
-                          </Button>
-                          <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact />
+                          {canManage && (
+                            <>
+                              <Button variant="outline" size="sm" onClick={() => refresh(agent)} disabled={busy}>
+                                {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
+                                Refresh
+                              </Button>
+                              <TwoTapDeleteButton label={agent.name} busy={busy} onConfirm={() => remove(agent)} compact />
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

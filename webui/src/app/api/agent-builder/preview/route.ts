@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { getAgent } from "@/features/agent-builder/lib/agent-store";
 import { resolveModelFields } from "@/features/agent-builder/lib/model-fields";
 import { parseSkills } from "@/features/agent-builder/lib/parse-skills";
+import { ADMIN_ONLY_ERROR, agentAdmin } from "@/features/agent-builder/lib/admin";
 import { currentUsername } from "@/features/agent-builder/lib/session";
 
 const MAX_MESSAGES = 30;
@@ -26,6 +27,7 @@ function fail(error: string, status = 400) {
 export async function POST(req: Request) {
   const username = await currentUsername();
   if (!username) return fail("Unauthorized", 401);
+  if (!(await agentAdmin())) return fail(ADMIN_ONLY_ERROR, 403);
 
   const raw = await req.text();
   if (raw.length > MAX_BODY_CHARS) return fail("This test conversation is too long. Reset it and try again.", 413);

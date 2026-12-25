@@ -8,6 +8,7 @@
 
 import { randomUUID } from "node:crypto";
 import { memoryResourceId } from "./agent-store";
+import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
 import { getThreadMemory } from "./mastra-runtime";
 
 export const DEFAULT_THREAD_TITLE = "New conversation";
@@ -108,6 +109,18 @@ export async function deleteOwnedThread(agentId: string, threadId: string, resou
   return true;
 }
 
+/** Saves or clears (null) a conversation's compression. The caller has checked ownership. */
+export async function saveCompression(
+  thread: { id: string; title?: string | null; metadata?: Record<string, unknown> | null },
+  compression: Compression | null,
+) {
+  await getThreadMemory().updateThread({
+    id: thread.id,
+    title: thread.title || DEFAULT_THREAD_TITLE,
+    metadata: { ...(thread.metadata ?? {}), [COMPRESSION_KEY]: compression },
+  });
+}
+
 /**
  * Creates a branch of a conversation that starts just before its `userOrdinal`-th
  * user message (0-based). The messages before that point are copied; the caller
@@ -139,12 +152,17 @@ export async function branchOwnedThread(
   if (cutIndex === -1) throw new Error("That message no longer exists in this conversation.");
 
   const prefixIds = messages.slice(0, cutIndex).map((message) => message.id);
+  // The branch keeps the summary only if everything it covers comes before the branch point.
+  const compression = readCompression(source.metadata);
+  const keepCompression = compression && new Date(compression.upTo) < new Date(messages[cutIndex].createdAt);
   const newId = randomUUID();
   const metadata = {
     agentId,
     rootThreadId: typeof source.metadata?.rootThreadId === "string" ? source.metadata.rootThreadId : sourceThreadId,
     parentThreadId: sourceThreadId,
     forkOrdinal: userOrdinal,
+    // Always set, so a copy of the source metadata cannot carry a summary past the branch point.
+    [COMPRESSION_KEY]: keepCompression ? compression : null,
   };
   const title = source.title || DEFAULT_THREAD_TITLE;
 

@@ -1,0 +1,12 @@
+// src/features/agent-builder/prebuilt/registry.ts
+/** Every prebuilt agent. Server only: the definitions pull in app data code. */
+import { EXPLORE_AGENTS } from "./agents/explore";
+import { LEARNING_AGENTS } from "./agents/learning";
+import { PRODUCTIVITY_AGENTS } from "./agents/productivity";
+import type { PrebuiltAgent } from "./types";
+
+export const PREBUILT_AGENTS: PrebuiltAgent[] = [...LEARNING_AGENTS, ...PRODUCTIVITY_AGENTS, ...EXPLORE_AGENTS];
+
+export function findPrebuilt(id: string): PrebuiltAgent | undefined {
+  return PREBUILT_AGENTS.find((agent) => agent.id === id);
+}

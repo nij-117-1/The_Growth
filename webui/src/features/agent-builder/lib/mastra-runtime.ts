@@ -24,6 +24,8 @@ import { LibSQLStore } from "@mastra/libsql";
 import { createSkill } from "@mastra/core/skills";
 import { Memory } from "@mastra/memory";
 import type { MCPClient } from "@mastra/mcp";
+import { findPrebuilt } from "../prebuilt/registry";
+import { withStandingRules } from "../prebuilt/standing";
 import { listAgents, type AgentConfig } from "./agent-store";
 import {
   ADMIN_APPROVAL_KIND,
@@ -33,6 +35,8 @@ import {
   needsAdminApproval,
   needsUserApproval,
 } from "./approval-policy";
+import { HISTORY_WINDOW } from "./compression";
+import { compressionProcessor } from "./compression-processor";
 import { loadSelectedTools } from "./mcp-tools";
 import { getObservability } from "./tracing";
 
@@ -62,7 +66,7 @@ function getStorage(): LibSQLStore {
 
 /** Reads thread history from the shared store without loading the agent's tools. */
 export function getThreadMemory() {
-  return new Memory({ storage: getStorage(), options: { lastMessages: 20 } });
+  return new Memory({ storage: getStorage(), options: { lastMessages: HISTORY_WINDOW } });
 }
 
 export const WORKING_MEMORY_TEMPLATE = `# Memory
@@ -162,15 +166,45 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
     skills: config.skills.map((skill) => createSkill(skill)),
     memory: new Memory({
       options: {
-        lastMessages: 20,
+        lastMessages: HISTORY_WINDOW,
         ...(config.memoryEnabled ? { workingMemory: workingMemoryOptions() } : {}),
       },
     }),
     tools,
     agents: subAgents,
+    inputProcessors: [compressionProcessor(getThreadMemory)],
   });
   state.built.set(config.id, agent);
   return agent;
+}
+
+/** The instructions the model gets for a prebuilt agent: its own text, then today's date and the standing rules. */
+function prebuiltInstructions(instructions: string): string {
+  return withStandingRules(instructions, new Date());
+}
+
+/** A prebuilt agent uses the tools defined in code, bound to the user it runs for. */
+function buildPrebuilt(config: AgentConfig, username: string): Agent {
+  const definition = findPrebuilt(config.id);
+  if (!definition) throw new Error("This agent no longer exists.");
+  if (!config.model || !config.apiKey) {
+    throw new Error("Add a model profile in Settings > AI, or ask an admin to configure a shared key.");
+  }
+  return new Agent({
+    id: config.id,
+    name: config.name,
+    description: config.description,
+    instructions: () => prebuiltInstructions(definition.instructions),
+    model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
+    memory: new Memory({
+      options: {
+        lastMessages: HISTORY_WINDOW,
+        ...(config.memoryEnabled ? { workingMemory: workingMemoryOptions() } : {}),
+      },
+    }),
+    tools: definition.tools?.({ username }) ?? {},
+    inputProcessors: [compressionProcessor(getThreadMemory)],
+  });
 }
 
 /** Changes whenever the agent or anything it delegates to is edited. */
@@ -193,12 +227,14 @@ export async function getAgentRuntime(config: AgentConfig): Promise<Mastra> {
   agents.set(config.id, config);
 
   const signature = fingerprint(config, agents);
-  const cached = runtimes.get(config.id);
+  const key = config.owner ? `${config.id}:${config.owner}` : config.id;
+  const cached = runtimes.get(key);
   if (cached && cached.fingerprint === signature) return cached.mastra;
 
   const state: BuildState = { agents, built: new Map(), clients: [] };
   try {
-    await buildAgent(config, state, false);
+    if (config.owner) state.built.set(config.id, buildPrebuilt(config, config.owner));
+    else await buildAgent(config, state, false);
   } catch (error) {
     await disconnectAll(state.clients);
     throw error;
@@ -211,7 +247,7 @@ export async function getAgentRuntime(config: AgentConfig): Promise<Mastra> {
   });
 
   if (cached) await disconnectAll(cached.mcpClients);
-  runtimes.set(config.id, { fingerprint: signature, mastra, mcpClients: state.clients });
+  runtimes.set(key, { fingerprint: signature, mastra, mcpClients: state.clients });
   return mastra;
 }
 

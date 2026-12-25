@@ -9,7 +9,7 @@ import { toAISdkMessages } from "@mastra/ai-sdk/ui";
 import type { UIMessage } from "ai";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getA2AAgent } from "../lib/a2a-agent-store";
-import { getAgent, memoryResourceId, type AgentConfig } from "../lib/agent-store";
+import { memoryResourceId, type AgentConfig } from "../lib/agent-store";
 import { isAdminApprovalPayload } from "../lib/approval-policy";
 import {
   branchOwnedThread,
@@ -18,9 +18,22 @@ import {
   findOwnedThread,
   listOwnedThreads,
   renameOwnedThread,
+  saveCompression,
   type ChatThread,
 } from "../lib/chat-threads";
+import {
+  contextStats,
+  isCovered,
+  MAX_SUMMARY_CHARS,
+  MIN_MESSAGES_TO_COMPRESS,
+  readCompression,
+  transcriptOf,
+  type ContextStats,
+} from "../lib/compression";
 import { getRuntimeAgent, getThreadMemory } from "../lib/mastra-runtime";
+import { enabledPrebuiltIds } from "../lib/prebuilt-store";
+import { resolveAgent } from "../lib/resolve-agent";
+import { summariseConversation } from "../lib/summarise";
 import {
   isFeedbackReason,
   listFeedback,
@@ -42,7 +55,20 @@ export interface ChatHistory {
   feedback: Record<string, FeedbackRating>;
   /** Why a thumbs-down reply was rated down, by message id. */
   feedbackReasons: Record<string, FeedbackReason>;
+  /** Context use and compression of this conversation. Null for remote agents, which manage their own. */
+  context: ChatContext | null;
 }
+
+export interface ChatContext extends ContextStats {
+  compression: {
+    summary: string;
+    createdAt: string;
+    /** Last message the summary covers, where the chat draws its divider. */
+    throughMessageId?: string;
+  } | null;
+}
+
+export type CompressionResult = { ok: true } | { ok: false; error: string };
 
 async function currentUser() {
   const identity = await validateIdentity();
@@ -54,8 +80,13 @@ export async function listChatThreads(agentId: string): Promise<ChatThread[]> {
 }
 
 export async function createChatThread(agentId: string): Promise<ChatThread> {
-  if (!(await getAgent(agentId)) && !(await getA2AAgent(agentId))) throw new Error("This agent no longer exists.");
-  return createOwnedThread(agentId, await currentUser());
+  const username = await currentUser();
+  const config = await resolveAgent(agentId, username);
+  if (!config && !(await getA2AAgent(agentId))) throw new Error("This agent no longer exists.");
+  if (config?.owner && !(await enabledPrebuiltIds(username)).has(agentId)) {
+    throw new Error("This agent is turned off. Turn it on to start a chat.");
+  }
+  return createOwnedThread(agentId, username);
 }
 
 /**
@@ -64,8 +95,9 @@ export async function createChatThread(agentId: string): Promise<ChatThread> {
  */
 export async function branchChatThread(agentId: string, threadId: string, userOrdinal: number): Promise<ChatThread> {
   if (!Number.isInteger(userOrdinal) || userOrdinal < 0) throw new Error("Choose a message to branch from.");
-  if (!(await getAgent(agentId))) throw new Error("Branching is available only for agents, not remote A2A agents.");
-  return branchOwnedThread(agentId, threadId, await currentUser(), userOrdinal);
+  const username = await currentUser();
+  if (!(await resolveAgent(agentId, username))) throw new Error("Branching is available only for agents, not remote A2A agents.");
+  return branchOwnedThread(agentId, threadId, username, userOrdinal);
 }
 
 export async function deleteChatThread(agentId: string, threadId: string): Promise<void> {
@@ -195,19 +227,93 @@ function applyPausedToolCalls(messages: UIMessage[], paused: PausedToolCall[]) {
 
 export async function loadChatMessages(agentId: string, threadId: string): Promise<ChatHistory> {
   const resourceId = await currentUser();
-  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {} };
+  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null };
 
-  const config = await getAgent(agentId);
+  const config = await resolveAgent(agentId, resourceId);
   const remote = config ? undefined : await getA2AAgent(agentId);
   if ((!config && !remote) || !(await findOwnedThread(agentId, threadId, resourceId))) return empty;
 
   const memoryResource = memoryResourceId(agentId, resourceId);
   const { messages } = await getThreadMemory().recall({ threadId, resourceId: memoryResource, perPage: false });
+  const thread = await findOwnedThread(agentId, threadId, resourceId);
   const history = toAISdkMessages(messages, { version: "v7" });
   const feedback = await listFeedback(memoryResource, threadId);
   const feedbackReasons = await listFeedbackReasons(memoryResource, threadId);
-  if (!config) return { messages: history, adminPendingToolCallIds: [], feedback, feedbackReasons };
+  if (!config) return { messages: history, adminPendingToolCallIds: [], feedback, feedbackReasons, context: null };
+
+  const compression = readCompression(thread?.metadata);
+  const covered = messages.filter((message) => isCovered(message, compression));
+  const context: ChatContext = {
+    ...contextStats(messages, compression),
+    compression: compression && {
+      summary: compression.summary,
+      createdAt: compression.createdAt,
+      throughMessageId: toAISdkMessages(covered, { version: "v7" }).at(-1)?.id,
+    },
+  };
 
   const paused = await listPausedToolCalls(config, threadId, memoryResource);
-  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons };
+  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context };
+}
+
+/** The signed-in user's conversation with a saved agent, or an error to show. */
+async function ownSavedAgentThread(agentId: string, threadId: string) {
+  const username = await currentUser();
+  const config = await resolveAgent(agentId, username);
+  if (!config) return { error: "Compression is available only for agents on this server." };
+  const thread = await findOwnedThread(agentId, threadId, username);
+  if (!thread) return { error: "This conversation no longer exists." };
+  return { config, thread, resourceId: memoryResourceId(agentId, username) };
+}
+
+/** Summarises the conversation so far. Later messages are answered from the summary. */
+export async function compressChat(agentId: string, threadId: string): Promise<CompressionResult> {
+  const found = await ownSavedAgentThread(agentId, threadId);
+  if ("error" in found) return { ok: false, error: found.error! };
+  const { config, thread, resourceId } = found;
+
+  if ((await listPausedToolCalls(config, threadId, resourceId)).length > 0) {
+    return { ok: false, error: "A tool call is waiting for approval. Compress after it is decided." };
+  }
+
+  try {
+    const { messages } = await getThreadMemory().recall({ threadId, resourceId, perPage: false });
+    const previous = readCompression(thread.metadata);
+    const fresh = messages.filter((message) => !isCovered(message, previous));
+    const last = fresh.at(-1);
+    if (!last || fresh.length < MIN_MESSAGES_TO_COMPRESS) {
+      return { ok: false, error: "This conversation is too short to compress." };
+    }
+    const summary = await summariseConversation(config, transcriptOf(fresh), previous?.summary);
+    await saveCompression(thread, {
+      summary,
+      upTo: new Date(last.createdAt).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  } catch (error) {
+    console.error("Could not compress the conversation", error);
+    return { ok: false, error: error instanceof Error ? error.message : "Could not compress the conversation." };
+  }
+}
+
+/** Replaces the summary text with the user's correction. */
+export async function updateChatSummary(agentId: string, threadId: string, summary: string): Promise<CompressionResult> {
+  const clean = summary.trim();
+  if (!clean) return { ok: false, error: "The summary is empty. Remove the compression instead." };
+  if (clean.length > MAX_SUMMARY_CHARS) return { ok: false, error: `Keep the summary under ${MAX_SUMMARY_CHARS} characters.` };
+  const found = await ownSavedAgentThread(agentId, threadId);
+  if ("error" in found) return { ok: false, error: found.error! };
+  const current = readCompression(found.thread.metadata);
+  if (!current) return { ok: false, error: "This conversation is not compressed." };
+  await saveCompression(found.thread, { ...current, summary: clean });
+  return { ok: true };
+}
+
+/** Drops the summary, so the model is sent the recent messages again. */
+export async function removeChatCompression(agentId: string, threadId: string): Promise<CompressionResult> {
+  const found = await ownSavedAgentThread(agentId, threadId);
+  if ("error" in found) return { ok: false, error: found.error! };
+  await saveCompression(found.thread, null);
+  return { ok: true };
 }

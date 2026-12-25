@@ -8,16 +8,19 @@ import { Bot } from "lucide-react";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
+import { PrebuiltAgents } from "@/features/agent-builder/components/prebuilt-agents";
+import { loadPrebuiltCards } from "@/features/agent-builder/lib/prebuilt-cards";
 import { listAgents, toPublicAgent } from "@/features/agent-builder/lib/agent-store";
 import { listOwnedThreads } from "@/features/agent-builder/lib/chat-threads";
 import { loadModelChoices } from "@/features/agent-builder/lib/editor-data";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { hasAdminRole } from "@/features/auth/lib/policy";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgentSetupPage() {
   const identity = await validateIdentity();
-  const isAdmin = identity.groups?.includes("admin") ?? false;
+  const isAdmin = hasAdminRole(identity.groups);
 
   const agentConfigs = await listAgents();
   const agents = agentConfigs.map(toPublicAgent);
@@ -35,16 +38,25 @@ export default async function AgentSetupPage() {
     }),
   );
   const activity = Object.fromEntries(activityEntries);
+  const prebuilt = await loadPrebuiltCards(identity.username);
 
   return (
     <div className={PHONE_PAGE}>
       <PageHeader
         icon={Bot}
-        title="My agents"
-        description="An agent is an AI assistant you set up once for a job: tell it what to do, test it, then use it in Chat."
+        title={isAdmin ? "My agents" : "Agents"}
+        description={
+          isAdmin
+            ? "An agent is an AI assistant you set up once for a job: tell it what to do, test it, then use it in Chat."
+            : "AI assistants set up for particular jobs. Pick one and chat with it."
+        }
       />
 
-      <AgentsManager agents={agents} activity={activity} canViewTraces={isAdmin} />
+      <AgentsManager agents={agents} activity={activity} isAdmin={isAdmin} />
+
+      <div className="mt-8">
+        <PrebuiltAgents agents={prebuilt} />
+      </div>
     </div>
   );
 }

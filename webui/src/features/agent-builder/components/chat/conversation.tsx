@@ -11,11 +11,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { toast } from "sonner";
-import { loadChatMessages, setMessageFeedback, type ChatHistory } from "../../actions/chat-actions";
+import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
 import { ChatInput } from "./chat-input";
 import { ChatMessages } from "./chat-messages";
+import { ContextBar } from "./context-bar";
+import { TurnOnButton } from "./turn-on-button";
 
 const ADMIN_POLL_MS = 5000;
 
@@ -39,6 +41,10 @@ interface ConversationProps {
   /** Text to send once this conversation's history has loaded (the first message of a new branch). */
   pendingText?: string;
   onPendingSent: () => void;
+  /** The user switched this prebuilt agent off: read only, with a button to turn it on. */
+  turnedOff?: boolean;
+  /** The agent was edited after this conversation started. */
+  updatedNote?: boolean;
 }
 
 export function Conversation({
@@ -55,11 +61,16 @@ export function Conversation({
   onOpenVersion,
   pendingText,
   onPendingSent,
+  turnedOff,
+  updatedNote,
 }: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [adminPending, setAdminPending] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<Record<string, FeedbackRating>>({});
   const [feedbackReasons, setFeedbackReasons] = useState<Record<string, FeedbackReason>>({});
+
+  const [context, setContext] = useState<ChatContext | null>(null);
+  const [compressing, setCompressing] = useState(false);
 
   const transport = useMemo(
     () =>
@@ -83,7 +94,7 @@ export function Conversation({
   const awaitingApproval = messages.some(
     (message) => message.parts.some((part) => isToolUIPart(part) && part.state === "approval-requested"),
   );
-  const canBranch = supportsBranching && !busy && !awaitingApproval && adminPending.length === 0;
+  const canBranch = supportsBranching && !busy && !compressing && !awaitingApproval && adminPending.length === 0;
 
   const applyHistory = useCallback(
     (history: ChatHistory) => {
@@ -91,6 +102,7 @@ export function Conversation({
       setAdminPending(history.adminPendingToolCallIds);
       setFeedback(history.feedback);
       setFeedbackReasons(history.feedbackReasons);
+      setContext(history.context);
     },
     [setMessages],
   );
@@ -208,10 +220,10 @@ export function Conversation({
 
   const handleSend = useCallback(
     (text: string) => {
-      if (busy) return;
+      if (busy || compressing) return;
       sendMessage({ text });
     },
-    [busy, sendMessage],
+    [busy, compressing, sendMessage],
   );
 
   const handleBranch = useCallback(
@@ -231,6 +243,11 @@ export function Conversation({
 
   return (
     <>
+      {updatedNote && messages.length > 0 && (
+        <p className="shrink-0 border-b bg-muted/40 px-4 py-1.5 text-center text-xs text-muted-foreground">
+          This agent was updated after this conversation started.
+        </p>
+      )}
       <ChatMessages
         messages={messages}
         status={status}
@@ -249,13 +266,31 @@ export function Conversation({
         versionsFor={versionsFor}
         onOpenVersion={onOpenVersion}
         onStarter={handleSend}
+        compressedThroughId={context?.compression?.throughMessageId}
       />
       {error && (
         <div role="alert" className="shrink-0 border-t border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive">
           {errorText(error)}
         </div>
       )}
-      <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory} onStop={stop} modelLabel={agentModel} />
+      {context && !turnedOff && (
+        <ContextBar
+          agentId={agentId}
+          threadId={threadId}
+          context={context}
+          blocked={busy || awaitingApproval || adminPending.length > 0}
+          onChanged={reload}
+          onPendingChange={setCompressing}
+        />
+      )}
+      {turnedOff ? (
+        <div className="flex shrink-0 flex-col items-center gap-2 border-t px-4 py-3 text-center text-sm text-muted-foreground">
+          <p>{agentName} is turned off.</p>
+          <TurnOnButton agentId={agentId} />
+        </div>
+      ) : (
+        <ChatInput onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
+      )}
     </>
   );
 }

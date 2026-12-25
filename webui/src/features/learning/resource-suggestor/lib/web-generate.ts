@@ -2,7 +2,7 @@
 /**
  * Server-only web mode for the Resource Suggestor. Three steps:
  *   1. The model plans 3 to 5 search queries (topic only, no personal details).
- *   2. The queries run through DuckDuckGo (see web-context.ts).
+ *   2. The queries run through the shared SearXNG instance (see web-context.ts).
  *   3. The model picks resources from the search list only. Any link not in that
  *      list is dropped, so every kept link came from a real search result.
  * If search returns nothing usable, the run falls back to AI only and says so.

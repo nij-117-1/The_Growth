@@ -10,11 +10,20 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - `app/api/agent-builder/preview/route.ts`: runs an unsaved draft.
 - `lib/model-fields.ts` and `lib/parse-skills.ts`: shared by the save action and the preview route.
 
+## Prebuilt agents
+
+- Defined in `prebuilt/` (`types.ts` is the contract, `registry.ts` the list, one file per area under `agents/`). They are not stored in `agents.json`.
+- Each user switches them on (`lib/prebuilt-store.ts`). They run with that user's model (`lib/resolve-agent.ts`), and the runtime is cached per user.
+- Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
+- Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
+
 ## Rules to keep
 
 - The preview route never runs tools or sub-agents. Running them from a draft would skip the approval rules of a saved agent.
 - The preview stores nothing: no thread, memory, or trace.
 - Stored keys and tool tokens never reach the browser. Duplicate copies them on the server.
+- Agents are shared, so creating, editing, deleting, testing, and tool discovery need an administrator (`lib/admin.ts`). Check it in the action or route, not only in the page.
+- Chat compression changes only what the model is sent. Saved messages are never edited or deleted. The rules are in `lib/compression.ts` (tested by `compression.test.ts`), and `lib/compression-processor.ts` applies them.
 - Skills and saved prompts are copied into an agent. Later Studio edits do not change the agent.
 
 ## Changes, December 2026

@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Bot, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
+import { hasAdminRole } from "@/features/auth/lib/policy";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { PageHeader } from "@/features/common/components/page-header";
 import {
   deletePromptAction,
@@ -20,7 +22,7 @@ import { PROMPT_FIELDS, latestVersion } from "@/features/agent-builder/lib/studi
 export const dynamic = "force-dynamic";
 
 export default async function PromptDetailPage({ params }: { params: Promise<{ itemId: string }> }) {
-  const { itemId } = await params;
+  const [{ itemId }, identity] = await Promise.all([params, validateIdentity()]);
   const item = await prompts.get(itemId);
   if (!item) notFound();
 
@@ -41,12 +43,14 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ i
                 All prompts
               </Link>
             </Button>
-            <Button asChild size="sm" className="h-11 max-md:border-border max-md:bg-background max-md:text-foreground max-sm:w-full md:h-8">
-              <Link href={`/agent-builder/setup/new?prompt=${item.id}`}>
-                <Bot aria-hidden="true" />
-                Use in a new agent
-              </Link>
-            </Button>
+            {hasAdminRole(identity.groups) && (
+              <Button asChild size="sm" className="h-11 max-md:border-border max-md:bg-background max-md:text-foreground max-sm:w-full md:h-8">
+                <Link href={`/agent-builder/setup/new?prompt=${item.id}`}>
+                  <Bot aria-hidden="true" />
+                  Use in a new agent
+                </Link>
+              </Button>
+            )}
           </>
         }
       />

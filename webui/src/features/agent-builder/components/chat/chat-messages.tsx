@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { isToolUIPart, type UIMessage } from "ai";
 import { ArrowDown, Bot, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,8 @@ interface ChatMessagesProps {
   versionsFor: (userOrdinal: number) => VersionSet | null;
   onOpenVersion: (threadId: string) => void;
   onStarter: (text: string) => void;
+  /** Last message covered by the conversation summary. A divider follows it. */
+  compressedThroughId?: string;
 }
 
 export function ChatMessages({
@@ -58,6 +60,7 @@ export function ChatMessages({
   versionsFor,
   onOpenVersion,
   onStarter,
+  compressedThroughId,
 }: ChatMessagesProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -142,26 +145,34 @@ export function ChatMessages({
         {messages.map((message, index) => {
           const ordinal = message.role === "user" ? userOrdinalOf(messages, index) : -1;
           return (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              agentName={agentName}
-              adminPending={adminPending}
-              onApproval={onApproval}
-              canBranch={canBranch}
-              onEdit={
-                message.role === "user"
-                  ? (text) => onBranch(ordinal, text)
-                  : undefined
-              }
-              onRegenerate={message.role === "assistant" ? () => regenerateAt(index) : undefined}
-              rating={feedback[message.id]}
-              reason={feedbackReasons[message.id]}
-              onRate={message.role === "assistant" ? (rating) => onRate(message.id, rating) : undefined}
-              onRateReason={message.role === "assistant" ? (reason) => onRateReason(message.id, reason) : undefined}
-              versions={message.role === "user" ? versionsFor(ordinal) : null}
-              onOpenVersion={onOpenVersion}
-            />
+            <Fragment key={message.id}>
+              <MessageBubble
+                message={message}
+                agentName={agentName}
+                adminPending={adminPending}
+                onApproval={onApproval}
+                canBranch={canBranch}
+                onEdit={
+                  message.role === "user"
+                    ? (text) => onBranch(ordinal, text)
+                    : undefined
+                }
+                onRegenerate={message.role === "assistant" ? () => regenerateAt(index) : undefined}
+                rating={feedback[message.id]}
+                reason={feedbackReasons[message.id]}
+                onRate={message.role === "assistant" ? (rating) => onRate(message.id, rating) : undefined}
+                onRateReason={message.role === "assistant" ? (reason) => onRateReason(message.id, reason) : undefined}
+                versions={message.role === "user" ? versionsFor(ordinal) : null}
+                onOpenVersion={onOpenVersion}
+              />
+              {message.id === compressedThroughId && (
+                <div role="separator" className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                  Compressed here. The model gets a summary of what is above.
+                  <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                </div>
+              )}
+            </Fragment>
           );
         })}
 

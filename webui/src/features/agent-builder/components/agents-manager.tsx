@@ -1,6 +1,6 @@
 /**
- * Agent cards with search and the actions for each agent: chat, edit, duplicate,
- * traces (admins), and a two-tap delete. With no agents yet, it explains the three
+ * Agent cards with search. Everyone can chat; administrators can also edit,
+ * duplicate, see traces, and delete (two taps). With no agents yet, it explains the three
  * steps and offers templates. Server data comes in as props from the setup page.
  */
 "use client";
@@ -36,8 +36,8 @@ export interface AgentActivity {
 interface AgentsManagerProps {
   agents: PublicAgent[];
   activity: Record<string, AgentActivity>;
-  /** Traces are for administrators only, so the link appears only for them. */
-  canViewTraces: boolean;
+  /** Only administrators create, edit, duplicate, delete, and see traces. */
+  isAdmin: boolean;
 }
 
 /** A search box is only worth its space once the list is long. */
@@ -58,7 +58,7 @@ function abilities(agent: PublicAgent): string[] {
   ].filter(Boolean);
 }
 
-export function AgentsManager({ agents, activity, canViewTraces }: AgentsManagerProps) {
+export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -99,6 +99,14 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
         toast.error(result.error);
       }
     });
+  }
+
+  if (agents.length === 0 && !isAdmin) {
+    return (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        No agents are available yet. Ask an administrator to add one.
+      </p>
+    );
   }
 
   if (agents.length === 0) {
@@ -148,15 +156,19 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
         ) : (
           <p className="text-sm text-muted-foreground">{agents.length} agent{agents.length === 1 ? "" : "s"}</p>
         )}
-        {/* A bar in the thumb zone on phones. */}
-        <div className="flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:contents">
-          <Button asChild className="h-11 w-full md:h-9 md:w-auto">
-            <Link href="/agent-builder/setup/new">
-              <Plus aria-hidden="true" />
-              New agent
-            </Link>
-          </Button>
-        </div>
+        {isAdmin && (
+          <>
+            {/* A bar in the thumb zone on phones. */}
+            <div className="flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:contents">
+              <Button asChild className="h-11 w-full md:h-9 md:w-auto">
+                <Link href="/agent-builder/setup/new">
+                  <Plus aria-hidden="true" />
+                  New agent
+                </Link>
+              </Button>
+            </div>
+          </>
+        )}
       </div>
 
       {visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>}
@@ -169,9 +181,13 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
               {/* On phones the whole text block opens the editor. */}
               <div className="relative space-y-1">
                 <h2 className="truncate font-semibold max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">
-                  <Link href={`/agent-builder/setup/${agent.id}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:after:absolute max-md:after:inset-0">
-                    {agent.name}
-                  </Link>
+                  {isAdmin ? (
+                    <Link href={`/agent-builder/setup/${agent.id}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:after:absolute max-md:after:inset-0">
+                      {agent.name}
+                    </Link>
+                  ) : (
+                    agent.name
+                  )}
                 </h2>
                 <p className="line-clamp-2 text-sm text-muted-foreground max-md:break-words">{agent.description || "No description yet"}</p>
               </div>
@@ -183,7 +199,7 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
                   <Badge key={ability} variant="outline">{ability}</Badge>
                 ))}
               </div>
-              {facts?.profileChanged && (
+              {isAdmin && facts?.profileChanged && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">Its model profile changed. Edit and save to update.</p>
               )}
               <p className="mt-auto text-xs text-muted-foreground">
@@ -196,72 +212,74 @@ export function AgentsManager({ agents, activity, canViewTraces }: AgentsManager
                     Chat
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="h-11 flex-1 max-md:hidden md:h-8 md:flex-none">
-                  <Link href={`/agent-builder/setup/${agent.id}`} aria-label={`Edit ${agent.name}`}>
-                    <Pencil aria-hidden="true" />
-                    Edit
-                  </Link>
-                </Button>
-                <div className="ml-auto flex items-center gap-1">
-                  <DropdownMenu onOpenChange={(open) => !open && setArmedId(null)}>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`More actions for ${agent.name}`} disabled={busyId === agent.id}>
-                        <MoreHorizontal aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="max-md:min-w-52">
-                      {isPhone && (
-                        <DropdownMenuItem asChild className="min-h-11">
-                          <Link href={`/agent-builder/setup/${agent.id}`}>
-                            <Pencil aria-hidden="true" />
-                            Edit
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => duplicate(agent)}>
-                        <Copy aria-hidden="true" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      {canViewTraces && (
-                        <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
-                          <Link href={`/agent-builder/traces?agent=${agent.id}`}>
-                            <Activity aria-hidden="true" />
-                            View traces
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {isPhone && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            className="min-h-11"
-                            onSelect={(event) => {
-                              if (armedId === agent.id) {
-                                handleDelete(agent);
-                                return;
-                              }
-                              // First tap: keep the menu open and ask for the second.
-                              event.preventDefault();
-                              setArmedId(agent.id);
-                            }}
-                          >
-                            <Trash2 aria-hidden="true" />
-                            {armedId === agent.id ? "Tap again to delete" : "Delete"}
+                {isAdmin && (
+                  <>
+                    <Button asChild variant="outline" className="h-11 flex-1 max-md:hidden md:h-8 md:flex-none">
+                      <Link href={`/agent-builder/setup/${agent.id}`} aria-label={`Edit ${agent.name}`}>
+                        <Pencil aria-hidden="true" />
+                        Edit
+                      </Link>
+                    </Button>
+                    <div className="ml-auto flex items-center gap-1">
+                      <DropdownMenu onOpenChange={(open) => !open && setArmedId(null)}>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`More actions for ${agent.name}`} disabled={busyId === agent.id}>
+                            <MoreHorizontal aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="max-md:min-w-52">
+                          {isPhone && (
+                            <DropdownMenuItem asChild className="min-h-11">
+                              <Link href={`/agent-builder/setup/${agent.id}`}>
+                                <Pencil aria-hidden="true" />
+                                Edit
+                              </Link>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => duplicate(agent)}>
+                            <Copy aria-hidden="true" />
+                            Duplicate
                           </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <TwoTapDeleteButton label={agent.name} busy={busyId === agent.id} onConfirm={() => handleDelete(agent)} compact className="max-md:hidden" />
-                </div>
+                          <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+                            <Link href={`/agent-builder/traces?agent=${agent.id}`}>
+                              <Activity aria-hidden="true" />
+                              View traces
+                            </Link>
+                          </DropdownMenuItem>
+                          {isPhone && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                className="min-h-11"
+                                onSelect={(event) => {
+                                  if (armedId === agent.id) {
+                                    handleDelete(agent);
+                                    return;
+                                  }
+                                  // First tap: keep the menu open and ask for the second.
+                                  event.preventDefault();
+                                  setArmedId(agent.id);
+                                }}
+                              >
+                                <Trash2 aria-hidden="true" />
+                                {armedId === agent.id ? "Tap again to delete" : "Delete"}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <TwoTapDeleteButton label={agent.name} busy={busyId === agent.id} onConfirm={() => handleDelete(agent)} compact className="max-md:hidden" />
+                    </div>
+                  </>
+                )}
               </div>
             </li>
           );
         })}
       </ul>
       {/* Room for the fixed "New agent" bar. */}
-      <div className="h-14 md:hidden" aria-hidden="true" />
+      {isAdmin && <div className="h-14 md:hidden" aria-hidden="true" />}
     </div>
   );
 }

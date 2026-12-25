@@ -1,14 +1,16 @@
-// src/app/(authenticated)/agent-builder/page.tsx
 /**
- * The Agents area lands on chat once an agent exists, since that is what most
- * people come for. Before any agent exists, it lands on setup to create one.
+ * Administrators land on the builder. Everyone else lands on chat once an agent
+ * exists, since they can only use agents, and on the agent list before that.
  */
 import { redirect } from "next/navigation";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
+import { hasAdminRole } from "@/features/auth/lib/policy";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgentBuilderPage() {
-  const agents = await listAgents();
-  redirect(agents.length > 0 ? "/chat/agents" : "/agent-builder/setup");
+  const identity = await validateIdentity();
+  const toChat = !hasAdminRole(identity.groups) && (await listAgents()).length > 0;
+  redirect(toChat ? "/chat/agents" : "/agent-builder/setup");
 }

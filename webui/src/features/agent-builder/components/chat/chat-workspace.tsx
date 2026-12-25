@@ -7,6 +7,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Bot, Loader2, MessageSquare } from "lucide-react";
@@ -31,6 +32,7 @@ import { ChatHeader } from "./chat-header";
 import { ChatSidebar } from "./chat-sidebar";
 import { Conversation } from "./conversation";
 import { MemoryDialog } from "./memory-dialog";
+import { TurnOnButton } from "./turn-on-button";
 
 /** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory, tool approvals, or branching. */
 export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memoryEnabled"> & {
@@ -39,6 +41,12 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   description?: string;
   /** Example prompts for an empty chat, written by the agent's owner. */
   starters?: string[];
+  /** Defined in code and switched on per user. */
+  prebuilt?: boolean;
+  /** A prebuilt agent the user switched off. Its conversations are read-only. */
+  disabled?: boolean;
+  /** When a saved agent was last edited. */
+  updatedAt?: string;
 };
 
 /** Where the history sidebar is shown on desktop. "auto" shows it from 1280 px, as the default. */
@@ -265,7 +273,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
             }
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
-            editHref={canEditAgents && activeAgent?.kind === "agent" ? `/agent-builder/setup/${activeAgent.id}` : undefined}
+            editHref={canEditAgents && activeAgent?.kind === "agent" && !activeAgent.prebuilt ? `/agent-builder/setup/${activeAgent.id}` : undefined}
           />
           {activeAgent?.kind === "agent" && (
             <MemoryDialog
@@ -287,7 +295,9 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
               agentDescription={activeAgent.description}
               agentModel={activeAgent.kind === "a2a" ? "a remote agent" : activeAgent.model}
               starters={activeAgent.starters}
-              supportsBranching={supportsBranching}
+              supportsBranching={supportsBranching && !activeAgent.disabled}
+              turnedOff={activeAgent.disabled}
+              updatedNote={Boolean(activeAgent.updatedAt && activeThread && activeAgent.updatedAt > activeThread.createdAt)}
               onMessageSent={() => refreshThreads(agentId).catch(() => undefined)}
               onBranch={branch}
               versionsFor={versionsFor}
@@ -303,6 +313,9 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
                     <MessageSquare className="size-7 text-muted-foreground/60" aria-hidden="true" />
                     <p className="text-sm font-medium">No agents yet</p>
                     <p className="max-w-sm text-xs text-muted-foreground">{noAgentsHint}</p>
+                    <Button asChild variant="outline" className="h-11 md:h-9">
+                      <Link href="/agent-builder/setup">Manage agents</Link>
+                    </Button>
                   </>
                 ) : (
                   <div className="w-full max-w-xl space-y-4">
@@ -311,7 +324,7 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
                       <p className="text-sm text-muted-foreground">Your conversations are kept per agent.</p>
                     </div>
                     <div className="grid gap-2 text-left sm:grid-cols-2">
-                      {agents.map((agent) => (
+                      {agents.filter((agent) => !agent.disabled).map((agent) => (
                         <button
                           key={agent.id}
                           type="button"
@@ -330,6 +343,9 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
                         </button>
                       ))}
                     </div>
+                    <Button asChild variant="link" className="h-11">
+                      <Link href="/agent-builder/setup">Manage agents</Link>
+                    </Button>
                   </div>
                 )
               ) : !threadsReady ? (
@@ -341,9 +357,13 @@ function ChatWorkspaceContent({ agents, noAgentsHint, canEditAgents }: { agents:
                   <p className="max-w-sm text-xs text-muted-foreground">
                     Choose a conversation from history or start a fresh one.
                   </p>
-                  <Button size="sm" className="max-md:h-11 max-md:px-5 max-md:text-base" onClick={newThread}>
-                    Start new chat
-                  </Button>
+                  {activeAgent.disabled ? (
+                    <TurnOnButton agentId={activeAgent.id} />
+                  ) : (
+                    <Button size="sm" className="max-md:h-11 max-md:px-5 max-md:text-base" onClick={newThread}>
+                      Start new chat
+                    </Button>
+                  )}
                 </>
               )}
             </div>

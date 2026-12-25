@@ -6,6 +6,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
 import { Check, ChevronRight, CircleAlert, Loader2, ShieldAlert, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -108,11 +109,20 @@ function summarizeInput(input: unknown): string {
     .join(" · ");
 }
 
+/** A change made by an app tool: what happened, and where to see it. Only same-app links are followed. */
+function changeOf(output: unknown): { message: string; link?: string } | null {
+  const value = output as { message?: unknown; link?: unknown } | null | undefined;
+  if (!value || typeof value.message !== "string") return null;
+  const link = typeof value.link === "string" && value.link.startsWith("/") && !value.link.startsWith("//") ? value.link : undefined;
+  return { message: value.message, link };
+}
+
 export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCardProps) {
   const name = getToolName(part);
   const approvalId = part.approval?.id;
   const needsUserDecision = part.state === "approval-requested" && Boolean(approvalId);
   const output = part.state === "output-available" ? part.output : undefined;
+  const change = changeOf(output);
   const errorText = part.state === "output-error" ? part.errorText : undefined;
 
   return (
@@ -137,8 +147,20 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
         </details>
       )}
 
-      {output !== undefined && (
-        <details className="group mt-1.5" open>
+      {change && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 break-words text-sm">
+          {change.message}
+          {change.link && (
+            <Link href={change.link} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 md:min-h-6">
+              Open
+            </Link>
+          )}
+        </p>
+      )}
+
+      {/* Closed: results are long, and a quiz tool's result holds the answers. */}
+      {output !== undefined && !change && (
+        <details className="group mt-1.5">
           <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-6">Result<Chevron /></summary>
           <JsonBlock value={output} />
         </details>

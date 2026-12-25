@@ -43,6 +43,8 @@ export interface SkillConfig {
 
 export interface AgentConfig {
   id: string;
+  /** Set only for a prebuilt agent: the user it is running for. Never stored. */
+  owner?: string;
   name: string;
   description: string;
   instructions: string;

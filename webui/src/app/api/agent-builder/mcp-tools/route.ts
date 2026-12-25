@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { getAgent } from "@/features/agent-builder/lib/agent-store";
 import { discoverTools } from "@/features/agent-builder/lib/mcp-tools";
+import { ADMIN_ONLY_ERROR, agentAdmin } from "@/features/agent-builder/lib/admin";
 import { currentUsername } from "@/features/agent-builder/lib/session";
 
 const NAME_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
@@ -14,6 +15,7 @@ const NAME_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 export async function POST(req: Request) {
   const username = await currentUsername();
   if (!username) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await agentAdmin())) return NextResponse.json({ error: ADMIN_ONLY_ERROR }, { status: 403 });
 
   const body = await req.json();
   const name = String(body.name ?? "").trim();

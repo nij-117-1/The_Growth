@@ -6,6 +6,7 @@
 import { AgentEditor, type AgentSeed } from "@/features/agent-builder/components/editor/agent-editor";
 import { loadEditorData } from "@/features/agent-builder/lib/editor-data";
 import { INSTRUCTION_TEMPLATES } from "@/features/agent-builder/lib/instruction-templates";
+import { requireAdminPage } from "@/features/identity/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function NewAgentPage({
 }: {
   searchParams: Promise<{ template?: string; prompt?: string; skill?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const data = await loadEditorData();
 
