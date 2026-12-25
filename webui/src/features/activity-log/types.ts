@@ -1,0 +1,48 @@
+/** The activity log: what a person completed. Client-safe. */
+
+export const AREAS = ["mind", "knowledge", "craft", "language", "discipline"] as const;
+export type Area = (typeof AREAS)[number];
+
+export const AREA_LABELS: Record<Area, string> = {
+  mind: "Mind",
+  knowledge: "Knowledge",
+  craft: "Craft",
+  language: "Language",
+  discipline: "Discipline",
+};
+
+/** Every app that may write to the log. To connect a new app, add it here first (see README.md). */
+export const SOURCE_LABELS = {
+  tasks: "Tasks",
+  habits: "Habits",
+  path: "My Path",
+  gym: "Mind Gym",
+  learning: "Learning",
+  practice: "Practice",
+  linguistic: "Linguistic",
+} as const;
+export type SourceId = keyof typeof SOURCE_LABELS;
+
+/** How sure we are the work happened: a scored result, a finished session, or the person's own tick. */
+export const PROOFS = ["measured", "session", "self"] as const;
+export type Proof = (typeof PROOFS)[number];
+
+export interface ActivityEntry {
+  /** Stable per real-world completion, such as "habit:<id>:<day>". The same key is counted once. */
+  key: string;
+  /** YYYY-MM-DD */
+  day: string;
+  /** ISO time, or null when the source only knows the day. */
+  at: string | null;
+  source: SourceId;
+  area: Area;
+  proof: Proof;
+  /** Short neutral name, such as "Memory round". Never text the person wrote. */
+  label: string;
+  minutes?: number;
+  correct?: number;
+  total?: number;
+}
+
+export const ACTIVITY_VIEWS = ["classic", "quest"] as const;
+export type ActivityView = (typeof ACTIVITY_VIEWS)[number];

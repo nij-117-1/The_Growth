@@ -10,6 +10,7 @@ import { verifyCaptcha } from '../lib/captcha';
 import { hashPassword } from '../lib/password';
 import { emailError, passwordError, usernameError } from '../lib/policy';
 import { limiters } from '../lib/throttle';
+import { clientIp } from '../lib/client-ip';
 import { recordAudit } from '../lib/audit';
 
 export type RegisterResult =
@@ -23,8 +24,14 @@ async function isTaken(username: string): Promise<boolean> {
 
 export async function checkUsernameAvailable(username: string): Promise<{ available: boolean | null }> {
   if (usernameError(username)) return { available: false };
-  if (limiters.usernameCheck.retryAfter('all')) return { available: null };
-  limiters.usernameCheck.hit('all');
+  // Without a trusted proxy the IP is unknown, so no rate limit applies here.
+  // This check only reveals availability, so that is acceptable.
+  const ip = await clientIp();
+  if (ip !== null) {
+    const key = `ip:${ip}`;
+    if (limiters.usernameCheck.retryAfter(key)) return { available: null };
+    limiters.usernameCheck.hit(key);
+  }
   return { available: !(await isTaken(username)) };
 }
 
@@ -38,7 +45,12 @@ export async function registerUser(formData: FormData): Promise<RegisterResult> 
   if (emailError(email)) return { success: false, field: 'email', error: emailError(email)! };
   if (passwordError(password)) return { success: false, field: 'password', error: passwordError(password)! };
 
-  if (limiters.register.retryAfter('all')) {
+  // Per-IP limit when the client address is known. Without a trusted proxy the
+  // limit is skipped and the captcha is the guard against bulk sign-ups.
+  const ip = await clientIp();
+  const registerKey = ip !== null ? `ip:${ip}` : null;
+
+  if (registerKey !== null && limiters.register.retryAfter(registerKey)) {
     return { success: false, error: 'Too many registrations right now. Try again in an hour.' };
   }
   if (!(await verifyCaptcha(captcha))) {
@@ -48,7 +60,7 @@ export async function registerUser(formData: FormData): Promise<RegisterResult> 
   try {
     if (await isTaken(username)) return { success: false, field: 'username', error: 'Username is already taken.' };
 
-    limiters.register.hit('all');
+    if (registerKey !== null) limiters.register.hit(registerKey);
     await addUser({
       username,
       email,

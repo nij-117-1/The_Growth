@@ -5,7 +5,7 @@
 import { validateIdentity } from '@/features/identity/lib/auth-guard';
 import { findUserByUsername, updateUser } from '../lib/user-store';
 import { hashPassword, verifyPassword } from '../lib/password';
-import { createToken, setTokenCookie } from '../lib/jwt';
+import { getTokenFromCookie, setSessionCookie } from '../lib/jwt';
 import { passwordError } from '../lib/policy';
 import { limiters, loginKey } from '../lib/throttle';
 import { recordAudit } from '../lib/audit';
@@ -21,9 +21,12 @@ async function currentUser(): Promise<UserRecord | null> {
 
 /** Re-issues this browser's token after the session version moved, so only other sessions end. */
 async function keepThisSession(user: UserRecord) {
-  await setTokenCookie(
-    await createToken({ username: user.username, email: user.email, roles: user.roles, sv: user.sessionVersion ?? 0 })
-  );
+  const token = await getTokenFromCookie();
+  if (token?.sid && token.ss) {
+    await setSessionCookie(user, { sid: token.sid, sessionStart: token.ss });
+    return;
+  }
+  await setSessionCookie(user);
 }
 
 export async function changeOwnPassword(current: string, next: string): Promise<AccountResult> {

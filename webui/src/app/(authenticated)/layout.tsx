@@ -9,10 +9,11 @@ import { cookies } from "next/headers";
 import { Navbar } from "@/features/navigation/components/Navbar";
 import { SidebarPreferenceProvider } from "@/components/layout/sidebar-preference";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
-import { isProduction, validateIdentity } from "@/features/identity/lib/auth-guard";
+import { isProduction, requireAccountReady } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
 import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
+import { SessionKeeper } from "@/features/auth/components/session-keeper";
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;
@@ -25,7 +26,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   if (!isProduction() && !cookieStore.has("auth_token") && !cookieStore.has("auth_mode")) {
     redirect("/select-mode");
   }
-  await validateIdentity();
+  await requireAccountReady();
   const sidebar = cookieStore.get("sidebar_state")?.value;
   const voice = await getVoiceStatus();
 
@@ -34,6 +35,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
     <PageTitleProvider>
     <SidebarPreferenceProvider initial={sidebar === "true" ? true : sidebar === "false" ? false : null}>
       <div className="relative flex min-h-screen flex-col bg-background">
+        <SessionKeeper />
         <a
           href="#main-content"
           className="sr-only rounded-md bg-background text-sm font-medium focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:px-4 focus:py-3 focus:ring-2 focus:ring-ring"

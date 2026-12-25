@@ -1,8 +1,15 @@
 # Sign-in, dashboard, settings and admin
 
 ## Before you deploy
-- **`JWT_SECRET` is required in production.** Without it, or with a placeholder, password sign-in fails on purpose. Generate one with `openssl rand -hex 32`.
+- **`JWT_SECRET` is required in production.** Without it, or with a placeholder, the server refuses to start (`src/instrumentation.ts`). That gives a clear error instead of a silent sign-out. Generate one with `openssl rand -hex 32`. Not checked when `SSO_HEADER_AUTH=true`.
 - **SSO needs `SSO_HEADER_AUTH=true`.** Identity headers are ignored in production otherwise. Turn it on only when a proxy sets them and the app cannot be reached around that proxy.
+- **`TRUST_PROXY=true` turns on per-IP sign-in and registration limits.** Set it only behind a proxy that overwrites `X-Forwarded-For`. Otherwise a client can send any address and dodge the limit.
+
+## Sessions
+- The token lasts 15 minutes. The browser refreshes it every 10 minutes while a tab is open, so an open tab stays signed in.
+- The session ends 7 days after sign-in, however often it was refreshed. Then the user signs in again.
+- Logout signs out only that browser. "Sign out everywhere" still ends all of the account's sessions.
+- A password set by an admin must be changed at the user's first sign-in.
 - Outside production, a visitor with no session still gets an admin fallback user. Do not expose a dev server to people you do not trust.
 
 ## Where things live

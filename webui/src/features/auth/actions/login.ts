@@ -3,10 +3,11 @@
 import bcrypt from 'bcrypt';
 import { findUserByUsername, updateUser } from '../lib/user-store';
 import { verifyPassword } from '../lib/password';
-import { createToken, setTokenCookie } from '../lib/jwt';
+import { setSessionCookie } from '../lib/jwt';
 import { setAuthMode } from '../lib/mode';
 import { limiters, loginKey } from '../lib/throttle';
 import { recordAudit } from '../lib/audit';
+import { clientIp } from '../lib/client-ip';
 
 export type LoginResult =
   | { success: true }
@@ -22,16 +23,24 @@ export async function loginUser(formData: FormData): Promise<LoginResult> {
   if (!username || !password) return { success: false, error: 'Enter your username and password.' };
 
   const key = loginKey(username);
+  // Per-IP limit only when the address is trusted (TRUST_PROXY=true); otherwise it is skipped.
+  const ip = await clientIp();
+  const ipKey = ip ? `ip:${ip}` : null;
+
   const blocked = limiters.login.retryAfter(key);
   if (blocked) return { success: false, error: 'Too many failed attempts.', retryAfter: blocked };
+  const blockedIp = ipKey ? limiters.loginIp.retryAfter(ipKey) : 0;
+  if (blockedIp) return { success: false, error: 'Too many failed attempts.', retryAfter: blockedIp };
   // Counted before the slow hash check, so parallel guesses cannot slip past the limit.
   const attemptsLeft = limiters.login.hit(key);
+  if (ipKey) limiters.loginIp.hit(ipKey);
 
   try {
     const user = await findUserByUsername(username);
     const valid = await verifyPassword(password, user?.passwordHash ?? (await unknownUserHash()));
 
     if (!user || !valid) {
+      if (user) await recordAudit({ actor: 'system', action: 'Failed sign-in', target: user.username });
       if (attemptsLeft === 0) {
         if (user) await recordAudit({ actor: 'system', action: 'Sign-in locked for 15 minutes', target: user.username });
         return { success: false, error: 'Too many failed attempts.', retryAfter: limiters.login.retryAfter(key) };
@@ -53,9 +62,7 @@ export async function loginUser(formData: FormData): Promise<LoginResult> {
     }
 
     await updateUser(user.username, { failedLoginAttempts: 0, lastLoginAt: new Date().toISOString() });
-    await setTokenCookie(
-      await createToken({ username: user.username, email: user.email, roles: user.roles, sv: user.sessionVersion ?? 0 })
-    );
+    await setSessionCookie(user);
     await setAuthMode('standard');
     return { success: true };
   } catch (error) {

@@ -12,15 +12,19 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { UserIdentity } from "../types";
-import { getTokenFromCookie } from "@/features/auth/lib/jwt";
+import type { JWTPayload, UserIdentity, UserRecord } from "../types";
+import { getTokenFromCookie, SESSION_MAX_SECONDS } from "@/features/auth/lib/jwt";
 import { getAuthMode } from "@/features/auth/lib/mode";
 import { findUserByUsername } from "@/features/auth/lib/user-store";
 import { hasAdminRole, safeNextPath } from "@/features/auth/lib/policy";
 import { PATH_HEADER } from "@/lib/request-path";
 
+/**
+ * Production if either flag says so. A build that sets NEXT_PUBLIC_APP_MODE to anything
+ * else (staging, dev) must not turn the dev fallback on while NODE_ENV is production.
+ */
 export function isProduction(): boolean {
-  return (process.env.NEXT_PUBLIC_APP_MODE || process.env.NODE_ENV) === "production";
+  return process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_APP_MODE === "production";
 }
 
 export function isSsoEnabled(): boolean {
@@ -48,17 +52,34 @@ async function ssoIdentity(): Promise<UserIdentity | null> {
   };
 }
 
+/**
+ * The stored account behind a token, or null if the session is no longer good:
+ * account deleted or deactivated, "sign out everywhere" since sign-in, this session signed
+ * out, the 7-day session limit reached, or an old token without sid/ss (sign in once after upgrade).
+ * Reads the store on every call, so revocation applies on the next request.
+ */
+export async function resolveLocalSession(token: JWTPayload): Promise<UserRecord | null> {
+  if (!token.sid || !token.ss) return null;
+  const user = await findUserByUsername(token.username);
+  if (!user || !user.active) return null;
+  if ((user.sessionVersion ?? 0) !== (token.sv ?? 0)) return null;
+  if (user.revokedSessions?.includes(token.sid)) return null;
+  if (Date.now() / 1000 - token.ss > SESSION_MAX_SECONDS) return null;
+  return user;
+}
+
 async function localIdentity(): Promise<UserIdentity | null> {
   const token = await getTokenFromCookie();
   if (!token) return null;
-  const user = await findUserByUsername(token.username);
-  if (!user || !user.active || (user.sessionVersion ?? 0) !== (token.sv ?? 0)) return null;
+  const user = await resolveLocalSession(token);
+  if (!user) return null;
   return {
     username: user.username,
     email: user.email,
     groups: user.roles,
     logoutUrl: "/login?action=logout",
     authSource: "local",
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 }
 
@@ -88,6 +109,19 @@ export async function validateIdentity(): Promise<UserIdentity> {
   if (path && safeNextPath(path) !== "/dashboard") params.set("next", path);
   const query = params.toString();
   redirect(query ? `/login?${query}` : "/login");
+}
+
+/**
+ * For the authenticated layout and templates. An account whose password an admin set must
+ * change it before using the app, so every page except the account settings redirects there.
+ * Server Actions still need their own validateIdentity() check.
+ */
+export async function requireAccountReady(): Promise<UserIdentity> {
+  const identity = await validateIdentity();
+  if (!identity.mustChangePassword) return identity;
+  const path = (await headers()).get(PATH_HEADER) ?? "";
+  if (path === "/settings/account" || path.startsWith("/settings/account/")) return identity;
+  redirect("/settings/account?required=password");
 }
 
 /** For admin pages and layouts: everyone else goes to the dashboard with an explanation. */

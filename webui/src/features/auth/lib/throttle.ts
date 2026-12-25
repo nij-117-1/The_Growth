@@ -48,12 +48,22 @@ export function createLimiter(max: number, windowMs: number): Limiter {
   };
 }
 
+type Limiters = Record<"login" | "loginIp" | "register" | "usernameCheck", Limiter>;
+
+function buildLimiters(): Limiters {
+  return {
+    login: createLimiter(10, 15 * 60 * 1000),
+    loginIp: createLimiter(30, 15 * 60 * 1000),
+    register: createLimiter(20, 60 * 60 * 1000),
+    usernameCheck: createLimiter(120, 60 * 1000),
+  };
+}
+
 // Kept on globalThis so every server bundle and hot reload shares one set of counters.
-const shared = globalThis as unknown as { authLimiters?: Record<"login" | "register" | "usernameCheck", Limiter> };
-export const limiters = (shared.authLimiters ??= {
-  login: createLimiter(5, 15 * 60 * 1000),
-  register: createLimiter(20, 60 * 60 * 1000),
-  usernameCheck: createLimiter(120, 60 * 1000),
-});
+// Merging with the defaults adds any key that an older hot-reloaded object is missing (for example loginIp)
+// while keeping the counters that already exist.
+const shared = globalThis as unknown as { authLimiters?: Partial<Limiters> };
+shared.authLimiters = { ...buildLimiters(), ...shared.authLimiters };
+export const limiters = shared.authLimiters as Limiters;
 
 export const loginKey = (username: string) => username.trim().toLowerCase();

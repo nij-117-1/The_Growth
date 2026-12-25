@@ -35,6 +35,7 @@ const GROWTH_GROUPS: NavGroup[] = [
     items: [
       { label: "My Growth", href: "/growth", icon: Sprout },
       { label: "Weekly Review", href: "/growth/review", icon: CalendarCheck },
+      { label: "Activity log", href: "/growth/log", icon: ScrollText },
     ],
   },
 ];

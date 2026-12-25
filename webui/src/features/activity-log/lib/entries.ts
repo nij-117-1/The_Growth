@@ -1,0 +1,85 @@
+/** Pure rules for the activity log. No I/O and no clock reads. */
+import { addDays, dateKey, isDateKey, parseDateKey } from "../../tools/tasks/lib/dates";
+import { AREAS, PROOFS, SOURCE_LABELS, type ActivityEntry, type Area, type SourceId } from "../types";
+
+export const LOG_LIMIT = 50_000;
+const LABEL_MAX = 80;
+
+const amount = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.min(100_000, Math.round(value)) : undefined;
+
+/** A clean copy of one entry, or null when it cannot be used. */
+export function toEntry(value: unknown): ActivityEntry | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.key !== "string" || !raw.key || !isDateKey(raw.day)) return null;
+  if (typeof raw.source !== "string" || !Object.hasOwn(SOURCE_LABELS, raw.source)) return null;
+  if (!AREAS.includes(raw.area as Area) || !PROOFS.includes(raw.proof as ActivityEntry["proof"])) return null;
+  const label = typeof raw.label === "string" ? raw.label.trim().slice(0, LABEL_MAX) : "";
+  const entry: ActivityEntry = {
+    key: raw.key.slice(0, 200),
+    day: raw.day,
+    at: typeof raw.at === "string" && Number.isFinite(Date.parse(raw.at)) ? raw.at : null,
+    source: raw.source as SourceId,
+    area: raw.area as Area,
+    proof: raw.proof as ActivityEntry["proof"],
+    label: label || SOURCE_LABELS[raw.source as SourceId],
+  };
+  for (const field of ["minutes", "correct", "total"] as const) {
+    const number = amount(raw[field]);
+    if (number !== undefined) entry[field] = number;
+  }
+  return entry;
+}
+
+export function normalizeLog(value: unknown): ActivityEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => toEntry(item) ?? []);
+}
+
+/** Adds entries, replacing any with the same key, so recording twice counts once. */
+export function addEntries(log: readonly ActivityEntry[], added: readonly ActivityEntry[]): ActivityEntry[] {
+  const byKey = new Map(log.map((entry) => [entry.key, entry]));
+  for (const item of added) {
+    const entry = toEntry(item);
+    if (entry) byKey.set(entry.key, entry);
+  }
+  return [...byKey.values()].sort(oldestFirst).slice(-LOG_LIMIT);
+}
+
+export function removeKeys(log: readonly ActivityEntry[], keys: readonly string[]): ActivityEntry[] {
+  const gone = new Set(keys);
+  return log.filter((entry) => !gone.has(entry.key));
+}
+
+export const oldestFirst = (a: ActivityEntry, b: ActivityEntry) =>
+  a.day.localeCompare(b.day) || (a.at ?? "").localeCompare(b.at ?? "");
+
+export const daysBack = (today: string, days: number) => dateKey(addDays(parseDateKey(today), -days));
+
+/** Counts for today, the last 7 and the last 30 days, and the 30-day effort by area. */
+export function summarize(log: readonly ActivityEntry[], today: string) {
+  const since = (days: number) => {
+    const from = daysBack(today, days - 1);
+    return log.filter((entry) => entry.day >= from && entry.day <= today);
+  };
+  const month = since(30);
+  return {
+    today: since(1).length,
+    week: since(7).length,
+    month: month.length,
+    areas: AREAS.map((area) => ({ area, count: month.filter((entry) => entry.area === area).length })),
+  };
+}
+
+/** One cell per day for the last `weeks` weeks, starting on a Monday, ending today. */
+export function calendar(log: readonly ActivityEntry[], today: string, weeks = 12) {
+  const counts = new Map<string, number>();
+  for (const entry of log) counts.set(entry.day, (counts.get(entry.day) ?? 0) + 1);
+  const sinceMonday = (parseDateKey(today).getDay() + 6) % 7;
+  const length = (weeks - 1) * 7 + sinceMonday + 1;
+  return Array.from({ length }, (_, index) => {
+    const day = daysBack(today, length - 1 - index);
+    return { day, count: counts.get(day) ?? 0 };
+  });
+}

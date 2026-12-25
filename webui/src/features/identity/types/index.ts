@@ -15,6 +15,8 @@ export interface UserIdentity {
   logoutUrl: string;
   /** How this request was authenticated. "dev" is the non-production fallback user. */
   authSource: 'local' | 'sso' | 'dev';
+  /** Local accounts only: an admin set the password, so the user must choose their own first. */
+  mustChangePassword?: boolean;
 }
 
 /**
@@ -37,6 +39,8 @@ export interface UserRecord {
   mustChangePassword?: boolean;
   /** Self-registered and never activated by an admin. */
   pendingApproval?: boolean;
+  /** Session ids that were signed out. Old entries are dropped after 100. */
+  revokedSessions?: string[];
 }
 
 export type UserUpdates = Partial<Omit<UserRecord, 'username' | 'createdAt'>>;
@@ -62,6 +66,10 @@ export interface JWTPayload {
   roles: string[];
   /** Session version at sign-in. Missing on older tokens, which counts as 0. */
   sv?: number;
+  /** Session id. Signing out adds it to the user's revokedSessions. */
+  sid?: string;
+  /** Sign-in time in seconds. The session ends 7 days after it, whatever the refreshes. */
+  ss?: number;
   exp: number;
   iat: number;
 }
