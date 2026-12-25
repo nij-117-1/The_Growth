@@ -70,7 +70,7 @@ export async function POST(req: Request) {
 
   let mastra;
   try {
-    mastra = await getAgentRuntime(config);
+    mastra = await getAgentRuntime(config, username);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load agent tools";
     return NextResponse.json({ error: message }, { status: 502 });

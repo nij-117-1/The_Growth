@@ -9,6 +9,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { deleteChats } from "../lib/chat-store";
 import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
+import { writeGuideLater } from "../lib/guide";
 import { KnowledgeMapSchema, MAX_MAP_NODES, SUBJECT_MAX, type ActionResult, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
 import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
 
@@ -34,6 +35,7 @@ export async function createMapAction(subject: string): Promise<ActionResult<{ i
   const identity = await validateIdentity();
   try {
     const map = await createMap(identity.username, cleanSubject(subject));
+    writeGuideLater(identity.username, map);
     revalidatePath("/learning/knowledge-map");
     return { ok: true, data: { id: map.id } };
   } catch (error) {

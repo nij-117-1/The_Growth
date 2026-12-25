@@ -14,6 +14,7 @@ import {
   CalendarClock,
   CheckSquare,
   KeyRound,
+  LayoutDashboard,
   Network,
   Puzzle,
   ScrollText,
@@ -22,6 +23,7 @@ import {
   Target,
   Timer,
   UserCog,
+  UserRound,
 } from "lucide-react";
 import { AREAS, type NavGroup } from "@/config/navigation-areas";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
@@ -70,6 +72,8 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
       label: "Use",
       items: [
         { label: "Agent memory", href: "/agent-builder/memory", icon: Brain },
+        { label: "My profile", href: "/agent-builder/profile", icon: UserRound },
+        { label: "Agent noticeboard", href: "/agent-builder/dashboard", icon: LayoutDashboard },
       ],
     },
   ];

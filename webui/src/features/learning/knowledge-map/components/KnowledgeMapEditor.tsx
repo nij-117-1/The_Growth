@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { ArrowLeft, ChevronsDownUp, ChevronsUpDown, Copy, Download, Ellipsis, PanelRight, Pencil, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronsDownUp, ChevronsUpDown, Copy, Download, Ellipsis, ListChecks, PanelRight, Pencil, Search, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -24,12 +24,15 @@ import { deleteMapAction } from "../actions/maps";
 import { allNodes, chainTo, findNode, isTentative } from "../lib/node-ops";
 import { mapToMarkdown } from "../lib/outline";
 import { useMapEditor } from "../hooks/useMapEditor";
+import { useMapGuide } from "../hooks/useMapGuide";
 import { KIND_LABEL, MAX_MAP_NODES, type KnowledgeMap, type KnowledgeNode } from "../types";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { copyText, downloadText } from "./export";
 import { KnowledgeNodePanel, type PanelTab } from "./KnowledgeNodePanel";
 import { MapOverview } from "./MapOverview";
 import { OutlineView } from "./OutlineView";
+import { KindBadge, kindColor } from "./kinds";
+import { SelectionPanel } from "./SelectionPanel";
 
 const WIDE = "(min-width: 1024px)";
 
@@ -63,6 +66,9 @@ function toView(node: KnowledgeNode): MindMapNode {
     pinned: node.pinned,
     tentative: isTentative(node),
     tag: node.kind === "topic" ? undefined : KIND_LABEL[node.kind],
+    accent: node.kind === "topic" ? undefined : kindColor(node.kind),
+    finished: node.done,
+    offset: node.offset,
     subtopics: node.subtopics.map(toView),
   };
 }
@@ -78,15 +84,20 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
   const [focusId, setFocusId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [viewChoice, setViewChoice] = useState<"map" | "outline" | null>(null);
-  const [tab, setTab] = useState<PanelTab>("grow");
+  const [tab, setTab] = useState<PanelTab>("ask");
   const [search, setSearch] = useState("");
   const [sheetOverview, setSheetOverview] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  // Narrow screens open the selection's panel only on request, so more points can be ticked first.
+  const [selectionOpen, setSelectionOpen] = useState(false);
 
   const editor = useMapEditor(initialMap, { select: setSelectedId, focus: setFocusId });
   const { map, pending, saving, conflict, failed } = editor.view;
   const root = map.root;
+  const guide = useMapGuide(initialMap.id, initialMap.guide);
   const view = viewChoice ?? (wide ? "map" : "outline");
 
   const chain = selectedId ? chainTo(root, selectedId) : null;
@@ -106,6 +117,28 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
       return next;
     });
   }, []);
+
+  /** Ticks or unticks a point. The open point counts as the first tick. */
+  const pick = useCallback(
+    (id: string) => {
+      setPicked((current) => {
+        const next = new Set(current);
+        if (next.size === 0 && selectedId && selectedId !== id) next.add(selectedId);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      setPicking(true);
+      setSelectedId(null);
+    },
+    [selectedId],
+  );
+  const stopPicking = () => {
+    setPicking(false);
+    setPicked(new Set());
+    setSelectionOpen(false);
+  };
+  const pickedNodes = nodes.filter((node) => picked.has(node.id));
 
   /** Selects a point anywhere in the map: opens the branches above it and leaves focus mode if needed. */
   const reveal = useCallback(
@@ -157,6 +190,7 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
     });
 
   const controller = chain ? editor.controller(chain) : null;
+  const showSelection = !controller && pickedNodes.length > 1;
   const panel = controller ? (
     <KnowledgeNodePanel
       key={controller.node.id}
@@ -164,6 +198,13 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
       tab={tab}
       onTabChange={setTab}
       onClose={wide ? () => setSelectedId(null) : undefined}
+    />
+  ) : showSelection ? (
+    <SelectionPanel
+      thread={editor.thread(pickedNodes)}
+      onRemove={pick}
+      onGroup={(title) => editor.createGroup(picked, title)}
+      onClose={wide ? stopPicking : undefined}
     />
   ) : (
     <MapOverview
@@ -173,7 +214,39 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
       locked={editor.locked}
       onSelect={reveal}
       onSynthesise={() => void editor.controller([root]).synthesise()}
+      guide={guide}
+      groups={map.groups}
+      onPickGroup={(ids) => {
+        setPicked(new Set(ids));
+        setPicking(true);
+        setSheetOverview(false);
+        setSelectionOpen(true);
+        if (ids.length === 1) reveal(ids[0]);
+      }}
+      onRenameGroup={editor.renameGroup}
+      onUngroup={editor.ungroup}
     />
+  );
+
+  const groups = map.groups.map((group) => ({ ...group, memberIds: nodes.filter((node) => node.groupId === group.id).map((node) => node.id) }));
+  const usedKinds = [...new Set(nodes.map((node) => node.kind))];
+  const nudged = nodes.some((node) => node.offset);
+
+  /** Shown while picking, on the page and inside the full-screen map. */
+  const selectionBar = picking && (
+    <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-1.5 text-sm">
+      <span className="min-w-0 flex-1">
+        {pickedNodes.length === 0 ? "Tap points to select them." : `${pickedNodes.length} selected${pickedNodes.length === 1 ? ". Pick one more to ask about them together." : ""}`}
+      </span>
+      {!wide && (
+        <Button type="button" className="h-11" disabled={pickedNodes.length < 2} onClick={() => setSelectionOpen(true)}>
+          Ask or group
+        </Button>
+      )}
+      <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={stopPicking}>
+        Cancel
+      </Button>
+    </div>
   );
 
   const focusChain = focusId ? chainTo(root, focusId) : null;
@@ -230,6 +303,12 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
       topics={topics}
       selectedPath={selectedPath}
       onSelectPath={(path) => setSelectedId(path[path.length - 1])}
+      // On a phone a swipe that starts on a card must pan, not move it.
+      onMove={editor.locked || phone ? undefined : editor.moveNodes}
+      groups={groups}
+      picked={picked}
+      picking={picking}
+      onPick={pick}
       collapsed={collapsed}
       onToggleCollapse={toggle}
       followSelection
@@ -363,6 +442,25 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
         <Button variant="ghost" size="icon" className="size-11 md:size-8 max-md:hidden" aria-label="Expand all branches" title="Expand all" onClick={expandAll}>
           <ChevronsUpDown className="size-4" aria-hidden />
         </Button>
+        <Button
+          variant={picking ? "secondary" : "outline"}
+          className="h-11 gap-2 md:h-8"
+          aria-pressed={picking}
+          title="Select several points to ask about them or group them (or Shift-click)"
+          onClick={() => {
+            if (picking) return stopPicking();
+            setPicking(true);
+            if (selectedId) setPicked(new Set([selectedId]));
+            setSelectedId(null);
+          }}
+        >
+          <ListChecks className="size-4" aria-hidden /> Select
+        </Button>
+        {nudged && view === "map" && (
+          <Button variant="ghost" className="h-11 gap-2 md:h-8" title="Put every point back in its automatic place" disabled={editor.locked} onClick={editor.tidy}>
+            <Wand2 className="size-4" aria-hidden /> Tidy up
+          </Button>
+        )}
         {!wide && (
           <Button variant="outline" className="h-11 gap-2" onClick={() => setSheetOverview(true)}>
             <PanelRight className="size-4" aria-hidden /> <span className="max-[360px]:sr-only">Overview</span>
@@ -397,21 +495,43 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
         </nav>
       )}
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p className="text-xs text-muted-foreground">
+          {root.subtopics.length === 0
+            ? "Start here: tap the point, then “Add subtopics”."
+            : view === "map" && !phone
+              ? "Click a point to ask or add. Drag to move it. Shift-click several to ask about them or group them."
+              : "Tap a point to ask or add. Use Select to ask about several."}
+        </p>
+        {usedKinds.length > 1 && (
+          <ul aria-label="Point types" className="flex flex-wrap gap-x-3">
+            {usedKinds.map((kind) => (
+              <li key={kind}>
+                <KindBadge kind={kind} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {!fullScreenMap && selectionBar}
+
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
         <div className="min-w-0">
           {view === "map" && !phone ? (
             canvas("h-[72dvh] min-h-[420px]")
           ) : (
-            <OutlineView root={shownRoot} selectedId={selectedId} collapsed={collapsed} onSelect={setSelectedId} onToggle={toggle} />
+            <OutlineView root={shownRoot} selectedId={selectedId} collapsed={collapsed} onSelect={setSelectedId} onToggle={toggle} picking={picking} picked={picked} onPick={pick} />
           )}
         </div>
         {wide && (
           <aside
-            aria-label={controller ? "Selected point" : "Map overview"}
+            aria-label={controller ? "Selected point" : showSelection ? "Selected points" : "Map overview"}
             className="max-h-[72dvh] min-h-[420px] overflow-y-auto rounded-lg border border-border bg-card p-4"
             onKeyDown={(event) => {
               const typing = event.target instanceof HTMLElement && event.target.closest("input, textarea, select");
-              if (event.key === "Escape" && !typing) setSelectedId(null);
+              if (event.key !== "Escape" || typing) return;
+              setSelectedId(null);
+              if (showSelection) stopPicking();
             }}
           >
             {panel}
@@ -457,6 +577,7 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
                 </Button>
               </div>
             )}
+            {picking && <div className="px-2 pt-2">{selectionBar}</div>}
             {canvas("min-h-0 flex-1 rounded-none border-0 [&_[class*=controls]>button]:size-11! [&_[class*=controls]_svg]:max-h-4! [&_[class*=controls]_svg]:max-w-4!")}
           </DialogContent>
         </Dialog>
@@ -478,6 +599,7 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
               { label: "Rename map", icon: Pencil, run: () => setRenameAfterClose(true) },
               { label: "Copy outline", icon: Copy, run: copyMap },
               { label: "Download", icon: Download, run: downloadMap },
+              ...(nudged ? [{ label: "Tidy up layout", icon: Wand2, run: editor.tidy }] : []),
               { label: "Expand all branches", icon: ChevronsUpDown, run: expandAll },
               { label: "Collapse all branches", icon: ChevronsDownUp, run: collapseAll },
             ].map(({ label, icon: Icon, run }) => (
@@ -510,11 +632,12 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
 
       {!wide && (
         <Sheet
-          open={controller !== null || sheetOverview}
+          open={controller !== null || sheetOverview || (showSelection && selectionOpen)}
           onOpenChange={(open) => {
             if (open) return;
             setSelectedId(null);
             setSheetOverview(false);
+            setSelectionOpen(false);
           }}
         >
           <SheetContent
@@ -527,8 +650,8 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
                 : "w-full overflow-y-auto px-4 pb-8 pt-12 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
             }
           >
-            <SheetTitle className="sr-only">{controller ? controller.node.title : "Map overview"}</SheetTitle>
-            <SheetDescription className="sr-only">Tools for this {controller ? "point" : "map"}</SheetDescription>
+            <SheetTitle className="sr-only">{controller ? controller.node.title : showSelection ? "Selected points" : "Map overview"}</SheetTitle>
+            <SheetDescription className="sr-only">Tools for this {controller ? "point" : showSelection ? "selection" : "map"}</SheetDescription>
             {panel}
           </SheetContent>
         </Sheet>

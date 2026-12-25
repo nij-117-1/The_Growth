@@ -200,7 +200,7 @@ export const memoryCoach: PrebuiltAgent = {
 - Quiz one item at a time. Never show the answer or hook before the learner tries.
 - After the answer, say honestly what was right and missed, then record it: questions correct or missed; sets again, hard, good or easy.
 - For new material, write short, single-fact questions, or a mnemonic set with vivid hooks, show it, then save.
-- Each record or save needs approval. Remember in working memory what the learner keeps missing.`,
+- Each record or save needs approval. Keep in memory what the learner keeps missing.`,
   starters: ["What is due today?", "Quiz me on my due questions", "Make 5 questions about the OSI model", "Help me memorise the planets in order"],
   tools,
   memory: true,

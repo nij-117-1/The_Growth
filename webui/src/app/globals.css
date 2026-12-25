@@ -7,6 +7,19 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Point types on knowledge maps. */
+  --kind-topic: var(--primary);
+  --kind-prerequisite: oklch(0.58 0.16 300);
+  --kind-explanation: oklch(0.58 0.16 230);
+  --kind-example: oklch(0.58 0.16 190);
+  --kind-task: oklch(0.58 0.16 70);
+  --kind-project: oklch(0.58 0.16 35);
+  --kind-note: oklch(0.58 0.16 100);
+  --kind-question: oklch(0.58 0.16 330);
+  --kind-application: oklch(0.58 0.16 150);
+  --kind-tradeoff: oklch(0.58 0.16 270);
+  --kind-counterexample: oklch(0.58 0.16 15);
+
   /* Shared navbar height token. Must live on :root (not inline on <header>)
      so sibling subtrees like the fixed Sidebar can resolve it. */
   --navbar-height: calc(4rem + env(safe-area-inset-top, 0px));
@@ -74,6 +87,18 @@
 }
 
 .dark {
+  --kind-topic: var(--primary);
+  --kind-prerequisite: oklch(0.74 0.14 300);
+  --kind-explanation: oklch(0.74 0.14 230);
+  --kind-example: oklch(0.74 0.14 190);
+  --kind-task: oklch(0.74 0.14 70);
+  --kind-project: oklch(0.74 0.14 35);
+  --kind-note: oklch(0.74 0.14 100);
+  --kind-question: oklch(0.74 0.14 330);
+  --kind-application: oklch(0.74 0.14 150);
+  --kind-tradeoff: oklch(0.74 0.14 270);
+  --kind-counterexample: oklch(0.74 0.14 15);
+
   --background: oklch(0.2046 0 0);
   --foreground: oklch(0.9219 0 0);
   --card: oklch(0.2686 0 0);

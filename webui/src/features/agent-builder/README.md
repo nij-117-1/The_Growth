@@ -17,6 +17,15 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
 - Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
 
+## Memory, profile, and dashboard
+
+- Markdown files per user (`lib/memory-store.ts`): a folder per agent (`MEMORY.md` plus `topics/`), a shared `profile.md`, and a shared noticeboard (`dashboard.md` and `notes.md`). The user can edit shared files by hand or with AI (a reviewed diff). Every write goes through `changeFile`, which logs it so it can be undone.
+- Rules (paths, exact-text edits, limits, dashboard format, switches) are pure, in `lib/memory-text.ts` (tested by `memory-text.test.ts`).
+- Built-in agents allow all three; saved agents only what the admin allows. Each user switches them per agent. Personal and remote agents have none.
+- Tools (`lib/memory-tools.ts`) run without approval and get the username when the runtime is built. An agent that uses them has one runtime per user.
+- The old working memory is copied into `MEMORY.md` on first use and left in place. Sub-agents' old memory is not copied.
+- Pages: `/agent-builder/memory`, `/profile`, `/dashboard`.
+
 ## Personal agents
 
 - A user's own instructions and model settings, with no tools (`lib/personal-model.ts`, `lib/personal-store.ts`). Only their owner can see or run them, so any signed-in user may create them.

@@ -15,6 +15,7 @@ export function newNode(title: string, extra: Partial<Omit<KnowledgeNode, "title
     kind: "topic",
     origin: "learner",
     pinned: false,
+    done: false,
     subtopics: [],
     ...extra,
   };
@@ -74,7 +75,8 @@ export function canReceive(root: KnowledgeNode, id: string, targetId: string): b
 export function moveNode(root: KnowledgeNode, id: string, targetId: string): KnowledgeNode {
   const chain = chainTo(root, id);
   if (!canReceive(root, id, targetId) || !chain || chain.at(-2)?.id === targetId) return root;
-  const node = chain[chain.length - 1];
+  // A drag offset belongs to the old place.
+  const node = { ...chain[chain.length - 1], offset: undefined };
   return updateNode(removeNode(root, id), targetId, (target) => ({
     ...target,
     subtopics: [...target.subtopics, node],
@@ -100,7 +102,7 @@ export function mergeNodes(root: KnowledgeNode, fromId: string, intoId: string, 
     notes: joinText(target.notes, from.notes, limits.notes),
     summary: joinText(target.summary, from.summary, limits.summary),
     pinned: target.pinned || from.pinned,
-    subtopics: [...target.subtopics, ...from.subtopics],
+    subtopics: [...target.subtopics, ...from.subtopics.map((child) => ({ ...child, offset: undefined }))],
   }));
 }
 
@@ -140,4 +142,37 @@ export function addChildren(root: KnowledgeNode, parentId: string, children: Kno
     });
     return fresh.length ? { ...parent, subtopics: [...parent.subtopics, ...fresh] } : parent;
   });
+}
+
+/** Puts the given points into a group, or takes them out of any group when `groupId` is undefined. */
+export function setGroup(root: KnowledgeNode, ids: ReadonlySet<string>, groupId: string | undefined): KnowledgeNode {
+  const walk = (node: KnowledgeNode): KnowledgeNode => {
+    const subtopics = node.subtopics.map(walk);
+    const changed = subtopics.some((child, index) => child !== node.subtopics[index]);
+    const next = changed ? { ...node, subtopics } : node;
+    return ids.has(node.id) && node.groupId !== groupId ? { ...next, groupId } : next;
+  };
+  return walk(root);
+}
+
+/**
+ * Drags points by (dx, dy). A branch moves with its parent, so a listed point under another listed
+ * point is not moved a second time.
+ */
+export function shiftNodes(root: KnowledgeNode, ids: ReadonlySet<string>, dx: number, dy: number): KnowledgeNode {
+  const walk = (node: KnowledgeNode): KnowledgeNode => {
+    if (ids.has(node.id)) {
+      const x = Math.round((node.offset?.x ?? 0) + dx);
+      const y = Math.round((node.offset?.y ?? 0) + dy);
+      return { ...node, offset: { x, y } };
+    }
+    const subtopics = node.subtopics.map(walk);
+    return subtopics.some((child, index) => child !== node.subtopics[index]) ? { ...node, subtopics } : node;
+  };
+  return walk(root);
+}
+
+/** Drops every manual position, so the map is laid out automatically again. */
+export function clearOffsets(root: KnowledgeNode): KnowledgeNode {
+  return { ...root, offset: undefined, subtopics: root.subtopics.map(clearOffsets) };
 }

@@ -7,7 +7,8 @@
 import { createContext } from "react";
 
 export interface MindMapActions {
-  onOpen: (path: string[]) => void;
+  /** `additive` is set for Shift, Ctrl or Cmd clicks, which pick several points. */
+  onOpen: (path: string[], additive: boolean) => void;
   onToggleCollapse: (nodeId: string) => void;
 }
 

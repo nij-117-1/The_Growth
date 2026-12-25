@@ -172,7 +172,8 @@ interface PausedToolCall {
 /** Tool calls the agent is paused on in this thread. Empty if the agent runtime can't load. */
 async function listPausedToolCalls(config: AgentConfig, threadId: string, resourceId: string) {
   try {
-    const agent = await getRuntimeAgent(config);
+    // resourceId is "<agentId>:<username>" (memoryResourceId).
+    const agent = await getRuntimeAgent(config, resourceId.slice(config.id.length + 1));
     const { runs } = await agent.listSuspendedRuns({ threadId, resourceId });
     return runs.flatMap((run) =>
       run.toolCalls.flatMap((call): PausedToolCall[] =>

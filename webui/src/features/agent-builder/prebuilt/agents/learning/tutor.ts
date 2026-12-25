@@ -73,6 +73,7 @@ The learner's own material:
     { label: "Quiz me", message: "Quiz me on what we just covered." },
   ],
   keyConcepts: true,
+  memory: true,
   math: true,
   usesMasterSubject: true,
 };

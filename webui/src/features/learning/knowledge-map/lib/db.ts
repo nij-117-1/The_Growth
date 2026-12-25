@@ -94,6 +94,8 @@ export async function createMap(
     subject,
     root: imported ? { ...imported.root, title: subject } : newNode(subject),
     ...(imported ? { source: imported.source } : {}),
+    groups: [],
+    guide: "",
     createdAt: now,
     updatedAt: now,
     version: 0,
@@ -123,6 +125,7 @@ export async function saveMap(username: string, next: KnowledgeMap, expectedVers
         // Fixed at creation, whatever the client sends.
         masterSubjectId: stored.masterSubjectId,
         createdAt: stored.createdAt,
+        guide: stored.guide,
         version: stored.version + 1,
       };
       file.maps[index] = saved;
@@ -138,5 +141,12 @@ export async function saveMap(username: string, next: KnowledgeMap, expectedVers
 export async function deleteMap(username: string, id: string): Promise<void> {
   await updateFile(username, (file) => {
     file.maps = file.maps.filter((map) => map.id !== id);
+  });
+}
+
+/** Stores the AI guide. The version is left alone, so an open editor can still save. */
+export async function setMapGuide(username: string, id: string, guide: string): Promise<void> {
+  await updateFile(username, (file) => {
+    file.maps = file.maps.map((map) => (map.id === id ? { ...map, guide } : map));
   });
 }

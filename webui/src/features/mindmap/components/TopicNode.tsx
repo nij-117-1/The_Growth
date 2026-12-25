@@ -8,7 +8,7 @@
 
 import { memo, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { CheckCircle2, ChevronDown, ChevronRight, Circle, Pin } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "../lib/layout";
 import { MindMapContext } from "./mindmap-context";
@@ -21,21 +21,27 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
 
   return (
     <div
-      style={{ width: NODE_WIDTH, minHeight: NODE_HEIGHT }}
+      style={{
+        width: NODE_WIDTH,
+        minHeight: NODE_HEIGHT,
+        ...(data.accent ? { borderLeftColor: data.accent, borderLeftWidth: 5, borderLeftStyle: "solid" as const } : {}),
+      }}
       className={cn(
         "flex items-stretch gap-1 rounded-lg border bg-card p-2 text-card-foreground shadow-sm transition-colors",
         data.depth === 1 ? "border-primary/40" : "border-border",
         isSelected && "ring-2 ring-ring",
         data.done && "bg-muted/40",
-        data.tentative && "border-dashed bg-muted/30",
+        data.tentative && "border-dashed",
+        data.picked && "bg-primary/10 ring-2 ring-primary",
       )}
     >
       <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
       <button
         type="button"
-        className="nodrag flex min-w-0 flex-1 items-start gap-2 text-left"
-        onClick={() => onOpen(data.path)}
-        aria-label={[`Open ${data.title}`, data.tag, data.pinned && "crux", data.tentative && "not yet explored"].filter(Boolean).join(", ")}
+        // Not "nodrag": the card is dragged by its title. A press without movement is still a click.
+        className="flex min-w-0 flex-1 items-start gap-2 text-left"
+        onClick={(event) => onOpen(data.path, event.shiftKey || event.ctrlKey || event.metaKey)}
+        aria-label={[`Open ${data.title}`, data.tag, data.pinned && "crux", data.tentative && "not yet explored", data.finished && "done", data.picked && "selected"].filter(Boolean).join(", ")}
       >
         {data.showDone &&
           (data.done ? (
@@ -43,9 +49,14 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
           ) : (
             <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
           ))}
+        {data.finished && <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />}
         {data.pinned && <Pin className="mt-0.5 size-3.5 shrink-0 fill-primary text-primary" aria-hidden />}
         <span className="min-w-0">
-          {data.tag && <span className="block text-[10px] font-medium uppercase leading-tight text-muted-foreground">{data.tag}</span>}
+          {data.tag && (
+            <span className="block text-[10px] font-semibold uppercase leading-tight text-muted-foreground" style={data.accent ? { color: data.accent } : undefined}>
+              {data.tag}
+            </span>
+          )}
           <span
             className={cn(
               "text-sm leading-snug",
@@ -83,6 +94,17 @@ export function RootNode({ data }: NodeProps<Node<{ title: string }, "root">>) {
     >
       <Handle type="source" position={Position.Right} className="!bg-primary" />
       <span className="line-clamp-2 text-sm font-bold">{data.title}</span>
+    </div>
+  );
+}
+
+/** The box behind a group. Only its title bar takes the pointer, so the canvas still pans inside it. */
+export function GroupNode({ data }: NodeProps<Node<{ title: string }, "cluster">>) {
+  return (
+    <div className="pointer-events-none size-full rounded-xl border-2 border-dashed border-primary/40 bg-primary/5">
+      <div className="cluster-handle pointer-events-auto cursor-grab truncate rounded-t-xl bg-primary/10 px-3 py-1.5 text-xs font-semibold active:cursor-grabbing">
+        {data.title}
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { findAtPath, flattenNodes, mapAtPath, titlesAlongPath } from "@/features
 import { newNode } from "../lib/node-ops";
 import { getMap, saveMap } from "../lib/db";
 import { generateBranches } from "../lib/generate";
+import { ensureGuide } from "../lib/guide";
 import { ExpandKnowledgeNodeInputSchema, MAX_MAP_NODES, NOTES_MAX, TITLE_MAX, type ExpandKnowledgeNodeResult, type KnowledgeNode } from "../types";
 
 /**
@@ -59,17 +60,23 @@ async function expand(
     throw new Error(`A map can hold ${MAX_MAP_NODES} nodes. Remove some before adding more.`);
   }
 
-  const notes = [node.notes, input.text].filter(Boolean).join("\n\n");
+  let notes = [node.notes, input.text].filter(Boolean).join("\n\n");
   if (notes.length > NOTES_MAX) {
     throw new Error("The notes on this point are full. Shorten them, then add branches again.");
   }
 
-  const { branches: titles, question } = await generateBranches({
-    map_subject: map.subject,
-    path_titles: titlesAlongPath(topics, input.path),
-    existing_titles: existingTitles,
-    learner_text: input.text,
-  });
+  const guide = await ensureGuide(identity.username, map);
+  const { branches: titles, question, isRequest } = await generateBranches(
+    {
+      map_subject: map.subject,
+      path_titles: titlesAlongPath(topics, input.path),
+      existing_titles: existingTitles,
+      learner_text: input.text,
+    },
+    guide,
+  );
+  // A question or request is not something the learner knows: keep it out of their notes.
+  if (isRequest) notes = node.notes;
 
   // Skip titles the node already has, then cap the batch so the map stays within its limit.
   const seen = new Set(node.subtopics.map((child) => child.title.trim().toLowerCase()));
@@ -83,7 +90,7 @@ async function expand(
   const room = Math.max(0, MAX_MAP_NODES - currentTotal);
   const added: KnowledgeNode[] = fresh
     .slice(0, room)
-    .map((title) => newNode(title));
+    .map((title) => newNode(title, isRequest ? { origin: "ai" } : {}));
 
   // Nothing new to keep: the learner's text stays in the box so they can add detail to it.
   if (added.length === 0) return { ok: true, added: 0, question, map };

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
 import { Check, ChevronRight, CircleAlert, Loader2, ShieldAlert, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MemoryChangeView, memoryChangeOf } from "./memory-change";
 import { cn } from "@/lib/utils";
 
 interface ToolCallCardProps {
@@ -123,6 +124,7 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
   const needsUserDecision = part.state === "approval-requested" && Boolean(approvalId);
   const output = part.state === "output-available" ? part.output : undefined;
   const change = changeOf(output);
+  const memoryChange = memoryChangeOf(name, output);
   const errorText = part.state === "output-error" ? part.errorText : undefined;
 
   return (
@@ -147,7 +149,9 @@ export function ToolCallCard({ part, waitingForAdmin, onApproval }: ToolCallCard
         </details>
       )}
 
-      {change && (
+      {memoryChange && <MemoryChangeView change={memoryChange} />}
+
+      {change && !memoryChange && (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 break-words text-sm">
           {change.message}
           {change.link && (

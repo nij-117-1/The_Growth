@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { NOTES_MAX } from "../../types";
 import { NodeMarkdown } from "../NodeMarkdown";
+import { KnowForm } from "./BranchesTab";
 import type { NodeController } from "./controller";
 
 export function NotesTab({ c }: { c: NodeController }) {
@@ -14,6 +15,7 @@ export function NotesTab({ c }: { c: NodeController }) {
 
   return (
     <div className="space-y-5">
+      <KnowForm c={c} />
       <section aria-labelledby="notes-title" className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 id="notes-title" className="text-sm font-semibold">

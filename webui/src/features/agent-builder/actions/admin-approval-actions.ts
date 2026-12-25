@@ -82,7 +82,10 @@ export async function decideAdminApproval(input: {
   if (!config) return { ok: false, error: "This agent no longer exists." };
 
   try {
-    const agent = await getRuntimeAgent(config);
+    // The run continues for the person who started it, not for the admin.
+    const { runs } = await (await getRuntimeAgent(config)).listSuspendedRuns();
+    const owner = runs.find((run) => run.runId === input.runId)?.resourceId?.slice(config.id.length + 1);
+    const agent = await getRuntimeAgent(config, owner);
     const reason = input.reason?.trim();
     const stream = await agent.resumeStream(
       { approved: input.approved, ...(reason ? { reason } : {}) },

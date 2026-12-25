@@ -89,6 +89,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [instructions, setInstructions] = useState(agent?.instructions ?? seed?.instructions ?? "");
   const [starters, setStarters] = useState(agent?.starters?.join("\n") ?? "");
   const [memory, setMemory] = useState(agent?.memoryEnabled ?? false);
+  const [profile, setProfile] = useState(agent?.profileEnabled ?? false);
+  const [dashboard, setDashboard] = useState(agent?.dashboardEnabled ?? false);
   const [subAgentIds, setSubAgentIds] = useState<string[]>(agent?.subAgentIds ?? []);
   const [skills, setSkills] = useState<SkillRow[]>(() =>
     (agent?.skills ?? seed?.skills ?? []).map((skill, index) => ({ ...skill, id: `saved-${index}` })),
@@ -155,6 +157,10 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     subAgentIds.forEach((id) => formData.append("subAgentIds", id));
     if (memory) formData.set("memoryEnabled", "on");
     else formData.delete("memoryEnabled");
+    if (profile) formData.set("profileEnabled", "on");
+    else formData.delete("profileEnabled");
+    if (dashboard) formData.set("dashboardEnabled", "on");
+    else formData.delete("dashboardEnabled");
 
     startTransition(async () => {
       try {
@@ -337,14 +343,20 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
           </Panel>
 
           <Panel>
-            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory}>
-              <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
-                <input type="checkbox" checked={memory} onChange={(event) => edit(setMemory)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
-                <span className="min-w-0">
-                  <span className="block font-medium">Remember users across chats</span>
-                  <span className="block text-muted-foreground">Keeps a short note about each user (name, preferences, goals). Users can view and edit it.</span>
-                </span>
-              </label>
+            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard}>
+              {[
+                { label: "Allow memory", help: "Keeps notes about each user in this agent's own files. Users can see, edit, and turn it off.", on: memory, set: setMemory },
+                { label: "Allow profile", help: "Reads and updates the user's shared profile. It can reach this agent's tools.", on: profile, set: setProfile },
+                { label: "Allow dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
+              ].map((ability) => (
+                <label key={ability.label} className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
+                  <input type="checkbox" checked={ability.on} onChange={(event) => edit(ability.set)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{ability.label}</span>
+                    <span className="block text-muted-foreground">{ability.help}</span>
+                  </span>
+                </label>
+              ))}
 
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Tools (MCP servers)</h3>

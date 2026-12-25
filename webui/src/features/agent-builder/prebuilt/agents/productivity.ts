@@ -25,6 +25,7 @@ export const PRODUCTIVITY_AGENTS: PrebuiltAgent[] = [
       "Remind me to drink water every 2 hours",
     ],
     tools: ({ username }) => taskTools(username),
+    memory: true,
   },
   {
     id: "builtin-habit-coach",

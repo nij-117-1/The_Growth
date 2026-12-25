@@ -1,0 +1,60 @@
+/** The three per-agent switches: memory, profile and dashboard. */
+"use client";
+
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { setAgentAbility } from "../../actions/memory-actions";
+import { ABILITIES, type Abilities, type Ability } from "../../lib/memory-text";
+
+const TEXT: Record<Ability, { label: string; help: string }> = {
+  memory: { label: "Enable memory", help: "The agent keeps its own notes about you." },
+  profile: { label: "Enable profile", help: "The agent reads your shared profile." },
+  dashboard: { label: "Enable dashboard", help: "The agent reads and adds dashboard items." },
+};
+
+interface AbilitySwitchesProps {
+  agentId: string;
+  allowed: Abilities;
+  on: Abilities;
+  onChanged: (ability: Ability, on: boolean) => void;
+}
+
+export function AbilitySwitches({ agentId, allowed, on, onChanged }: AbilitySwitchesProps) {
+  const [pending, setPending] = useState<{ ability: Ability; value: boolean } | null>(null);
+  const [busy, startBusy] = useTransition();
+
+  function toggle(ability: Ability, value: boolean) {
+    setPending({ ability, value });
+    startBusy(async () => {
+      try {
+        const result = await setAgentAbility(agentId, ability, value);
+        if (result.ok) onChanged(ability, value);
+        else toast.error(result.error);
+      } catch {
+        toast.error("Could not save the switch. Try again.");
+      }
+      setPending(null);
+    });
+  }
+
+  return (
+    <div className="divide-y rounded-lg border">
+      {ABILITIES.map((ability) => (
+        <label key={ability} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{TEXT[ability].label}</span>
+            <span className="block text-xs text-muted-foreground">
+              {allowed[ability] ? TEXT[ability].help : "The admin has not allowed this in the agent's setup."}
+            </span>
+          </span>
+          <Switch
+            checked={pending?.ability === ability ? pending.value : on[ability]}
+            onCheckedChange={(value) => toggle(ability, value)}
+            disabled={!allowed[ability] || busy}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}

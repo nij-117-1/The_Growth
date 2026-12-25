@@ -58,8 +58,11 @@ export interface AgentConfig {
   mcpServers: McpServerConfig[];
   /** Other saved agents this agent can hand work to, as sub-agents. */
   subAgentIds: string[];
-  /** Keeps a working memory per user that the agent reads and updates across chats. Off by default. */
+  /** Allows memory files per user (lib/memory-store.ts). Off by default. */
   memoryEnabled: boolean;
+  /** Allows reading and updating the user's shared profile and dashboard. Off by default. */
+  profileEnabled?: boolean;
+  dashboardEnabled?: boolean;
   skills: SkillConfig[];
   /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
   starters: string[];
@@ -80,7 +83,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -132,6 +135,8 @@ async function readAll(): Promise<AgentConfig[]> {
       mcpServers: (agent.mcpServers ?? []).map((server) => ({ ...server, approvals: server.approvals ?? {} })),
       subAgentIds: agent.subAgentIds ?? [],
       memoryEnabled: agent.memoryEnabled ?? false,
+      profileEnabled: agent.profileEnabled ?? false,
+      dashboardEnabled: agent.dashboardEnabled ?? false,
       skills: agent.skills ?? [],
       starters: agent.starters ?? [],
     }));

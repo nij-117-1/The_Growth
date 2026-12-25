@@ -317,7 +317,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               key={activeAgent.id}
               agentId={activeAgent.id}
               agentName={activeAgent.name}
-              enabled={activeAgent.memoryEnabled}
+              personal={Boolean(activeAgent.personal)}
               open={memoryOpen}
               onOpenChange={(open) => (open ? setMemoryOpen(true) : memoryLayer.leave())}
             />

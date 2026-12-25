@@ -6,7 +6,19 @@
 import { z } from "zod";
 
 /** What a branch is in relation to its parent. */
-export const NODE_KINDS = ["topic", "prerequisite", "counterexample", "tradeoff", "application", "question"] as const;
+export const NODE_KINDS = [
+  "topic",
+  "prerequisite",
+  "explanation",
+  "example",
+  "task",
+  "project",
+  "note",
+  "question",
+  "application",
+  "tradeoff",
+  "counterexample",
+] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
 export const KIND_LABEL: Record<NodeKind, string> = {
@@ -15,8 +27,16 @@ export const KIND_LABEL: Record<NodeKind, string> = {
   counterexample: "Counterexample",
   tradeoff: "Trade-off",
   application: "Application",
-  question: "Open question",
+  question: "Question",
+  explanation: "Explanation",
+  example: "Example",
+  task: "Task",
+  project: "Project",
+  note: "Note",
 };
+
+/** Kinds that can be ticked off. */
+export const DOABLE_KINDS: readonly NodeKind[] = ["task", "project"];
 
 /** Who put a node on the map. Only "learner" nodes, or nodes with notes, count as the learner's knowledge. */
 export const NODE_ORIGINS = ["learner", "ai", "import"] as const;
@@ -35,6 +55,12 @@ export interface KnowledgeNode {
   origin: NodeOrigin;
   /** Marked by the learner as a crux: a point the rest depends on. */
   pinned: boolean;
+  /** A task or project the learner has finished. */
+  done: boolean;
+  /** The group this point belongs to, if any. */
+  groupId?: string;
+  /** How far the learner dragged this point from its automatic place. Its branches move with it. */
+  offset?: { x: number; y: number };
   subtopics: KnowledgeNode[];
 }
 
@@ -60,6 +86,9 @@ export const KnowledgeNodeSchema: z.ZodType<KnowledgeNode> = z.lazy(() =>
     kind: z.enum(NODE_KINDS).default("topic"),
     origin: z.enum(NODE_ORIGINS).default("learner"),
     pinned: z.boolean().default(false),
+    done: z.boolean().default(false),
+    groupId: z.string().max(100).optional(),
+    offset: z.object({ x: z.number().finite(), y: z.number().finite() }).optional(),
     subtopics: z.array(KnowledgeNodeSchema).default([]),
   }),
 ) as z.ZodType<KnowledgeNode>;
@@ -79,6 +108,14 @@ export const MapSourceSchema = z.object({
 });
 export type MapSource = z.infer<typeof MapSourceSchema>;
 
+/** A named set of points, drawn as one box on the canvas and moved together. */
+export const MapGroupSchema = z.object({ id: z.string().min(1).max(100), title: z.string().min(1).max(TITLE_MAX) });
+export type MapGroup = z.infer<typeof MapGroupSchema>;
+export const MAX_GROUPS = 30;
+
+/** Longest AI guide for a map. */
+export const GUIDE_MAX = 4000;
+
 export const KnowledgeMapSchema = z.object({
   id: z.string().min(1),
   owner: z.string().min(1),
@@ -87,6 +124,12 @@ export const KnowledgeMapSchema = z.object({
   subject: z.string().min(1, "Give the map a subject").max(SUBJECT_MAX),
   root: KnowledgeNodeSchema,
   source: MapSourceSchema.optional(),
+  groups: z.array(MapGroupSchema).max(MAX_GROUPS).default([]),
+  /**
+   * The tutor instructions written for this map and added to every AI call about it. Server-owned:
+   * a normal map save never changes it.
+   */
+  guide: z.string().max(GUIDE_MAX).default(""),
   createdAt: z.string(),
   updatedAt: z.string(),
   /**
@@ -149,21 +192,44 @@ export interface Suggestion {
   children: string[];
 }
 
+/** Most points one question can cover. */
+export const MAX_SELECTION = 12;
+
 export const ChatInputSchema = z.object({
   mapId: z.string().min(1),
-  nodeId: z.string().min(1),
+  /** One point, or several the learner selected to ask about together. */
+  nodeIds: z.array(z.string().min(1)).min(1).max(MAX_SELECTION),
   question: z.string().trim().min(1, "Write a question first.").max(QUESTION_MAX),
 });
+
+/** Most points one reply may propose. */
+export const MAX_PROPOSALS = 8;
+
+/** A point the assistant offers to add. */
+export const ProposalSchema = z.object({
+  title: z.string().min(1).max(TITLE_MAX),
+  kind: z.enum(NODE_KINDS).default("topic"),
+  detail: z.string().max(NODE_SUMMARY_MAX).default(""),
+  children: z.array(z.string().max(TITLE_MAX)).default([]),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
 
 export const ChatMessageSchema = z.object({
   id: z.string().min(1),
   role: z.enum(["user", "assistant"]),
   content: z.string().min(1).max(CHAT_MESSAGE_MAX),
   createdAt: z.string(),
-  /** Branch titles the assistant proposed. Assistant messages only. */
+  /** Titles proposed by replies saved before `proposals` existed. */
   branches: z.array(z.string().max(TITLE_MAX)).default([]),
+  proposals: z.array(ProposalSchema).default([]),
 });
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+
+export interface ChatReply {
+  messages: ChatMessage[];
+  /** True when the learner asked for the points to be added, so the editor adds them at once. */
+  addNow: boolean;
+}
 
 /** What to import. Ids are checked against the signed-in user's own data. */
 export const ImportRefSchema = z.discriminatedUnion("module", [

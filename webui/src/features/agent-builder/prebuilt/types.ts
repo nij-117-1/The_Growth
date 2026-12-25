@@ -46,7 +46,7 @@ export interface PrebuiltAgent {
   starters: string[];
   /** Built when the agent is loaded for a user. Make write tools with `writeTool`. */
   tools?: (context: PrebuiltContext) => Record<string, Tool>;
-  /** Keeps a working memory per user across chats. */
+  /** Memory is on by default. Every user can switch memory, profile and dashboard per agent. */
   memory?: boolean;
   settings?: ChatSettingField[];
   followUps?: FollowUp[];

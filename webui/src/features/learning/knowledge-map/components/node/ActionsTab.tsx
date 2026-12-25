@@ -7,12 +7,16 @@ import { Copy, Download, Focus, Import, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { KIND_LABEL, NODE_KINDS, type NodeKind } from "../../types";
 import { allNodes, canReceive, chainTo, pruneSuggestions, countNodes } from "../../lib/node-ops";
 import { branchToMarkdown } from "../../lib/outline";
 import { ImportDialog } from "../ImportDialog";
 import { Synthesis } from "../Synthesis";
 import { copyText, downloadText } from "../export";
 import type { NodeController } from "./controller";
+
+const SELECT =
+  "h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-8 max-md:text-base";
 
 export function ActionsTab({ c }: { c: NodeController }) {
   const { node, root, ui } = c;
@@ -32,6 +36,37 @@ export function ActionsTab({ c }: { c: NodeController }) {
 
   return (
     <div className="space-y-5">
+      {!isRoot && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Type and group</h3>
+          <Label htmlFor="point-kind" className="text-xs">
+            Type (sets the colour)
+          </Label>
+          <select id="point-kind" value={node.kind} disabled={c.locked} onChange={(event) => c.setKind(event.target.value as NodeKind)} className={SELECT}>
+            {NODE_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {KIND_LABEL[kind]}
+              </option>
+            ))}
+          </select>
+          {c.groups.length > 0 && (
+            <>
+              <Label htmlFor="point-group" className="text-xs">
+                Group
+              </Label>
+              <select id="point-group" value={node.groupId ?? ""} disabled={c.locked} onChange={(event) => c.setGroup(event.target.value || undefined)} className={SELECT}>
+                <option value="">No group</option>
+                {c.groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.title}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </section>
+      )}
+
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Make sense of it</h3>
         <Button type="button" variant="outline" className="h-11 sm:h-11 w-full justify-start gap-2 md:h-9" disabled={ui.busy !== null || c.locked} onClick={() => void c.synthesise()}>

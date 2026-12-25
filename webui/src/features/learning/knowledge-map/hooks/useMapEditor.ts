@@ -4,23 +4,28 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { askNodeAction, clearNodeChatsAction, getNodeChatAction, suggestBranchesAction, synthesiseBranchAction } from "../actions/assist";
+import { askAction, clearNodeChatsAction, getChatAction, suggestBranchesAction, synthesiseBranchAction } from "../actions/assist";
 import { expandKnowledgeNodeAction } from "../actions/expand";
 import { importBranchAction } from "../actions/import";
 import { saveMapAction } from "../actions/maps";
 import type { Confirmation } from "../components/ConfirmDialog";
-import { EMPTY_UI, type NodeBusy, type NodeController, type NodeUi } from "../components/node/controller";
+import { EMPTY_UI, type NodeBusy, type NodeController, type NodeUi, type ThreadController } from "../components/node/controller";
 import { MapSync, type MapChange, type MapSyncView } from "../lib/map-sync";
-import { addChildren, allNodes, countNodes, findNode, mergeNodes, moveNode, pruneSuggestions, removeNode, updateNode } from "../lib/node-ops";
-import { MAX_MAP_NODES, SUBJECT_MAX, TITLE_MAX, type KnowledgeMap, type KnowledgeNode } from "../types";
+import { addChildren, allNodes, clearOffsets, countNodes, findNode, mergeNodes, moveNode, newNode, pruneSuggestions, removeNode, setGroup, shiftNodes, updateNode } from "../lib/node-ops";
+import { MAX_GROUPS, MAX_MAP_NODES, SUBJECT_MAX, TITLE_MAX, type KnowledgeMap, type KnowledgeNode, type Proposal } from "../types";
 
 /** How long a delete, move, merge, or prune can be undone before it is saved. */
 const UNDO_MS = 8000;
 
 const OFFLINE = "Could not reach the server. Try again.";
+
+/** The key screen state is kept under: a point's id, or a selection's sorted ids. */
+function threadKey(ids: readonly string[]): string {
+  return ids.length === 1 ? ids[0] : `sel:${[...ids].sort().join(",")}`;
+}
 
 function removedIds(before: KnowledgeMap, after: KnowledgeMap): string[] {
   const kept = new Set(allNodes(after.root).map((node) => node.id));
@@ -38,7 +43,7 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
         onSaved: (before, after) => {
           // A removed point's chat goes only once the removal is saved, so undo keeps it.
           const gone = removedIds(before, after);
-          if (gone.length) void clearNodeChatsAction(after.id, gone).catch(() => {});
+          if (gone.length) void clearNodeChatsAction(after.id, gone, true).catch(() => {});
           // A subject change also changes the document title, which comes from the server page.
           if (before.subject !== after.subject) router.refresh();
         },
@@ -46,6 +51,9 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
   );
   const [states, setStates] = useState<Record<string, NodeUi>>({});
   const [confirmation, confirm] = useState<Confirmation | null>(null);
+
+  // Read by edits made after an AI call returns, which see an older render.
+  const growingRef = useRef(false);
 
   // Sends any unsaved edits if the learner leaves the page.
   useEffect(() => () => sync.flushNow(), [sync]);
@@ -77,13 +85,14 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
 
   /** Edits are refused while branches are being added, so a stale copy cannot overwrite them. */
   const blocked = (): boolean => {
-    if (!locked) return false;
-    toast.error(conflict ? "Resolve the change from the other window first." : "Wait for the branches to finish adding.");
+    const latestConflict = sync.snapshot().conflict;
+    if (!latestConflict && !growingRef.current) return false;
+    toast.error(latestConflict ? "Resolve the change from the other window first." : "Wait for the branches to finish adding.");
     return true;
   };
 
-  const undoable = (message: string, change: (node: KnowledgeNode) => KnowledgeNode) => {
-    const id = edit(change, UNDO_MS);
+  const undoable = (message: string, change: (node: KnowledgeNode) => KnowledgeNode, extra?: MapChange) => {
+    const id = edit(change, UNDO_MS, extra);
     toast(message, {
       duration: UNDO_MS,
       // Clickable even while the phone sheet (a modal) is open.
@@ -124,6 +133,147 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
     }
   }
 
+  /** Adds children under a point of the latest tree. Returns how many were added. */
+  function addUnder(parentId: string, children: KnowledgeNode[], canUndo = false): number {
+    if (blocked()) return 0;
+    const latest = sync.snapshot().map.root;
+    const parent = findNode(latest, parentId);
+    if (!parent) {
+      toast.error("That point no longer exists.");
+      return 0;
+    }
+    const added = countNodes(addChildren(parent, parentId, children)) - countNodes(parent);
+    if (added === 0) {
+      toast.info("Those points are already there.");
+      return 0;
+    }
+    const free = MAX_MAP_NODES - countNodes(latest);
+    if (added > free) {
+      toast.error(`A map can hold ${MAX_MAP_NODES} points. Only ${free} more fit.`);
+      return 0;
+    }
+    const message = `Added ${added} ${added === 1 ? "point" : "points"} under “${parent.title}”.`;
+    const change = (tree: KnowledgeNode) => addChildren(tree, parentId, children);
+    if (canUndo) undoable(message, change);
+    else {
+      edit(change);
+      toast.success(message);
+    }
+    return added;
+  }
+
+  const fromProposals = (proposals: Proposal[]): KnowledgeNode[] =>
+    proposals.map((item) =>
+      newNode(item.title, {
+        origin: "ai",
+        kind: item.kind,
+        summary: item.detail,
+        subtopics: item.children.map((title) => newNode(title, { origin: "ai" })),
+      }),
+    );
+
+  function thread(points: KnowledgeNode[]): ThreadController {
+    const ids = points.map((point) => point.id);
+    const key = threadKey(ids);
+    const ui = uiOf(key);
+    const about = points.length === 1 ? `“${points[0].title}”` : `these ${points.length} points`;
+
+    return {
+      points,
+      ui,
+      locked,
+      room,
+      patch: (change) => patch(key, change),
+      addProposals: (parentId, proposals) => void addUnder(parentId, fromProposals(proposals)),
+
+      load: async () => {
+        const failed = (message: string) => notify(key, "ask", "error", message);
+        setStates((current) => ({ ...current, [key]: { ...(current[key] ?? EMPTY_UI), notice: { ...current[key]?.notice, ask: undefined } } }));
+        try {
+          let result = await getChatAction(map.id, ids);
+          // A point added a moment ago may not be saved yet. Save, then ask again.
+          if (!result.ok && sync.snapshot().pending > 0 && (await sync.whenSaved())) result = await getChatAction(map.id, ids);
+          if (result.ok) patch(key, { chat: result.data });
+          else failed(result.error);
+        } catch {
+          failed(OFFLINE);
+        }
+      },
+
+      ask: (question) =>
+        run(key, "ask", async () => {
+          if (!ui.question.trim()) patch(key, { question });
+          const result = await askAction({ mapId: map.id, nodeIds: ids, question });
+          if (!result.ok) return notify(key, "ask", "error", `${result.error} Your question is still here.`);
+          const { messages, addNow } = result.data;
+          // Keep anything typed while waiting.
+          setStates((current) => {
+            const state = current[key] ?? EMPTY_UI;
+            return { ...current, [key]: { ...state, chat: messages, question: state.question.trim() === question ? "" : state.question } };
+          });
+          // The learner asked for the points to be created, so add them now, with an Undo.
+          const reply = messages.at(-1);
+          if (addNow && reply) {
+            const parent = ui.target && ids.includes(ui.target) ? ui.target : ids[0];
+            addUnder(parent, fromProposals(reply.proposals), true);
+          }
+        }),
+
+      clear: () =>
+        confirm({
+          title: `Clear the chat about ${about}?`,
+          description: "The messages are deleted. Notes and branches you added from them stay.",
+          action: "Clear chat",
+          run: () => {
+            void clearNodeChatsAction(map.id, [key]).then(
+              (result) => (result.ok ? patch(key, { chat: [] }) : toast.error(result.error)),
+              () => toast.error(OFFLINE),
+            );
+          },
+        }),
+    };
+  }
+
+  const createGroup = (ids: ReadonlySet<string>, title: string) => {
+    if (blocked() || ids.size === 0) return false;
+    const used = new Set(allNodes(root).filter((node) => !ids.has(node.id)).map((node) => node.groupId));
+    const kept = map.groups.filter((group) => used.has(group.id));
+    if (kept.length >= MAX_GROUPS) {
+      toast.error(`A map can hold ${MAX_GROUPS} groups.`);
+      return false;
+    }
+    const group = { id: crypto.randomUUID(), title: title.trim().slice(0, TITLE_MAX) || `Group ${kept.length + 1}` };
+    edit((tree) => setGroup(tree, ids, group.id), 0, (next) => ({
+      ...next,
+      groups: [...next.groups.filter((item) => kept.some((keep) => keep.id === item.id)), group],
+    }));
+    return true;
+  };
+
+  const renameGroup = (groupId: string, title: string) => {
+    const name = title.trim().slice(0, TITLE_MAX);
+    if (!name || blocked()) return;
+    edit((tree) => tree, 0, (next) => ({ ...next, groups: next.groups.map((group) => (group.id === groupId ? { ...group, title: name } : group)) }));
+  };
+
+  const ungroup = (groupId: string) => {
+    if (blocked()) return;
+    const members = new Set(allNodes(root).filter((node) => node.groupId === groupId).map((node) => node.id));
+    undoable("Group removed. Its points stay on the map.", (tree) => setGroup(tree, members, undefined), (next) => ({
+      ...next,
+      groups: next.groups.filter((group) => group.id !== groupId),
+    }));
+  };
+
+  const moveNodes = (ids: string[], dx: number, dy: number) => {
+    if (!blocked()) edit((tree) => shiftNodes(tree, new Set(ids), dx, dy));
+    // Not held for undo: "Tidy up" puts everything back.
+  };
+
+  const tidy = () => {
+    if (!blocked()) undoable("Positions reset to the automatic layout.", clearOffsets);
+  };
+
   function controller(chain: KnowledgeNode[]): NodeController {
     const node = chain[chain.length - 1];
     const id = node.id;
@@ -133,6 +283,8 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
       node,
       chain,
       root,
+      groups: map.groups,
+      thread: thread([node]),
       ui,
       locked,
       room,
@@ -150,20 +302,14 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
         if (!blocked()) edit((tree) => updateNode(tree, id, (current) => ({ ...current, title })));
       },
 
-      add: (children) => {
-        if (blocked()) return 0;
-        const added = countNodes(addChildren(node, id, children)) - countNodes(node);
-        if (added === 0) {
-          toast.info("Those points are already there.");
-          return 0;
-        }
-        if (added > room) {
-          toast.error(`A map can hold ${MAX_MAP_NODES} points. Only ${room} more fit.`);
-          return 0;
-        }
-        edit((tree) => addChildren(tree, id, children));
-        toast.success(`Added ${added} ${added === 1 ? "point" : "points"} under “${node.title}”.`);
-        return added;
+      add: (children) => addUnder(id, children),
+
+      setKind: (kind) => {
+        if (!blocked()) edit((tree) => updateNode(tree, id, (current) => ({ ...current, kind })));
+      },
+
+      setGroup: (groupId) => {
+        if (!blocked()) edit((tree) => setGroup(tree, new Set([id]), groupId));
       },
 
       remove: () => {
@@ -201,7 +347,10 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
       grow: () =>
         run(id, "grow", async () => {
           const path = chain.map((item) => item.id);
-          const result = await expandKnowledgeNodeAction(map.id, path, ui.know.trim(), sync.snapshot().map.version);
+          growingRef.current = true;
+          const result = await expandKnowledgeNodeAction(map.id, path, ui.know.trim(), sync.snapshot().map.version).finally(() => {
+            growingRef.current = false;
+          });
           if (!result.ok) {
             if (result.reason === "conflict") {
               sync.adopt(result.latest);
@@ -228,44 +377,6 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
           if (result.data.length === 0) notify(id, "suggest", "info", "No sound suggestions. Try another type or add a focus.");
         }),
 
-      loadChat: async () => {
-        const failed = (message: string) => notify(id, "ask", "error", message);
-        setStates((current) => ({ ...current, [id]: { ...(current[id] ?? EMPTY_UI), notice: { ...current[id]?.notice, ask: undefined } } }));
-        try {
-          let result = await getNodeChatAction(map.id, id);
-          // A point added a moment ago may not be saved yet. Save, then ask again.
-          if (!result.ok && sync.snapshot().pending > 0 && (await sync.whenSaved())) result = await getNodeChatAction(map.id, id);
-          if (result.ok) patch(id, { chat: result.data });
-          else failed(result.error);
-        } catch {
-          failed(OFFLINE);
-        }
-      },
-
-      ask: (question) =>
-        run(id, "ask", async () => {
-          const result = await askNodeAction({ mapId: map.id, nodeId: id, question });
-          if (!result.ok) return notify(id, "ask", "error", `${result.error} Your question is still here.`);
-          // Keep anything typed while waiting.
-          setStates((current) => {
-            const state = current[id] ?? EMPTY_UI;
-            return { ...current, [id]: { ...state, chat: result.data, question: state.question.trim() === question ? "" : state.question } };
-          });
-        }),
-
-      clearChat: () =>
-        confirm({
-          title: `Clear the chat about “${node.title}”?`,
-          description: "The messages are deleted. Notes and branches you added from them stay.",
-          action: "Clear chat",
-          run: () => {
-            void clearNodeChatsAction(map.id, [id]).then(
-              (result) => (result.ok ? patch(id, { chat: [] }) : toast.error(result.error)),
-              () => toast.error(OFFLINE),
-            );
-          },
-        }),
-
       synthesise: () =>
         run(id, "synthesise", async () => {
           const result = await synthesiseBranchAction(map.id, id);
@@ -287,5 +398,5 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
     };
   }
 
-  return { view, sync, locked, hasDrafts, uiOf, controller, renameSubject, confirmation, confirm };
+  return { view, sync, locked, hasDrafts, uiOf, controller, thread, createGroup, renameGroup, ungroup, moveNodes, tidy, renameSubject, confirmation, confirm };
 }

@@ -3,7 +3,7 @@
  *   node -e "require('jiti')(process.cwd())('./src/features/learning/knowledge-map/lib/node-ops.test.ts')"
  */
 import assert from "node:assert/strict";
-import { addChildren, coverage, findNode, mergeNodes, moveNode, newNode, pruneSuggestions, removeNode } from "./node-ops";
+import { addChildren, clearOffsets, coverage, findNode, mergeNodes, moveNode, newNode, pruneSuggestions, removeNode, setGroup, shiftNodes } from "./node-ops";
 import { explanationBranch, markdownToNodes, topicBranch } from "./import-content";
 import { branchToMarkdown } from "./outline";
 import { KnowledgeNodeSchema } from "../types";
@@ -60,4 +60,14 @@ const topic = topicBranch({ title: "T", whyItMatters: "w", keyIdeas: ["k"], expl
 assert.deepEqual(topic.children.map((n) => n.title), ["Key ideas", "Why it matters", "Think about"]);
 
 assert.match(branchToMarkdown("T", root), /- Idea \(AI suggestion\)/);
+// Groups and dragging: only the listed points change, and a child of a dragged point is not moved twice.
+const grouped = setGroup(root, new Set(["a", "b"]), "g");
+assert.equal(findNode(grouped, "b")?.groupId, "g");
+assert.equal(findNode(grouped, "leaf")?.groupId, undefined);
+assert.equal(findNode(setGroup(grouped, new Set(["a"]), undefined), "a")?.groupId, undefined);
+const shifted = shiftNodes(shiftNodes(root, new Set(["a", "leaf"]), 10, 5), new Set(["a"]), 1, 1);
+assert.deepEqual(findNode(shifted, "a")?.offset, { x: 11, y: 6 });
+assert.equal(findNode(shifted, "leaf")?.offset, undefined);
+assert.equal(findNode(clearOffsets(shifted), "a")?.offset, undefined);
+
 console.log("knowledge-map node-ops: all checks passed");

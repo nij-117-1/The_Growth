@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { createMap } from "../lib/db";
+import { writeGuideLater } from "../lib/guide";
 import { importAsNode, listImportOptions } from "../lib/sources";
 import { ImportRefSchema, type ActionResult, type ImportOptions, type KnowledgeNode } from "../types";
 
@@ -29,6 +30,7 @@ export async function createMapFromSourceAction(input: unknown): Promise<ActionR
   try {
     const { node, source } = await importAsNode(username, safeParse(ImportRefSchema, input, "Invalid import"));
     const map = await createMap(username, node.title, { root: node, source });
+    writeGuideLater(username, map);
     revalidatePath("/learning/knowledge-map");
     return { ok: true, data: { id: map.id } };
   } catch (error) {

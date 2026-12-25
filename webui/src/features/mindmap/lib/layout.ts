@@ -21,6 +21,12 @@ export interface MindMapNode {
   tentative?: boolean;
   /** A short label above the title, for example "Prerequisite". */
   tag?: string;
+  /** A CSS colour for the card's edge and tag, so types of point can be told apart. */
+  accent?: string;
+  /** A finished task. */
+  finished?: boolean;
+  /** Manual nudge from the automatic place. Descendants move with it. */
+  offset?: { x: number; y: number };
   subtopics: MindMapNode[];
 }
 
@@ -37,6 +43,16 @@ export interface TopicNodeData extends Record<string, unknown> {
   pinned: boolean;
   tentative: boolean;
   tag?: string;
+  accent?: string;
+  finished: boolean;
+  picked: boolean;
+}
+
+/** A named box drawn around some points. */
+export interface MindMapGroup {
+  id: string;
+  title: string;
+  memberIds: string[];
 }
 
 export interface MindMapLayoutInput {
@@ -47,9 +63,11 @@ export interface MindMapLayoutInput {
   selectedKey: string | null;
   /** Roadmaps show a done check. Knowledge maps do not. */
   showDone: boolean;
+  /** Points ticked for a question or a group. */
+  picked?: ReadonlySet<string>;
 }
 
-export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDone }: MindMapLayoutInput): {
+export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDone, picked }: MindMapLayoutInput): {
   nodes: Node[];
   edges: Edge[];
 } {
@@ -60,10 +78,13 @@ export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDo
 
   const nodes: Node[] = [];
   const edges: Edge[] = [];
+  const offsets = new Map<string, { x: number; y: number }>();
   if (rootTitle !== null) nodes.push({ id: ROOT_ID, type: "root", position: { x: 0, y: 0 }, data: { title: rootTitle } });
 
   const visit = (parentId: string, children: MindMapNode[], depth: number, parentPath: string[]) => {
     for (const child of children) {
+      const above = offsets.get(parentId) ?? { x: 0, y: 0 };
+      offsets.set(child.id, { x: above.x + (child.offset?.x ?? 0), y: above.y + (child.offset?.y ?? 0) });
       const path = [...parentPath, child.id];
       const isCollapsed = collapsed.has(child.id);
 
@@ -83,6 +104,9 @@ export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDo
         pinned: Boolean(child.pinned),
         tentative: Boolean(child.tentative),
         tag: child.tag,
+        accent: child.accent,
+        finished: Boolean(child.finished),
+        picked: Boolean(picked?.has(child.id)),
       };
       nodes.push({ id: child.id, type: "topic", position: { x: 0, y: 0 }, data });
       // Without a root box, the top-level nodes have no edge into the hidden placeholder.
@@ -100,7 +124,8 @@ export function buildMindMap({ rootTitle, topics, collapsed, selectedKey, showDo
   for (const node of nodes) {
     const placed = graph.node(node.id);
     if (!placed) continue;
-    node.position = { x: placed.x - NODE_WIDTH / 2, y: placed.y - NODE_HEIGHT / 2 };
+    const nudge = offsets.get(node.id);
+    node.position = { x: placed.x - NODE_WIDTH / 2 + (nudge?.x ?? 0), y: placed.y - NODE_HEIGHT / 2 + (nudge?.y ?? 0) };
   }
 
   return { nodes, edges };

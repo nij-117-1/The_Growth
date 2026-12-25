@@ -1,33 +1,28 @@
 // src/app/(authenticated)/agent-builder/memory/page.tsx
 /**
- * Memory page. Lists the agents and lets the signed-in user view and edit the
- * memory each agent keeps about them.
+ * Memory page. Lists the built-in and saved agents and lets the signed-in user
+ * switch what each may use, and view and edit the memory it keeps about them.
  */
 import { Brain } from "lucide-react";
+import { listMemoryAgents } from "@/features/agent-builder/actions/memory-actions";
+import { AgentMemoryManager } from "@/features/agent-builder/components/memory/agent-memory-manager";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
-import { AgentMemoryManager } from "@/features/agent-builder/components/memory/agent-memory-manager";
-import { listAgents } from "@/features/agent-builder/lib/agent-store";
 
 export const dynamic = "force-dynamic";
 
-export default async function AgentMemoryPage() {
-  const agents = (await listAgents()).map(({ id, name, description, memoryEnabled }) => ({
-    id,
-    name,
-    description,
-    memoryEnabled,
-  }));
+export default async function AgentMemoryPage({ searchParams }: { searchParams: Promise<{ agent?: string | string[] }> }) {
+  const [agents, { agent }] = await Promise.all([listMemoryAgents(), searchParams]);
 
   return (
     <div className={PHONE_PAGE}>
       <PageHeader
         icon={Brain}
         title="Agent Memory"
-        description="See and edit what each agent remembers about you. Agents with memory off don't keep anything."
+        description="See and edit what each agent remembers about you, and choose what it may use."
       />
 
-      <AgentMemoryManager agents={agents} />
+      <AgentMemoryManager agents={agents} initialAgentId={typeof agent === "string" ? agent : undefined} />
     </div>
   );
 }

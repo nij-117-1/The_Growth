@@ -1,6 +1,6 @@
 /**
- * Two ways to grow a point: write what you know (the model adds only what your text supports), or
- * ask for suggestions and pick the ones to keep. Suggestions are never added on their own.
+ * The points under this one: add by hand, or pick from typed suggestions. Also the "write what you
+ * know" form shown with the notes. Suggestions are never added on their own.
  */
 "use client";
 
@@ -18,60 +18,57 @@ import { KIND_LABEL, SUGGEST_MODES, type Suggestion } from "../../types";
 import type { NodeController } from "./controller";
 import { Notice, Working } from "./Notice";
 
-export function GrowTab({ c }: { c: NodeController }) {
+export function BranchesTab({ c }: { c: NodeController }) {
   const { node, ui, patch } = c;
   const busy = ui.busy !== null;
   const full = c.room === 0;
-  const canGrow = ui.know.trim().length > 0 && !busy && !c.locked && !full;
 
   return (
     <div className="space-y-5">
-      {full && (
+      {c.room === 0 && (
         <p role="status" className="text-sm text-destructive">
           This map is full. Delete or merge some points to add more.
         </p>
       )}
-
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (canGrow) void c.grow();
-        }}
-      >
-        <Label htmlFor="knowledge-text" className="text-sm font-semibold">
-          What do you already know about this?
-        </Label>
-        <p id="knowledge-text-hint" className="text-xs text-muted-foreground">
-          Your words become notes on this point, and the branches they support are added. Ctrl or Cmd + Enter sends.
-        </p>
-        <VoiceTextarea
-          id="knowledge-text"
-          value={ui.know}
-          onChange={(event) => patch({ know: event.target.value })}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault();
-              if (canGrow) void c.grow();
-            }
-          }}
-          rows={4}
-          maxLength={4000}
-          placeholder="For example: it is how a function gets its input and returns output…"
-          aria-describedby="knowledge-text-hint"
-          disabled={ui.busy === "grow"}
-        />
-        {ui.busy === "grow" && <Working>Adding branches from your text…</Working>}
-        <Notice value={ui.notice.grow} />
-        <Button type="submit" className="h-11 sm:h-11 w-full gap-2 md:h-9" disabled={!canGrow}>
-          <Sparkles className="size-4" aria-hidden /> Add branches from my words
-        </Button>
-      </form>
-
-      <section aria-labelledby="suggest-title" className="space-y-3 border-t border-border pt-4">
-        <h3 id="suggest-title" className="text-sm font-semibold">
-          Stuck? Get suggestions
+      <section aria-labelledby="by-hand-title" className="space-y-2">
+        <h3 id="by-hand-title" className="text-sm font-semibold">
+          Add your own subpoint
         </h3>
+        <AddPointForm
+          placeholder="Branch title…"
+          submitLabel="Add"
+          disabled={c.locked || full}
+          onSubmit={(title) => void c.add([newNode(title)])}
+        />
+      </section>
+      {node.subtopics.length > 0 && (
+        <section aria-labelledby="branches-title" className="space-y-1 border-t border-border pt-4">
+          <h3 id="branches-title" className="text-sm font-semibold">
+            Branches ({node.subtopics.length})
+          </h3>
+          <ul>
+            {node.subtopics.map((child) => (
+              <li key={child.id}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-11 w-full justify-between gap-2 whitespace-normal text-left md:min-h-8 max-md:min-h-11"
+                  onClick={() => c.select(child.id)}
+                >
+                  <span className="min-w-0 break-words">{child.title}</span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <details className="border-t border-border pt-4" open={node.subtopics.length === 0 || ui.suggestions !== null}>
+        <summary className="min-h-6 max-md:min-h-11 max-md:content-center cursor-pointer text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Get suggestions by type
+        </summary>
+        <div className="space-y-3 pt-3">
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">What to suggest</legend>
           {SUGGEST_MODES.map((mode) => (
@@ -114,43 +111,52 @@ export function GrowTab({ c }: { c: NodeController }) {
         {ui.busy === "suggest" && <Working>Thinking about this point…</Working>}
         <Notice value={ui.notice.suggest} />
         {ui.suggestions && ui.busy !== "suggest" && <Picker key={ui.suggestions.map((s) => s.title).join("|")} c={c} items={ui.suggestions} />}
-      </section>
-
-      {node.subtopics.length > 0 && (
-        <section aria-labelledby="branches-title" className="space-y-1 border-t border-border pt-4">
-          <h3 id="branches-title" className="text-sm font-semibold">
-            Branches ({node.subtopics.length})
-          </h3>
-          <ul>
-            {node.subtopics.map((child) => (
-              <li key={child.id}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-auto min-h-11 w-full justify-between gap-2 whitespace-normal text-left md:min-h-8 max-md:min-h-11"
-                  onClick={() => c.select(child.id)}
-                >
-                  <span className="min-w-0 break-words">{child.title}</span>
-                  <ChevronRight className="size-4 shrink-0" aria-hidden />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="by-hand-title" className="space-y-2 border-t border-border pt-4">
-        <h3 id="by-hand-title" className="text-sm font-semibold">
-          Add a branch by hand
-        </h3>
-        <AddPointForm
-          placeholder="Branch title…"
-          submitLabel="Add"
-          disabled={c.locked || full}
-          onSubmit={(title) => void c.add([newNode(title)])}
-        />
-      </section>
+        </div>
+      </details>
     </div>
+  );
+}
+
+export function KnowForm({ c }: { c: NodeController }) {
+  const { ui, patch } = c;
+  const canGrow = ui.know.trim().length > 0 && ui.busy === null && !c.locked && c.room > 0;
+
+  return (
+      <form
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canGrow) void c.grow();
+        }}
+      >
+        <Label htmlFor="knowledge-text" className="text-sm font-semibold">
+          What do you already know about this?
+        </Label>
+        <p id="knowledge-text-hint" className="text-xs text-muted-foreground">
+          What you know is saved as your notes, and branches are added from it. Ctrl or Cmd + Enter sends.
+        </p>
+        <VoiceTextarea
+          id="knowledge-text"
+          value={ui.know}
+          onChange={(event) => patch({ know: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              if (canGrow) void c.grow();
+            }
+          }}
+          rows={4}
+          maxLength={4000}
+          placeholder="For example: it is how a function gets its input and returns output…"
+          aria-describedby="knowledge-text-hint"
+          disabled={ui.busy === "grow"}
+        />
+        {ui.busy === "grow" && <Working>Adding branches from your text…</Working>}
+        <Notice value={ui.notice.grow} />
+        <Button type="submit" className="h-11 sm:h-11 w-full gap-2 md:h-9" disabled={!canGrow}>
+          <Sparkles className="size-4" aria-hidden /> Save and add branches
+        </Button>
+      </form>
   );
 }
 

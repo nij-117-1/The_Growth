@@ -8,18 +8,23 @@
 import { unstable_rethrow } from "next/navigation";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
-import { appendChat, deleteChats, readChat } from "../lib/chat-store";
-import { getMap } from "../lib/db";
-import { answerNodeQuestion, generateSuggestions, generateSynthesis, type NodeContext } from "../lib/generate";
+import { appendChat, chatKey, deleteChats, readChat } from "../lib/chat-store";
+import { getMap, setMapGuide } from "../lib/db";
+import { answerQuestion, generateSuggestions, generateSynthesis, type NodeContext } from "../lib/generate";
+import { ensureGuide, writeGuide } from "../lib/guide";
 import { chainTo } from "../lib/node-ops";
 import { branchToMarkdown } from "../lib/outline";
 import {
   CHAT_MESSAGE_MAX,
   ChatInputSchema,
+  GUIDE_MAX,
+  MAX_SELECTION,
   SuggestInputSchema,
   SYNTHESIS_MAX,
   type ActionResult,
   type ChatMessage,
+  type ChatReply,
+  type KnowledgeMap,
   type Suggestion,
 } from "../types";
 
@@ -32,10 +37,14 @@ async function result<T>(task: () => Promise<T>, fallback: string): Promise<Acti
   }
 }
 
-async function loadNode(mapId: string, nodeId: string) {
+async function loadMap(mapId: string) {
   const { username } = await validateIdentity();
   const map = await getMap(username, mapId);
   if (!map) throw new Error("This map no longer exists.");
+  return { username, map };
+}
+
+function nodeContext(map: KnowledgeMap, nodeId: string) {
   const chain = chainTo(map.root, nodeId);
   if (!chain) throw new Error("That point no longer exists. Refresh the page and try again.");
   const node = chain[chain.length - 1];
@@ -46,44 +55,81 @@ async function loadNode(mapId: string, nodeId: string) {
     existing_titles: [...node.subtopics, ...siblings.filter((item) => item.id !== node.id)].map((item) => item.title),
     notes: node.notes,
     summary: node.summary,
+    guide: map.guide,
   };
-  return { username, map, node, context };
+  return { node, context };
+}
+
+async function loadNode(mapId: string, nodeId: string) {
+  const { username, map } = await loadMap(mapId);
+  return { username, map, ...nodeContext(map, nodeId) };
 }
 
 export async function suggestBranchesAction(input: unknown): Promise<ActionResult<Suggestion[]>> {
   return result(async () => {
     const { mapId, nodeId, mode, depth, focus } = safeParse(SuggestInputSchema, input, "Invalid request");
-    const { context } = await loadNode(mapId, nodeId);
-    return generateSuggestions({ ...context, mode, depth, focus });
+    const { username, map, context } = await loadNode(mapId, nodeId);
+    const guide = await ensureGuide(username, map);
+    return generateSuggestions({ ...context, guide, mode, depth, focus });
   }, "Could not get suggestions.");
 }
 
-export async function getNodeChatAction(mapId: string, nodeId: string): Promise<ActionResult<ChatMessage[]>> {
+export async function getChatAction(mapId: string, nodeIds: string[]): Promise<ActionResult<ChatMessage[]>> {
   return result(async () => {
-    const { username } = await loadNode(mapId, nodeId);
-    return readChat(username, mapId, nodeId);
+    const ids = nodeIds.slice(0, MAX_SELECTION);
+    const { username, map } = await loadMap(mapId);
+    for (const id of ids) nodeContext(map, id);
+    return readChat(username, mapId, chatKey(ids));
   }, "Could not load the chat.");
 }
 
-export async function askNodeAction(input: unknown): Promise<ActionResult<ChatMessage[]>> {
+export async function askAction(input: unknown): Promise<ActionResult<ChatReply>> {
   return result(async () => {
-    const { mapId, nodeId, question } = safeParse(ChatInputSchema, input, "Invalid question");
-    const { username, context } = await loadNode(mapId, nodeId);
-    const history = await readChat(username, mapId, nodeId);
-    const reply = await answerNodeQuestion({ ...context, history, question });
+    const { mapId, nodeIds, question } = safeParse(ChatInputSchema, input, "Invalid question");
+    const { username, map } = await loadMap(mapId);
+    const points = nodeIds.map((id) => nodeContext(map, id).context);
+    const key = chatKey(nodeIds);
+    const history = await readChat(username, mapId, key);
+    const guide = await ensureGuide(username, map);
+    const reply = await answerQuestion({ map_subject: map.subject, guide, points, history, question });
     const createdAt = new Date().toISOString();
-    return appendChat(username, mapId, nodeId, [
-      { id: crypto.randomUUID(), role: "user", content: question, createdAt, branches: [] },
-      { id: crypto.randomUUID(), role: "assistant", content: reply.answer.slice(0, CHAT_MESSAGE_MAX), createdAt, branches: reply.branches },
+    const messages = await appendChat(username, mapId, key, [
+      { id: crypto.randomUUID(), role: "user", content: question, createdAt, branches: [], proposals: [] },
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: reply.answer.slice(0, CHAT_MESSAGE_MAX),
+        createdAt,
+        branches: [],
+        proposals: reply.proposals,
+      },
     ]);
+    return { messages, addNow: reply.addNow };
   }, "Could not get an answer.");
 }
 
+/** The map's tutor guide, writing it first when there is none or `rewrite` is set. */
+export async function mapGuideAction(mapId: string, rewrite = false): Promise<ActionResult<string>> {
+  return result(async () => {
+    const { username, map } = await loadMap(mapId);
+    return rewrite || !map.guide.trim() ? writeGuide(username, map) : map.guide;
+  }, "Could not write the guide.");
+}
+
+export async function saveMapGuideAction(mapId: string, guide: string): Promise<ActionResult<string>> {
+  return result(async () => {
+    const { username } = await loadMap(mapId);
+    const next = String(guide).trim().slice(0, GUIDE_MAX);
+    await setMapGuide(username, mapId, next);
+    return next;
+  }, "Could not save the guide.");
+}
+
 /** Clears the chats of the given nodes: on request, or after the nodes are removed from the map. */
-export async function clearNodeChatsAction(mapId: string, nodeIds: string[]): Promise<ActionResult<null>> {
+export async function clearNodeChatsAction(mapId: string, nodeIds: string[], pointsRemoved = false): Promise<ActionResult<null>> {
   return result(async () => {
     const { username } = await validateIdentity();
-    await deleteChats(username, mapId, nodeIds.slice(0, 500));
+    await deleteChats(username, mapId, nodeIds.slice(0, 500), pointsRemoved);
     return null;
   }, "Could not clear the chat.");
 }
@@ -94,7 +140,7 @@ export async function synthesiseBranchAction(mapId: string, nodeId: string): Pro
     if (!node.subtopics.length && !node.notes.trim()) {
       throw new Error("There is nothing to summarise yet. Add notes or branches first.");
     }
-    const markdown = await generateSynthesis(map.subject, branchToMarkdown(node.title, node));
+    const markdown = await generateSynthesis(map.subject, branchToMarkdown(node.title, node), map.guide);
     return markdown.slice(0, SYNTHESIS_MAX);
   }, "Could not summarise this branch.");
 }
