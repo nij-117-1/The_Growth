@@ -14,6 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import type { AssessmentResult, McqQuestion } from "../../types";
+import { mcqMistakes } from "../../lib/mistakes";
+import { remember } from "../../lib/remember";
+import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
@@ -29,6 +32,7 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   const [checked, setChecked] = useState(result.progress?.checked ?? false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const justChecked = useRef(false);
+  const { targetLanguage } = useToolLanguagePair();
   const rootRef = useRef<HTMLDivElement>(null);
   // Phones show one question at a time until the answers are checked.
   const [current, setCurrent] = useState(() =>
@@ -57,6 +61,8 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   const handleCheck = () => {
     justChecked.current = true;
     save(answers, true);
+    // Memory is filed under the current language, so skip a quiz written for another one.
+    if (!result.pair || result.pair.target === targetLanguage) void remember(mcqMistakes(result.questions, answers));
     showOnPhone(() => rootRef.current);
   };
 

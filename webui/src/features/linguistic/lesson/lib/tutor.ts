@@ -65,7 +65,7 @@ export async function lessonTutorTurn(turn: LessonTutorTurn): Promise<LessonTuto
     message: data.message,
     feedback: data.feedback.trim(),
     phrases: data.phrases
-      .map((phrase) => ({ text: phrase.text.trim(), meaning: phrase.meaning.trim() }))
+      .map((phrase) => ({ text: phrase.text.trim(), reading: phrase.reading.trim(), meaning: phrase.meaning.trim() }))
       .filter((phrase) => phrase.text && phrase.meaning),
     complete: data.lesson_complete,
     nextTopic: data.lesson_complete ? data.next_topic.trim() : "",

@@ -41,6 +41,15 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - `canvas_write` and user saves name the version they started from, so neither silently overwrites the other. Rules are in `lib/canvas-text.ts` (tested by `canvas-text.test.ts`).
 - The `builtin-writer` agent replaced the Flexible Writer tool.
 
+## Custom cards
+
+- A saved agent's owner can define up to eight cards as tool definitions: `name`, `description`, and `parameters` (JSON Schema). Rules are in `lib/custom-cards.ts` (tested by `custom-cards.test.ts`).
+- Each becomes a `card__<name>` tool added per run (`lib/run-options.ts`). Mastra checks the arguments against the schema. Running it only returns `{ shown: true }`.
+- The form also takes a list of definitions, bare JSON Schema files (several at once), or a description that AI turns into definitions (`actions/card-writer-actions.ts`).
+- `withCardGuide` keeps a `## Card guide` section in the instructions that matches the definitions. Edits inside that section are replaced on the next update.
+- Cards are read from the saved tool calls, so they need no store of their own. `components/chat/cards-panel.tsx` draws them from the shape of the data.
+- Not available to remote agents, sub-agents, personal agents or the draft test panel.
+
 ## Chat features a prebuilt agent can turn on
 
 Set these on its definition (`prebuilt/types.ts`). Saved agents don't have them yet.

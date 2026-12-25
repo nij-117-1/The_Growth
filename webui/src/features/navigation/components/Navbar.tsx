@@ -5,6 +5,7 @@
  * From xl: brand, area links with the current area marked, search, model, theme, user.
  * Below md, the subject or language pair, model and theme are inside the drawer.
  */
+import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
 import { ModelProfileSwitcher } from "@/features/ai/components/model-profile-switcher";
@@ -63,9 +64,10 @@ export async function Navbar() {
           <div className="min-w-0 xl:shrink-0">
             <Link
               href="/dashboard"
-              className="block w-fit min-w-6 max-w-full truncate rounded-md text-lg max-[400px]:text-base font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
+              className="flex w-fit min-w-6 max-w-full items-center gap-2 rounded-md text-lg max-[400px]:text-base font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
             >
-              {APP_NAME}
+              <Image src="/icons/icon-192.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
+              <span className="truncate bg-brand-gradient bg-clip-text text-transparent">{APP_NAME}</span>
             </Link>
             <NavLocationLabel />
           </div>

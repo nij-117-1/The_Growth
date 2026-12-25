@@ -9,6 +9,8 @@ import { toResult } from "../lib/action-result";
 import { roleplayReply } from "../lib/chat";
 import { parseOrThrow, priorTurns } from "../lib/input";
 import { HISTORY_LIMIT } from "../lib/scene";
+import { mistakeFrom } from "../lib/mistake";
+import { recordMistake } from "@/features/linguistic/memory/store";
 import { getChosenLanguagePairForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import {
   RoleplayChatRequestSchema,
@@ -41,6 +43,18 @@ export async function roleplayChatAction(
       additionalInstructions: request.additional_instructions,
     });
 
-    return { response_message: turn.reply, status: "success", feedback: turn.feedback };
+    const mistake = mistakeFrom(request.message, turn.correctedMessage, turn.correctionNote);
+    if (mistake) {
+      // A failed save must not lose the reply.
+      await recordMistake(mistake).catch((error) => console.error("[roleplay] could not save a mistake", error));
+    }
+
+    return {
+      response_message: turn.reply,
+      response_reading: turn.replyReading,
+      response_translation: turn.replyTranslation,
+      status: "success",
+      feedback: turn.feedback,
+    };
   });
 }

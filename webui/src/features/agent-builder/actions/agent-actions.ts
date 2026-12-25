@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { ADMIN_ONLY_ERROR, agentAdmin } from "../lib/admin";
 import { resolveModelFields, type ModelFields } from "../lib/model-fields";
+import { parseCardDefinition, parseCardDefinitions } from "../lib/custom-cards";
 import { parseSkills } from "../lib/parse-skills";
 import {
   createAgent,
@@ -81,6 +82,11 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   const profileEnabled = formData.get("profileEnabled") === "on";
   const dashboardEnabled = formData.get("dashboardEnabled") === "on";
   const canvasEnabled = formData.get("canvasEnabled") === "on";
+  const cardsEnabled = formData.get("cardsEnabled") === "on";
+  // While cards are off, an unfinished definition must not block saving, so only valid ones are kept.
+  const cardTexts = formData.getAll("cards").map(String).filter((text) => text.trim());
+  const cards = parseCardDefinitions(cardsEnabled ? cardTexts : cardTexts.filter((text) => typeof parseCardDefinition(text) !== "string"));
+  if (typeof cards === "string") return cards;
 
   const skills = parseSkills(String(formData.get("skills") ?? "[]"));
   if (typeof skills === "string") return skills;
@@ -93,7 +99,7 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
     .slice(0, 4);
   if (starters.some((starter) => starter.length > 200)) return "Example prompts must be 200 characters or fewer.";
 
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, skills, starters };
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, skills, starters };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

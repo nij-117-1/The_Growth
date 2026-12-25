@@ -1,0 +1,32 @@
+import { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { EverydayPage } from "@/features/linguistic/everyday/components/EverydayPage";
+import { getMemoryForCurrentUser } from "@/features/linguistic/memory/store";
+
+export const metadata: Metadata = {
+  title: "Everyday Life | Linguistic",
+  description: "Words, phrases, signs and likely replies for real places.",
+};
+
+/** Place ids already practised. Without a chosen language pair there are none. */
+async function practisedPlaces(): Promise<string[]> {
+  try {
+    const { practice } = await getMemoryForCurrentUser();
+    return practice.filter((entry) => entry.activity === "situation").map((entry) => entry.topic);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[linguistic:everyday]", error);
+    return [];
+  }
+}
+
+export default async function EverydayRoutePage({ searchParams }: { searchParams: Promise<{ place?: string | string[] }> }) {
+  const { place } = await searchParams;
+  return (
+    <>
+      <SetPageTitle title="Everyday Life" />
+      <EverydayPage placeId={typeof place === "string" ? place : undefined} practised={await practisedPlaces()} />
+    </>
+  );
+}

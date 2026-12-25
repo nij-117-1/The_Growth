@@ -7,7 +7,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { canvasRunOptions } from "../lib/canvas-tools";
+import { runOptions } from "../lib/run-options";
 import { findOwnedThread } from "../lib/chat-threads";
 import { getAgent, listAgents } from "../lib/agent-store";
 import { isAdminApprovalPayload, userApprovalGate } from "../lib/approval-policy";
@@ -88,15 +88,15 @@ export async function decideAdminApproval(input: {
     const { runs } = await (await getRuntimeAgent(config)).listSuspendedRuns();
     const paused = runs.find((run) => run.runId === input.runId);
     const owner = paused?.resourceId?.slice(config.id.length + 1);
-    // The resumed run keeps the canvas, if it is on for that chat.
+    // The resumed run keeps the canvas and cards it had.
     const thread = owner && paused?.threadId ? await findOwnedThread(config.id, paused.threadId, owner) : null;
-    const canvas = owner && thread ? await canvasRunOptions(config, owner, thread) : {};
+    const extras = owner && thread ? await runOptions(config, owner, thread) : {};
     const agent = await getRuntimeAgent(config, owner);
     const reason = input.reason?.trim();
     const stream = await agent.resumeStream(
       { approved: input.approved, ...(reason ? { reason } : {}) },
       {
-        ...canvas,
+        ...extras,
         runId: input.runId,
         toolCallId: input.toolCallId,
         requireToolApproval: userApprovalGate(config),

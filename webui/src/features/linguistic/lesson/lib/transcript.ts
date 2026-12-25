@@ -22,7 +22,7 @@ export function lessonToMarkdown(topic: string, level: string, messages: LessonT
   const parts = [`# Lesson: ${topic}`, `Level ${level}. AI-generated; check anything you rely on.`];
   const phrases = collectPhrases(messages);
   if (phrases.length > 0) {
-    parts.push("## Phrases to review", phrases.map((p) => `- **${p.text}**: ${p.meaning}`).join("\n"));
+    parts.push("## Phrases to review", phrases.map((p) => `- **${p.text}**${p.reading ? ` (${p.reading})` : ""}: ${p.meaning}`).join("\n"));
   }
   parts.push("## Conversation");
   for (const message of messages) {

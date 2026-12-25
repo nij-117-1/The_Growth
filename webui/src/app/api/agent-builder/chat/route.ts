@@ -9,7 +9,7 @@ import { createUIMessageStreamResponse } from "ai";
 import { NextResponse } from "next/server";
 import { getA2AAgent } from "@/features/agent-builder/lib/a2a-agent-store";
 import { a2aReplyStream } from "@/features/agent-builder/lib/a2a-chat";
-import { canvasRunOptions } from "@/features/agent-builder/lib/canvas-tools";
+import { runOptions } from "@/features/agent-builder/lib/run-options";
 import {
   DEFAULT_THREAD_TITLE,
   deriveThreadTitle,
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 502 });
   }
 
-  const canvas = await canvasRunOptions(config, username, thread);
+  const extras = await runOptions(config, username, thread);
 
   const stream = await handleChatStream({
     mastra,
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
     version: "v7",
     params: {
       messages,
-      ...canvas,
+      ...extras,
       memory: { thread: threadId, resource: memoryResourceId(config.id, username) },
       requireToolApproval: userApprovalGate(config),
       tracingOptions: {

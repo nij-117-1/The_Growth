@@ -26,6 +26,8 @@ export type LessonTutorMessage = z.infer<typeof LessonTutorMessageSchema>;
 /** A word or sentence in the language being learned, with its meaning in the native language. */
 export interface LessonPhrase {
   text: string;
+  /** Romanization; empty for Latin scripts. Missing in older saved lessons. */
+  reading?: string;
   meaning: string;
 }
 
@@ -37,7 +39,7 @@ export const LessonTutorUiMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
   feedback: z.string().optional(),
-  phrases: z.array(z.object({ text: z.string(), meaning: z.string() })).optional(),
+  phrases: z.array(z.object({ text: z.string(), reading: z.string().optional(), meaning: z.string() })).optional(),
   /** The language of `phrases`, kept per message so read-aloud stays right if the pair changes. */
   targetLanguage: z.string().optional(),
   /** Set when the tutor closed the lesson; `nextTopic` is what it suggests after. */

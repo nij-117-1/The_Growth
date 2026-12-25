@@ -4,6 +4,7 @@
  * and the Linguistic All page, so both always match. Edit this file to regroup tools.
  */
 import type { ToolSection } from "@/features/learning/lib/tool-section";
+import { dailyLifeTools, exploreTools, foundationTools, trainerTools } from "@/features/linguistic/lib/engine-tools";
 import { wordsTools } from "@/features/linguistic/lib/words-tools";
 import { idiomsTools } from "@/features/linguistic/lib/idioms-tools";
 import { wordOfTheDayTools } from "@/features/linguistic/lib/word-of-the-day-tools";
@@ -17,15 +18,11 @@ import { roleplayTools } from "@/features/linguistic/lib/roleplay-tools";
 import { languageProfilesTools } from "@/features/linguistic/lib/language-profiles-tools";
 
 export const linguisticSections: ToolSection[] = [
-  { id: "words", label: "My Words", tools: wordsTools },
-  { id: "idioms", label: "Idioms", tools: idiomsTools },
-  { id: "word-of-the-day", label: "Word of the Day", tools: wordOfTheDayTools },
-  { id: "sentence-of-the-day", label: "Sentence of the Day", tools: sentenceOfTheDayTools },
-  { id: "translator", label: "Translator", tools: translatorTools },
-  { id: "rewriter", label: "Rewriter", tools: rewriterTools },
-  { id: "lesson", label: "Lesson", tools: lessonTools },
-  { id: "poet-engine", label: "Poet Engine", tools: poetEngineTools },
-  { id: "language-tester", label: "Language Tester", tools: languageTesterTools },
-  { id: "roleplay", label: "Roleplay", tools: roleplayTools },
+  { id: "trainer", label: "Trainer", tools: [...trainerTools, ...wordsTools] },
+  { id: "foundation", label: "Foundation", tools: [...foundationTools, ...lessonTools] },
+  { id: "daily-life", label: "Daily life", tools: [...dailyLifeTools, ...roleplayTools, ...translatorTools, ...rewriterTools] },
+  { id: "daily-bites", label: "Daily bites", tools: [...wordOfTheDayTools, ...sentenceOfTheDayTools, ...idiomsTools] },
+  { id: "explore", label: "Explore", tools: [...exploreTools, ...poetEngineTools] },
+  { id: "check", label: "Check yourself", tools: languageTesterTools },
   { id: "profiles", label: "Profiles", tools: languageProfilesTools },
 ];

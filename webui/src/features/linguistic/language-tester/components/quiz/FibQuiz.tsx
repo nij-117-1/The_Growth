@@ -14,6 +14,9 @@ import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import { fibEvaluateAction } from "../../actions/fib";
 import { fillBlank, isExactAnswer } from "../../lib/text";
+import { fibMistake } from "../../lib/mistakes";
+import { remember } from "../../lib/remember";
+import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { ANSWER_MAX, type FibAnswer, type FibQuestion, type FibResult } from "../../types";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
@@ -170,6 +173,7 @@ function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const { targetLanguage } = useToolLanguagePair();
   const answer = entry?.answer ?? "";
   const evaluation = entry?.evaluation;
   const revealed = entry?.revealed === true;
@@ -195,13 +199,18 @@ function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
         correct_word: question.correct_word,
         user_answer: userAnswer,
       });
-      if (!response.ok) setError(response.error);
-      // Ignore the grade if the answer was edited or given up while it was being checked.
-      else {
-        onChange((current) =>
-          current.answer.trim() === userAnswer && !current.revealed ? { ...current, evaluation: response.data } : current,
-        );
+      if (!response.ok) {
+        setError(response.error);
+        return;
       }
+      // Checking the same answer again must not count it twice.
+      if (!response.data.is_correct && !evaluation && (!language || language === targetLanguage)) {
+        void remember([fibMistake(question, userAnswer)]);
+      }
+      // Ignore the grade if the answer was edited or given up while it was being checked.
+      onChange((current) =>
+        current.answer.trim() === userAnswer && !current.revealed ? { ...current, evaluation: response.data } : current,
+      );
     } catch {
       setError("Could not check your answer. It is still here, so try again.");
     } finally {

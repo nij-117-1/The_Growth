@@ -18,14 +18,14 @@ Teaching rules:
 - Follow "Additional instructions" (theme, style, focus) when they are given.
 - Feedback: judge the learner's latest message. Say what is right, and correct what is wrong, in one to three sentences. If the learner asked a question, answer it briefly. For the first turn of a lesson, write an empty feedback string.
 - Message: the next teaching step and its check question, in markdown. Use short paragraphs, bold and lists only. No headings, horizontal rules or tables: it is shown in a chat bubble.
-- Phrases: the 0 to 3 most useful target-language words or sentences taught in this message, each written in the target language's own script with its meaning in the native language. Plain text, no markdown.
+- Phrases: the 0 to 3 most useful target-language words or sentences taught in this message, each written in the target language's own script, with its romanized reading (empty string if the language uses the Latin script) and its meaning in the native language. Plain text, no markdown.
 - Lesson complete: true only when the learner has clearly shown the core idea of the topic. Then the message is a short recap of what they learned (no new question), and next_topic names one natural follow-up topic in the native language, 2 to 10 words. Otherwise false and an empty next_topic.
 - Be encouraging, but never invent praise for a wrong answer.`;
 
 export const lessonTutorSchema = z.object({
   feedback: z.string().max(1200),
   message: z.string().min(1).max(3000),
-  phrases: z.array(z.object({ text: z.string().max(300), meaning: z.string().max(300) })).max(5),
+  phrases: z.array(z.object({ text: z.string().max(300), reading: z.string().max(300), meaning: z.string().max(300) })).max(5),
   lesson_complete: z.boolean(),
   next_topic: z.string().max(200),
 });

@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { IdiomLessonSchema } from "../idioms/types";
 
-export const WORD_SOURCES = ["word-of-the-day", "sentence", "idiom", "translator", "lesson"] as const;
+export const WORD_SOURCES = ["word-of-the-day", "sentence", "idiom", "translator", "lesson", "mistake", "engine"] as const;
 export type WordSource = (typeof WORD_SOURCES)[number];
 
 export const WORDS_MAX = 2000;

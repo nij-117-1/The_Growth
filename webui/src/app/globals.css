@@ -6,6 +6,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Brand gradient background (see --brand-gradient in :root). */
+@utility bg-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
 :root {
   /* Point types on knowledge maps. */
   --kind-topic: var(--primary);
@@ -23,9 +28,10 @@
   /* Shared navbar height token. Must live on :root (not inline on <header>)
      so sibling subtrees like the fixed Sidebar can resolve it. */
   --navbar-height: calc(4rem + env(safe-area-inset-top, 0px));
-  /* Brand gradient used by the navbar and the login page. Change it here only. */
-  --brand-gradient: linear-gradient(90deg, #5F1EBE 0%, #2874F0 67%, #0F5FDC 100%);
-  --brand-gradient-vertical: linear-gradient(180deg, #5F1EBE 0%, #2874F0 67%, #0F5FDC 100%);
+  /* Brand gradient, built from the shadcn theme tokens so it follows light and dark mode.
+     Change the colours here (or the tokens they point at), not in components.
+     Use it with the bg-brand-gradient utility. */
+  --brand-gradient: linear-gradient(135deg, var(--chart-3) 0%, var(--primary) 100%);
   --card: oklch(1.0000 0 0);
   --card-foreground: oklch(0.3211 0 0);
   --popover: oklch(1.0000 0 0);

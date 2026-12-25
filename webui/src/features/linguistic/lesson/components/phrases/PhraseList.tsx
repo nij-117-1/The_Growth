@@ -19,6 +19,7 @@ function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }
         <p dir="auto" lang={speechLang(phrase.targetLanguage)} className="font-semibold">
           {phrase.text}
         </p>
+        {phrase.reading && <p className="italic text-muted-foreground">{phrase.reading}</p>}
         {hidden && !revealed ? (
           <button
             type="button"
@@ -38,7 +39,7 @@ function PhraseRow({ phrase, hidden }: { phrase: TaughtPhrase; hidden: boolean }
       {phrase.targetLanguage && (
         <SaveWordButton
           className="shrink-0"
-          word={{ language: phrase.targetLanguage, text: phrase.text, meaning: phrase.meaning, source: "lesson" }}
+          word={{ language: phrase.targetLanguage, text: phrase.text, meaning: phrase.meaning, reading: phrase.reading, source: "lesson" }}
         />
       )}
     </li>

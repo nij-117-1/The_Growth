@@ -11,6 +11,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { ConceptOutcome } from "../../types";
 import { plain } from "../../lib/text";
 import { ListenButton } from "@/features/voice/components/ListenButton";
+import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 
 function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -49,6 +50,18 @@ export function PoetEngineResult({ result, fallbackWord }: PoetEngineResultProps
               {word}
             </h2>
             {word && <ListenButton className="h-11 shrink-0 sm:h-8 sm:max-md:h-11" text={word} language={result.target_language} label="the word" />}
+            {result.target_language && (
+              <SaveWordButton
+                className="shrink-0"
+                word={{
+                  language: result.target_language,
+                  text: word.slice(0, 500),
+                  meaning: plain(result.meaning).slice(0, 1000),
+                  reading: plain(result.pronunciation).slice(0, 500),
+                  source: "engine",
+                }}
+              />
+            )}
           </div>
           {result.pronunciation && (
             <p className="text-sm italic text-muted-foreground">{plain(result.pronunciation)}</p>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5F1EBE"/>
+      <stop offset="0.67" stop-color="#2874F0"/>
+      <stop offset="1" stop-color="#0F5FDC"/>
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed rounded square: iOS and Android apply their own mask on top -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Sprout: stem, two leaves, and the soil line -->
+  <g fill="#FFFFFF">
+    <rect x="243" y="222" width="26" height="170" rx="13"/>
+    <path d="M269 262 C 300 196, 368 178, 412 170 C 404 232, 350 280, 269 262 Z"/>
+    <path d="M243 300 C 210 236, 142 222, 100 214 C 110 276, 162 318, 243 300 Z"/>
+  </g>
+  <path d="M150 396 Q256 356 362 396" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" opacity="0.9"/>
+</svg>

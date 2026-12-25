@@ -13,6 +13,9 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { challengeCheckAction } from "../../actions/challenge";
 import { directionLabel } from "../../lib/options";
+import { challengeMistake } from "../../lib/mistakes";
+import { remember } from "../../lib/remember";
+import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { ATTEMPT_MAX, directions, type ChallengeResult, type Direction } from "../../types";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { showOnPhone } from "../quiz/QuizNav";
@@ -32,6 +35,7 @@ interface Props {
 
 export function TranslationChallengeResult({ result, onProgress }: Props) {
   const [checking, setChecking] = useState(false);
+  const { targetLanguage } = useToolLanguagePair();
   const [error, setError] = useState<string | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +63,7 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
       else {
         onProgress((current) => ({ ...current, feedback: response.data, checkedAttempt: submitted }));
         showOnPhone(() => feedbackRef.current, "nearest");
+        if (!target || target === targetLanguage) void remember([challengeMistake(result, submitted, response.data)]);
       }
     } catch {
       setError("Could not check your attempt. It is still here, so try again.");

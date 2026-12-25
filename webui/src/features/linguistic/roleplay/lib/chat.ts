@@ -32,6 +32,11 @@ export interface RoleplayTurn {
 
 export interface RoleplayTurnResult {
   reply: string;
+  replyReading: string;
+  replyTranslation: string;
+  /** Empty when the learner's line had no clear mistake. */
+  correctedMessage: string;
+  correctionNote: string;
   feedback: RoleplayCoachFeedback;
 }
 
@@ -62,6 +67,10 @@ export async function roleplayReply(turn: RoleplayTurn): Promise<RoleplayTurnRes
   const data = result.data;
   return {
     reply: data.ai_character_response,
+    replyReading: data.response_reading.trim(),
+    replyTranslation: data.response_translation.trim(),
+    correctedMessage: data.corrected_message,
+    correctionNote: data.correction_note,
     feedback: {
       linguistic_critique: data.linguistic_critique,
       fluency_score: data.fluency_score,

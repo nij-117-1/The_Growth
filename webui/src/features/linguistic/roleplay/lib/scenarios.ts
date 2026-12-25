@@ -4,6 +4,8 @@
  * "Random scenario" works offline and costs nothing. Pure data and a pure picker.
  */
 
+import { findPlace } from "../../shared/places";
+
 export interface ScenarioPreset {
   title: string;
   systemPrompt: string;
@@ -82,4 +84,15 @@ export function pickRandomScenario(
   const source = pool.length > 0 ? pool : scenarios;
   const index = Math.min(source.length - 1, Math.floor(random() * source.length));
   return source[index];
+}
+
+/** A scene for one of the daily-life places, for links such as ?place=cafe. */
+export function placeScene(id: string): ScenarioPreset | undefined {
+  const place = findPlace(id);
+  return (
+    place && {
+      title: place.title,
+      systemPrompt: `You are a friendly person the learner meets in this everyday setting: ${place.title}. Play the role that fits it and keep your lines short. Reply only in the target language. Goal for the learner: ${place.canDo}.`,
+    }
+  );
 }

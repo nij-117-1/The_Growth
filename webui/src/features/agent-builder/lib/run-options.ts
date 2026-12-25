@@ -1,0 +1,33 @@
+/** What one chat run gets on top of the cached agent: the canvas and the custom cards. Server only. */
+import "server-only";
+import { createTool, type Tool } from "@mastra/core/tools";
+import type { AgentConfig } from "./agent-store";
+import { canvasRunOptions } from "./canvas-tools";
+import { CUSTOM_CARD_PREFIX } from "./custom-cards";
+
+const CARD_INSTRUCTIONS = `## Cards
+The user sees cards in a panel beside this chat. When a card tool's description fits, call it with the data instead of writing that data in the reply, then add only a short line. If a card has a list field, put every entry in one call. Otherwise call it once for each item.`;
+
+function cardTools(config: AgentConfig): Record<string, Tool> {
+  if (!config.cardsEnabled) return {};
+  return Object.fromEntries(
+    (config.cards ?? []).map(({ name, description, parameters }) => {
+      const id = `${CUSTOM_CARD_PREFIX}${name}`;
+      return [id, createTool({ id, description, inputSchema: parameters as never, execute: async () => ({ shown: true }) }) as unknown as Tool];
+    }),
+  );
+}
+
+export async function runOptions(
+  config: AgentConfig,
+  username: string,
+  thread: { id: string; metadata?: Record<string, unknown> | null },
+) {
+  const canvas = await canvasRunOptions(config, username, thread);
+  const cards = cardTools(config);
+  if (!Object.keys(cards).length) return canvas;
+  return {
+    toolsets: { ...canvas.toolsets, cards },
+    system: [canvas.system, CARD_INSTRUCTIONS].filter(Boolean).join("\n\n"),
+  };
+}

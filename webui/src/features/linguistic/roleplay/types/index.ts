@@ -28,6 +28,9 @@ export const RoleplayUiMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
   feedback: RoleplayCoachFeedbackSchema.optional(),
+  /** Help for a character line. Missing on chats saved before they were added. */
+  reading: z.string().optional(),
+  translation: z.string().optional(),
   /** Target language when the line was written. Missing on chats saved before it was added. */
   language: z.string().optional(),
 });
@@ -46,6 +49,8 @@ export type RoleplayChatRequest = z.infer<typeof RoleplayChatRequestSchema>;
 
 export const RoleplayChatResponseSchema = z.object({
   response_message: z.string(),
+  response_reading: z.string().default(""),
+  response_translation: z.string().default(""),
   status: z.string().default("success"),
   feedback: RoleplayCoachFeedbackSchema,
 });

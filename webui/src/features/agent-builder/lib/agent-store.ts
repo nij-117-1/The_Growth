@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { decryptSecret, encryptSecret } from "@/features/ai/lib/crypto";
+import type { CardDefinition } from "./custom-cards";
 
 /**
  * Who must approve a tool call before it runs. "user" pauses the chat for the
@@ -66,6 +67,9 @@ export interface AgentConfig {
   skills: SkillConfig[];
   /** New chats start with the canvas on. Each chat can switch it. */
   canvasEnabled?: boolean;
+  /** Custom cards the agent can show beside the chat. Kept while switched off. */
+  cardsEnabled?: boolean;
+  cards?: CardDefinition[];
   /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
   starters: string[];
   /** The model profile the agent was saved from. Its fields were copied, so this is only a reference. */
@@ -85,7 +89,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -141,6 +145,8 @@ async function readAll(): Promise<AgentConfig[]> {
       dashboardEnabled: agent.dashboardEnabled ?? false,
       skills: agent.skills ?? [],
       canvasEnabled: agent.canvasEnabled ?? false,
+      cardsEnabled: agent.cardsEnabled ?? false,
+      cards: agent.cards ?? [],
       starters: agent.starters ?? [],
     }));
   } catch (error) {

@@ -22,7 +22,7 @@ import type { CefrLevel } from "@/features/linguistic/language-tester/types";
 import { roleplayChatAction } from "../../actions/chat";
 import { listRoleplayRolesAction } from "../../actions/roles";
 import { roleplayScenarioAction } from "../../actions/scenario";
-import { pickRandomScenario, RANDOM_SCENARIOS } from "../../lib/scenarios";
+import { pickRandomScenario, placeScene, RANDOM_SCENARIOS, type ScenarioPreset } from "../../lib/scenarios";
 import { chatToMarkdown, MESSAGE_MAX, roleKey, roleLabel } from "../../lib/scene";
 import type { RoleplayUiMessage, RoleRecord } from "../../types";
 import { RoleplayPhoneView } from "../chat/RoleplayPhoneView";
@@ -65,6 +65,7 @@ export function RoleplayPage() {
   const [isPending, startTransition] = useTransition();
   const [sceneError, setSceneError] = useState<string | null>(null);
   const [sceneStatus, setSceneStatus] = useState<string | null>(null);
+  const [offered, setOffered] = useState<ScenarioPreset | null>(null);
   const [isGenerating, startGenerating] = useTransition();
   const [roles, setRoles] = useState<RoleRecord[] | null>(null);
   const [copied, setCopied] = useState(false);
@@ -89,6 +90,7 @@ export function RoleplayPage() {
   /** Loads a scene. A running chat belongs to the old character, so it is set aside. */
   const applyScene = (sceneTitle: string, prompt: string) => {
     setSheetOpen(false);
+    setOffered(null);
     if (prompt === persona) return;
     if (messages.length > 0) {
       setReplaced({ settings: settings.value, messages });
@@ -100,11 +102,35 @@ export function RoleplayPage() {
     setSceneStatus(`Loaded “${sceneTitle}”.`);
   };
   const applySceneRef = useRef(applyScene);
+  /** A linked place never replaces a running chat by itself: it is offered instead. */
+  const openPlace = (id: string) => {
+    const scene = placeScene(id);
+    if (!scene) return setSceneError("That place could not be found.");
+    if (messages.length > 0 && scene.systemPrompt !== persona) setOffered(scene);
+    else applyScene(scene.title, scene.systemPrompt);
+  };
+  const openPlaceRef = useRef(openPlace);
   useEffect(() => {
     applySceneRef.current = applyScene;
+    openPlaceRef.current = openPlace;
   });
 
   const ready = settings.hydrated && history.hydrated;
+  useEffect(() => {
+    if (!ready) return;
+    // Deferred, so the saved chat is in place and no state is set inside the effect itself.
+    const timer = window.setTimeout(() => {
+      // The Everyday page links here with ?place=<id>.
+      const url = new URL(window.location.href);
+      const place = url.searchParams.get("place");
+      if (!place) return;
+      url.searchParams.delete("place");
+      window.history.replaceState(window.history.state, "", url);
+      openPlaceRef.current(place);
+    });
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   useEffect(() => {
     if (!ready) return;
     let active = true;
@@ -184,6 +210,8 @@ export function RoleplayPage() {
             {
               role: "assistant",
               content: result.data.response_message,
+              reading: result.data.response_reading,
+              translation: result.data.response_translation,
               feedback: result.data.feedback,
               language: pair.targetLanguage,
             },
@@ -301,6 +329,19 @@ export function RoleplayPage() {
             <Undo2 aria-hidden="true" />
             Undo
           </Button>
+        </div>
+      )}
+      {offered && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          <span>Your chat is still here. Switch to “{offered.title}”?</span>
+          <span className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={() => applyScene(offered.title, offered.systemPrompt)} disabled={busy}>
+              Start that scene
+            </Button>
+            <Button type="button" variant="ghost" size="sm" className="h-11 md:h-8" onClick={() => setOffered(null)}>
+              Keep this chat
+            </Button>
+          </span>
         </div>
       )}
       {chatLanguage && pair.chosen && chatLanguage !== pair.targetLanguage && (
