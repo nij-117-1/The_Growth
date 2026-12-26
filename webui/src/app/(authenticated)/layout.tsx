@@ -31,14 +31,20 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   if (!isProduction() && !cookieStore.has("auth_token") && !cookieStore.has("auth_mode")) {
     redirect("/select-mode");
   }
-  await requireAccountReady();
+  // Lookups that don't depend on each other run together instead of one after another.
+  const [, voice, { username }] = await Promise.all([
+    requireAccountReady(),
+    getVoiceStatus(),
+    validateIdentity(),
+  ]);
   const sidebar = cookieStore.get("sidebar_state")?.value;
-  const voice = await getVoiceStatus();
-  const { username } = await validateIdentity();
-  const quest = questLook(await readQuestSettings(username));
   // The skill an app was opened from, if any. Its apps are the only ones the sidebars list.
   const focusId = cookieStore.get(SKILL_FOCUS_COOKIE)?.value;
-  const focus = focusId ? await skillFocusFor(username, focusId).catch(() => null) : null;
+  const [questSettings, focus] = await Promise.all([
+    readQuestSettings(username),
+    focusId ? skillFocusFor(username, focusId).catch(() => null) : Promise.resolve(null),
+  ]);
+  const quest = questLook(questSettings);
 
   return (
     <VoiceProvider status={voice}>

@@ -44,6 +44,9 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
+    // Import only the icons/components each file uses instead of whole barrel files.
+    // This cuts dev compile time, since lucide-react is imported by ~670 files.
+    optimizePackageImports: ["lucide-react", "radix-ui", "@xyflow/react", "chart.js"],
     serverActions: {
       bodySizeLimit: "30mb",
     },

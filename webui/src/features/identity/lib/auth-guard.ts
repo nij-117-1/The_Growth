@@ -90,7 +90,13 @@ export const getSession = cache(async (): Promise<UserIdentity | null> => {
 });
 
 /** The signed-in user. Redirects to sign-in when there is none. */
-export async function validateIdentity(): Promise<UserIdentity> {
+/**
+ * Cached per request: the layout, the guards, the Navbar and pages all call this,
+ * so it runs once per render instead of once per caller.
+ */
+export const validateIdentity = cache(validateIdentityUncached);
+
+async function validateIdentityUncached(): Promise<UserIdentity> {
   const session = await getSession();
   if (session) return session;
 
