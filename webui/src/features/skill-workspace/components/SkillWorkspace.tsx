@@ -10,13 +10,14 @@ import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from 
 import { Bot, LayoutGrid, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useTasks } from "@/features/tools/tasks/hooks/useTasks";
 import { selectMasterSubject } from "@/features/master-subject/actions/master-subjects";
 import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
 import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "@/features/master-subject/types";
 import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
-import { setBoxShown, setWorkspaceItem } from "../actions";
-import { BOXES, BOX_TITLES, type Box } from "../lib/board";
+import { setBoxShown, setWorkspaceItem, startSkillFocus } from "../actions";
+import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
 import { buildAgents, buildApps, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItem } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
@@ -34,12 +35,16 @@ interface Props {
   /** Null when notes could not be loaded. */
   notes: SkillNote[] | null;
   motivation: ReactNode;
+  /** The Solo Leveling status for this skill. Null unless the Quest system is on. */
+  questPanel: ReactNode;
+  /** Activity in the last 7 days for this skill. Null when the log could not be read. */
+  activityWeek: number | null;
   pages: SearchablePage[];
   /** Null when agents could not be loaded. */
   agents: WorkspaceAgent[] | null;
 }
 
-export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pages, agents }: Props) {
+export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, activityWeek, pages, agents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { key: string; on: boolean }) =>
@@ -48,6 +53,8 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
   const [picker, setPicker] = useState<PickerTab | null>(null);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
+  // One task store for the whole board: the Tasks box and the progress numbers read the same copy.
+  const store = useTasks();
   const [filter, setFilter] = useState("All");
 
   const apps = useMemo(() => buildApps(pages), [pages]);
@@ -60,6 +67,9 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
   const missing = keys.filter((key) => !byKey.has(key) && !(agents === null && key.startsWith("agent:")));
   const labels = [...new Set(cards.map((card) => card.label))];
   const current = labels.includes(filter) ? filter : "All";
+  const skillTasks = active ? store.tasks.filter((task) => task.projectId === skillProjectId(active.id)) : [];
+  const openTasks = skillTasks.filter((task) => !task.completed).length;
+  const tasksDone = skillTasks.length - openTasks;
 
   function choose(id: string) {
     startTransition(async () => {
@@ -97,7 +107,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
 
   function boxBody(box: Box) {
     if (!active) return null;
-    if (box === "tasks") return <TasksBox subjectId={active.id} skillName={active.name} />;
+    if (box === "tasks") return <TasksBox store={store} subjectId={active.id} skillName={active.name} />;
     if (box === "notes") return <NotesBox subjectId={active.id} skillName={active.name} notes={notes} />;
     return motivation;
   }
@@ -107,6 +117,18 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
       <Sparkles className="size-4" aria-hidden="true" /> Ask app manager
     </Button>
   );
+
+  /** Opening an app from the board also makes the sidebars list only this skill's apps. */
+  function openApp(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    if (!active || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await startSkillFocus(active.id);
+      // Still open the app if the sidebar could not change: the app itself works either way.
+      if (!result.ok) toast.error(result.error);
+      router.push(href);
+    });
+  }
 
   function remove(entry: CatalogEntry) {
     toggle(entry.key, false);
@@ -143,6 +165,25 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
         </ul>
       </div>
 
+      {active && (
+        <section aria-labelledby="skill-progress" className="space-y-3">
+          <h2 id="skill-progress" className="sr-only">Progress for {active.name}</h2>
+          {questPanel}
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ["Open tasks", store.loaded ? String(openTasks) : "…"],
+              ["Tasks done", store.loaded ? String(tasksDone) : "…"],
+              ["Notes", notes === null ? "—" : String(notes.length)],
+              ["Activity this week", activityWeek === null ? "—" : String(activityWeek)],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-border bg-card p-3">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {active && hidden.length < BOXES.length && (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3" aria-label="Skill boxes">
           {BOXES.filter((box) => !hidden.includes(box)).map((box) => (
@@ -201,7 +242,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pag
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {cards.filter((card) => current === "All" || card.label === current).map((card) => (
               <li key={card.key} className="relative">
-                <Link href={card.href} className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-4 outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={card.href} onClick={(event) => openApp(event, card.href)} className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-4 outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="flex items-center gap-2 pr-10">
                     <card.icon className="size-5 text-primary" aria-hidden="true" />
                     <AreaLabel label={card.label} />

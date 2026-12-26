@@ -16,6 +16,9 @@ import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
 import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
 import { SessionKeeper } from "@/features/auth/components/session-keeper";
+import { SkillFocusProvider } from "@/features/skill-workspace/components/SkillFocus";
+import { SKILL_FOCUS_COOKIE } from "@/features/skill-workspace/lib/focus";
+import { skillFocusFor } from "@/features/skill-workspace/lib/focus-state";
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;
@@ -31,12 +34,17 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   await requireAccountReady();
   const sidebar = cookieStore.get("sidebar_state")?.value;
   const voice = await getVoiceStatus();
-  const quest = questLook(await readQuestSettings((await validateIdentity()).username));
+  const { username } = await validateIdentity();
+  const quest = questLook(await readQuestSettings(username));
+  // The skill an app was opened from, if any. Its apps are the only ones the sidebars list.
+  const focusId = cookieStore.get(SKILL_FOCUS_COOKIE)?.value;
+  const focus = focusId ? await skillFocusFor(username, focusId).catch(() => null) : null;
 
   return (
     <VoiceProvider status={voice}>
     <PageTitleProvider>
     <SidebarPreferenceProvider initial={sidebar === "true" ? true : sidebar === "false" ? false : null}>
+      <SkillFocusProvider value={focus}>
       {/* globals.css themes the whole page, popups included, when this attribute exists. */}
       <div data-quest-ui={quest ? "" : undefined} className="relative flex min-h-screen flex-col bg-background">
         <SessionKeeper />
@@ -59,6 +67,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
           {children}
         </main>
       </div>
+      </SkillFocusProvider>
     </SidebarPreferenceProvider>
     </PageTitleProvider>
     </VoiceProvider>

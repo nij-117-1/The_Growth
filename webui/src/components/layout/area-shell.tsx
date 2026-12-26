@@ -8,7 +8,7 @@
  * Long areas get a filter box. Below md the sidebar is hidden and the navbar drawer lists
  * the same links.
  */
-import { Fragment, useCallback, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Search, X } from "lucide-react";
@@ -35,6 +35,8 @@ import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
 import { activeItemHref } from "@/features/navigation/lib/nav-index";
 import { AREAS, type AreaDefinition, type AreaId, type NavGroup, type NavItem } from "@/config/navigation-areas";
+import { SkillFocusBar, useSkillFocus } from "@/features/skill-workspace/components/SkillFocus";
+import { filterGroupsForFocus } from "@/features/skill-workspace/lib/focus";
 
 /** Areas with more links than this get a filter box. */
 const FILTER_FROM = 10;
@@ -102,8 +104,8 @@ function NavLinks({ items, current, comfortable = false }: { items: NavItem[]; c
  * run into the next heading. In comfortable areas, the divider shows only in icon-only
  * mode, where the group labels are hidden and the icons would otherwise run together.
  */
-function groupDivider(area: AreaDefinition, index: number) {
-  if (!area.groups[index - 1].label) return <SidebarSeparator />;
+function groupDivider(area: AreaDefinition, groups: NavGroup[], index: number) {
+  if (!groups[index - 1].label) return <SidebarSeparator />;
   if (area.comfortableNav) return <SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />;
   return null;
 }
@@ -112,7 +114,10 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
   const pathname = usePathname();
   const area = AREAS[areaId];
   const preference = useSidebarPreference();
-  const items = area.groups.flatMap((group) => group.items);
+  // With a skill in focus, only the links for that skill's apps are listed.
+  const focus = useSkillFocus();
+  const groups = useMemo(() => (focus ? filterGroupsForFocus(area.groups, focus.hrefs) : area.groups), [focus, area]);
+  const items = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const current = activeItemHref(pathname, items);
   const { pins } = usePins();
   // This area's pinned pages, listed again at the top. Other areas' pins are in search and "More".
@@ -151,6 +156,7 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
           href={area.homeHref}
           linkLabel={`${area.title}: open all tools`}
         />
+        <SkillFocusBar />
         <SidebarSeparator />
         {items.length > FILTER_FROM && (
           <div role="search" className="relative px-2 pt-2 group-data-[collapsible=icon]:hidden">
@@ -188,6 +194,9 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
             </SidebarGroup>
           ) : (
             <>
+              {focus && items.length === 0 && (
+                <p className="px-2 py-4 text-sm text-muted-foreground">No {area.title} apps on this skill yet. Add them from the skill board.</p>
+              )}
               {pinned.length > 0 && (
                 <>
                   <SidebarGroup>
@@ -199,9 +208,9 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
                   <SidebarSeparator />
                 </>
               )}
-              {area.groups.map((group, index) => (
+              {groups.map((group, index) => (
             <Fragment key={group.label ?? index}>
-              {index > 0 && groupDivider(area, index)}
+              {index > 0 && groupDivider(area, groups, index)}
               {group.collapsible ? (
                 <CollapsibleNavGroup group={group} current={current} comfortable={!!area.comfortableNav} />
               ) : (

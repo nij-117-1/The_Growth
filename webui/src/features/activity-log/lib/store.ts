@@ -4,6 +4,7 @@
  * Writing never throws: a failed log entry must not fail the user's own save.
  */
 import "server-only";
+import { readMasterSubjectFile } from "@/features/master-subject/lib/store";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import type { ActivityEntry, QuestSettings } from "../types";
 import { addEntries, normalizeLog, removeKeys } from "./entries";
@@ -32,9 +33,13 @@ async function change(username: string, apply: (log: ActivityEntry[]) => Activit
   }
 }
 
-/** Record completions. Safe to call again with the same keys. */
+/** Record completions. Safe to call again with the same keys. Each one is tagged with the skill in use now. */
 export async function recordActivity(username: string, entries: ActivityEntry[]): Promise<boolean> {
-  return entries.length === 0 || change(username, (log) => addEntries(log, entries));
+  if (entries.length === 0) return true;
+  const active = await readMasterSubjectFile(username).then((file) => file.activeId).catch(() => null);
+  return change(username, (log) =>
+    addEntries(log, entries.map((entry) => ({ ...entry, masterSubjectId: entry.masterSubjectId ?? active }))),
+  );
 }
 
 /** Take back completions, for example when something is unticked. */

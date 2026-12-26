@@ -44,6 +44,8 @@ export interface ActivityEntry {
   proof: Proof;
   /** Short neutral name, such as "Memory round". Never text the person wrote. */
   label: string;
+  /** The skill (master subject) that was active when this happened. Missing on older entries. */
+  masterSubjectId?: string | null;
   minutes?: number;
   correct?: number;
   total?: number;

@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { readMasterSubjectFile } from "@/features/master-subject/lib/store";
 import { currentNotesRoot } from "@/features/notes/lib/notes-root";
 import { createFolder, createNote, listTree } from "@/features/notes/lib/store";
 import { folderName, isBox, type Box } from "./lib/board";
+import { SKILL_FOCUS_COOKIE } from "./lib/focus";
 import { isItemKey } from "./lib/items";
 import { readBoards, saveWorkspaceItem, updateBoard } from "./lib/store";
 
@@ -73,4 +75,27 @@ export async function createSkillNote(subjectId: string, title: string): Promise
     console.error("[skill-workspace] Could not create the note:", error);
     return { ok: false, error: "Could not create the note. Please try again." };
   }
+}
+
+/** Remembers the skill an app was opened from, so the sidebars list only that skill's apps. */
+export async function startSkillFocus(subjectId: string): Promise<ActionResult> {
+  const { username } = await validateIdentity();
+  try {
+    const { subjects } = await readMasterSubjectFile(username);
+    if (!subjects.some((subject) => subject.id === subjectId)) return { ok: false, error: "That skill no longer exists." };
+    (await cookies()).set(SKILL_FOCUS_COOKIE, subjectId, { path: "/", sameSite: "lax", httpOnly: true });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    console.error("[skill-workspace] Could not set the skill focus:", error);
+    return { ok: false, error: "Could not change the sidebar. Please try again." };
+  }
+}
+
+/** Shows every app again in the sidebars. */
+export async function endSkillFocus(): Promise<ActionResult> {
+  await validateIdentity();
+  (await cookies()).set(SKILL_FOCUS_COOKIE, "", { path: "/", sameSite: "lax", httpOnly: true, maxAge: 0 });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

@@ -25,6 +25,9 @@ export function toEntry(value: unknown): ActivityEntry | null {
     proof: raw.proof as ActivityEntry["proof"],
     label: label || SOURCE_LABELS[raw.source as SourceId],
   };
+  if (typeof raw.masterSubjectId === "string" && raw.masterSubjectId && raw.masterSubjectId.length <= 100) {
+    entry.masterSubjectId = raw.masterSubjectId;
+  }
   for (const field of ["minutes", "correct", "total"] as const) {
     const number = amount(raw[field]);
     if (number !== undefined) entry[field] = number;

@@ -10,15 +10,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { useTasks } from "@/features/tools/tasks/hooks/useTasks";
+import type { TaskStore } from "@/features/tools/tasks/hooks/useTasks";
 import { createTask } from "@/features/tools/tasks/lib/tasks";
 import type { Task } from "@/features/tools/tasks/types";
 import { skillProjectId } from "../lib/board";
 
 const SHOWN = 6;
 
-export function TasksBox({ subjectId, skillName }: { subjectId: string; skillName: string }) {
-  const store = useTasks();
+export function TasksBox({ store, subjectId, skillName }: { store: TaskStore; subjectId: string; skillName: string }) {
   const [title, setTitle] = useState("");
   const projectId = skillProjectId(subjectId);
   const mine = store.tasks.filter((task) => task.projectId === projectId);
