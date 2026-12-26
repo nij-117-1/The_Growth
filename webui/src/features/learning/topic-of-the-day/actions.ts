@@ -7,8 +7,9 @@ import { z } from "zod";
 import { newSeed } from "@/lib/seed";
 import { AiNotConfiguredError, getCurrentIdentity, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/learning/lib/structured";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { TOPIC_OF_THE_DAY_LIMITS } from "./options";
-import type { ActionResult, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
+import type { ActionResult, BroadPersona, SavedTopic, TopicLibrary, TopicOfTheDayFormValues } from "./types";
 import { dailyDate } from "./lib/daily";
 import {
   addBroadTopic,
@@ -18,11 +19,13 @@ import {
   findBroadTopic,
   newId,
   renameBroadTopic,
+  setBroadPersona,
   setTopicDone,
   setTopicFocus,
   topicsFor,
 } from "./lib/library";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
+import { generateBroadPersona } from "./lib/persona";
 import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
 import { changeTopicLibraryFor, loadTopicLibraryFor, requireActiveSubjectId } from "./lib/store";
 import { optionalText, requireText } from "./lib/validate";
@@ -30,6 +33,8 @@ import { optionalText, requireText } from "./lib/validate";
 const TEMPERATURE = 0.8;
 /** How many earlier titles are sent so a new day brings a new topic. */
 const COVERED_LIMIT = 40;
+/** How many of the newest topics are listed by name as reference, so a new topic builds on them. */
+const RECENT_LIMIT = 5;
 
 const formSchema = z.object({ focus: z.string(), level: z.string(), context: z.string(), customInstructions: z.string() });
 const idSchema = z.string().min(1).max(100);
@@ -56,6 +61,7 @@ export async function generateTopicOfTheDayAction(
     if (!broad) return { ok: false, error: "Broader topic not found." };
 
     const subject = requireText(broad.name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
+    const masterSubjectName = await activeSubjectName(identity.username);
     const level = requireText(values.level, "Level", TOPIC_OF_THE_DAY_LIMITS.level);
     const focus = optionalText(values.focus, "Focus", TOPIC_OF_THE_DAY_LIMITS.focus);
     const context = optionalText(values.context, "Context", TOPIC_OF_THE_DAY_LIMITS.context);
@@ -65,22 +71,44 @@ export async function generateTopicOfTheDayAction(
       TOPIC_OF_THE_DAY_LIMITS.customInstructions,
     );
 
+    // The persona is written once per broader topic. A missing one (older topics, a renamed topic) is written now.
+    let persona: BroadPersona | null =
+      broad.persona && broad.systemPrompt ? { persona: broad.persona, systemPrompt: broad.systemPrompt } : null;
+    if (!persona) {
+      persona = await generateBroadPersona(masterSubjectName, broad.name);
+      if (persona) {
+        const written = persona;
+        await changeTopicLibraryFor(identity.username, (current) => setBroadPersona(current, broad.id, written));
+      }
+    }
+
     const { client, modelName } = await getLlmForCurrentUser({ tier: "light" });
     const date = dailyDate(new Date());
+    const topicsUnder = topicsFor(library, broad.id);
+    const recent = topicsUnder
+      .slice(0, RECENT_LIMIT)
+      .map((item) => `- ${item.title || "Untitled topic"}${item.focus ? ` (focus: ${item.focus})` : ""}`)
+      .join("\n");
     const llmResult = await runStructured({
       client,
       modelName,
-      instructions: topicOfTheDayInstructions,
+      // The persona goes in the system prompt, after the fixed instructions.
+      instructions: persona
+        ? `${topicOfTheDayInstructions}\n\nTeacher: ${persona.persona}\n\nSystem prompt for this broader topic (follow it):\n${persona.systemPrompt}`
+        : topicOfTheDayInstructions,
       sections: [
         { label: "Current date", value: date },
+        { label: "Master subject", value: masterSubjectName },
         { label: "Broader topic", value: subject },
         { label: "Focus", value: focus },
         { label: "Level", value: level },
         { label: "Context", value: context },
+        { label: "Recent topics (newest first, for reference)", value: recent },
         {
           label: "Already covered",
-          value: topicsFor(library, broad.id).slice(0, COVERED_LIMIT).map((item) => item.title).filter(Boolean).join("\n"),
+          value: topicsUnder.slice(0, COVERED_LIMIT).map((item) => item.title).filter(Boolean).join("\n"),
         },
+        { label: "Request ID", value: globalThis.crypto.randomUUID() },
         { label: "Seed", value: newSeed("topic") },
         { label: "Custom instructions", value: customInstructions },
       ],
@@ -151,12 +179,19 @@ export async function loadTopicLibraryAction(): Promise<ActionResult<TopicLibrar
   }
 }
 
+/** The active master subject's name, or "" when none can be read. Used as context for the model. */
+async function activeSubjectName(username: string): Promise<string> {
+  return (await getMasterSubjectScope(username)).subject?.name ?? "";
+}
+
 export async function addBroadTopicAction(name: string): Promise<ActionResult<TopicLibrary>> {
   try {
     const identity = await getCurrentIdentity();
     const trimmed = requireText(name, "Broader topic", TOPIC_OF_THE_DAY_LIMITS.broadTopic);
     const subjectId = await requireActiveSubjectId(identity.username);
-    const data = await changeTopicLibraryFor(identity.username, (current) => addBroadTopic(current, trimmed, subjectId));
+    // The model call runs before the save, so the library lock is not held during it. If it fails, the topic is still added.
+    const persona = await generateBroadPersona(await activeSubjectName(identity.username), trimmed);
+    const data = await changeTopicLibraryFor(identity.username, (current) => addBroadTopic(current, trimmed, subjectId, persona));
     return { ok: true, data };
   } catch (error) {
     return failure(error);

@@ -159,9 +159,7 @@ export function TopicDetail({
           <p className="text-xs text-muted-foreground">{[topic.focus, topic.date].filter(Boolean).join(" · ")}</p>
         ) : null}
         <TopicPart icon={Target} title="Try it today" content={topic.tryToday} defaultOpen />
-        {topic.tryToday.trim() !== "" ? (
-          <DoneCheckbox topic={topic} onChanged={setLibrary} id={`topic-done-${topic.id}`} />
-        ) : null}
+        <DoneCheckbox topic={topic} onChanged={setLibrary} id={`topic-done-${topic.id}`} />
       </Card>
 
       <div className="flex flex-wrap items-center gap-2 max-md:order-1 max-md:grid max-md:grid-cols-1 max-md:border-t max-md:pt-4">

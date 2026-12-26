@@ -33,7 +33,15 @@ export interface SavedTopic extends TopicOfTheDay {
   doneAt?: number;
 }
 
-export interface BroadTopic {
+/** The teacher persona for one broader topic. Written by the model when the broader topic is made. */
+export interface BroadPersona {
+  /** One line: who the teacher is and how they teach. */
+  persona: string;
+  /** The system prompt every topic under this broader topic is written with. */
+  systemPrompt: string;
+}
+
+export interface BroadTopic extends Partial<BroadPersona> {
   id: string;
   name: string;
   masterSubjectId?: string;

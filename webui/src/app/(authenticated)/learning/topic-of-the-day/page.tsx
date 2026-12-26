@@ -22,11 +22,11 @@ export default async function TopicOfTheDayPage({
   const today = dailyDate(new Date());
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <SetPageTitle title="Topic of the Day" />
       <div className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Topic of the Day</h1>
-        <p className="text-sm text-muted-foreground">A daily habit: one small idea and one task you can finish in under 30 minutes.</p>
+        <p className="text-sm text-muted-foreground">A daily habit: one focused topic name to research today.</p>
       </div>
       <TopicOfTheDayList initialLibrary={library} today={today} initialName={typeof add === "string" ? add : ""} />
     </div>

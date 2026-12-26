@@ -92,65 +92,87 @@ export function TopicOfTheDayList({
 
   return (
     <div className="space-y-6">
-      <TodayPanel library={library} today={today} onChanged={setLibrary} />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:items-start">
+        <TodayPanel library={library} today={today} onChanged={setLibrary} />
 
-      <div className="flex justify-end">
-        <Button className={library.broadTopics.length === 0 ? "h-11 max-md:hidden sm:h-11 md:h-8" : "h-11 max-md:w-full sm:h-11 md:h-8"} onClick={openNew}>
-          <Plus className="size-4" />
-          Add broader topic
-        </Button>
+        <section aria-labelledby="areas-heading" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="areas-heading" className="text-base font-semibold">
+              Your areas
+            </h2>
+            {library.broadTopics.length > 0 ? (
+              <Button className="h-11 sm:h-11 md:h-8" onClick={openNew}>
+                <Plus className="size-4" />
+                Add broader topic
+              </Button>
+            ) : null}
+          </div>
+
+          {library.broadTopics.length === 0 ? (
+            <EmptyState
+              title="No broader topics yet"
+              hint="Add a broad area you study, such as Biology."
+              action={
+                <Button className="h-11 sm:h-11 md:h-8" onClick={openNew}>
+                  <Plus className="size-4" />
+                  Add broader topic
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {library.broadTopics.map((broad) => {
+                const topics = topicsFor(library, broad.id);
+                const count = topics.length;
+                const done = countDone(topics);
+                return (
+                  <li key={broad.id}>
+                    <Card className="flex-row items-center gap-2 p-2 pl-4">
+                      <Link
+                        href={`/learning/topic-of-the-day/${broad.id}`}
+                        aria-label={`Open ${broad.name}`}
+                        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="line-clamp-2 font-semibold">{broad.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {count === 1 ? "1 topic" : `${count} topics`}
+                            {count > 0 ? ` · ${done} done` : ""}
+                          </p>
+                          {count > 0 ? (
+                            <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
+                              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((done / count) * 100)}%` }} />
+                            </div>
+                          ) : null}
+                        </div>
+                        <ChevronRight className="size-5 text-muted-foreground" />
+                      </Link>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 md:size-8"
+                        aria-label={`Edit broader topic ${broad.name}`}
+                        onClick={() => openEdit(broad)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="ml-2 size-11 md:size-8"
+                        aria-label={`Delete broader topic ${broad.name}`}
+                        onClick={() => setPendingDelete(broad)}
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
-
-      {library.broadTopics.length === 0 ? (
-        <EmptyState
-          title="No broader topics yet"
-          hint="Add a broad area you study, such as Biology."
-          action={
-            <Button className="h-11 sm:h-11 md:h-8" onClick={openNew}>
-              <Plus className="size-4" />
-              Add broader topic
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {library.broadTopics.map((broad) => {
-            const topics = topicsFor(library, broad.id);
-            const count = topics.length;
-            const done = countDone(topics);
-            return (
-              <Card key={broad.id} className="flex-row items-center gap-2 p-2 pl-4">
-                <Link
-                  href={`/learning/topic-of-the-day/${broad.id}`}
-                  aria-label={`Open ${broad.name}`}
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-semibold">{broad.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {count === 1 ? "1 topic" : `${count} topics`}
-                      {count > 0 ? ` · ${done} done` : ""}
-                    </p>
-                  </div>
-                  <ChevronRight className="size-5 text-muted-foreground" />
-                </Link>
-                <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Edit broader topic ${broad.name}`} onClick={() => openEdit(broad)}>
-                  <Pencil className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="ml-2 size-11 md:size-8"
-                  aria-label={`Delete broader topic ${broad.name}`}
-                  onClick={() => setPendingDelete(broad)}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
-              </Card>
-            );
-          })}
-        </div>
-      )}
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent>

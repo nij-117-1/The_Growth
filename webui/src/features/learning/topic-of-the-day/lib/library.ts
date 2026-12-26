@@ -6,7 +6,7 @@
  */
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
-import type { BroadTopic, SavedTopic, TopicLibrary } from "../types";
+import type { BroadPersona, BroadTopic, SavedTopic, TopicLibrary } from "../types";
 import { normalizeTopicOfTheDay } from "./normalize";
 import { isRecord, listOf, textOf } from "./text";
 
@@ -24,7 +24,11 @@ export function sanitizeLibrary(raw: unknown): TopicLibrary {
     if (!isRecord(item)) return [];
     const id = textOf(item.id);
     const name = textOf(item.name);
-    return id && name ? [{ id, name, ...subjectTag(item) }] : [];
+    const persona = textOf(item.persona);
+    const systemPrompt = textOf(item.systemPrompt);
+    return id && name
+      ? [{ id, name, ...subjectTag(item), ...(persona ? { persona } : {}), ...(systemPrompt ? { systemPrompt } : {}) }]
+      : [];
   });
 
   const topics = listOf(raw.topics).flatMap((item): SavedTopic[] => {
@@ -117,14 +121,28 @@ export function setTopicFocus(library: TopicLibrary, id: string, focus: string):
   };
 }
 
-export function addBroadTopic(library: TopicLibrary, name: string, masterSubjectId: string): TopicLibrary {
-  return { ...library, broadTopics: [...library.broadTopics, { id: newId("broad"), name, masterSubjectId }] };
+export function addBroadTopic(library: TopicLibrary, name: string, masterSubjectId: string, persona?: BroadPersona | null): TopicLibrary {
+  const broad: BroadTopic = { id: newId("broad"), name, masterSubjectId, ...(persona ?? {}) };
+  return { ...library, broadTopics: [...library.broadTopics, broad] };
 }
 
+/**
+ * Renames a broader topic. The persona was written for the old name, so it is cleared and
+ * written again the next time a topic is generated under it.
+ */
 export function renameBroadTopic(library: TopicLibrary, id: string, name: string): TopicLibrary {
   return {
     ...library,
-    broadTopics: library.broadTopics.map((broad) => (broad.id === id ? { ...broad, name } : broad)),
+    broadTopics: library.broadTopics.map((broad) =>
+      broad.id === id ? { ...broad, name, persona: undefined, systemPrompt: undefined } : broad,
+    ),
+  };
+}
+
+export function setBroadPersona(library: TopicLibrary, id: string, persona: BroadPersona): TopicLibrary {
+  return {
+    ...library,
+    broadTopics: library.broadTopics.map((broad) => (broad.id === id ? { ...broad, ...persona } : broad)),
   };
 }
 

@@ -1,32 +1,45 @@
 // src/features/learning/topic-of-the-day/lib/schema.ts
 /**
- * Instructions and output schema for the Topic of the Day. Server-only use: imported by actions.ts,
- * never by a client component. Copied from the React Native app.
+ * Instructions and output schema for the Topic of the Day. Server-only use: imported by actions.ts and
+ * persona.ts, never by a client component. The model returns a topic name only; the learner does the research.
  */
 import { z } from "zod";
 
-export const topicOfTheDayInstructions = `You are an experienced teacher who picks one focused topic for the learner's day. Stay inside the broader topic, and inside the focus when one is given. Choose a specific, useful idea that suits the level. Explain it in plain language with no filler, and make sure the learner can act on it today.
+export const topicOfTheDayInstructions = `You pick one focused topic name for the learner's day. The learner researches it on their own, so return only the name. Do not write an explanation, examples, or a task.
+
+Rules:
+- Stay inside the broader topic, and inside the focus when one is given.
+- Pick a specific name that suits the level, for example "Cell membrane transport" rather than "Cells".
+- Use a short noun phrase. Never start it with an action such as "Learn", "Practise", or "Build".
+- Never repeat a name from "Already covered". Build on "Recent topics" where it makes sense.
 
 Inputs:
 - Current date: the current date (YYYY-MM-DD).
-- Broader topic: the broader topic the learner is studying.
-- Focus: the sub-category or sub-topic to focus on. Empty means any part of the broader topic.
-- Level: the learner's level. Explain at this depth. Preset options: Beginner, Intermediate, Advanced, Professional, Expert. Any other level is also accepted.
+- Master subject: the learner's main subject area.
+- Broader topic: the area the learner is studying.
+- Focus: a sub-topic to focus on. Empty means any part of the broader topic.
+- Level: Beginner, Intermediate, Advanced, Professional, Expert, or the learner's own level.
 - Context: why the learner is studying, or what they already know.
-- Already covered: titles of earlier topics. Pick something new that builds on them; never repeat one.
-- Seed: a random number. A different seed should give a different topic.
-- Custom instructions: extra guidance from the learner, such as the angle to take or the format to use.`;
+- Recent topics: the newest topic names, for reference.
+- Already covered: earlier topic names. Never repeat one.
+- Request ID and Seed: random values. A different value should give a different topic name.
+- Custom instructions: extra guidance from the learner.`;
 
 export const topicOfTheDaySchema = z.object({
-  title: z.string().describe("The topic title, short and specific."),
-  whyItMatters: z.string().describe("Two or three sentences on why this topic is worth knowing now."),
-  keyIdeas: z
-    .array(z.string().describe("One short sentence per key idea."))
-    .describe("3 to 5 key ideas, each one short sentence."),
-  explanation: z
-    .string()
-    .describe("A clear explanation in plain language, in at most five short paragraphs."),
-  workedExample: z.string().describe("One concrete example that applies the idea."),
-  starterQuestion: z.string().describe("One open question that makes the learner think."),
-  tryToday: z.string().describe("One small activity the learner can finish today in 15 to 30 minutes."),
+  title: z.string().describe("The topic name only: a short noun phrase, for example 'Cell membrane transport'."),
+});
+
+export const broadPersonaInstructions = `You design how the topic picker works for one broader topic in the learner's study. Write two things:
+- persona: one line naming the picker's role and style, for example "A biology teacher who picks topics for a first-year course".
+- systemPrompt: the instructions the picker follows each day for this broader topic. Cover the scope and depth to aim for, the kinds of topic name that suit it, and what to avoid (names that are too broad, too narrow, or outside the area). 60 to 150 words, written to the picker ("You are...").
+
+Inputs:
+- Master subject: the learner's main subject area. Use it to set the scope.
+- Broader topic: the area the persona picks topics for.
+
+Do not write explanations, lessons, or tasks. The picker returns only a topic name, and the learner researches it alone. Do not invent facts.`;
+
+export const broadPersonaSchema = z.object({
+  persona: z.string().describe("One line: the picker's role and style."),
+  systemPrompt: z.string().describe("The instructions the picker follows for topics in this broader topic, 60 to 150 words."),
 });
