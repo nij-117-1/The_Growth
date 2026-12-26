@@ -38,6 +38,9 @@ export async function saveMonthAction(month: string, lines: unknown): Promise<Ac
     await recordActivity(username, [
       { key: `money-budget:${parsedMonth.data}`, day: await getDeviceDay(), at: null, source: "tools", area: "life", proof: "self", label: "Monthly money check" },
     ]);
+  } else {
+    // An emptied sheet is no longer a monthly check, so drop any earlier credit for it.
+    await removeActivity(username, [`money-budget:${parsedMonth.data}`]);
   }
   revalidatePath("/money/budget");
   return { ok: true, data: null };
@@ -61,7 +64,8 @@ export async function deleteMonthAction(month: string): Promise<ActionResult<nul
 /** Records a finished practice month, once a day. */
 export async function finishPracticeAction(picks: number[]): Promise<void> {
   const { username } = await validateIdentity();
-  if (!Array.isArray(picks) || picks.length !== TURNS.length) return;
+  const valid = Array.isArray(picks) && picks.length === TURNS.length && picks.every((pick, index) => Number.isInteger(pick) && pick >= 0 && pick < TURNS[index].choices.length);
+  if (!valid) return;
   const day = await getDeviceDay();
   await recordActivity(username, [
     { key: `money-practice:${day}`, day, at: null, source: "tools", area: "life", proof: "session", label: "Practice money month" },

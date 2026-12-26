@@ -43,6 +43,8 @@ export type ParsedAsk = z.output<typeof AskSchema>;
 /** One line of the streamed reply. */
 export type AskEvent =
   | { type: "status"; text: string }
+  /** Which AI profile and model answer this question. Sent first, so the reader sees it. */
+  | { type: "model"; profile: string; model: string }
   | { type: "pages"; pages: number[] }
   | { type: "delta"; text: string }
   /** Drop the text streamed so far: the model went on to use a tool. */

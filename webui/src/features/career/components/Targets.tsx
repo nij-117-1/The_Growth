@@ -48,6 +48,7 @@ function TargetCard({ target }: { target: Target }) {
   const [skills, setSkills] = useState(target.skills);
   const [name, setName] = useState("");
   const [advert, setAdvert] = useState("");
+  const [foundBy, setFoundBy] = useState("");
   const { error, pending, run } = useSave();
   const save = (next: Target["skills"]) => {
     setSkills(next);
@@ -121,10 +122,11 @@ function TargetCard({ target }: { target: Target }) {
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Get skills from a job advert</summary>
         <div className="space-y-2">
           <Textarea rows={5} maxLength={6000} aria-label="Job advert" value={advert} onChange={(event) => setAdvert(event.target.value)} />
-          <p className="text-xs text-muted-foreground">The advert is sent to the AI model and not saved. AI can miss or invent things, so check the list.</p>
-          <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => run(() => advertSkillsAction(advert), (found) => { setAdvert(""); add(found); })}>
+          <p className="text-xs text-muted-foreground">The advert is sent to the AI model shown after you run it, and is not saved. AI can miss or invent things, so check the list.</p>
+          <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => run(() => advertSkillsAction(advert), (found) => { setAdvert(""); setFoundBy(found.model); add(found.skills); })}>
             {pending ? "Working" : "Find the skills"}
           </Button>
+          {foundBy && <p role="status" className="text-xs text-muted-foreground break-words">Skills read by AI model: {foundBy}. Check them before you rely on them.</p>}
         </div>
       </details>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

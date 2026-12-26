@@ -13,7 +13,7 @@ export type { MasterSubjectFile, StoredMasterSubject } from "./normalize";
 const NAMESPACE = "master-subjects";
 
 function emptyFile(): MasterSubjectFile {
-  return { subjects: [], activeId: null };
+  return { subjects: [], activeId: null, legacyId: null };
 }
 
 export async function readMasterSubjectFile(username: string): Promise<MasterSubjectFile> {

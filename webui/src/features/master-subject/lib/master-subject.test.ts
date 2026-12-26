@@ -25,7 +25,7 @@ test("normalizeFile reads a legacy record without kind or profile as knowledge w
 });
 
 test("normalizeFile survives junk kind, junk profile fields, and a missing file", () => {
-  assert.deepEqual(normalizeFile(undefined), { subjects: [], activeId: null });
+  assert.deepEqual(normalizeFile(undefined), { subjects: [], activeId: null, legacyId: null });
   const file = normalizeFile({
     subjects: [
       { id: "a", name: "X", createdAt: "2024-01-01", kind: "bogus", profile: { level: "god", hoursPerWeek: "many", goal: 5, equipment: "  mat  " } },
@@ -34,6 +34,16 @@ test("normalizeFile survives junk kind, junk profile fields, and a missing file"
   assert.equal(file.subjects[0].kind, "knowledge");
   assert.deepEqual(file.subjects[0].profile, { equipment: "mat" });
   assert.equal(file.subjects[0].description, "");
+});
+
+test("the oldest subject owns untagged records, and keeps owning them after it is removed", () => {
+  const stored = (id: string, createdAt: string) => ({ id, name: id, createdAt });
+  // A file written before legacyId existed: the oldest subject is the owner.
+  assert.equal(normalizeFile({ subjects: [stored("a", "2024-01-01"), stored("b", "2024-02-01")] }).legacyId, "a");
+  // After "a" is removed the stored owner is still "a", so untagged records do not move to "b".
+  const afterDelete = normalizeFile({ subjects: [stored("b", "2024-02-01")], activeId: null, legacyId: "a" });
+  assert.equal(afterDelete.legacyId, "a");
+  assert.equal(afterDelete.subjects[0].id, "b");
 });
 
 test("normalizeProfile clamps hours and drops empty text", () => {

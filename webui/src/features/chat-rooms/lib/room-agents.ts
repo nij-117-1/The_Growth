@@ -85,6 +85,17 @@ export async function roomSpeaker(username: string, id: string): Promise<RoomSpe
   };
 }
 
+/** The model name each participant speaks with, for the room's labels. Names only; keys stay on the server. */
+export async function roomModelNames(username: string, ids: string[]): Promise<Record<string, string>> {
+  const speakers = await Promise.all(ids.map((id) => roomSpeaker(username, id)));
+  return Object.fromEntries(ids.map((id, index) => [id, speakers[index]?.model ?? ""]));
+}
+
+/** The model that picks speakers and writes summaries and catch-ups (the light tier). Empty when none is set. Uses no call slot. */
+export async function roomHelperModelName(username: string): Promise<string> {
+  return (await resolveProfile(username, null, "light"))?.modelName ?? "";
+}
+
 function speakerFrom(
   source: { id: string; name: string; avatar: string; about: string; instructions: string },
   profile: { baseUrl?: string } | null,

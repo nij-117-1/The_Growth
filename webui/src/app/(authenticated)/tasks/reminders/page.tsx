@@ -17,7 +17,7 @@ export default async function TaskRemindersRoutePage() {
   return (
     <>
       <SetPageTitle title="Reminders" />
-      <RemindersPage initialReminders={normalizeReminders(stored)} />
+      <RemindersPage initialReminders={normalizeReminders(stored)} owner={identity.username} />
     </>
   );
 }

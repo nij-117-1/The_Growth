@@ -29,6 +29,11 @@ export interface StoredMasterSubject {
 export interface MasterSubjectFile {
   subjects: StoredMasterSubject[];
   activeId: string | null;
+  /**
+   * The subject that owns untagged (older) records. Stored, so removing that subject does not
+   * hand its records to another subject. Files written before this field get the oldest subject.
+   */
+  legacyId: string | null;
 }
 
 export function normalizeKind(value: unknown): MasterSubjectKind {
@@ -60,7 +65,7 @@ export function normalizeProfile(value: unknown): MasterSubjectProfile {
 
 /** Tolerates a missing or partly written file. Subjects are kept oldest first. */
 export function normalizeFile(value: unknown): MasterSubjectFile {
-  const record = (value ?? {}) as { subjects?: unknown; activeId?: unknown };
+  const record = (value ?? {}) as { subjects?: unknown; activeId?: unknown; legacyId?: unknown };
   const subjects: StoredMasterSubject[] = Array.isArray(record.subjects)
     ? record.subjects
         .filter(
@@ -79,5 +84,6 @@ export function normalizeFile(value: unknown): MasterSubjectFile {
     : [];
   subjects.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const activeId = typeof record.activeId === "string" && subjects.some((s) => s.id === record.activeId) ? record.activeId : null;
-  return { subjects, activeId };
+  const legacyId = typeof record.legacyId === "string" && record.legacyId ? record.legacyId : (subjects[0]?.id ?? null);
+  return { subjects, activeId, legacyId };
 }

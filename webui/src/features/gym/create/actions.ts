@@ -4,8 +4,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { removeActivity } from "@/features/activity-log/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { findExercise } from "../catalog";
 import { readAttempts } from "../lib/store";
 import { recordSession } from "../progress/lib/store";
 import { MAX_HAPPENED, MAX_TRIES, MAX_TRY } from "./lib/tries";
@@ -23,11 +23,12 @@ export async function noteCreateSaveAction(input: z.input<typeof saved>): Promis
     const { username } = await validateIdentity();
     const { attemptId, ideas, kinds } = saved.parse(input);
     const attempt = (await readAttempts(username)).find((item) => item.id === attemptId && item.app === "create");
-    if (!attempt) return;
+    if (!attempt || !ideas) return;
+    // Only the Idea Gym score is kept here. The save itself is already counted under gym:attempt:<id>
+    // by saveAttemptAction/coachAction, so logging it again would count one save twice.
     await recordSession(username, {
       key: `gym:create:${attempt.id}`,
-      result: ideas ? { area: "ideas", activity: "Idea Gym", correct: ideas, total: kinds ?? 0 } : undefined,
-      log: { area: "craft", label: findExercise(attempt.exerciseId)?.title ?? "Creative exercise", proof: "self" },
+      result: { area: "ideas", activity: "Idea Gym", correct: ideas, total: kinds ?? 0 },
     });
   } catch (error) {
     console.error("[create] Could not note the save:", error);
@@ -67,6 +68,7 @@ export async function deleteTryAction(id: string): Promise<{ ok: boolean }> {
     const { username } = await validateIdentity();
     const target = z.string().max(64).parse(id);
     await updateTries(username, (list) => list.filter((item) => item.id !== target));
+    await removeActivity(username, [`gym:try:${target}`]);
     revalidatePath("/gym/create");
     return { ok: true };
   } catch {

@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { MarkdownViewerPage } from "@/features/tools/markdown-viewer/components/pages/MarkdownViewerPage";
 
 export const metadata: Metadata = {
@@ -7,11 +8,13 @@ export const metadata: Metadata = {
   description: "Edit Markdown and instantly preview the rendered output.",
 };
 
-export default function MarkdownViewerRoutePage() {
+export default async function MarkdownViewerRoutePage() {
+  // The owner comes from the server session. It only scopes the browser copy of the document.
+  const identity = await getCurrentIdentity();
   return (
     <>
       <SetPageTitle title="Markdown Viewer" />
-      <MarkdownViewerPage />
+      <MarkdownViewerPage owner={identity.username} />
     </>
   );
 }

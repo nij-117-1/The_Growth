@@ -68,11 +68,15 @@ export async function saveEntryAction(pathId: string, input: EntryInput, id?: st
   }
 }
 
-export async function deleteEntryAction(id: string): Promise<ActionResult<null>> {
+export async function deleteEntryAction(id: string, pathId: string): Promise<ActionResult<null>> {
   const identity = await validateIdentity();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "That entry was not found." };
+  if (!idSchema.safeParse(id).success || !idSchema.safeParse(pathId).success) return { ok: false, error: "That entry was not found." };
   try {
-    await updateKnown(identity.username, (doc) => ({ ...doc, entries: doc.entries.filter((entry) => entry.id !== id) }));
+    // Matches the path too, so an old screen cannot delete an entry kept for another path.
+    await updateKnown(identity.username, (doc) => ({
+      ...doc,
+      entries: doc.entries.filter((entry) => !(entry.id === id && entry.pathId === pathId)),
+    }));
     revalidatePath("/path/known");
     return { ok: true, data: null };
   } catch (error) {

@@ -28,7 +28,7 @@ async function viewFor(username: string, kind: SpeechKind, fallbackConfigured: b
   const hasApiKey = Boolean(saved?.apiKeyEncrypted);
   const usesChatFallback = !baseUrl || !hasApiKey;
   const configured = Boolean(model) && (kind === "transcription" || Boolean(voice)) && (Boolean(baseUrl) || fallbackConfigured) && (hasApiKey || fallbackConfigured);
-  return { baseUrl, model, voice, hasApiKey, configured, usesChatFallback };
+  return { customEndpoint: Boolean(baseUrl), model, voice, hasApiKey, configured, usesChatFallback };
 }
 
 /** The user's speech settings, without secrets. */
@@ -50,7 +50,7 @@ export async function getSpeechSettings(): Promise<SpeechActionResult<SpeechSett
 }
 
 function validateInput(kind: SpeechKind, input: SpeechConfigInput): string | null {
-  const baseUrl = input.baseUrl.trim();
+  const baseUrl = input.baseUrl?.trim() ?? "";
   if (baseUrl && !/^https?:\/\//i.test(baseUrl)) return "Base URL must start with http:// or https://.";
   if (!input.model.trim()) return "Model name is required.";
   if (kind === "tts" && !input.voice.trim()) return "Voice is required for text to speech.";
@@ -75,7 +75,8 @@ export async function saveSpeechSettings(kind: SpeechKind, input: SpeechConfigIn
     }
 
     const stored: StoredSpeechConfig = {
-      baseUrl: input.baseUrl.trim(),
+      // An omitted base URL keeps the saved one.
+      baseUrl: input.baseUrl === undefined ? saved?.baseUrl ?? "" : input.baseUrl.trim(),
       model: input.model.trim(),
       voice: kind === "tts" ? input.voice.trim() : "",
       apiKeyEncrypted: apiKey ? encryptSecret(apiKey) : saved?.apiKeyEncrypted ?? "",

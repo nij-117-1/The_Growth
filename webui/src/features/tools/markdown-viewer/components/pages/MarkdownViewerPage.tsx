@@ -76,7 +76,9 @@ function countWords(text: string) {
   return trimmed.split(/\s+/).length;
 }
 
-export function MarkdownViewerPage() {
+/** `owner` scopes the browser copy to the signed-in user, so the next user of the same browser does not see it. */
+export function MarkdownViewerPage({ owner }: { owner: string }) {
+  const storageKey = `${STORAGE_KEY}:${owner}`;
   const [content, setContent] = useState("");
   const [hydrated, setHydrated] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,19 +92,19 @@ export function MarkdownViewerPage() {
     // Hydration pattern: reading a client store into state after mount.
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = window.localStorage.getItem(storageKey);
       setContent(saved !== null ? saved : SAMPLE);
     } catch {
       setContent(SAMPLE);
     }
     setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, content);
+      window.localStorage.setItem(storageKey, content);
       saveFailed.current = false;
     } catch {
       // The header says the document is saved in this browser, so say when it is not. Once per failure.
@@ -111,7 +113,7 @@ export function MarkdownViewerPage() {
       }
       saveFailed.current = true;
     }
-  }, [content, hydrated]);
+  }, [content, hydrated, storageKey]);
 
   const handleCopy = async () => {
     if (!content.trim()) {

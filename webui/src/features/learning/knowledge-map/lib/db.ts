@@ -113,9 +113,10 @@ export async function createMap(
  */
 export async function saveMap(username: string, next: KnowledgeMap, expectedVersion: number): Promise<SaveMapOutcome> {
   let outcome: SaveMapOutcome = { status: "missing" };
+  const scope = await getMasterSubjectScope(username);
   try {
     await updateFile(username, (file) => {
-      const index = file.maps.findIndex((map) => map.id === next.id);
+      const index = file.maps.findIndex((map) => map.id === next.id && inMasterSubjectScope(map, scope));
       if (index === -1) return;
       const stored = file.maps[index];
       if (stored.version !== expectedVersion) throw new VersionConflict(stored);
@@ -139,14 +140,16 @@ export async function saveMap(username: string, next: KnowledgeMap, expectedVers
 }
 
 export async function deleteMap(username: string, id: string): Promise<void> {
+  const scope = await getMasterSubjectScope(username);
   await updateFile(username, (file) => {
-    file.maps = file.maps.filter((map) => map.id !== id);
+    file.maps = file.maps.filter((map) => !(map.id === id && inMasterSubjectScope(map, scope)));
   });
 }
 
 /** Stores the AI guide. The version is left alone, so an open editor can still save. */
 export async function setMapGuide(username: string, id: string, guide: string): Promise<void> {
+  const scope = await getMasterSubjectScope(username);
   await updateFile(username, (file) => {
-    file.maps = file.maps.map((map) => (map.id === id ? { ...map, guide } : map));
+    file.maps = file.maps.map((map) => (map.id === id && inMasterSubjectScope(map, scope) ? { ...map, guide } : map));
   });
 }

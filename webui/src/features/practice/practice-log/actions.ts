@@ -89,8 +89,14 @@ export async function deletePracticeSessionAction(id: string, clientToday?: stri
     const { username } = await validateIdentity();
     const scope = await getMasterSubjectScope(username);
     if (!scope.activeId) return { ok: false, error: NO_SUBJECT };
-    await updateSessions(username, scope, (current) => current.filter((s) => s.id !== id));
-    await removeActivity(username, [`practice-log:${id}`]);
+    // Only this subject's session counts. A session of another subject is left alone, and so is its activity entry.
+    let removed = false;
+    await updateSessions(username, scope, (current) => {
+      const next = current.filter((s) => s.id !== id);
+      removed = next.length !== current.length;
+      return next;
+    });
+    if (removed) await removeActivity(username, [`practice-log:${id}`]);
     return { ok: true, data: await loadPracticeLogData(username, clientToday) };
   } catch (error) {
     return fail(error, "Could not delete the session.");

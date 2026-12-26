@@ -149,6 +149,9 @@ export async function postRoomMessage(roomId: string, text: string): Promise<Roo
 export async function loadRoomMessages(roomId: string): Promise<RoomResult<{ messages: RoomMessage[] }>> {
   try {
     const username = await currentUser();
+    // Check the room belongs to this user before reading its messages (same check as posting).
+    const room = await getRoom(username, roomId);
+    if (!room) return { ok: false, error: "This room no longer exists." };
     return { ok: true, messages: await listRoomMessages(username, roomId) };
   } catch (error) {
     return { ok: false, error: plainError(error) };

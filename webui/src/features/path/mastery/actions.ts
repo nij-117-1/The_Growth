@@ -3,7 +3,7 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { recordActivity } from "@/features/activity-log/lib/store";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { answerText, changeField, id, NO_AI, openMisses, Problem, readField, run } from "./lib/action-helpers";
 import { askQuestion, draftTopics, judge } from "./lib/examiner";
@@ -199,8 +199,12 @@ export async function cancelExamAction(fieldId: string): Promise<MasteryResponse
 
 /** The person says the AI got it wrong: the topic and the mistake book go back to how they were. */
 export async function disputeAction(fieldId: string, examId: string): Promise<MasteryResponse> {
-  return run((username) =>
-    changeField(username, id.parse(fieldId), (field) => {
+  return run(async (username) => {
+    const fid = id.parse(fieldId);
+    // The exam was counted in the activity log when it finished. Take that back, but only if this dispute really changes it.
+    const before = await readField(username, fid);
+    const counted = before.last?.examId === examId && !before.last.disputed;
+    const response = await changeField(username, fid, (field) => {
       const last = field.last;
       if (!last || last.examId !== examId || last.disputed) return field;
       return {
@@ -211,8 +215,10 @@ export async function disputeAction(fieldId: string, examId: string): Promise<Ma
           .map((miss) => (last.fixedIds.includes(miss.id) ? { ...miss, fixedDay: null } : miss)),
         last: { ...last, disputed: true },
       };
-    }),
-  );
+    });
+    if (counted) await removeActivity(username, [`path:mastery:${examId}`]);
+    return response;
+  });
 }
 
 export async function removeMissAction(fieldId: string, missId: string): Promise<MasteryResponse> {

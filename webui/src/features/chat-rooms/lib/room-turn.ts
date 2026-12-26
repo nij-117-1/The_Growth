@@ -161,6 +161,7 @@ export async function runRoomTurn(username: string, roomId: string): Promise<Tur
     speakerName: speaker.name,
     text,
     mentions: [],
+    model: speaker.model,
     createdAt: new Date().toISOString(),
   };
   await appendRoomMessage(username, roomId, message);

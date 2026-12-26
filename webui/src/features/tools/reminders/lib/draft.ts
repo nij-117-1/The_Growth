@@ -5,8 +5,13 @@ import { UNIT_OPTIONS, WEEKDAYS_ALL } from "./labels";
 import { formatClock, parseClock } from "./schedule";
 import { NAME_MAX } from "./validate";
 
-/** Browser-only UI cache for the form. Saved reminders are stored on the server, not here. */
-export const REMINDER_FORM_KEY = "tools-reminders-form-v1";
+/**
+ * Browser-only UI cache key for the form. Saved reminders are stored on the server, not here.
+ * The key includes the owner, so a second user on the same browser never sees this draft.
+ */
+export function reminderFormKey(owner: string): string {
+  return `tools-reminders-form-v1:${owner}`;
+}
 
 export interface ReminderDraft {
   name: string;

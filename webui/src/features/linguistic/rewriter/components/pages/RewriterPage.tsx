@@ -239,7 +239,7 @@ export function RewriterPage() {
             error={tool.error}
             submitLabel="Rewrite"
             submitPendingLabel="Rewriting…"
-            note="Your text and these settings, plus your active master subject if set, are sent to an AI model."
+            note="Your text and these settings are sent to an AI model."
           />
         </form>
       }

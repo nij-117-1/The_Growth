@@ -22,7 +22,7 @@ const messagesSchema = z
 
 export type ManagerMessage = z.infer<typeof messagesSchema>[number];
 export type ManagerReply =
-  | { ok: true; reply: string; picks: { key: string; why: string }[]; urgent: boolean }
+  | { ok: true; reply: string; picks: { key: string; why: string }[]; urgent: boolean; profile?: string; model?: string }
   | { ok: false; error: string };
 
 const INSTRUCTIONS = `You are the app manager of a personal growth app. You help a person choose which apps and agents to put on the board for one skill, so they stay focused.
@@ -92,7 +92,15 @@ export async function askAppManager(subjectId: string, input: ManagerMessage[]):
       const entry = candidates[Number.parseInt(candidate, 10) - 1];
       if (entry) picks.set(entry.key, why);
     }
-    return { ok: true, reply: result.data.reply.trim(), picks: [...picks].map(([key, why]) => ({ key, why })), urgent: false };
+    // The profile and model names are labels only. No key or base URL is returned.
+    return {
+      ok: true,
+      reply: result.data.reply.trim(),
+      picks: [...picks].map(([key, why]) => ({ key, why })),
+      urgent: false,
+      profile: llm.profileName,
+      model: llm.modelName,
+    };
   } catch (error) {
     if (error instanceof UserFacingError) return { ok: false, error: error.message };
     console.error("[skill-workspace] app manager failed:", error);

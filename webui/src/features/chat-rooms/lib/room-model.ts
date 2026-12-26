@@ -72,6 +72,8 @@ export interface RoomMessage {
   text: string;
   /** Participant ids named with @ in a user message, in the order they were named. */
   mentions: string[];
+  /** The model that wrote an agent's reply. Missing on messages saved before this label existed. */
+  model?: string;
   createdAt: string;
 }
 

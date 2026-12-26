@@ -14,6 +14,8 @@ import { AreaLabel } from "./AreaLabel";
 
 interface Turn extends ManagerMessage {
   picks?: { key: string; why: string }[];
+  /** Which AI profile and model wrote this reply. Set on assistant turns only. */
+  by?: string;
 }
 
 interface Props {
@@ -58,7 +60,8 @@ export function AppManagerDialog({ open, onOpenChange, subjectId, skillName, byK
         setDraft(content);
         return;
       }
-      setTurns([...next, { role: "assistant", content: result.reply || "Here is what I suggest.", picks: result.picks }]);
+      const by = result.profile ? `AI suggestion from ${result.profile}${result.model ? ` (${result.model})` : ""}` : undefined;
+      setTurns([...next, { role: "assistant", content: result.reply || "Here is what I suggest.", picks: result.picks, by }]);
     });
   }
 
@@ -87,6 +90,7 @@ export function AppManagerDialog({ open, onOpenChange, subjectId, skillName, byK
           {turns.map((turn, index) => (
             <div key={index} className={cn("space-y-2", turn.role === "user" && "flex justify-end")}>
               <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm", turn.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted")}>{turn.content}</p>
+              {turn.by && <p className="text-xs text-muted-foreground">{turn.by}</p>}
               {turn.picks && turn.picks.length > 0 && (
                 <ul className="space-y-2">
                   {turn.picks.map((pick) => {

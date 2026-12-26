@@ -21,7 +21,8 @@ export interface Finished {
   key: string;
   /** Kept for "My progress". Leave out when there is nothing to compare. */
   result?: Pick<SessionResult, "area" | "activity" | "correct" | "total">;
-  log: { area: Area; label: string; proof: Proof; minutes?: number; correct?: number; total?: number };
+  /** Leave out when the activity is already logged under another key (for example, a saved attempt). */
+  log?: { area: Area; label: string; proof: Proof; minutes?: number; correct?: number; total?: number };
 }
 
 /** Records a finished session. Never throws: history must not fail the person's own save. */
@@ -36,5 +37,5 @@ export async function recordSession(username: string, { key, result, log }: Fini
       console.error("[gym] Could not save the session result:", error);
     }
   }
-  await recordActivity(username, [{ key, day: dateKey(now), at: now.toISOString(), source: "gym", ...log }]);
+  if (log) await recordActivity(username, [{ key, day: dateKey(now), at: now.toISOString(), source: "gym", ...log }]);
 }

@@ -72,9 +72,9 @@ export function BudgetSheet({ budget, thisMonth }: { budget: Budget; thisMonth: 
       {(["in", "out"] as const).map((kind) => (
         <fieldset key={kind} className="space-y-2" disabled={pending}>
           <legend className="font-semibold">{kind === "in" ? "Money in" : "Money out"}</legend>
-          {rows.filter((row) => row.kind === kind).map((row) => (
+          {rows.filter((row) => row.kind === kind).map((row, index) => (
             <div key={row.id} className="flex gap-2">
-              <Input className="h-11 min-w-0 flex-1" aria-label="Name" maxLength={BUDGET_LIMITS.label} value={row.label} onChange={(event) => change(row.id, { label: event.target.value })} />
+              <Input className="h-11 min-w-0 flex-1" aria-label={`Name of line ${index + 1} in ${kind === "in" ? "money in" : "money out"}`} maxLength={BUDGET_LIMITS.label} value={row.label} onChange={(event) => change(row.id, { label: event.target.value })} />
               <Input className="h-11 w-32" aria-label={`Amount for ${row.label || "this line"}`} type="number" inputMode="decimal" min={0} step="any" value={row.amount} onChange={(event) => change(row.id, { amount: event.target.value })} />
               <Button type="button" variant="ghost" className="size-11 shrink-0" aria-label={`Remove ${row.label || "line"}`} onClick={() => setRows(rows.filter((item) => item.id !== row.id))}>
                 <Trash2 aria-hidden />

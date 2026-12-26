@@ -398,7 +398,9 @@ export async function setOnePercentPracticeAction(
 /** Deletes one path with its chat, plan history, and practice days. */
 export async function deleteOnePercentSessionAction(id: string): Promise<ActionResult<null>> {
   return attempt(async () => {
-    await deleteSession(id, await ownerOf());
+    const owner = await ownerOf();
+    await requireSession(id, owner);
+    await deleteSession(id, owner);
     return null;
   });
 }

@@ -6,7 +6,7 @@ import { readActivity, readQuestSettings } from "@/features/activity-log/lib/sto
 import { score } from "@/features/activity-log/lib/xp";
 import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
+import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { currentNotesRoot } from "@/features/notes/lib/notes-root";
@@ -28,8 +28,9 @@ async function notesIn(folder: string | undefined): Promise<SkillNote[]> {
 
 export async function SkillDashboard({ denied }: { denied: boolean }) {
   const { username } = await validateIdentity();
-  const [subjects, workspaces, boards, pages, agents, settings, log] = await Promise.all([
+  const [subjects, scope, workspaces, boards, pages, agents, settings, log] = await Promise.all([
     getMasterSubjectsForUser(username),
+    getMasterSubjectScope(username),
     readWorkspaces(username),
     readBoards(username),
     getPages(),
@@ -53,7 +54,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
 
   const activeSubject = subjects.subjects.find((subject) => subject.id === subjects.activeId) ?? null;
   // Work is tagged with the skill in use when it happens. Older work counts for the first skill.
-  const skillLog = log && activeSubject ? skillEntries(log, activeSubject.id, subjects.subjects[0]?.id ?? null) : null;
+  const skillLog = log && activeSubject ? skillEntries(log, activeSubject.id, scope.legacyId) : null;
   const activityWeek = skillLog ? summarize(skillLog, dateKey(new Date())).week : null;
   const questPanel =
     settings.system && activeSubject ? <StatusWindow name={activeSubject.name} result={log === null ? null : score(skillLog ?? [])} /> : null;

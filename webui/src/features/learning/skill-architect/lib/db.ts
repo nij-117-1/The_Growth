@@ -90,9 +90,12 @@ export async function updateTree(
   owner: string,
   updater: (current: SkillArchitectTree) => SkillArchitectTree | Promise<SkillArchitectTree>,
 ): Promise<SkillArchitectTree> {
+  const scope = await getMasterSubjectScope(owner);
   const saved = await updateJsonFile<unknown>(treeFile(id), null, async (raw) => {
     const current = parseStoredTree(raw);
-    if (!current || current.owner !== owner) throw new Error("Skill tree not found.");
+    if (!current || current.owner !== owner || !inMasterSubjectScope(current, scope)) {
+      throw new Error("Skill tree not found.");
+    }
     const next = parseStoredTree(await updater(current));
     if (!next) throw new Error("The skill tree could not be saved because the new data is invalid.");
     return next;
@@ -110,11 +113,12 @@ export async function saveTree(tree: SkillArchitectTree): Promise<SkillArchitect
   return next;
 }
 
-export function deleteTreeFile(id: string, owner: string): Promise<boolean> {
+export async function deleteTreeFile(id: string, owner: string): Promise<boolean> {
   const file = treeFile(id);
+  const scope = await getMasterSubjectScope(owner);
   return withFileLock(file, async () => {
     const tree = await readTreeFile(id);
-    if (!tree || tree.owner !== owner) return false;
+    if (!tree || tree.owner !== owner || !inMasterSubjectScope(tree, scope)) return false;
     try {
       await fs.unlink(file);
       return true;

@@ -2,7 +2,7 @@
 "use server";
 
 import { randomInt, randomUUID } from "node:crypto";
-import { recordActivity } from "@/features/activity-log/lib/store";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { pickTopic } from "./lib/mastery";
 import { answerText, changeField, id, NO_AI, Problem, readField, run } from "./lib/action-helpers";
 import { trapTurns } from "./lib/room";
@@ -103,11 +103,17 @@ export async function leaveRoomAction(fieldId: string): Promise<MasteryResponse>
 
 /** The person says the debrief got it wrong: its mistakes leave the mistake book. */
 export async function disputeRoomAction(fieldId: string, roomId: string): Promise<MasteryResponse> {
-  return run((username) =>
-    changeField(username, id.parse(fieldId), (field) => {
+  return run(async (username) => {
+    const fid = id.parse(fieldId);
+    // The room was counted in the activity log when it closed. Take that back only if this dispute really changes it.
+    const before = await readField(username, fid);
+    const counted = before.report?.roomId === roomId && !before.report.disputed;
+    const response = await changeField(username, fid, (field) => {
       const report = field.report;
       if (!report || report.roomId !== roomId || report.disputed) return field;
       return { ...field, misses: field.misses.filter((miss) => !report.missIds.includes(miss.id)), report: { ...report, disputed: true } };
-    }),
-  );
+    });
+    if (counted) await removeActivity(username, [`path:mastery-room:${roomId}`]);
+    return response;
+  });
 }

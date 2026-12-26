@@ -210,6 +210,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       };
       try {
         const job: Job = { ask, title: found.doc.title, root, id, llm, light, send, signal: request.signal };
+        send({ type: "model", profile: llm.profileName, model: llm.modelName });
         await (ask.mode === "deep" ? answerDeep(job) : answerQuick(job));
         send({ type: "done" });
       } catch (error) {

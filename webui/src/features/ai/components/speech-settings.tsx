@@ -47,7 +47,8 @@ interface SpeechCardProps {
 function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [baseUrl, setBaseUrl] = useState(view.baseUrl);
+  // Undefined means untouched: the saved address is kept and never sent to the browser.
+  const [baseUrl, setBaseUrl] = useState<string | undefined>(undefined);
   const [model, setModel] = useState(view.model);
   const [voice, setVoice] = useState(view.voice);
   const [apiKey, setApiKey] = useState("");
@@ -62,6 +63,7 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
       }
       toast.success(`${title} saved.`);
       setApiKey("");
+      setBaseUrl(undefined);
       router.refresh();
     });
   }
@@ -73,7 +75,7 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
         toast.error(result.error);
         return;
       }
-      setBaseUrl("");
+      setBaseUrl(undefined);
       setModel("");
       setVoice("");
       setApiKey("");
@@ -96,7 +98,12 @@ function SpeechCard({ kind, title, description, view }: SpeechCardProps) {
       <CardContent className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-url`}>Base URL</Label>
-          <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" inputMode="url" id={`${id}-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="off" />
+          <Input className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base" inputMode="url" id={`${id}-url`} value={baseUrl ?? ""} onChange={(e) => setBaseUrl(e.target.value)} placeholder={view.customEndpoint && baseUrl === undefined ? "Saved. Type a new address to replace it." : "https://api.example.com/v1"} autoComplete="off" />
+          {view.customEndpoint && (
+            <Button variant="outline" className="h-11 justify-self-start sm:h-8 max-lg:pointer-coarse:h-11" onClick={() => setBaseUrl("")} disabled={pending}>
+              Use the default chat profile endpoint
+            </Button>
+          )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">

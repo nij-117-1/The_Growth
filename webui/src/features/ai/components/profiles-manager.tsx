@@ -131,7 +131,7 @@ export function ProfilesManager({ profiles, defaults, sharedConfigured }: Profil
               <p className="break-all text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{profile.modelName}</span>
                 {" · "}
-                {profile.baseUrl || "OpenAI"}
+                {profile.customEndpoint ? "Custom endpoint" : "OpenAI default endpoint"}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -177,7 +177,8 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
   const existing = editing === "new" ? null : editing;
   const [name, setName] = useState(existing?.name ?? "");
   const [modelName, setModelName] = useState(existing?.modelName ?? "");
-  const [baseUrl, setBaseUrl] = useState(existing?.baseUrl ?? "");
+  // Undefined means untouched: the saved address is kept and never sent to the browser.
+  const [baseUrl, setBaseUrl] = useState<string | undefined>(undefined);
   const [tier, setTier] = useState<ModelTier>(existing?.tier ?? DEFAULT_MODEL_TIER);
   const [apiKey, setApiKey] = useState("");
   const [pending, startTransition] = useTransition();
@@ -248,11 +249,21 @@ function ProfileDialog({ editing, onClose, onSaved }: ProfileDialogProps) {
               className="h-11 text-base md:h-8 md:text-sm max-lg:pointer-coarse:h-11 max-lg:pointer-coarse:text-base"
               inputMode="url"
               id="profile-base"
-              value={baseUrl}
+              value={baseUrl ?? ""}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://api.openai.com/v1"
+              placeholder={existing?.customEndpoint && baseUrl === undefined ? "Saved. Type a new address to replace it." : "https://api.openai.com/v1"}
               autoComplete="off"
             />
+            {existing?.customEndpoint && (
+              <Button
+                variant="outline"
+                className="h-11 justify-self-start sm:h-8 max-lg:pointer-coarse:h-11"
+                onClick={() => setBaseUrl("")}
+                disabled={pending}
+              >
+                Use the default OpenAI endpoint
+              </Button>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="profile-key">API key</Label>

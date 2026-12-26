@@ -3,7 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { recordActivity } from "@/features/activity-log/lib/store";
+import { recordActivity, removeActivity } from "@/features/activity-log/lib/store";
 import { AiNotConfiguredError, getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { getDeviceDay } from "@/features/device-day/server";
@@ -54,10 +54,13 @@ export async function saveApplicationAction(input: unknown): Promise<ActionResul
     const applications = put(doc.applications, item, CAREER_LIMITS.applications, "applications");
     return typeof applications === "string" ? applications : { ...doc, applications };
   });
+  // XP follows the real state: a sent application counts, moving it back to "saved" takes it away.
   if (result.ok && item.status !== "saved") {
     await recordActivity(username, [
       { key: `application:${item.id}`, day: item.appliedOn || (await getDeviceDay()), at: null, source: "tools", area: "life", proof: "self", label: "Job application" },
     ]);
+  } else if (result.ok) {
+    await removeActivity(username, [`application:${item.id}`]);
   }
   return result;
 }
@@ -68,11 +71,13 @@ export async function deleteCareerItemAction(kind: "target" | "application", id:
   const { username } = await validateIdentity();
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return { ok: false, error: "That was not found." };
-  return change(username, (doc) =>
+  const result = await change(username, (doc) =>
     kind === "target"
       ? { ...doc, targets: doc.targets.filter((item) => item.id !== parsed.data) }
       : { ...doc, applications: doc.applications.filter((item) => item.id !== parsed.data) },
   );
+  if (result.ok && kind === "application") await removeActivity(username, [`application:${parsed.data}`]);
+  return result;
 }
 
 export async function saveCvAction(input: unknown): Promise<ActionResult<null>> {
@@ -86,13 +91,13 @@ const skillsSchema = z.object({
   skills: z.array(z.string()).describe("Up to 12 skills the advert itself asks for, two to five words each. Empty if it asks for none."),
 });
 
-/** Reads the skills out of a pasted advert. The advert is not stored. */
-export async function advertSkillsAction(advert: string): Promise<ActionResult<string[]>> {
+/** Reads the skills out of a pasted advert. The advert is not stored. Returns the model that did the reading. */
+export async function advertSkillsAction(advert: string): Promise<ActionResult<{ skills: string[]; model: string }>> {
   await validateIdentity();
   const parsed = z.string().trim().min(40, "Paste the whole job advert.").max(6000, "Keep the advert under 6000 characters.").safeParse(advert);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Paste the job advert." };
   try {
-    const { client, modelName } = await getLlmForCurrentUser();
+    const { client, modelName, profileName } = await getLlmForCurrentUser();
     const result = await runStructured({
       client,
       modelName,
@@ -106,7 +111,7 @@ export async function advertSkillsAction(advert: string): Promise<ActionResult<s
     });
     if (!result.ok) return result;
     const skills = result.data.skills.map((name) => name.trim().slice(0, CAREER_LIMITS.short)).filter(Boolean).slice(0, 12);
-    return skills.length ? { ok: true, data: skills } : { ok: false, error: "No skills were found. Add them by hand." };
+    return skills.length ? { ok: true, data: { skills, model: `${profileName} (${modelName})` } } : { ok: false, error: "No skills were found. Add them by hand." };
   } catch (error) {
     console.error("[career] Could not read the advert:", error);
     return { ok: false, error: error instanceof AiNotConfiguredError ? error.message : "The AI could not read the advert. Add the skills by hand." };

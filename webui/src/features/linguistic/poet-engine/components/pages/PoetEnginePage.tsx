@@ -225,7 +225,7 @@ export function PoetEnginePage() {
             error={tool.error}
             submitLabel="Explore word"
             submitPendingLabel="Writing…"
-            note="Your word, settings, language pair, and active master subject if set are sent to an AI model."
+            note="Your word, settings and language pair are sent to an AI model."
           />
         </form>
       }

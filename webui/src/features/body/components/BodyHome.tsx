@@ -185,7 +185,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
           <Button asChild variant="outline" className="min-h-11"><Link href="/path/recovery">How you feel today</Link></Button>
           <TwoTap text="Delete Body data" confirm="Tap again to delete all sleep, water, movement and checks" disabled={pending} onConfirm={() => run(deleteBodyDataAction)} />
         </div>
-        <p className="text-xs text-muted-foreground">Saved on this app&apos;s server under your account and not sent to any AI. People who run the server may be able to access its files.</p>
+        <p className="text-xs text-muted-foreground">Saved on this app&apos;s server under your account. Body entries are not sent to an AI on their own. The AI session steps in My Path do get a pace (rest, easy or normal) worked out partly from your sleep and check-ins, so a short night can make them lighter. People who run the server may be able to access its files.</p>
       </section>
     </div>
   );

@@ -18,6 +18,8 @@ export interface Turn {
   status: string;
   error: string;
   busy: boolean;
+  /** The AI profile and model that answered, shown under the answer. */
+  model: string;
 }
 
 export interface Quote {
@@ -59,7 +61,7 @@ export function useAsk(
         { role: "user" as const, content: turn.question },
         { role: "assistant" as const, content: turn.answer.slice(0, 8000) },
       ]);
-    setTurns((all) => [...all, { id, question, quote: used?.text, answer: "", pages: [], status: "Sending", error: "", busy: true }]);
+    setTurns((all) => [...all, { id, question, quote: used?.text, answer: "", pages: [], status: "Sending", error: "", busy: true, model: "" }]);
     setDraft("");
     setQuote(null);
     const update = (change: (turn: Turn) => Partial<Turn>) =>
@@ -101,7 +103,8 @@ export function useAsk(
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           const event = JSON.parse(line) as AskEvent;
-          if (event.type === "status") update(() => ({ status: event.text }));
+          if (event.type === "model") update(() => ({ model: `${event.profile} · ${event.model}` }));
+          else if (event.type === "status") update(() => ({ status: event.text }));
           else if (event.type === "pages") update(() => ({ pages: event.pages }));
           else if (event.type === "reset") update(() => ({ answer: "" }));
           else if (event.type === "delta") update((turn) => ({ answer: turn.answer + event.text, status: "" }));

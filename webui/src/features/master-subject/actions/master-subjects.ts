@@ -110,6 +110,8 @@ export async function deleteMasterSubject(id: string): Promise<ActionResult<Mast
   try {
     const username = await currentUsername();
     const file = await updateMasterSubjectFile(username, (f) => {
+      // Untagged records keep belonging to the subject they were made under, even after it is removed.
+      f.legacyId = f.legacyId ?? f.subjects[0]?.id ?? null;
       f.subjects = f.subjects.filter((s) => s.id !== id);
       if (f.activeId === id) f.activeId = null;
     });

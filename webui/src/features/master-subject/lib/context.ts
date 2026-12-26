@@ -33,7 +33,7 @@ export async function getMasterSubjectsForUser(username: string): Promise<Master
 
 export async function getMasterSubjectScope(username: string): Promise<MasterSubjectScope & { subject: ActiveMasterSubject | null }> {
   const file = await readMasterSubjectFile(username);
-  const legacyId = file.subjects[0]?.id ?? null;
+  const legacyId = file.legacyId;
   const active = file.subjects.find((s) => s.id === file.activeId) ?? null;
   return {
     activeId: active?.id ?? null,

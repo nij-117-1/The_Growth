@@ -16,6 +16,10 @@ import { LIMITS, USER_SPEAKER, roomToMarkdown, type Room, type RoomMessage } fro
 interface Props {
   room: Room;
   initialMessages: RoomMessage[];
+  /** Model name per participant id ("" when none is set). Names only. */
+  models: Record<string, string>;
+  /** The light-tier model that picks speakers and writes summaries and catch-ups. */
+  helperModel: string;
 }
 
 const EMPTY_PROMPTS = ["What is the strongest argument against this?", "Where do we agree, and where do we not?", "What would you need to see before deciding?"];
@@ -29,7 +33,7 @@ function downloadMarkdown(filename: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function People({ room }: { room: Room }) {
+function People({ room, models }: { room: Room; models: Record<string, string> }) {
   return (
     <ul className="space-y-2" aria-label="People in this room">
       <li className="rounded-md border p-2 text-sm">
@@ -46,13 +50,14 @@ function People({ room }: { room: Room }) {
             {p.name}
           </p>
           {p.task ? <p className="text-xs text-muted-foreground">Job: {p.task}</p> : p.about ? <p className="line-clamp-2 text-xs text-muted-foreground">{p.about}</p> : null}
+          <p className="text-xs text-muted-foreground">Model: {models[p.id] || "not set"}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-export function RoomView({ room, initialMessages }: Props) {
+export function RoomView({ room, initialMessages, models, helperModel }: Props) {
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -204,7 +209,7 @@ export function RoomView({ room, initialMessages }: Props) {
       <details className="rounded-md border p-3 xl:hidden">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">People ({room.participants.length + 1})</summary>
         <div className="pt-2">
-          <People room={room} />
+          <People room={room} models={models} />
         </div>
       </details>
 
@@ -253,7 +258,10 @@ export function RoomView({ room, initialMessages }: Props) {
                     {avatarOf(message)}
                   </span>
                   <div className={`min-w-0 max-w-[85%] ${you ? "items-end" : ""}`}>
-                    <p className="text-xs font-medium text-muted-foreground">{nameOf(message)}</p>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {nameOf(message)}
+                      {message.model && <span className="font-normal"> · {message.model}</span>}
+                    </p>
                     <div className={`mt-1 rounded-lg px-3 py-2 text-left text-sm ${you ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                       {you ? <p className="whitespace-pre-wrap">{message.text}</p> : <MarkdownContent content={message.text} listen={false} enableMath={false} layout="prose" />}
                     </div>
@@ -315,8 +323,9 @@ export function RoomView({ room, initialMessages }: Props) {
 
         <aside aria-label="People in this room" className="hidden min-h-0 overflow-y-auto xl:block">
           <h2 className="mb-2 text-sm font-medium">People</h2>
-          <People room={room} />
+          <People room={room} models={models} />
           <p className="mt-3 text-xs text-muted-foreground">Up to {LIMITS.participants} agents. Each one answers with its own model.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Router, summaries and catch-up use: {helperModel || "no light model set"}.</p>
         </aside>
       </div>
     </div>

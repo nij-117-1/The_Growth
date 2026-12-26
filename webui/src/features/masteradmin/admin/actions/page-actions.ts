@@ -69,6 +69,8 @@ async function seedDb() {
 }
 
 export async function getPages(): Promise<Page[]> {
+  // seedDb() writes to the store, so only a signed-in user may reach it. Outside the try: the guard may redirect.
+  await validateIdentity();
   try {
     await seedDb();
     const pages = await readPages();

@@ -47,7 +47,8 @@ export interface AiProfileView {
   id: string;
   name: string;
   modelName: string;
-  baseUrl: string;
+  /** True when a custom base URL is saved. The address itself never reaches the browser. */
+  customEndpoint: boolean;
   hasApiKey: boolean;
   tier: ModelTier;
   /** True when this profile is the default for its tier. */
@@ -63,7 +64,8 @@ export interface AiProfileInput {
   id?: string;
   name: string;
   modelName: string;
-  baseUrl: string;
+  /** Omit to keep the saved address; empty to use the default OpenAI endpoint. */
+  baseUrl?: string;
   tier: ModelTier;
   /** Required for a new profile. Omit on edit to keep the stored key. */
   apiKey?: string;
@@ -115,8 +117,8 @@ export const SHARED_PROFILE_NAME = "Shared (admin key)";
 
 /** Speech connection as the browser sees it. The key is never included, only whether one is saved. */
 export interface SpeechConfigView {
-  /** Values the user typed. Empty means the default chat profile is used. */
-  baseUrl: string;
+  /** True when a custom base URL is saved. The address itself never reaches the browser. */
+  customEndpoint: boolean;
   model: string;
   voice: string;
   hasApiKey: boolean;
@@ -131,7 +133,8 @@ export interface SpeechSettingsView {
 }
 
 export interface SpeechConfigInput {
-  baseUrl: string;
+  /** Omit to keep the saved address; empty to use the default chat profile's endpoint. */
+  baseUrl?: string;
   model: string;
   voice: string;
   /** Empty keeps the saved key. */

@@ -43,7 +43,7 @@ function toView(profile: StoredProfile, defaults: TierDefaults): AiProfileView {
     id: profile.id,
     name: profile.name,
     modelName: profile.modelName,
-    baseUrl: profile.baseUrl,
+    customEndpoint: Boolean(profile.baseUrl),
     hasApiKey: Boolean(profile.apiKeyEncrypted),
     tier: tierOf(profile),
     isDefault: defaults[tierOf(profile)] === profile.id,
@@ -104,6 +104,8 @@ export async function saveAiProfile(input: AiProfileInput): Promise<ActionResult
 
     const name = input.name.trim() || input.modelName.trim();
     const now = new Date().toISOString();
+    // An omitted base URL keeps the saved one, so the browser never has to send it back.
+    const baseUrl = input.baseUrl === undefined ? existing?.baseUrl ?? "" : input.baseUrl.trim();
     const stored: StoredProfile =
       existing && !newKey
         ? {
@@ -111,7 +113,7 @@ export async function saveAiProfile(input: AiProfileInput): Promise<ActionResult
             name,
             tier: input.tier,
             modelName: input.modelName.trim(),
-            baseUrl: input.baseUrl.trim(),
+            baseUrl,
             updatedAt: now,
           }
         : {
@@ -121,7 +123,7 @@ export async function saveAiProfile(input: AiProfileInput): Promise<ActionResult
             createdAt: existing?.createdAt ?? now,
             ...buildStoredConfig({
               modelName: input.modelName.trim(),
-              baseUrl: input.baseUrl.trim(),
+              baseUrl,
               apiKey: newKey,
             }),
           };

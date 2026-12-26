@@ -15,14 +15,18 @@ export async function readEntries(username: string, scope: MasterSubjectScope): 
   return newestFirst(stored.filter((entry) => inMasterSubjectScope(entry, scope)));
 }
 
-/** Adds a critique under the lock. Keeps at most MAX_ENTRIES per user, dropping the oldest. */
+/**
+ * Adds a critique under the lock. Keeps at most MAX_ENTRIES per master subject, dropping the oldest of
+ * that subject only, so saving in one skill never removes another skill's critiques.
+ */
 export async function addEntry(username: string, scope: MasterSubjectScope, entry: VisualFeedbackEntry): Promise<void> {
   if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
   const tagged = { ...entry, masterSubjectId: scope.activeId };
   await updateUserData<unknown[]>(username, NAMESPACE, [], (stored) => {
     const list = Array.isArray(stored) ? stored : [];
-    const next = newestFirst([...normalizeEntries(list), tagged]).slice(0, MAX_ENTRIES);
-    return next;
+    const all = newestFirst([...normalizeEntries(list), tagged]);
+    const kept = new Set(all.filter((item) => inMasterSubjectScope(item, scope)).slice(0, MAX_ENTRIES).map((item) => item.id));
+    return all.filter((item) => !inMasterSubjectScope(item, scope) || kept.has(item.id));
   });
 }
 

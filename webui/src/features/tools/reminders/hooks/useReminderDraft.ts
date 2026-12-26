@@ -2,12 +2,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { REMINDER_DRAFT_DEFAULTS, REMINDER_FORM_KEY, restoreDraft, type ReminderDraft } from "../lib/draft";
+import { REMINDER_DRAFT_DEFAULTS, reminderFormKey, restoreDraft, type ReminderDraft } from "../lib/draft";
 import type { Reminder } from "../types";
 
-function readSaved(): ReminderDraft {
+function readSaved(key: string): ReminderDraft {
   try {
-    const raw = window.localStorage.getItem(REMINDER_FORM_KEY);
+    const raw = window.localStorage.getItem(key);
     return restoreDraft(raw ? JSON.parse(raw) : null);
   } catch {
     return REMINDER_DRAFT_DEFAULTS;
@@ -19,7 +19,8 @@ function readSaved(): ReminderDraft {
  * survives a reload. Editing a saved reminder never touches that cache. The cache is read when
  * the dialog opens, so server and client markup stay the same.
  */
-export function useReminderDraft() {
+export function useReminderDraft(owner: string) {
+  const formKey = reminderFormKey(owner);
   const [draft, setDraft] = useState<ReminderDraft>(REMINDER_DRAFT_DEFAULTS);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -27,18 +28,21 @@ export function useReminderDraft() {
   useEffect(() => {
     if (!isNew) return;
     try {
-      window.localStorage.setItem(REMINDER_FORM_KEY, JSON.stringify(draft));
+      window.localStorage.setItem(formKey, JSON.stringify(draft));
     } catch {
       // Storage can be full or disabled. The form still works without the cache.
     }
-  }, [isNew, draft]);
+  }, [isNew, draft, formKey]);
 
   /** Starts a new reminder from the cached draft, with any example values on top. */
-  const openNew = useCallback((preset?: Partial<ReminderDraft>) => {
-    setDraft({ ...readSaved(), ...preset });
-    setEditingId(null);
-    setIsNew(true);
-  }, []);
+  const openNew = useCallback(
+    (preset?: Partial<ReminderDraft>) => {
+      setDraft({ ...readSaved(formKey), ...preset });
+      setEditingId(null);
+      setIsNew(true);
+    },
+    [formKey],
+  );
 
   const openEdit = useCallback((reminder: Reminder) => {
     setIsNew(false);

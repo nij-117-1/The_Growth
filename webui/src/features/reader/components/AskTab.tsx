@@ -72,6 +72,7 @@ export function AskTab({ chat, onJump }: { chat: AskState; onJump: (page: number
                     ),
                 }} />
             )}
+            {turn.model && !turn.busy && <p className="text-xs text-muted-foreground">Answered by {turn.model}</p>}
             {turn.status && <p role="status" className="text-muted-foreground">{turn.status}…</p>}
             {turn.error && <p role="alert" className="text-destructive">{turn.error}</p>}
             {turn.pages.length > 0 && !turn.busy && (

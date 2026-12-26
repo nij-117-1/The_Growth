@@ -67,7 +67,7 @@ export function KnownApp({ path, entries: initialEntries, profile, today }: Prop
     setStatus("");
     startTransition(async () => {
       try {
-        const result = await deleteEntryAction(entry.id);
+        const result = await deleteEntryAction(entry.id, path.id);
         if (!result.ok) return setError(result.error);
         setEntries((list) => list.filter((item) => item.id !== entry.id));
         setStatus(`Deleted “${entry.title}”.`);

@@ -30,12 +30,14 @@ const EXAMPLES: { label: string; preset: Partial<ReminderDraft> }[] = [
 
 interface RemindersPageProps {
   initialReminders: Reminder[];
+  /** The signed-in username, used to keep the browser's form cache per user. */
+  owner: string;
 }
 
 /** Reminders: the saved list, an add or edit dialog, and what alerts can reach the user. */
-export function RemindersPage({ initialReminders }: RemindersPageProps) {
+export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
   const store = useReminderStore(initialReminders);
-  const form = useReminderDraft();
+  const form = useReminderDraft(owner);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);

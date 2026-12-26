@@ -48,7 +48,14 @@ export async function deleteAllAttemptsAction(confirmation: string): Promise<Act
       logged.push(...list.map(({ id }) => `checkin:${id}`));
       return [];
     });
-    await updateInner(identity.username, () => normalizeInner({}));
+    await updateInner(identity.username, (data) => {
+      logged.push(
+        ...data.moments.map(({ id }) => `moments:${id}`),
+        ...data.notes.map(({ id }) => `notes:${id}`),
+        ...data.bounces.map(({ id }) => `bounces:${id}`),
+      );
+      return normalizeInner({});
+    });
     await clearProgress(identity.username);
     await removeActivity(identity.username, logged);
   } catch (error) {

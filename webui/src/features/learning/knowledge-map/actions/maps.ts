@@ -68,6 +68,8 @@ export async function saveMapAction(map: KnowledgeMap): Promise<SaveMapResult> {
 
 export async function deleteMapAction(id: string): Promise<void> {
   const identity = await validateIdentity();
+  // Only a map in the active skill may be removed, and its chats go with it.
+  if (!(await getMap(identity.username, id))) return;
   await deleteMap(identity.username, id);
   await deleteChats(identity.username, id);
   revalidatePath("/learning/knowledge-map");
