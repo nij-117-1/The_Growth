@@ -146,14 +146,21 @@ export interface ChildPointsInput {
   path_titles: string[];
   /** Titles of the point's existing children and its siblings, so new points do not repeat them. */
   existing_titles: string[];
-  count: number;
+  /** Number of points to write. Null means "best fit": the model chooses, up to `maxCount`. */
+  count: number | null;
+  /** Most points to return. Used when `count` is null. */
+  maxCount: number;
   focus: string;
   user_instructions: string;
 }
 
 const CHILD_POINTS_INSTRUCTIONS = `Break one point of a learning roadmap into its next level of sub-points. Each sub-point must be a distinct part of the point's path, not a repeat of the point's ancestors, siblings, or existing children.
 
-Write points: exactly the number requested, in learning order. Each point is a short title of 2 to 10 words. If a focus is given, the points must follow it.`;
+Write points: in learning order. Each point is a short title of 2 to 10 words.
+- If a number is given, write exactly that many points.
+- If the number is "best fit", choose how many points this one point really needs, from 2 up to the stated maximum. Do not pad the list to reach the maximum.
+- If there are existing points, cover parts of the point they do not cover yet. Write new angles, not rewordings of them.
+- If a focus is given, the points must follow it.`;
 
 const childPointsSchema = z.object({ points: z.array(z.string().min(1)) });
 
@@ -171,7 +178,10 @@ export async function generateChildPoints(input: ChildPointsInput): Promise<stri
         { label: "Roadmap type", value: input.mode },
         { label: "Path to the point", value: input.path_titles.join(" > ") },
         { label: "Existing points at this level", value: input.existing_titles.join("\n") || "(none)" },
-        { label: "Number of sub-points", value: String(input.count) },
+        {
+          label: "Number of sub-points",
+          value: input.count === null ? `best fit, from 2 to ${input.maxCount}` : String(input.count),
+        },
         { label: "Focus", value: input.focus || "(none)" },
         { label: "User instructions", value: input.user_instructions },
       ],
@@ -182,5 +192,5 @@ export async function generateChildPoints(input: ChildPointsInput): Promise<stri
       maxTokens: 1500,
     }),
   );
-  return data.points.slice(0, input.count);
+  return data.points.slice(0, input.count ?? input.maxCount);
 }

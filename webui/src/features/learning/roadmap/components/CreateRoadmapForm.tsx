@@ -28,6 +28,7 @@ import {
 } from "../types";
 import { generateRoadmapAction } from "../actions/generate";
 import { createRoadmapAction } from "../actions/crud";
+import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import {
@@ -73,6 +74,9 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const { state: subjectState } = useMasterSubjects();
+  const masterSubjectName =
+    subjectState?.subjects.find((subject) => subject.id === subjectState.activeId)?.name ?? null;
 
   const persisted = usePersistedForm<CreateFormValues, RoadmapResponse>({
     schema: RoadmapRequestSchema,
@@ -138,6 +142,13 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
             Describe what you want to learn. Generate the main points with AI, or
             skip straight to adding them yourself.
           </DialogDescription>
+          <p className="text-xs text-muted-foreground" data-testid="roadmap-master-subject">
+            Master subject:{" "}
+            <span className="font-medium text-foreground">
+              {masterSubjectName ?? "none chosen. Pick one on the Learning page first."}
+            </span>
+            . The roadmap is saved under it.
+          </p>
           <p className="text-xs text-muted-foreground">
             When you generate points, your subject, levels, and instructions are sent to an AI model.
           </p>
@@ -147,7 +158,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           onSubmit={persisted.form.handleSubmit(generate.execute)}
           className="space-y-4"
         >
-          <FormSection title="What to learn" description="The subject, and where you start and finish.">
+          <FormSection title="What to learn" description="The skill (topic) inside your master subject, and where you start and finish.">
             <InputField
               label="Subject"
               htmlFor="subject"

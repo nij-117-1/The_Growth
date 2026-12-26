@@ -47,6 +47,15 @@ export function mapAtPath<T extends TreeNode>(nodes: T[], path: NodePath, fn: (n
   });
 }
 
+/**
+ * Sets done on a point and on every subpoint under it, at any depth. Checking a point checks its whole
+ * branch, and unchecking clears it, so the branch never shows a finished point above unfinished ones.
+ */
+export function markBranchDone<T extends { done: boolean; subtopics: RoadmapSubtopic[] }>(node: T, done: boolean): T {
+  const mark = (child: RoadmapSubtopic): RoadmapSubtopic => ({ ...child, done, subtopics: child.subtopics.map(mark) });
+  return { ...node, done, subtopics: node.subtopics.map(mark) };
+}
+
 /** Removes the node at path. */
 export function removeAtPath<T extends TreeNode>(nodes: T[], path: NodePath): T[] {
   if (path.length === 0) return nodes;

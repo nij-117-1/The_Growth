@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import {
   Sheet,
   SheetClose,
@@ -41,21 +42,25 @@ interface NodePanelProps {
   disabled: boolean;
   /** Last generation error. Shown here, next to the controls, because the page message sits behind this sheet. */
   error?: string | null;
-  onGenerate: (path: string[], count: number, focus: string) => void;
+  /** The roadmap's skill and master subject, shown so the user knows what the points are generated for. */
+  context?: { skill: string; masterSubject: string | null };
+  /** `count` is null for "best fit": the model chooses how many points the node needs. */
+  onGenerate: (path: string[], count: number | null, focus: string) => void;
   onClose: () => void;
   /** Phones use a bottom sheet. */
   side?: "right" | "bottom";
 }
 
-export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, error, onGenerate, onClose, side = "right" }: NodePanelProps) {
+export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, error, context, onGenerate, onClose, side = "right" }: NodePanelProps) {
   const [editing, setEditing] = useState(false);
   const [count, setCount] = useState(DEFAULT_CHILDREN);
+  const [bestFit, setBestFit] = useState(false);
   const [focus, setFocus] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const open = node !== null;
   const childCount = node?.subtopics.length ?? 0;
-  const countValid = Number.isInteger(count) && count >= MIN_CHILDREN && count <= MAX_CHILDREN;
+  const countValid = bestFit || (Number.isInteger(count) && count >= MIN_CHILDREN && count <= MAX_CHILDREN);
 
   return (
     <Sheet open={open} onOpenChange={(value) => !value && onClose()}>
@@ -121,16 +126,30 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
 
               <section className="space-y-3 rounded-lg border border-border p-3">
                 <div>
-                  <h3 className="text-sm font-semibold">Generate subpoints</h3>
+                  <h3 className="text-sm font-semibold">
+                    {childCount > 0 ? "Add more subpoints" : "Generate subpoints"}
+                  </h3>
+                  {context && (
+                    <p className="text-xs text-muted-foreground" data-testid="node-context">
+                      Skill: <span className="font-medium text-foreground">{context.skill}</span>
+                      {context.masterSubject && (
+                        <>
+                          {" · "}Master subject: <span className="font-medium text-foreground">{context.masterSubject}</span>
+                        </>
+                      )}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    Adds one level under this point. To go deeper, select a new point and generate again.
+                    {childCount > 0
+                      ? `This point has ${childCount} already. New points skip them. Add a focus to steer toward a different angle.`
+                      : "Adds one level under this point. To go deeper, select a new point and generate again."}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Generating sends the roadmap subject, levels, persona, and existing point titles to an AI model.
                   </p>
                 </div>
                 <div className="grid grid-cols-[auto_1fr] items-center gap-3">
-                  <Label htmlFor="node-count" className="text-sm">
+                  <Label htmlFor="node-count" className={cn("text-sm", bestFit && "text-muted-foreground")}>
                     How many
                   </Label>
                   <Input
@@ -139,13 +158,24 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                     inputMode="numeric"
                     min={MIN_CHILDREN}
                     max={MAX_CHILDREN}
-                    value={count}
+                    value={bestFit ? "" : count}
+                    placeholder={bestFit ? "AI picks" : undefined}
                     onChange={(event) => setCount(Number(event.target.value))}
-                    aria-invalid={!countValid}
+                    aria-invalid={!bestFit && !countValid}
                     aria-describedby={countValid ? undefined : "node-count-hint"}
                     className="h-11 sm:h-11 w-24 md:h-8"
-                    disabled={generating}
+                    disabled={generating || bestFit}
                   />
+                  <span aria-hidden />
+                  <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-8">
+                    <Checkbox
+                      checked={bestFit}
+                      disabled={generating}
+                      onCheckedChange={(value) => setBestFit(value === true)}
+                      aria-label="Best fit: let the AI choose how many"
+                    />
+                    Best fit (AI chooses how many)
+                  </label>
                   <Label htmlFor="node-focus" className="text-sm">
                     Focus
                   </Label>
@@ -163,7 +193,7 @@ export function NodePanel({ node, path, breadcrumb, ops, generating, disabled, e
                   type="button"
                   className="h-11 sm:h-11 w-full gap-2 md:h-9"
                   disabled={disabled || generating || !countValid}
-                  onClick={() => onGenerate(path, count, focus.trim())}
+                  onClick={() => onGenerate(path, bestFit ? null : count, focus.trim())}
                 >
                   {generating ? (
                     <>

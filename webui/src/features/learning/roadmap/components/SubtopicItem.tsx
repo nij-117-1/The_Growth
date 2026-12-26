@@ -40,6 +40,7 @@ export function SubtopicItem({ subtopic, path, ops, highlightId = null, disabled
         className={cn(
           "group flex min-h-11 flex-wrap items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 md:min-h-9",
           highlighted && "bg-primary/10 ring-2 ring-primary",
+          subtopic.done && !highlighted && "bg-primary/10",
           "max-md:flex-nowrap max-md:gap-1 max-md:px-0",
         )}
       >

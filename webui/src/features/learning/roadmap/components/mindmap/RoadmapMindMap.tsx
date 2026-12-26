@@ -22,6 +22,8 @@ function subscribePhone(onChange: () => void): () => void {
 
 interface RoadmapMindMapProps {
   subject: string;
+  /** Name of the master subject the roadmap belongs to, shown in the node panel. */
+  masterSubject?: string | null;
   mainTopics: RoadmapMainPoint[];
   ops: NodeOps;
   /** Path key ("a/b/c") of the node whose expansion is running, or null. */
@@ -29,10 +31,13 @@ interface RoadmapMindMapProps {
   disabled: boolean;
   /** Last generation error, passed on to the node panel. */
   error?: string | null;
-  onGenerate: (path: string[], count: number, focus: string) => void;
+  /** `count` is null for "best fit". */
+  onGenerate: (path: string[], count: number | null, focus: string) => void;
 }
 
-export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabled, error, onGenerate }: RoadmapMindMapProps) {
+export function RoadmapMindMap({ subject, masterSubject = null, mainTopics, ops, generatingKey, disabled, error, onGenerate }: RoadmapMindMapProps) {
+  // A plain click marks a point done. The panel (options button) is the only place that adds or renames.
+  const onCheck = (path: string[]) => ops.toggle(path);
   const [selectedPath, setSelectedPath] = useState<string[] | null>(null);
   const selectedKey = selectedPath ? selectedPath.join("/") : null;
   const selectedNode = selectedPath ? findAtPath(mainTopics, selectedPath) : null;
@@ -59,6 +64,7 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
       generating={generatingKey !== null && generatingKey === selectedKey}
       disabled={disabled || (generatingKey !== null && generatingKey !== selectedKey)}
       error={error}
+      context={{ skill: subject, masterSubject }}
       onGenerate={onGenerate}
       onClose={() => setSelectedPath(null)}
       side={isPhone ? "bottom" : "right"}
@@ -75,6 +81,7 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
         onBranchChange={setBranch}
         selectedPath={selectedPath}
         onSelectPath={setSelectedPath}
+        onCheck={onCheck}
         panel={panel}
       />
     );
@@ -83,8 +90,9 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
-        Select a point to rename it, mark it done, add subpoints, or delete it. The number on a point shows how many it has.
-        Use the arrow to hide or show its branch.
+        Click a point to mark it done or undone. Checking a point checks everything under it. Done points are
+        tinted with a check mark. Use a point's ⋯ button to rename it, add subpoints, or delete it.
+        The number on a point shows how many it has. Use the arrow to hide or show its branch.
       </p>
       <MindMapCanvas
         label={`Mind map of ${subject}`}
@@ -92,6 +100,7 @@ export function RoadmapMindMap({ subject, mainTopics, ops, generatingKey, disabl
         topics={mainTopics}
         selectedPath={selectedPath}
         onSelectPath={setSelectedPath}
+        onCheck={onCheck}
         showDone
       />
       {panel}

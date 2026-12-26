@@ -14,6 +14,7 @@ import { failure } from "../lib/result";
 import {
   ActionResult,
   ExpandNodeInputSchema,
+  MAX_EXPAND_COUNT,
   MAX_ROADMAP_NODES,
   RoadmapSubtopic,
 } from "../types";
@@ -21,10 +22,23 @@ import { generateChildPoints } from "../lib/generate";
 import { changeRoadmap, getRoadmap } from "../lib/db";
 import { findAtPath, flattenNodes, mapAtPath, newSubtopic, titlesAlongPath } from "../lib/tree";
 
+/** Points still allowed in a roadmap that already holds `total` points. */
+function roomLeft(total: number): number {
+  return Math.max(0, MAX_ROADMAP_NODES - total);
+}
+
+function fullMessage(total: number, requested: number): string {
+  return `A roadmap can hold ${MAX_ROADMAP_NODES} points. This one has ${total}, so only ${roomLeft(total)} more fit. Remove some points or request ${Math.max(1, Math.min(requested, roomLeft(total)))} or fewer.`;
+}
+
+/**
+ * `count` is the number to add. `null` is "best fit": the model picks how many points the node needs,
+ * up to the most that fit in the roadmap.
+ */
 export async function expandNodeAction(
   roadmapId: string,
   path: string[],
-  count: number,
+  count: number | null,
   focus = ""
 ): Promise<ActionResult<RoadmapSubtopic[]>> {
   const identity = await validateIdentity();
@@ -39,7 +53,7 @@ async function expandNode(
   username: string,
   roadmapId: string,
   path: string[],
-  count: number,
+  count: number | null,
   focus: string
 ): Promise<RoadmapSubtopic[]> {
   const input = safeParse(ExpandNodeInputSchema, { path, count, focus }, "Invalid expansion request");
@@ -51,14 +65,12 @@ async function expandNode(
   if (!node) throw new Error("That point no longer exists. Refresh the page and try again.");
 
   const currentTotal = flattenNodes(roadmap.main_topics).length;
-  if (currentTotal + input.count > MAX_ROADMAP_NODES) {
-    throw new Error(
-      `A roadmap can hold ${MAX_ROADMAP_NODES} points. This one has ${currentTotal}, so only ${Math.max(
-        0,
-        MAX_ROADMAP_NODES - currentTotal
-      )} more fit. Remove some points or request fewer.`
-    );
+  if (roomLeft(currentTotal) === 0) throw new Error(fullMessage(currentTotal, 1));
+  if (input.count !== null && input.count > roomLeft(currentTotal)) {
+    throw new Error(fullMessage(currentTotal, input.count));
   }
+  // Best fit may return fewer points than the room allows; it never returns more.
+  const maxCount = Math.min(MAX_EXPAND_COUNT, roomLeft(currentTotal));
 
   const parentPath = input.path.slice(0, -1);
   const siblings = parentPath.length === 0
@@ -77,6 +89,7 @@ async function expandNode(
     path_titles: titlesAlongPath(roadmap.main_topics, input.path),
     existing_titles: existingTitles,
     count: input.count,
+    maxCount,
     focus: input.focus,
     user_instructions: roadmap.user_instructions ?? "",
   });
@@ -88,20 +101,15 @@ async function expandNode(
     if (!currentNode) throw new Error("That point no longer exists. Refresh the page and try again.");
 
     const currentTotal = flattenNodes(current.main_topics).length;
-    if (currentTotal + input.count > MAX_ROADMAP_NODES) {
-      throw new Error(
-        `A roadmap can hold ${MAX_ROADMAP_NODES} points. This one has ${currentTotal}, so only ${Math.max(
-          0,
-          MAX_ROADMAP_NODES - currentTotal
-        )} more fit. Remove some points or request fewer.`
-      );
-    }
+    if (roomLeft(currentTotal) === 0) throw new Error(fullMessage(currentTotal, 1));
 
     // Drop titles the node already has (case-insensitive) so repeated requests do not duplicate.
     const seen = new Set(currentNode.subtopics.map((child) => child.title.trim().toLowerCase()));
     const fresh = titles
       .map((title) => title.trim())
-      .filter((title) => title && !seen.has(title.toLowerCase()));
+      .filter((title) => title && !seen.has(title.toLowerCase()))
+      // Other edits may have filled the roadmap while the model ran, so never save past the cap.
+      .slice(0, roomLeft(currentTotal));
     if (fresh.length === 0) throw new Error("The model returned no new points. Try again or change the focus.");
 
     const added = fresh.map((title) => newSubtopic(title));

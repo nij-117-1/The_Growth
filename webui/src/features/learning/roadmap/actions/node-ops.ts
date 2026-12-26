@@ -24,7 +24,7 @@ import {
   RoadmapSubtopic,
 } from "../types";
 import { changeRoadmap } from "../lib/db";
-import { findAtPath, mapAtPath, removeAtPath } from "../lib/tree";
+import { findAtPath, mapAtPath, markBranchDone, removeAtPath } from "../lib/tree";
 
 const MISSING_NODE = "That point no longer exists. Refresh the page and try again.";
 
@@ -75,7 +75,7 @@ export async function addNodeAction(
 export async function toggleNodeAction(roadmapId: string, path: string[]): Promise<Roadmap> {
   const safePath = safeParse(NodePathInputSchema, path, "Invalid point");
   const saved = await changeTopics(roadmapId, safePath, (topics) =>
-    mapAtPath(topics, safePath, (node) => ({ ...node, done: !node.done })),
+    mapAtPath(topics, safePath, (node) => markBranchDone(node, !node.done)),
   );
   const { username } = await validateIdentity();
   const done = findAtPath(saved.main_topics, safePath)?.done === true;

@@ -76,6 +76,8 @@ export interface MindMapCanvasProps {
   onSelectPath: (path: string[]) => void;
   /** Roadmaps show done marks. Knowledge maps do not. */
   showDone?: boolean;
+  /** A plain click on a card calls this instead of opening it. Pair with showDone. See MindMapActions. */
+  onCheck?: (path: string[]) => void;
   /** Pass both to control which branches are collapsed. Otherwise the canvas keeps its own. */
   collapsed?: Set<string>;
   onToggleCollapse?: (nodeId: string) => void;
@@ -108,6 +110,7 @@ function Canvas({
   selectedPath,
   onSelectPath,
   showDone = false,
+  onCheck,
   collapsed: controlled,
   onToggleCollapse,
   followSelection = false,
@@ -205,7 +208,10 @@ function Canvas({
     },
     [onPick, picking, onSelectPath],
   );
-  const actions = useMemo(() => ({ onOpen: open, onToggleCollapse: toggleCollapse }), [open, toggleCollapse]);
+  const actions = useMemo(
+    () => ({ onOpen: open, onToggleCollapse: toggleCollapse, onCheck }),
+    [open, toggleCollapse, onCheck],
+  );
 
   return (
     <div onPointerCancel={() => setDrag(null)} className={cn("w-full overflow-hidden rounded-lg border border-border bg-background", className ?? "h-[70vh] min-h-[420px]")}>

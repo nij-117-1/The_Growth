@@ -94,7 +94,7 @@ export function MainPointItem({
       id={nodeDomId(point.id)}
       className={cn(
         "scroll-mt-40 overflow-hidden transition-colors",
-        point.done && "bg-muted/30",
+        point.done && "border-primary/50 bg-primary/10",
         highlightId === point.id && "ring-2 ring-primary ring-offset-2 ring-offset-background",
       )}
     >

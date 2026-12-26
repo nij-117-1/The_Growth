@@ -116,10 +116,16 @@ export const CreateRoadmapInputSchema = z.object({
 });
 export type CreateRoadmapInput = z.infer<typeof CreateRoadmapInputSchema>;
 
-/** One AI expansion step: add `count` new children under the node at `path` (main point id first, then subpoint ids). */
+/** Most children one expansion step adds. */
+export const MAX_EXPAND_COUNT = 8;
+
+/**
+ * One AI expansion step: add children under the node at `path` (main point id first, then subpoint ids).
+ * `count` is the number the user asked for. `null` means "best fit": the model picks how many fit the point.
+ */
 export const ExpandNodeInputSchema = z.object({
   path: z.array(z.string().min(1)).min(1).max(50),
-  count: z.number().int().min(1).max(8),
+  count: z.number().int().min(1).max(MAX_EXPAND_COUNT).nullable(),
   focus: z.string().max(300).default(""),
 });
 export type ExpandNodeInput = z.infer<typeof ExpandNodeInputSchema>;

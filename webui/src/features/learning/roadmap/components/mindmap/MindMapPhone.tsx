@@ -25,6 +25,8 @@ interface MindMapPhoneProps {
   onBranchChange: (path: string[]) => void;
   selectedPath: string[] | null;
   onSelectPath: (path: string[]) => void;
+  /** A plain tap on a point with nothing under it marks it done. Its options button opens the panel. */
+  onCheck: (path: string[]) => void;
   /** The node panel. It is rendered inside the full-screen map while that is open, so it stacks above it. */
   panel: React.ReactNode;
 }
@@ -37,6 +39,7 @@ export function MindMapPhone({
   onBranchChange,
   selectedPath,
   onSelectPath,
+  onCheck,
   panel,
 }: MindMapPhoneProps) {
   const [fullMap, setFullMap] = useState(false);
@@ -118,7 +121,13 @@ export function MindMapPhone({
             const count = child.subtopics.length;
             const doneCount = child.subtopics.filter((node) => node.done).length;
             return (
-              <li key={child.id} className="flex items-center rounded-lg border border-border bg-card pr-1">
+              <li
+                key={child.id}
+                className={cn(
+                  "flex items-center rounded-lg border pr-1",
+                  child.done ? "border-primary/50 bg-primary/10" : "border-border bg-card",
+                )}
+              >
                 <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
                   <Checkbox
                     checked={child.done}
@@ -128,7 +137,8 @@ export function MindMapPhone({
                 </label>
                 <button
                   type="button"
-                  onClick={() => (count > 0 ? onBranchChange(childPath) : onSelectPath(childPath))}
+                  onClick={() => (count > 0 ? onBranchChange(childPath) : onCheck(childPath))}
+                  aria-label={count === 0 ? `Mark "${child.title}" ${child.done ? "not done" : "done"}` : undefined}
                   className="flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="min-w-0 flex-1">
@@ -178,7 +188,7 @@ export function MindMapPhone({
             </DialogClose>
           </div>
           <DialogDescription className="px-1 text-xs">
-            Drag to move and pinch to zoom. Tap a point for its options.
+            Drag to move and pinch to zoom. Tap a point to mark it done. Use its ⋯ button for options.
           </DialogDescription>
           <div className="min-h-0 flex-1 [&_.react-flow\_\_controls-button]:!size-11">
             <MindMapCanvas
@@ -187,6 +197,7 @@ export function MindMapPhone({
               topics={mainTopics}
               selectedPath={selectedPath}
               onSelectPath={onSelectPath}
+              onCheck={onCheck}
               collapsed={collapsed}
               onToggleCollapse={toggleCollapse}
               showDone

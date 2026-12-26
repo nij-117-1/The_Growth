@@ -49,6 +49,7 @@ import {
   detachAtPath,
   insertAtPath,
   mapAtPath,
+  markBranchDone,
   newSubtopic,
   nodeDomId,
   removeAtPath,
@@ -123,7 +124,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   const saveFailedRef = useRef(false);
   const [isDeleting, startDelete] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { activeId, loaded } = useMasterSubjects();
+  const { state: subjectState, activeId, loaded } = useMasterSubjects();
   const seenSubjectRef = useRef<string | null | undefined>(undefined);
   // A removal shown on screen but not yet saved. It is sent when the undo window ends, or sooner
   // if the user makes another edit or starts generating. Undo puts the point back and never sends it.
@@ -176,6 +177,11 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
 
   const progress = useMemo(() => computeProgress(roadmap), [roadmap]);
   const nextTitle = useMemo(() => nextOpenTitle(roadmap), [roadmap]);
+  // The master subject the roadmap was made under (or the active one, for older roadmaps).
+  const masterSubjectName = useMemo(() => {
+    const id = roadmap.masterSubjectId ?? activeId;
+    return subjectState?.subjects.find((subject) => subject.id === id)?.name ?? null;
+  }, [roadmap.masterSubjectId, activeId, subjectState]);
 
   /** Shows a roadmap and keeps the ref in step, so the next handler sees it at once. */
   const setDisplay = (next: Roadmap) => {
@@ -327,7 +333,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
       commitOp(
         (current) => ({
           ...current,
-          main_topics: mapAtPath(current.main_topics, path, (node) => ({ ...node, done: !node.done })),
+          main_topics: mapAtPath(current.main_topics, path, (node) => markBranchDone(node, !node.done)),
         }),
         () => toggleNodeAction(roadmapId, path),
       ),
@@ -385,8 +391,8 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     });
   };
 
-  /** Mind map: adds one level under the node at path, without touching anything else. */
-  const expandNode = (path: string[], count: number, focusText: string) => {
+  /** Mind map: adds one level under the node at path, without touching anything else. `count` null = best fit. */
+  const expandNode = (path: string[], count: number | null, focusText: string) => {
     setError(null);
     commitPendingRemoval();
     const key = path.join("/");
@@ -503,6 +509,11 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
                 <Badge variant="outline">{roadmap.mode}</Badge>
                 {roadmap.persona_style && (
                   <Badge variant="outline">{roadmap.persona_style}</Badge>
+                )}
+                {masterSubjectName && (
+                  <Badge variant="outline" title="Master subject this roadmap belongs to">
+                    Master subject: {masterSubjectName}
+                  </Badge>
                 )}
               </div>
             </div>
@@ -702,6 +713,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
       ) : (
         <RoadmapMindMap
           subject={roadmap.subject}
+          masterSubject={masterSubjectName}
           mainTopics={roadmap.main_topics}
           ops={ops}
           generatingKey={generatingKey}

@@ -2,13 +2,14 @@
 /**
  * Mind-map cards. The root shows the map's title and cannot be selected. Each other node shows
  * its title, an optional done mark, and its child count. The count button collapses the branch.
- * Clicking the title opens the node's panel. Actions live in the panel, so the canvas stays readable.
+ * Clicking the title opens the node's panel, unless the map sets `onCheck` (roadmaps): then it marks the
+ * point done and an options button opens the panel. Actions live in the panel, so the canvas stays readable.
  */
 "use client";
 
 import { memo, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Pin } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, MoreHorizontal, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NODE_HEIGHT, NODE_WIDTH, type TopicNodeData } from "../lib/layout";
 import { MindMapContext } from "./mindmap-context";
@@ -16,8 +17,10 @@ import { MindMapContext } from "./mindmap-context";
 type TopicFlowNode = Node<TopicNodeData, "topic">;
 
 export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<TopicFlowNode>) {
-  const { onOpen, onToggleCollapse } = useContext(MindMapContext);
+  const { onOpen, onToggleCollapse, onCheck } = useContext(MindMapContext);
   const isSelected = selected || data.selected;
+  // Roadmaps: a plain click marks the point done. The options button opens its panel.
+  const checkable = Boolean(onCheck && data.showDone);
 
   return (
     <div
@@ -30,7 +33,8 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
         "flex items-stretch gap-1 rounded-lg border bg-card p-2 text-card-foreground shadow-sm transition-colors",
         data.depth === 1 ? "border-primary/40" : "border-border",
         isSelected && "ring-2 ring-ring",
-        data.done && "bg-muted/40",
+        // Done points are tinted and outlined, so finished and open points differ at a glance.
+        data.showDone && data.done && "border-primary/50 bg-primary/10",
         data.tentative && "border-dashed",
         data.picked && "bg-primary/10 ring-2 ring-primary",
       )}
@@ -40,8 +44,16 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
         type="button"
         // Not "nodrag": the card is dragged by its title. A press without movement is still a click.
         className="flex min-w-0 flex-1 items-start gap-2 text-left"
-        onClick={(event) => onOpen(data.path, event.shiftKey || event.ctrlKey || event.metaKey)}
-        aria-label={[`Open ${data.title}`, data.tag, data.pinned && "crux", data.tentative && "not yet explored", data.finished && "done", data.picked && "selected"].filter(Boolean).join(", ")}
+        onClick={(event) => {
+          const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+          if (checkable && !additive) onCheck?.(data.path);
+          else onOpen(data.path, additive);
+        }}
+        aria-label={
+          checkable
+            ? [`Mark ${data.title} ${data.done ? "not done" : "done"}`, data.tag, data.done && "done"].filter(Boolean).join(", ")
+            : [`Open ${data.title}`, data.tag, data.pinned && "crux", data.tentative && "not yet explored", data.finished && "done", data.picked && "selected"].filter(Boolean).join(", ")
+        }
       >
         {data.showDone &&
           (data.done ? (
@@ -69,6 +81,16 @@ export const TopicNode = memo(function TopicNode({ data, selected }: NodeProps<T
           </span>
         </span>
       </button>
+      {checkable && (
+        <button
+          type="button"
+          className="nodrag flex shrink-0 items-center justify-center rounded-md px-1 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => onOpen(data.path, false)}
+          aria-label={`Options for ${data.title}`}
+        >
+          <MoreHorizontal className="size-4" aria-hidden />
+        </button>
+      )}
       {data.childCount > 0 && (
         <button
           type="button"
