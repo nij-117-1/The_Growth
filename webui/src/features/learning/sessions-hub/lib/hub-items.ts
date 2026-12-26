@@ -62,19 +62,6 @@ export function courseItems(courses: CourseSessionLike[]): HubItem[] {
   }));
 }
 
-/** Explainer conversations. `tab` is the ?tool= value on the Explain page. */
-export function conversationItems(tool: HubToolId, tab: string, sessions: CourseSessionLike[]): HubItem[] {
-  return sessions.map((session) => ({
-    key: `${tool}:${session.id}`,
-    tool,
-    id: session.id,
-    title: session.name,
-    updatedAt: session.updatedAt,
-    detail: "Conversation",
-    href: `/learning/explainer?tool=${encodeURIComponent(tab)}&session=${encodeURIComponent(session.id)}`,
-  }));
-}
-
 /** Newest first. Returns a new array. */
 export function sortNewestFirst(items: HubItem[]): HubItem[] {
   return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

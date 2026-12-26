@@ -54,7 +54,7 @@ export function SessionsHub({ items, failed }: SessionsHubProps) {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My Sessions</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Pick up where you left off: your skill trees, How to Be 1% paths, courses, and explainer conversations.
+          Pick up where you left off: your skill trees, How to Be 1% paths, and courses.
         </p>
         <Button asChild variant="outline" className="min-h-11 max-md:hidden lg:hidden">
           <a href="#sh-new">

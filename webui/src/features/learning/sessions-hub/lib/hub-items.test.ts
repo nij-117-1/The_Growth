@@ -4,7 +4,7 @@
  *   node -e "require('jiti')(process.cwd())('./src/features/learning/sessions-hub/lib/hub-items.test.ts')"
  */
 import assert from "node:assert/strict";
-import { conversationItems, courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-items";
+import { courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-items";
 
 // Each feature maps to its own link and tool tag.
 {
@@ -32,22 +32,6 @@ import { conversationItems, courseItems, pathItems, skillTreeItems, sortNewestFi
     { id: "../x?y", topic: "T", updated_at: "2026-01-01T00:00:00.000Z", level_count: 1, root_skill_count: 1 },
   ]);
   assert.equal(tree.href, "/learning/skill-architect/..%2Fx%3Fy");
-}
-
-// Explainer conversations open the Explain page on their tab, with the session.
-{
-  const [quick] = conversationItems("quick-explain", "explain", [
-    { id: "e 1", name: "Session 1", updatedAt: "2026-01-05T00:00:00.000Z" },
-  ]);
-  assert.equal(quick.tool, "quick-explain");
-  assert.equal(quick.key, "quick-explain:e 1");
-  assert.equal(quick.href, "/learning/explainer?tool=explain&session=e%201");
-  assert.equal(quick.detail, "Conversation");
-
-  const [bridge] = conversationItems("conceptual-bridge", "conceptual-bridge", [
-    { id: "b1", name: "Session 1", updatedAt: "2026-01-05T00:00:00.000Z" },
-  ]);
-  assert.equal(bridge.href, "/learning/explainer?tool=conceptual-bridge&session=b1");
 }
 
 // Mixed features sort newest first across tools.

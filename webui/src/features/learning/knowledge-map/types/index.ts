@@ -5,16 +5,16 @@
  */
 import { z } from "zod";
 
-/** What a branch is in relation to its parent. */
+/**
+ * What a branch is in relation to its parent. The map is for knowledge only: a point explains
+ * something, it is never a task, project, quiz or to-do. Older kinds are read as "topic".
+ */
 export const NODE_KINDS = [
   "topic",
   "prerequisite",
   "explanation",
   "example",
-  "task",
-  "project",
   "note",
-  "question",
   "application",
   "tradeoff",
   "counterexample",
@@ -27,16 +27,19 @@ export const KIND_LABEL: Record<NodeKind, string> = {
   counterexample: "Counterexample",
   tradeoff: "Trade-off",
   application: "Application",
-  question: "Question",
   explanation: "Explanation",
   example: "Example",
-  task: "Task",
-  project: "Project",
   note: "Note",
 };
 
-/** Kinds that can be ticked off. */
-export const DOABLE_KINDS: readonly NodeKind[] = ["task", "project"];
+/** Kinds saved before the map became knowledge-only. They load as a plain subtopic. */
+const RETIRED_KINDS: Record<string, NodeKind> = { task: "topic", project: "topic", question: "topic" };
+
+/** A kind that still loads when an older map or reply names a retired kind. */
+const KindSchema = z.preprocess(
+  (value) => (typeof value === "string" && value in RETIRED_KINDS ? RETIRED_KINDS[value] : value),
+  z.enum(NODE_KINDS).default("topic"),
+);
 
 /** Who put a node on the map. Only "learner" nodes, or nodes with notes, count as the learner's knowledge. */
 export const NODE_ORIGINS = ["learner", "ai", "import"] as const;
@@ -55,7 +58,10 @@ export interface KnowledgeNode {
   origin: NodeOrigin;
   /** Marked by the learner as a crux: a point the rest depends on. */
   pinned: boolean;
-  /** A task or project the learner has finished. */
+  /**
+   * Left over from when tasks and projects could be ticked off. Not shown or set any more; kept
+   * so older maps still load.
+   */
   done: boolean;
   /** The group this point belongs to, if any. */
   groupId?: string;
@@ -83,7 +89,7 @@ export const KnowledgeNodeSchema: z.ZodType<KnowledgeNode> = z.lazy(() =>
     notes: z.string().max(NOTES_MAX).default(""),
     summary: z.string().max(NODE_SUMMARY_MAX).default(""),
     synthesis: z.string().max(SYNTHESIS_MAX).default(""),
-    kind: z.enum(NODE_KINDS).default("topic"),
+    kind: KindSchema,
     origin: z.enum(NODE_ORIGINS).default("learner"),
     pinned: z.boolean().default(false),
     done: z.boolean().default(false),
@@ -186,9 +192,12 @@ export const SuggestInputSchema = z.object({
   focus: z.string().trim().max(500).default(""),
 });
 
+/** One knowledge subpoint from a breakdown: what it is, and what it explains. */
 export interface Suggestion {
   title: string;
-  why: string;
+  /** Two or three plain sentences explaining this subpoint. Becomes the point's reference text. */
+  explanation: string;
+  /** Smaller parts of this subpoint, when two levels are asked for. */
   children: string[];
 }
 
@@ -208,7 +217,7 @@ export const MAX_PROPOSALS = 8;
 /** A point the assistant offers to add. */
 export const ProposalSchema = z.object({
   title: z.string().min(1).max(TITLE_MAX),
-  kind: z.enum(NODE_KINDS).default("topic"),
+  kind: KindSchema,
   detail: z.string().max(NODE_SUMMARY_MAX).default(""),
   children: z.array(z.string().max(TITLE_MAX)).default([]),
 });
@@ -254,5 +263,4 @@ export interface ImportOption {
 export interface ImportOptions {
   topics: ImportOption[];
   onePercent: ImportOption[];
-  explainer: ImportOption[];
 }

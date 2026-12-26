@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { Check, CheckSquare, ChevronDown, ChevronRight, Pin, Square } from "lucide-react";
+import { CheckSquare, ChevronDown, ChevronRight, Pin, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isTentative } from "../lib/node-ops";
 import type { KnowledgeNode } from "../types";
@@ -68,7 +68,6 @@ function Row({ node, selectedId, collapsed, onSelect, onToggle, picking, picked,
         >
           {picking &&
             (picked.has(node.id) ? <CheckSquare className="size-4 shrink-0 text-primary" aria-hidden /> : <Square className="size-4 shrink-0 text-muted-foreground" aria-hidden />)}
-          {node.done && <Check className="size-4 shrink-0 text-primary" aria-label="Done" />}
           {node.pinned && <Pin className="size-3.5 shrink-0 fill-primary text-primary" aria-label="Crux" />}
           <span className="min-w-0 break-words">{node.title}</span>
           {node.kind !== "topic" && <KindBadge kind={node.kind} />}

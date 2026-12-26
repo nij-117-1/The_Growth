@@ -27,7 +27,8 @@ export default async function SkillTreeDetail({ params }: SkillTreeDetailProps) 
   if (!tree) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    // Wider on desktop so the progress and guide columns sit side by side (see SkillTreeDetailPage).
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <SetPageTitle title={tree.topic} />
       <SkillTreeDetailPage initialTree={tree} />
     </div>

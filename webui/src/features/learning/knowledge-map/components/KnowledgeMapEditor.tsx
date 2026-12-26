@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { ArrowLeft, ChevronsDownUp, ChevronsUpDown, Copy, Download, Ellipsis, ListChecks, PanelRight, Pencil, Search, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, ChevronsDownUp, ChevronsUpDown, Copy, Download, Ellipsis, ListChecks, PanelLeftClose, PanelLeftOpen, PanelRight, Pencil, Search, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -67,7 +67,6 @@ function toView(node: KnowledgeNode): MindMapNode {
     tentative: isTentative(node),
     tag: node.kind === "topic" ? undefined : KIND_LABEL[node.kind],
     accent: node.kind === "topic" ? undefined : kindColor(node.kind),
-    finished: node.done,
     offset: node.offset,
     subtopics: node.subtopics.map(toView),
   };
@@ -84,6 +83,8 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
   const [focusId, setFocusId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [viewChoice, setViewChoice] = useState<"map" | "outline" | null>(null);
+  /** Desktop only: whether the point panel sidebar on the left is open. */
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("ask");
   const [search, setSearch] = useState("");
   const [sheetOverview, setSheetOverview] = useState(false);
@@ -515,7 +516,20 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
       </div>
       {!fullScreenMap && selectionBar}
 
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+      {/*
+        Desktop: the point panel sits on the right, as a fixed-height sidebar. Its header and tabs stay
+        put, the body scrolls, and the tutor's input is pinned at the foot. It can be hidden to give the
+        map the full width; a narrow rail keeps the show button in reach. Phones stack as before.
+      */}
+      <div
+        className={
+          wide
+            ? sidebarOpen
+              ? "grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]"
+              : "grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_2.75rem]"
+            : "grid items-start gap-3"
+        }
+      >
         <div className="min-w-0">
           {view === "map" && !phone ? (
             canvas("h-[72dvh] min-h-[420px]")
@@ -523,10 +537,25 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
             <OutlineView root={shownRoot} selectedId={selectedId} collapsed={collapsed} onSelect={setSelectedId} onToggle={toggle} picking={picking} picked={picked} onPick={pick} />
           )}
         </div>
-        {wide && (
+        {wide && !sidebarOpen && (
+          <div className="flex justify-center rounded-lg border border-border bg-card p-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-11 md:size-8"
+              aria-label="Show the side panel"
+              aria-expanded={false}
+              onClick={() => setSidebarOpen(true)}
+            >
+              <PanelLeftOpen className="size-4" aria-hidden />
+            </Button>
+          </div>
+        )}
+        {wide && sidebarOpen && (
           <aside
             aria-label={controller ? "Selected point" : showSelection ? "Selected points" : "Map overview"}
-            className="max-h-[72dvh] min-h-[420px] overflow-y-auto rounded-lg border border-border bg-card p-4"
+            className="flex h-[72dvh] min-h-[420px] flex-col overflow-hidden rounded-lg border border-border bg-card p-4"
             onKeyDown={(event) => {
               const typing = event.target instanceof HTMLElement && event.target.closest("input, textarea, select");
               if (event.key !== "Escape" || typing) return;
@@ -534,7 +563,14 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
               if (showSelection) stopPicking();
             }}
           >
-            {panel}
+            <div className="mb-1 flex shrink-0 justify-end">
+              <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 md:h-7" aria-label="Hide the side panel" aria-expanded onClick={() => setSidebarOpen(false)}>
+                <PanelLeftClose className="size-4" aria-hidden /> Hide panel
+              </Button>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">
+              {controller ? panel : <div className="min-h-0 flex-1 overflow-y-auto">{panel}</div>}
+            </div>
           </aside>
         )}
       </div>

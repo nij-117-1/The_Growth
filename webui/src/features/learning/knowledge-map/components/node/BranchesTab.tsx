@@ -1,6 +1,7 @@
 /**
- * The points under this one: add by hand, or pick from typed suggestions. Also the "write what you
- * know" form shown with the notes. Suggestions are never added on their own.
+ * The points under this one: add by hand, or break the point down into knowledge subpoints with an
+ * optional query of the learner's own. Also the "write what you know" form shown with the notes.
+ * Subpoints are never added on their own.
  */
 "use client";
 
@@ -66,11 +67,15 @@ export function BranchesTab({ c }: { c: NodeController }) {
 
       <details className="border-t border-border pt-4" open={node.subtopics.length === 0 || ui.suggestions !== null}>
         <summary className="min-h-6 max-md:min-h-11 max-md:content-center cursor-pointer text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Get suggestions by type
+          Break this down into subpoints
         </summary>
-        <div className="space-y-3 pt-3">
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">What to suggest</legend>
+        <div className="space-y-4 pt-3">
+        <p className="text-xs text-muted-foreground">
+          Knowledge only: each subpoint explains one part of this point. Nothing is added until you pick it.
+        </p>
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-medium text-muted-foreground">Break it into</legend>
+        <div className="flex flex-wrap gap-2">
           {SUGGEST_MODES.map((mode) => (
             <label
               key={mode}
@@ -83,15 +88,21 @@ export function BranchesTab({ c }: { c: NodeController }) {
               {mode === "topic" ? "Subpoints" : `${KIND_LABEL[mode]}s`}
             </label>
           ))}
+        </div>
         </fieldset>
-        <Input
-          aria-label="Focus for the suggestions (optional)"
-          placeholder="Focus on… (optional)"
-          value={ui.focus}
-          maxLength={500}
-          onChange={(event) => patch({ focus: event.target.value })}
-          className="h-11 sm:h-11 md:h-8 max-md:h-11"
-        />
+        <div className="space-y-1">
+          <Label htmlFor="breakdown-query" className="text-xs font-medium text-muted-foreground">
+            Your own query (optional)
+          </Label>
+          <Input
+            id="breakdown-query"
+            placeholder="For example: the parts I need for an exam, or how it works step by step"
+            value={ui.focus}
+            maxLength={500}
+            onChange={(event) => patch({ focus: event.target.value })}
+            className="h-11 sm:h-11 md:h-8 max-md:h-11"
+          />
+        </div>
         <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-6 max-md:min-h-11">
           <Checkbox checked={ui.depth === 2} onCheckedChange={(value) => patch({ depth: value === true ? 2 : 1 })} />
           Go two levels deep
@@ -103,12 +114,12 @@ export function BranchesTab({ c }: { c: NodeController }) {
           disabled={busy || c.locked || full}
           onClick={() => void c.suggest()}
         >
-          <Wand2 className="size-4" aria-hidden /> {ui.suggestions ? "Suggest again" : "Suggest"}
+          <Wand2 className="size-4" aria-hidden /> {ui.suggestions ? "Break down again" : "Break down"}
         </Button>
         <p className="text-xs text-muted-foreground">
-          This point, its path, and your notes are sent to the AI model. Suggestions can be wrong; check what you keep.
+          AI-generated. This point, its path, your notes and your query are sent to the AI model. Check anything important before you keep it.
         </p>
-        {ui.busy === "suggest" && <Working>Thinking about this point…</Working>}
+        {ui.busy === "suggest" && <Working>Breaking this point down…</Working>}
         <Notice value={ui.notice.suggest} />
         {ui.suggestions && ui.busy !== "suggest" && <Picker key={ui.suggestions.map((s) => s.title).join("|")} c={c} items={ui.suggestions} />}
         </div>
@@ -176,7 +187,7 @@ function Picker({ c, items }: { c: NodeController; items: Suggestion[] }) {
         newNode(item.title, {
           origin: "ai",
           kind,
-          summary: item.why,
+          summary: item.explanation,
           subtopics: item.children.map((title) => newNode(title, { origin: "ai" })),
         }),
       ),
@@ -186,31 +197,46 @@ function Picker({ c, items }: { c: NodeController; items: Suggestion[] }) {
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        Tick the subpoints to keep. Each one is added as a branch you can read, edit or delete.
+      </p>
       <ul className="space-y-2">
-        {fresh.map((item) => (
-          <li key={item.title}>
-            <label className="flex cursor-pointer items-start gap-2 text-sm max-md:min-h-11 max-md:gap-3 max-md:py-1">
-              <Checkbox
-                className="mt-0.5"
-                checked={picked.has(item.title)}
-                onCheckedChange={(value) =>
-                  setPicked((current) => {
-                    const next = new Set(current);
-                    if (value === true) next.add(item.title);
-                    else next.delete(item.title);
-                    return next;
-                  })
-                }
-              />
-              <span className="min-w-0 break-words">
-                <span className="font-medium">{item.title}</span>
-                <span className="block text-xs text-muted-foreground">{item.why}</span>
-                {item.children.length > 0 && <span className="block text-xs">↳ {item.children.join(" · ")}</span>}
-              </span>
-            </label>
-          </li>
-        ))}
+        {fresh.map((item) => {
+          const on = picked.has(item.title);
+          return (
+            <li key={item.title}>
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring max-md:min-h-11",
+                  on ? "border-primary/50 bg-primary/5" : "border-border bg-card",
+                )}
+              >
+                <Checkbox
+                  className="mt-0.5"
+                  checked={on}
+                  onCheckedChange={(value) =>
+                    setPicked((current) => {
+                      const next = new Set(current);
+                      if (value === true) next.add(item.title);
+                      else next.delete(item.title);
+                      return next;
+                    })
+                  }
+                />
+                <span className="min-w-0 flex-1 space-y-1">
+                  <span className="block break-words text-sm font-semibold">{item.title}</span>
+                  {item.explanation && <span className="block break-words text-sm text-muted-foreground">{item.explanation}</span>}
+                  {item.children.length > 0 && (
+                    <span className="block break-words pt-1 text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">Breaks down into:</span> {item.children.join(" · ")}
+                    </span>
+                  )}
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
       {size > c.room && <p className="text-sm text-destructive">Only {c.room} more points fit. Untick some.</p>}
       <div className="flex gap-2">

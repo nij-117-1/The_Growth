@@ -10,7 +10,7 @@ import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -37,6 +37,9 @@ interface PendingSave {
 }
 
 const STORAGE_KEY = "learning.skill-architect.generate.v1";
+
+// Shown as one-tap starting points in the aside, so a new user sees what a good topic looks like.
+const EXAMPLE_TOPICS = ["Docker", "React", "Machine Learning", "Public Speaking"];
 
 // Only the topic has to be typed; the two levels start on common answers that are easy to change.
 const DEFAULTS: SkillArchitectFormValues = {
@@ -109,7 +112,7 @@ export function SkillTreeCreatePage() {
   const busy = tool.isPending || isSaving;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="space-y-1">
         <Link
           href="/learning/knowledge-map?tool=skills"
@@ -133,6 +136,8 @@ export function SkillTreeCreatePage() {
         confirmReset
       />
 
+      {/* Desktop: the form on the left, a "what you get" aside on the right. Phone stacks them, form first. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
       <Card>
         <CardContent className="p-4 sm:p-5">
           <form onSubmit={persisted.form.handleSubmit(handleGenerate)} className="space-y-4">
@@ -197,6 +202,56 @@ export function SkillTreeCreatePage() {
           </form>
         </CardContent>
       </Card>
+
+      <aside className="space-y-4" aria-label="About skill trees">
+        <Card>
+          <CardContent className="space-y-3 p-4 sm:p-5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Layers className="h-4 w-4 text-primary" aria-hidden />
+              What you get
+            </h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
+              <li>Levels in order, from where you are to where you want to be.</li>
+              <li>Root skills in each level that you can tick off.</li>
+              <li>A proof of mastery for each level, so you know when you are ready to move on.</li>
+              <li>Next steps that update when you log your progress.</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="space-y-3 p-4 sm:p-5">
+            <h2 className="text-sm font-semibold">Try an example</h2>
+            <p className="text-xs text-muted-foreground">Fills in the topic. You can still change it.</p>
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLE_TOPICS.map((example) => (
+                <Button
+                  key={example}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 sm:h-11 md:h-8 max-md:h-11"
+                  disabled={busy}
+                  onClick={() =>
+                    persisted.form.setValue("domain_or_skill", example, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                >
+                  {example}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <p className="px-1 text-xs text-muted-foreground">
+          Privacy: your topic and answers are sent to an AI model to build the tree, and it is AI-generated.
+          Check anything important against a trusted source.
+        </p>
+      </aside>
+      </div>
     </div>
   );
 }

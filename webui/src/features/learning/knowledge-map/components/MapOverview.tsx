@@ -4,7 +4,7 @@
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { allNodes, coverage, isTentative } from "../lib/node-ops";
-import { DOABLE_KINDS, type KnowledgeNode, type MapGroup } from "../types";
+import type { KnowledgeNode, MapGroup } from "../types";
 import { InlineEditForm } from "@/features/learning/roadmap/components/InlineEditForm";
 import { useState } from "react";
 import { MapGuide, type GuideState } from "./MapGuide";
@@ -32,7 +32,6 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
   const cruxes = nodes.filter((node) => node.pinned);
   const next = nodes.filter((node) => node.id !== root.id && node.subtopics.length === 0 && (isTentative(node) || !node.notes.trim())).slice(0, 5);
 
-  const tasks = nodes.filter((node) => DOABLE_KINDS.includes(node.kind) && !node.done);
   const shownGroups = groups
     .map((group) => ({ ...group, ids: nodes.filter((node) => node.groupId === group.id).map((node) => node.id) }))
     .filter((group) => group.ids.length > 0);
@@ -64,7 +63,7 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
           {stats.yours} of {stats.total} points are yours. {stats.toExplore} still to explore.
         </p>
         <p className="text-xs text-muted-foreground">
-          Select a point to ask the tutor, add subpoints, or take notes. Dashed points were suggested or imported.
+          Select a point to ask the tutor, break it into subpoints, or take notes. Dashed points were suggested or imported.
         </p>
       </div>
       {root.subtopics.length === 0 && (
@@ -72,7 +71,6 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
           <Sparkles className="size-4" aria-hidden /> Write what you know
         </Button>
       )}
-      {tasks.length > 0 && points("To do", tasks, "")}
       {shownGroups.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Groups</h3>

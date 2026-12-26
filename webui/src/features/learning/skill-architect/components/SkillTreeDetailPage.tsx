@@ -117,12 +117,24 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
         </CardContent>
       </Card>
 
-      <SkillProgressPanel tree={tree} onChange={setTree} />
+      {/*
+        Desktop (lg and up): two columns. Left is "Your progress", the place to act, and it stays in view
+        and scrolls inside itself. Right is the level guide, the place to read. Phone and tablet stack
+        them in this same order, so the progress comes first.
+      */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <div className="min-w-0 lg:sticky lg:top-[calc(var(--navbar-height)+1rem)] lg:max-h-[calc(100dvh-var(--navbar-height)-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <SkillProgressPanel tree={tree} onChange={setTree} />
+        </div>
 
-      <SkillArchitectResult
-        result={tree.response}
-        openLevel={currentLevelIndex(levels, tree.completed_skills)}
-      />
+        <div className="min-w-0">
+          <SkillArchitectResult
+            result={tree.response}
+            completed={tree.completed_skills}
+            openLevel={currentLevelIndex(levels, tree.completed_skills)}
+          />
+        </div>
+      </div>
 
       <Card className="border-destructive/30">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">

@@ -374,7 +374,7 @@ export function useMapEditor(initialMap: KnowledgeMap, screen: { select: (id: st
           const result = await suggestBranchesAction({ mapId: map.id, nodeId: id, mode: ui.mode, depth: ui.depth, focus: ui.focus });
           if (!result.ok) return notify(id, "suggest", "error", result.error);
           patch(id, { suggestions: result.data });
-          if (result.data.length === 0) notify(id, "suggest", "info", "No sound suggestions. Try another type or add a focus.");
+          if (result.data.length === 0) notify(id, "suggest", "info", "No sound subpoints. Try another type, or write your own query.");
         }),
 
       synthesise: () =>

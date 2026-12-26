@@ -2,20 +2,20 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Circle, Pencil, Pin, PinOff, X } from "lucide-react";
+import { Pencil, Pin, PinOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InlineEditForm } from "@/features/learning/roadmap/components/InlineEditForm";
 import { isTentative } from "../lib/node-ops";
 import { toast } from "sonner";
-import { DOABLE_KINDS, NOTES_MAX } from "../types";
+import { NOTES_MAX } from "../types";
 import { KindBadge } from "./kinds";
 import { NodeMarkdown } from "./NodeMarkdown";
 import { ActionsTab } from "./node/ActionsTab";
 import { BranchesTab } from "./node/BranchesTab";
 import type { NodeController } from "./node/controller";
 import { NotesTab } from "./node/NotesTab";
-import { TutorChat } from "./node/TutorChat";
+import { TutorChat, TutorComposer } from "./node/TutorChat";
 
 export const PANEL_TABS = [
   { value: "ask", label: "Tutor" },
@@ -43,9 +43,10 @@ export function KnowledgeNodePanel({ c, tab, onTabChange, onClose }: KnowledgeNo
     toast.success("Added to your notes.");
   };
 
+  /* The panel fills its sidebar on desktop: header and tabs stay put, the body scrolls, and the tutor's input is pinned at the foot. */
   return (
-    <div className="space-y-3">
-      <header className="space-y-1">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <header className="shrink-0 space-y-1">
         {chain.length > 1 && (
           <nav aria-label="Path to this point" className="flex flex-wrap items-center gap-x-1 pr-8 text-xs text-muted-foreground">
             {chain.slice(0, -1).map((item) => (
@@ -98,14 +99,8 @@ export function KnowledgeNodePanel({ c, tab, onTabChange, onClose }: KnowledgeNo
           <KindBadge kind={node.kind} />
           {node.pinned && <span className="text-xs text-muted-foreground">Crux</span>}
           {isTentative(node) && <span className="text-xs text-muted-foreground">Not yet explored: add a note to make it yours</span>}
-          {DOABLE_KINDS.includes(node.kind) && (
-            <Button type="button" variant={node.done ? "secondary" : "outline"} size="sm" className="h-11 gap-1.5 md:h-7" aria-pressed={node.done} disabled={c.locked} onClick={() => c.change((current) => ({ ...current, done: !current.done }))}>
-              {node.done ? <CheckCircle2 className="size-3.5 text-primary" aria-hidden /> : <Circle className="size-3.5" aria-hidden />}
-              {node.done ? "Done" : "Mark done"}
-            </Button>
-          )}
         </div>
-        {/* What the point says, such as a task's instructions, without opening a tab. */}
+        {/* The reference text for this point (an AI explanation or an import), without opening a tab. */}
         {node.summary && (
           <details key={node.id} open={node.kind !== "topic"} className="rounded-md border border-dashed border-border px-3 py-2">
             <summary className="min-h-6 max-md:min-h-11 max-md:content-center cursor-pointer text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -118,26 +113,27 @@ export function KnowledgeNodePanel({ c, tab, onTabChange, onClose }: KnowledgeNo
         )}
       </header>
 
-      <Tabs value={tab} onValueChange={(value) => onTabChange(value as PanelTab)}>
-        <TabsList className="w-full max-sm:h-[3.25rem]">
+      <Tabs value={tab} onValueChange={(value) => onTabChange(value as PanelTab)} className="flex min-h-0 flex-1 flex-col gap-0">
+        <TabsList className="w-full shrink-0 max-sm:h-[3.25rem]" aria-label="Point panel sections">
           {PANEL_TABS.map((item) => (
             <TabsTrigger key={item.value} value={item.value} className="flex-1 max-sm:h-11">
               {item.label}
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="ask" className="pt-2">
+        <TabsContent value="ask" className="flex min-h-0 flex-1 flex-col pt-2">
           <TutorChat thread={c.thread} onAddToNotes={toNotes} />
         </TabsContent>
-        <TabsContent value="branches" className="pt-2">
+        <TabsContent value="branches" className="min-h-0 flex-1 overflow-y-auto pt-2">
           <BranchesTab c={c} />
         </TabsContent>
-        <TabsContent value="notes" className="pt-2">
+        <TabsContent value="notes" className="min-h-0 flex-1 overflow-y-auto pt-2">
           <NotesTab c={c} />
         </TabsContent>
-        <TabsContent value="actions" className="pt-2">
+        <TabsContent value="actions" className="min-h-0 flex-1 overflow-y-auto pt-2">
           <ActionsTab c={c} />
         </TabsContent>
+        {tab === "ask" && <TutorComposer thread={c.thread} />}
       </Tabs>
     </div>
   );

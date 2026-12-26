@@ -57,7 +57,8 @@ assert.equal(long.title, "Spacing");
 assert.ok(long.summary.length > 80);
 assert.equal(explanationBranch("T", "short", "plain text").children.length, 0);
 const topic = topicBranch({ title: "T", whyItMatters: "w", keyIdeas: ["k"], explanation: "e", workedExample: "", starterQuestion: "q?", tryToday: "" });
-assert.deepEqual(topic.children.map((n) => n.title), ["Key ideas", "Why it matters", "Think about"]);
+// Knowledge only: the "Think about" question and "Try it today" task are no longer imported.
+assert.deepEqual(topic.children.map((n) => n.title), ["Key ideas", "Why it matters"]);
 
 assert.match(branchToMarkdown("T", root), /- Idea \(AI suggestion\)/);
 // Groups and dragging: only the listed points change, and a child of a dragged point is not moved twice.

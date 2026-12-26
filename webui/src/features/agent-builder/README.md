@@ -68,6 +68,11 @@ Set these on its definition (`prebuilt/types.ts`). Saved agents don't have them 
 
 The Tutor (id `builtin-explainer`) replaced Tutor Chat. `lib/tutor-import.ts` turns old sessions in `DATA_DIR/tutor/` into its conversations once, and never changes those files.
 
+The Explain app (`/learning/explainer`) was removed and replaced by prebuilt agents in `prebuilt/agents/learning/explain.ts`:
+- Explainer (`builtin-explain`) and Feynman (`builtin-feynman`) answer in chat with cards (`show_table`, `show_steps`).
+- Socratic (`builtin-socratic`) and Conceptual Bridge (`builtin-bridge`) keep their work in the canvas beside the chat.
+Old `/learning/explainer` and `/learning/conceptual-bridge` links redirect to these agents (`next.config.ts`). Saved explainer conversations are no longer listed in My Sessions or imported into Knowledge Map. Their data stays on disk.
+
 ## Rules to keep
 
 - The preview route never runs tools or sub-agents. Running them from a draft would skip the approval rules of a saved agent.

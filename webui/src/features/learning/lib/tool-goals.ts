@@ -18,7 +18,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     id: "understand",
     label: "Understand a topic",
     picks: [
-      { href: "/learning/explainer", why: "You want a direct explanation, in plain words or through questions." },
+      { href: "/chat/agents?agent=builtin-explain", why: "You want a direct explanation, in plain words or through questions." },
       { href: TUTOR_HREF, why: "You want to keep asking follow-up questions." },
       { href: "/learning/key-points", why: "You want the main points first and details only where needed." },
       { href: "/learning/adaptive-tutor", why: "You want it shaped to your level, style, and situation." },
@@ -92,7 +92,7 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learning/knowledge-map": "mind map skill tree diagram graph",
   "/learning/milestones": "progress portfolio evidence achievement",
   "/learning/sessions": "history saved resume continue course skill tree 1% coach",
-  "/learning/explainer": "explain eli5 feynman socratic analogy understand",
+  "/chat/agents?agent=builtin-explain": "explain eli5 feynman socratic analogy understand",
   "/learning/key-points": "summary summarise summarize outline tldr",
   "/learning/adaptive-tutor": "teach lesson level style prompt templates",
   [TUTOR_HREF]: "chat ask question doubt conversation",

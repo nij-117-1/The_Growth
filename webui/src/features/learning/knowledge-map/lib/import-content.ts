@@ -103,8 +103,6 @@ export function topicBranch(topic: {
       ...part("Key ideas", "", "topic", topic.keyIdeas.filter((idea) => idea.trim()).map((idea) => importedNode(idea))),
       ...part("Why it matters", topic.whyItMatters, "topic"),
       ...part("Worked example", topic.workedExample, "application"),
-      ...part("Think about", topic.starterQuestion, "question"),
-      ...part("Try it today", topic.tryToday, "application"),
     ],
   };
 }

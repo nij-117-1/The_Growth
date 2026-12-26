@@ -274,7 +274,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11 shrink-0 md:size-7"
+                        className="size-11 shrink-0 md:size-8"
                         aria-label={`Rename ${skill}`}
                         disabled={busy}
                         onClick={() => setEditing({ skillId, value: skill })}
@@ -285,7 +285,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11 shrink-0 md:size-7"
+                        className="size-11 shrink-0 md:size-8"
                         aria-label={`Remove ${skill}`}
                         disabled={busy}
                         onClick={() => removeSkill(skillId, skill, done)}

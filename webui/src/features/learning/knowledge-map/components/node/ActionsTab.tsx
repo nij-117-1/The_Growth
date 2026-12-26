@@ -106,7 +106,7 @@ export function ActionsTab({ c }: { c: NodeController }) {
         <h3 className="text-sm font-semibold">Study “{node.title}” elsewhere</h3>
         <ul className="flex flex-wrap gap-x-4 text-sm">
           {[
-            { href: `/learning/explainer?topic=${query}`, label: "Explainer" },
+            { href: "/chat/agents?agent=builtin-explain", label: "Explainer" },
             { href: `/learning/how-to-be-1-percent?field=${query}`, label: "Be 1% in it" },
             { href: `/learning/topic-of-the-day?add=${query}`, label: "Daily topics" },
             { href: `/learning/memory-quiz?topic=${query}`, label: "Quiz" },

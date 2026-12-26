@@ -29,7 +29,9 @@ export default async function RoadmapDetail({ params }: RoadmapDetailProps) {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <SetPageTitle title={roadmap.subject} />
-      <RoadmapDetailPage initialRoadmap={roadmap} />
+      {/* Keyed by id: Next.js can keep this component mounted when only the id changes, and its
+          state (points, mind map selection, queued saves) must not carry over to another roadmap. */}
+      <RoadmapDetailPage key={roadmap.id} initialRoadmap={roadmap} />
     </div>
   );
 }

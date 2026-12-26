@@ -5,7 +5,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BookOpen, Check, FlaskConical, GitBranchPlus, Hammer, HelpCircle, Lightbulb, ListTodo, NotebookPen, Plus, Send, Shuffle, StickyNote } from "lucide-react";
+import { BookOpen, Check, FlaskConical, GitBranchPlus, Lightbulb, NotebookPen, Plus, RotateCcw, Send, Shuffle, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { KIND_LABEL, QUESTION_MAX, type ChatMessage, type Proposal } from "../../types";
@@ -14,20 +14,19 @@ import { NodeMarkdown } from "../NodeMarkdown";
 import type { ThreadController } from "./controller";
 import { Notice, Working } from "./Notice";
 
+/* Knowledge questions only: explain, compare, and break down. No tasks, projects or quizzes. */
 const ONE = [
   { label: "Explain simply", icon: Lightbulb, question: "Explain this simply, with an everyday example." },
   { label: "Add subtopics", icon: GitBranchPlus, question: "Suggest the next subtopics under this point." },
-  { label: "Give me a task", icon: ListTodo, question: "Give me one task to practise this." },
-  { label: "Project idea", icon: Hammer, question: "Give me a small project on this." },
-  { label: "Example", icon: FlaskConical, question: "Show me a worked example of this." },
-  { label: "Quiz me", icon: HelpCircle, question: "Quiz me on this with one question." },
+  { label: "Worked example", icon: FlaskConical, question: "Show me a worked example of this." },
+  { label: "Common mistakes", icon: BookOpen, question: "What do people commonly get wrong about this?" },
+  { label: "Why it matters", icon: Lightbulb, question: "Why does this matter, and what does it depend on?" },
 ];
 
 const MANY = [
   { label: "How do they connect?", icon: Shuffle, question: "How do these points relate to each other?" },
   { label: "Compare them", icon: BookOpen, question: "Compare these points and tell me when each matters." },
-  { label: "Project using all", icon: Hammer, question: "Give me a small project that uses all of these together." },
-  { label: "Task using all", icon: ListTodo, question: "Give me one task that practises these together." },
+  { label: "Big picture", icon: GitBranchPlus, question: "Give me the big picture: how these points fit into one explanation." },
 ];
 
 interface TutorChatProps {
@@ -112,7 +111,7 @@ export function TutorChat({ thread, onAddToNotes }: TutorChatProps) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap gap-1.5">
         {quick.map(({ label, icon: Icon, question }) => (
           <Button key={label} type="button" variant="secondary" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={off} onClick={() => send(question)}>
@@ -138,7 +137,18 @@ export function TutorChat({ thread, onAddToNotes }: TutorChatProps) {
         </label>
       )}
 
-      <div ref={logRef} role="log" aria-label="Tutor chat" tabIndex={0} className="relative max-h-[45dvh] space-y-3 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {count > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {count} {count === 1 ? "message" : "messages"} in this chat
+          </p>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 gap-1.5 md:h-7" disabled={busy || thread.locked} onClick={thread.clear}>
+            <RotateCcw className="size-3.5" aria-hidden /> Reset chat
+          </Button>
+        </div>
+      )}
+
+      <div ref={logRef} role="log" aria-label="Tutor chat" tabIndex={0} className="relative min-h-0 max-h-[45dvh] flex-1 space-y-3 overflow-y-auto rounded-md lg:max-h-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {!loaded && !ui.notice.ask && <Working>Loading the chat…</Working>}
         {loaded && count === 0 && (
           <p className="text-sm text-muted-foreground">
@@ -188,40 +198,49 @@ export function TutorChat({ thread, onAddToNotes }: TutorChatProps) {
         </Button>
       )}
 
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          send(ui.question);
-        }}
-      >
-        <VoiceTextarea
-          aria-label="Ask or tell the tutor"
-          rows={2}
-          value={ui.question}
-          maxLength={QUESTION_MAX}
-          placeholder={points.length === 1 ? "Ask, or say what to add…" : "Ask about the selected points…"}
-          onChange={(event) => patch({ question: event.target.value })}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              send(ui.question);
-            }
-          }}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">AI-generated from these points and your notes. Check important facts.</p>
-          <Button type="submit" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={off || !ui.question.trim()}>
-            <Send className="size-4" aria-hidden /> Send
-          </Button>
-        </div>
-      </form>
-
-      {count > 0 && (
-        <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 text-muted-foreground md:h-7" disabled={busy} onClick={thread.clear}>
-          Clear this chat
-        </Button>
-      )}
     </div>
+  );
+}
+
+/**
+ * The tutor's input, pinned to the foot of the panel so it is always in reach while the chat
+ * scrolls above it. The panel renders it on the Tutor tab only.
+ */
+export function TutorComposer({ thread }: { thread: ThreadController }) {
+  const { ui, patch, points } = thread;
+  const off = ui.busy !== null || thread.locked || ui.chat === null;
+  const send = (question: string) => {
+    if (question.trim() && !off) void thread.ask(question.trim());
+  };
+
+  return (
+    <form
+      className="shrink-0 space-y-2 border-t border-border bg-card pt-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        send(ui.question);
+      }}
+    >
+      <VoiceTextarea
+        aria-label="Ask or tell the tutor"
+        rows={2}
+        value={ui.question}
+        maxLength={QUESTION_MAX}
+        placeholder={points.length === 1 ? "Ask, or say what to add…" : "Ask about the selected points…"}
+        onChange={(event) => patch({ question: event.target.value })}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            send(ui.question);
+          }
+        }}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">AI-generated from these points and your notes. Check important facts.</p>
+        <Button type="submit" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={off || !ui.question.trim()}>
+          <Send className="size-4" aria-hidden /> Send
+        </Button>
+      </div>
+    </form>
   );
 }

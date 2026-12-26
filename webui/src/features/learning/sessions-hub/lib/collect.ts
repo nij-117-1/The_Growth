@@ -7,20 +7,23 @@ import { listTreesAction } from "@/features/learning/skill-architect/actions/tre
 import { listOnePercentSessionsAction } from "@/features/learning/one-percent/actions/one-percent";
 import { COURSE_BUILDER_TOOL_ID } from "@/features/learning/course-builder/lib/tool-id";
 import { listToolSessionsAction } from "@/features/sessions/actions/sessions";
-import { EXPLAINER_TOOLS, type HubItem, type HubToolId } from "../types";
-import { conversationItems, courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-items";
+import { type HubItem, type HubToolId } from "../types";
+import { courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-items";
 
 export interface HubData {
   items: HubItem[];
   failed: HubToolId[];
 }
 
+/**
+ * The explanation agents keep their chats in Agents, so this list only has the session-based tools.
+ * Old explainer conversations are no longer listed here.
+ */
 export async function collectHubItems(): Promise<HubData> {
-  const [trees, paths, courses, ...conversations] = await Promise.allSettled([
+  const [trees, paths, courses] = await Promise.allSettled([
     listTreesAction(),
     listOnePercentSessionsAction(),
     listToolSessionsAction(COURSE_BUILDER_TOOL_ID),
-    ...EXPLAINER_TOOLS.map((tool) => listToolSessionsAction(tool.sessionToolId)),
   ]);
 
   const items: HubItem[] = [];
@@ -34,12 +37,6 @@ export async function collectHubItems(): Promise<HubData> {
 
   if (courses.status === "fulfilled") items.push(...courseItems(courses.value));
   else failed.push("course-builder");
-
-  EXPLAINER_TOOLS.forEach((tool, index) => {
-    const result = conversations[index];
-    if (result.status === "fulfilled") items.push(...conversationItems(tool.id, tool.tab, result.value));
-    else failed.push(tool.id);
-  });
 
   return { items: sortNewestFirst(items), failed };
 }

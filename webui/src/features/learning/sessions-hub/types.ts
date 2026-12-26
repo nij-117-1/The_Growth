@@ -32,17 +32,6 @@ export interface HubToolInfo {
   newHref: string;
 }
 
-/**
- * Explainer tools whose sessions are kept in the shared session list. `sessionToolId` is the
- * ToolSessions id the tool saves under; `tab` is the ?tool= value on the Explain page.
- */
-export const EXPLAINER_TOOLS: { id: HubToolId; sessionToolId: string; tab: string }[] = [
-  { id: "quick-explain", sessionToolId: "learning.explainer.explain", tab: "explain" },
-  { id: "feynman", sessionToolId: "learning.explainer.feynman", tab: "feynman" },
-  { id: "socratic", sessionToolId: "learning.explainer.socratic", tab: "socratic" },
-  { id: "conceptual-bridge", sessionToolId: "learning.conceptual-bridge", tab: "conceptual-bridge" },
-];
-
 export const HUB_TOOLS: HubToolInfo[] = [
   {
     id: "skill-architect",
@@ -70,28 +59,28 @@ export const HUB_TOOLS: HubToolInfo[] = [
     label: "Quick Explain",
     description: "Ask about any topic and get a structured explanation, tuned to your level.",
     newLabel: "New conversation",
-    newHref: "/learning/explainer?tool=explain",
+    newHref: "/chat/agents?agent=builtin-explain",
   },
   {
     id: "feynman",
     label: "Feynman (Simple)",
     description: "Simplify a hard concept with metaphors, for a chosen age.",
     newLabel: "New conversation",
-    newHref: "/learning/explainer?tool=feynman",
+    newHref: "/chat/agents?agent=builtin-feynman",
   },
   {
     id: "socratic",
     label: "Socratic",
     description: "Guiding questions and hints that lead you to the crux of a topic.",
     newLabel: "New conversation",
-    newHref: "/learning/explainer?tool=socratic",
+    newHref: "/chat/agents?agent=builtin-socratic",
   },
   {
     id: "conceptual-bridge",
     label: "Conceptual Bridge",
     description: "Connect two unrelated concepts through a deep structural analogy.",
     newLabel: "New conversation",
-    newHref: "/learning/explainer?tool=conceptual-bridge",
+    newHref: "/chat/agents?agent=builtin-bridge",
   },
 ];
 

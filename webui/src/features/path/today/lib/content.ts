@@ -14,7 +14,7 @@ export const TOOLS = {
   visual: { href: "/practice/visual-feedback", label: "Photo feedback" },
   interview: { href: "/practice/interview", label: "Interview practice" },
   projects: { href: "/learning/projects", label: "Projects" },
-  explain: { href: "/learning/explainer?tool=feynman", label: "Explain it back" },
+  explain: { href: "/chat/agents?agent=builtin-feynman", label: "Explain it back" },
   simulator: { href: "/practice/simulator", label: "Simulator" },
   scores: { href: "/path/scores", label: "Scoreboard" },
 } satisfies Record<string, Tool>;

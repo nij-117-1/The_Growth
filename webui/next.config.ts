@@ -40,6 +40,32 @@ const nextConfig: NextConfig = {
       { source: "/tools/brain-dump/:path*", destination: "/notes", permanent: false },
       // Flexible Writer is now the prebuilt Writer agent, switched on here.
       { source: "/tools/flexible-writer", destination: "/agent-builder/setup", permanent: false },
+      // The Explain app is now prebuilt agents. Old links go to the matching agent.
+      { source: "/learning/explainer/feynman", destination: "/chat/agents?agent=builtin-feynman", permanent: false },
+      { source: "/learning/explainer/socratic", destination: "/chat/agents?agent=builtin-socratic", permanent: false },
+      { source: "/learning/explainer/explain", destination: "/chat/agents?agent=builtin-explain", permanent: false },
+      { source: "/learning/explainer/atoz", destination: "/learning/course-builder", permanent: false },
+      { source: "/learning/explainer/atozpointer", destination: "/learning/key-points", permanent: false },
+      { source: "/learning/conceptual-bridge", destination: "/chat/agents?agent=builtin-bridge", permanent: false },
+      {
+        source: "/learning/explainer",
+        has: [{ type: "query", key: "tool", value: "feynman" }],
+        destination: "/chat/agents?agent=builtin-feynman",
+        permanent: false,
+      },
+      {
+        source: "/learning/explainer",
+        has: [{ type: "query", key: "tool", value: "socratic" }],
+        destination: "/chat/agents?agent=builtin-socratic",
+        permanent: false,
+      },
+      {
+        source: "/learning/explainer",
+        has: [{ type: "query", key: "tool", value: "conceptual-bridge" }],
+        destination: "/chat/agents?agent=builtin-bridge",
+        permanent: false,
+      },
+      { source: "/learning/explainer", destination: "/chat/agents?agent=builtin-explain", permanent: false },
     ];
   },
 

@@ -275,7 +275,7 @@ export const pages: Page[] = [
     id: "conceptual-bridge",
     title: "Conceptual Bridge Builder",
     description: "Connect two seemingly unrelated concepts through deep structural analogies.",
-    href: "/learning/explainer?tool=conceptual-bridge",
+    href: "/chat/agents?agent=builtin-bridge",
     category: "Learning",
     tags: ["practice", "analogy", "reasoning", "learning", "education"]
   },
@@ -635,7 +635,7 @@ export const pages: Page[] = [
     id: "explainer",
     title: "Explainer",
     description: "AI-powered tools for explaining, simplifying, and mastering any topic.",
-    href: "/learning/explainer",
+    href: "/chat/agents?agent=builtin-explain",
     category: "Education",
     tags: ["learning", "explainer", "tutorial", "study", "education"]
   },
@@ -643,7 +643,7 @@ export const pages: Page[] = [
     id: "explainer-quick-explain",
     title: "Quick Explain",
     description: "Get a structured explanation of any topic, tuned to your expertise level.",
-    href: "/learning/explainer?tool=explain",
+    href: "/chat/agents?agent=builtin-explain",
     category: "Education",
     tags: ["learning", "explainer", "explain", "study", "education"]
   },
@@ -667,7 +667,7 @@ export const pages: Page[] = [
     id: "explainer-feynman",
     title: "Feynman Explainer",
     description: "Simplify jargon-heavy concepts with child-friendly metaphors and analogies.",
-    href: "/learning/explainer?tool=feynman",
+    href: "/chat/agents?agent=builtin-feynman",
     category: "Education",
     tags: ["learning", "explainer", "feynman", "simplify", "study", "education"]
   },
@@ -675,7 +675,7 @@ export const pages: Page[] = [
     id: "explainer-socratic",
     title: "Socratic Mentor",
     description: "Guided questions and hints that lead you to the crux of a topic, without giving the answer away.",
-    href: "/learning/explainer?tool=socratic",
+    href: "/chat/agents?agent=builtin-socratic",
     category: "Education",
     tags: ["learning", "explainer", "socratic", "questions", "study", "education"]
   },

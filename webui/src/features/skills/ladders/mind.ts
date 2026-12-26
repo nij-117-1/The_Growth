@@ -261,7 +261,7 @@ export const LADDERS: Ladder[] = [
         ],
         "doneWhen": "You explained one topic and filled one gap you found.",
         "link": {
-          "href": "/learning/explainer",
+          "href": "/chat/agents?agent=builtin-explain",
           "title": "Explainer"
         }
       },
