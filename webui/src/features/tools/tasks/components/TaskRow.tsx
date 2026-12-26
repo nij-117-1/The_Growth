@@ -115,6 +115,12 @@ export function TaskRow({
             From note: {task.source.path.replace(/\.md$/i, "")}
           </span>
         ) : null}
+        {task.topicId ? (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <NotebookPen className="size-3 shrink-0" aria-hidden="true" />
+            Study: Topic of the Day
+          </span>
+        ) : null}
       </button>
       {flagged ? (
         <>

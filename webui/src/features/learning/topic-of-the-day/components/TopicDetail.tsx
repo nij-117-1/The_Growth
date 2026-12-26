@@ -25,6 +25,7 @@ import type { SavedTopic, TopicLibrary } from "../types";
 import { useCancellableAction } from "../hooks/useCancellableAction";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { DoneCheckbox } from "./DoneCheckbox";
+import { StudyLabel } from "./StudyLabel";
 import { EmptyState } from "./EmptyState";
 
 const CANCELLED_NOTICE =
@@ -34,10 +35,13 @@ export function TopicDetail({
   initialLibrary,
   broadId,
   topicId,
+  today,
 }: {
   initialLibrary: TopicLibrary;
   broadId: string;
   topicId: string;
+  /** Today's date as YYYY-MM-DD, from the server. */
+  today: string;
 }) {
   const router = useRouter();
   const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
@@ -153,6 +157,22 @@ export function TopicDetail({
         <h1 className="text-xl font-semibold sm:text-2xl">{topic.title || "Untitled topic"}</h1>
         <p className="text-xs text-muted-foreground">AI-generated. Check important facts in a trusted source before you rely on them.</p>
       </div>
+
+      {topic.date === today ? (
+        <Card className="gap-2 border-primary/30 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <StudyLabel done={topic.doneAt !== undefined} />
+            <Link href="/learning/topic-of-the-day" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Back to today&apos;s list
+            </Link>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {topic.doneAt !== undefined
+              ? "You marked this studied today. It stays on today's list until tomorrow."
+              : "This is today's topic. Study it today, then mark it done. It is on today's list."}
+          </p>
+        </Card>
+      ) : null}
 
       <Card className="gap-3 p-5">
         {[topic.focus, topic.date].filter(Boolean).length > 0 ? (

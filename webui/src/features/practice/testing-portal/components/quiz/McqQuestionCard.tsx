@@ -10,7 +10,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, Loader2, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
@@ -28,6 +28,8 @@ interface McqQuestionCardProps {
   onSelect: (option: string) => void;
   /** Clears this question's answer so it can be tried again. */
   onClear: () => void;
+  /** Moves to the next question. Passed only in one-by-one mode, after the card is answered. */
+  onNext?: () => void;
   contextSetting?: string;
 }
 
@@ -37,6 +39,7 @@ export function McqQuestionCard({
   selected,
   onSelect,
   onClear,
+  onNext,
   contextSetting,
 }: McqQuestionCardProps) {
   const solver = useToolRequest<SolverFormValues, McqSolverResponse>({
@@ -174,6 +177,17 @@ export function McqQuestionCard({
                 )}
                 {solver.isPending ? "Checking…" : "Doubt the answer? Ask AI again"}
               </Button>
+              {onNext && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-11 gap-2 sm:ml-auto lg:h-8"
+                  onClick={onNext}
+                >
+                  Next question
+                  <ChevronRight className="h-4 w-4" aria-hidden />
+                </Button>
+              )}
             </div>
           {/* The wrapper stays mounted so the notice is announced when it appears. */}
           <div role="status">

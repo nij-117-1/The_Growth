@@ -1,6 +1,6 @@
 // src/features/practice/testing-portal/components/results/TheoreticalResult.tsx
 /**
- * Lists generated theoretical questions with "list" (default) and "one by one"
+ * Lists generated theoretical questions with "one by one" (default) and "list"
  * view modes. Each card holds the user's answer, its grade and any expert
  * answer, saved against the question text. "Generate more" adds questions
  * without touching the ones already answered.
@@ -47,7 +47,8 @@ export function TheoreticalResult({
   isGeneratingMore,
   generateMoreError,
 }: TheoreticalResultProps) {
-  const [mode, setMode] = useState<ViewMode>("list");
+  // One question at a time is the default, matching the MCQ quiz. The list view stays one tap away.
+  const [mode, setMode] = useState<ViewMode>("step");
   const [activeIndex, setActiveIndex] = useState(0);
   const saved = usePersistedRecord<TheoreticalSaved>(`${storageKey}.items`);
   const { retain, update, ready, values } = saved;

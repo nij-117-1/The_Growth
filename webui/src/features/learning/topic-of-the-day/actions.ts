@@ -24,6 +24,8 @@ import {
   setTopicFocus,
   topicsFor,
 } from "./lib/library";
+import { addTopicToGeneralTasks, removeTopicGeneralTasks, setTopicGeneralTaskDone } from "./lib/general-tasks";
+import { addTopicToLearningList, removeTopicTasks, setTopicTaskDone } from "./lib/learning-list";
 import { normalizeTopicOfTheDay } from "./lib/normalize";
 import { generateBroadPersona } from "./lib/persona";
 import { topicOfTheDayInstructions, topicOfTheDaySchema } from "./lib/schema";
@@ -133,6 +135,9 @@ export async function generateTopicOfTheDayAction(
       if (!findBroadTopic(current, broad.id)) throw new Error("Broader topic not found.");
       return addTopic(current, topic);
     });
+    // Mirror the topic into the master subject's Learning Tasks list.
+    await addTopicToLearningList(identity.username, topic, subject);
+    await addTopicToGeneralTasks(identity.username, topic, subject, masterSubjectName);
     return { ok: true, data: topic };
   } catch (error) {
     return failure(error);
@@ -147,6 +152,8 @@ export async function setTopicDoneAction(topicId: string, done: boolean): Promis
       if (!current.topics.some((topic) => topic.id === topicId)) throw new Error("Topic not found.");
       return setTopicDone(current, topicId, done ? Date.now() : undefined);
     });
+    await setTopicTaskDone(identity.username, topicId, done);
+    await setTopicGeneralTaskDone(identity.username, topicId, done);
     await recordLearning(identity.username, `topic:${topicId}`, "Topic of the day", done);
     return { ok: true, data };
   } catch (error) {
@@ -228,6 +235,8 @@ export async function deleteTopicsAction(ids: string[]): Promise<ActionResult<To
     if (!idsSchema.safeParse(ids).success) return { ok: false, error: "Select at least one topic." };
     const identity = await getCurrentIdentity();
     const data = await changeTopicLibraryFor(identity.username, (current) => deleteTopics(current, ids));
+    await removeTopicTasks(identity.username, ids);
+    await removeTopicGeneralTasks(identity.username, ids);
     return { ok: true, data };
   } catch (error) {
     return failure(error);

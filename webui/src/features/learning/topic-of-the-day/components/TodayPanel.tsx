@@ -16,6 +16,7 @@ import { todayTopicFor, topicsFor } from "../lib/library";
 import { TOPIC_OF_THE_DAY_DEFAULTS } from "../options";
 import type { BroadTopic, SavedTopic, TopicLibrary } from "../types";
 import { DoneCheckbox } from "./DoneCheckbox";
+import { StudyLabel } from "./StudyLabel";
 
 interface TodayRow {
   broad: BroadTopic;
@@ -78,7 +79,10 @@ export function TodayPanel({
       <li key={broad.id}>
         <Card className="flex-row flex-wrap items-center gap-x-4 gap-y-2 p-4">
           <div className="min-w-0 flex-1 basis-56 space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{broad.name}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{broad.name}</p>
+              {topic ? <StudyLabel done={topic.doneAt !== undefined} /> : null}
+            </div>
             {topic ? (
               <Link
                 href={`/learning/topic-of-the-day/${broad.id}/${topic.id}`}

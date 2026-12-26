@@ -69,6 +69,7 @@ export function normalizeTasks(value: unknown): Task[] {
       {
         ...(source ? { source } : {}),
         ...(typeof raw.lastDoneAt === "string" ? { lastDoneAt: raw.lastDoneAt } : {}),
+        ...(typeof raw.topicId === "string" && raw.topicId ? { topicId: raw.topicId } : {}),
         id: raw.id,
         title: raw.title.trim(),
         notes: typeof raw.notes === "string" ? raw.notes : "",

@@ -55,6 +55,8 @@ export interface Task {
   updatedAt: string;
   /** Set when the task was created from a to-do line in a note. */
   source?: TaskSource;
+  /** Set when the task mirrors a Topic of the Day topic. Its completion follows the topic. */
+  topicId?: string;
 }
 
 export type TaskPatch = Partial<Omit<Task, "id" | "createdAt" | "completed" | "completedAt">>;

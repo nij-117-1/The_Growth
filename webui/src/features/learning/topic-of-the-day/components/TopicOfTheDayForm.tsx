@@ -91,7 +91,8 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
       return;
     }
     toast.success("Topic of the day saved.");
-    router.push(`/learning/topic-of-the-day/${broadId}`);
+    // Open the new topic itself, so the learner sees it is today's study item and can mark it done.
+    router.push(`/learning/topic-of-the-day/${broadId}/${result.data.id}`);
   }
 
   return (

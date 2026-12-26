@@ -34,7 +34,8 @@ interface SavedAnswer {
 const CONFIRM_WINDOW_MS = 4000;
 
 export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: McqQuizProps) {
-  const [mode, setMode] = useState<ViewMode>("list");
+  // One question at a time is the default. The list view stays one tap away.
+  const [mode, setMode] = useState<ViewMode>("step");
   const [activeIndex, setActiveIndex] = useState(0);
   const [confirmingNewSet, setConfirmingNewSet] = useState(false);
   const saved = usePersistedRecord<SavedAnswer>(`${storageKey}.answers`);
@@ -128,6 +129,12 @@ export function McqQuiz({ questions, contextSetting, storageKey, onNewSet }: Mcq
             onSelect={(option) => handleSelect(question, option)}
             onClear={() => handleClear(question)}
             contextSetting={contextSetting}
+            // In one-by-one mode, an answered card offers the next question right where the reader is.
+            onNext={
+              mode === "step" && index < questions.length - 1
+                ? () => setActiveIndex(index + 1)
+                : undefined
+            }
           />
         </div>
       ))}

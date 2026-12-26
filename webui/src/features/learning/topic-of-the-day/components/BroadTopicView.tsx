@@ -14,11 +14,21 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { deleteTopicsAction } from "../actions";
 import { countDone, findBroadTopic, topicsFor } from "../lib/library";
+import { StudyLabel } from "./StudyLabel";
 import type { TopicLibrary } from "../types";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { EmptyState } from "./EmptyState";
 
-export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: TopicLibrary; broadId: string }) {
+export function BroadTopicView({
+  initialLibrary,
+  broadId,
+  today,
+}: {
+  initialLibrary: TopicLibrary;
+  broadId: string;
+  /** Today's date as YYYY-MM-DD, from the server. Topics dated today are marked as today's study item. */
+  today: string;
+}) {
   const { library, setLibrary, activeId, loaded } = useScopedLibrary(initialLibrary);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -143,6 +153,7 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
         <div className="grid gap-3 sm:grid-cols-2">
           {topics.map((topic) => {
             const title = topic.title || "Untitled topic";
+            const isToday = topic.date === today;
             const meta = [topic.focus, topic.date, topic.doneAt !== undefined ? "Done" : ""].filter(Boolean).join(" · ");
             const isSelected = selected.includes(topic.id);
             const body = (
@@ -158,7 +169,8 @@ export function BroadTopicView({ initialLibrary, broadId }: { initialLibrary: To
                   </span>
                 ) : null}
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 block font-semibold">{title}</span>
+                  {isToday ? <StudyLabel done={topic.doneAt !== undefined} /> : null}
+                  <span className={cn("line-clamp-2 block font-semibold", isToday && "mt-1")}>{title}</span>
                   {meta ? <span className="block truncate text-xs text-muted-foreground">{meta}</span> : null}
                 </span>
               </>
