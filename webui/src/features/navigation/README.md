@@ -10,6 +10,7 @@
 - **Main areas vs "More":** the `primary` flag in `lib/area-links.ts`
 - **Pinned pages:** `lib/pins.ts` (logic), `hooks/usePins.ts` (localStorage, per device)
 - **Pages no menu lists:** `EXTRA_PAGES` in `lib/nav-index.ts`. Add new ones there so search finds them.
+- **Page descriptions and the words people use for them:** `lib/page-descriptions.ts`. Give every new page an entry. Search shows it and the assistant (`features/assistant`) matches on it.
 
 ## Main areas and pins
 

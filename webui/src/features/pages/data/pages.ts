@@ -920,6 +920,14 @@ export const pages: Page[] = [
     tags: ["my path", "career", "goal"]
   },
   {
+    id: "path-mastery",
+    title: "Mastery",
+    description: "Prove your field topic by topic.",
+    href: "/path/mastery",
+    category: "Education",
+    tags: ["my path", "career", "goal"]
+  },
+  {
     id: "path-scores",
     title: "Scoreboard",
     description: "Track the results that matter in your field.",

@@ -1,0 +1,248 @@
+"use client";
+
+/**
+ * Choose or create a skill. Its board has three default boxes (tasks, notes, motivation), which can
+ * be removed, and the apps and agents the user added.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { Bot, LayoutGrid, Plus, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { selectMasterSubject } from "@/features/master-subject/actions/master-subjects";
+import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
+import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "@/features/master-subject/types";
+import type { SearchablePage } from "@/features/navigation/lib/nav-index";
+import { cn } from "@/lib/utils";
+import { setBoxShown, setWorkspaceItem } from "../actions";
+import { BOXES, BOX_TITLES, type Box } from "../lib/board";
+import { buildAgents, buildApps, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
+import { setItem } from "../lib/items";
+import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
+import { AppManagerDialog } from "./AppManagerDialog";
+import { AreaLabel } from "./AreaLabel";
+import { NotesBox, type SkillNote } from "./NotesBox";
+import { TasksBox } from "./TasksBox";
+
+interface Props {
+  subjects: MasterSubjectsState;
+  /** Item keys of the active skill. */
+  items: string[];
+  /** Default boxes the user removed from the active skill. */
+  hidden: Box[];
+  /** Null when notes could not be loaded. */
+  notes: SkillNote[] | null;
+  motivation: ReactNode;
+  pages: SearchablePage[];
+  /** Null when agents could not be loaded. */
+  agents: WorkspaceAgent[] | null;
+}
+
+export function SkillWorkspace({ subjects, items, hidden, notes, motivation, pages, agents }: Props) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { key: string; on: boolean }) =>
+    setItem(current, change.key, change.on),
+  );
+  const [picker, setPicker] = useState<PickerTab | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [filter, setFilter] = useState("All");
+
+  const apps = useMemo(() => buildApps(pages), [pages]);
+  const agentEntries = useMemo(() => buildAgents(agents ?? []), [agents]);
+  const byKey = useMemo(() => new Map([...apps, ...agentEntries].map((entry) => [entry.key, entry])), [apps, agentEntries]);
+
+  const active = subjects.subjects.find((subject) => subject.id === subjects.activeId) ?? null;
+  const cards = keys.map((key) => byKey.get(key)).filter((entry): entry is CatalogEntry => Boolean(entry));
+  // Saved items whose app or agent is gone or switched off. Unknown while agents failed to load.
+  const missing = keys.filter((key) => !byKey.has(key) && !(agents === null && key.startsWith("agent:")));
+  const labels = [...new Set(cards.map((card) => card.label))];
+  const current = labels.includes(filter) ? filter : "All";
+
+  function choose(id: string) {
+    startTransition(async () => {
+      const result = await selectMasterSubject(id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      notifyMasterSubjectChanged();
+      router.refresh();
+    });
+  }
+
+  function toggle(key: string, on: boolean) {
+    if (!active) return;
+    startTransition(async () => {
+      applyOptimistic({ key, on });
+      const result = await setWorkspaceItem(active.id, key, on);
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  function showBox(box: Box, shown: boolean) {
+    if (!active) return;
+    startTransition(async () => {
+      const result = await setBoxShown(active.id, box, shown);
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  function removeBox(box: Box) {
+    showBox(box, false);
+    toast(`Removed ${BOX_TITLES[box]}`, { action: { label: "Undo", onClick: () => showBox(box, true) } });
+  }
+
+  function boxBody(box: Box) {
+    if (!active) return null;
+    if (box === "tasks") return <TasksBox subjectId={active.id} skillName={active.name} />;
+    if (box === "notes") return <NotesBox subjectId={active.id} skillName={active.name} notes={notes} />;
+    return motivation;
+  }
+
+  const managerButton = (
+    <Button variant="outline" className="h-11 sm:h-9" onClick={() => setManaging(true)}>
+      <Sparkles className="size-4" aria-hidden="true" /> Ask app manager
+    </Button>
+  );
+
+  function remove(entry: CatalogEntry) {
+    toggle(entry.key, false);
+    toast(`Removed ${entry.title}`, { action: { label: "Undo", onClick: () => toggle(entry.key, true) } });
+  }
+
+  return (
+    <section aria-labelledby="skill-workspace-heading" className="space-y-4">
+      <div className="space-y-2">
+        <h1 id="skill-workspace-heading" className="text-2xl font-semibold">{active ? active.name : "Choose a skill"}</h1>
+        <p className="text-sm text-muted-foreground">
+          One skill, only the apps and agents you picked for it. The chosen skill is also the one the AI tools use.
+        </p>
+        <ul className="flex flex-wrap items-center gap-2" aria-label="Your skills">
+          {subjects.subjects.map((subject) => (
+            <li key={subject.id}>
+              <Button variant={subject.id === active?.id ? "default" : "outline"} className="h-11 max-w-60 sm:h-9" aria-pressed={subject.id === active?.id} disabled={pending} onClick={() => subject.id !== active?.id && choose(subject.id)}>
+                <span className="truncate">{subject.name}</span>
+              </Button>
+            </li>
+          ))}
+          <li>
+            <Button variant="ghost" className="h-11 sm:h-9" disabled={subjects.subjects.length >= MAX_MASTER_SUBJECTS} onClick={() => setCreating(true)}>
+              <Plus className="size-4" aria-hidden="true" /> New skill
+            </Button>
+          </li>
+          {subjects.subjects.length > 0 && (
+            <li>
+              <Link href="/learning" className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                Edit skills
+              </Link>
+            </li>
+          )}
+        </ul>
+      </div>
+
+      {active && hidden.length < BOXES.length && (
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3" aria-label="Skill boxes">
+          {BOXES.filter((box) => !hidden.includes(box)).map((box) => (
+            <li key={box} className="relative flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+              <h2 className="pr-10 text-sm font-semibold">{BOX_TITLES[box]}</h2>
+              {boxBody(box)}
+              <Button variant="ghost" size="icon" className="absolute right-1.5 top-1.5 size-11 text-muted-foreground" aria-label={`Remove the ${BOX_TITLES[box]} box from ${active.name}`} disabled={pending} onClick={() => removeBox(box)}>
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {active && hidden.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Removed boxes:
+          {hidden.map((box) => (
+            <Button key={box} variant="ghost" className="h-11 sm:h-9" disabled={pending} onClick={() => showBox(box, true)}>
+              <Plus className="size-4" aria-hidden="true" /> {BOX_TITLES[box]}
+            </Button>
+          ))}
+        </p>
+      )}
+
+      {!active ? (
+        <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          {subjects.subjects.length === 0 ? "Create your first skill, for example Spanish or Thai boxing." : "Pick a skill above to open its board."}
+        </div>
+      ) : keys.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-8 text-center">
+          <LayoutGrid className="size-10 text-muted-foreground" aria-hidden="true" />
+          <p className="font-medium">No apps added yet</p>
+          <p className="max-w-md text-sm text-muted-foreground">Add the apps and agents you will really use for {active.name}, one at a time. For example, Plan from Learning and a trainer from Practice.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button className="h-11" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
+            <Button className="h-11" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
+            {managerButton}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+              {labels.length > 1 && ["All", ...labels].map((label) => (
+                <button key={label} type="button" aria-pressed={current === label} onClick={() => setFilter(label)} className={cn("min-h-11 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9", current === label ? "border-primary bg-primary/10" : "border-border text-muted-foreground")}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button className="h-11 sm:h-9" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
+              <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
+              {managerButton}
+            </div>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {cards.filter((card) => current === "All" || card.label === current).map((card) => (
+              <li key={card.key} className="relative">
+                <Link href={card.href} className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-4 outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="flex items-center gap-2 pr-10">
+                    <card.icon className="size-5 text-primary" aria-hidden="true" />
+                    <AreaLabel label={card.label} />
+                  </span>
+                  <span className="font-medium">{card.title}</span>
+                  <span className="line-clamp-2 text-sm text-muted-foreground">{card.description}</span>
+                </Link>
+                <Button variant="ghost" size="icon" className="absolute right-1.5 top-1.5 size-11 text-muted-foreground" aria-label={`Remove ${card.title} from ${active.name}`} onClick={() => remove(card)}>
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {missing.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {missing.length} saved {missing.length === 1 ? "item is" : "items are"} no longer available.
+              <Button variant="outline" className="h-11 sm:h-9" disabled={pending} onClick={() => missing.forEach((key) => toggle(key, false))}>Remove</Button>
+            </p>
+          )}
+          {agents === null && <p role="alert" className="text-sm text-destructive">Your agents could not be loaded. They are still saved. Reload to try again.</p>}
+        </>
+      )}
+
+      {active && (
+        <AddItemsDialog tab={picker} onTabChange={setPicker} skillName={active.name} apps={apps} agents={agentEntries} agentsFailed={agents === null} added={keys} onToggle={toggle} />
+      )}
+      {active && (
+        <AppManagerDialog open={managing} onOpenChange={setManaging} subjectId={active.id} skillName={active.name} byKey={byKey}
+          onBoard={[...BOXES.filter((box) => !hidden.includes(box)).map((box) => BOX_TITLES[box]), ...cards.map((card) => card.title)]}
+          added={keys}
+          onToggle={toggle}
+        />
+      )}
+      <MasterSubjectFormDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onSaved={(subject) => {
+          notifyMasterSubjectChanged();
+          choose(subject.id);
+        }}
+      />
+    </section>
+  );
+}

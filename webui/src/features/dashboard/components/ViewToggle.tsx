@@ -1,6 +1,6 @@
 "use client";
 
-/** Switches between the two dashboard modes and remembers the choice on this device. */
+/** Switches between the dashboard modes and remembers the choice on this device. */
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { DASHBOARD_VIEW_COOKIE, type DashboardView } from "../lib/view";
@@ -8,6 +8,7 @@ import { DASHBOARD_VIEW_COOKIE, type DashboardView } from "../lib/view";
 const OPTIONS: { view: DashboardView; label: string }[] = [
   { view: "focus", label: "Focus" },
   { view: "overview", label: "Overview" },
+  { view: "skill", label: "By skill" },
 ];
 
 function remember(view: DashboardView) {

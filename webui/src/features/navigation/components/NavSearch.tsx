@@ -7,9 +7,10 @@
 
 import { useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { VoiceInput } from "@/features/voice";
+import { AssistantBox } from "@/features/assistant/components/AssistantBox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { buildSearchIndex, searchEntries, type SearchEntry, type SearchablePage } from "../lib/nav-index";
@@ -22,6 +23,8 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [recent, setRecent] = useState<SearchEntry[]>([]);
+  /** The words handed to the assistant. Null while the person is searching. */
+  const [asking, setAsking] = useState<string | null>(null);
   const router = useRouter();
   const listId = useId();
 
@@ -45,6 +48,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
     } else {
       setQuery("");
       setIndex(0);
+      setAsking(null);
     }
     setOpen(next);
   }
@@ -67,7 +71,13 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
   }
 
   function onInputKey(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (results.length === 0) return;
+    if (results.length === 0) {
+      if (event.key === "Enter" && !event.nativeEvent.isComposing && query.trim()) {
+        event.preventDefault();
+        setAsking(query.trim());
+      }
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const next = (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
@@ -104,6 +114,18 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
           <DialogHeader className="sr-only">
             <DialogTitle>Search pages</DialogTitle>
           </DialogHeader>
+          {asking !== null ? (
+            <div className="max-h-[70dvh] space-y-3 overflow-y-auto overscroll-contain p-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">Ask the assistant</p>
+                <Button variant="ghost" className="h-11" onClick={() => setAsking(null)}>
+                  Back to search
+                </Button>
+              </div>
+              <AssistantBox initialQuery={asking} autoRun onOpen={() => change(false)} />
+            </div>
+          ) : (
+          <>
           <div className="flex items-center gap-2 border-b pb-2">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <VoiceInput
@@ -170,7 +192,15 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
                 ? `Nothing matches “${query.trim()}”. Try a tool or area name.`
                 : "Type a page or tool name."}
           </p>
+          {query.trim() && (
+            <Button variant="outline" className="h-11 justify-start" onClick={() => setAsking(query.trim())}>
+              <Sparkles className="size-4" aria-hidden="true" />
+              <span className="truncate">Ask the assistant</span>
+            </Button>
+          )}
           <p className="hidden border-t pt-2 text-xs text-muted-foreground sm:block">↑ ↓ to move · Enter to open · Esc to close · ☆ pins a page</p>
+          </>
+          )}
         </DialogContent>
       </Dialog>
     </>

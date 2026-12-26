@@ -14,6 +14,7 @@ export const PATH_NAMESPACES = {
   situations: "path.situations",
   known: "path.known",
   coach: "path.coach",
+  mastery: "path.mastery",
 } as const;
 
 export async function readPaths(username: string): Promise<PathDoc> {

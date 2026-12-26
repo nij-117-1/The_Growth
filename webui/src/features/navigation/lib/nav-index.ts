@@ -38,6 +38,7 @@ import {
 import { AREAS, type NavGroup } from "@/config/navigation-areas";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
 import { isAdminHref } from "./pins";
+import { PAGE_DESCRIPTIONS } from "./page-descriptions";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "./area-links";
 
 const GROWTH_GROUPS: NavGroup[] = [
@@ -233,7 +234,9 @@ export function buildSearchIndex(isAdmin: boolean, pages: SearchablePage[]): Sea
     if (!isAdmin && isAdminHref(page.href)) continue;
     add(page.title, page.href, "Pages", page.description);
   }
-  return [...byHref.values()];
+  return [...byHref.values()].map((entry) =>
+    entry.description ? entry : { ...entry, description: PAGE_DESCRIPTIONS[entry.href]?.[0] ?? "" }
+  );
 }
 
 /** Every word of the query must appear; title matches rank first. */

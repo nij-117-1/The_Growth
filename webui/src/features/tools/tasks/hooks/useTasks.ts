@@ -200,6 +200,15 @@ export function useTasks() {
     [commit],
   );
 
+  /** Saves a project under a chosen id, for projects another part of the app owns (a skill). */
+  const renameOrAddProject = useCallback(
+    (id: string, name: string) => {
+      const existing = docRef.current.projects.find((item) => item.id === id);
+      commit({ type: "projectSave", project: { id, createdAt: existing?.createdAt ?? new Date().toISOString(), name: name.trim() } });
+    },
+    [commit],
+  );
+
   const removeProject = useCallback((id: string) => commit({ type: "projectRemove", id }), [commit]);
 
   const addLabel = useCallback(
@@ -238,6 +247,7 @@ export function useTasks() {
     removeTask,
     addProject,
     renameProject,
+    renameOrAddProject,
     removeProject,
     addLabel,
     renameLabel,
