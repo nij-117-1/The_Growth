@@ -4,12 +4,13 @@
  * Writing never throws: a failed log entry must not fail the user's own save.
  */
 import "server-only";
-import { readUserData, updateUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
-import { ACTIVITY_VIEWS, type ActivityEntry, type ActivityView } from "../types";
+import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
+import type { ActivityEntry, QuestSettings } from "../types";
 import { addEntries, normalizeLog, removeKeys } from "./entries";
+import { toQuestSettings } from "./settings";
 
 const NAMESPACE = "activity-log";
-const VIEW_NAMESPACE = "activity-view";
+const SETTINGS_NAMESPACE = "activity-view";
 
 export async function readActivity(username: string): Promise<ActivityEntry[]> {
   const stored = await readUserData<unknown>(username, NAMESPACE, []);
@@ -41,16 +42,15 @@ export async function removeActivity(username: string, keys: string[]): Promise<
   return keys.length === 0 || change(username, (log) => removeKeys(log, keys));
 }
 
-export async function readActivityView(username: string): Promise<ActivityView> {
+export async function readQuestSettings(username: string): Promise<QuestSettings> {
   try {
-    const stored = await readUserData<{ view?: unknown }>(username, VIEW_NAMESPACE, {});
-    return ACTIVITY_VIEWS.find((view) => view === stored?.view) ?? "classic";
+    return toQuestSettings(await readUserData<unknown>(username, SETTINGS_NAMESPACE, {}));
   } catch (error) {
-    console.error("[activity-log] Could not read the view choice:", error);
-    return "classic";
+    console.error("[activity-log] Could not read the Quest settings:", error);
+    return toQuestSettings(null);
   }
 }
 
-export async function writeActivityView(username: string, view: ActivityView): Promise<void> {
-  await writeUserData(username, VIEW_NAMESPACE, { view });
+export async function writeQuestSettings(username: string, change: Partial<QuestSettings>): Promise<void> {
+  await updateUserData<unknown>(username, SETTINGS_NAMESPACE, {}, (stored) => ({ ...toQuestSettings(stored), ...change }));
 }

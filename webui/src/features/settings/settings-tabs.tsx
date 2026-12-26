@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/settings/account", label: "Account" },
   { href: "/settings/ai", label: "AI and speech" },
+  { href: "/settings/quest", label: "Quest mode" },
 ];
 
 export function SettingsTabs() {

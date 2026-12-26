@@ -11,6 +11,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/skills": ["Life skills: see where you are and what to do next.", "self assessment rating abilities habits"],
   "/growth": ["Your next step, what is due today and how the last week went.", "progress improvement how am i doing"],
   "/growth/review": ["Look back at your week and pick one change for the next.", "weekly reflection retrospective progress"],
+  "/settings/quest": ["Turn the Quest system and its game-like look on or off.", "quest mode game solo leveling level xp theme interface switch"],
   "/growth/log": ["Everything you have completed, as a plain overview or as quests.", "activity history done record xp level"],
   "/reader": ["Read PDFs on any device, highlight them and write in the margin.", "pdf book document annotate notes reading paper file"],
   "/tasks/promise-land": ["Write goals and promises to yourself, and draw one when you need focus.", "motivation vision commitment resolution"],

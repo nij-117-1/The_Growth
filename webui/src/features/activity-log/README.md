@@ -25,4 +25,8 @@ Rules:
 - Both calls return `false` on failure and never throw. Do not fail the user's save because of the log.
 - Past work with a saved date can be imported with `recordActivity` and the same keys. Running it twice is safe.
 
+## Quest switches
+
+`/settings/quest` has two: **Quest system** (the Quest view here and the status panel on the Focus dashboard) and **Quest interface** (the look, only while the system is on). The look is the `data-quest-ui` block in `app/globals.css`.
+
 XP values and levels are in `lib/xp.ts`. Test: `lib/activity.test.ts`.

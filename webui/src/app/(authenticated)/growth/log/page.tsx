@@ -7,7 +7,7 @@ import { Calendar, Timeline, type Filter } from "@/features/activity-log/compone
 import { QuestSummary, type Quest } from "@/features/activity-log/components/QuestSummary";
 import { ViewSwitch } from "@/features/activity-log/components/ViewSwitch";
 import { calendar, summarize } from "@/features/activity-log/lib/entries";
-import { readActivity, readActivityView } from "@/features/activity-log/lib/store";
+import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
 import { AREAS, SOURCE_LABELS, type SourceId } from "@/features/activity-log/types";
 import { PageHeader } from "@/features/common/components/page-header";
@@ -40,13 +40,14 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
   const [{ username }, query] = await Promise.all([validateIdentity(), searchParams]);
   const now = new Date();
   const today = dateKey(now);
-  const [log, view] = await Promise.all([
+  const [log, settings] = await Promise.all([
     readActivity(username).catch((error) => {
       console.error("[activity-log] Could not read:", error);
       return null;
     }),
-    readActivityView(username),
+    readQuestSettings(username),
   ]);
+  const view = settings.system ? "quest" : "classic";
   const filter: Filter = {
     source: (Object.keys(SOURCE_LABELS) as SourceId[]).find((id) => id === query.source) ?? null,
     area: AREAS.find((area) => area === query.area) ?? null,

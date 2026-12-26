@@ -5,6 +5,9 @@
 import Link from "next/link";
 import { ArrowRight, Check, Circle, CircleHelp, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
+import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
+import { score } from "@/features/activity-log/lib/xp";
 import { AssistantBox } from "@/features/assistant/components/AssistantBox";
 import { readAnnouncement } from "@/features/announcement/store";
 import { hasAdminRole } from "@/features/auth/lib/policy";
@@ -34,6 +37,13 @@ export async function FocusDashboard({ denied }: { denied: boolean }) {
     identity.authSource === "local" ? findUserByUsername(identity.username) : undefined,
   ]);
   const { items, next } = buildToday(signals);
+  const quest = (await readQuestSettings(identity.username)).system;
+  const status = quest
+    ? await readActivity(identity.username).then(score, (error) => {
+        console.error("[activity-log] Could not read:", error);
+        return null;
+      })
+    : null;
   const needsGoal = goal !== null && goal.value === null;
   const hasUnknown = items.some((item) => item.status === "unknown");
 
@@ -52,6 +62,8 @@ export async function FocusDashboard({ denied }: { denied: boolean }) {
         mustChangePassword={Boolean(account?.mustChangePassword)}
         announcement={announcement?.markdown ?? null}
       />
+
+      {quest && <StatusWindow name={identity.username} result={status} />}
 
       {goal === null && (
         <p role="alert" className="text-sm text-destructive">
@@ -119,7 +131,7 @@ export async function FocusDashboard({ denied }: { denied: boolean }) {
           </section>
 
           <section aria-labelledby="focus-list" className={CARD}>
-            <h2 id="focus-list" className="mb-2 text-lg font-semibold">Today&apos;s list</h2>
+            <h2 id="focus-list" className="mb-2 text-lg font-semibold">{quest ? "Daily quests" : "Today's list"}</h2>
             {items.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Nothing is scheduled. Add a habit or a task, for example &ldquo;Read 10 pages&rdquo;, and it shows here.{" "}

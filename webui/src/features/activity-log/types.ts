@@ -51,3 +51,9 @@ export interface ActivityEntry {
 
 export const ACTIVITY_VIEWS = ["classic", "quest"] as const;
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];
+
+/** `system` is the game rules (the Quest view). `ui` is the game-like look, used only while `system` is on. */
+export interface QuestSettings {
+  system: boolean;
+  ui: boolean;
+}

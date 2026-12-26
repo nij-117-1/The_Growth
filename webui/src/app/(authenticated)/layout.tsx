@@ -6,10 +6,12 @@
  */
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { questLook } from "@/features/activity-log/lib/settings";
+import { readQuestSettings } from "@/features/activity-log/lib/store";
 import { Navbar } from "@/features/navigation/components/Navbar";
 import { SidebarPreferenceProvider } from "@/components/layout/sidebar-preference";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
-import { isProduction, requireAccountReady } from "@/features/identity/lib/auth-guard";
+import { isProduction, requireAccountReady, validateIdentity } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
 import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
@@ -29,12 +31,14 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   await requireAccountReady();
   const sidebar = cookieStore.get("sidebar_state")?.value;
   const voice = await getVoiceStatus();
+  const quest = questLook(await readQuestSettings((await validateIdentity()).username));
 
   return (
     <VoiceProvider status={voice}>
     <PageTitleProvider>
     <SidebarPreferenceProvider initial={sidebar === "true" ? true : sidebar === "false" ? false : null}>
-      <div className="relative flex min-h-screen flex-col bg-background">
+      {/* globals.css themes the whole page, popups included, when this attribute exists. */}
+      <div data-quest-ui={quest ? "" : undefined} className="relative flex min-h-screen flex-col bg-background">
         <SessionKeeper />
         <a
           href="#main-content"
