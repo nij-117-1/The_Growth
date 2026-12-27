@@ -19,6 +19,7 @@ import {
   Puzzle,
   ScrollText,
   ShieldCheck,
+  Sparkles,
   Sprout,
   Target,
   Timer,
@@ -67,6 +68,7 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
       label: "Build",
       items: [
         { label: "My agents", href: "/agent-builder/setup", icon: Bot },
+        { label: "Prebuilt agents", href: "/agent-builder/prebuilt", icon: Sparkles },
         { label: "Prompt Studio", href: "/agent-builder/prompts", icon: ScrollText },
         { label: "Skill Studio", href: "/agent-builder/skills", icon: Puzzle },
         { label: "Remote agents", href: "/agent-builder/a2a", icon: Network },

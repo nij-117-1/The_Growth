@@ -89,6 +89,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/chat/rooms": ["Group talks with several agents and you.", "debate discuss multiple opinions brainstorm"],
   "/agent-builder": ["Build agents with their own model, tools and memory, and share them.", "ai assistant bot create automate"],
   "/agent-builder/setup": ["Your agents: create, edit and share them.", "bot assistant build"],
+  "/agent-builder/prebuilt": ["Ready-made agents for common jobs. All start on; switch off the ones you do not need.", "ready made preset assistant on off"],
   "/agent-builder/prompts": ["Reusable instructions for your agents, with version history.", "prompt template"],
   "/agent-builder/skills": ["Write skills that agents load when a task needs them.", "agent instructions abilities"],
   "/agent-builder/a2a": ["Connect agents that run elsewhere and chat with them.", "a2a remote external integration"],

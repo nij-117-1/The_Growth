@@ -165,7 +165,7 @@ export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
       <div className="space-y-1">
         <h2 id="prebuilt-heading" className="text-lg font-semibold">Prebuilt agents</h2>
         <p className="text-sm text-muted-foreground">
-          Switch on the ones you want in Chat. They use your own AI model, and what you type and the app data they read are sent to it.
+          All start on in Chat. Switch off the ones you do not want. They use your own AI model, and what you type and the app data they read are sent to it.
         </p>
       </div>
       {PREBUILT_CATEGORIES.map((category) => {

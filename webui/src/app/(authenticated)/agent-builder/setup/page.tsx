@@ -4,14 +4,13 @@
  * Each card also shows the signed-in user's last chat with the agent
  * and whether its model profile has changed since the agent was saved.
  */
+import Link from "next/link";
 import { Bot } from "lucide-react";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
-import { PrebuiltAgents } from "@/features/agent-builder/components/prebuilt-agents";
 import { importPersonas } from "@/features/agent-builder/lib/personal-import";
 import { personalState } from "@/features/agent-builder/lib/personal-store";
-import { loadPrebuiltCards } from "@/features/agent-builder/lib/prebuilt-cards";
 import { listAgents, toPublicAgent } from "@/features/agent-builder/lib/agent-store";
 import { listOwnedThreads } from "@/features/agent-builder/lib/chat-threads";
 import { loadModelChoices } from "@/features/agent-builder/lib/editor-data";
@@ -43,7 +42,6 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
     }),
   );
   const activity = Object.fromEntries(activityEntries);
-  const prebuilt = await loadPrebuiltCards(identity.username);
 
   return (
     <div className={PHONE_PAGE}>
@@ -68,9 +66,13 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
         editId={typeof edit === "string" ? edit : undefined}
       />
 
-      <div className="mt-8">
-        <PrebuiltAgents agents={prebuilt} />
-      </div>
+      <p className="mt-8 text-sm text-muted-foreground">
+        Ready-made agents for common jobs are on their own page:{" "}
+        <Link className="underline underline-offset-4" href="/agent-builder/prebuilt">
+          Prebuilt agents
+        </Link>
+        .
+      </p>
     </div>
   );
 }

@@ -1,29 +1,56 @@
 // src/features/agent-builder/lib/prebuilt-store.ts
 /**
- * Which prebuilt agents each user has switched on (all but the always-on ones start off), and the
- * model and system prompt they chose for them. Server only.
+ * Which prebuilt agents each user has on, and the model and system prompt they chose for them. Server only.
+ *
+ * Every ready-made agent starts on. A user who switches one off has its id saved in `off`.
+ * Skill coaches are made per skill and start off, so they are saved in `enabled` when switched on.
  */
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
+import { coachSubjectId } from "../lib/coach-id";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
+import { PREBUILT_AGENTS } from "../prebuilt/registry";
 
 const NAMESPACE = "agent-builder.prebuilt";
 
 interface State {
+  /** Switched on by the user: skill coaches, and anything saved before agents started on. */
   enabled: string[];
+  /** Switched off by the user, from the agents that start on. */
+  off: string[];
+}
+
+/** The ready-made agents that start on. Coaches are not in the registry and are left out. */
+function startsOn(): string[] {
+  return PREBUILT_AGENTS.map((agent) => agent.id).filter((id) => !coachSubjectId(id));
+}
+
+function readList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 export async function enabledPrebuiltIds(username: string): Promise<Set<string>> {
   const state = await readUserData<Partial<State>>(username, NAMESPACE, {});
-  return new Set([...ALWAYS_ON_IDS, ...(Array.isArray(state.enabled) ? state.enabled : [])]);
+  const off = new Set(readList(state.off));
+  return new Set([...ALWAYS_ON_IDS, ...startsOn().filter((id) => !off.has(id)), ...readList(state.enabled)]);
 }
 
 export async function setPrebuiltEnabled(username: string, id: string, enabled: boolean): Promise<void> {
   await updateUserData<Partial<State>>(username, NAMESPACE, {}, (current) => {
-    const ids = new Set(Array.isArray(current.enabled) ? current.enabled : []);
-    if (enabled) ids.add(id);
-    else ids.delete(id);
-    return { enabled: [...ids] };
+    const on = new Set(readList(current.enabled));
+    const off = new Set(readList(current.off));
+    if (startsOn().includes(id)) {
+      if (enabled) off.delete(id);
+      else {
+        on.delete(id);
+        off.add(id);
+      }
+    } else if (enabled) {
+      on.add(id);
+    } else {
+      on.delete(id);
+    }
+    return { enabled: [...on], off: [...off] };
   });
 }
 
