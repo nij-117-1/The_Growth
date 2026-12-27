@@ -1,5 +1,12 @@
 /** Server side of the "By skill" dashboard: reads the skills, the active board, and what can be added. */
 import { Suspense } from "react";
+import { coachId, coachName } from "@/features/agent-builder/lib/coach-id";
+import { listDashboard } from "@/features/agent-builder/lib/memory-store";
+import { field } from "@/features/agent-builder/lib/memory-text";
+import { goalProgress } from "@/features/agent-builder/lib/coach-settings";
+import { readCoachSettings } from "@/features/agent-builder/lib/coach-settings-store";
+import { readMilestones } from "@/features/learning/milestones/lib/store";
+import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
 import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
 import { summarize } from "@/features/activity-log/lib/entries";
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
@@ -59,6 +66,33 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
   const questPanel =
     settings.system && activeSubject ? <StatusWindow name={activeSubject.name} result={log === null ? null : score(skillLog ?? [])} /> : null;
 
+  const coachOn = activeSubject ? (await enabledPrebuiltIds(username)).has(coachId(activeSubject.id)) : false;
+  const coachSettings = activeSubject ? await readCoachSettings(username, activeSubject.id) : null;
+  const coachTitle = activeSubject ? coachSettings?.name || coachName(activeSubject.name) : "";
+  const goalText = activeSubject?.profile.goal?.trim() ?? "";
+  const latest = coachSettings && goalText ? goalProgress(coachSettings, goalText) : null;
+  const milestones = activeSubject
+    ? await readMilestones(username, { activeId: activeSubject.id, legacyId: scope.legacyId }).catch((error) => {
+        console.error("[skill-workspace] Could not read milestones:", error);
+        return [];
+      })
+    : [];
+  const goal = {
+    text: goalText,
+    progress: latest && { percent: latest.percent, note: latest.note, by: latest.by, on: latest.at.slice(0, 10), change: latest.change },
+    milestones: milestones.length ? { achieved: milestones.filter((item) => item.status === "achieved").length, total: milestones.length } : null,
+  };
+  // The noticeboard is shared by all agents, so only the items this coach put there are shown here.
+  const coachTopics =
+    coachOn && activeSubject
+      ? await listDashboard(username)
+          .then((list) => list.filter((item) => item.status === "open" && item.from === field(coachTitle)).map((item) => item.title))
+          .catch((error) => {
+            console.error("[skill-workspace] Could not read the noticeboard:", error);
+            return [];
+          })
+      : [];
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <SetPageTitle title="" />
@@ -79,6 +113,8 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
         pages={pages.map(({ title, href, description }) => ({ title, href, description }))}
         agents={agents}
         questPanel={questPanel}
+        coach={{ on: coachOn, name: coachTitle, focus: coachSettings?.focus ?? "", topics: coachTopics.slice(-3).reverse() }}
+        goal={goal}
         activityWeek={activityWeek}
       />
     </div>

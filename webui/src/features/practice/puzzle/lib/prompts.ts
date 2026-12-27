@@ -7,7 +7,7 @@
 export const PUZZLE_INSTRUCTIONS = `You generate highly personalised puzzles and brain teasers. Adapt the complexity and the logic style to the target domain, the puzzle type, and the difficulty tier, so the challenge fits the user.
 
 Fill the fields in this order:
-- design_notes: decide the answer first, then check that the clues lead to it and to no other answer.
+- answer: decide the answer first. A concrete word, value, or short phrase. Then check that the clues lead to it and to no other answer.
 - puzzler_persona: one short sentence of flavour text describing the entity presenting the puzzle.
 - puzzle_text: the actual content of the puzzle or brain teaser.
 - solution: Markdown. The first line is "**Answer:** …", then a numbered list with one short reasoning step per line.
@@ -15,7 +15,7 @@ Fill the fields in this order:
 
 The puzzle text is Markdown with no title and no headings. It must not contain the answer or name the trap. End it with one line that says what to submit.
 
-Never write drafts, doubts, or corrections outside design_notes.
+Never write drafts, doubts, or corrections in any field.
 
 For a logic grid, write the clues as a numbered list and draw the empty grid as a markdown table, so the learner can fill it in and check it. Keep the answer format clear in the puzzle text: say what to submit (for example, "Name — value" for each item).
 

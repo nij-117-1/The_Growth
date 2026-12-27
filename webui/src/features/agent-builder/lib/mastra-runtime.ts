@@ -25,7 +25,6 @@ import { LibSQLStore } from "@mastra/libsql";
 import { createSkill } from "@mastra/core/skills";
 import { Memory } from "@mastra/memory";
 import type { MCPClient } from "@mastra/mcp";
-import { findPrebuilt } from "../prebuilt/registry";
 import { withStandingRules } from "../prebuilt/standing";
 import { listAgents, memoryResourceId, type AgentConfig } from "./agent-store";
 import {
@@ -36,6 +35,7 @@ import {
   needsAdminApproval,
   needsUserApproval,
 } from "./approval-policy";
+import { findAgentDefinition } from "./definitions";
 import { HISTORY_WINDOW } from "./compression";
 import { canvasTrimProcessor, chatSettingsProcessor, compressionProcessor } from "./compression-processor";
 import { loadSelectedTools } from "./mcp-tools";
@@ -223,7 +223,7 @@ function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig
 
 /** A prebuilt agent uses the tools defined in code, bound to the user it runs for. */
 async function buildPrebuilt(config: AgentConfig, username: string, choices: Record<string, AbilityChoices>): Promise<Agent> {
-  const definition = findPrebuilt(config.id);
+  const definition = await findAgentDefinition(config.id, username);
   if (!definition) throw new Error("This agent no longer exists.");
   if (!config.model || !config.apiKey) {
     throw new Error(NO_MODEL);

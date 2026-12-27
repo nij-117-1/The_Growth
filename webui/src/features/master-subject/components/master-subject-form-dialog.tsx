@@ -8,11 +8,14 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { saveCoach } from "@/features/agent-builder/actions/coach-actions";
+import { COACH_FOCUS_MAX } from "@/features/agent-builder/lib/coach-settings";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { saveMasterSubject } from "../actions/master-subjects";
 import {
@@ -69,6 +72,8 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
   const [hours, setHours] = useState(subject?.profile.hoursPerWeek !== undefined ? String(subject.profile.hoursPerWeek) : "");
   const [equipment, setEquipment] = useState(subject?.profile.equipment ?? "");
   const [constraints, setConstraints] = useState(subject?.profile.constraints ?? "");
+  const [wantsCoach, setWantsCoach] = useState(true);
+  const [coachFocus, setCoachFocus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -92,6 +97,11 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
         return;
       }
       toast.success(subject ? "Master subject updated." : "Master subject added.");
+      if (!editing && wantsCoach) {
+        // The subject is already saved, so a failure here must not keep the form open.
+        const coach = await saveCoach(result.data.id, { focus: coachFocus }).catch(() => null);
+        if (!coach?.ok) toast.error("The coach could not be created. You can add it from the By skill dashboard.");
+      }
       onSaved(result.data);
       onOpenChange(false);
     });
@@ -196,7 +206,7 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
       </p>
 
       <div className="space-y-2">
-        <Label htmlFor="ms-goal">Goal</Label>
+        <Label htmlFor="ms-goal">Goal (your progress is tracked against this)</Label>
         <VoiceInput
           id="ms-goal"
           value={goal}
@@ -275,6 +285,33 @@ function MasterSubjectForm({ onOpenChange, subject, onSaved }: Props) {
         />
         <p className="text-xs text-muted-foreground">{description.length}/{MASTER_SUBJECT_DESCRIPTION_MAX}</p>
       </div>
+
+      {!editing && (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm">
+          <Checkbox checked={wantsCoach} onCheckedChange={(value) => setWantsCoach(value === true)} className="mt-0.5" />
+          <span className="space-y-0.5">
+            <span className="block font-medium">Also create a coach for this subject</span>
+            <span className="block text-xs text-muted-foreground">
+              An AI agent that remembers your chats about it, reads its tasks and activity, and asks before it changes anything. You can
+              also add it later from the By skill dashboard.
+            </span>
+          </span>
+        </label>
+      )}
+
+      {!editing && wantsCoach && (
+        <div className="space-y-2">
+          <Label htmlFor="ms-coach-focus">What should the coach focus on?</Label>
+          <VoiceTextarea
+            id="ms-coach-focus"
+            value={coachFocus}
+            maxLength={COACH_FOCUS_MAX}
+            rows={2}
+            placeholder="e.g. Speaking over grammar. I freeze when asked a question."
+            onChange={(event) => setCoachFocus(event.target.value)}
+          />
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

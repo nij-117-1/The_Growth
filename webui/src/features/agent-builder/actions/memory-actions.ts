@@ -57,7 +57,7 @@ import {
 } from "../lib/memory-text";
 import { enabledPrebuiltIds } from "../lib/prebuilt-store";
 import { resolveAgent } from "../lib/resolve-agent";
-import { PREBUILT_AGENTS } from "../prebuilt/registry";
+import { userAgentDefinitions } from "../lib/definitions";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -99,7 +99,7 @@ async function agentConfig(agentId: string, username: string) {
 export async function listMemoryAgents(): Promise<MemoryAgentSummary[]> {
   const username = await currentUser();
   const [saved, enabled, choices] = await Promise.all([listAgents(), enabledPrebuiltIds(username), readChoices(username)]);
-  const builtIn = PREBUILT_AGENTS.filter((agent) => enabled.has(agent.id)).map((agent) => ({
+  const builtIn = (await userAgentDefinitions(username)).filter((agent) => enabled.has(agent.id)).map((agent) => ({
     id: agent.id,
     name: agent.name,
     description: agent.description,

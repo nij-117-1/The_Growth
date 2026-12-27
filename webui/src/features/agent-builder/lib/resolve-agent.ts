@@ -6,9 +6,9 @@
 import "server-only";
 import { resolveProfile } from "@/features/ai/lib/llm";
 import { revealApiKey } from "@/features/ai/lib/store";
-import { findPrebuilt } from "../prebuilt/registry";
 import type { PrebuiltAgent } from "../prebuilt/types";
 import { getAgent, type AgentConfig } from "./agent-store";
+import { findAgentDefinition } from "./definitions";
 import type { PersonalAgent } from "./personal-model";
 import { findPersonal } from "./personal-store";
 
@@ -39,7 +39,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     createdAt: "",
     untraced: agent.untraced,
     // Rebuilds the cached runtime when the user picks or edits a model.
-    updatedAt: [profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
+    updatedAt: [agent.version, profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
   };
 }
 
@@ -71,7 +71,7 @@ export async function personalConfig(agent: PersonalAgent, username: string): Pr
 }
 
 export async function resolveAgent(id: string, username: string): Promise<AgentConfig | undefined> {
-  const prebuilt = findPrebuilt(id);
+  const prebuilt = await findAgentDefinition(id, username);
   if (prebuilt) return prebuiltConfig(prebuilt, username);
   const personal = await findPersonal(username, id);
   return personal ? personalConfig(personal, username) : getAgent(id);

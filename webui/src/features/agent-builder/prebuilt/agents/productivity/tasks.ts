@@ -1,6 +1,7 @@
 /** Task and reminder tools. Writes go through the same operations and locks as the pages. */
 import type { Tool } from "@mastra/core/tools";
 import { z } from "zod";
+import { skillProjectId } from "@/features/skill-workspace/lib/board";
 import { withLock } from "@/features/tools/tasks/lib/lock";
 import { normalizeNamedItems } from "@/features/tools/tasks/lib/named-items";
 import { shiftReminder } from "@/features/tools/tasks/lib/recurrence";
@@ -265,6 +266,45 @@ function reminderTools(username: string): Record<string, Tool> {
           return current.map((item) => (item.id === old.id ? next : item));
         });
         return { message, link: "/tasks/reminders" };
+      },
+    }),
+  };
+}
+
+/** The tasks of one skill only: the same project its board's Tasks box shows. */
+export function skillTaskTools(username: string, subjectId: string, skillName: string): Record<string, Tool> {
+  const projectId = skillProjectId(subjectId);
+  return {
+    coach_tasks_list: readTool({
+      id: "coach_tasks_list",
+      description: "The learner's tasks for this skill: open ones, and the last few completed.",
+      input: z.object({}),
+      run: async () => {
+        const mine = (await readDocument(username)).tasks.filter((task) => task.projectId === projectId);
+        const view = (task: Task) => ({ title: clip(task.title, 200), due: task.dueDate, completedAt: task.completedAt ?? undefined });
+        return {
+          open: sortOpenTasks(mine.filter((task) => !task.completed)).slice(0, 30).map(view),
+          completed: mine
+            .filter((task) => task.completed)
+            .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))
+            .slice(0, 10)
+            .map(view),
+        };
+      },
+    }),
+    coach_task_add: writeTool({
+      id: "coach_task_add",
+      description: "Add a practice task for this skill. It appears on the skill's board.",
+      input: z.object({ title: z.string().trim().min(1).max(500), due: dateInput.optional() }),
+      run: async ({ title, due }) => {
+        const dueDate = due ? requireDate(due) : null;
+        // Made with the first task, and renamed if the skill was renamed since, as the board does.
+        await changeTasks(username, (doc) => {
+          const existing = doc.projects.find((item) => item.id === projectId);
+          return { type: "projectSave", project: { id: projectId, name: skillName, createdAt: existing?.createdAt ?? new Date().toISOString() } };
+        });
+        await changeTasks(username, () => ({ type: "taskAdd", task: createTask({ title, dueDate, priority: 4, projectId }) }));
+        return { message: `Added task "${title}"${dueDate ? `, due ${dueDate}` : ""}.`, link: "/tasks" };
       },
     }),
   };

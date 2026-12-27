@@ -1,16 +1,22 @@
 /** Helpers shared by the Learning agents' tools. */
-import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 
 export const NO_SUBJECT = "Choose a master subject first from the Learning page.";
 
-/** The same master subject scope the app pages use. Without an active subject, lists are empty. */
-export async function readScope(username: string) {
-  return getMasterSubjectScope(username);
+/**
+ * The same master subject scope the app pages use. Without an active subject, lists are empty.
+ * A skill coach passes `subjectId` to stay on its own skill whichever one is active.
+ */
+export async function readScope(username: string, subjectId?: string) {
+  const scope = await getMasterSubjectScope(username);
+  if (!subjectId) return scope;
+  const subject = (await getMasterSubjectsForUser(username)).subjects.find((item) => item.id === subjectId) ?? null;
+  return { ...scope, activeId: subject?.id ?? null, subject };
 }
 
 /** Scope for a change: refuses when no subject is active, so nothing is saved without a tag. */
-export async function writeScope(username: string) {
-  const scope = await getMasterSubjectScope(username);
+export async function writeScope(username: string, subjectId?: string) {
+  const scope = await readScope(username, subjectId);
   if (!scope.activeId) throw new Error(NO_SUBJECT);
   return { ...scope, activeId: scope.activeId };
 }

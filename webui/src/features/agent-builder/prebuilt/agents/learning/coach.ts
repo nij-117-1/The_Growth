@@ -18,19 +18,25 @@ import { allSkillIds, normalizeTree } from "@/features/learning/skill-architect/
 import { SkillArchitectTreeSchema } from "@/features/learning/skill-architect/types";
 import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { readTool, writeTool } from "../../define";
-import type { PrebuiltAgent, PrebuiltContext } from "../../types";
+import type { PrebuiltAgent } from "../../types";
 import { lines, now, readScope, short, subjectInfo, writeScope } from "./shared";
 
 /** Changes one milestone under the store's lock, keeping the ladder numbered as the page does. */
-async function changeMilestones(username: string, id: string | null, change: (current: Milestone[], subjectId: string) => Milestone[]) {
-  const scope = await writeScope(username);
+async function changeMilestones(
+  username: string,
+  pinned: string | undefined,
+  id: string | null,
+  change: (current: Milestone[], subjectId: string) => Milestone[],
+) {
+  const scope = await writeScope(username, pinned);
   await updateMilestones(username, scope, (current) => {
     if (id && !current.some((m) => m.id === id)) throw new Error("That milestone no longer exists.");
     return renumber(change(current, scope.activeId));
   });
 }
 
-function tools({ username }: PrebuiltContext) {
+/** `pinned` keeps every tool on one skill; without it they follow the active master subject. */
+export function skillCoachTools(username: string, pinned?: string) {
   return {
     skills_trees_list: readTool({
       id: "skills_trees_list",
@@ -136,7 +142,7 @@ function tools({ username }: PrebuiltContext) {
       description: "Milestones in ladder order with status and recent evidence.",
       input: z.object({}),
       run: async () => {
-        const scope = await readScope(username);
+        const scope = await readScope(username, pinned);
         const milestones = await readMilestones(username, scope);
         return {
           ...subjectInfo(scope),
@@ -179,7 +185,7 @@ function tools({ username }: PrebuiltContext) {
           return v.value;
         });
         await checkLinks(username, drafts);
-        await changeMilestones(username, null, (current, subjectId) => {
+        await changeMilestones(username, pinned, null, (current, subjectId) => {
           if (current.length + drafts.length > LIMITS.maxMilestones) throw new Error(`You can keep up to ${LIMITS.maxMilestones} milestones for one subject.`);
           return appendDrafts(current, drafts, now(), subjectId, () => crypto.randomUUID());
         });
@@ -191,7 +197,7 @@ function tools({ username }: PrebuiltContext) {
       description: "Change a milestone's status.",
       input: z.object({ milestoneId: z.string(), status: z.enum(MILESTONE_STATUSES) }),
       run: async ({ milestoneId, status }) => {
-        await changeMilestones(username, milestoneId, (current) => current.map((m) => (m.id === milestoneId ? transitionMilestone(m, status, now()) : m)));
+        await changeMilestones(username, pinned, milestoneId, (current) => current.map((m) => (m.id === milestoneId ? transitionMilestone(m, status, now()) : m)));
         return { message: `Milestone is now ${status.replace("_", " ")}.`, link: "/learning/milestones" };
       },
     }),
@@ -207,7 +213,7 @@ function tools({ username }: PrebuiltContext) {
       run: async ({ milestoneId, ...draft }) => {
         const v = validateEvidence(draft);
         if (!v.ok) throw new Error(v.error);
-        await changeMilestones(username, milestoneId, (current) =>
+        await changeMilestones(username, pinned, milestoneId, (current) =>
           current.map((m) => (m.id === milestoneId ? addEvidenceTo(m, v.value, crypto.randomUUID(), now()) : m)),
         );
         return { message: "Added the evidence.", link: "/learning/milestones" };
@@ -218,7 +224,7 @@ function tools({ username }: PrebuiltContext) {
       description: "The learner's \"How to Be 1%\" paths.",
       input: z.object({}),
       run: async () => {
-        const scope = await readScope(username);
+        const scope = await readScope(username, pinned);
         const paths = (await listSessions(username)).filter((s) => inMasterSubjectScope(s, scope));
         return {
           ...subjectInfo(scope),
@@ -231,7 +237,7 @@ function tools({ username }: PrebuiltContext) {
       description: "One 1% path: the learner's answers and current plan.",
       input: z.object({ pathId: z.string().describe("Id from skills_one_percent_list") }),
       run: async ({ pathId }) => {
-        const scope = await readScope(username);
+        const scope = await readScope(username, pinned);
         const session = await readSession(pathId, username);
         if (!session || !inMasterSubjectScope(session, scope)) throw new Error("Path not found.");
         const current = session.versions[0];
@@ -259,5 +265,5 @@ export const skillCoach: PrebuiltAgent = {
 - Milestones are observable "Can ..." statements. 1% paths are read only here; changes happen on that page.
 - For physical skills, the learner trains alone without a coach: suggest self-checks (mirror, filming, an instructional video) and no partner work. Say to stop if it hurts and to see a doctor for pain or injury. Never claim their form is safe. Each save needs approval.`,
   starters: ["What should I practise next?", "Show my milestone progress", "Build a skill tree for public speaking", "Add evidence to a milestone"],
-  tools,
+  tools: ({ username }) => skillCoachTools(username),
 };

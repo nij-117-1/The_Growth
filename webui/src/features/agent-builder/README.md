@@ -23,6 +23,15 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
 - Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
 
+## Skill coaches
+
+- One coach per skill (master subject), id `builtin-coach-<subjectId>` (`lib/coach-id.ts`). It is built from the skill at read time (`prebuilt/agents/skill-coach.ts`), so renaming the skill updates it.
+- It is switched on like a prebuilt agent: by the checkbox when a skill is added, on the By skill dashboard, or under Agent Builder.
+- Look agents up with `findAgentDefinition` or `userAgentDefinitions` (`lib/definitions.ts`), not the registry alone, or coaches are missed.
+- Name, focus, style and goal check-ins are in `lib/coach-settings.ts` (tested by `coach-settings.test.ts`). `components/coach/coach-dialog.tsx` creates and edits. The goal itself is the skill profile's `goal`.
+- Progress is an estimate, by the learner or the coach (with approval). A changed goal starts again.
+- Its tools stay on its own skill whichever skill is active. Removing it keeps memory and chats. Deleting the skill hides the coach and its chats; the files stay on disk.
+
 ## Memory, profile, and dashboard
 
 - Markdown files per user (`lib/memory-store.ts`): a folder per agent (`MEMORY.md` plus `topics/`), a shared `profile.md`, and a shared noticeboard (`dashboard.md` and `notes.md`). The user can edit shared files by hand or with AI (a reviewed diff). Every write goes through `changeFile`, which logs it so it can be undone.

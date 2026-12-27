@@ -60,4 +60,6 @@ export interface PrebuiltAgent {
   usesMasterSubject?: boolean;
   /** Keeps these chats out of the traces administrators can read. */
   untraced?: boolean;
+  /** Changes when the definition itself changes (a skill coach follows its skill), so a cached runtime is rebuilt. */
+  version?: string;
 }

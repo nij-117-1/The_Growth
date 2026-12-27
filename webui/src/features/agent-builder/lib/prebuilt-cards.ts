@@ -2,14 +2,14 @@
 /** The prebuilt agents as the setup page shows them to one user. Server only. */
 import "server-only";
 import type { PrebuiltCard } from "../components/prebuilt-agents";
-import { PREBUILT_AGENTS } from "../prebuilt/registry";
 import { STANDING_RULES } from "../prebuilt/standing";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
+import { userAgentDefinitions } from "./definitions";
 import { enabledPrebuiltIds } from "./prebuilt-store";
 
 export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[]> {
   const enabled = await enabledPrebuiltIds(username);
-  return PREBUILT_AGENTS.map((agent) => {
+  return (await userAgentDefinitions(username)).map((agent) => {
     // Building the tools does no I/O. Each one is listed with whether it asks first.
     const tools = Object.entries(agent.tools?.({ username }) ?? {}).map(([name, tool]) => ({
       name,

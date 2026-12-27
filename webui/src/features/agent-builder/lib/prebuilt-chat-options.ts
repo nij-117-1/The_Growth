@@ -5,8 +5,8 @@
  */
 import "server-only";
 import type { ChatAgentOption } from "../components/chat/chat-workspace";
-import { PREBUILT_AGENTS } from "../prebuilt/registry";
 import { listOwnedThreads } from "./chat-threads";
+import { userAgentDefinitions } from "./definitions";
 import { DEFAULT_AGENT_ID } from "../prebuilt/types";
 import { personalState } from "./personal-store";
 import { enabledPrebuiltIds } from "./prebuilt-store";
@@ -15,7 +15,7 @@ import { personalConfig, prebuiltConfig } from "./resolve-agent";
 export async function loadPrebuiltChatOptions(username: string): Promise<ChatAgentOption[]> {
   const enabled = await enabledPrebuiltIds(username);
   const options = await Promise.all(
-    PREBUILT_AGENTS.map(async (agent): Promise<ChatAgentOption | null> => {
+    (await userAgentDefinitions(username)).map(async (agent): Promise<ChatAgentOption | null> => {
       const on = enabled.has(agent.id);
       if (!on && (await listOwnedThreads(agent.id, username)).length === 0) return null;
       const { model } = await prebuiltConfig(agent, username);

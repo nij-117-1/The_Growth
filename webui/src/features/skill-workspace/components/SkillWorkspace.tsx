@@ -10,6 +10,7 @@ import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from 
 import { Bot, LayoutGrid, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useTasks } from "@/features/tools/tasks/hooks/useTasks";
 import { selectMasterSubject } from "@/features/master-subject/actions/master-subjects";
 import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
@@ -21,6 +22,8 @@ import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
 import { buildAgents, buildApps, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
+import { CoachPanel } from "./CoachPanel";
+import { GoalPanel, type GoalView } from "./GoalPanel";
 import { AppManagerDialog } from "./AppManagerDialog";
 import { AreaLabel } from "./AreaLabel";
 import { NotesBox, type SkillNote } from "./NotesBox";
@@ -37,6 +40,9 @@ interface Props {
   motivation: ReactNode;
   /** The Solo Leveling status for this skill. Null unless the Quest system is on. */
   questPanel: ReactNode;
+  /** The active skill's coach and what it has pinned to the noticeboard. */
+  coach: { on: boolean; name: string; focus: string; topics: string[] };
+  goal: GoalView;
   /** Activity in the last 7 days for this skill. Null when the log could not be read. */
   activityWeek: number | null;
   pages: SearchablePage[];
@@ -44,7 +50,7 @@ interface Props {
   agents: WorkspaceAgent[] | null;
 }
 
-export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, activityWeek, pages, agents }: Props) {
+export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, coach, goal, activityWeek, pages, agents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
@@ -56,6 +62,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   // One task store for the whole board: the Tasks box and the progress numbers read the same copy.
   const store = useTasks();
   const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
 
   const apps = useMemo(() => buildApps(pages), [pages]);
   const agentEntries = useMemo(() => buildAgents(agents ?? []), [agents]);
@@ -67,6 +74,11 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const missing = keys.filter((key) => !byKey.has(key) && !(agents === null && key.startsWith("agent:")));
   const labels = [...new Set(cards.map((card) => card.label))];
   const current = labels.includes(filter) ? filter : "All";
+  // Search matches the title, description and area, the same way the "Add to skill" picker does.
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (entry: CatalogEntry) => words.every((word) => `${entry.title} ${entry.description} ${entry.label}`.toLowerCase().includes(word));
+  const boardShown = cards.filter((card) => (current === "All" || card.label === current) && matches(card));
+  const pageMatches = words.length > 0 ? apps.filter(matches) : [];
   const skillTasks = active ? store.tasks.filter((task) => task.projectId === skillProjectId(active.id)) : [];
   const openTasks = skillTasks.filter((task) => !task.completed).length;
   const tasksDone = skillTasks.length - openTasks;
@@ -188,6 +200,8 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
       {active && (
         <section aria-labelledby="skill-progress" className="space-y-3">
           <h2 id="skill-progress" className="sr-only">Progress for {active.name}</h2>
+          <GoalPanel key={`goal-${active.id}`} subjectId={active.id} goal={goal} hasCoach={coach.on} />
+          <CoachPanel key={active.id} subjectId={active.id} name={coach.name} on={coach.on} focus={coach.focus} topics={coach.topics} />
           {questPanel}
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
@@ -245,6 +259,14 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
         </div>
       ) : (
         <>
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search pages by title or description"
+            aria-label="Search pages by title or description"
+            className="h-11"
+          />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
               {labels.length > 1 && ["All", ...labels].map((label) => (
@@ -260,7 +282,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
             </div>
           </div>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {cards.filter((card) => current === "All" || card.label === current).map((card) => (
+            {boardShown.map((card) => (
               <li key={card.key} className="relative">
                 <Link href={card.href} onClick={(event) => openApp(event, card.href)} className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-4 outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="flex items-center gap-2 pr-10">
@@ -276,6 +298,35 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
               </li>
             ))}
           </ul>
+          {words.length > 0 && (
+            <section aria-labelledby="skill-page-results" className="space-y-2">
+              <h2 id="skill-page-results" className="text-sm font-medium text-muted-foreground" role="status">
+                {pageMatches.length} {pageMatches.length === 1 ? "page matches" : "pages match"} &ldquo;{query.trim()}&rdquo;
+              </h2>
+              {pageMatches.length > 0 && (
+                <ul className="space-y-2">
+                  {pageMatches.map((entry) => {
+                    const on = keys.includes(entry.key);
+                    return (
+                      <li key={entry.key} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+                        <entry.icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <div className="min-w-0 flex-1">
+                          <Link href={entry.href} onClick={(event) => openApp(event, entry.href)} className="block truncate font-medium outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                            {entry.title}
+                          </Link>
+                          <p className="line-clamp-1 text-xs text-muted-foreground">{entry.description}</p>
+                        </div>
+                        <AreaLabel label={entry.label} />
+                        <Button type="button" variant={on ? "secondary" : "outline"} className="h-11 shrink-0 sm:h-9" aria-pressed={on} aria-label={`${on ? "Remove" : "Add"} ${entry.title} ${on ? "from" : "to"} ${active.name}`} disabled={pending} onClick={() => toggle(entry.key, !on)}>
+                          {on ? "Added" : <><Plus className="size-4" aria-hidden="true" /> Add</>}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
           {missing.length > 0 && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               {missing.length} saved {missing.length === 1 ? "item is" : "items are"} no longer available.

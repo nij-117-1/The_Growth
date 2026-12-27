@@ -11,7 +11,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { setPrebuiltAgentAction } from "../actions/prebuilt-actions";
+import { coachSubjectId } from "../lib/coach-id";
 import { PREBUILT_CATEGORIES, type PrebuiltCategory } from "../prebuilt/types";
+import { CoachDialog } from "./coach/coach-dialog";
 
 export interface PrebuiltCard {
   id: string;
@@ -88,6 +90,8 @@ function Details({ agent, open, onOpenChange }: { agent: PrebuiltCard; open: boo
 function Card({ agent }: { agent: PrebuiltCard }) {
   const [pending, startTransition] = useTransition();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const subjectId = coachSubjectId(agent.id);
   const [enabled, setOptimistic] = useOptimistic(agent.enabled);
 
   function toggle() {
@@ -115,6 +119,11 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setDetailsOpen(true)} aria-label={`Details for ${agent.name}`}>
             Details
           </Button>
+          {subjectId && (
+            <Button variant="outline" className="h-11 md:h-8" onClick={() => setEditing(true)} aria-label={`Edit ${agent.name}`}>
+              Edit
+            </Button>
+          )}
           {enabled && (
             <Button asChild variant="ghost" className="h-11 md:h-8">
               <Link href={`/chat/agents?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
@@ -125,6 +134,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
         </div>
       </div>
       <Details agent={agent} open={detailsOpen} onOpenChange={setDetailsOpen} />
+      {subjectId && <CoachDialog subjectId={subjectId} open={editing} onOpenChange={setEditing} />}
     </li>
   );
 }
