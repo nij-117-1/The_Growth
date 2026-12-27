@@ -24,6 +24,8 @@ export interface Exercise {
   input: "text" | "photo" | "either";
   /** Asks for a field ("guitar", "pottery"). The field is sent to the AI as data. */
   usesField?: boolean;
+  /** Asks what feels stuck. That text shapes the AI task, so the task fits the real block. */
+  askStuck?: boolean;
   /** Personal content: the screen says so and offers saving without AI first. */
   private?: boolean;
   /** Instruction to the AI for writing a fresh task. */

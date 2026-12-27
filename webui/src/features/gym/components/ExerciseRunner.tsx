@@ -23,6 +23,7 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
   const [field, setField] = useStoredText("gym.field");
   const [prompt, setPrompt] = useStoredText(`gym.prompt.${exercise.id}`);
   const [response, setResponse] = useStoredText(`gym.draft.${exercise.id}`);
+  const [stuck, setStuck] = useStoredText(`gym.stuck.${exercise.id}`);
   const [photo, setPhoto] = useState<File | null>(null);
   const [current, setCurrent] = useState<Attempt | null>(null);
   const [history, setHistory] = useState<Attempt[]>([]);
@@ -87,7 +88,7 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
 
   const aiTask = () =>
     run("Writing a new task…", async () => {
-      const result = await newChallengeAction(exercise.id, sentField, task);
+      const result = await newChallengeAction(exercise.id, sentField, task, exercise.askStuck ? stuck : "");
       if (result.ok) startNew(result.data);
       else setError(result.error);
     });
@@ -121,6 +122,21 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
             <label className="block space-y-1 text-sm font-medium">
               Your field
               <Input value={field} maxLength={LIMITS.field} onChange={(e) => setField(e.target.value)} placeholder="e.g. guitar, pottery, teaching" />
+            </label>
+          )}
+          {exercise.askStuck && (
+            <label className="block space-y-1 text-sm font-medium">
+              What feels stuck? (optional)
+              <Textarea
+                value={stuck}
+                maxLength={LIMITS.prompt}
+                onChange={(e) => setStuck(e.target.value)}
+                placeholder="For example: I know the story but not the ending."
+                className="min-h-20 text-base"
+              />
+              <span className="block text-xs font-normal text-muted-foreground">
+                “New AI task” reads this to pick a task that fits. It is not sent until you tap that button.
+              </span>
             </label>
           )}
           <section aria-label="Your task" className="space-y-3 rounded-xl border bg-card p-4">

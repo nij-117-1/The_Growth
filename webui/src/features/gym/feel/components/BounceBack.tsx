@@ -1,7 +1,6 @@
 "use client";
 
 /** It went wrong: what happened, what was mine, what was not, one retry. Then a list of what you came back from. */
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,7 +107,7 @@ export function BounceBack({ initial }: { initial: Bounce[] }) {
           </Button>
           <p role="status" className="text-sm">{status}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <PracticeLine>Saved to your account and not sent to any AI. For a bigger life change, see <Link href="/skills/something-changed" className="underline">Something changed</Link>.</PracticeLine>
+          <PracticeLine>Saved to your account and not sent to any AI.</PracticeLine>
         </form>
         <aside aria-label="Your entries" className="min-w-0 space-y-2">
           <h2 className="font-semibold">To try</h2>

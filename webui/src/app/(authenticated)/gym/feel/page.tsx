@@ -13,7 +13,6 @@ const extras: HubLink[] = [
   { title: "Wait ten minutes", blurb: "Park an angry reply or an urge.", href: "/gym/feel/wait", group: "Steady yourself", minutes: 10 },
   { title: "Bounce back", blurb: "When something went wrong.", href: "/gym/feel/bounce-back", group: "Steady yourself", minutes: 5 },
   { title: "What helps me", blurb: "Your patterns and monthly self-rating.", href: "/gym/feel/patterns", group: "More tools" },
-  { title: "Inner-self skill steps", blurb: "Small real-life steps, one at a time.", href: "/skills", group: "More tools" },
   { title: "Pause and breathe", blurb: "A short breathing timer, then reframe.", href: "/gym/feel/pause", group: "Steady yourself", minutes: 2 },
   { title: "Executive EQ Simulator", blurb: "Practise hard moments at work.", href: "/practice/executive-eq", group: "More tools" },
   { title: "Negotiation Practice", blurb: "Practise reaching a fair deal.", href: "/practice/negotiation", group: "More tools" },

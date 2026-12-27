@@ -22,7 +22,7 @@ const fail = (error: unknown): { ok: false; error: string } => ({
 
 const challengeSchema = z.object({ task: z.string().describe("The task, in plain words, under 120 words. No answer.") });
 
-export async function newChallengeAction(exerciseId: string, field: string, previous: string): Promise<ActionResult<string>> {
+export async function newChallengeAction(exerciseId: string, field: string, previous: string, stuck = ""): Promise<ActionResult<string>> {
   try {
     await validateIdentity();
     const exercise = findExercise(exerciseId);
@@ -31,9 +31,10 @@ export async function newChallengeAction(exerciseId: string, field: string, prev
     const result = await runStructured({
       client,
       modelName,
-      instructions: `You write one short practice task. ${exercise.challenge}\nUse everyday language. Make it clearly different from the previous task.`,
+      instructions: `You write one short practice task. ${exercise.challenge}\nUse everyday language. Make it clearly different from the previous task. If a stuck point is given, make the task about that exact point.`,
       sections: [
         { label: "Field", value: String(field).slice(0, LIMITS.field) },
+        { label: "What feels stuck", value: String(stuck).slice(0, LIMITS.response) },
         { label: "Previous task", value: String(previous).slice(0, LIMITS.prompt) },
         { label: "Variety seed", value: randomUUID() },
       ],

@@ -23,3 +23,20 @@ export function pickPair(previous: Pair, random: () => number = Math.random): Pa
 }
 
 export const mixerTask = ([first, second]: Pair) => `Combine “${first.trim()}” and “${second.trim()}” into one new idea.`;
+
+/** Same limit as the word boxes on the Mixer screen. */
+export const MAX_WORD = 40;
+
+/**
+ * Checks a pair written by the AI before it is shown. Returns the cleaned pair, or null when it
+ * is not usable: a word is blank or too long, the two words match, or a word was in the last pair.
+ */
+export function cleanPair(raw: { first: string; second: string }, previous: Pair): Pair | null {
+  const first = raw.first.trim();
+  const second = raw.second.trim();
+  if (!first || !second || first.length > MAX_WORD || second.length > MAX_WORD) return null;
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  if (same(first, second)) return null;
+  if (previous.some((word) => same(word, first) || same(word, second))) return null;
+  return [first, second];
+}

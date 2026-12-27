@@ -129,6 +129,7 @@ export const createExercises: Exercise[] = [
     minutes: 3,
     input: "text",
     usesField: true,
+    askStuck: true,
     challenge:
       "Ask one gentle question or give one tiny playful action (under two minutes) that helps a stuck person start making something. No pressure and no blame.",
     starters: [

@@ -1,5 +1,4 @@
 /** Permanent safety and scope lines. */
-import Link from "next/link";
 
 export function SafetyNote() {
   return (
@@ -9,9 +8,6 @@ export function SafetyNote() {
         cannot see you train.
       </p>
       <p>Clear your space, warm up, and stop if it hurts. With a heart condition, high blood pressure, pregnancy or a recent injury, ask a doctor first.</p>
-      <Link href="/skills/self-defence" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-8">
-        Staying safe and finding a class
-      </Link>
     </div>
   );
 }

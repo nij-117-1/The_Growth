@@ -6,7 +6,6 @@
  */
 "use client";
 
-import Link from "next/link";
 import { Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -367,9 +366,6 @@ export function NegotiationPage() {
                 <li>Ask open questions (what, how) to learn what they need: “What makes that date important?”</li>
                 <li>Trade, do not just give: “I can do that if you can do this.”</li>
               </ul>
-              <p className="border-t border-border px-3 text-sm">
-                <Link href="/skills/negotiation" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">Step by step, easiest first</Link>
-              </p>
             </details>
             <details className="group rounded-lg border border-border" open={Boolean(errors.difficulty || errors.stakes || errors.domain || errors.opponent_style) || undefined}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">

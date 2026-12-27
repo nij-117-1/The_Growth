@@ -5,7 +5,6 @@
  * Client-safe: no server imports.
  */
 import {
-  ListChecks,
   BookOpen,
   Bot,
   CheckSquare,

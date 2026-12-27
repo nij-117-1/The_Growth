@@ -54,6 +54,8 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/gym/studio/chord-player": ["Type chords or a tune and hear it.", "music song piano guitar melody"],
   "/gym/studio/recorder": ["Sing or play, then hear yourself. Nothing is uploaded.", "record voice singing music listen back"],
   "/gym/think/bias": ["Scenarios that catch a thinking bias, so you learn to spot it.", "cognitive bias critical thinking decisions logic"],
+  "/gym/think/codes": ["Spot concealed messages, name the method and decode them.", "code cipher decode codebreaking secret message pattern caesar morse"],
+  "/gym/think/codes/signals": ["Sort messages into clean or coded, and see your misses and false alarms.", "code spot detect hidden message triage pattern signal"],
   "/gym/think/maths": ["Learn maths topic by topic, with typed answers and worked steps.", "math arithmetic algebra calculation numbers"],
   "/gym/think/focus-session": ["One task for one stretch of time, without distractions.", "focus concentrate procrastination distracted pomodoro phone study"],
   "/gym/think/decisions": ["Write what you expect from a decision, then compare with what happens.", "decide choice judgement journal"],

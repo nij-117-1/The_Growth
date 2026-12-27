@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { LIMITS } from "../../types";
 import { createExercises } from "../exercises";
 import { addIdea, emptyRound, formatRound, formatTime, MAX_IDEAS, parseRound } from "./ideas";
-import { DEFAULT_PAIR, pickPair, pickWord, WORDS } from "./mixer";
+import { cleanPair, DEFAULT_PAIR, MAX_WORD, pickPair, pickWord, WORDS } from "./mixer";
 
 test("exercises have unique prefixed ids and enough starters", () => {
   assert.equal(new Set(createExercises.map((e) => e.id)).size, 6);
@@ -48,4 +48,12 @@ test("mixer never repeats a word", () => {
   const [a, b] = pickPair(DEFAULT_PAIR, () => 0.999);
   assert.notEqual(a, b);
   assert.ok(WORDS.includes(a) && WORDS.includes(b));
+});
+
+test("cleanPair keeps only usable AI pairs", () => {
+  assert.deepEqual(cleanPair({ first: " kite ", second: "museum" }, DEFAULT_PAIR), ["kite", "museum"]);
+  assert.equal(cleanPair({ first: "", second: "museum" }, DEFAULT_PAIR), null);
+  assert.equal(cleanPair({ first: "kite", second: "Kite" }, DEFAULT_PAIR), null);
+  assert.equal(cleanPair({ first: "umbrella", second: "tent" }, DEFAULT_PAIR), null);
+  assert.equal(cleanPair({ first: "a".repeat(MAX_WORD + 1), second: "tent" }, DEFAULT_PAIR), null);
 });

@@ -55,9 +55,7 @@ export function StartCheck() {
           {shown && (
             <p className="text-sm">
               Start with{" "}
-              <Link href={`/skills/${ladder.id}`} className="font-semibold underline underline-offset-4">
-                {ladder.title}
-              </Link>
+              <strong className="font-semibold">{ladder.title}</strong>
               . One small step at a time is enough.
             </p>
           )}

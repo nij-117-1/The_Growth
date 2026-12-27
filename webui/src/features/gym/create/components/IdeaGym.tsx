@@ -1,7 +1,7 @@
 "use client";
 /** Idea Gym: choose a question, list ideas against a countdown, then pick one and make it better. */
-import { useEffect, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { RefreshCw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +9,7 @@ import { LIMITS } from "../../types";
 import { useStoredText } from "../../components/useStoredText";
 import { createExercises } from "../exercises";
 import { addIdea, emptyRound, formatRound, formatTime, MAX_IDEA_LENGTH, MAX_IDEAS, parseRound, TIMER_MINUTES, type Round } from "../lib/ideas";
+import { addTryAction, newQuestionAction } from "../actions";
 import { SavePanel } from "./SavePanel";
 import { ScreenHeader } from "./ScreenHeader";
 import { useSaveAttempt } from "./useSaveAttempt";
@@ -28,6 +29,14 @@ export function IdeaGym() {
   const [now, setNow] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [kinds, setKinds] = useState("");
+  // The question before the last AI change, so "Put it back" can restore it. Not saved.
+  const [undoTopic, setUndoTopic] = useState<string | null>(null);
+  const [fromAi, setFromAi] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [askingAi, startAi] = useTransition();
+  const [tried, setTried] = useState("");
+  const [tryError, setTryError] = useState("");
+  const [addingTry, startTry] = useTransition();
 
   const { step, ideas, endsAt } = round;
   const topic = round.topic || TOPICS[0];
@@ -64,6 +73,37 @@ export function IdeaGym() {
     setRemoved("");
     setConfirmClear(false);
     setKinds("");
+    setUndoTopic(null);
+    setFromAi(false);
+    setAiError("");
+    setTried("");
+    setTryError("");
+  };
+
+  const askAi = () => {
+    setAiError("");
+    const before = round.topic;
+    startAi(async () => {
+      try {
+        const result = await newQuestionAction(topic);
+        if (!result.ok) return setAiError(result.error);
+        setUndoTopic(before);
+        setFromAi(true);
+        update({ topic: result.data });
+      } catch {
+        setAiError("Could not write a question. Your current question is kept.");
+      }
+    });
+  };
+
+  const addTry = () => {
+    setTryError("");
+    const best = round.best;
+    startTry(async () => {
+      const result = await addTryAction(best).catch(() => ({ ok: false }));
+      if (result.ok) setTried(best);
+      else setTryError("Could not add it. Try again.");
+    });
   };
 
   return (
@@ -74,11 +114,42 @@ export function IdeaGym() {
         <div className="max-w-2xl space-y-4">
           <label className="block space-y-1 text-sm font-medium">
             Your question (change it to anything you like)
-            <Textarea value={round.topic || TOPICS[0]} maxLength={LIMITS.prompt} onChange={(e) => update({ topic: e.target.value })} className="text-base" />
+            {/* The starter shows as a placeholder, so clearing the box leaves it empty instead of refilling it. */}
+            <Textarea
+              value={round.topic}
+              placeholder={TOPICS[0]}
+              disabled={askingAi}
+              maxLength={LIMITS.prompt}
+              onChange={(e) => {
+                setFromAi(false);
+                update({ topic: e.target.value });
+              }}
+              className="text-base"
+            />
           </label>
-          <Button variant="outline" className="h-11" onClick={() => update({ topic: TOPICS[(TOPICS.indexOf(topic) + 1) % TOPICS.length] })}>
-            <RefreshCw aria-hidden="true" /> Another question
-          </Button>
+          {fromAi && <p className="text-sm text-muted-foreground">Written by AI. Edit it if you like.</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="h-11" disabled={askingAi} onClick={() => update({ topic: TOPICS[(TOPICS.indexOf(topic) + 1) % TOPICS.length] })}>
+              <RefreshCw aria-hidden="true" /> Another question
+            </Button>
+            <Button variant="outline" className="h-11" disabled={askingAi} onClick={askAi}>
+              <Sparkles aria-hidden="true" /> {askingAi ? "Writing a question…" : "New question with AI"}
+            </Button>
+            {undoTopic !== null && !askingAi && (
+              <Button
+                variant="link"
+                className="h-11"
+                onClick={() => {
+                  update({ topic: undoTopic });
+                  setUndoTopic(null);
+                  setFromAi(false);
+                }}
+              >
+                Put my last question back
+              </Button>
+            )}
+          </div>
+          {aiError && <p role="alert" className="text-sm text-destructive">{aiError}</p>}
           <fieldset className="space-y-1">
             <legend className="text-sm font-medium">Timer</legend>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -213,6 +284,18 @@ export function IdeaGym() {
           </label>
           {!round.best && <p className="text-sm text-muted-foreground">Choose one idea to continue.</p>}
           <SavePanel saver={saver} exerciseId={ID} disabled={!round.best} onSave={(useAi) => saver.save(topic, formatRound(round), useAi, { ideas: ideas.length, kinds: Math.min(ideas.length, Math.max(0, Math.floor(Number(kinds) || 0))) })} />
+          <div className="space-y-2">
+            <Button
+              variant="outline"
+              className="h-11"
+              disabled={!round.best || addingTry || tried === round.best}
+              onClick={addTry}
+            >
+              {tried === round.best && round.best ? "Added to Try it this week" : "Add to Try it this week"}
+            </Button>
+            <p className="text-xs text-muted-foreground">Puts this idea on your Create page, so you can test a small version this week.</p>
+            {tryError && <p role="alert" className="text-sm text-destructive">{tryError}</p>}
+          </div>
           <div className="flex flex-wrap gap-2 border-t pt-4">
             <Button variant="outline" className="h-11" disabled={saver.pending} onClick={() => update({ step: "list", endsAt: 0 })}>
               Back to my list
