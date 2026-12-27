@@ -4,21 +4,28 @@
  * this user with this user's model. Server only.
  */
 import "server-only";
-import { resolveProfile } from "@/features/ai/lib/llm";
+import { resolveProfile, resolveProfileById } from "@/features/ai/lib/llm";
 import { revealApiKey } from "@/features/ai/lib/store";
 import type { PrebuiltAgent } from "../prebuilt/types";
 import { getAgent, type AgentConfig } from "./agent-store";
 import { findAgentDefinition } from "./definitions";
 import type { PersonalAgent } from "./personal-model";
 import { findPersonal } from "./personal-store";
+import { prebuiltSettings } from "./prebuilt-store";
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 /** The page whose model choice in the navbar prebuilt agents follow. */
 const CHAT_PAGE_KEY = "/chat";
 
-/** A prebuilt agent in the shape the runtime runs. Without a model profile, `model` and `apiKey` are empty. */
+/**
+ * A prebuilt agent in the shape the runtime runs, with the user's own model and system prompt if they
+ * chose them. A chosen profile that no longer exists falls back to the Chat page's. Without any model
+ * profile, `model` and `apiKey` are empty.
+ */
 export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Promise<AgentConfig> {
-  const profile = await resolveProfile(username, CHAT_PAGE_KEY, "complex");
+  const own = await prebuiltSettings(username, agent.id);
+  const chosen = own.profileId ? await resolveProfileById(username, own.profileId) : null;
+  const profile = chosen ?? (await resolveProfile(username, CHAT_PAGE_KEY, "complex"));
   const baseUrl = profile?.baseUrl.trim() || DEFAULT_BASE_URL;
   const model = profile?.modelName.trim() ?? "";
   return {
@@ -26,7 +33,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     owner: username,
     name: agent.name,
     description: agent.description,
-    instructions: agent.instructions,
+    instructions: own.instructions || agent.instructions,
     baseUrl,
     model,
     apiKey: profile ? revealApiKey(profile).trim() : "",
@@ -39,7 +46,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     createdAt: "",
     untraced: agent.untraced,
     // Rebuilds the cached runtime when the user picks or edits a model.
-    updatedAt: [agent.version, profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
+    updatedAt: [agent.version, own.updatedAt, profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
   };
 }
 

@@ -234,7 +234,7 @@ async function buildPrebuilt(config: AgentConfig, username: string, choices: Rec
     name: config.name,
     description: config.description,
     instructions: async () => {
-      const text = prebuiltInstructions(definition.instructions);
+      const text = prebuiltInstructions(config.instructions);
       if (!definition.usesMasterSubject) return text;
       const { subject } = await getMasterSubjectScope(username);
       return `${text}${masterSubjectPromptBlock(subject)}`;

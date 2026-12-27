@@ -1,7 +1,7 @@
 /**
- * Agent cards with search. Everyone can chat; administrators can also edit,
- * duplicate, see traces, and delete (two taps). With no agents yet, it explains the three
- * steps and offers templates. Server data comes in as props from the setup page.
+ * One list of agents with search: the user's own, then those shared with everyone. Anyone can
+ * chat and manage their own; only administrators change shared ones. With no agents yet, it explains
+ * the three steps. Server data comes in as props from the setup page.
  */
 "use client";
 
@@ -25,6 +25,10 @@ import { relativeTime } from "@/lib/utils";
 import { deleteAgentAction, duplicateAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
 import { INSTRUCTION_TEMPLATES } from "../lib/instruction-templates";
+import type { PersonalAgent } from "../lib/personal-model";
+import { savePersonalAgent } from "../actions/personal-actions";
+import { PersonalCard } from "./personal/personal-agents";
+import { PersonalEditorDialog } from "./personal/personal-editor-dialog";
 import { TwoTapDeleteButton } from "./two-tap-delete-button";
 
 /** Per-agent facts for the signed-in user: the last chat, and whether the agent's model profile changed since it was saved. */
@@ -36,8 +40,12 @@ export interface AgentActivity {
 interface AgentsManagerProps {
   agents: PublicAgent[];
   activity: Record<string, AgentActivity>;
-  /** Only administrators create, edit, duplicate, delete, and see traces. */
+  /** Only administrators create, edit, duplicate, delete, and see traces of shared agents. */
   isAdmin: boolean;
+  personal: PersonalAgent[];
+  defaultAgentId: string;
+  /** Opens this personal agent's editor on arrival, for the "Edit agent" link in chat. */
+  editId?: string;
 }
 
 /** A search box is only worth its space once the list is long. */
@@ -45,7 +53,7 @@ const SEARCH_FROM = 6;
 const STEPS = [
   ["Describe it", "Give it a name and tell it what to do, in plain words."],
   ["Test it", "Try it beside the form and adjust until the answers are right."],
-  ["Use it", "Save, then chat with it. Everyone using this app can too."],
+  ["Use it", "Save, then chat with it."],
 ];
 
 function abilities(agent: PublicAgent): string[] {
@@ -58,8 +66,9 @@ function abilities(agent: PublicAgent): string[] {
   ].filter(Boolean);
 }
 
-export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps) {
+export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgentId, editId }: AgentsManagerProps) {
   const router = useRouter();
+  const [editing, setEditing] = useState<PersonalAgent | "new" | null>(() => personal.find((agent) => agent.id === editId) ?? null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   // Phones keep delete in the card menu; this holds the agent whose first tap armed it.
@@ -71,6 +80,68 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
   const visible = search
     ? agents.filter((agent) => [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search)))
     : agents;
+  const visiblePersonal = search
+    ? personal.filter((agent) => [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search)))
+    : personal;
+  const total = agents.length + personal.length;
+
+  function closeEditor() {
+    setEditing(null);
+    if (editId) router.replace("/agent-builder/setup", { scroll: false });
+  }
+
+  // Administrators say who the agent is for; everyone else can only make their own.
+  const createButtons = (
+    <>
+      <Button asChild variant="secondary" className="h-11 flex-1 md:h-9 md:flex-none">
+        <Link href="/agent-builder/setup/build">
+          <Sparkles aria-hidden="true" />
+          Build with AI
+        </Link>
+      </Button>
+      {isAdmin ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="h-11 flex-1 md:h-9 md:flex-none">
+              <Plus aria-hidden="true" />
+              New agent
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-md:min-w-52">
+            <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => setEditing("new")}>
+              Only for me
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+              <Link href="/agent-builder/setup/new">For everyone (tools, skills, memory)</Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <Button className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
+          <Plus aria-hidden="true" />
+          New agent
+        </Button>
+      )}
+    </>
+  );
+
+  const editor = editing !== null && (
+    <PersonalEditorDialog
+      key={editing === "new" ? "new" : editing.id}
+      persona={editing === "new" ? null : editing}
+      onCancel={closeEditor}
+      onSave={async (draft) => {
+        const result = await savePersonalAgent(editing === "new" ? null : editing.id, draft).catch(() => ({
+          ok: false as const,
+          error: "Could not reach the server. Try again.",
+        }));
+        if (!result.ok) return result.error;
+        toast.success(editing === "new" ? "Agent created." : "Agent saved.");
+        closeEditor();
+        return null;
+      }}
+    />
+  );
 
   // The two-tap delete is the confirmation, so this runs only after the second tap.
   function handleDelete(agent: PublicAgent) {
@@ -101,15 +172,7 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
     });
   }
 
-  if (agents.length === 0 && !isAdmin) {
-    return (
-      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-        No agents are available yet. Ask an administrator to add one.
-      </p>
-    );
-  }
-
-  if (agents.length === 0) {
+  if (total === 0) {
     return (
       <div className="space-y-6 rounded-xl border border-dashed p-4 md:p-6">
         <ol className="grid gap-4 md:grid-cols-3">
@@ -121,25 +184,19 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
           ))}
         </ol>
         <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch">
-          <Button asChild className="h-11 md:h-9">
-            <Link href="/agent-builder/setup/new">
-              <Plus aria-hidden="true" />
-              Create your first agent
-            </Link>
-          </Button>
-          <Button asChild variant="secondary" className="h-11 md:h-9">
-            <Link href="/agent-builder/setup/build">
-              <Sparkles aria-hidden="true" />
-              Build with AI
-            </Link>
-          </Button>
-          <span className="text-sm text-muted-foreground max-md:text-center">or start from</span>
-          {INSTRUCTION_TEMPLATES.slice(1).map((template) => (
-            <Button key={template.label} asChild variant="outline" className="h-11 md:h-9">
-              <Link href={`/agent-builder/setup/new?template=${encodeURIComponent(template.label)}`}>{template.label}</Link>
-            </Button>
-          ))}
+          {createButtons}
+          {isAdmin && (
+            <>
+              <span className="text-sm text-muted-foreground max-md:text-center">or start from</span>
+              {INSTRUCTION_TEMPLATES.slice(1).map((template) => (
+                <Button key={template.label} asChild variant="outline" className="h-11 md:h-9">
+                  <Link href={`/agent-builder/setup/new?template=${encodeURIComponent(template.label)}`}>{template.label}</Link>
+                </Button>
+              ))}
+            </>
+          )}
         </div>
+        {editor}
       </div>
     );
   }
@@ -147,7 +204,7 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 max-md:contents">
-        {agents.length >= SEARCH_FROM ? (
+        {total >= SEARCH_FROM ? (
           <div className="relative w-full sm:max-w-sm max-md:sticky max-md:top-[calc(4rem+env(safe-area-inset-top))] max-md:z-20 max-md:max-w-none max-md:bg-background max-md:py-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <VoiceInput
@@ -160,32 +217,20 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
             />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{agents.length} agent{agents.length === 1 ? "" : "s"}</p>
+          <p className="text-sm text-muted-foreground">{total} agent{total === 1 ? "" : "s"}</p>
         )}
-        {isAdmin && (
-          <>
-            {/* A bar in the thumb zone on phones. */}
-            <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
-              <Button asChild variant="secondary" className="h-11 flex-1 md:h-9 md:flex-none">
-                <Link href="/agent-builder/setup/build">
-                  <Sparkles aria-hidden="true" />
-                  Build with AI
-                </Link>
-              </Button>
-              <Button asChild className="h-11 flex-1 md:h-9 md:flex-none">
-                <Link href="/agent-builder/setup/new">
-                  <Plus aria-hidden="true" />
-                  New agent
-                </Link>
-              </Button>
-            </div>
-          </>
-        )}
+        {/* A bar in the thumb zone on phones. */}
+        <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
+          {createButtons}
+        </div>
       </div>
 
-      {visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>}
+      {visible.length + visiblePersonal.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>}
 
       <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {visiblePersonal.map((agent) => (
+          <PersonalCard key={agent.id} agent={agent} isDefault={agent.id === defaultAgentId} onEdit={() => setEditing(agent)} />
+        ))}
         {visible.map((agent) => {
           const facts = activity[agent.id];
           return (
@@ -204,6 +249,7 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
                 <p className="line-clamp-2 text-sm text-muted-foreground max-md:break-words">{agent.description || "No description yet"}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                <Badge variant="outline">Everyone</Badge>
                 <Badge variant="secondary" className="max-w-full">
                   <span className="truncate">{agent.model}</span>
                 </Badge>
@@ -297,7 +343,8 @@ export function AgentsManager({ agents, activity, isAdmin }: AgentsManagerProps)
         })}
       </ul>
       {/* Room for the fixed "New agent" bar. */}
-      {isAdmin && <div className="h-14 md:hidden" aria-hidden="true" />}
+      <div className="h-14 md:hidden" aria-hidden="true" />
+      {editor}
     </div>
   );
 }

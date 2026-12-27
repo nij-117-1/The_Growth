@@ -23,6 +23,10 @@ An agent is an AI assistant set up once for a job: tell it what to do, test it, 
 - Tools take the username from the session, never from the model. Use `writeTool` for any change, so the user approves it first. No tool deletes.
 - Find a chat agent with `resolveAgent`, not `getAgent`, so both kinds work.
 
+## Model and system prompt of a prebuilt agent
+
+Each user can pick a model profile and edit the system prompt, when switching the agent on or from **Settings** on its card (`lib/prebuilt-store.ts`). Without a choice it follows the Chat page's model and the app's prompt. An edited prompt replaces the app's text, so later app changes to it do not reach that user until they reset it; the standing rules are still added. A skill coach takes a model only, because its prompt is built from the skill.
+
 ## Skill coaches
 
 - One coach per skill (master subject), id `builtin-coach-<subjectId>` (`lib/coach-id.ts`). It is built from the skill at read time (`prebuilt/agents/skill-coach.ts`), so renaming the skill updates it.

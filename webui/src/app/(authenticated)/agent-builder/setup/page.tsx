@@ -1,6 +1,6 @@
 // src/app/(authenticated)/agent-builder/setup/page.tsx
 /**
- * My agents: the Agent Builder home. Lists saved agents and leads to the editor.
+ * My agents: the Agent Builder home. Lists the user's own and shared agents and leads to the editors.
  * Each card also shows the signed-in user's last chat with the agent
  * and whether its model profile has changed since the agent was saved.
  */
@@ -8,7 +8,6 @@ import { Bot } from "lucide-react";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
 import { AgentsManager, type AgentActivity } from "@/features/agent-builder/components/agents-manager";
-import { PersonalAgents } from "@/features/agent-builder/components/personal/personal-agents";
 import { PrebuiltAgents } from "@/features/agent-builder/components/prebuilt-agents";
 import { importPersonas } from "@/features/agent-builder/lib/personal-import";
 import { personalState } from "@/features/agent-builder/lib/personal-store";
@@ -53,21 +52,20 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
         title={isAdmin ? "My agents" : "Agents"}
         description={
           isAdmin
-            ? "An agent is an AI assistant you set up once for a job: tell it what to do, test it, then use it in Chat."
-            : "AI assistants set up for particular jobs. Pick one and chat with it."
+            ? "An agent is an AI assistant you set up once for a job. Keep it to yourself or share it with everyone."
+            : "AI assistants set up for particular jobs. Make your own, or chat with a shared one."
         }
       />
 
-      <AgentsManager agents={agents} activity={activity} isAdmin={isAdmin} />
-
-      <div className="mt-8">
-        <PersonalAgents
-          key={edit ?? ""}
-          agents={personal.agents}
-          defaultAgentId={personal.defaultAgentId}
-          editId={typeof edit === "string" ? edit : undefined}
-        />
-      </div>
+      <AgentsManager
+        key={edit ?? ""}
+        agents={agents}
+        activity={activity}
+        isAdmin={isAdmin}
+        personal={personal.agents}
+        defaultAgentId={personal.defaultAgentId}
+        editId={typeof edit === "string" ? edit : undefined}
+      />
 
       <div className="mt-8">
         <PrebuiltAgents agents={prebuilt} />

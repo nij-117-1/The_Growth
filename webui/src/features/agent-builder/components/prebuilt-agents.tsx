@@ -14,6 +14,7 @@ import { setPrebuiltAgentAction } from "../actions/prebuilt-actions";
 import { coachSubjectId } from "../lib/coach-id";
 import { PREBUILT_CATEGORIES, type PrebuiltCategory } from "../prebuilt/types";
 import { CoachDialog } from "./coach/coach-dialog";
+import { PrebuiltSettingsDialog } from "./prebuilt-settings-dialog";
 
 export interface PrebuiltCard {
   id: string;
@@ -25,8 +26,10 @@ export interface PrebuiltCard {
   writes: boolean;
   /** Every user has it; it can't be switched off. */
   alwaysOn: boolean;
-  /** The agent's own system prompt, as the app wrote it. */
+  /** The system prompt in use: the app's, or the user's own. */
   instructions: string;
+  customPrompt: boolean;
+  customModel: boolean;
   /** Added to every chat after the instructions. */
   standingRules: string[];
   /** Remembers the user across chats. */
@@ -91,13 +94,20 @@ function Card({ agent }: { agent: PrebuiltCard }) {
   const [pending, startTransition] = useTransition();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** "on" when the settings open because the agent is being switched on. */
+  const [settings, setSettings] = useState<"on" | "edit" | null>(null);
   const subjectId = coachSubjectId(agent.id);
   const [enabled, setOptimistic] = useOptimistic(agent.enabled);
 
   function toggle() {
+    // Turning on asks for the model and prompt first; turning off is immediate.
+    if (!enabled) {
+      setSettings("on");
+      return;
+    }
     startTransition(async () => {
-      setOptimistic(!enabled);
-      const result = await setPrebuiltAgentAction(agent.id, !enabled);
+      setOptimistic(false);
+      const result = await setPrebuiltAgentAction(agent.id, false);
       if (!result.ok) toast.error(result.error);
     });
   }
@@ -114,10 +124,17 @@ function Card({ agent }: { agent: PrebuiltCard }) {
         </label>
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-        <Badge variant="outline">{agent.writes ? "Can make changes, asks first" : "Changes nothing"}</Badge>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant="outline">{agent.writes ? "Can make changes, asks first" : "Changes nothing"}</Badge>
+          {agent.customModel && <Badge variant="secondary">Own model</Badge>}
+          {agent.customPrompt && <Badge variant="secondary">Edited prompt</Badge>}
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setDetailsOpen(true)} aria-label={`Details for ${agent.name}`}>
             Details
+          </Button>
+          <Button variant="outline" className="h-11 md:h-8" onClick={() => setSettings("edit")} aria-label={`Model and prompt for ${agent.name}`}>
+            Settings
           </Button>
           {subjectId && (
             <Button variant="outline" className="h-11 md:h-8" onClick={() => setEditing(true)} aria-label={`Edit ${agent.name}`}>
@@ -133,6 +150,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           )}
         </div>
       </div>
+      <PrebuiltSettingsDialog id={agent.id} name={agent.name} turnOn={settings === "on"} open={settings !== null} onOpenChange={(open) => !open && setSettings(null)} />
       <Details agent={agent} open={detailsOpen} onOpenChange={setDetailsOpen} />
       {subjectId && <CoachDialog subjectId={subjectId} open={editing} onOpenChange={setEditing} />}
     </li>
