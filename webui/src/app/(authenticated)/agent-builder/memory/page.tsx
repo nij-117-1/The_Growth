@@ -8,21 +8,28 @@ import { listMemoryAgents } from "@/features/agent-builder/actions/memory-action
 import { AgentMemoryManager } from "@/features/agent-builder/components/memory/agent-memory-manager";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgentMemoryPage({ searchParams }: { searchParams: Promise<{ agent?: string | string[] }> }) {
-  const [agents, { agent }] = await Promise.all([listMemoryAgents(), searchParams]);
+  const { username } = await validateIdentity();
+  const [agents, { agent }, { subject }] = await Promise.all([listMemoryAgents(), searchParams, getMasterSubjectScope(username)]);
 
   return (
     <div className={PHONE_PAGE}>
       <PageHeader
         icon={Brain}
         title="Agent Memory"
-        description="See and edit what each agent remembers about you, and choose what it may use."
+        description={
+          subject
+            ? `What each agent remembers about you in ${subject.name}. Switch skill to see another. The profile and switches apply to all skills.`
+            : "See and edit what each agent remembers about you, and choose what it may use."
+        }
       />
 
-      <AgentMemoryManager agents={agents} initialAgentId={typeof agent === "string" ? agent : undefined} />
+      <AgentMemoryManager key={subject?.id ?? "none"} agents={agents} initialAgentId={typeof agent === "string" ? agent : undefined} />
     </div>
   );
 }

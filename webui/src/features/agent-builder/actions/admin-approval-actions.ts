@@ -7,6 +7,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { runOptions } from "../lib/run-options";
 import { findOwnedThread } from "../lib/chat-threads";
 import { getAgent, listAgents } from "../lib/agent-store";
@@ -91,7 +92,10 @@ export async function decideAdminApproval(input: {
     // The resumed run keeps the canvas and cards it had.
     const thread = owner && paused?.threadId ? await findOwnedThread(config.id, paused.threadId, owner) : null;
     const extras = owner && thread ? await runOptions(config, owner, thread) : {};
-    const agent = await getRuntimeAgent(config, owner);
+    // The run keeps the memory of the conversation's skill, whichever one its owner has open now.
+    const tagged = thread?.metadata?.masterSubjectId;
+    const skill = typeof tagged === "string" ? tagged : owner ? ((await getMasterSubjectScope(owner)).legacyId ?? undefined) : undefined;
+    const agent = await getRuntimeAgent(config, owner, skill);
     const reason = input.reason?.trim();
     const stream = await agent.resumeStream(
       { approved: input.approved, ...(reason ? { reason } : {}) },

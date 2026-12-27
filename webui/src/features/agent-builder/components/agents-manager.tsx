@@ -29,6 +29,7 @@ import type { PersonalAgent } from "../lib/personal-model";
 import { savePersonalAgent } from "../actions/personal-actions";
 import { PersonalCard } from "./personal/personal-agents";
 import { PersonalEditorDialog } from "./personal/personal-editor-dialog";
+import { SkillsButton } from "./skills-button";
 import { TwoTapDeleteButton } from "./two-tap-delete-button";
 
 /** Per-agent facts for the signed-in user: the last chat, and whether the agent's model profile changed since it was saved. */
@@ -324,6 +325,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
                     Chat
                   </Link>
                 </Button>
+                <SkillsButton agentId={agent.id} name={agent.name} />
                 {isAdmin && (
                   <>
                     <Button asChild variant="outline" className="h-11 flex-1 max-md:hidden md:h-8 md:flex-none">

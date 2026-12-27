@@ -29,6 +29,7 @@ Each user can pick a model profile and edit the system prompt, when switching th
 
 ## Skill coaches
 
+- Skills keep agents apart (`lib/skill-scope.ts`). Chats and memory are per skill; the oldest skill keeps what was saved before (untagged threads, `agents/<id>/`), others use `agents/<id>/skills/<skillId>/`. A user can turn an agent off for a skill (`agent-builder.skills-off`); a coach is only in its own skill. The profile, noticeboard and ability switches stay shared. Chat rooms are not scoped.
 - One coach per skill (master subject), id `builtin-coach-<subjectId>` (`lib/coach-id.ts`). It is built from the skill at read time (`prebuilt/agents/skill-coach.ts`), so renaming the skill updates it.
 - It is switched on like a prebuilt agent: by the checkbox when a skill is added, on the By skill dashboard, or under Agent Builder.
 - Look agents up with `findAgentDefinition` or `userAgentDefinitions` (`lib/definitions.ts`), not the registry alone, or coaches are missed.

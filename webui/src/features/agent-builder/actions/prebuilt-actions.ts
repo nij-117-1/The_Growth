@@ -4,12 +4,14 @@
 /** Switching prebuilt agents on and off, and their model and system prompt. Any signed-in user, for themselves only. */
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { resolveProfileById } from "@/features/ai/lib/llm";
 import type { AiProfileView } from "@/features/ai/types";
 import { coachSubjectId } from "../lib/coach-id";
 import { findAgentDefinition } from "../lib/definitions";
 import { loadModelChoices } from "../lib/editor-data";
 import { prebuiltSettings, setPrebuiltEnabled, setPrebuiltSettings } from "../lib/prebuilt-store";
+import { saveSkillOff } from "../lib/skill-scope-store";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
 
 export async function setPrebuiltAgentAction(id: string, enabled: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -18,12 +20,19 @@ export async function setPrebuiltAgentAction(id: string, enabled: boolean): Prom
   if (!enabled && ALWAYS_ON_IDS.includes(id)) return { ok: false, error: "This agent is always on." };
   try {
     await setPrebuiltEnabled(identity.username, id, enabled === true);
+    if (enabled) await turnOnHere(identity.username, id);
   } catch (error) {
     console.error("Could not switch the agent", error);
     return { ok: false, error: "Could not save your choice. Try again." };
   }
   refresh();
   return { ok: true };
+}
+
+/** Switching an agent on means wanting it now, so the active skill no longer has it off. */
+async function turnOnHere(username: string, id: string) {
+  const { activeId } = await getMasterSubjectScope(username);
+  if (activeId) await saveSkillOff(username, id, activeId, false);
 }
 
 function refresh() {
@@ -83,7 +92,10 @@ export async function savePrebuiltSettingsAction(
     // An unchanged or emptied prompt is not stored, so the agent keeps getting the app's updates.
     const custom = coachSubjectId(id) || instructions === definition.instructions.trim() ? "" : instructions;
     await setPrebuiltSettings(username, id, { profileId, instructions: custom, updatedAt: new Date().toISOString() });
-    if (turnOn) await setPrebuiltEnabled(username, id, true);
+    if (turnOn) {
+      await setPrebuiltEnabled(username, id, true);
+      await turnOnHere(username, id);
+    }
     refresh();
     return { ok: true };
   } catch (error) {

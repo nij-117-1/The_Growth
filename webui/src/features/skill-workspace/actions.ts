@@ -2,14 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { coachId } from "@/features/agent-builder/lib/coach-id";
+import { enabledPrebuiltIds, setPrebuiltEnabled } from "@/features/agent-builder/lib/prebuilt-store";
+import { saveSkillOff } from "@/features/agent-builder/lib/skill-scope-store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { readMasterSubjectFile } from "@/features/master-subject/lib/store";
 import { currentNotesRoot } from "@/features/notes/lib/notes-root";
 import { createFolder, createNote, listTree } from "@/features/notes/lib/store";
 import { folderName, isBox, type Box } from "./lib/board";
 import { SKILL_FOCUS_COOKIE } from "./lib/focus";
-import { isItemKey } from "./lib/items";
-import { readBoards, saveWorkspaceItem, saveWorkspaceItems, updateBoard } from "./lib/store";
+import { agentKey, appKey, isItemKey } from "./lib/items";
+import { STARTER_PACKS } from "./lib/starter-packs";
+import { readBoards, readWorkspaces, saveWorkspaceItem, saveWorkspaceItems, updateBoard } from "./lib/store";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -42,6 +46,46 @@ export async function setWorkspaceItems(subjectId: string, keys: string[], on: b
   } catch (error) {
     console.error("[skill-workspace] Could not save:", error);
     return { ok: false, error: "Could not save. Please try again." };
+  }
+}
+
+/**
+ * Puts the chosen part of a starter pack on a skill board and switches its agents on for that
+ * skill. An agent that was off everywhere stays off for the other skills.
+ */
+export async function applyStarterPack(subjectId: string, packId: string, keys: string[]): Promise<ActionResult> {
+  const { username } = await validateIdentity();
+  const pack = STARTER_PACKS.find((item) => item.id === packId);
+  if (!pack) return { ok: false, error: "Unknown starter pack." };
+  const agentIds = [coachId(subjectId), ...pack.agents];
+  const allowed = new Set([...pack.apps.map(appKey), ...agentIds.map(agentKey)]);
+  if (!Array.isArray(keys) || keys.length === 0 || !keys.every((key) => isItemKey(key) && allowed.has(key))) {
+    return { ok: false, error: "Some items are not in this pack." };
+  }
+  try {
+    const { subjects } = await readMasterSubjectFile(username);
+    if (!subjects.some((subject) => subject.id === subjectId)) return { ok: false, error: "That skill no longer exists." };
+    const [enabled, boards] = await Promise.all([enabledPrebuiltIds(username), readWorkspaces(username)]);
+    for (const id of agentIds.filter((id) => keys.includes(agentKey(id)))) {
+      if (!enabled.has(id)) {
+        await setPrebuiltEnabled(username, id, true);
+        // A coach is only ever in its own skill.
+        if (id !== coachId(subjectId)) {
+          for (const other of subjects) {
+            if (other.id !== subjectId && !boards[other.id]?.includes(agentKey(id))) await saveSkillOff(username, id, other.id, true);
+          }
+        }
+      }
+      await saveSkillOff(username, id, subjectId, false);
+    }
+    await saveWorkspaceItems(username, subjectId, keys, true);
+    revalidatePath("/dashboard");
+    revalidatePath("/chat/agents");
+    revalidatePath("/agent-builder/setup");
+    return { ok: true };
+  } catch (error) {
+    console.error("[skill-workspace] Could not add the starter pack:", error);
+    return { ok: false, error: "Could not add the starter pack. Please try again." };
   }
 }
 

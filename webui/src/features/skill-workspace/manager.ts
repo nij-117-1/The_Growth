@@ -54,7 +54,7 @@ export async function askAppManager(subjectId: string, input: ManagerMessage[]):
 
     const [pages, agents, workspaces, boards] = await Promise.all([
       getPages(),
-      listWorkspaceAgents(username),
+      listWorkspaceAgents(username, subjectId),
       readWorkspaces(username),
       readBoards(username),
     ]);
@@ -67,7 +67,7 @@ export async function askAppManager(subjectId: string, input: ManagerMessage[]):
     const all = [...apps, ...agentEntries];
     const added = new Set((workspaces[subjectId] ?? []).map((key) => byKey.get(key)?.key ?? key));
     const candidates = all.filter((entry) => !added.has(entry.key) && !boxed.has(entry.key));
-    const onBoard = [...boxes, ...all.filter((entry) => added.has(entry.key)).map((entry) => entry.title)];
+    const onBoard = [...boxes, ...[...added].flatMap((key) => byKey.get(key)?.title ?? [])];
 
     const llm = await getLlmForCurrentUser({ tier: "light" });
     const result = await runStructured({

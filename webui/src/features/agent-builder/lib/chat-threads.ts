@@ -8,13 +8,14 @@
 
 import { randomUUID } from "node:crypto";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
-import { inMasterSubjectScope } from "@/features/master-subject/lib/scope";
 import { memoryResourceId } from "./agent-store";
 import { copyCanvas, deleteCanvas } from "./canvas-store";
 import { CANVAS_KEY } from "./canvas-text";
+import { coachSubjectId } from "./coach-id";
 import { CONCEPTS_KEY, readConcepts, readSettings, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
 import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
 import { getThreadMemory } from "./mastra-runtime";
+import { isThreadInSkill } from "./skill-scope";
 
 export const DEFAULT_THREAD_TITLE = "New conversation";
 const TITLE_MAX_CHARS = 60;
@@ -66,25 +67,23 @@ function toChatThread(thread: StoredThread): ChatThread {
   };
 }
 
-/** The learning Tutor. Its conversations belong to a master subject; other agents' do not. */
-const TUTOR_AGENT_ID = "builtin-explainer";
-
-export async function listOwnedThreads(agentId: string, username: string): Promise<ChatThread[]> {
+/** The active skill's conversations, or every skill's with `allSkills`. */
+export async function listOwnedThreads(agentId: string, username: string, { allSkills = false } = {}): Promise<ChatThread[]> {
   const { threads } = await getThreadMemory().listThreads({
     filter: { resourceId: memoryResourceId(agentId, username) },
     perPage: false,
   });
-  const scope = agentId === TUTOR_AGENT_ID ? await getMasterSubjectScope(username) : null;
+  const scope = allSkills ? null : await getMasterSubjectScope(username);
   return threads
     .filter((thread) => thread.metadata?.agentId === agentId)
-    .filter((thread) => !scope?.activeId || inMasterSubjectScope({ masterSubjectId: thread.metadata?.masterSubjectId as string | undefined }, scope))
+    .filter((thread) => !scope || isThreadInSkill(agentId, thread.metadata?.masterSubjectId, scope))
     .map((thread) => toChatThread(thread as StoredThread))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function createOwnedThread(agentId: string, username: string): Promise<ChatThread> {
   const threadId = randomUUID();
-  const subjectId = agentId === TUTOR_AGENT_ID ? (await getMasterSubjectScope(username)).activeId : null;
+  const subjectId = coachSubjectId(agentId) ? null : (await getMasterSubjectScope(username)).activeId;
   const thread = await getThreadMemory().createThread({
     threadId,
     resourceId: memoryResourceId(agentId, username),

@@ -56,9 +56,17 @@ function root(username: string): string {
   return path.join(dataLocationFromEnv("USER_DATA_DIR", "user-data"), username, "agent-memory");
 }
 
-function agentDir(agentId: string): string {
-  if (!SAFE_AGENT_ID.test(agentId)) throw new Error("Invalid agent.");
-  return `agents/${agentId}`;
+/** `memoryId` is an agent id, or "<agentId>@<skillId>" for that agent's memory in one skill. */
+function agentDir(memoryId: string): string {
+  const [agentId, subjectId, ...rest] = memoryId.split("@");
+  if (!SAFE_AGENT_ID.test(agentId) || (subjectId !== undefined && !SAFE_AGENT_ID.test(subjectId)) || rest.length) throw new Error("Invalid agent.");
+  return subjectId === undefined ? `agents/${agentId}` : `agents/${agentId}/skills/${subjectId}`;
+}
+
+/** True when a changed file is one of this memory folder's own, not another skill's. */
+export function isAgentFile(key: string, memoryId: string): boolean {
+  const folder = `${agentDir(memoryId)}/`;
+  return key.startsWith(folder) && isMemoryPath(key.slice(folder.length));
 }
 
 /** The store path of a file. `path` is a shared file, or a memory path of `agentId`. */

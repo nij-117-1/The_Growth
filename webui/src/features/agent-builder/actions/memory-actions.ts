@@ -24,6 +24,7 @@ import {
   assertRoomForTopic,
   changeFile,
   fileKey,
+  isAgentFile,
   listAgentFiles,
   listChanges,
   listDashboard,
@@ -58,6 +59,7 @@ import {
 import { enabledPrebuiltIds } from "../lib/prebuilt-store";
 import { resolveAgent } from "../lib/resolve-agent";
 import { userAgentDefinitions } from "../lib/definitions";
+import { activeMemoryId } from "../lib/skill-scope-store";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -122,8 +124,9 @@ export async function loadAgentMemory(agentId: string): Promise<{ allowed: Abili
   const config = await agentConfig(agentId, username);
   const abilities = abilitiesFor(config, (await readChoices(username))[agentId]);
   if (!abilities.allowed.memory) return { ...abilities, files: [] };
-  await prepareMemory(agentId, username);
-  const files = await listAgentFiles(username, agentId);
+  const folder = await activeMemoryId(username, agentId);
+  await prepareMemory(folder, username);
+  const files = await listAgentFiles(username, folder);
   if (!files.some((file) => file.path === INDEX_FILE)) files.unshift({ path: INDEX_FILE, content: "" });
   return { ...abilities, files };
 }
@@ -161,8 +164,9 @@ function tidy(path: string, content: string): string {
 export async function saveMemoryFile(agentId: string | null, path: string, content: string, previous: string): Promise<Result> {
   const username = await currentUser();
   return attempt(async () => {
-    const key = fileKey(agentId, path);
-    if (agentId !== null) await assertRoomForTopic(username, agentId, path);
+    const folder = agentId === null ? null : await activeMemoryId(username, agentId);
+    const key = fileKey(folder, path);
+    if (folder !== null) await assertRoomForTopic(username, folder, path);
     const next = tidy(key, content);
     await changeFile(username, key, "You", (current) => {
       if ((current ?? "") !== previous) throw new Error("This file changed while you were editing. Reload it and try again.");
@@ -233,8 +237,9 @@ export async function createTopicFile(agentId: string, name: string): Promise<{ 
   const result = await attempt(async () => {
     if (!isMemoryPath(path)) throw new Error("Use letters or digits in the name.");
     await agentConfig(agentId, username);
-    await assertRoomForTopic(username, agentId, path);
-    await changeFile(username, fileKey(agentId, path), "You", (current) => {
+    const folder = await activeMemoryId(username, agentId);
+    await assertRoomForTopic(username, folder, path);
+    await changeFile(username, fileKey(folder, path), "You", (current) => {
       if (current !== null) throw new Error("A file with that name already exists.");
       return `# ${field(name, 80)}\n`;
     });
@@ -246,15 +251,16 @@ export async function deleteTopicFile(agentId: string, path: string): Promise<Re
   const username = await currentUser();
   return attempt(async () => {
     if (path === INDEX_FILE) throw new Error("MEMORY.md can be cleared, not deleted.");
-    await changeFile(username, fileKey(agentId, path), "You", () => null);
+    await changeFile(username, fileKey(await activeMemoryId(username, agentId), path), "You", () => null);
   });
 }
 
 /** Recent changes, newest first. `scope` limits them to an agent's files or a shared file. */
 export async function listMemoryChanges(scope: { agentId: string } | { file: SharedFile }): Promise<MemoryChange[]> {
-  const changes = await listChanges(await currentUser());
-  return changes
-    .filter((change) => ("agentId" in scope ? change.file.startsWith(`agents/${scope.agentId}/`) : change.file === scope.file))
+  const username = await currentUser();
+  const folder = "agentId" in scope ? await activeMemoryId(username, scope.agentId) : null;
+  return (await listChanges(username))
+    .filter((change) => ("file" in scope ? change.file === scope.file : isAgentFile(change.file, folder!)))
     .slice(0, 20);
 }
 

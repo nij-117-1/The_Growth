@@ -20,6 +20,9 @@ import { memoryResourceId } from "@/features/agent-builder/lib/agent-store";
 import { getAgentRuntime, getThreadMemory } from "@/features/agent-builder/lib/mastra-runtime";
 import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
 import { resolveAgent } from "@/features/agent-builder/lib/resolve-agent";
+import { isThreadInSkill } from "@/features/agent-builder/lib/skill-scope";
+import { agentsInSkill } from "@/features/agent-builder/lib/skill-scope-store";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { currentUsername } from "@/features/agent-builder/lib/session";
 
 interface MessagePart {
@@ -40,8 +43,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "This agent is turned off. Turn it on to continue." }, { status: 403 });
   }
 
+  if (!(await agentsInSkill(username))(agentId)) {
+    return NextResponse.json({ error: "This agent is turned off for this skill." }, { status: 403 });
+  }
+
   const thread = await findOwnedThread(agentId, threadId, username);
   if (!thread) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+  // The agent reads and writes the active skill's memory, so another skill's chat must not use it.
+  if (!isThreadInSkill(agentId, thread.metadata?.masterSubjectId, await getMasterSubjectScope(username))) {
+    return NextResponse.json({ error: "This conversation belongs to another skill. Switch to that skill to continue." }, { status: 409 });
+  }
 
   if (thread.title === DEFAULT_THREAD_TITLE) {
     const parts: MessagePart[] = messages.at(-1)?.parts ?? [];

@@ -7,6 +7,8 @@ import "server-only";
 import type { ChatAgentOption } from "../components/chat/chat-workspace";
 import { listOwnedThreads } from "./chat-threads";
 import { userAgentDefinitions } from "./definitions";
+import { coachSubjectId } from "./coach-id";
+import { agentsInSkill } from "./skill-scope-store";
 import { DEFAULT_AGENT_ID } from "../prebuilt/types";
 import { chatFields } from "./start-form";
 import { personalState } from "./personal-store";
@@ -15,9 +17,13 @@ import { personalConfig, prebuiltConfig } from "./resolve-agent";
 
 export async function loadPrebuiltChatOptions(username: string): Promise<ChatAgentOption[]> {
   const enabled = await enabledPrebuiltIds(username);
+  const inSkill = await agentsInSkill(username);
   const options = await Promise.all(
     (await userAgentDefinitions(username)).map(async (agent): Promise<ChatAgentOption | null> => {
-      const on = enabled.has(agent.id);
+      const here = inSkill(agent.id);
+      // Another skill's coach is not listed at all.
+      if (!here && coachSubjectId(agent.id)) return null;
+      const on = enabled.has(agent.id) && here;
       if (!on && (await listOwnedThreads(agent.id, username)).length === 0) return null;
       const { model } = await prebuiltConfig(agent, username);
       return {

@@ -35,6 +35,7 @@ import {
 } from "../lib/compression";
 import { getRuntimeAgent, getThreadMemory } from "../lib/mastra-runtime";
 import { enabledPrebuiltIds } from "../lib/prebuilt-store";
+import { agentsInSkill } from "../lib/skill-scope-store";
 import { resolveAgent } from "../lib/resolve-agent";
 import { summariseConversation } from "../lib/summarise";
 import {
@@ -95,6 +96,7 @@ export async function createChatThread(agentId: string): Promise<ChatThread> {
   if (config?.owner && !config.personal && !(await enabledPrebuiltIds(username)).has(agentId)) {
     throw new Error("This agent is turned off. Turn it on to start a chat.");
   }
+  if (!(await agentsInSkill(username))(agentId)) throw new Error("This agent is turned off for this skill.");
   return createOwnedThread(agentId, username);
 }
 

@@ -178,7 +178,7 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
                       <span className="block truncate text-xs text-muted-foreground">{entry.description}</span>
                     )}
                   </span>
-                  {entry.area !== "Recent" && <span className="shrink-0 text-xs text-muted-foreground">{entry.area}</span>}
+                  {entry.area !== "Recent" && <span className="shrink-0 text-xs text-muted-foreground">{entry.area === "Pinned" ? entry.area : (entry.category ?? entry.area)}</span>}
                 </div>
                 <PinButton href={entry.href} title={entry.title} />
               </li>

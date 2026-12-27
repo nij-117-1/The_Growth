@@ -15,6 +15,7 @@ import { coachSubjectId } from "../lib/coach-id";
 import { PREBUILT_CATEGORIES, type PrebuiltCategory } from "../prebuilt/types";
 import { CoachDialog } from "./coach/coach-dialog";
 import { PrebuiltSettingsDialog } from "./prebuilt-settings-dialog";
+import { SkillsButton } from "./skills-button";
 
 export interface PrebuiltCard {
   id: string;
@@ -136,6 +137,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setSettings("edit")} aria-label={`Model and prompt for ${agent.name}`}>
             Settings
           </Button>
+          {enabled && !subjectId && !agent.alwaysOn && <SkillsButton agentId={agent.id} name={agent.name} />}
           {subjectId && (
             <Button variant="outline" className="h-11 md:h-8" onClick={() => setEditing(true)} aria-label={`Edit ${agent.name}`}>
               Edit

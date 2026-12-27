@@ -7,17 +7,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
-import { Bot, LayoutGrid, Plus, Sparkles, X } from "lucide-react";
+import { Bot, Package, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { coachId } from "@/features/agent-builder/lib/coach-id";
 import { useTasks } from "@/features/tools/tasks/hooks/useTasks";
 import { selectMasterSubject } from "@/features/master-subject/actions/master-subjects";
 import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
 import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "@/features/master-subject/types";
 import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
-import { setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
+import { applyStarterPack, setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
 import { buildAgents, buildApps, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
@@ -27,6 +29,7 @@ import { GoalPanel, type GoalView } from "./GoalPanel";
 import { AppManagerDialog } from "./AppManagerDialog";
 import { AreaLabel } from "./AreaLabel";
 import { NotesBox, type SkillNote } from "./NotesBox";
+import { StarterPacks, type StarterAgent } from "./StarterPacks";
 import { TasksBox } from "./TasksBox";
 
 interface Props {
@@ -48,9 +51,11 @@ interface Props {
   pages: SearchablePage[];
   /** Null when agents could not be loaded. */
   agents: WorkspaceAgent[] | null;
+  /** Every prebuilt agent, on or off, so a starter pack can offer it. */
+  starterAgents: StarterAgent[];
 }
 
-export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, coach, goal, activityWeek, pages, agents }: Props) {
+export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, coach, goal, activityWeek, pages, agents, starterAgents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [saved, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
@@ -59,6 +64,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const [picker, setPicker] = useState<PickerTab | null>(null);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [packs, setPacks] = useState(false);
   // One task store for the whole board: the Tasks box and the progress numbers read the same copy.
   const store = useTasks();
   const [filter, setFilter] = useState("All");
@@ -77,7 +83,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const current = labels.includes(filter) ? filter : "All";
   // Search matches the title, description and area, the same way the "Add to skill" picker does.
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = (entry: CatalogEntry) => words.every((word) => `${entry.title} ${entry.description} ${entry.label}`.toLowerCase().includes(word));
+  const matches = (entry: CatalogEntry) => words.every((word) => `${entry.title} ${entry.description} ${entry.label} ${entry.also ?? ""}`.toLowerCase().includes(word));
   const boardShown = cards.filter((card) => (current === "All" || card.label === current) && matches(card));
   const pageMatches = words.length > 0 ? apps.filter(matches) : [];
   const skillTasks = active ? store.tasks.filter((task) => task.projectId === skillProjectId(active.id)) : [];
@@ -129,6 +135,23 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
       if (!result.ok) toast.error(result.error);
     });
   }
+
+  function applyPack(packId: string, newKeys: string[]) {
+    if (!active) return;
+    startTransition(async () => {
+      const result = await applyStarterPack(active.id, packId, newKeys).catch(() => ({ ok: false as const, error: "Could not add the starter pack. Please try again." }));
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setPacks(false);
+      toast.success(`Added to ${active.name}`);
+    });
+  }
+
+  const starterPacks = active && (
+    <StarterPacks skill={active} coach={{ id: coachId(active.id), name: coach.name, description: `Your personal coach for ${active.name}.` }} agents={starterAgents} byKey={byKey} added={keys} pending={pending} onApply={applyPack} />
+  );
 
   function showBox(box: Box, shown: boolean) {
     if (!active) return;
@@ -253,13 +276,16 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
           {subjects.subjects.length === 0 ? "Create your first skill, for example Spanish or Thai boxing." : "Pick a skill above to open its board."}
         </div>
       ) : keys.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border p-8 text-center">
-          <LayoutGrid className="size-10 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">No apps added yet</p>
-          <p className="max-w-md text-sm text-muted-foreground">Add the apps and agents you will really use for {active.name}, one at a time. For example, Plan from Learning and a trainer from Practice.</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button className="h-11" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
-            <Button className="h-11" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
+        <div className="space-y-4 rounded-2xl border border-dashed border-border p-4 md:p-6">
+          <div className="space-y-1">
+            <h2 className="font-medium">Start {active.name} with a starter pack</h2>
+            <p className="text-sm text-muted-foreground">Not sure what to use? Take a pack now and change it later.</p>
+          </div>
+          {starterPacks}
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <span className="text-sm text-muted-foreground">Or choose yourself:</span>
+            <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
+            <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
             {managerButton}
           </div>
         </div>
@@ -284,6 +310,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
             <div className="flex flex-wrap gap-2">
               <Button className="h-11 sm:h-9" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
               <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
+              <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPacks(true)}><Package className="size-4" aria-hidden="true" /> Starter packs</Button>
               {managerButton}
             </div>
           </div>
@@ -352,6 +379,17 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
           added={keys}
           onToggle={toggle}
         />
+      )}
+      {active && (
+        <Dialog open={packs} onOpenChange={setPacks}>
+          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Starter packs for {active.name}</DialogTitle>
+              <DialogDescription>Adds to your board. Nothing you have is removed.</DialogDescription>
+            </DialogHeader>
+            {starterPacks}
+          </DialogContent>
+        </Dialog>
       )}
       <MasterSubjectFormDialog
         open={creating}

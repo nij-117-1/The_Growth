@@ -7,6 +7,7 @@ import { goalProgress } from "@/features/agent-builder/lib/coach-settings";
 import { readCoachSettings } from "@/features/agent-builder/lib/coach-settings-store";
 import { readMilestones } from "@/features/learning/milestones/lib/store";
 import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
+import { PREBUILT_AGENTS } from "@/features/agent-builder/prebuilt/registry";
 import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
 import { summarize } from "@/features/activity-log/lib/entries";
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
@@ -112,6 +113,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
         }
         pages={pages.map(({ title, href, description }) => ({ title, href, description }))}
         agents={agents}
+        starterAgents={PREBUILT_AGENTS.map(({ id, name, description }) => ({ id, name, description }))}
         questPanel={questPanel}
         coach={{ on: coachOn, name: coachTitle, focus: coachSettings?.focus ?? "", topics: coachTopics.slice(-3).reverse() }}
         goal={goal}

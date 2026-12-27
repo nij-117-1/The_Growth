@@ -41,6 +41,7 @@ import { canvasTrimProcessor, chatSettingsProcessor, compressionProcessor } from
 import { loadSelectedTools } from "./mcp-tools";
 import { importOldMemory, readChoices } from "./memory-store";
 import { memoryProcessor, memoryTools } from "./memory-tools";
+import { memoryId } from "./skill-scope";
 import { chatFields } from "./start-form";
 import { abilitiesFor, type Abilities, type AbilityChoices } from "./memory-text";
 import { getObservability } from "./tracing";
@@ -58,6 +59,8 @@ interface BuildState {
   /** The user the runtime is for. Unset for a shared runtime, which has no memory tools. */
   username?: string;
   choices: Record<string, AbilityChoices>;
+  /** The skill whose memory the run uses. */
+  subjectId: string | null;
 }
 
 const runtimes = new Map<string, Runtime>();
@@ -88,6 +91,8 @@ async function oldWorkingMemory(agentId: string, username: string): Promise<stri
 
 /** Copies the old working memory into MEMORY.md if that has not happened yet. */
 export async function prepareMemory(agentId: string, username: string): Promise<void> {
+  // A skill's own folder starts empty. The old memory belongs to the agent's original folder.
+  if (agentId.includes("@")) return;
   try {
     await importOldMemory(username, agentId, () => oldWorkingMemory(agentId, username));
   } catch (error) {
@@ -101,11 +106,12 @@ function settingsProcessors(fields: ReturnType<typeof chatFields>) {
 }
 
 /** The memory, profile and dashboard tools and context this agent has for this user. */
-async function memoryParts(config: AgentConfig, username: string | undefined, choices: Record<string, AbilityChoices>) {
+async function memoryParts(config: AgentConfig, username: string | undefined, choices: Record<string, AbilityChoices>, subjectId: string | null) {
   const on: Abilities = abilitiesFor(config, choices[config.id]).on;
   if (!username || !(on.memory || on.profile || on.dashboard)) return { tools: {}, processors: [] };
-  if (on.memory) await prepareMemory(config.id, username);
-  const context = { username, agentId: config.id, agentName: config.name, on };
+  const folder = memoryId(config.id, subjectId, (await getMasterSubjectScope(username)).legacyId);
+  if (on.memory) await prepareMemory(folder, username);
+  const context = { username, agentId: folder, agentName: config.name, on };
   return { tools: memoryTools(context), processors: [memoryProcessor(context)] };
 }
 
@@ -182,7 +188,7 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
     subAgents[subAgentKey(sub)] = await buildAgent(sub, state, true);
   }
 
-  const memory = config.persona ? { tools: {}, processors: [] } : await memoryParts(config, state.username, state.choices);
+  const memory = config.persona ? { tools: {}, processors: [] } : await memoryParts(config, state.username, state.choices, state.subjectId);
   const agent = new Agent({
     id: config.id,
     name: config.name,
@@ -228,13 +234,13 @@ function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig
 }
 
 /** A prebuilt agent uses the tools defined in code, bound to the user it runs for. */
-async function buildPrebuilt(config: AgentConfig, username: string, choices: Record<string, AbilityChoices>): Promise<Agent> {
+async function buildPrebuilt(config: AgentConfig, username: string, choices: Record<string, AbilityChoices>, subjectId: string | null): Promise<Agent> {
   const definition = await findAgentDefinition(config.id, username);
   if (!definition) throw new Error("This agent no longer exists.");
   if (!config.model || !config.apiKey) {
     throw new Error(NO_MODEL);
   }
-  const memory = await memoryParts(config, username, choices);
+  const memory = await memoryParts(config, username, choices, subjectId);
   return new Agent({
     id: config.id,
     name: config.name,
@@ -285,23 +291,25 @@ function usesUserFiles(config: AgentConfig, agents: Map<string, AgentConfig>, se
 
 /**
  * `username` is the person the run is for. Agents that use memory, profile or
- * dashboard get a runtime per user; the others are shared.
+ * dashboard get a runtime per user and skill; the others are shared. `subjectId`
+ * is that skill, and defaults to the user's active one.
  */
-export async function getAgentRuntime(config: AgentConfig, username?: string): Promise<Mastra> {
+export async function getAgentRuntime(config: AgentConfig, username?: string, subjectId?: string): Promise<Mastra> {
   const agents = new Map((await listAgents()).map((agent) => [agent.id, agent]));
   agents.set(config.id, config);
 
   const user = config.owner ?? (usesUserFiles(config, agents) ? username : undefined);
   const choices = user ? await readChoices(user) : {};
   const signature = `${fingerprint(config, agents)}|${JSON.stringify(choices)}`;
-  const key = user ? `${config.id}:${user}` : config.id;
+  const skill = user ? (subjectId ?? (await getMasterSubjectScope(user)).activeId) : null;
+  const key = user ? `${config.id}:${user}:${skill ?? ""}` : config.id;
   const cached = runtimes.get(key);
   if (cached && cached.fingerprint === signature) return cached.mastra;
 
-  const state: BuildState = { agents, built: new Map(), clients: [], username: user, choices };
+  const state: BuildState = { agents, built: new Map(), clients: [], username: user, choices, subjectId: skill };
   try {
     if (config.personal) state.built.set(config.id, buildPersonal({ ...config, personal: config.personal }));
-    else if (config.owner) state.built.set(config.id, await buildPrebuilt(config, config.owner, choices));
+    else if (config.owner) state.built.set(config.id, await buildPrebuilt(config, config.owner, choices, skill));
     else await buildAgent(config, state, false);
   } catch (error) {
     await disconnectAll(state.clients);
@@ -320,7 +328,7 @@ export async function getAgentRuntime(config: AgentConfig, username?: string): P
 }
 
 /** The agent instance that owns a config's runs, for streaming, resuming and listing. */
-export async function getRuntimeAgent(config: AgentConfig, username?: string) {
-  const mastra = await getAgentRuntime(config, username);
+export async function getRuntimeAgent(config: AgentConfig, username?: string, subjectId?: string) {
+  const mastra = await getAgentRuntime(config, username, subjectId);
   return mastra.getAgentById(config.id);
 }

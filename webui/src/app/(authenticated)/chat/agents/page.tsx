@@ -11,8 +11,10 @@ import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { importPersonas } from "@/features/agent-builder/lib/personal-import";
 import { loadPersonalChatOptions, loadPrebuiltChatOptions } from "@/features/agent-builder/lib/prebuilt-chat-options";
 import { chatFields } from "@/features/agent-builder/lib/start-form";
+import { agentsInSkill } from "@/features/agent-builder/lib/skill-scope-store";
 import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +26,8 @@ export default async function AgentChatPage() {
   await importPersonas(identity.username);
   const prebuilt = await loadPrebuiltChatOptions(identity.username);
   const personal = await loadPersonalChatOptions(identity.username);
-  const options: ChatAgentOption[] = [
-    ...prebuilt,
+  const [inSkill, { activeId }] = await Promise.all([agentsInSkill(identity.username), getMasterSubjectScope(identity.username)]);
+  const others: ChatAgentOption[] = [
     ...personal.options,
     ...agents.map(({ id, name, model, memoryEnabled, description, starters, startForm, updatedAt, persona }) => ({
       updatedAt,
@@ -42,12 +44,14 @@ export default async function AgentChatPage() {
     })),
     ...remoteAgents.map(({ id, name }) => ({ id, name, model: "A2A", memoryEnabled: false, kind: "a2a" as const })),
   ];
+  // Prebuilt ones turned off here stay listed while they have chats in this skill, so those can be read.
+  const options = [...prebuilt, ...others.filter((agent) => inSkill(agent.id))];
 
   // The authenticated layout pads <main>; cancel that so the chat fills the window.
   return (
     <div className="-mx-4 -my-6 h-[calc(100svh-var(--navbar-height)-var(--chat-bar,0px))] max-md:h-[calc(100dvh-var(--navbar-height)-var(--chat-bar,0px)-1px)] sm:-mx-6 sm:-my-8 md:-mx-8 lg:-mx-12">
       <SetPageTitle title="Chat" />
-      <ChatWorkspace agents={options} defaultAgentId={personal.defaultAgentId} canEditAgents={identity.groups?.includes("admin") ?? false} />
+      <ChatWorkspace key={activeId ?? "none"} agents={options} defaultAgentId={personal.defaultAgentId} canEditAgents={identity.groups?.includes("admin") ?? false} />
     </div>
   );
 }

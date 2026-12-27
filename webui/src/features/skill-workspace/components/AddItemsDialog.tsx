@@ -2,7 +2,7 @@
 
 /** Picks apps and agents for one skill. Each row adds or removes at once, so several can be chosen. */
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -39,14 +39,12 @@ export function AddItemsDialog({ tab, onTabChange, skillName, apps, agents, agen
   // Added items leave the catalogue. Removing them from the board (×) puts them back.
   const source = (tab === "agents" ? agents : apps).filter((entry) => !added.includes(entry.key));
   const onBoardCount = (tab === "agents" ? agents : apps).length - source.length;
-  // Learning and Practice first, because they are what a skill is built from.
-  const rank = (label: string) => (label === "Learning" ? 0 : label === "Practice" ? 1 : 2);
-  const areas = ["All", ...[...new Set(apps.map((app) => app.label))].sort((a, b) => rank(a) - rank(b))];
+  // Apps arrive in catalogue order, so the categories and their contents need no sorting here.
+  const areas = ["All", ...new Set(apps.map((app) => app.label))];
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = source
     .filter((entry) => tab === "agents" || area === "All" || entry.label === area)
-    .filter((entry) => words.every((word) => `${entry.title} ${entry.description} ${entry.label}`.toLowerCase().includes(word)))
-    .sort((a, b) => rank(a.label) - rank(b.label));
+    .filter((entry) => words.every((word) => `${entry.title} ${entry.description} ${entry.label} ${entry.also ?? ""}`.toLowerCase().includes(word)));
   const shownKeys = shown.map((entry) => entry.key);
   // Items of this tab already on the board, whether or not the catalogue still lists them.
   const onBoardKeys = added.filter((key) => key.startsWith(tab === "agents" ? "agent:" : "app:"));
@@ -68,7 +66,7 @@ export function AddItemsDialog({ tab, onTabChange, skillName, apps, agents, agen
         </div>
         <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${tab ?? "apps"}`} aria-label={`Search ${tab ?? "apps"}`} className="h-11" />
         {tab === "apps" && (
-          <div className="flex shrink-0 gap-2 overflow-x-auto p-0.5" role="group" aria-label="Filter by area">
+          <div className="flex shrink-0 gap-2 overflow-x-auto p-0.5" role="group" aria-label="Filter by category">
             {areas.map((value) => (
               <button key={value} type="button" aria-pressed={area === value} onClick={() => setArea(value)} className={cn(chip, "shrink-0", area === value ? "border-primary bg-primary/10" : "border-border text-muted-foreground")}>
                 {value}
@@ -102,10 +100,17 @@ export function AddItemsDialog({ tab, onTabChange, skillName, apps, agents, agen
           </Button>
         </div>
         <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-0.5">
-          {shown.map((entry) => {
+          {shown.map((entry, i) => {
             const on = added.includes(entry.key);
+            const heading = entry.group && (entry.group !== shown[i - 1]?.group || entry.label !== shown[i - 1]?.label);
             return (
-              <li key={entry.key} className="flex items-center gap-3 rounded-xl border border-border p-3">
+              <Fragment key={entry.key}>
+              {heading && (
+                <li className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:pt-0">
+                  {area === "All" ? `${entry.label}: ${entry.group}` : entry.group}
+                </li>
+              )}
+              <li className="flex items-center gap-3 rounded-xl border border-border p-3">
                 <entry.icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">{entry.title} <AreaLabel label={entry.label} /></p>
@@ -116,6 +121,7 @@ export function AddItemsDialog({ tab, onTabChange, skillName, apps, agents, agen
                   {on ? "Added" : "Add"}
                 </Button>
               </li>
+              </Fragment>
             );
           })}
         </ul>

@@ -90,7 +90,7 @@ export async function deletePersonalAgent(id: string): Promise<Result> {
   return attempt(async () => {
     if (!(await findPersonal(username, id))) throw new Error("This agent no longer exists.");
     // Chats first: if this stops half way, the agent is still there to delete again.
-    for (const thread of await listOwnedThreads(id, username)) await deleteOwnedThread(id, thread.id, username);
+    for (const thread of await listOwnedThreads(id, username, { allSkills: true })) await deleteOwnedThread(id, thread.id, username);
     await updatePersonalState(username, (current) => ({
       ...current,
       agents: current.agents.filter((agent) => agent.id !== id),

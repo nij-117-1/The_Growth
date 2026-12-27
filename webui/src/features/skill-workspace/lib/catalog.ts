@@ -1,6 +1,7 @@
 /** Turns the app's navigation index and the user's agents into cards that can be added. Client-safe. */
 import { Bot, FileText, type LucideIcon } from "lucide-react";
-import { areaGroups, buildSearchIndex, locate, type SearchablePage } from "@/features/navigation/lib/nav-index";
+import { APP_PLACES, FOLDED_APPS, HIDDEN_APPS, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
+import { areaGroups, buildSearchIndex, type SearchablePage } from "@/features/navigation/lib/nav-index";
 import { visibleAreaLinks } from "@/features/navigation/lib/area-links";
 import { agentKey, appKey } from "./items";
 
@@ -16,8 +17,12 @@ export interface CatalogEntry {
   title: string;
   description: string;
   href: string;
-  /** The identification label: the area the app belongs to, or "Agent". */
+  /** The identification label: the catalogue category, or "Agent". */
   label: string;
+  /** Position inside the category. Agents have none. */
+  group?: AppGroup;
+  /** Names of the tabs folded into this app, so searching for one finds it. */
+  also?: string;
   icon: LucideIcon;
 }
 
@@ -41,6 +46,7 @@ export function isApp(href: string): boolean {
 /** A board entry saved for something that is no longer listed as an app. It stays on disk, hidden. */
 export const isRetiredKey = (key: string) => key.startsWith("app:") && !isApp(key.slice("app:".length));
 
+/** Every app page in catalogue order, including folded and hidden ones that a board may hold. */
 export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
   const links = visibleAreaLinks(false);
   const icons = new Map<string, LucideIcon>();
@@ -48,19 +54,26 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
     icons.set(link.href, link.icon);
     for (const group of areaGroups(link, false)) for (const item of group.items) icons.set(item.href, item.icon);
   }
-  return buildSearchIndex(false, pages)
-    .filter((entry) => isApp(entry.href))
+  const found = buildSearchIndex(false, pages).filter((entry) => isApp(entry.href));
+  const titles = new Map(found.map((entry) => [entry.href, entry.title]));
+  const position = (href: string) => APP_PLACES.get(href)?.position ?? APP_PLACES.size;
+  return found
+    .sort((a, b) => position(a.href) - position(b.href))
     .map((entry) => {
-      const path = entry.href.split("?")[0];
-      const area = locate(path, false).area;
+      const also = Object.entries(FOLDED_APPS)
+        .filter(([, parent]) => parent === entry.href)
+        .map(([child]) => titles.get(child) ?? "")
+        .join(" ")
+        .trim();
       return {
         key: appKey(entry.href),
         title: entry.title,
         description: entry.description,
         href: entry.href,
-        // Pages outside every area route keep the menu that lists them, for example "My Skills".
-        label: area?.label ?? (["Pages", "Areas"].includes(entry.area) ? "App" : entry.area),
-        icon: icons.get(entry.href) ?? area?.icon ?? FileText,
+        label: entry.category ?? OTHER_CATEGORY,
+        group: APP_PLACES.get(entry.href)?.group,
+        also: also || undefined,
+        icon: icons.get(entry.href) ?? visibleAreaLinks(false).find((link) => entry.href.startsWith(`${link.href}/`))?.icon ?? FileText,
       };
     });
 }
@@ -101,7 +114,14 @@ export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
     byKey.set(appKey(href), agent);
     replaced.set(agent.key, [...(replaced.get(agent.key) ?? []), appKey(href)]);
   }
-  return { apps: apps.filter((app) => byKey.get(app.key) === app), byKey, replaced };
+  for (const [child, parent] of Object.entries(FOLDED_APPS)) {
+    const entry = byKey.get(appKey(parent));
+    if (!entry || !byKey.has(appKey(child)) || byKey.get(appKey(child)) === entry) continue;
+    byKey.set(appKey(child), entry);
+    replaced.set(entry.key, [...(replaced.get(entry.key) ?? []), appKey(child)]);
+  }
+  const offered = apps.filter((app) => byKey.get(app.key) === app && !HIDDEN_APPS.has(app.href));
+  return { apps: offered, byKey, replaced };
 }
 
 export function buildAgents(agents: WorkspaceAgent[]): CatalogEntry[] {

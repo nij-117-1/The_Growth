@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { deletePersonalAgent, duplicatePersonalAgent, setDefaultAgent } from "../../actions/personal-actions";
 import type { PersonalAgent } from "../../lib/personal-model";
+import { SkillsButton } from "../skills-button";
 import { TwoTapDeleteButton } from "../two-tap-delete-button";
 
 const ICON = "size-11 md:size-8";
@@ -42,6 +43,7 @@ export function PersonalCard({ agent, isDefault, onEdit }: { agent: PersonalAgen
             <MessageSquare aria-hidden="true" /> Chat
           </Link>
         </Button>
+        <SkillsButton agentId={agent.id} name={agent.name} />
         <Button variant="ghost" size="icon" className={ICON} onClick={onEdit} aria-label={`Edit ${agent.name}`} title="Edit">
           <Pencil />
         </Button>

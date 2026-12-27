@@ -1,0 +1,188 @@
+/**
+ * The app catalogue: which category each app sits in, and where. The order here is the order
+ * people see. The catalogue, the Add apps window and search all read this file, so to move or
+ * rename an app, edit it here only. Page addresses never change. Client-safe.
+ */
+
+export const APP_GROUPS = ["Start here", "Learn", "Practise", "Check", "Tools"] as const;
+export type AppGroup = (typeof APP_GROUPS)[number];
+
+/** An address, or an address with the name the catalogue and search should use. */
+type Item = string | readonly [href: string, title: string];
+
+interface Category {
+  title: string;
+  apps: Partial<Record<AppGroup, readonly Item[]>>;
+}
+
+export const APP_CATEGORIES: readonly Category[] = [
+  {
+    title: "Think",
+    apps: {
+      "Start here": [["/gym/think", "Think Drills"], "/practice/puzzle", "/gym/think/bias"],
+      Learn: ["/gym/think/maths"],
+      Practise: [
+        "/gym/session", "/practice/riddle", "/gym/think/codes", "/gym/think/codes/signals", "/practice/observation-trainer",
+        "/practice/foresight-trainer", "/practice/battleground", "/practice/simulator", "/practice/guess-game", "/gym/think/focus-session",
+      ],
+      Tools: ["/gym/think/decisions"],
+    },
+  },
+  {
+    title: "Communicate",
+    apps: {
+      "Start here": ["/practice/clarity-trainer", "/practice/extempore", "/people/hard-talk"],
+      Practise: [
+        "/practice/confidence-builder", "/practice/debate", "/practice/negotiation", "/practice/executive-eq", "/practice/joke-coach",
+        "/gym/feel/talk", "/path/situations", "/chat/rooms",
+      ],
+    },
+  },
+  {
+    title: "Language",
+    apps: {
+      "Start here": [["/linguistic/today", "Daily Language Lesson"], "/linguistic/words", ["/linguistic/everyday", "Everyday Phrases"]],
+      Learn: [
+        "/linguistic/sounds", ["/linguistic/patterns", "Sentence Patterns"], "/linguistic/word-of-the-day",
+        "/linguistic/sentence-of-the-day", "/linguistic/snap",
+      ],
+      Practise: [["/linguistic/numbers", "Numbers by Ear"], "/linguistic/overheard", ["/linguistic/roleplay", "Language Roleplay"]],
+      Check: [
+        ["/linguistic/language-tester", "Language Quiz"], "/linguistic/language-tester/fib",
+        ["/linguistic/language-tester/challenge", "Translation Challenge"],
+      ],
+    },
+  },
+  {
+    title: "Create",
+    apps: {
+      "Start here": [["/gym/create", "Creative Exercises"], "/gym/create/idea-gym", ["/gym/studio", "Craft Studios"]],
+      Practise: [
+        "/gym/create/mixer", "/learning/story-sayer", "/practice/daily-task", "/gym/studio/figure-timer",
+        "/gym/studio/colour-trainer", "/gym/studio/ear-trainer", "/gym/studio/rhythm-trainer",
+      ],
+      Check: ["/practice/visual-feedback"],
+      Tools: ["/gym/studio/metronome", "/gym/studio/chord-player", "/gym/studio/recorder"],
+    },
+  },
+  {
+    title: "Learn",
+    apps: {
+      "Start here": [["/learning/roadmap", "Study Plan"], "/learning/adaptive-tutor", "/learning/key-points"],
+      Learn: [
+        "/learning/course-builder", "/learning/knowledge-map", "/learning/how-to-be-1-percent", "/learning/topic-of-the-day",
+        "/learning/resource-suggestor", "/learning/trends", "/learning/arxiv", ["/reader", "Margin Reader"],
+      ],
+      Tools: [
+        "/learning/topic-suggestions", "/learning/pareto-topics", ["/learning/tasks", "Learning Tasks"], "/learning/milestones",
+      ],
+    },
+  },
+  {
+    title: "Remember",
+    apps: {
+      "Start here": [["/learning/memory-revision", "Spaced Revision"], ["/gym/memory", "Memory Drills"], "/gym/memory/palace"],
+      Practise: ["/learning/memory-helper", "/learning/memory-questions"],
+      Check: ["/learning/memory-quiz"],
+    },
+  },
+  {
+    title: "Test yourself",
+    apps: {
+      "Start here": ["/practice/mcq", "/practice/grader", "/path/mastery"],
+      Practise: ["/practice/theoretical", "/learning/challenges"],
+      Check: [["/gym/check", "Brain Check-in"], "/path/scores"],
+      Tools: ["/practice/expert-answer", "/practice/solve-mcq"],
+    },
+  },
+  {
+    title: "Wellbeing",
+    apps: {
+      "Start here": [["/gym/feel", "Feeling Exercises"], "/gym/feel/stress", ["/body", "Body Basics"]],
+      Practise: [
+        "/gym/feel/pause", "/gym/feel/wait", "/gym/feel/bounce-back", "/body/sleep", ["/body/timer", "Exercise Timers"],
+        "/practice/martial-arts",
+      ],
+      Check: ["/gym/feel/check-in", "/gym/feel/patterns", "/path/recovery"],
+      Tools: ["/learning/motivation", "/tools/food-diary", "/tools/nutrition", "/tools/ingredients", "/tools/recipe-finder"],
+    },
+  },
+  {
+    title: "Work and money",
+    apps: {
+      "Start here": ["/career", ["/career/cv", "CV Builder"], ["/money", "Money First Step"]],
+      Learn: ["/career/choose", ["/money/practice", "Money Practice Month"]],
+      Practise: ["/practice/interview", ["/learning/projects", "Project Recommender"]],
+      Tools: [["/money/budget", "Budget"], ["/money/calculators", "Money Calculators"], "/path/known"],
+    },
+  },
+  {
+    title: "Organise",
+    apps: {
+      "Start here": ["/tasks", "/tasks/daily-schedule", "/notes"],
+      Check: ["/growth/review", "/growth/log"],
+      Tools: [
+        "/tasks/reminders", "/tasks/counters", "/tasks/promise-land", "/people/promises", "/practice/practice-log",
+        "/path/map", "/path/coach", "/tools/trip-checklist",
+      ],
+    },
+  },
+  {
+    title: "Utilities",
+    apps: {
+      "Start here": ["/tools/web-search", "/tools/diagram", "/tools/vision"],
+      Tools: [
+        "/tools/charts", "/tools/markdown-viewer", "/tools/live-transcription", "/tools/text-to-speech", "/tools/ai-detector",
+        ["/tools/rss/viewer", "RSS Reader"],
+      ],
+    },
+  },
+];
+
+/** Where pages an admin added, and anything not listed above, appear. */
+export const OTHER_CATEGORY = "Other";
+
+/**
+ * Tabs and set-up screens of another app. The catalogue offers only the parent; search still
+ * finds both. A board that saved one of these shows the parent.
+ */
+export const FOLDED_APPS: Record<string, string> = {
+  "/learning/knowledge-map?tool=skills": "/learning/knowledge-map",
+  "/learning/tasks?tool=guide": "/learning/tasks",
+  "/learning/roadmap?tool=daily-plan": "/learning/roadmap",
+  "/learning/roadmap?tool=now": "/learning/roadmap",
+  "/learning/projects?tool=blueprint": "/learning/projects",
+  "/learning/projects?tool=ideas": "/learning/projects",
+  "/learning/adaptive-tutor?tool=prompts": "/learning/adaptive-tutor",
+  "/learning/topic-suggestions?tool=subtopics": "/learning/topic-suggestions",
+  "/learning/memory-revision/sets": "/learning/memory-revision",
+  "/linguistic/roleplay/roles": "/linguistic/roleplay",
+  "/tools/rss/manager": "/tools/rss/viewer",
+  "/learning/motivation/quote": "/learning/motivation",
+  "/learning/motivation/reflect": "/learning/motivation",
+};
+
+/** Overviews, history and set-up: not offered as apps. A board that already saved one keeps it. */
+export const HIDDEN_APPS: ReadonlySet<string> = new Set([
+  "/gym", "/gym/work", "/gym/progress", "/growth", "/path", "/start", "/learning/sessions",
+]);
+
+export interface AppPlace {
+  category: string;
+  group: AppGroup;
+  /** Set only when the catalogue renames the app. */
+  title?: string;
+  /** Sort order across the whole catalogue. */
+  position: number;
+}
+
+export const APP_PLACES: ReadonlyMap<string, AppPlace> = new Map(
+  APP_CATEGORIES.flatMap((category) =>
+    APP_GROUPS.flatMap((group) =>
+      (category.apps[group] ?? []).map((item) => {
+        const [href, title] = typeof item === "string" ? [item, undefined] : item;
+        return [href, { category: category.title, group, title }] as const;
+      }),
+    ),
+  ).map(([href, place], position) => [href, { ...place, position }] as const),
+);

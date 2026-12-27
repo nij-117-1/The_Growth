@@ -17,15 +17,6 @@ import {
   LayoutDashboard,
   Network,
   Puzzle,
-  Wallet,
-  PiggyBank,
-  MessagesSquare,
-  HeartPulse,
-  HeartHandshake,
-  Compass,
-  Calculator,
-  Briefcase,
-  BedDouble,
   ScrollText,
   ShieldCheck,
   Sprout,
@@ -38,6 +29,7 @@ import { AREAS, type NavGroup } from "@/config/navigation-areas";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
 import { isAdminHref } from "./pins";
 import { PAGE_DESCRIPTIONS } from "./page-descriptions";
+import { APP_PLACES } from "./app-categories";
 import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "./area-links";
 
 const GROWTH_GROUPS: NavGroup[] = [
@@ -55,13 +47,6 @@ export const TASKS_TOOL_ITEMS = [
   { label: "Reminders", href: "/tasks/reminders", icon: Bell },
   { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },
   { label: "Daily Schedule", href: "/tasks/daily-schedule", icon: CalendarClock },
-];
-
-const SKILLS_GROUPS: NavGroup[] = [
-  { label: "Body", items: [{ label: "Body", href: "/body", icon: HeartPulse }, { label: "Sleep", href: "/body/sleep", icon: BedDouble }, { label: "Timers", href: "/body/timer", icon: Timer }] },
-  { label: "People", items: [{ label: "Hard conversation", href: "/people/hard-talk", icon: MessagesSquare }, { label: "Promises", href: "/people/promises", icon: HeartHandshake }] },
-  { label: "Money", items: [{ label: "Money", href: "/money", icon: Wallet }, { label: "Practice month", href: "/money/practice", icon: CalendarClock }, { label: "Calculators", href: "/money/calculators", icon: Calculator }, { label: "Budget", href: "/money/budget", icon: PiggyBank }] },
-  { label: "Career", items: [{ label: "Job board", href: "/career", icon: Briefcase }, { label: "CV", href: "/career/cv", icon: ScrollText }, { label: "Choose a skill", href: "/career/choose", icon: Compass }] },
 ];
 
 const TASKS_GROUPS: NavGroup[] = [{ items: [{ label: "Task list", href: "/tasks", icon: CheckSquare }, ...TASKS_TOOL_ITEMS] }];
@@ -156,6 +141,8 @@ export interface SearchEntry {
   /** Area name shown beside the result. */
   area: string;
   description: string;
+  /** Catalogue category, when the page is a listed app. */
+  category?: string;
 }
 
 /** Real pages that no menu lists (they are opened from their area), so search can still find them. */
@@ -196,6 +183,18 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Tools", "RSS Viewer", "/tools/rss/viewer"],
   ["Chat", "Chat agents", "/chat/agents"],
   ["Chat", "Chat rooms", "/chat/rooms"],
+  ["Body", "Body", "/body"],
+  ["Body", "Sleep", "/body/sleep"],
+  ["Body", "Timers", "/body/timer"],
+  ["People", "Hard conversation", "/people/hard-talk"],
+  ["People", "Promises", "/people/promises"],
+  ["Money", "Money", "/money"],
+  ["Money", "Practice month", "/money/practice"],
+  ["Money", "Calculators", "/money/calculators"],
+  ["Money", "Budget", "/money/budget"],
+  ["Career", "Job board", "/career"],
+  ["Career", "CV", "/career/cv"],
+  ["Career", "Choose a skill", "/career/choose"],
 ];
 
 export interface SearchablePage {
@@ -233,9 +232,15 @@ export function buildSearchIndex(isAdmin: boolean, pages: SearchablePage[]): Sea
     if (!isAdmin && isAdminHref(page.href)) continue;
     add(page.title, page.href, "Pages", page.description);
   }
-  return [...byHref.values()].map((entry) =>
-    entry.description ? entry : { ...entry, description: PAGE_DESCRIPTIONS[entry.href]?.[0] ?? "" }
-  );
+  return [...byHref.values()].map((entry) => {
+    const place = APP_PLACES.get(entry.href);
+    return {
+      ...entry,
+      title: place?.title ?? entry.title,
+      category: place?.category,
+      description: entry.description || (PAGE_DESCRIPTIONS[entry.href]?.[0] ?? ""),
+    };
+  });
 }
 
 /** Every word of the query must appear; title matches rank first. */
@@ -245,7 +250,7 @@ export function searchEntries(entries: SearchEntry[], query: string): SearchEntr
   const scored: { entry: SearchEntry; score: number }[] = [];
   for (const entry of entries) {
     const title = entry.title.toLowerCase();
-    const text = `${title} ${entry.area.toLowerCase()} ${entry.description.toLowerCase()}`;
+    const text = `${title} ${entry.area.toLowerCase()} ${entry.category?.toLowerCase() ?? ""} ${entry.description.toLowerCase()}`;
     if (!words.every((word) => text.includes(word))) continue;
     const score = title.startsWith(words[0]) ? 0 : words.every((word) => title.includes(word)) ? 1 : 2;
     scored.push({ entry, score });
