@@ -272,14 +272,6 @@ export const pages: Page[] = [
     tags: ["practice", "assessment", "grading", "feedback", "education"]
   },
   {
-    id: "conceptual-bridge",
-    title: "Conceptual Bridge Builder",
-    description: "Connect two seemingly unrelated concepts through deep structural analogies.",
-    href: "/chat/agents?agent=builtin-bridge",
-    category: "Learning",
-    tags: ["practice", "analogy", "reasoning", "learning", "education"]
-  },
-  {
     id: "puzzle",
     title: "Puzzle Generator",
     description: "Sharpen your reasoning with a fresh puzzle, hints when you are stuck, and feedback on your logic.",
@@ -632,22 +624,6 @@ export const pages: Page[] = [
     tags: ["learning", "tutor", "prompts", "templates", "education"]
   },
   {
-    id: "explainer",
-    title: "Explainer",
-    description: "AI-powered tools for explaining, simplifying, and mastering any topic.",
-    href: "/chat/agents?agent=builtin-explain",
-    category: "Education",
-    tags: ["learning", "explainer", "tutorial", "study", "education"]
-  },
-  {
-    id: "explainer-quick-explain",
-    title: "Quick Explain",
-    description: "Get a structured explanation of any topic, tuned to your expertise level.",
-    href: "/chat/agents?agent=builtin-explain",
-    category: "Education",
-    tags: ["learning", "explainer", "explain", "study", "education"]
-  },
-  {
     id: "course-builder",
     title: "Course Builder",
     description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
@@ -662,22 +638,6 @@ export const pages: Page[] = [
     href: "/learning/key-points",
     category: "Education",
     tags: ["learning", "key points", "concepts", "study", "education"]
-  },
-  {
-    id: "explainer-feynman",
-    title: "Feynman Explainer",
-    description: "Simplify jargon-heavy concepts with child-friendly metaphors and analogies.",
-    href: "/chat/agents?agent=builtin-feynman",
-    category: "Education",
-    tags: ["learning", "explainer", "feynman", "simplify", "study", "education"]
-  },
-  {
-    id: "explainer-socratic",
-    title: "Socratic Mentor",
-    description: "Guided questions and hints that lead you to the crux of a topic, without giving the answer away.",
-    href: "/chat/agents?agent=builtin-socratic",
-    category: "Education",
-    tags: ["learning", "explainer", "socratic", "questions", "study", "education"]
   },
   {
     id: "resource-suggestor",
@@ -760,28 +720,12 @@ export const pages: Page[] = [
     tags: ["learning", "focus", "next-step", "study", "education"]
   },
   {
-    id: "language-profiles",
-    title: "Language Profiles",
-    description: "Set the native and target language pair used by every language tool.",
-    href: "/linguistic/language-profiles",
-    category: "Education",
-    tags: ["linguistic", "language", "profile", "settings", "education"]
-  },
-  {
     id: "confidence-builder",
     title: "Confidence Builder",
     description: "Take small, real-world steps to feel more confident. Rate your confidence before and after each task.",
     href: "/practice/confidence-builder",
     category: "Practice",
     tags: ["practice", "confidence", "communication", "habits"]
-  },
-  {
-    id: "chat",
-    title: "Chat",
-    description: "Chat with the Assistant, a Tutor, your own agents and shared ones. Saved conversations are kept.",
-    href: "/chat",
-    category: "Tools",
-    tags: ["chat", "agent", "persona", "chatbot", "tutor", "assistant"]
   },
   {
     id: "reminders",
@@ -830,14 +774,6 @@ export const pages: Page[] = [
     href: "/tools/web-search",
     category: "Tools",
     tags: ["tools", "search", "web", "research"]
-  },
-  {
-    id: "rss",
-    title: "RSS Reader",
-    description: "Follow blogs and news sites and read their new posts in one quiet place.",
-    href: "/tools/rss",
-    category: "Tools",
-    tags: ["tools", "rss", "feeds", "reading"]
   },
   {
     id: "gym-today",

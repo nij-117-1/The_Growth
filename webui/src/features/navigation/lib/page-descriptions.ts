@@ -14,6 +14,10 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/settings/quest": ["Turn the Quest system and its game-like look on or off.", "quest mode game solo leveling level xp theme interface switch"],
   "/growth/log": ["Everything you have completed, as a plain overview or as quests.", "activity history done record xp level"],
   "/reader": ["Read PDFs on any device, highlight them and write in the margin.", "pdf book document annotate notes reading paper file"],
+  "/chat": ["Chat with the Assistant, a Tutor, your own agents and shared ones. Saved conversations are kept.", "chat agent persona chatbot tutor assistant"],
+  "/chat/agents?agent=builtin-explain": ["AI-powered tools for explaining, simplifying, and mastering any topic.", "explain explainer understand tutorial study"],
+  "/linguistic/language-profiles": ["Set the native and target language pair used by every language tool.", "linguistic language profile settings"],
+  "/tools/rss": ["Follow blogs and news sites and read their new posts in one quiet place.", "rss feeds news reading"],
   "/tasks/promise-land": ["Write goals and promises to yourself, and draw one when you need focus.", "motivation vision commitment resolution"],
 
   "/path/mastery": ["Prove your field topic by topic: AI cross-examination, a mistake book and source checks.", "master expert authority dominate field examine quiz me weak spots know deeply"],

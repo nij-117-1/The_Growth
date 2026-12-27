@@ -21,8 +21,25 @@ export interface CatalogEntry {
   icon: LucideIcon;
 }
 
-/** Menus and management screens, not something to practise with. */
-const NOT_APPS = new Set(["/dashboard", "/learning", "/learning/tools", "/practice", "/linguistic", "/tools", "/agent-builder", "/admin"]);
+/** Menus, set-up screens and links that only redirect: not something to practise with. */
+const NOT_APPS = new Set([
+  "/dashboard", "/learning", "/learning/tools", "/practice", "/linguistic", "/tools",
+  "/linguistic/language-profiles", "/chat", "/tools/rss", "/tools/brain-dump",
+]);
+
+/**
+ * Whole sections left out, whatever the query string: management screens, chat agents (they are on
+ * the Agents tab) and the old Explain app, which now redirects to those agents.
+ */
+const NOT_APP_SECTIONS = ["/settings", "/admin", "/agent-builder", "/chat/agents", "/learning/explainer"];
+
+export function isApp(href: string): boolean {
+  const path = href.split("?")[0];
+  return !NOT_APPS.has(href) && !NOT_APP_SECTIONS.some((section) => path === section || path.startsWith(`${section}/`));
+}
+
+/** A board entry saved for something that is no longer listed as an app. It stays on disk, hidden. */
+export const isRetiredKey = (key: string) => key.startsWith("app:") && !isApp(key.slice("app:".length));
 
 export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
   const links = visibleAreaLinks(false);
@@ -32,7 +49,7 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
     for (const group of areaGroups(link, false)) for (const item of group.items) icons.set(item.href, item.icon);
   }
   return buildSearchIndex(false, pages)
-    .filter((entry) => !NOT_APPS.has(entry.href) && !entry.href.startsWith("/settings") && !entry.href.startsWith("/admin"))
+    .filter((entry) => isApp(entry.href))
     .map((entry) => {
       const path = entry.href.split("?")[0];
       const area = locate(path, false).area;

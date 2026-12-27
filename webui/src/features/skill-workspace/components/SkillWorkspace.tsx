@@ -19,7 +19,7 @@ import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
 import { setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
-import { buildAgents, buildApps, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
+import { buildAgents, buildApps, isRetiredKey, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
 import { CoachPanel } from "./CoachPanel";
@@ -53,9 +53,10 @@ interface Props {
 export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, coach, goal, activityWeek, pages, agents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
+  const [saved, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
     setItems(current, change.keys, change.on),
   );
+  const keys = saved.filter((key) => !isRetiredKey(key));
   const [picker, setPicker] = useState<PickerTab | null>(null);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
