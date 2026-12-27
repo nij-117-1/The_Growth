@@ -108,7 +108,7 @@ const PAGE_KEY_ALIASES: Record<string, string> = {
   "/chat/agents": "/chat",
 };
 
-/** Turns a raw path into a stable page key ("/tools/vision/"  ->  "/tools/vision"). Null if unusable. */
+/** Turns a raw path into a stable page key ("/utilities/vision/"  ->  "/utilities/vision"). Null if unusable. */
 export function normalizePagePath(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const withoutQuery = raw.split(/[?#]/)[0];

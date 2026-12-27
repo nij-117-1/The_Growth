@@ -71,7 +71,7 @@ Then set the app's environment. Keep this in each machine's `.env` (never commit
 SEARXNG_API_URL=http://127.0.0.1:8888
 ```
 
-The app reads these in `webui/src/features/tools/web-search/lib/searxng.ts` and `webui/src/features/learning/resource-suggestor/lib/web-context.ts`. The template is `webui/.env.example`. The growth app's ConfigMap is `webui/k8s/configmap.yaml`.
+The app reads these in `webui/src/features/utilities/web-search/lib/searxng.ts` and `webui/src/features/learning/resource-suggestor/lib/web-context.ts`. The template is `webui/.env.example`. The growth app's ConfigMap is `webui/k8s/configmap.yaml`.
 
 ## Expose it to other machines (optional)
 

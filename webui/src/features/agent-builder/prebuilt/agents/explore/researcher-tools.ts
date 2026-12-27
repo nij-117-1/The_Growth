@@ -4,10 +4,10 @@ import { getPaperText, searchPapers } from "@/features/learning/arxiv/lib/arxiv-
 import { parseArxivId } from "@/features/learning/arxiv/lib/arxiv-id";
 import { buildArxivQuery } from "@/features/learning/arxiv/lib/atom";
 import { searchNews } from "@/features/learning/trends/lib/news-search";
-import { fetchFeed } from "@/features/tools/rss/lib/fetch-feed";
-import { readFeeds } from "@/features/tools/rss/lib/store";
-import { searchSearxNg } from "@/features/tools/web-search/lib/searxng";
-import type { SearchRequest } from "@/features/tools/web-search/types";
+import { fetchFeed } from "@/features/utilities/rss/lib/fetch-feed";
+import { readFeeds } from "@/features/utilities/rss/lib/store";
+import { searchSearxNg } from "@/features/utilities/web-search/lib/searxng";
+import type { SearchRequest } from "@/features/utilities/web-search/types";
 import { readTool } from "../../define";
 import { clip } from "./text";
 

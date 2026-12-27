@@ -5,8 +5,8 @@
  * Only titles, URLs and snippets are used; no page is fetched.
  */
 import "server-only";
-import type { SearchRequest } from "@/features/tools/web-search/types";
-import { searchSearxNg } from "@/features/tools/web-search/lib/searxng";
+import type { SearchRequest } from "@/features/utilities/web-search/types";
+import { searchSearxNg } from "@/features/utilities/web-search/lib/searxng";
 import { dedupeCandidates, type SourceCandidate } from "./sources";
 
 const MAX_CANDIDATES = 12;

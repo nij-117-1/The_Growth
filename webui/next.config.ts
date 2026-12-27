@@ -36,6 +36,16 @@ const nextConfig: NextConfig = {
         destination: "/learning/topic-suggestions",
         permanent: true,
       },
+      // Utilities moved from /tools to /utilities. Old links, bookmarks, and saved boards keep working.
+      { source: "/tools/web-search/:path*", destination: "/utilities/web-search/:path*", permanent: true },
+      { source: "/tools/diagram/:path*", destination: "/utilities/diagram/:path*", permanent: true },
+      { source: "/tools/vision/:path*", destination: "/utilities/vision/:path*", permanent: true },
+      { source: "/tools/charts/:path*", destination: "/utilities/charts/:path*", permanent: true },
+      { source: "/tools/markdown-viewer/:path*", destination: "/utilities/markdown-viewer/:path*", permanent: true },
+      { source: "/tools/live-transcription/:path*", destination: "/utilities/live-transcription/:path*", permanent: true },
+      { source: "/tools/text-to-speech/:path*", destination: "/utilities/text-to-speech/:path*", permanent: true },
+      { source: "/tools/ai-detector/:path*", destination: "/utilities/ai-detector/:path*", permanent: true },
+      { source: "/tools/rss/:path*", destination: "/utilities/rss/:path*", permanent: true },
       // Brain Dump was merged into Notes.
       { source: "/tools/brain-dump/:path*", destination: "/notes", permanent: false },
       // Flexible Writer is now the prebuilt Writer agent, switched on here.

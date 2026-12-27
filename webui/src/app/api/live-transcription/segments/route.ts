@@ -8,8 +8,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { transcribeForUser } from "@/features/ai/lib/speech";
-import { appendSegment, getSession } from "@/features/tools/live-transcription/lib/store";
-import type { SegmentResponse, TranscriptSegment } from "@/features/tools/live-transcription/types";
+import { appendSegment, getSession } from "@/features/utilities/live-transcription/lib/store";
+import type { SegmentResponse, TranscriptSegment } from "@/features/utilities/live-transcription/types";
 
 export const dynamic = "force-dynamic";
 

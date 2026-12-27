@@ -1,7 +1,7 @@
 /** Web access for Deep mode: the self-hosted SearXNG instance and public pages only. Server-only. */
 import "server-only";
-import { safeGet } from "@/features/tools/rss/lib/safe-get";
-import { searchSearxNg } from "@/features/tools/web-search/lib/searxng";
+import { safeGet } from "@/features/utilities/rss/lib/safe-get";
+import { searchSearxNg } from "@/features/utilities/web-search/lib/searxng";
 import type { Web } from "./agent";
 import { htmlToText } from "./html-text";
 

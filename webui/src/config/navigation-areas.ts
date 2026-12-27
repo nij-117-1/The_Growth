@@ -42,8 +42,9 @@ import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { practiceSections } from "@/features/practice/lib/practice-sections";
 import { linguisticSections } from "@/features/linguistic/lib/linguistic-sections";
 import { toolsSections } from "@/features/tools/lib/tools-sections";
+import { utilitiesSections } from "@/features/utilities/lib/utilities-sections";
 
-export type AreaId = "learning" | "practice" | "linguistic" | "tools" | "gym" | "path" | "admin";
+export type AreaId = "learning" | "practice" | "linguistic" | "tools" | "utilities" | "gym" | "path" | "admin";
 
 export interface NavItem {
   label: string;
@@ -113,6 +114,12 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     title: "Tools",
     icon: Wrench,
     groups: groupsFromSections(toolsSections),
+  },
+
+  utilities: {
+    title: "Utilities",
+    icon: Puzzle,
+    groups: groupsFromSections(utilitiesSections),
   },
 
   path: {

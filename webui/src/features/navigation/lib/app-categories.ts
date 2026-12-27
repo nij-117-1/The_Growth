@@ -1,7 +1,8 @@
 /**
  * The app catalogue: which category each app sits in, and where. The order here is the order
  * people see. The catalogue, the Add apps window and search all read this file, so to move or
- * rename an app, edit it here only. Page addresses never change. Client-safe.
+ * rename an app, edit it here only. When an address moves, add a permanent redirect from the old
+ * one in next.config.ts, so saved boards and links keep working. Client-safe.
  */
 
 export const APP_GROUPS = ["Start here", "Learn", "Practise", "Check", "Tools"] as const;
@@ -144,10 +145,10 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Utilities",
     about: "Search, diagrams, files and speech",
     apps: {
-      "Start here": ["/tools/web-search", "/tools/diagram", "/tools/vision"],
+      "Start here": ["/utilities/web-search", "/utilities/diagram", "/utilities/vision"],
       Tools: [
-        "/tools/charts", "/tools/markdown-viewer", "/tools/live-transcription", "/tools/text-to-speech", "/tools/ai-detector",
-        ["/tools/rss/viewer", "RSS Reader"],
+        "/utilities/charts", "/utilities/markdown-viewer", "/utilities/live-transcription", "/utilities/text-to-speech", "/utilities/ai-detector",
+        ["/utilities/rss/viewer", "RSS Reader"],
       ],
     },
   },
@@ -171,7 +172,7 @@ export const FOLDED_APPS: Record<string, string> = {
   "/learning/topic-suggestions?tool=subtopics": "/learning/topic-suggestions",
   "/learning/memory-revision/sets": "/learning/memory-revision",
   "/linguistic/roleplay/roles": "/linguistic/roleplay",
-  "/tools/rss/manager": "/tools/rss/viewer",
+  "/utilities/rss/manager": "/utilities/rss/viewer",
   "/learning/motivation/quote": "/learning/motivation",
   "/learning/motivation/reflect": "/learning/motivation",
 };

@@ -6,7 +6,7 @@ import { toolsSections } from "@/features/tools/lib/tools-sections";
 
 export const metadata: Metadata = {
   title: "Tools",
-  description: "Helpers for images, writing, diagrams, charts, notes, speech, search, feeds, and food checks.",
+  description: "Helpers for notes, food, recipes, budgets, and everyday tasks. Search, diagrams, files, and speech are under Utilities.",
 };
 
 export default function ToolsPage() {
@@ -20,8 +20,8 @@ export default function ToolsPage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tools</h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          {toolCount} tools in {groupCount} groups: images and diagrams, writing and content checks, chat, notes, speech,
-          search, feeds, and food. Pick a group below.
+          {toolCount} tools in {groupCount} groups: food, recipes, and everyday life. Utilities such as search, diagrams,
+          and speech are in the Utilities area.
         </p>
         <p className="text-sm sm:text-base">
           New here?{" "}

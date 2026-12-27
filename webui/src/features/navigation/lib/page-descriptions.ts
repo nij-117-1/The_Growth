@@ -16,7 +16,8 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/chat": ["Chat with the Assistant, a Tutor, your own agents and shared ones. Saved conversations are kept.", "chat agent persona chatbot tutor assistant"],
   "/chat/agents?agent=builtin-explain": ["AI-powered tools for explaining, simplifying, and mastering any topic.", "explain explainer understand tutorial study"],
   "/linguistic/language-profiles": ["Set the native and target language pair used by every language tool.", "linguistic language profile settings"],
-  "/tools/rss": ["Follow blogs and news sites and read their new posts in one quiet place.", "rss feeds news reading"],
+  "/utilities": ["Search, diagrams, charts, files, speech, feeds and AI-text checks in one place.", "utilities tools helpers search diagram chart speech feeds"],
+  "/utilities/rss": ["Follow blogs and news sites and read their new posts in one quiet place.", "rss feeds news reading"],
   "/tasks/promise-land": ["Write goals and promises to yourself, and draw one when you need focus.", "motivation vision commitment resolution"],
 
   "/path/mastery": ["Prove your field topic by topic: AI cross-examination, a mistake book and source checks.", "master expert authority dominate field examine quiz me weak spots know deeply"],
@@ -82,8 +83,8 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/tools/food-diary": ["Log meals and supplements and see calories, vitamins and minerals.", "diet nutrition eating calories weight health"],
   "/tools/trip-checklist": ["Get ready for a trip with a checklist.", "travel packing holiday journey"],
   "/tools/brain-dump": ["Put everything on your mind in one box, then search, tag and edit your notes.", "notes capture overwhelmed ideas jot"],
-  "/tools/rss/manager": ["Set up the news feeds the RSS viewer reads.", "rss atom subscribe feeds"],
-  "/tools/rss/viewer": ["Browse and filter articles from your feeds.", "news articles blogs rss"],
+  "/utilities/rss/manager": ["Set up the news feeds the RSS viewer reads.", "rss atom subscribe feeds"],
+  "/utilities/rss/viewer": ["Browse and filter articles from your feeds.", "news articles blogs rss"],
 
   "/chat/agents": ["Chat with an agent and keep your conversations.", "assistant talk ask question ai"],
   "/chat/rooms": ["Group talks with several agents and you.", "debate discuss multiple opinions brainstorm"],

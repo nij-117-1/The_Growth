@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { speakText } from "@/features/tools/text-to-speech/lib/browser-speech";
+import { speakText } from "@/features/utilities/text-to-speech/lib/browser-speech";
 import { messageText } from "../../lib/chat-export";
 import { errorText } from "../../lib/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

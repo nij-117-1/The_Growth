@@ -19,6 +19,7 @@ import {
   Swords,
   Target,
   Wrench,
+  Puzzle,
   type LucideIcon,
   Route,
 } from "lucide-react";
@@ -47,6 +48,7 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
   { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
+  { key: "utilities", label: "Utilities", href: "/utilities", icon: Puzzle, prefixes: ["/utilities"], areaId: "utilities" },
   { key: "notes", label: "Notes", href: "/notes", icon: NotebookPen, prefixes: ["/notes"] },
   { key: "reader", label: "Margin", href: "/reader", icon: BookOpen, prefixes: ["/reader"] },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"] },

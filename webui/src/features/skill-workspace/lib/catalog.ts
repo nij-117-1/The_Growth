@@ -29,7 +29,7 @@ export interface CatalogEntry {
 /** Menus, set-up screens and links that only redirect: not something to practise with. */
 const NOT_APPS = new Set([
   "/dashboard", "/learning", "/learning/tools", "/practice", "/linguistic", "/tools",
-  "/linguistic/language-profiles", "/chat", "/tools/rss", "/tools/brain-dump",
+  "/linguistic/language-profiles", "/chat", "/utilities/rss", "/tools/brain-dump",
 ]);
 
 /**

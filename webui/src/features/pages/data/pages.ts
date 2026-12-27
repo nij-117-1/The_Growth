@@ -91,7 +91,7 @@ export const pages: Page[] = [
     id: "vision-converter",
     title: "Vision Converter",
     description: "Convert an uploaded image into high-quality, well-structured Markdown.",
-    href: "/tools/vision",
+    href: "/utilities/vision",
     category: "Tools",
     tags: ["tools", "vision", "image", "markdown", "ocr"]
   },
@@ -123,7 +123,7 @@ export const pages: Page[] = [
     id: "ai-detector",
     title: "AI Detector",
     description: "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
-    href: "/tools/ai-detector",
+    href: "/utilities/ai-detector",
     category: "Tools",
     tags: ["tools", "ai", "detect", "detector", "humanize", "rewrite", "writing"]
   },
@@ -131,7 +131,7 @@ export const pages: Page[] = [
     id: "diagram",
     title: "Diagram Generator",
     description: "Describe a process or system in words and get an editable diagram.",
-    href: "/tools/diagram",
+    href: "/utilities/diagram",
     category: "Tools",
     tags: ["tools", "diagram", "mermaid", "drawio", "visualization"]
   },
@@ -139,7 +139,7 @@ export const pages: Page[] = [
     id: "charts",
     title: "Chart.js Generator",
     description: "Turn your numbers into a chart you can download or paste into a web page.",
-    href: "/tools/charts",
+    href: "/utilities/charts",
     category: "Tools",
     tags: ["tools", "charts", "chartjs", "data", "visualization"]
   },
@@ -147,7 +147,7 @@ export const pages: Page[] = [
     id: "markdown-viewer",
     title: "Markdown Viewer",
     description: "Edit Markdown and instantly preview the rendered output.",
-    href: "/tools/markdown-viewer",
+    href: "/utilities/markdown-viewer",
     category: "Tools",
     tags: ["tools", "markdown", "viewer", "editor", "preview", "writing"]
   },
@@ -155,7 +155,7 @@ export const pages: Page[] = [
     id: "live-transcription",
     title: "Live Transcription",
     description: "Record speech, see it transcribed as you talk, and turn the session into notes.",
-    href: "/tools/live-transcription",
+    href: "/utilities/live-transcription",
     category: "Tools",
     tags: ["tools", "transcription", "speech", "asr", "notes", "meeting", "lecture", "dictation"]
   },
@@ -691,7 +691,7 @@ export const pages: Page[] = [
     id: "text-to-speech",
     title: "Text to Speech",
     description: "Type or paste text and hear it read aloud with your browser's voices. Each reading is saved to your speech history.",
-    href: "/tools/text-to-speech",
+    href: "/utilities/text-to-speech",
     category: "Tools",
     tags: ["tools", "speech", "audio", "accessibility"]
   },
@@ -699,7 +699,7 @@ export const pages: Page[] = [
     id: "web-search",
     title: "Web Search",
     description: "Get direct links to real pages, to check a fact or find a source.",
-    href: "/tools/web-search",
+    href: "/utilities/web-search",
     category: "Tools",
     tags: ["tools", "search", "web", "research"]
   },

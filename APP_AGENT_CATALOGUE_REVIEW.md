@@ -293,12 +293,12 @@ Rename **Skill Coach** (for example to "Skill Map Coach"). Every board also has 
 
 | App | Group | Path | Verdict | Goes to |
 |---|---|---|---|---|
-| Web Search | Start here | `/tools/web-search` | Keep |  |
-| Diagram | Start here | `/tools/diagram` | Keep | Studio Editors (hub) |
-| Vision Converter | Start here | `/tools/vision` | Agent | Notes Assistant |
-| Charts | Tools | `/tools/charts` | Merge | Studio Editors |
-| Markdown Viewer | Tools | `/tools/markdown-viewer` | Merge | Notes |
-| Live Transcription | Tools | `/tools/live-transcription` | Keep |  |
-| Text to Speech | Tools | `/tools/text-to-speech` | Keep |  |
-| AI Detector | Tools | `/tools/ai-detector` | Agent | Writing Assistant |
-| RSS Reader | Tools | `/tools/rss/viewer` | Keep | News Reader (hub) |
+| Web Search | Start here | `/utilities/web-search` | Keep |  |
+| Diagram | Start here | `/utilities/diagram` | Keep | Studio Editors (hub) |
+| Vision Converter | Start here | `/utilities/vision` | Agent | Notes Assistant |
+| Charts | Tools | `/utilities/charts` | Merge | Studio Editors |
+| Markdown Viewer | Tools | `/utilities/markdown-viewer` | Merge | Notes |
+| Live Transcription | Tools | `/utilities/live-transcription` | Keep |  |
+| Text to Speech | Tools | `/utilities/text-to-speech` | Keep |  |
+| AI Detector | Tools | `/utilities/ai-detector` | Agent | Writing Assistant |
+| RSS Reader | Tools | `/utilities/rss/viewer` | Keep | News Reader (hub) |
