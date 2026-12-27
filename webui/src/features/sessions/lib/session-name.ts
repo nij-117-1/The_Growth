@@ -95,6 +95,7 @@ const SOURCES: Array<[key: string, read: (value: unknown) => string | null]> = [
     (v) => submitted(v, (form) => [form.real_situation, form.user_context]),
   ],
   ["practice.clarity-trainer.round.v2", (v) => first(asObject(asObject(v).scenario).title)],
+  ["practice.flattery-trainer.session.v1", (v) => first(asObject(asObject(v).scenario).title)],
   ["practice.executive-eq.session.v2", (v) => first(asObject(asObject(v).scenario).scenario_title)],
   ["practice.negotiation.form.v2", (v) => submitted(v, (form) => [form.user_context])],
   ["practice.negotiation.session.v2", (v) => first(asObject(asObject(v).scenario).title)],

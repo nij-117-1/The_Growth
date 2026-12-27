@@ -19,6 +19,7 @@ const KEYWORDS: Record<string, string> = {
   "clarity-trainer": "concise clear rambling meeting update",
   "executive-eq": "boss manager difficult conversation tact stakeholder",
   "joke-coach": "humour humor funny",
+  "flattery-trainer": "compliment praise appreciate charm rapport",
   negotiation: "salary raise price deal bargain",
   "confidence-builder": "shy anxiety nervous fear boundary boundaries",
   extempore: "presentation public speaking impromptu story stories",

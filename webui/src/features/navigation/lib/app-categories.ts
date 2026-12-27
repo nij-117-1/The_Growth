@@ -38,6 +38,7 @@ export const APP_CATEGORIES: readonly Category[] = [
       "Start here": ["/practice/clarity-trainer", "/practice/extempore", "/people/hard-talk"],
       Practise: [
         "/practice/confidence-builder", "/practice/debate", "/practice/negotiation", "/practice/executive-eq", "/practice/joke-coach",
+        "/practice/flattery-trainer",
         "/gym/feel/talk", "/path/situations", "/chat/rooms",
       ],
     },

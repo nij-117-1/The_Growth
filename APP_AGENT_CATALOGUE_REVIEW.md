@@ -1,362 +1,304 @@
-# App and agent catalogue review
+# App and agent catalogue review: By skill
 
-Review of the "Add apps and agents" catalogue on the By skill dashboard.
+Review of the **By skill** dashboard: the skill board and its "Add app", "Add agent", "Starter packs" and "Ask app manager" controls.
 
 ## Summary
 
-- The dashboard lists **172 app cards**. It listed 193 before the cleanup in section 1.
-- The code defines **24 prebuilt agents**, plus one coach per skill and your own and shared agents. The catalogue shows only the agents that are switched on.
-- **76 cards** can be folded into another app as a tab or mode.
-- **38 cards** can become agents now, and **5 more** once agent chat accepts images.
-- That leaves **53 app cards**.
+- **Add app** offers **132 apps** in 11 categories, with the Mindset Coach switched on. With it off, Motivation is also offered (133). The last review counted 172.
+- The code defines **30 built-in agents**. **Add agent** lists only those switched on for the skill, plus your own, shared and remote agents.
+- The most urgent problems are on the board itself, not in the number of cards (section 1).
+- If every verdict below is carried out, **60 app cards** remain.
 
-| Verdict | Cards |
-|---|---|
-| Keep (many as the hub others merge into) | 53 |
-| Merge into another app or page | 76 |
-| Convert to agent | 38 |
-| Convert to agent after image upload | 5 |
-| **Total** | **172** |
+| Category | Apps now | Keep | Merge | Agent |
+|---|---|---|---|---|
+| Think | 15 | 5 | 10 | 0 |
+| Communicate | 11 | 5 | 5 | 1 |
+| Language | 14 | 9 | 3 | 2 |
+| Create | 14 | 4 | 10 | 0 |
+| Learn | 15 | 5 | 2 | 8 |
+| Remember | 6 | 2 | 3 | 1 |
+| Test yourself | 9 | 4 | 2 | 3 |
+| Wellbeing | 16 | 5 | 9 | 2 |
+| Work and money | 10 | 5 | 5 | 0 |
+| Organise | 13 | 11 | 2 | 0 |
+| Utilities | 9 | 5 | 2 | 2 |
+| **Total** | **132** | **60** | **53** | **19** |
 
-**Basis:** the live catalogue built from the stored page list, each card's description, and a code scan of each route (AI use, saved data, camera, microphone, timers). I did not open every screen, so check the fields and saved history of an app before merging or converting it.
+**Basis:** the catalogue code run against the stored page list (the built-in default list gives the same result), and a reading of the By skill code. I did not open the screens. Verdicts for individual apps mostly carry over from the last review, so check an app's fields and saved history before merging or converting it.
 
-## 1. Done: 21 non-app cards removed
+## 1. Fix first on the By skill board
 
-- **5 dead Explain cards** (`/learning/explainer...`), which only redirected to agents.
-- **4 agent cards listed as apps** (Explain, Feynman, Socratic, Bridge). Add these from the agent tab.
-- **3 redirects:** Chat, RSS Feed, Brain Dump & Notes.
-- **9 management screens:** the seven Agent Builder pages, Chat agents and Language Profiles.
+In order of importance.
 
-What changed:
+1. **A converted app cannot be found while its agent is off.** Translator, Reply Helper, Rewriter, Social Posts and the other converted apps are gone from Add app. Add agent lists only switched-on agents, so someone searching "translator" may find nothing that does the job. *Fix:* list every built-in agent in Add agent, switch it on when added (starter packs already do this), and let search match the old app names.
+2. **A saved card can look permanently lost.** If a board saved a converted app and the agent is off, the board says "saved item is no longer available" and offers **Remove**. Switching the agent on would bring it back. *Fix:* name the agent and offer to switch it on.
+3. **Sidebar focus hides Language settings.** After an app is opened from a board, the sidebar lists only that board's apps. Language settings is not an app, so it cannot be added and disappears. *Fix:* always keep set-up links.
+4. **Sidebar focus ignores folded tabs.** A board that saved only Roles, Saved revision sets, RSS Feed Manager or a Motivation tab shows the parent card, but the focus filter compares the old path. *Fix:* apply the same key mapping the board uses.
+5. **"Add all shown" works against focus.** One tap can put all 132 apps on a board that says "Pick only what helps with this skill". *Suggestion:* offer it only after a search or category filter.
 
-- The catalogue excludes all 21 (`isApp` in `webui/src/features/skill-workspace/lib/catalog.ts`). The pages still work.
-- Entries already saved on a skill board are hidden, not deleted.
-- The 12 that were in Admin > Page Manager are deleted from the stored page list and, where present, from the built-in defaults. A backup of the old list is `db.json.bak-before-catalogue-cleanup` in the data folder.
-- Search descriptions that came from those rows moved to `page-descriptions.ts`.
+Items 1 to 4 come from reading the code and have not been reproduced in the running app.
 
-## 2. When to convert an app into an agent
+## 2. Starter packs
 
-**Convert** when the app is "type something, read an AI answer, maybe follow up". An agent does this with one chat, plus starters for the old form presets.
+The pack tests pass: every app and agent in a pack exists. Gaps worth closing:
+
+| Pack | Suggestion | Why |
+|---|---|---|
+| Language | Add Language Explorer and Sounds & Script | Idioms, culture, word family and poems moved to Explorer, and the pack does not include it. |
+| Physical and sport | Add Boxing Coach for boxing and martial arts skills | A boxing skill is offered no boxing app. |
+| Communication | Add Negotiation | The pack's own skill-name matching includes "negotiation". |
+
+## 3. Already done
+
+- Menus, management screens and redirect pages are not offered as apps.
+- Tabs are folded into their parent card (`FOLDED_APPS`), and searching a tab's name finds the parent.
+- Overviews and history pages (My Path, My Growth, Mind Gym home, progress, Sessions) are not offered (`HIDDEN_APPS`).
+- Cards are grouped by purpose (`APP_CATEGORIES`), then by Start here, Learn, Practise, Check and Tools.
+- Text-only language, writing and prompt tools became agents. A saved card shows the agent while it is on.
+- Motivation maps to Mindset Coach. Its pages stay for their quote and reflection history.
+
+## 4. When to convert, merge or keep
+
+**Convert to an agent** when the app is "type something, read an AI answer, maybe follow up".
 
 **Keep as an app** when it has any of these:
 
 - Camera, microphone, timer, audio or a game screen.
-- Structured records you come back to (tasks, budget, sleep, logs, mastery).
+- Structured records you come back to.
 - Scoring with a saved history and progress over time.
 - A promise that the data is not sent to AI (for example Emotion Check-in).
 
-## 3. Merges, by priority
+**Merge** only into a card that By skill still offers. The last review merged several apps into My Path and My Growth, which are now hidden, so those apps are marked Keep here.
 
-1. **Language (25 cards to 5 plus Language Tutor).** Keep Today, My Words, Real Places, Listen and Sounds, and Language Practice. Ten single-purpose tools (translator, rewriter, idioms, word family, poet, politeness, culture, reply, lesson, roleplay) become Language Tutor requests, with saved roles as a tutor setting. Snap follows after image upload.
-2. **Practice arenas.** Negotiation, Debate, Executive EQ, Hard conversation and Everyday Conversations are all "rehearse a conversation, get scored": one **Conversation Arena** with a scenario type.
-3. **Decisions.** Simulator, Battleground, Foresight and Decision journal: one **Decision Arena**. Simulator already reuses a Battleground component.
-4. **Questions and puzzles.** MCQs, Theoretical and Grader become **Question Practice**. Puzzle, Riddle and Guess Game become **Brain Teasers**.
-5. **Memory.** Memory, Question Bank, Memory Quiz and Saved sets become tabs of one **Memory** page.
-6. **Path, Growth, Body, Money, Career.** Show one card per area. The sub-pages are already one workflow each.
-7. **Mind Gym.** Show the hubs (Create, Feel, Think, Memory, Studio), not every exercise.
+## 5. Next merges, by value
 
-**Possible overlaps to decide, not counted above:** Tasks and Learning Tasks use separate stores; My Progress (Mind Gym), My Growth and Activity log all report progress; Daily Task, Topic of the Day and Daily Session each offer "one thing for today".
+1. **Conversation Arena:** Negotiation, Debate, Executive EQ, Hard conversation and Everyday Conversations. Five cards that all rehearse a conversation.
+2. **Feeling Exercises:** fold in the calm-down and check-in cards, mostly under Wellbeing.
+3. **Craft Studios:** fold in the seven single tools under Create.
+4. **Memory:** Question Bank and Memory Quiz into Spaced Revision; Memory palace into Memory Drills.
+5. **Decision Arena:** Simulator, Battleground, Foresight and Decision journal.
+6. **Question Practice and Brain Teasers:** MCQs, Theoretical and Grader; Puzzles, Riddles and Guess Game.
 
-## 4. Agents
+Names that are easy to confuse on a board: Promises and Promise Land; Tasks and Learning Tasks (separate stores, and every board already has a Tasks box); Daily Task, Topic of the Day and Daily session.
 
-### Merge
+## 6. Agents
 
 | Now | Becomes | Why |
 |---|---|---|
-| Tutor, Explainer, Feynman, Socratic, Conceptual Bridge | **Tutor** with modes: explain, simple, questions only, analogy | All explain a topic; only the style differs. Tutor already explains anything. |
+| Tutor, Explainer, Feynman, Socratic, Conceptual Bridge | **Tutor** | Tutor's instructions already cover several ways to explain. |
 | Writer, Writing Assistant | **Writer** (canvas optional) | Same job: draft and rewrite text. |
 | Study Planner, Topic Scout | **Study Planner** | "What to learn next" is part of planning. |
 
-### Keep
+That takes 30 built-in agents to **24**. A new Nutrition Coach for Nutrition and Ingredients makes 25.
 
-Assistant, Skill Coach, Memory Coach, Project Mentor, Task Manager, Habit and Routine Coach, Growth Coach, Notes Assistant, Researcher, Reading Companion, Interview Coach, Sparring Partner, Quiz Master, Language Tutor, Prompt Engineer.
+Rename **Skill Coach** (for example to "Skill Map Coach"). Every board also has its own coach panel, so the two are easy to confuse.
 
-- **Rename Skill Coach** (for example "Skill Map Coach"). It is easy to confuse with the per-skill coaches.
-- Task Manager, Habit Coach and Growth Coach overlap on "plan my day". They could become one later, but their tools differ, so I would leave them.
+## 7. Before you change anything
 
-### Add
-
-- **Mindset Coach:** takes the three Motivation cards.
-- **Nutrition Coach:** takes Nutrition and Ingredients, after image upload exists.
-
-Result: 24 prebuilt agents, minus 6 merged, plus 2 new, is **20**.
-
-## 4a. Linguistic: next round (built)
-
-Checked against the rule in section 2: text in, AI text out, no saved records or audio.
-
-| App | Verdict | Plan |
-|---|---|---|
-| Culture Guide | Agent | Merge into **Language Explorer** (mode: culture of a place or occasion) |
-| Word Family | Agent | Merge into **Language Explorer** (mode: word family) |
-| Poet Engine | Agent | Merge into **Language Explorer** (mode: poem from a word, with a style) |
-| Idioms (generate and check a sentence) | Agent, after the saved list moves | Merge into **Language Explorer** (mode: idiom); the saved list stays in the app until it moves |
-| Story Time | Agent | Own agent with a form (place, level) and a saved-words read tool; the quiz uses show_quiz |
-| Overheard | Merge | Into Real Places, later (it is a listening quiz) |
-| Roleplay roles | Merge | Into Language Tutor as chat settings (larger change, later) |
-| Patterns | Keep for now | Interactive drill |
-| Sounds, Numbers, Today, Language Tester, Real Places, My Words, Word and Sentence of the Day | Keep | Audio, scoring, saved records or daily picks |
-| Snap | Later | Needs image upload in agent chat |
-
-Result: four language apps become one agent (Language Explorer) and one agent (Story Time). The old pages redirect to them.
-
-## 5. Before you change anything
-
-- **Image upload:** I found none in agent chat, so photo apps cannot move yet.
+- **Image upload:** reported as available in Agent Builder, so photo apps are no longer marked as blocked. I did not find it in this checkout (the chat box has no attach control), so test a photo in agent chat before converting one.
 - **Saved history:** an agent chat does not read an app's old sessions. Keep the old history readable.
-- **Scores:** agent chat does not save scores (Interview Coach says so itself). Do not convert scored practice without adding that.
-- **Skill boards:** boards store `app:<path>`. A removed card disappears from them silently, so map old keys to the new app or agent.
-- **Old links, pins and search:** add redirects, as was done for the Explain apps.
-- **Agent ids:** saved chats and memory depend on them. Hide a merged agent and move its users; do not just delete it.
+- **Scores:** agent chat does not save scores. Do not convert scored practice without adding that.
+- **Skill boards:** boards store `app:<path>`. Add every removed path to `REPLACED_BY_AGENT` or `FOLDED_APPS`.
+- **Starter packs:** update `starter-packs.ts` and run its test after removing any app or agent.
+- **Old links, pins and search:** add redirects.
+- **Agent ids:** saved chats and memory depend on them. Hide a merged agent and move its users; do not delete it.
 
-## 6. Suggested order
+## 8. Suggested order
 
-1. ~~Remove the 21 non-app cards.~~ Done.
+1. Fix the board problems in section 1.
+2. Update the starter packs.
+3. Merge the explaining agents into Tutor.
+4. Convert the remaining text-only apps whose agents already exist.
+5. Build the merged pages, one at a time.
+6. Test image upload in agent chat, then convert the photo apps: Snap, Solve an MCQ, Vision Converter, Nutrition and Ingredients.
 
-Merged: **Prompt Refiner** into Prompt Engineer (a "What do you need?" dropdown: write new or improve; the rough prompt is a form field), and **Message Refiner** into Writing Assistant (a start form with message, tone, audience and goal). Both pages were removed from the Tools menu, the Writing group, the Page Manager list and the built-in defaults; their links redirect to the agent.
+## Appendix: every app, as By skill shows it
 
-Agents can now ask a start form. These apps are replaced by agents and removed from the Tools menu, the Tools hub, the Page Manager list and the built-in defaults: **Social Posts** (card agent), **Creative Assets** (card agent) and **Prompt Generator** (Prompt Engineer, with a canvas and a form). Their old links redirect to the agent. Saved results stay on disk. A skill board that saved one shows the agent instead, while that agent is switched on (`REPLACED_BY_AGENT` in `skill-workspace/lib/catalog.ts`). The **Motivation** cards map to a new Mindset Coach, but the Motivation pages stay for now, because they keep quote and reflection history. The other conversions are not done.
-2. Show one card per area for sub-pages, without moving any code.
-3. Convert the text-only tools, starting with prompt and writing tools, whose agents already exist.
-4. Merge the agents.
-5. Build the merged hubs, one at a time.
-6. Add image upload to agent chat, then convert the photo tools.
+"Goes to" names the merged page or agent. "(hub)" marks the card the others merge into.
 
-## Appendix: every app card
+### Think (15)
 
-### Chat (1)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Think Drills | Start here | `/gym/think` | Keep | Think Drills (hub) |
+| Puzzles | Start here | `/practice/puzzle` | Keep | Brain Teasers (hub) |
+| Bias Trainer | Start here | `/gym/think/bias` | Merge | Think Drills |
+| Maths track | Learn | `/gym/think/maths` | Merge | Think Drills |
+| Daily session | Practise | `/gym/session` | Keep |  |
+| Riddles | Practise | `/practice/riddle` | Merge | Brain Teasers |
+| Codebreaker | Practise | `/gym/think/codes` | Keep | Codebreaker (hub) |
+| Signal Desk | Practise | `/gym/think/codes/signals` | Merge | Codebreaker |
+| Observation | Practise | `/practice/observation-trainer` | Merge | Photo Coach |
+| Foresight | Practise | `/practice/foresight-trainer` | Merge | Decision Arena |
+| Battleground | Practise | `/practice/battleground` | Merge | Decision Arena |
+| Simulator | Practise | `/practice/simulator` | Keep | Decision Arena (hub) |
+| Guess Game | Practise | `/practice/guess-game` | Merge | Brain Teasers |
+| Focus session | Practise | `/gym/think/focus-session` | Merge | Think Drills |
+| Decision journal | Tools | `/gym/think/decisions` | Merge | Decision Arena |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Chat rooms | `/chat/rooms` | Keep |  |
+### Communicate (11)
 
-### Learning (34)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Say It Straight | Start here | `/practice/clarity-trainer` | Merge | Speaking |
+| Extempore | Start here | `/practice/extempore` | Keep | Speaking (hub) |
+| Hard conversation | Start here | `/people/hard-talk` | Merge | Conversation Arena |
+| Confidence | Practise | `/practice/confidence-builder` | Keep |  |
+| Debate | Practise | `/practice/debate` | Merge | Conversation Arena |
+| Negotiation | Practise | `/practice/negotiation` | Keep | Conversation Arena (hub) |
+| Executive EQ | Practise | `/practice/executive-eq` | Merge | Conversation Arena |
+| Joke Coach | Practise | `/practice/joke-coach` | Agent | Writing Assistant |
+| Everyday Conversations | Practise | `/gym/feel/talk` | Merge | Conversation Arena |
+| Real situations | Practise | `/path/situations` | Keep |  |
+| Chat rooms | Practise | `/chat/rooms` | Keep |  |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Adaptive Tutor | `/learning/adaptive-tutor` | Agent | Tutor |
-| Prompt Templates | `/learning/adaptive-tutor?tool=prompts` | Merge | Agent Builder > Prompt Studio |
-| arXiv | `/learning/arxiv` | Agent | Researcher |
-| Challenges | `/learning/challenges` | Agent | Project Mentor |
-| Course Builder | `/learning/course-builder` | Keep | Course Builder (hub) |
-| How to Be 1% | `/learning/how-to-be-1-percent` | Agent | Study Planner |
-| Key Points | `/learning/key-points` | Agent | Tutor |
-| Maps & Skills | `/learning/knowledge-map` | Keep | Skill Map (hub) |
-| Skill Architect | `/learning/knowledge-map?tool=skills` | Merge | Skill Map |
-| Create mnemonics | `/learning/memory-helper` | Agent | Memory Coach |
-| Question Bank | `/learning/memory-questions` | Merge | Memory |
-| Memory Quiz | `/learning/memory-quiz` | Merge | Memory |
-| Memory | `/learning/memory-revision` | Keep | Memory (hub) |
-| Saved revision sets | `/learning/memory-revision/sets` | Merge | Memory |
-| Milestones | `/learning/milestones` | Merge | Skill Map |
-| Motivation | `/learning/motivation` | Agent | new Mindset Coach |
-| Motivational Quote | `/learning/motivation/quote` | Agent | new Mindset Coach |
-| Reflection Journal | `/learning/motivation/reflect` | Agent | new Mindset Coach |
-| 80/20 Topics | `/learning/pareto-topics` | Agent | Topic Scout |
-| Projects | `/learning/projects` | Keep | Projects (hub) |
-| Project Blueprint | `/learning/projects?tool=blueprint` | Agent | Project Mentor |
-| Project Suggestions | `/learning/projects?tool=ideas` | Agent | Project Mentor |
-| Resources | `/learning/resource-suggestor` | Agent | Study Planner |
-| Plan | `/learning/roadmap` | Keep | Learning Plan (hub) |
-| Daily Study Plan | `/learning/roadmap?tool=daily-plan` | Agent | Study Planner |
-| What To Do Now | `/learning/roadmap?tool=now` | Agent | Study Planner |
-| Sessions | `/learning/sessions` | Merge | Activity log / History |
-| Story Sayer | `/learning/story-sayer` | Merge | Course Builder |
-| Tasks | `/learning/tasks` | Merge | Tasks (app) |
-| Guide Tasks | `/learning/tasks?tool=guide` | Agent | Study Planner |
-| Topic of the Day | `/learning/topic-of-the-day` | Keep |  |
-| Next Topics | `/learning/topic-suggestions` | Agent | Topic Scout |
-| Break down a topic | `/learning/topic-suggestions?tool=subtopics` | Agent | Topic Scout |
-| Trends | `/learning/trends` | Agent | Researcher |
+### Language (14)
 
-### Linguistic (25)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Daily Language Lesson | Start here | `/linguistic/today` | Keep | Language Today (hub) |
+| My Words | Start here | `/linguistic/words` | Keep | My Words (hub) |
+| Everyday Phrases | Start here | `/linguistic/everyday` | Keep | Everyday Phrases (hub) |
+| Sounds & Script | Learn | `/linguistic/sounds` | Keep | Sounds & Script (hub) |
+| Sentence Patterns | Learn | `/linguistic/patterns` | Keep |  |
+| Word of the Day | Learn | `/linguistic/word-of-the-day` | Keep |  |
+| Sentence of the Day | Learn | `/linguistic/sentence-of-the-day` | Keep |  |
+| Snap | Learn | `/linguistic/snap` | Agent | Language Tutor |
+| Numbers by Ear | Practise | `/linguistic/numbers` | Keep |  |
+| Overheard | Practise | `/linguistic/overheard` | Merge | Everyday Phrases |
+| Language Roleplay | Practise | `/linguistic/roleplay` | Agent | Language Tutor |
+| Language Quiz | Check | `/linguistic/language-tester` | Keep | Language Practice (hub) |
+| Fill in the Blank | Check | `/linguistic/language-tester/fib` | Merge | Language Practice |
+| Translation Challenge | Check | `/linguistic/language-tester/challenge` | Merge | Language Practice |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Culture | `/linguistic/culture` | Merged: agent | Language Explorer |
-| Everyday Life | `/linguistic/everyday` | Keep | Real Places (hub) |
-| Idioms | `/linguistic/idioms` | Merged: agent (saved idioms are in My Words) | Language Explorer |
-| MCQ Test | `/linguistic/language-tester` | Keep | Language Practice (hub) |
-| Challenge | `/linguistic/language-tester/challenge` | Merge | Language Practice |
-| Fill in the Blank | `/linguistic/language-tester/fib` | Merge | Language Practice |
-| Lesson Tutor | `/linguistic/lesson` | Merged: form (topic and level) | Language Tutor |
-| Numbers | `/linguistic/numbers` | Merge | Listen and Sounds |
-| Overheard | `/linguistic/overheard` | Merge | Real Places |
-| Patterns | `/linguistic/patterns` | Merge | Language Practice |
-| Poet Engine | `/linguistic/poet-engine` | Merged: agent | Language Explorer |
-| Politeness | `/linguistic/politeness` | Merged: form | Language Helper |
-| Reply Helper | `/linguistic/reply` | Merged: form | Language Helper |
-| Rewriter | `/linguistic/rewriter` | Merged: form (text, goal, tone) | Writer |
-| Chat | `/linguistic/roleplay` | Agent | Language Tutor |
-| Roles | `/linguistic/roleplay/roles` | Merge | Language Tutor roleplay settings |
-| Sentence of the Day | `/linguistic/sentence-of-the-day` | Merge | My Words (daily discovery tab) |
-| Snap | `/linguistic/snap` | Agent after image upload | Language Tutor |
-| Sounds & Script | `/linguistic/sounds` | Keep | Listen and Sounds (hub) |
-| Story | `/linguistic/story` | Merged: agent (uses saved words) | Story Time |
-| Today | `/linguistic/today` | Keep | Language Today (hub) |
-| Translator | `/linguistic/translator` | Merged: form | Language Helper |
-| Word Family | `/linguistic/word-family` | Merged: agent | Language Explorer |
-| Word of the Day | `/linguistic/word-of-the-day` | Merge | My Words (daily discovery tab) |
-| My Words | `/linguistic/words` | Keep | My Words (hub) |
+### Create (14)
 
-### Margin (1)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Creative Exercises | Start here | `/gym/create` | Keep | Creative Exercises (hub) |
+| Idea Gym | Start here | `/gym/create/idea-gym` | Merge | Creative Exercises |
+| Craft Studios | Start here | `/gym/studio` | Keep | Craft Studios (hub) |
+| Idea Mixer | Practise | `/gym/create/mixer` | Merge | Creative Exercises |
+| Story Sayer | Practise | `/learning/story-sayer` | Merge | Course Builder |
+| Daily Task | Practise | `/practice/daily-task` | Keep |  |
+| Figure drawing timer | Practise | `/gym/studio/figure-timer` | Merge | Craft Studios |
+| Colour trainer | Practise | `/gym/studio/colour-trainer` | Merge | Craft Studios |
+| Ear trainer | Practise | `/gym/studio/ear-trainer` | Merge | Craft Studios |
+| Rhythm trainer | Practise | `/gym/studio/rhythm-trainer` | Merge | Craft Studios |
+| Visual Feedback | Check | `/practice/visual-feedback` | Keep | Photo Coach (hub) |
+| Metronome | Tools | `/gym/studio/metronome` | Merge | Craft Studios |
+| Chord and tune player | Tools | `/gym/studio/chord-player` | Merge | Craft Studios |
+| Record and listen | Tools | `/gym/studio/recorder` | Merge | Craft Studios |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Margin | `/reader` | Keep |  |
+### Learn (15)
 
-### Mind Gym (31)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Study Plan | Start here | `/learning/roadmap` | Keep | Learning Plan (hub) |
+| Adaptive Tutor | Start here | `/learning/adaptive-tutor` | Agent | Tutor |
+| Key Points | Start here | `/learning/key-points` | Agent | Tutor |
+| Course Builder | Learn | `/learning/course-builder` | Keep | Course Builder (hub) |
+| Maps & Skills | Learn | `/learning/knowledge-map` | Keep | Skill Map (hub) |
+| How to Be 1% | Learn | `/learning/how-to-be-1-percent` | Agent | Study Planner |
+| Topic of the Day | Learn | `/learning/topic-of-the-day` | Keep |  |
+| Resources | Learn | `/learning/resource-suggestor` | Agent | Study Planner |
+| Trends | Learn | `/learning/trends` | Agent | Researcher |
+| arXiv | Learn | `/learning/arxiv` | Agent | Researcher |
+| Margin Reader | Learn | `/reader` | Keep |  |
+| Next Topics | Tools | `/learning/topic-suggestions` | Agent | Topic Scout |
+| 80/20 Topics | Tools | `/learning/pareto-topics` | Agent | Topic Scout |
+| Learning Tasks | Tools | `/learning/tasks` | Merge | Tasks |
+| Milestones | Tools | `/learning/milestones` | Merge | Skill Map |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Mind Gym | `/gym` | Keep |  |
-| Check-in | `/gym/check` | Keep |  |
-| Create | `/gym/create` | Keep |  |
-| Idea Gym | `/gym/create/idea-gym` | Merge | Create |
-| Idea Mixer | `/gym/create/mixer` | Merge | Create |
-| Feel | `/gym/feel` | Keep |  |
-| Bounce back | `/gym/feel/bounce-back` | Merge | Feel: Calm down |
-| Emotion Check-in | `/gym/feel/check-in` | Merge | Feel: Check-in |
-| Feeling patterns | `/gym/feel/patterns` | Merge | Feel: Check-in |
-| Pause and Reframe | `/gym/feel/pause` | Merge | Feel: Calm down |
-| Stressed now | `/gym/feel/stress` | Merge | Feel: Calm down |
-| Everyday Conversations | `/gym/feel/talk` | Merge | Conversation Arena |
-| Wait ten minutes | `/gym/feel/wait` | Merge | Feel: Calm down |
-| Memory | `/gym/memory` | Keep |  |
-| Memory palace | `/gym/memory/palace` | Merge | Memory (Mind Gym) |
-| My progress | `/gym/progress` | Keep | My progress (hub) |
-| Daily session | `/gym/session` | Keep |  |
-| Studio | `/gym/studio` | Keep |  |
-| Chord and tune player | `/gym/studio/chord-player` | Merge | Studio: Music |
-| Colour trainer | `/gym/studio/colour-trainer` | Merge | Studio: Art |
-| Ear trainer | `/gym/studio/ear-trainer` | Merge | Studio: Music |
-| Figure drawing timer | `/gym/studio/figure-timer` | Merge | Studio: Art |
-| Metronome | `/gym/studio/metronome` | Merge | Studio: Music |
-| Record and listen | `/gym/studio/recorder` | Merge | Studio: Music |
-| Rhythm trainer | `/gym/studio/rhythm-trainer` | Merge | Studio: Music |
-| Think | `/gym/think` | Keep |  |
-| Bias Trainer | `/gym/think/bias` | Merge | Think |
-| Decision journal | `/gym/think/decisions` | Merge | Decision Arena |
-| Focus session | `/gym/think/focus-session` | Merge | Think |
-| Maths track | `/gym/think/maths` | Merge | Think |
-| My work | `/gym/work` | Merge | My progress (one page) |
+### Remember (6)
 
-### My Growth (3)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Spaced Revision | Start here | `/learning/memory-revision` | Keep | Memory (hub) |
+| Memory Drills | Start here | `/gym/memory` | Keep | Memory Drills (hub) |
+| Memory palace | Start here | `/gym/memory/palace` | Merge | Memory Drills |
+| Create mnemonics | Practise | `/learning/memory-helper` | Agent | Memory Coach |
+| Question Bank | Practise | `/learning/memory-questions` | Merge | Memory |
+| Memory Quiz | Check | `/learning/memory-quiz` | Merge | Memory |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| My Growth | `/growth` | Keep | My Growth (hub) |
-| Activity log | `/growth/log` | Merge | My Growth tabs |
-| Weekly Review | `/growth/review` | Merge | My Growth tabs |
+### Test yourself (9)
 
-### My Path (9)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| MCQs | Start here | `/practice/mcq` | Keep | Question Practice (hub) |
+| Performance Grader | Start here | `/practice/grader` | Merge | Question Practice |
+| Mastery | Start here | `/path/mastery` | Keep |  |
+| Theoretical | Practise | `/practice/theoretical` | Merge | Question Practice |
+| Challenges | Practise | `/learning/challenges` | Agent | Project Mentor |
+| Brain Check-in | Check | `/gym/check` | Keep |  |
+| Scoreboard | Check | `/path/scores` | Keep |  |
+| Expert Answer | Tools | `/practice/expert-answer` | Agent | Tutor |
+| Solve an MCQ | Tools | `/practice/solve-mcq` | Agent | Quiz Master |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| My Path | `/path` | Keep | My Path (hub) |
-| Coach circle | `/path/coach` | Merge | My Path: People |
-| Get known | `/path/known` | Merge | My Path: People |
-| Path map | `/path/map` | Merge | My Path |
-| Mastery | `/path/mastery` | Merge | My Path |
-| Body and recovery | `/path/recovery` | Merge | Body |
-| Scoreboard | `/path/scores` | Merge | My Path |
-| Real situations | `/path/situations` | Merge | My Path |
-| My goal | `/start` | Merge | My Path |
+### Wellbeing (16)
 
-### My Skills (13)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Feeling Exercises | Start here | `/gym/feel` | Keep | Feeling Exercises (hub) |
+| Stressed now | Start here | `/gym/feel/stress` | Merge | Feeling Exercises |
+| Body Basics | Start here | `/body` | Keep | Body (hub) |
+| Pause and Reframe | Practise | `/gym/feel/pause` | Merge | Feeling Exercises |
+| Wait ten minutes | Practise | `/gym/feel/wait` | Merge | Feeling Exercises |
+| Bounce back | Practise | `/gym/feel/bounce-back` | Merge | Feeling Exercises |
+| Sleep | Practise | `/body/sleep` | Merge | Body |
+| Exercise Timers | Practise | `/body/timer` | Merge | Body |
+| Boxing Coach | Practise | `/practice/martial-arts` | Keep |  |
+| Emotion Check-in | Check | `/gym/feel/check-in` | Merge | Feeling Exercises |
+| Feeling patterns | Check | `/gym/feel/patterns` | Merge | Feeling Exercises |
+| Body and recovery | Check | `/path/recovery` | Merge | Body |
+| Food Diary | Tools | `/tools/food-diary` | Keep | Food (hub) |
+| Nutrition | Tools | `/tools/nutrition` | Agent | new Nutrition Coach |
+| Ingredients | Tools | `/tools/ingredients` | Agent | new Nutrition Coach |
+| Recipes | Tools | `/tools/recipe-finder` | Keep | Recipes (hub) |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Body | `/body` | Keep | Body (hub) |
-| Sleep | `/body/sleep` | Merge | Body |
-| Timers | `/body/timer` | Merge | Body |
-| Job board | `/career` | Keep | Career (hub) |
-| Choose a skill | `/career/choose` | Merge | Career |
-| CV | `/career/cv` | Merge | Career |
-| Money | `/money` | Keep | Money (hub) |
-| Budget | `/money/budget` | Merge | Money |
-| Calculators | `/money/calculators` | Merge | Money |
-| Practice month | `/money/practice` | Merge | Money |
-| Hard conversation | `/people/hard-talk` | Merge | Conversation Arena |
-| Promises | `/people/promises` | Keep |  |
-| My Skills | `/skills` | Keep |  |
+### Work and money (10)
 
-### Notes (1)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Job board | Start here | `/career` | Keep | Career (hub) |
+| CV Builder | Start here | `/career/cv` | Merge | Career |
+| Money First Step | Start here | `/money` | Keep | Money (hub) |
+| Choose a skill | Learn | `/career/choose` | Merge | Career |
+| Money Practice Month | Learn | `/money/practice` | Merge | Money |
+| Interview | Practise | `/practice/interview` | Keep |  |
+| Project Recommender | Practise | `/learning/projects` | Keep | Projects (hub) |
+| Budget | Tools | `/money/budget` | Merge | Money |
+| Money Calculators | Tools | `/money/calculators` | Merge | Money |
+| Get known | Tools | `/path/known` | Keep |  |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Notes | `/notes` | Keep |  |
+### Organise (13)
 
-### Practice (24)
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Tasks | Start here | `/tasks` | Keep | Tasks (hub) |
+| Daily Schedule | Start here | `/tasks/daily-schedule` | Keep | Routines (hub) |
+| Notes | Start here | `/notes` | Keep | Notes (hub) |
+| Weekly Review | Check | `/growth/review` | Keep |  |
+| Activity log | Check | `/growth/log` | Keep |  |
+| Reminders | Tools | `/tasks/reminders` | Merge | Routines |
+| Counter & Countdown | Tools | `/tasks/counters` | Merge | Routines |
+| Promise Land | Tools | `/tasks/promise-land` | Keep |  |
+| Promises | Tools | `/people/promises` | Keep |  |
+| Practice Log | Tools | `/practice/practice-log` | Keep |  |
+| Path map | Tools | `/path/map` | Keep |  |
+| Coach circle | Tools | `/path/coach` | Keep |  |
+| Trip checklist | Tools | `/tools/trip-checklist` | Keep | Checklists and Logs (hub) |
 
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Battleground | `/practice/battleground` | Merge | Decision Arena |
-| Say It Straight | `/practice/clarity-trainer` | Merge | Speaking |
-| Confidence | `/practice/confidence-builder` | Keep |  |
-| Daily Task | `/practice/daily-task` | Keep |  |
-| Debate | `/practice/debate` | Merge | Conversation Arena |
-| Executive EQ | `/practice/executive-eq` | Merge | Conversation Arena |
-| Expert Answer | `/practice/expert-answer` | Agent | Tutor |
-| Extempore | `/practice/extempore` | Keep | Speaking (hub) |
-| Foresight | `/practice/foresight-trainer` | Merge | Decision Arena |
-| Performance Grader | `/practice/grader` | Merge | Question Practice |
-| Guess Game | `/practice/guess-game` | Merge | Brain Teasers |
-| Interview | `/practice/interview` | Keep |  |
-| Joke Coach | `/practice/joke-coach` | Agent | Writing Assistant |
-| Boxing Coach | `/practice/martial-arts` | Keep |  |
-| MCQs | `/practice/mcq` | Keep | Question Practice (hub) |
-| Negotiation | `/practice/negotiation` | Keep | Conversation Arena (hub) |
-| Observation | `/practice/observation-trainer` | Merge | Photo Coach |
-| Practice Log | `/practice/practice-log` | Keep |  |
-| Puzzles | `/practice/puzzle` | Keep | Brain Teasers (hub) |
-| Riddles | `/practice/riddle` | Merge | Brain Teasers |
-| Simulator | `/practice/simulator` | Keep | Decision Arena (hub) |
-| Solve an MCQ | `/practice/solve-mcq` | Agent after image upload | Quiz Master |
-| Theoretical | `/practice/theoretical` | Merge | Question Practice |
-| Visual Feedback | `/practice/visual-feedback` | Keep | Photo Coach (hub) |
+### Utilities (9)
 
-### Promise Land (1)
-
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Promise Land | `/tasks/promise-land` | Keep |  |
-
-### Tasks (4)
-
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| Tasks | `/tasks` | Keep | Tasks (hub) |
-| Counter & Countdown | `/tasks/counters` | Merge | Routines |
-| Daily Schedule | `/tasks/daily-schedule` | Keep | Routines (hub) |
-| Reminders | `/tasks/reminders` | Merge | Routines |
-
-### Tools (25)
-
-| App | Path | Verdict | Goes to |
-|---|---|---|---|
-| AI Detector | `/tools/ai-detector` | Agent | Writing Assistant |
-| Ask AI well | `/tools/ask-ai` | Agent | Prompt Engineer |
-| Charts | `/tools/charts` | Merge | Studio Editors |
-| Creative Assets | `/tools/creative-assets` | Agent | Writing Assistant |
-| Diagram | `/tools/diagram` | Keep | Studio Editors (hub) |
-| Driving log | `/tools/driving-log` | Merge | Checklists and Logs |
-| Food Diary | `/tools/food-diary` | Keep | Food (hub) |
-| Home routine | `/tools/home-routine` | Merge | Checklists and Logs |
-| Ingredients | `/tools/ingredients` | Agent after image upload | new Nutrition Coach |
-| Live Transcription | `/tools/live-transcription` | Keep |  |
-| Markdown Viewer | `/tools/markdown-viewer` | Merge | Notes |
-| Message Refiner | `/tools/message-refiner` | Agent | Writing Assistant |
-| Nutrition | `/tools/nutrition` | Agent after image upload | new Nutrition Coach |
-| Prompt Generator | `/tools/prompt-generator` | Agent | Prompt Engineer |
-| Prompt Refiner | `/tools/prompt-refiner` | Agent | Prompt Engineer |
-| Recipes | `/tools/recipe-finder` | Keep | Recipes (hub) |
-| Cookbook | `/tools/recipe-finder/cookbook` | Merge | Recipes |
-| RSS Feed Manager | `/tools/rss/manager` | Merge | News Reader (settings) |
-| RSS Viewer | `/tools/rss/viewer` | Keep | News Reader (hub) |
-| Social Posts | `/tools/social-posts` | Agent | Writing Assistant |
-| Spot the scam | `/tools/spot-scam` | Removed (by request) | — |
-| Text to Speech | `/tools/text-to-speech` | Keep |  |
-| Trip checklist | `/tools/trip-checklist` | Keep | Checklists and Logs (hub) |
-| Vision Converter | `/tools/vision` | Agent after image upload | Notes Assistant |
-| Web Search | `/tools/web-search` | Keep |  |
+| App | Group | Path | Verdict | Goes to |
+|---|---|---|---|---|
+| Web Search | Start here | `/tools/web-search` | Keep |  |
+| Diagram | Start here | `/tools/diagram` | Keep | Studio Editors (hub) |
+| Vision Converter | Start here | `/tools/vision` | Agent | Notes Assistant |
+| Charts | Tools | `/tools/charts` | Merge | Studio Editors |
+| Markdown Viewer | Tools | `/tools/markdown-viewer` | Merge | Notes |
+| Live Transcription | Tools | `/tools/live-transcription` | Keep |  |
+| Text to Speech | Tools | `/tools/text-to-speech` | Keep |  |
+| AI Detector | Tools | `/tools/ai-detector` | Agent | Writing Assistant |
+| RSS Reader | Tools | `/tools/rss/viewer` | Keep | News Reader (hub) |

@@ -264,6 +264,14 @@ export const pages: Page[] = [
     tags: ["practice", "comedy", "writing", "jokes", "education"]
   },
   {
+    id: "flattery-trainer",
+    title: "Flattery Trainer",
+    description: "Practise compliments that are believed, in a short live conversation with coaching.",
+    href: "/practice/flattery-trainer",
+    category: "Practice",
+    tags: ["practice", "communication", "compliment", "praise", "education"]
+  },
+  {
     id: "battleground",
     title: "Battleground Simulator",
     description: "Practise deciding under pressure against an opponent that adapts, with every move scored and coached.",
