@@ -45,7 +45,6 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning", primary: true },
   { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice", primary: true },
   { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic", primary: true },
-  { key: "skills", label: "My Skills", href: "/skills", icon: ListChecks, prefixes: ["/skills"] },
   { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
   { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },

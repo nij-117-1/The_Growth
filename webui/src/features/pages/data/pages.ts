@@ -40,14 +40,6 @@ export const pages: Page[] = [
     tags: ["linguistic", "language", "idioms", "learning", "education"]
   },
   {
-    id: "idioms",
-    title: "Idioms",
-    description: "Learn an idiomatic expression in a target language with meaning, pronunciation, and a dialogue.",
-    href: "/linguistic/idioms",
-    category: "Education",
-    tags: ["linguistic", "idioms", "language", "expressions", "education"]
-  },
-  {
     id: "my-words",
     title: "My Words",
     description: "Review the words you saved with spaced repetition.",
@@ -70,14 +62,6 @@ export const pages: Page[] = [
     href: "/linguistic/sentence-of-the-day",
     category: "Education",
     tags: ["linguistic", "sentence", "language", "grammar", "education"]
-  },
-  {
-    id: "poet-engine",
-    title: "Poet Engine",
-    description: "Explain the 'Soul' of a word using AI-driven poetic philology — etymology, poetry, and metaphor.",
-    href: "/linguistic/poet-engine",
-    category: "Education",
-    tags: ["linguistic", "poetry", "language", "words", "education"]
   },
   {
     id: "language-tester",

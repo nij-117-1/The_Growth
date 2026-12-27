@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { PoetEnginePage } from "@/features/linguistic/poet-engine/components/pages/PoetEnginePage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Poet Engine | Linguistic",
-  description: "Learn a word through its meaning, origin, and a short poem.",
-};
-
-export default function PoetEngineRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Poet Engine" />
-      <PoetEnginePage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-explorer");
 }

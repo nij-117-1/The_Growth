@@ -59,7 +59,6 @@ export const TASKS_TOOL_ITEMS = [
 ];
 
 const SKILLS_GROUPS: NavGroup[] = [
-  { items: [{ label: "My Skills", href: "/skills", icon: ListChecks }] },
   { label: "Body", items: [{ label: "Body", href: "/body", icon: HeartPulse }, { label: "Sleep", href: "/body/sleep", icon: BedDouble }, { label: "Timers", href: "/body/timer", icon: Timer }] },
   { label: "People", items: [{ label: "Hard conversation", href: "/people/hard-talk", icon: MessagesSquare }, { label: "Promises", href: "/people/promises", icon: HeartHandshake }] },
   { label: "Money", items: [{ label: "Money", href: "/money", icon: Wallet }, { label: "Practice month", href: "/money/practice", icon: CalendarClock }, { label: "Calculators", href: "/money/calculators", icon: Calculator }, { label: "Budget", href: "/money/budget", icon: PiggyBank }] },
@@ -115,7 +114,6 @@ export function areaGroups(area: AreaLink | undefined, isAdmin: boolean): NavGro
   if (!area) return [];
   if (area.areaId) return AREAS[area.areaId].groups;
   if (area.key === "growth") return GROWTH_GROUPS;
-  if (area.key === "skills") return SKILLS_GROUPS;
   if (area.key === "agents") return agentGroups(isAdmin);
   if (area.key === "tasks" || area.key === "promise-land") return TASKS_GROUPS;
   return [];

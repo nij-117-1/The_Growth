@@ -8,7 +8,6 @@
 export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: string]> = {
   "/dashboard": ["What to do today: your goal, next step and today's list.", "home start now daily overview"],
   "/start": ["Say what you want to become and how much time you have a day. It shapes your path and tools.", "goal ambition dream career direction set up beginner"],
-  "/skills": ["Life skills: see where you are and what to do next.", "self assessment rating abilities habits"],
   "/growth": ["Your next step, what is due today and how the last week went.", "progress improvement how am i doing"],
   "/growth/review": ["Look back at your week and pick one change for the next.", "weekly reflection retrospective progress"],
   "/settings/quest": ["Turn the Quest system and its game-like look on or off.", "quest mode game solo leveling level xp theme interface switch"],
@@ -75,9 +74,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/linguistic/snap": ["Photograph a sign, menu, label or bill and learn what it says.", "camera photo translate picture read"],
   "/linguistic/overheard": ["Listen to an announcement or shop talk and decide what to do.", "listening comprehension station airport"],
   "/linguistic/roleplay/roles": ["Save your own characters for Roleplay Chat.", "role character conversation partner"],
-  "/linguistic/story": ["A short story at your level, using words you saved.", "reading comprehension vocabulary language"],
-  "/linguistic/culture": ["What to do, what to avoid and why, with useful phrases.", "etiquette customs travel abroad country"],
-  "/linguistic/word-family": ["A word, its root and related words.", "vocabulary etymology"],
   "/linguistic/language-tester/fib": ["Fill in the missing word and get help with mistakes.", "grammar vocabulary test language quiz"],
   "/linguistic/language-tester/challenge": ["Translate a real-life line and get it corrected.", "translation test language practice"],
 

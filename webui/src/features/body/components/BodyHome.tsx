@@ -149,9 +149,6 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
           <MoveForm today={today} pending={pending} onSave={(move, done) => run(() => addMoveAction(move), done)} />
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="min-h-11"><Link href="/body/timer">Timers</Link></Button>
-            <Button asChild variant="ghost" className="min-h-11"><Link href="/skills/strength">Strength steps</Link></Button>
-            <Button asChild variant="ghost" className="min-h-11"><Link href="/skills/stamina">Stamina steps</Link></Button>
-            <Button asChild variant="ghost" className="min-h-11"><Link href="/skills/flexibility">Flexibility steps</Link></Button>
           </div>
           {doc.moves.length > 0 && (
             <details>
@@ -178,9 +175,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
 
       <section className={CARD}>
         <h2 className="font-semibold">Daily care and your data</h2>
-        <p className="text-sm">Teeth, washing and check-ups are in the Hygiene steps. Add only what helps you.</p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" className="min-h-11"><Link href="/skills/hygiene">Hygiene steps</Link></Button>
           <Button asChild variant="outline" className="min-h-11"><Link href="/tools/reminders">Reminders</Link></Button>
           <Button asChild variant="outline" className="min-h-11"><Link href="/path/recovery">How you feel today</Link></Button>
           <TwoTap text="Delete Body data" confirm="Tap again to delete all sleep, water, movement and checks" disabled={pending} onConfirm={() => run(deleteBodyDataAction)} />
@@ -286,9 +281,7 @@ function StartCheck({
           </dl>
           <ul className="space-y-1">
             {placement(latest.results).map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="flex min-h-11 items-center gap-2 text-sm underline underline-offset-4">{item.title}</Link>
-              </li>
+              <li key={item.title} className="flex min-h-11 items-center gap-2 text-sm">{item.title}</li>
             ))}
           </ul>
           <TwoTap text="Delete this check" confirm={`Tap again to delete the check of ${latest.date}`} disabled={pending} onConfirm={() => onDelete(latest.date)} />

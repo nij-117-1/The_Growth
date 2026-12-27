@@ -1,6 +1,6 @@
 /** Registry of the Trainer and the engines. Used by the Linguistic sidebar and hub. */
 import {
-  Blocks, Camera, CalendarCheck, Ear, Globe2, Hash, Map as MapIcon, Network, BookOpen, AudioLines,
+  Blocks, Camera, CalendarCheck, Ear, Hash, Map as MapIcon, AudioLines,
 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
@@ -29,7 +29,4 @@ export const dailyLifeTools: LearningTool[] = [
 ];
 
 export const exploreTools: LearningTool[] = [
-  tool("story", "Story Time", "Story", "A short story at your level, using words you saved.", BookOpen, SKY),
-  tool("culture", "Culture Guide", "Culture", "What to do, what to avoid, and why.", Globe2, SKY),
-  tool("word-family", "Word Family", "Word Family", "See roots and related words, so one word unlocks several.", Network, SKY),
 ];

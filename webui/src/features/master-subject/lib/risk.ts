@@ -31,7 +31,6 @@ export const RISK_GUIDANCE: Record<SkillRisk, string> = {
 export interface SafetyCard {
   title: string;
   lines: string[];
-  href: string;
 }
 
 export const SAFETY_CARDS: Record<SkillRisk, SafetyCard> = {
@@ -42,7 +41,6 @@ export const SAFETY_CARDS: Record<SkillRisk, SafetyCard> = {
       "If you cannot swim, learn only with a qualified swimming instructor.",
       "This app cannot supervise you. It only helps with preparation on dry land.",
     ],
-    href: "/skills/swimming",
   },
   "first-aid": {
     title: "Learn first aid hands-on",
@@ -50,7 +48,6 @@ export const SAFETY_CARDS: Record<SkillRisk, SafetyCard> = {
       "In an emergency, call your emergency number first (for example 999, 112 or 911). The call handler will guide you.",
       "Take an in-person course with a manikin. This app cannot judge your hands, depth or force.",
     ],
-    href: "/skills/first-aid",
   },
   contact: {
     title: "Contact skills need a qualified instructor",
@@ -58,6 +55,5 @@ export const SAFETY_CARDS: Record<SkillRisk, SafetyCard> = {
       "Solo drills do not prepare you to defend yourself or to spar.",
       "Learn grabs, holds, sparring and anything involving another person only in an in-person class.",
     ],
-    href: "/skills/self-defence",
   },
 };

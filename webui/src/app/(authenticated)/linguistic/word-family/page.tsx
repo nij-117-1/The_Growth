@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { WordFamilyPage } from "@/features/linguistic/word-family/components/WordFamilyPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Word Family | Linguistic",
-  description: "A word, its root, and the words related to it.",
-};
-
-export default function WordFamilyRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Word Family" />
-      <WordFamilyPage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-explorer");
 }

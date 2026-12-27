@@ -1,6 +1,6 @@
 /** Schemas and types for My Words: everything the learner saved to remember. */
 import { z } from "zod";
-import { IdiomLessonSchema } from "../idioms/types";
+import { IdiomLessonSchema } from "./idiom-types";
 
 export const WORD_SOURCES = ["word-of-the-day", "sentence", "idiom", "translator", "lesson", "mistake", "engine"] as const;
 export type WordSource = (typeof WORD_SOURCES)[number];

@@ -81,6 +81,25 @@ Assistant, Skill Coach, Memory Coach, Project Mentor, Task Manager, Habit and Ro
 
 Result: 24 prebuilt agents, minus 6 merged, plus 2 new, is **20**.
 
+## 4a. Linguistic: next round (built)
+
+Checked against the rule in section 2: text in, AI text out, no saved records or audio.
+
+| App | Verdict | Plan |
+|---|---|---|
+| Culture Guide | Agent | Merge into **Language Explorer** (mode: culture of a place or occasion) |
+| Word Family | Agent | Merge into **Language Explorer** (mode: word family) |
+| Poet Engine | Agent | Merge into **Language Explorer** (mode: poem from a word, with a style) |
+| Idioms (generate and check a sentence) | Agent, after the saved list moves | Merge into **Language Explorer** (mode: idiom); the saved list stays in the app until it moves |
+| Story Time | Agent | Own agent with a form (place, level) and a saved-words read tool; the quiz uses show_quiz |
+| Overheard | Merge | Into Real Places, later (it is a listening quiz) |
+| Roleplay roles | Merge | Into Language Tutor as chat settings (larger change, later) |
+| Patterns | Keep for now | Interactive drill |
+| Sounds, Numbers, Today, Language Tester, Real Places, My Words, Word and Sentence of the Day | Keep | Audio, scoring, saved records or daily picks |
+| Snap | Later | Needs image upload in agent chat |
+
+Result: four language apps become one agent (Language Explorer) and one agent (Story Time). The old pages redirect to them.
+
 ## 5. Before you change anything
 
 - **Image upload:** I found none in agent chat, so photo apps cannot move yet.
@@ -154,9 +173,9 @@ Agents can now ask a start form. These apps are replaced by agents and removed f
 
 | App | Path | Verdict | Goes to |
 |---|---|---|---|
-| Culture | `/linguistic/culture` | Agent | Language Tutor |
+| Culture | `/linguistic/culture` | Merged: agent | Language Explorer |
 | Everyday Life | `/linguistic/everyday` | Keep | Real Places (hub) |
-| Idioms | `/linguistic/idioms` | Agent | Language Tutor |
+| Idioms | `/linguistic/idioms` | Merged: agent (saved idioms are in My Words) | Language Explorer |
 | MCQ Test | `/linguistic/language-tester` | Keep | Language Practice (hub) |
 | Challenge | `/linguistic/language-tester/challenge` | Merge | Language Practice |
 | Fill in the Blank | `/linguistic/language-tester/fib` | Merge | Language Practice |
@@ -164,7 +183,7 @@ Agents can now ask a start form. These apps are replaced by agents and removed f
 | Numbers | `/linguistic/numbers` | Merge | Listen and Sounds |
 | Overheard | `/linguistic/overheard` | Merge | Real Places |
 | Patterns | `/linguistic/patterns` | Merge | Language Practice |
-| Poet Engine | `/linguistic/poet-engine` | Agent | Language Tutor |
+| Poet Engine | `/linguistic/poet-engine` | Merged: agent | Language Explorer |
 | Politeness | `/linguistic/politeness` | Merged: form | Language Helper |
 | Reply Helper | `/linguistic/reply` | Merged: form | Language Helper |
 | Rewriter | `/linguistic/rewriter` | Merged: form (text, goal, tone) | Writer |
@@ -173,10 +192,10 @@ Agents can now ask a start form. These apps are replaced by agents and removed f
 | Sentence of the Day | `/linguistic/sentence-of-the-day` | Merge | My Words (daily discovery tab) |
 | Snap | `/linguistic/snap` | Agent after image upload | Language Tutor |
 | Sounds & Script | `/linguistic/sounds` | Keep | Listen and Sounds (hub) |
-| Story | `/linguistic/story` | Merge | Language Practice |
+| Story | `/linguistic/story` | Merged: agent (uses saved words) | Story Time |
 | Today | `/linguistic/today` | Keep | Language Today (hub) |
 | Translator | `/linguistic/translator` | Merged: form | Language Helper |
-| Word Family | `/linguistic/word-family` | Agent | Language Tutor |
+| Word Family | `/linguistic/word-family` | Merged: agent | Language Explorer |
 | Word of the Day | `/linguistic/word-of-the-day` | Merge | My Words (daily discovery tab) |
 | My Words | `/linguistic/words` | Keep | My Words (hub) |
 

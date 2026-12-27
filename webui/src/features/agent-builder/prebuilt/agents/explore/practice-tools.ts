@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getActiveProfile, normalizeProfilesState } from "@/features/linguistic/language-profiles/lib/profiles";
 import { listProfiles } from "@/features/practice/interview/lib/profile-db";
 import { readUserData } from "@/features/user-data/lib/user-data-store";
+import { readWords } from "@/features/linguistic/words/lib/words";
 import { readTool } from "../../define";
 import { clip } from "./text";
 
@@ -61,6 +62,21 @@ export function languageTools(username: string) {
         if (!state.chosen) return { chosen: false, link: "/linguistic/language-profiles" };
         const { nativeLanguage, targetLanguage } = getActiveProfile(state);
         return { chosen: true, native_language: nativeLanguage, target_language: targetLanguage };
+      },
+    }),
+    language_saved_words: readTool({
+      id: "language_saved_words",
+      description: "List words and phrases the learner saved in My Words in their target language, least learned first, with how well they know each one. Use them in a story or lesson, or to avoid repeating what they know.",
+      input: z.object({ limit: z.number().int().min(1).max(20).default(12) }),
+      run: async ({ limit }) => {
+        const state = normalizeProfilesState(await readUserData<unknown>(username, "language-profiles", null));
+        if (!state.chosen) return { chosen: false, words: [], link: "/linguistic/language-profiles" };
+        const target = getActiveProfile(state).targetLanguage.trim().toLowerCase();
+        const words = readWords(await readUserData<unknown>(username, "linguistic-words", []))
+          .filter((word) => word.language.trim().toLowerCase() === target && word.text.length <= 40)
+          .sort((a, b) => a.box - b.box)
+          .slice(0, limit);
+        return { chosen: true, words: words.map((word) => ({ text: word.text, meaning: clip(word.meaning, 120), box: word.box })) };
       },
     }),
   };

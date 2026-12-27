@@ -114,7 +114,6 @@ export function nextAction(doc: BodyDoc, today: string, level: Readiness): NextA
 
 export interface Placement {
   title: string;
-  href: string;
 }
 
 /** Where to begin after a check. These cut-offs are this app's own, not a fitness standard. */
@@ -122,11 +121,11 @@ export function placement(results: Partial<Record<CheckId, number>>): Placement[
   const out: Placement[] = [];
   const push = results.pushups;
   if (push !== undefined) {
-    out.push({ title: push === 0 ? "Strength: start at the first step" : push < 10 ? "Strength: start with wall and raised push-ups" : "Strength: you can tick the early steps in the start check", href: "/skills/strength" });
+    out.push({ title: push === 0 ? "Strength: start at the first step" : push < 10 ? "Strength: start with wall and raised push-ups" : "Strength: you can tick the early steps in the start check" });
   }
   if (results.walk !== undefined) {
-    out.push({ title: results.walk < 20 ? "Stamina: start with the walking steps" : results.walk < 30 ? "Stamina: build to a 30 minute brisk walk" : "Stamina: you are ready to try the walk and run steps", href: "/skills/stamina" });
+    out.push({ title: results.walk < 20 ? "Stamina: start with the walking steps" : results.walk < 30 ? "Stamina: build to a 30 minute brisk walk" : "Stamina: you are ready to try the walk and run steps" });
   }
-  if (results["toe-reach"] !== undefined || results["shoulder-reach"] !== undefined) out.push({ title: "Flexibility: try the 5 minute routine first", href: "/skills/flexibility" });
+  if (results["toe-reach"] !== undefined || results["shoulder-reach"] !== undefined) out.push({ title: "Flexibility: try the 5 minute routine first" });
   return out;
 }
