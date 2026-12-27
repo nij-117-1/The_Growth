@@ -2,7 +2,7 @@
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { normalizeBoards, type BoardSettings } from "./board";
-import { normalizeWorkspaces, setItem, type Workspaces } from "./items";
+import { normalizeWorkspaces, setItems, type Workspaces } from "./items";
 
 const NAMESPACE = "skill-workspaces";
 
@@ -11,9 +11,14 @@ export async function readWorkspaces(username: string): Promise<Workspaces> {
 }
 
 export async function saveWorkspaceItem(username: string, subjectId: string, key: string, on: boolean): Promise<void> {
+  await saveWorkspaceItems(username, subjectId, [key], on);
+}
+
+/** Adds or removes several items in one locked write. */
+export async function saveWorkspaceItems(username: string, subjectId: string, keys: string[], on: boolean): Promise<void> {
   await updateUserData<unknown>(username, NAMESPACE, {}, (stored) => {
     const all = normalizeWorkspaces(stored);
-    return { ...all, [subjectId]: setItem(all[subjectId] ?? [], key, on) };
+    return { ...all, [subjectId]: setItems(all[subjectId] ?? [], keys, on) };
   });
 }
 

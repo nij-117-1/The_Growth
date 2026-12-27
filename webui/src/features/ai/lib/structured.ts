@@ -119,7 +119,8 @@ export async function runStructured<S extends z.ZodType>(
         ...(input.maxTokens !== undefined ? { max_tokens: input.maxTokens } : {}),
       });
 
-      const message = response.choices[0]?.message;
+      const choice = response.choices[0];
+      const message = choice?.message;
       const call = message?.tool_calls?.find(
         (item) => item.type === "function" && item.function.name === input.toolName,
       );
@@ -131,7 +132,13 @@ export async function runStructured<S extends z.ZodType>(
       }
 
       const raw = call.function.arguments;
-      const violation = input.orderRule ? orderViolation(raw, input.orderRule) : null;
+      // A reply cut off by the token limit is incomplete JSON. Say so, instead of reporting missing keys.
+      const truncated = choice?.finish_reason === "length";
+      const violation = truncated
+        ? "The reply was cut off by the output token limit before it finished."
+        : input.orderRule
+          ? orderViolation(raw, input.orderRule)
+          : null;
       let problem: string | null = violation;
 
       if (!problem) {

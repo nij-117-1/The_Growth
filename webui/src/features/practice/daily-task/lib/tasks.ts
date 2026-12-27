@@ -102,8 +102,8 @@ const DRY_LAND: Record<"water" | "first-aid", [string, string[], string][]> = {
   ],
   "first-aid": [
     ["Recall the first actions", ["Open your first aid ladder and read one step.", "Close it and say the first two actions aloud."], "Calling for help was one of them."],
-    ["Try a first aid scene", ["Open Safety drills and answer the first aid scenes."], "You can say why each answer is right."],
-    ["Check your course date", ["Open Safety drills and courses.", "Note when your course is, or when your certificate expires."], "You know the next date."],
+    ["Say the emergency call out loud", ["Picture someone unresponsive on the floor.", "Say what you would do first, and where you are."], "You said to call for help first."],
+    ["Check your course date", ["Find your first aid course or certificate.", "Note when your course is, or when your certificate expires."], "You know the next date."],
   ],
 };
 

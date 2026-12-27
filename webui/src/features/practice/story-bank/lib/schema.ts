@@ -21,6 +21,21 @@ export const StorySchema = StoryInputSchema.extend({
 });
 export type Story = z.infer<typeof StorySchema>;
 
+/** What the AI "shape" step returns: tighter wording for the four parts, and a plain note on what changed. */
+export const ShapeSchema = z.object({
+  scene: part,
+  problem: part,
+  turn: part,
+  point: part,
+  what_changed: z.string().trim().max(600),
+});
+export type StoryShape = z.infer<typeof ShapeSchema>;
+
+/** Puts a suggestion into the four parts only. The title and the telling history never change. */
+export function applyShape(input: StoryInput, shape: Pick<StoryInput, "scene" | "problem" | "turn" | "point">): StoryInput {
+  return { ...input, scene: shape.scene, problem: shape.problem, turn: shape.turn, point: shape.point };
+}
+
 export function readStories(raw: unknown): Story[] {
   return (Array.isArray(raw) ? raw : []).flatMap((item) => {
     const parsed = StorySchema.safeParse(item);

@@ -17,9 +17,12 @@ export const personaOutput = z.object({
   linguistic_quirks: z
     .array(z.string())
     .describe("Specific ways of speaking (e.g., uses Latin phrases, extremely formal)."),
+  // The model sometimes writes a stance outside the list (for example "balanced"). Fall back to
+  // "moderate" instead of failing the whole persona. The user can change it in the persona card.
   overall_stance: z
     .enum(rhetoricalStances)
-    .describe("The overarching rhetorical stance this persona will default to."),
+    .catch("moderate")
+    .describe("The overarching rhetorical stance this persona will default to. Use exactly one of the listed values."),
 });
 
 /**

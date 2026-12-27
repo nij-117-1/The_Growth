@@ -9,7 +9,7 @@ import { createFolder, createNote, listTree } from "@/features/notes/lib/store";
 import { folderName, isBox, type Box } from "./lib/board";
 import { SKILL_FOCUS_COOKIE } from "./lib/focus";
 import { isItemKey } from "./lib/items";
-import { readBoards, saveWorkspaceItem, updateBoard } from "./lib/store";
+import { readBoards, saveWorkspaceItem, saveWorkspaceItems, updateBoard } from "./lib/store";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -21,6 +21,22 @@ export async function setWorkspaceItem(subjectId: string, key: string, on: boole
     const { subjects } = await readMasterSubjectFile(username);
     if (!subjects.some((subject) => subject.id === subjectId)) return { ok: false, error: "That skill no longer exists." };
     await saveWorkspaceItem(username, subjectId, key, on === true);
+    revalidatePath("/dashboard");
+    return { ok: true };
+  } catch (error) {
+    console.error("[skill-workspace] Could not save:", error);
+    return { ok: false, error: "Could not save. Please try again." };
+  }
+}
+
+/** Puts many apps or agents on one skill's dashboard at once. Every key is checked first. */
+export async function setWorkspaceItems(subjectId: string, keys: string[], on: boolean): Promise<ActionResult> {
+  const { username } = await validateIdentity();
+  if (!Array.isArray(keys) || keys.length === 0 || !keys.every(isItemKey)) return { ok: false, error: "Some items cannot be added." };
+  try {
+    const { subjects } = await readMasterSubjectFile(username);
+    if (!subjects.some((subject) => subject.id === subjectId)) return { ok: false, error: "That skill no longer exists." };
+    await saveWorkspaceItems(username, subjectId, keys, on === true);
     revalidatePath("/dashboard");
     return { ok: true };
   } catch (error) {

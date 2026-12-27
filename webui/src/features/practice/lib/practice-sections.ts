@@ -26,7 +26,7 @@ export const practiceSections: ToolSection[] = [
     label: "Speak & persuade",
     tools: [...communicationTools, ...otherTools.filter((tool) => spoken.has(tool.id))],
   },
-  { id: "life", label: "Communication & safety", tools: lifeSkillsTools },
+  { id: "life", label: "Communication", tools: lifeSkillsTools },
   { id: "test", label: "Test what you know", tools: [...testingPortalTools, ...graderTools] },
   { id: "think", label: "Think & decide", tools: otherTools.filter((tool) => !spoken.has(tool.id)) },
   { id: "build", label: "Build a physical or creative skill", tools: [...dailyTaskTools, ...practiceLogTools, ...visualFeedbackTools, ...martialArtsTools] },

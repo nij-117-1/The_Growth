@@ -10,7 +10,7 @@ import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { updateUserData } from "@/features/user-data/lib/user-data-store";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { logDone } from "../communication/log";
-import { LENGTHS, StoryInputSchema, readStories, upsertStory, type Story, type StoryInput } from "./lib/schema";
+import { ShapeSchema, StoryInputSchema, readStories, upsertStory, type Story, type StoryInput, type StoryShape } from "./lib/schema";
 
 const NAMESPACE = "story-bank";
 const idSchema = z.string().min(1).max(60);
@@ -35,13 +35,6 @@ export async function deleteStoryAction(id: string): Promise<ActionResult<Story[
     const target = idSchema.parse(id);
     return change(username, (stories) => stories.filter((story) => story.id !== target));
   }, "The story could not be deleted. Try again.");
-}
-
-/** A timed telling out loud. Only the story id and length are logged. */
-export async function logTellingAction(id: string, seconds: number): Promise<void> {
-  const { username } = await validateIdentity();
-  const length = z.union(LENGTHS.map((n) => z.literal(n))).parse(seconds);
-  await logDone(username, `practice:story:${idSchema.parse(id)}:${length}:${dateKey(new Date())}`, { source: "practice", area: "craft", proof: "session", label: "Story told out loud" });
 }
 
 export async function addToldAction(id: string, reaction: string): Promise<ActionResult<Story[]>> {
@@ -73,6 +66,44 @@ const FeedbackSchema = z.object({
   one_change: z.string(),
 });
 export type StoryFeedback = z.infer<typeof FeedbackSchema>;
+
+const SHAPE_INSTRUCTIONS = [
+  "You help someone shape a true story they will tell out loud.",
+  "Keep every fact, name, number, place, and outcome from the input. Do not add events, people, or results that are not there.",
+  "You may cut repetition, put events in time order, make the problem and the turn concrete, and make the point one sentence a listener can repeat.",
+  "Keep the speaker's first-person voice and plain words. Short sentences are easier to say out loud.",
+  "If a part is empty, return it empty. In what_changed, say in one or two plain sentences what you changed and why, and flag anything that looks unclear or that you could not check.",
+].join(" ");
+
+export async function storyShapeAction(input: StoryInput): Promise<ActionResult<StoryShape>> {
+  await validateIdentity();
+  return safeAction(async () => {
+    const parsed = StoryInputSchema.safeParse(input);
+    if (!parsed.success) throw new UserFacingError("Check the story.");
+    const story = parsed.data;
+    if (!story.scene && !story.problem && !story.turn && !story.point) {
+      throw new UserFacingError("Write at least one part first, then ask for help shaping it.");
+    }
+    const { client, modelName } = await getLlmForCurrentUser();
+    const result = await runStructured({
+      client,
+      modelName,
+      masterSubject: null,
+      instructions: SHAPE_INSTRUCTIONS,
+      sections: [
+        { label: "Scene", value: story.scene },
+        { label: "Problem", value: story.problem },
+        { label: "Turn", value: story.turn },
+        { label: "Point", value: story.point },
+      ],
+      schema: ShapeSchema,
+      toolName: "return_shaped_story",
+      toolDescription: "Return the four story parts, tightened without new facts, and what changed.",
+    });
+    if (!result.ok) throw new UserFacingError(result.error);
+    return result.data;
+  }, "Shaping is not available right now. Your text is still here.");
+}
 
 export async function storyFeedbackAction(input: StoryInput): Promise<ActionResult<StoryFeedback>> {
   await validateIdentity();

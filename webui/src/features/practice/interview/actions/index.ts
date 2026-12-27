@@ -27,6 +27,12 @@ import type {
 } from "../types";
 
 const TEMPERATURE = 0.4;
+/**
+ * The planner returns 11 fields with paragraph-length text and sample answers. Without an explicit
+ * budget, many providers stop early and the tool call loses its last fields.
+ */
+const PLANNER_MAX_TOKENS = 4000;
+const REVIEWER_MAX_TOKENS = 3000;
 
 export interface PlanQuestionInput {
   setup: InterviewSetupValues;
@@ -153,6 +159,7 @@ export async function planQuestionAction(
     toolDescription:
       "Return the reasoning for the next question, then the question, its calibration data, its type, and its difficulty.",
     orderRule: planQuestionOrder,
+    maxTokens: PLANNER_MAX_TOKENS,
   });
   return output.ok ? { ok: true, data: { ...output.data, status: "success" } } : output;
 }
@@ -181,6 +188,7 @@ export async function reviewAnswerAction(
     toolName: "review_answer",
     toolDescription: "Return the strengths and weaknesses, the improved answer, the scores, and the recommendation.",
     orderRule: reviewOrder,
+    maxTokens: REVIEWER_MAX_TOKENS,
   });
   return output.ok ? { ok: true, data: { ...output.data, status: "success" } } : output;
 }

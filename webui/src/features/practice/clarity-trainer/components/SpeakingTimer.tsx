@@ -86,7 +86,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
       </div>
       <p className="text-xs text-muted-foreground">
         Time yourself out loud, then dictate with the mic button or type what you said. To hear yourself back, use{" "}
-        <Link href="/practice/speech-rehearsal" className="inline-block py-2 underline underline-offset-2">Speech Rehearsal</Link>.
+        <Link href="/practice/extempore" className="inline-block py-2 underline underline-offset-2">Extempore</Link>.
       </p>
     </div>
   );

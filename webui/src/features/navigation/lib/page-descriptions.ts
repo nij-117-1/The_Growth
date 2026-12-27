@@ -60,11 +60,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/learning/how-to-be-1-percent": ["Get a plan based on what the most accomplished people in a field do.", "expert master excel top performer best at"],
   "/learning/memory-revision/sets": ["Saved memory sets, scheduled for revision.", "revise review spaced repetition exam forget"],
 
-  "/practice/communication": ["Communication skills: pick one, try it, then take the next step.", "speaking writing listening express clearly"],
-  "/practice/speech-rehearsal": ["Say your talk out loud, listen back, change one thing and go again.", "public speaking presentation speech nervous stage pitch"],
-  "/practice/story-bank": ["Keep true moments from your life and practise telling them.", "storytelling interview anecdote talk"],
-  "/practice/listen-back": ["Practise holding on to what someone said and answering what they meant.", "listening attention understand people"],
-  "/practice/safety-training": ["Safety scenes, compression rhythm and your course and certificate dates.", "first aid cpr emergency safety"],
+  "/practice/extempore": ["Get a topic, speak on it, hear yourself back, rate yourself and compare with an AI rating. Keep your stories here too.", "public speaking presentation impromptu speech stories storytelling interview nervous stage pitch"],
   "/practice/simulator": ["Build a simulator for any environment or field and practise in it.", "scenario roleplay training situation job practice"],
 
   "/linguistic/translator": ["Translate text with the tone you choose.", "translate translation meaning another language"],

@@ -16,10 +16,10 @@ import { MasterSubjectFormDialog } from "@/features/master-subject/components/ma
 import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "@/features/master-subject/types";
 import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
-import { setBoxShown, setWorkspaceItem, startSkillFocus } from "../actions";
+import { setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
 import { buildAgents, buildApps, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
-import { setItem } from "../lib/items";
+import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
 import { AppManagerDialog } from "./AppManagerDialog";
 import { AreaLabel } from "./AreaLabel";
@@ -47,8 +47,8 @@ interface Props {
 export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, activityWeek, pages, agents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { key: string; on: boolean }) =>
-    setItem(current, change.key, change.on),
+  const [keys, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
+    setItems(current, change.keys, change.on),
   );
   const [picker, setPicker] = useState<PickerTab | null>(null);
   const [creating, setCreating] = useState(false);
@@ -86,8 +86,28 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   function toggle(key: string, on: boolean) {
     if (!active) return;
     startTransition(async () => {
-      applyOptimistic({ key, on });
+      applyOptimistic({ keys: [key], on });
       const result = await setWorkspaceItem(active.id, key, on);
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  /** Takes every key off the board in one save. Used by "Remove all" in the picker. */
+  function removeAll(removed: string[]) {
+    if (!active || removed.length === 0) return;
+    startTransition(async () => {
+      applyOptimistic({ keys: removed, on: false });
+      const result = await setWorkspaceItems(active.id, removed, false);
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  /** Adds every key in one save. Used by "Add all shown" in the picker. */
+  function addAll(newKeys: string[]) {
+    if (!active || newKeys.length === 0) return;
+    startTransition(async () => {
+      applyOptimistic({ keys: newKeys, on: true });
+      const result = await setWorkspaceItems(active.id, newKeys, true);
       if (!result.ok) toast.error(result.error);
     });
   }
@@ -267,7 +287,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
       )}
 
       {active && (
-        <AddItemsDialog tab={picker} onTabChange={setPicker} skillName={active.name} apps={apps} agents={agentEntries} agentsFailed={agents === null} added={keys} onToggle={toggle} />
+        <AddItemsDialog tab={picker} onTabChange={setPicker} skillName={active.name} apps={apps} agents={agentEntries} agentsFailed={agents === null} added={keys} onToggle={toggle} onAddAll={addAll} onRemoveAll={removeAll} />
       )}
       {active && (
         <AppManagerDialog open={managing} onOpenChange={setManaging} subjectId={active.id} skillName={active.name} byKey={byKey}

@@ -11,7 +11,7 @@ export const LADDERS: Ladder[] = [
       { href: "/reader", title: "Margin reader" },
       { href: "/linguistic/story", title: "Story Time" },
       { href: "/linguistic/words", title: "My Words" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -93,7 +93,7 @@ export const LADDERS: Ladder[] = [
     tools: [
       { href: "/linguistic/rewriter", title: "Rewriter" },
       { href: "/practice/clarity-trainer", title: "Say It Straight" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -187,9 +187,9 @@ export const LADDERS: Ladder[] = [
     area: "language",
     tools: [
       { href: "/practice/clarity-trainer", title: "Say It Straight" },
-      { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" },
+      { href: "/practice/extempore", title: "Extempore" },
       { href: "/practice/confidence-builder", title: "Confidence Builder" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -201,7 +201,7 @@ export const LADDERS: Ladder[] = [
           "Listen back once."
         ],
         doneWhen: "Done on three days",
-        link: { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "point",
@@ -223,7 +223,7 @@ export const LADDERS: Ladder[] = [
           "Record it again in half the time."
         ],
         doneWhen: "Two pairs of takes compared",
-        link: { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "ask",
@@ -285,7 +285,7 @@ export const LADDERS: Ladder[] = [
       { href: "/linguistic/today", title: "Today's Session" },
       { href: "/linguistic/words", title: "My Words" },
       { href: "/linguistic/overheard", title: "Overheard" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -375,9 +375,8 @@ export const LADDERS: Ladder[] = [
     blurb: "Hear what was said and what was meant.",
     area: "language",
     tools: [
-      { href: "/practice/listen-back", title: "Listen and Play Back" },
       { href: "/linguistic/overheard", title: "Overheard" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -399,7 +398,6 @@ export const LADDERS: Ladder[] = [
           "Say the point, the feeling and one question."
         ],
         doneWhen: "Two talks done",
-        link: { href: "/practice/listen-back", title: "Listen and Play Back" }
       },
       {
         id: "back",
@@ -441,7 +439,6 @@ export const LADDERS: Ladder[] = [
           "Ask for a repeat when you need it."
         ],
         doneWhen: "Main points right on two days",
-        link: { href: "/practice/listen-back", title: "Listen and Play Back" }
       },
       {
         id: "real",
@@ -463,10 +460,10 @@ export const LADDERS: Ladder[] = [
     blurb: "From talking alone to talking to a room.",
     area: "craft",
     tools: [
-      { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" },
+      { href: "/practice/extempore", title: "Extempore" },
       { href: "/practice/clarity-trainer", title: "Say It Straight" },
       { href: "/practice/confidence-builder", title: "Confidence Builder" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -498,7 +495,7 @@ export const LADDERS: Ladder[] = [
           "Record, replay, pick one goal, record again."
         ],
         doneWhen: "Two takes compared",
-        link: { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" },
+        link: { href: "/practice/extempore", title: "Extempore" },
         reviewDays: 30
       },
       {
@@ -510,7 +507,7 @@ export const LADDERS: Ladder[] = [
           "Answer aloud. It is fine to say: I will find out."
         ],
         doneWhen: "Five answered aloud",
-        link: { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "friend",
@@ -544,7 +541,7 @@ export const LADDERS: Ladder[] = [
           "Before and after, rate your nerves from 1 to 5 and put both in your note."
         ],
         doneWhen: "You did it with a real person",
-        link: { href: "/practice/speech-rehearsal", title: "Speech Rehearsal" },
+        link: { href: "/practice/extempore", title: "Extempore" },
         reviewDays: 90
       }
     ]
@@ -556,8 +553,8 @@ export const LADDERS: Ladder[] = [
     blurb: "Tell true moments so people care.",
     area: "craft",
     tools: [
-      { href: "/practice/story-bank", title: "Story Bank" },
-      { href: "/practice/communication", title: "Communicate Better" }
+      { href: "/practice/extempore", title: "Extempore" },
+      { href: "/practice", title: "Practice" }
     ],
     steps: [
       {
@@ -569,7 +566,7 @@ export const LADDERS: Ladder[] = [
           "Share others' private details only with permission."
         ],
         doneWhen: "Three moments saved",
-        link: { href: "/practice/story-bank", title: "Story Bank" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "shape",
@@ -579,7 +576,7 @@ export const LADDERS: Ladder[] = [
           "Fill in the four parts."
         ],
         doneWhen: "One story shaped",
-        link: { href: "/practice/story-bank", title: "Story Bank" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "sixty",
@@ -589,7 +586,7 @@ export const LADDERS: Ladder[] = [
           "Record, listen, tell it again."
         ],
         doneWhen: "Told twice out loud",
-        link: { href: "/practice/story-bank", title: "Story Bank" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "lengths",
@@ -600,7 +597,7 @@ export const LADDERS: Ladder[] = [
           "Change how much detail you give."
         ],
         doneWhen: "Both lengths recorded",
-        link: { href: "/practice/story-bank", title: "Story Bank" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       },
       {
         id: "tell",
@@ -611,7 +608,7 @@ export const LADDERS: Ladder[] = [
           "Before and after, rate your nerves from 1 to 5 and put both in your note."
         ],
         doneWhen: "You did it with a real person",
-        link: { href: "/practice/story-bank", title: "Story Bank" },
+        link: { href: "/practice/extempore", title: "Extempore" },
         reviewDays: 30
       },
       {
@@ -623,7 +620,7 @@ export const LADDERS: Ladder[] = [
           "End by saying why you told it."
         ],
         doneWhen: "Used once for a real purpose",
-        link: { href: "/practice/story-bank", title: "Story Bank" }
+        link: { href: "/practice/extempore", title: "Extempore" }
       }
     ]
   }
