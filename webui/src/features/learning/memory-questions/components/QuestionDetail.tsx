@@ -86,7 +86,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
       try {
         const ok = unwrap(await deleteMemoryQuestionAction(question.id));
         if (ok) {
-          router.push("/learning/memory-questions");
+          router.push("/remember/memory-questions");
           router.refresh();
         } else {
           setError("This question was already removed.");
@@ -104,7 +104,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5">
       <Link
-        href="/learning/memory-questions"
+        href="/remember/memory-questions"
         className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />

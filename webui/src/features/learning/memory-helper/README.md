@@ -1,4 +1,4 @@
-# Memory Mnemonics (/learning/memory-helper)
+# Memory Mnemonics (/remember/memory-helper)
 
 Purpose: paste what you must remember, get one memory hook per item and a review plan.
 

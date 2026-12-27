@@ -30,7 +30,7 @@ export default async function MemoryQuestionDetailPage({ params }: QuestionPageP
           <HelpCircle className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-semibold">Question not found</p>
           <p className="text-sm text-muted-foreground">It may have been deleted.</p>
-          <Link href="/learning/memory-questions" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/remember/memory-questions" className={buttonVariants({ variant: "outline" })}>
             All questions
           </Link>
         </div>
@@ -40,7 +40,7 @@ export default async function MemoryQuestionDetailPage({ params }: QuestionPageP
 
   return (
     <>
-      <SetPageTitle title="Question" />
+      <SetPageTitle title="Memory" />
       <QuestionDetail question={question} asOf={asOf} />
     </>
   );

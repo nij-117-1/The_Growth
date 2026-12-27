@@ -30,7 +30,7 @@ test("blocks add up to the session, and hard days are shortened", () => {
 });
 
 test("topic words pick a better practice tool", () => {
-  assert.equal(buildSession({ ...base, topic: "Pass the interview" }).tool.href, "/practice/interview");
+  assert.equal(buildSession({ ...base, topic: "Pass the interview" }).tool.href, "/work/interview");
   assert.equal(buildSession(base).tool.href, "/organise/practice-log");
 });
 

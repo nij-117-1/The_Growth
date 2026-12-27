@@ -12,7 +12,7 @@ export const interviewTools: LearningTool[] = [
     shortTitle: "Interview",
     description:
       "Practise for a real job: answer, get scored, and see a stronger answer.",
-    href: "/practice/interview",
+    href: "/work/interview",
     icon: Briefcase,
     accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
   },

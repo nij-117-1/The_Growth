@@ -19,7 +19,7 @@ export function ProjectsHubPage({ initialSaved }: { initialSaved: SavedProject[]
 
   return (
     <ToolTabsHub
-      basePath="/learning/projects"
+      basePath="/work/projects"
       tabs={[
         {
           value: "mine",

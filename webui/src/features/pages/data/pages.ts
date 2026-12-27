@@ -211,7 +211,7 @@ export const pages: Page[] = [
     id: "puzzle",
     title: "Puzzle Generator",
     description: "Sharpen your reasoning with a fresh puzzle, hints when you are stuck, and feedback on your logic.",
-    href: "/practice/puzzle",
+    href: "/think/puzzle",
     category: "Practice",
     tags: ["practice", "puzzle", "logic", "reasoning", "education"]
   },
@@ -219,7 +219,7 @@ export const pages: Page[] = [
     id: "riddle",
     title: "Riddle Generator",
     description: "Practise thinking sideways with riddles, hints when you are stuck, and feedback on every guess.",
-    href: "/practice/riddle",
+    href: "/think/riddle",
     category: "Practice",
     tags: ["practice", "riddle", "brain-teaser", "reasoning", "education"]
   },
@@ -275,7 +275,7 @@ export const pages: Page[] = [
     id: "battleground",
     title: "Battleground Simulator",
     description: "Practise deciding under pressure against an opponent that adapts, with every move scored and coached.",
-    href: "/practice/battleground",
+    href: "/think/battleground",
     category: "Practice",
     tags: ["practice", "strategy", "simulation", "game", "education"]
   },
@@ -283,7 +283,7 @@ export const pages: Page[] = [
     id: "foresight-trainer",
     title: "Foresight Trainer",
     description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
-    href: "/practice/foresight-trainer",
+    href: "/think/foresight-trainer",
     category: "Practice",
     tags: ["practice", "foresight", "decision", "strategy", "education"]
   },
@@ -291,7 +291,7 @@ export const pages: Page[] = [
     id: "guess-game",
     title: "Guess Game",
     description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
-    href: "/practice/guess-game",
+    href: "/think/guess-game",
     category: "Practice",
     tags: ["practice", "game", "guessing", "trivia", "education"]
   },
@@ -299,7 +299,7 @@ export const pages: Page[] = [
     id: "observation-trainer",
     title: "Observation Trainer",
     description: "Train your eye: look at a picture, write what you noticed, then see what you missed.",
-    href: "/practice/observation-trainer",
+    href: "/think/observation-trainer",
     category: "Practice",
     tags: ["practice", "observation", "vision", "training", "education"]
   },
@@ -307,7 +307,7 @@ export const pages: Page[] = [
     id: "interview",
     title: "Interview Simulator",
     description: "Practise for a real job interview: one question at a time, a score with a stronger answer, and a report of what to work on.",
-    href: "/practice/interview",
+    href: "/work/interview",
     category: "Practice",
     tags: ["practice", "interview", "mock", "career", "simulation", "education"]
   },
@@ -387,7 +387,7 @@ export const pages: Page[] = [
     id: "memory-helper",
     title: "Memory: Create mnemonics",
     description: "Transform complex data into structured mnemonics and a spaced retention plan.",
-    href: "/learning/memory-helper",
+    href: "/remember/memory-helper",
     category: "Education",
     tags: ["learning", "memory", "mnemonics", "study", "education"]
   },
@@ -395,7 +395,7 @@ export const pages: Page[] = [
     id: "memory-question-bank",
     title: "Memory: Question bank",
     description: "Generate memory recall questions from your content and keep them in one bank.",
-    href: "/learning/memory-questions",
+    href: "/remember/memory-questions",
     category: "Education",
     tags: ["learning", "memory", "questions", "flashcards", "study", "education"]
   },
@@ -403,7 +403,7 @@ export const pages: Page[] = [
     id: "memory-revision",
     title: "Memory",
     description: "Everything due for review today: saved mnemonic sets and quiz questions.",
-    href: "/learning/memory-revision",
+    href: "/remember/memory-revision",
     category: "Education",
     tags: ["learning", "memory", "revision", "retention", "study", "education"]
   },
@@ -411,7 +411,7 @@ export const pages: Page[] = [
     id: "memory-quiz",
     title: "Memory: Quiz",
     description: "Random recall quiz from your question bank, scheduled so forgotten questions return first.",
-    href: "/learning/memory-quiz",
+    href: "/remember/memory-quiz",
     category: "Education",
     tags: ["learning", "memory", "quiz", "recall", "spaced repetition", "study", "education"]
   },
@@ -427,7 +427,7 @@ export const pages: Page[] = [
     id: "projects",
     title: "Project Recommender",
     description: "Hands-on project ideas matched to your topic, scope, and difficulty level.",
-    href: "/learning/projects",
+    href: "/work/projects",
     category: "Education",
     tags: ["learning", "projects", "practice", "build", "education"]
   },
@@ -531,7 +531,7 @@ export const pages: Page[] = [
     id: "guide-project-blueprint",
     title: "Project Blueprint",
     description: "Generate a unique, industry-specific project blueprint with requirements and validation.",
-    href: "/learning/projects?tool=blueprint",
+    href: "/work/projects?tool=blueprint",
     category: "Education",
     tags: ["learning", "guides", "project", "blueprint", "education"]
   },
@@ -539,7 +539,7 @@ export const pages: Page[] = [
     id: "guide-suggest-projects",
     title: "Project Suggestions",
     description: "Generate strategic project use cases for a technology and industry pairing.",
-    href: "/learning/projects?tool=ideas",
+    href: "/work/projects?tool=ideas",
     category: "Education",
     tags: ["learning", "guides", "projects", "ideas", "education"]
   },
@@ -731,7 +731,7 @@ export const pages: Page[] = [
     id: "gym-think",
     title: "Think",
     description: "Train logic, patterns, focus and judgement.",
-    href: "/gym/think",
+    href: "/think",
     category: "Education",
     tags: ["logic", "puzzles", "reasoning", "iq"]
   },
@@ -747,7 +747,7 @@ export const pages: Page[] = [
     id: "gym-session",
     title: "Daily brain session",
     description: "Review, memory and thinking in about 15 minutes.",
-    href: "/gym/session",
+    href: "/think/session",
     category: "Education",
     tags: ["memory", "brain", "daily"]
   },
@@ -755,7 +755,7 @@ export const pages: Page[] = [
     id: "gym-memory",
     title: "Memory Gym",
     description: "Train recall with words, numbers, names, lists and a memory palace.",
-    href: "/gym/memory",
+    href: "/remember/memory",
     category: "Education",
     tags: ["memory", "memory palace", "recall"]
   },

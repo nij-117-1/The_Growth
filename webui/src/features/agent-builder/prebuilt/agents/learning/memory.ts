@@ -56,7 +56,7 @@ function tools({ username }: PrebuiltContext) {
       run: async ({ setId, grade }) => {
         const saved = await updateSet(setId, username, await writeScope(username), (current) => applyGrade(current, grade, new Date()));
         if (!saved) throw new Error("Memory set not found.");
-        return { message: `Recorded "${grade}" for "${saved.title}". Next review: ${saved.dueAt.slice(0, 10)}.`, link: `/learning/memory-revision/${saved.id}` };
+        return { message: `Recorded "${grade}" for "${saved.title}". Next review: ${saved.dueAt.slice(0, 10)}.`, link: `/remember/memory-revision/${saved.id}` };
       },
     }),
     memory_set_save: writeTool({
@@ -103,7 +103,7 @@ function tools({ username }: PrebuiltContext) {
           updatedAt: stamp.toISOString(),
         });
         await insertSet(set);
-        return { message: `Saved "${set.title}". First review is tomorrow.`, link: `/learning/memory-revision/${set.id}` };
+        return { message: `Saved "${set.title}". First review is tomorrow.`, link: `/remember/memory-revision/${set.id}` };
       },
     }),
     memory_questions_list: readTool({
@@ -148,7 +148,7 @@ function tools({ username }: PrebuiltContext) {
           };
         });
         if (!saved) throw new Error("Question not found.");
-        return { message: `Recorded as ${correct ? "correct" : "missed"}. Next review: ${saved.dueAt.slice(0, 10)}.`, link: `/learning/memory-questions/${saved.id}` };
+        return { message: `Recorded as ${correct ? "correct" : "missed"}. Next review: ${saved.dueAt.slice(0, 10)}.`, link: `/remember/memory-questions/${saved.id}` };
       },
     }),
     memory_questions_add: writeTool({
@@ -185,7 +185,7 @@ function tools({ username }: PrebuiltContext) {
           ];
         });
         if (items.length > 0) await appendQuestions(items);
-        return { message: items.length ? `Added ${items.length} question(s).` : "Those questions are already in your bank.", link: "/learning/memory-questions" };
+        return { message: items.length ? `Added ${items.length} question(s).` : "Those questions are already in your bank.", link: "/remember/memory-questions" };
       },
     }),
   };

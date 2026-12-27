@@ -127,6 +127,7 @@ function Payoff() {
 export function Calculators() {
   return (
     <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Nothing on this page is saved, so it is not stored or shared. Type only the numbers you need.</p>
       <Payoff />
       <Loan />
       <Growth />

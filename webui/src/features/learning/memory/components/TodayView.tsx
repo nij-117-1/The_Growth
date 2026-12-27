@@ -66,32 +66,32 @@ export function TodayView({ queue, setsTotal, questions }: TodayViewProps) {
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             {plan.primary === "review-sets" && (
-              <Link href={`/learning/memory-revision/${queue.items[0].id}`} className={PRIMARY}>
+              <Link href={`/remember/memory-revision/${queue.items[0].id}`} className={PRIMARY}>
                 Start review
               </Link>
             )}
             {plan.primary === "quiz" && (
-              <Link href="/learning/memory-quiz" className={PRIMARY}>
+              <Link href="/remember/memory-quiz" className={PRIMARY}>
                 Start quiz
               </Link>
             )}
             {plan.secondary === "quiz" && (
-              <Link href="/learning/memory-quiz" className={OUTLINE}>
+              <Link href="/remember/memory-quiz" className={OUTLINE}>
                 Start quiz
               </Link>
             )}
             {plan.primary === "create" && (
               <>
-                <Link href="/learning/memory-helper" className={PRIMARY}>
+                <Link href="/remember/memory-helper" className={PRIMARY}>
                   Create mnemonics
                 </Link>
-                <Link href="/learning/memory-questions" className={OUTLINE}>
+                <Link href="/remember/memory-questions" className={OUTLINE}>
                   Add questions
                 </Link>
               </>
             )}
             {plan.primary === "caught-up" && (
-              <Link href={questions.length > 0 ? "/learning/memory-quiz" : "/learning/memory-helper"} className={OUTLINE}>
+              <Link href={questions.length > 0 ? "/remember/memory-quiz" : "/remember/memory-helper"} className={OUTLINE}>
                 {questions.length > 0 ? "Practise early" : "Create mnemonics"}
               </Link>
             )}
@@ -110,7 +110,7 @@ export function TodayView({ queue, setsTotal, questions }: TodayViewProps) {
                 <ul>
                   {queue.items.slice(0, SHOWN).map((item) => (
                     <li key={item.id}>
-                      <Link href={`/learning/memory-revision/${item.id}`} className={ROW}>
+                      <Link href={`/remember/memory-revision/${item.id}`} className={ROW}>
                         <span className="min-w-0 break-words">{item.title}</span>
                         {item.isNew && <Badge variant="secondary">New</Badge>}
                       </Link>
@@ -135,7 +135,7 @@ export function TodayView({ queue, setsTotal, questions }: TodayViewProps) {
                 <ul>
                   {[...topics].slice(0, SHOWN).map(([topic, count]) => (
                     <li key={topic}>
-                      <Link href={`/learning/memory-quiz?topic=${encodeURIComponent(topic)}`} className={ROW}>
+                      <Link href={`/remember/memory-quiz?topic=${encodeURIComponent(topic)}`} className={ROW}>
                         <span className="min-w-0 break-words">{topic}</span>
                         <Badge variant="secondary">{count}</Badge>
                       </Link>

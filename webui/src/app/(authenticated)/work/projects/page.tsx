@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Projects | Learning",
-  description: "Generate hands-on project ideas and keep the ones you want.",
+  title: "Project Recommender | Work",
+  description: "Hands-on project ideas matched to your topic, scope, and difficulty level.",
 };
 
 interface ProjectsRoutePageProps {
@@ -21,11 +21,17 @@ export default async function ProjectsRoutePage({ searchParams }: ProjectsRouteP
   const params = await searchParams;
   // "Project Suggestions" in the Guides list links here as ?tool=ideas. It is the same job as
   // Generate (hands-on project ideas, saved to the list), so send it to that tab.
-  if (params?.tool === "ideas") redirect("/learning/projects?tool=generate");
+  if (params?.tool === "ideas") redirect("/work/projects?tool=generate");
   const saved = await listSavedProjectsAction();
   return (
     <>
-      <SetPageTitle title="Projects" />
+      <SetPageTitle title="Project Recommender" />
+      <div className="mx-auto w-full max-w-7xl space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Project Recommender</h1>
+        <p className="text-sm text-muted-foreground">
+          Hands-on project ideas matched to your topic, scope, and difficulty level.
+        </p>
+      </div>
       <Suspense fallback={null}>
         <ProjectsHubPage initialSaved={saved} />
       </Suspense>

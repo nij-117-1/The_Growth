@@ -45,13 +45,13 @@ assert.equal(later.nextDueAt, "2026-02-02T00:00:00.000Z");
 assert.equal(planToday({ ...none, setsTotal: 1, nextSetDueAt: "2026-02-03T00:00:00.000Z" }).nextDueAt, "2026-02-03T00:00:00.000Z");
 
 for (const tab of MEMORY_TABS) assert.equal(activeMemoryTab(tab.href), tab.id);
-assert.equal(activeMemoryTab("/learning/memory-quiz"), "today");
-assert.equal(activeMemoryTab("/learning/memory-questions/abc"), "questions");
-assert.equal(activeMemoryTab("/learning/memory-revision/abc"), "sets");
+assert.equal(activeMemoryTab("/remember/memory-quiz"), "today");
+assert.equal(activeMemoryTab("/remember/memory-questions/abc"), "questions");
+assert.equal(activeMemoryTab("/remember/memory-revision/abc"), "sets");
 
-const nav = [{ href: "/learning/story-sayer" }, { href: "/learning/memory-revision", activePaths: ["/learning/memory-quiz"] }];
-assert.equal(activeItemHref("/learning/memory-quiz", nav), "/learning/memory-revision");
-assert.equal(activeItemHref("/learning/memory-revision/sets", nav), "/learning/memory-revision");
+const nav = [{ href: "/learning/story-sayer" }, { href: "/remember/memory-revision", activePaths: ["/remember/memory-quiz"] }];
+assert.equal(activeItemHref("/remember/memory-quiz", nav), "/remember/memory-revision");
+assert.equal(activeItemHref("/remember/memory-revision/sets", nav), "/remember/memory-revision");
 assert.equal(activeItemHref("/learning/other", nav), null);
 
 console.log("memory app tests passed");

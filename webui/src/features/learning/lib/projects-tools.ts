@@ -11,7 +11,7 @@ export const projectsTools: LearningTool[] = [
     title: "Project Recommender",
     shortTitle: "Projects",
     description: "Get hands-on project ideas matched to your topic, scope, and difficulty level.",
-    href: "/learning/projects",
+    href: "/work/projects",
     icon: Hammer,
     accent: "from-blue-500/15 to-indigo-500/15 text-blue-500",
   },

@@ -68,7 +68,7 @@ export function ProjectBlueprintResult({
             {saved ? "Saved to My Projects" : saving ? "Saving…" : "Save to My Projects"}
           </Button>
           {saved && (
-            <Link href="/learning/projects?tool=mine" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/work/projects?tool=mine" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
               Open My Projects
             </Link>
           )}

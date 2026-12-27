@@ -19,10 +19,12 @@ export function SignalDesk({ level: start, initial }: { level: Level; initial: S
   const [result, setResult] = useState<SetResult | null>(null);
   const [record, setRecord] = useState(initial);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const run = (task: () => Promise<void>) => {
+  const run = (label: string, task: () => Promise<void>) => {
     setError("");
+    setBusy(label);
     startTransition(async () => {
       try {
         await task();
@@ -33,7 +35,7 @@ export function SignalDesk({ level: start, initial }: { level: Level; initial: S
   };
 
   const newSet = () =>
-    run(async () => {
+    run("Writing a new set…", async () => {
       const made = await newSetAction({ level });
       if (!made.ok) return setError(made.error);
       setSet(made.data);
@@ -51,7 +53,7 @@ export function SignalDesk({ level: start, initial }: { level: Level; initial: S
 
   const mark = () =>
     set &&
-    run(async () => {
+    run("Marking the set…", async () => {
       const done = await markSetAction({ token: set.token, flagged: flags.map(Boolean) });
       if (!done.ok) return setError(done.error);
       setResult(done.data);
@@ -65,21 +67,32 @@ export function SignalDesk({ level: start, initial }: { level: Level; initial: S
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Signal Desk</h1>
         <p className="text-sm text-muted-foreground">Some of these messages hide a code. Flag those and pass the rest. Odd-looking does not mean coded.</p>
-        <Link href="/gym/think/codes" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Back to Codebreaker</Link>
+        <Link href="/think/codes" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Back to Codebreaker</Link>
       </header>
 
       <div className={`${card} flex flex-wrap items-end gap-3 space-y-0`}>
         <label className="grid gap-1 text-sm font-medium">
           Level
-          <select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)} className="h-11 rounded-md border bg-background px-3 text-base">
+          <select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)} className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {([1, 2, 3] as const).map((l) => <option key={l} value={l}>{l}. {LEVELS[l].title}</option>)}
           </select>
         </label>
         <Button className="h-11" variant={set && !result ? "outline" : "default"} disabled={pending} onClick={newSet}>New set of {SET_SIZE}</Button>
+        <p className="w-full text-xs text-muted-foreground">No AI is used on this page.</p>
       </div>
 
-      {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Working…</p>}
+      {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{busy}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+      {!set && (
+        <section className={card}>
+          <p className="font-medium">Example</p>
+          <p className="font-mono">Meeting moved to Thursday, same room.</p>
+          <p className="text-sm text-muted-foreground">Clean: ordinary wording, nothing hidden. Mark it Clean.</p>
+          <p className="font-mono">WKH GRRU LV RSHQ</p>
+          <p className="text-sm text-muted-foreground">Coded: every letter moved three places along. Mark it Coded. Open a new set to start.</p>
+        </section>
+      )}
 
       {set && !result && (
         <div className="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -139,6 +152,7 @@ export function SignalDesk({ level: start, initial }: { level: Level; initial: S
           </p>
         </section>
       )}
+      <p className="text-xs text-muted-foreground">This record is not tied to a skill. It is shared across all your skills, because the signal practice is general.</p>
     </div>
   );
 }

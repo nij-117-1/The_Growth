@@ -20,9 +20,15 @@ export default async function MemoryTodayPage() {
   ]);
 
   return (
-    <>
-      <SetPageTitle title="Memory" />
+    <div className="mx-auto w-full max-w-5xl space-y-4">
+      <SetPageTitle title="Spaced Revision" />
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Spaced Revision</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Test yourself on saved sets and quiz questions just before you would forget them.
+        </p>
+      </header>
       <TodayView queue={queue} setsTotal={sets.length} questions={questions} />
-    </>
+    </div>
   );
 }

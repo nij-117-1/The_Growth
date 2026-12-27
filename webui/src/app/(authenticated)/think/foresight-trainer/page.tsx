@@ -12,7 +12,7 @@ export default function ForesightTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Foresight Trainer" />
-      <ToolSessions toolId="practice.foresight-trainer" label="scenario" picker description={metadata.description}>
+      <ToolSessions toolId="practice.foresight-trainer" label="scenario" picker title="Foresight Trainer" description={metadata.description}>
         <ForesightTrainerPage />
       </ToolSessions>
     </>

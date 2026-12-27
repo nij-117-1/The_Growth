@@ -5,7 +5,7 @@ import { readPracticeLog } from "@/features/gym/practice/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
-export const metadata: Metadata = { title: "Memory Gym | Mind Gym" };
+export const metadata: Metadata = { title: "Memory Drills" };
 
 export default async function MemoryPage() {
   const { username } = await validateIdentity();

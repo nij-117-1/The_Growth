@@ -40,7 +40,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "review",
       title: `Review ${plural(s.dueReviews, "item")}`,
       reason: "A short review now keeps what you already learned.",
-      href: "/learning/memory-revision",
+      href: "/remember/memory-revision",
       action: "Start review",
     },
     s.habitsLeft > 0 && {

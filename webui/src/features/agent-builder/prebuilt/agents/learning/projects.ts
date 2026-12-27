@@ -7,7 +7,7 @@ import { readTool, writeTool } from "../../define";
 import type { PrebuiltAgent, PrebuiltContext } from "../../types";
 import { lines, now, readScope, short, subjectInfo, writeScope } from "./shared";
 
-const LINK = "/learning/projects";
+const LINK = "/work/projects";
 
 function tools({ username }: PrebuiltContext) {
   async function change(id: string, apply: (project: SavedProject, stamp: string) => SavedProject) {

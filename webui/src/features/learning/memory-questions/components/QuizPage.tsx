@@ -277,7 +277,7 @@ export function QuizPage({ topic }: { topic?: string }) {
             <p className="text-sm font-medium">No questions to quiz yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">Generate some questions in the Question Bank, then come back here.</p>
             <Button asChild className="h-11 sm:h-11 md:h-9">
-              <Link href="/learning/memory-questions">Go to Question Bank</Link>
+              <Link href="/remember/memory-questions">Go to Question Bank</Link>
             </Button>
           </CardContent>
         </Card>
@@ -295,14 +295,14 @@ export function QuizPage({ topic }: { topic?: string }) {
           {topic && (
             <p className="break-words text-sm">
               Topic: <span className="font-medium">{topic}</span>.{" "}
-              <Link href="/learning/memory-quiz" className="text-primary underline underline-offset-2 max-md:flex max-md:min-h-11 max-md:items-center">
+              <Link href="/remember/memory-quiz" className="text-primary underline underline-offset-2 max-md:flex max-md:min-h-11 max-md:items-center">
                 Quiz all topics
               </Link>
             </p>
           )}
         </div>
         <Button asChild variant="outline" className="h-11 sm:h-11 md:h-9">
-          <Link href="/learning/memory-questions">Question Bank</Link>
+          <Link href="/remember/memory-questions">Question Bank</Link>
         </Button>
       </header>
 

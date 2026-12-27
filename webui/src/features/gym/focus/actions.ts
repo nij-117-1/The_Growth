@@ -10,7 +10,7 @@ import { recordSession } from "../progress/lib/store";
 import { TASK_MAX, WENT } from "./lib/focus";
 import { updateFocus } from "./lib/store";
 
-const PATH = "/gym/think/focus-session";
+const PATH = "/think/focus-session";
 const schema = z.object({
   id: z.string().regex(/^[a-z0-9-]{8,64}$/),
   task: z.string().trim().min(1).max(TASK_MAX),

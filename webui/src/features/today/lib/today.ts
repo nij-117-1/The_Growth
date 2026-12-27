@@ -78,10 +78,10 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
   if (count > 0) {
     const action = step("review");
     add(
-      { id: "review", status: "todo", title: "Reviews due", detail: `${complete ? "" : "At least "}${plural(count, "item")}`, href: action?.href ?? "/learning/memory-revision" },
+      { id: "review", status: "todo", title: "Reviews due", detail: `${complete ? "" : "At least "}${plural(count, "item")}`, href: action?.href ?? "/remember/memory-revision" },
       action,
     );
-  } else if (!complete) add(unknown("review", "Reviews due", "/learning/memory-revision"));
+  } else if (!complete) add(unknown("review", "Reviews due", "/remember/memory-revision"));
 
   if (s.path === null) add(unknown("path", "My Path session", "/path"));
   else if (s.path !== "none") {
@@ -91,7 +91,7 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
     );
   }
 
-  if (s.gym === null) add(unknown("gym", "Mind Gym daily session", "/gym/session"));
+  if (s.gym === null) add(unknown("gym", "Mind Gym daily session", "/think/session"));
   else {
     const [first] = s.gym.left;
     add(
@@ -100,7 +100,7 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
         status: first ? "todo" : "done",
         title: "Mind Gym daily session",
         detail: first ? `${plural(s.gym.left.length, "exercise")} left` : "Done today.",
-        href: "/gym/session",
+        href: "/think/session",
       },
       first && { title: first.title, reason: "About 5 minutes.", href: first.href, action: "Start exercise" },
     );

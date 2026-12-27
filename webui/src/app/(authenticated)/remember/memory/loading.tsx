@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <p role="status" className="p-4 text-sm text-muted-foreground">
-      Loading your memory exercises…
+      Loading Memory Drills and your levels…
     </p>
   );
 }

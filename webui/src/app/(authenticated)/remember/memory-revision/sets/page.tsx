@@ -25,11 +25,11 @@ export default async function MemorySavedSetsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 max-md:space-y-4">
-      <SetPageTitle title="Memory" />
+      <SetPageTitle title="Spaced Revision" />
       <header className="flex flex-col gap-3 max-md:flex-row max-md:items-center max-md:justify-between sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Saved sets</h1>
-          <p className={cn("max-w-2xl text-sm text-muted-foreground", sets.length > 0 && "max-md:hidden")}>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Spaced Revision</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
             Test yourself on your saved mnemonic sets just before you would forget them.
           </p>
         </div>
@@ -41,7 +41,7 @@ export default async function MemorySavedSetsPage() {
             sets.length === 0 && "max-md:hidden",
           )}
         >
-          <Link href="/learning/memory-helper">Create a set</Link>
+          <Link href="/remember/memory-helper">Create a set</Link>
         </Button>
       </header>
 
@@ -60,7 +60,7 @@ export default async function MemorySavedSetsPage() {
               Create mnemonics, then choose “Save for revision” to keep them here.
             </p>
             <Button asChild variant="outline" className="mt-2 h-11 max-md:w-full max-md:border-transparent max-md:bg-primary max-md:text-primary-foreground sm:h-11 md:h-9">
-              <Link href="/learning/memory-helper">Create mnemonics</Link>
+              <Link href="/remember/memory-helper">Create mnemonics</Link>
             </Button>
           </CardContent>
         </Card>
@@ -70,7 +70,7 @@ export default async function MemorySavedSetsPage() {
             const due = Date.parse(set.dueAt) <= asOf;
             return (
               <li key={set.id}>
-                <Link href={`/learning/memory-revision/${set.id}`} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={`/remember/memory-revision/${set.id}`} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <Card className="h-full transition-colors hover:border-primary/40">
                     <CardContent className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">

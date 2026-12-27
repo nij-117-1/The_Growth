@@ -51,7 +51,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
       label: "Due for review",
       value: dueReviews === null ? null : String(dueReviews),
       note: memory && questionsDue !== null ? `${memory.dueNow} sets, ${questionsDue} questions` : "",
-      href: "/learning/memory-revision",
+      href: "/remember/memory-revision",
     },
     {
       label: "Habits today",
@@ -87,7 +87,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         memory?.retentionLast30DaysPercent != null
           ? `${memory.retentionLast30DaysPercent}% recalled over 30 days`
           : "saved sets",
-      href: "/learning/memory-revision",
+      href: "/remember/memory-revision",
     },
     {
       label: "Habits kept",

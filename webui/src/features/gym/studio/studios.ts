@@ -128,9 +128,9 @@ export const findStudio = (slug: string) => ALL_STUDIOS.find((studio) => studio.
 export const RELATED_TOOLS: Record<string, { href: string; title: string; blurb: string }[]> = {
   art: [
     { href: "/practice/visual-feedback", title: "Visual Feedback", blurb: "Score a drawing and compare it with an earlier one." },
-    { href: "/practice/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." },
+    { href: "/think/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." },
   ],
-  photography: [{ href: "/practice/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
+  photography: [{ href: "/think/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
   music: [
     { href: "/organise/practice-log", title: "Practice Log", blurb: "Time your practice and note how it went." },
     { href: "/practice/visual-feedback", title: "Posture check", blurb: "Get comments on a photo of how you sit or hold it." },

@@ -230,7 +230,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
       try {
         const ok = unwrap(await deleteMemorySetAction(set.id));
         if (ok) {
-          router.push("/learning/memory-revision/sets");
+          router.push("/remember/memory-revision/sets");
           router.refresh();
         } else {
           setError("This set was already removed.");
@@ -245,7 +245,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <Link href="/learning/memory-revision/sets" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
+      <Link href="/remember/memory-revision/sets" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All saved sets
       </Link>
@@ -425,7 +425,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                         {notice} {nextInQueue ? `${queue.count} still due today.` : "Nothing else is due now."}
                       </p>
                       <Button asChild className="h-11 sm:h-11 md:h-9">
-                        <Link href={nextInQueue ? `/learning/memory-revision/${nextInQueue.id}` : "/learning/memory-revision"}>
+                        <Link href={nextInQueue ? `/remember/memory-revision/${nextInQueue.id}` : "/remember/memory-revision"}>
                           {nextInQueue ? "Next set" : "All saved sets"}
                         </Link>
                       </Button>

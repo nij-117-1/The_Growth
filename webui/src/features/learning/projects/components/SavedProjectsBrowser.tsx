@@ -221,7 +221,7 @@ export function SavedProjectsBrowser({
         />
         <div className="flex justify-center">
           <Button asChild className="h-11 sm:h-11 md:h-9">
-            <Link href="/learning/projects?tool=generate">Generate a project</Link>
+            <Link href="/work/projects?tool=generate">Generate a project</Link>
           </Button>
         </div>
       </div>

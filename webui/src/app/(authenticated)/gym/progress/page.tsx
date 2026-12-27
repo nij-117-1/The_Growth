@@ -30,7 +30,7 @@ export default async function ProgressPage() {
         {list.length === 0 ? (
           <p className="rounded-xl border bg-card p-4 text-sm">
             Nothing to compare yet. Finish a drill, for example the{" "}
-            <Link href="/gym/think/daily" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-6">
+            <Link href="/think/daily" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-6">
               Daily Mix
             </Link>
             , and it shows here with its date.

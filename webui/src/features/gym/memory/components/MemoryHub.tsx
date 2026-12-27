@@ -8,10 +8,11 @@ export function MemoryHub({ standing }: { standing: Record<Activity, Standing> }
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">Memory Gym</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Memory Drills</h1>
         <p className="text-sm text-muted-foreground">
           Train memory as a skill: learn a technique, study, then recall by typing. New here? Start with Words.
         </p>
+        <p className="text-xs text-muted-foreground">Your levels and palaces are shared across all your skills. They train technique, not subject content.</p>
       </header>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ACTIVITIES.map((activity) => {

@@ -75,7 +75,7 @@ export function Chooser() {
           ))}
         </ul>
         <p>Then ask one person who does the work for 15 minutes of their time.</p>
-        <Link href="/career" className="inline-flex min-h-11 items-center underline underline-offset-4">Add the job to my board</Link>
+        <Link href="/work/career" className="inline-flex min-h-11 items-center underline underline-offset-4">Add the job to my board</Link>
       </section>
     </div>
   );

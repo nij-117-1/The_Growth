@@ -70,8 +70,8 @@ export default async function GymPage() {
     ...ACTIVITIES.map((id) => ({
       id: `drill-memory-${id}`, app: "think" as const, topic: "memory" as const, title: `Memory: ${MEMORY[id].title}`, blurb: MEMORY[id].blurb, minutes: 5, href: MEMORY[id].href,
     })),
-    { id: "drill-maths", app: "think" as const, topic: "maths" as const, title: "Maths practice", blurb: "One topic, typed answers, worked steps.", minutes: 5, href: "/gym/think/maths" },
-    { id: "drill-focus", app: "think" as const, topic: "focus" as const, title: "Focus session", blurb: "One task, a timer, and a short look back.", minutes: 10, href: "/gym/think/focus-session" },
+    { id: "drill-maths", app: "think" as const, topic: "maths" as const, title: "Maths practice", blurb: "One topic, typed answers, worked steps.", minutes: 5, href: "/think/maths" },
+    { id: "drill-focus", app: "think" as const, topic: "focus" as const, title: "Focus session", blurb: "One task, a timer, and a short look back.", minutes: 10, href: "/think/focus-session" },
   ];
   const mindDone = log.flatMap((entry) => {
     const id = entry.activity.startsWith("set:")
@@ -109,7 +109,7 @@ export default async function GymPage() {
             <p className="text-sm text-muted-foreground">Review, memory and thinking. About 15 minutes.</p>
           </div>
           <Button asChild className="h-11">
-            <Link href="/gym/session">Open session</Link>
+            <Link href="/think/session">Open session</Link>
           </Button>
         </section>
 

@@ -1,4 +1,4 @@
-# Question Bank and Memory Quiz (/learning/memory-questions, /learning/memory-quiz)
+# Question Bank and Memory Quiz (/learning/memory-questions, /remember/memory-quiz)
 
 Purpose: turn what you learn into recall questions, and ask the ones you are about to forget.
 

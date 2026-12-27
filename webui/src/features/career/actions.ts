@@ -26,7 +26,7 @@ async function change(username: string, apply: (doc: CareerDoc) => CareerDoc | s
     console.error("[career] Could not save:", error);
     return { ok: false, error: "That could not be saved. What you typed is still here, so try again." };
   }
-  revalidatePath("/career", "layout");
+  revalidatePath("/work/career", "layout");
   return { ok: true, data: null };
 }
 

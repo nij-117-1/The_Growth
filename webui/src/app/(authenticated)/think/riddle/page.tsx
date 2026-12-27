@@ -12,7 +12,7 @@ export default function RiddleRoutePage() {
   return (
     <>
       <SetPageTitle title="Riddle Generator" />
-      <ToolSessions toolId="practice.riddle" label="riddle" picker description={metadata.description}>
+      <ToolSessions toolId="practice.riddle" label="riddle" picker title="Riddle Generator" description={metadata.description}>
         <RiddlePage />
       </ToolSessions>
     </>

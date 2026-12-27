@@ -43,8 +43,9 @@ export function BiasInoculatorPage() {
   return (
     <ExplainerPageShell
       title="Cognitive Bias Inoculator"
-      description="Get dropped into a stealthy scenario where a cognitive bias is waiting to trip you up, then learn how your System 1 gut reaction differs from the rational path."
+      description="Spot a cognitive bias in a realistic scenario, then compare your gut answer with the rational one."
       hasResult={Boolean(result)}
+      busyLabel="Setting the trap: the AI is writing a scenario for your field…"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -77,6 +78,7 @@ export function BiasInoculatorPage() {
             error={tool.error}
             submitLabel="Generate scenario"
             submitPendingLabel="Setting the trap…"
+            note="AI-generated. Your field of interest and the chosen bias are sent to the AI model. Results can be wrong, so check them."
           />
         </form>
       }
@@ -91,7 +93,7 @@ export function BiasInoculatorPage() {
           <EmptyResult
             icon={ShieldAlert}
             title="No scenario yet"
-            description="Pick a field of interest and the inoculator will craft a stealthy bias scenario for you."
+            description="For example, Trading with Anchoring gives a stock-price scenario where the first number you see skews your estimate. Pick a field and a bias to start."
           />
         )
       }

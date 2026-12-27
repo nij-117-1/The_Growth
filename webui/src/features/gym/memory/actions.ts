@@ -32,7 +32,7 @@ export async function recordRoundAction(input: z.input<typeof round>): Promise<{
       result: { area: "memory", activity: title, correct, total },
       log: { area: "mind", label: `Memory: ${title}`, proof: "measured", correct, total },
     });
-    revalidatePath("/gym/memory");
+    revalidatePath("/remember/memory");
     return { ok: true };
   } catch {
     return { ok: false };
@@ -68,7 +68,7 @@ export async function savePalaceAction(input: z.input<typeof palaceInput>): Prom
       return [...list, { id: randomUUID(), name, places }];
     });
     if (refused) return { ok: false, error: refused };
-    revalidatePath("/gym/memory/palace");
+    revalidatePath("/remember/memory/palace");
     return { ok: true, palaces };
   } catch {
     return { ok: false, error: "Your palace could not be saved. Your text is still here, so try again." };
@@ -80,7 +80,7 @@ export async function deletePalaceAction(id: string): Promise<PalaceResult> {
     const { username } = await validateIdentity();
     const target = z.string().max(64).parse(id);
     const palaces = await updatePalaces(username, (list) => list.filter((p) => p.id !== target));
-    revalidatePath("/gym/memory/palace");
+    revalidatePath("/remember/memory/palace");
     return { ok: true, palaces };
   } catch {
     return { ok: false, error: "The palace could not be deleted. Try again." };

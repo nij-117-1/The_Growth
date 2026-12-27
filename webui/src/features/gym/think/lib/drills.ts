@@ -16,11 +16,11 @@ export const GENERATORS: Record<Skill, Generator[]> = {
 };
 
 export const DRILLS = {
-  daily: { title: "Daily Mix", blurb: "A short set across all four skills.", skills: SKILLS, length: 8, href: "/gym/think/daily" },
-  "pattern-logic": { title: "Pattern and Logic", blurb: "Sequences, picture grids and deduction.", skills: ["logic"], length: 6, href: "/gym/think/pattern-logic" },
-  spatial: { title: "Spatial Trainer", blurb: "Turn shapes, fold paper, keep your bearings.", skills: ["spatial"], length: 6, href: "/gym/think/spatial" },
-  numbers: { title: "Number Sense", blurb: "Mental maths and quick estimates.", skills: ["number"], length: 6, href: "/gym/think/numbers" },
-  "focus-memory": { title: "Focus and Memory", blurb: "Attention and short-term recall.", skills: ["focus"], length: 6, href: "/gym/think/focus-memory" },
+  daily: { title: "Daily Mix", blurb: "A short set across all four skills.", skills: SKILLS, length: 8, href: "/think/daily" },
+  "pattern-logic": { title: "Pattern and Logic", blurb: "Sequences, picture grids and deduction.", skills: ["logic"], length: 6, href: "/think/pattern-logic" },
+  spatial: { title: "Spatial Trainer", blurb: "Turn shapes, fold paper, keep your bearings.", skills: ["spatial"], length: 6, href: "/think/spatial" },
+  numbers: { title: "Number Sense", blurb: "Mental maths and quick estimates.", skills: ["number"], length: 6, href: "/think/numbers" },
+  "focus-memory": { title: "Focus and Memory", blurb: "Attention and short-term recall.", skills: ["focus"], length: 6, href: "/think/focus-memory" },
 } satisfies Record<string, { title: string; blurb: string; skills: readonly Skill[]; length: number; href: string }>;
 
 export type DrillId = keyof typeof DRILLS;

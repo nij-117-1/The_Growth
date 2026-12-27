@@ -9,17 +9,17 @@ export const metadata: Metadata = { title: "Think | Mind Gym" };
 
 const MORE = "More practice tools";
 const EXTRAS: HubLink[] = [
-  { title: "Maths", blurb: "Learn topic by topic, with a short starting check.", href: "/gym/think/maths", group: "Learn and apply" },
-  { title: "Focus session", blurb: "One task, a timer, and a short look back.", href: "/gym/think/focus-session", group: "Learn and apply" },
-  { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/gym/think/decisions", group: "Learn and apply" },
+  { title: "Maths", blurb: "Learn topic by topic, with a short starting check.", href: "/think/maths", group: "Learn and apply" },
+  { title: "Focus session", blurb: "One task, a timer, and a short look back.", href: "/think/focus-session", group: "Learn and apply" },
+  { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/think/decisions", group: "Learn and apply" },
   { title: "My progress", blurb: "This month beside last month.", href: "/gym/progress", group: "Learn and apply" },
-  { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/gym/think/bias", group: "Reason it out" },
-  { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/gym/think/codes", group: "Reason it out" },
-  { title: "Puzzle", blurb: "Solve a puzzle, with hints when you need them.", href: "/practice/puzzle", group: MORE },
-  { title: "Riddle", blurb: "Work out a riddle step by step.", href: "/practice/riddle", group: MORE },
-  { title: "Guess Game", blurb: "Find the hidden answer by asking questions.", href: "/practice/guess-game", group: MORE },
-  { title: "Observation", blurb: "Practise noticing details in pictures.", href: "/practice/observation-trainer", group: MORE },
-  { title: "Foresight", blurb: "Think ahead about what a choice leads to.", href: "/practice/foresight-trainer", group: MORE },
+  { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/think/bias", group: "Reason it out" },
+  { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/think/codes", group: "Reason it out" },
+  { title: "Puzzle", blurb: "Solve a puzzle, with hints when you need them.", href: "/think/puzzle", group: MORE },
+  { title: "Riddle", blurb: "Work out a riddle step by step.", href: "/think/riddle", group: MORE },
+  { title: "Guess Game", blurb: "Find the hidden answer by asking questions.", href: "/think/guess-game", group: MORE },
+  { title: "Observation", blurb: "Practise noticing details in pictures.", href: "/think/observation-trainer", group: MORE },
+  { title: "Foresight", blurb: "Think ahead about what a choice leads to.", href: "/think/foresight-trainer", group: MORE },
 ];
 
 export default async function ThinkPage() {

@@ -19,13 +19,13 @@ export function normalizeCareer(stored: unknown): CareerDoc {
 const TOOLS: { words: RegExp; href: string; title: string }[] = [
   { words: /negotiat|salary|sales|selling/i, href: "/communicate/negotiation", title: "Negotiation practice" },
   { words: /present|public speaking|speech/i, href: "/communicate/extempore", title: "Extempore" },
-  { words: /interview/i, href: "/practice/interview", title: "Mock interview" },
+  { words: /interview/i, href: "/work/interview", title: "Mock interview" },
   { words: /communicat|team|customer|leader/i, href: "/communicate/real-situations", title: "Real situations" },
   { words: /english|writing|email|language/i, href: "/linguistic", title: "Language tools" },
 ];
 
 export const toolFor = (skill: string) =>
-  TOOLS.find((tool) => tool.words.test(skill)) ?? { href: "/learning/projects", title: "Practice projects" };
+  TOOLS.find((tool) => tool.words.test(skill)) ?? { href: "/work/projects", title: "Practice projects" };
 
 /** Open applications whose follow-up day has arrived. */
 export const followUpsDue = (applications: readonly Application[], today: string) =>

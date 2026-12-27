@@ -35,10 +35,13 @@ export function BiasInoculatorResult({ result, onRegenerate, disabled }: BiasIno
   return (
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-sm font-medium capitalize text-amber-600 dark:text-amber-400">
-          <ShieldAlert className="mr-1.5 h-4 w-4" />
-          Training against: {bias}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-sm font-medium capitalize text-amber-600 dark:text-amber-400">
+            <ShieldAlert className="mr-1.5 h-4 w-4" />
+            Training against: {bias}
+          </span>
+          <span className="text-xs text-muted-foreground">AI-generated, so check the reasoning.</span>
+        </div>
         <div className="max-w-[75ch] space-y-4">
           <Section icon={ShieldAlert} title="Scenario Setup" content={result.scenario_setup} />
           <Section icon={Zap} title="The Intuitive Trap" content={result.intuitive_trap} />

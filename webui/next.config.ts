@@ -84,6 +84,25 @@ const nextConfig: NextConfig = {
       { source: "/tools/ingredients/:path*", destination: "/wellbeing/ingredients/:path*", permanent: true },
       { source: "/tools/recipe-finder/:path*", destination: "/wellbeing/recipe-finder/:path*", permanent: true },
       { source: "/practice/martial-arts/:path*", destination: "/wellbeing/martial-arts/:path*", permanent: true },
+      // Remember apps moved under /remember, and Work apps under /work. Old links, bookmarks, and saved boards keep working.
+      { source: "/gym/memory/:path*", destination: "/remember/memory/:path*", permanent: true },
+      { source: "/learning/memory-revision/:path*", destination: "/remember/memory-revision/:path*", permanent: true },
+      { source: "/learning/memory-helper/:path*", destination: "/remember/memory-helper/:path*", permanent: true },
+      { source: "/learning/memory-questions/:path*", destination: "/remember/memory-questions/:path*", permanent: true },
+      { source: "/learning/memory-quiz/:path*", destination: "/remember/memory-quiz/:path*", permanent: true },
+      { source: "/career/:path*", destination: "/work/career/:path*", permanent: true },
+      { source: "/practice/interview/:path*", destination: "/work/interview/:path*", permanent: true },
+      { source: "/learning/projects/:path*", destination: "/work/projects/:path*", permanent: true },
+      // Think apps moved under /think. Old links, bookmarks, and saved boards keep working.
+      { source: "/gym/think/:path*", destination: "/think/:path*", permanent: true },
+      { source: "/gym/session/:path*", destination: "/think/session/:path*", permanent: true },
+      { source: "/practice/puzzle/:path*", destination: "/think/puzzle/:path*", permanent: true },
+      { source: "/practice/riddle/:path*", destination: "/think/riddle/:path*", permanent: true },
+      { source: "/practice/observation-trainer/:path*", destination: "/think/observation-trainer/:path*", permanent: true },
+      { source: "/practice/foresight-trainer/:path*", destination: "/think/foresight-trainer/:path*", permanent: true },
+      { source: "/practice/battleground/:path*", destination: "/think/battleground/:path*", permanent: true },
+      { source: "/practice/simulator/:path*", destination: "/think/simulator/:path*", permanent: true },
+      { source: "/practice/guess-game/:path*", destination: "/think/guess-game/:path*", permanent: true },
       // Brain Dump was merged into Notes.
       { source: "/tools/brain-dump/:path*", destination: "/organise/notes", permanent: false },
       // Flexible Writer is now the prebuilt Writer agent, switched on here.

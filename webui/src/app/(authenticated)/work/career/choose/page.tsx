@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Choose a skill" };
 export default async function ChooseSkillPage() {
   await validateIdentity();
   return (
-    <CareerShell here="/career/choose" title="Choose a skill" intro="Not sure what to learn? Try one thing for a week before you commit. Nothing is saved.">
+    <CareerShell here="/work/career/choose" title="Choose a skill" intro="Not sure what to learn? Try one thing for a week before you commit. Nothing is saved.">
       <Chooser />
     </CareerShell>
   );

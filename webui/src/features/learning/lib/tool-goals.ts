@@ -48,7 +48,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     label: "Remember it",
     picks: [
       { href: "/learning/story-sayer", why: "You want to remember how ideas connect, told as one story." },
-      { href: "/learning/memory-revision", why: "You want to review what is due, quiz yourself, or make memory hooks." },
+      { href: "/remember/memory-revision", why: "You want to review what is due, quiz yourself, or make memory hooks." },
     ],
   },
   {
@@ -56,9 +56,9 @@ export const TOOL_GOALS: ToolGoal[] = [
     label: "Test or prove my skill",
     picks: [
       { href: "/test-yourself/challenges", why: "You want a problem at your level and a check of your answer." },
-      { href: "/learning/memory-revision", why: "You want quick recall questions." },
+      { href: "/remember/memory-revision", why: "You want quick recall questions." },
       { href: "/learning/milestones", why: "You want to record level-ups with evidence you can show." },
-      { href: "/learning/projects", why: "You want to learn by building something." },
+      { href: "/work/projects", why: "You want to learn by building something." },
     ],
   },
   {
@@ -103,8 +103,8 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learning/trends": "news latest recent current",
   "/learning/arxiv": "paper research academic pdf",
   "/learning/story-sayer": "story narrative storytelling retain connect dots",
-  "/learning/memory-revision": "mnemonic memorise memorize spaced repetition quiz flashcard recall questions test practice practise review revise",
+  "/remember/memory-revision": "mnemonic memorise memorize spaced repetition quiz flashcard recall questions test practice practise review revise",
   "/test-yourself/challenges": "exercise problem practice practise test",
-  "/learning/projects": "build portfolio idea blueprint hands-on",
+  "/work/projects": "build portfolio idea blueprint hands-on",
   "/wellbeing/motivation": "quote journal reflect stuck tired burnout",
 };

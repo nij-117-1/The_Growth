@@ -24,7 +24,7 @@ export default async function InterviewRoutePage({ searchParams }: { searchParam
   return (
     <>
       <SetPageTitle title="Interview Simulator" />
-      <ToolSessions toolId="practice.interview" label="interview" picker description={metadata.description}>
+      <ToolSessions toolId="practice.interview" label="interview" picker title="Interview Simulator" description={metadata.description}>
         <InterviewPage seed={seed} />
       </ToolSessions>
     </>

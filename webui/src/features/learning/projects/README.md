@@ -1,4 +1,4 @@
-# Projects (`/learning/projects`)
+# Projects (`/work/projects`)
 
 Purpose: pick something to build and track it to done.
 

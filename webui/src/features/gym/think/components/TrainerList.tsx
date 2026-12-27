@@ -37,7 +37,9 @@ export function TrainerList({ progress }: { progress: Progress }) {
           );
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">These train specific skills. They do not measure or raise IQ.</p>
+      <p className="text-xs text-muted-foreground">
+        These train specific skills. They do not measure or raise IQ. Your results are saved to your account and are shared across these four skills, not kept per master subject, because the trainers are the same for everyone.
+      </p>
     </section>
   );
 }

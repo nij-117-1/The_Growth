@@ -45,7 +45,7 @@ export function Applications({ applications, today }: { applications: Applicatio
               <ApplicationForm key={JSON.stringify(item)} application={item} />
               {(item.asked || item.hard) && (
                 <Button asChild variant="outline" className="mb-2 min-h-11">
-                  <Link href={`/practice/interview?application=${encodeURIComponent(item.id)}`}>Mock interview from these notes</Link>
+                  <Link href={`/work/interview?application=${encodeURIComponent(item.id)}`}>Mock interview from these notes</Link>
                 </Button>
               )}
             </details>

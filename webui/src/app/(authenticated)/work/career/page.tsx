@@ -24,7 +24,7 @@ export default async function CareerPage() {
     }),
     listProfiles(username).catch(() => []),
   ]);
-  const shell = { here: "/career", title: "Job-ready board", intro: "What is left before you apply, with a way to practise each part." };
+  const shell = { here: "/work/career", title: "Job-ready board", intro: "What is left before you apply, with a way to practise each part." };
   if (!doc) {
     return (
       <CareerShell {...shell}>
@@ -40,6 +40,9 @@ export default async function CareerPage() {
         <div className="min-w-0 space-y-6">
           <Targets targets={doc.targets} />
           <Applications applications={doc.applications} today={await getDeviceDay()} />
+          <p className="text-xs text-muted-foreground">
+            Shared across all your skills on purpose: one job search can need skills from more than one. Only your account can see it.
+          </p>
         </div>
         <aside className="space-y-3">
           <section className="space-y-2 rounded-xl border bg-card p-4 text-sm">
@@ -52,7 +55,7 @@ export default async function CareerPage() {
           </section>
           <section className="rounded-xl border bg-card p-4 text-sm">
             <h2 className="font-semibold">Practise</h2>
-            <Link className={LINK} href="/practice/interview">Mock interview</Link>
+            <Link className={LINK} href="/work/interview">Mock interview</Link>
             <Link className={LINK} href="/communicate/negotiation">Talking about pay</Link>
             <Link className={LINK} href="/path/known">Record work you can show</Link>
           </section>

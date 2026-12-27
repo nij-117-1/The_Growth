@@ -213,7 +213,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
             <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
               <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
             </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground max-sm:hidden">
+            <p className="max-w-2xl text-sm text-muted-foreground">
               Practise the real job where mistakes cost nothing: get a task, act on it, see what happens, and get judged on what
               you actually did.
             </p>

@@ -109,7 +109,7 @@ export function ActionsTab({ c }: { c: NodeController }) {
             { href: "/chat/agents?agent=builtin-explain", label: "Explainer" },
             { href: `/learning/how-to-be-1-percent?field=${query}`, label: "Be 1% in it" },
             { href: `/learning/topic-of-the-day?add=${query}`, label: "Daily topics" },
-            { href: `/learning/memory-quiz?topic=${query}`, label: "Quiz" },
+            { href: `/remember/memory-quiz?topic=${query}`, label: "Quiz" },
           ].map((link) => (
             <li key={link.href}>
               <Link href={link.href} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7 max-md:min-h-11">

@@ -105,7 +105,7 @@ export function QuestionBankPage({
         const { questions: created, asOf: createdAsOf } = unwrap(await generateMemoryQuestionsAction(input));
         setItems((prev) => [...created, ...prev]);
         setAsOf(createdAsOf);
-        setNotice(`Added ${created.length} ${created.length === 1 ? "question" : "questions"} to your bank.`);
+        setNotice(`Added ${created.length} AI-generated ${created.length === 1 ? "question" : "questions"} to your bank.`);
         setContent("");
         setLabel("");
         setPage(0);
@@ -132,7 +132,7 @@ export function QuestionBankPage({
         </div>
         {items.length > 0 && (
           <Button asChild className="h-11 gap-2 max-md:hidden sm:h-11 md:h-9">
-            <Link href="/learning/memory-quiz">
+            <Link href="/remember/memory-quiz">
               <Play className="h-4 w-4" aria-hidden />
               {dueCount > 0 ? `Start quiz (${dueCount} due)` : "Start quiz"}
             </Link>
@@ -350,7 +350,7 @@ export function QuestionBankPage({
 
           {topic !== ALL_TOPICS && (
             <Button asChild variant="outline" className="h-11 gap-2 sm:h-11 md:h-9 max-md:hidden">
-              <Link href={`/learning/memory-quiz?topic=${encodeURIComponent(topic)}`}>
+              <Link href={`/remember/memory-quiz?topic=${encodeURIComponent(topic)}`}>
                 <Play className="h-4 w-4" aria-hidden />
                 Quiz this topic
               </Link>
@@ -368,7 +368,7 @@ export function QuestionBankPage({
                 {pageItems.map((item) => (
                   <li key={item.id}>
                     <Link
-                      href={`/learning/memory-questions/${item.id}`}
+                      href={`/remember/memory-questions/${item.id}`}
                       className="flex min-h-14 items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <div className="min-w-0 space-y-1.5">
@@ -427,7 +427,7 @@ export function QuestionBankPage({
         <div data-quiz-bar className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:-mx-6 sm:max-md:px-6 md:hidden">
           <Button asChild className="h-11 w-full gap-2 sm:h-11">
             <Link
-              href={topic === ALL_TOPICS ? "/learning/memory-quiz" : `/learning/memory-quiz?topic=${encodeURIComponent(topic)}`}
+              href={topic === ALL_TOPICS ? "/remember/memory-quiz" : `/remember/memory-quiz?topic=${encodeURIComponent(topic)}`}
             >
               <Play className="h-4 w-4 shrink-0" aria-hidden />
               {topic === ALL_TOPICS ? (dueCount > 0 ? `Start quiz (${dueCount} due)` : "Start quiz") : "Quiz this topic"}

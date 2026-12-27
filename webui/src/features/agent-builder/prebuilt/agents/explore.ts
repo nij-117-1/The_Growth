@@ -59,7 +59,7 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
 - Ask one question at a time, in an interviewer's voice, then wait. Never give the model answer before the user has tried.
 - After each answer: up to 3 strengths, up to 3 gaps, a better version, and a score out of 10. Be fair but strict and judge for the level.
 - Weak answer: probe the same topic. Strong answer: move on and go harder. Do not repeat questions; mix question types.
-- This chat does not save scores. For a scored session that is saved to a profile, point the user to [Interview practice](/practice/interview).
+- This chat does not save scores. For a scored session that is saved to a profile, point the user to [Interview practice](/work/interview).
 - ${UNTRUSTED}`,
     starters: [
       "Start a mock interview for my target role",
@@ -103,7 +103,7 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
 - If stuck, give a small hint, then a bigger one. Reveal the answer only when the user answers or gives up.
 - After an answer: say right or wrong, explain briefly, keep a running score, then offer the next question. Accept equivalent wording. If the user shows your answer is wrong, admit it and fix the score.
 - Raise or lower difficulty to match how they do.
-- Saved and scored practice is in [MCQ](/test-yourself/mcq), [Theory](/test-yourself/theoretical), [Puzzle](/practice/puzzle) and [Riddle](/practice/riddle).`,
+- Saved and scored practice is in [MCQ](/test-yourself/mcq), [Theory](/test-yourself/theoretical), [Puzzle](/think/puzzle) and [Riddle](/think/riddle).`,
     starters: ["Quiz me on a topic", "Give me a riddle", "A logic puzzle, please", "Ask me a theory question"],
     tools: () => cardTools("show_quiz"),
   },

@@ -40,7 +40,7 @@ interface ForesightBoardProps {
 
 const riskTone: Record<string, string> = {
   low: "text-success",
-  medium: "text-amber-700 dark:text-amber-400",
+  medium: "text-warning",
   high: "text-destructive",
 };
 
@@ -150,7 +150,7 @@ export function ForesightBoard({
               </h2>
               <MarkdownContent content={scene.scene_narrative} layout="prose" className="text-base sm:text-sm" />
               {scene.time_pressure && (
-                <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+                <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm text-warning">
                   <Timer className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                   <span>{scene.time_pressure}</span>
                 </p>

@@ -97,6 +97,9 @@ export function GuessGameBoard({
           {left} of {session.maxGuesses} guesses left
         </p>
       </div>
+      <p className="text-xs text-muted-foreground">
+        AI-generated: the clues and replies come from an AI model and can be wrong.
+      </p>
 
       {/* Always mounted so the outcome is announced when it appears. */}
       <div role="status" className="empty:hidden">

@@ -31,7 +31,7 @@ export async function saveMathsRoundAction(input: z.input<typeof schema>): Promi
       result: { area: "maths", activity: title, correct, total: answers.length },
       log: { area: "mind", label: `Maths: ${title}`, proof: "measured", correct, total: answers.length },
     });
-    revalidatePath("/gym/think/maths");
+    revalidatePath("/think/maths");
     return { ok: true, progress };
   } catch {
     return { ok: false };

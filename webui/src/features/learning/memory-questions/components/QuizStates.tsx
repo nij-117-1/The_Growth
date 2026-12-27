@@ -28,7 +28,7 @@ export function CaughtUpPanel({ nextDueAt, disabled, onPractise }: { nextDueAt: 
             Practise early
           </Button>
           <Button asChild variant="outline" className="h-11 sm:h-11 md:h-9">
-            <Link href="/learning/memory-questions">Question Bank</Link>
+            <Link href="/remember/memory-questions">Question Bank</Link>
           </Button>
         </div>
         <p className="max-w-sm text-xs text-muted-foreground">

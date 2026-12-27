@@ -152,14 +152,14 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
     icon: Sparkles,
     homeHref: "/gym",
     groups: [
-      { items: [{ label: "Today", href: "/gym", icon: Sun }, { label: "Daily session", href: "/gym/session", icon: ListChecks }] },
+      { items: [{ label: "Today", href: "/gym", icon: Sun }, { label: "Daily session", href: "/think/session", icon: ListChecks }] },
       {
         label: "Train",
         items: [
           { label: "Create", href: "/gym/create", icon: Lightbulb },
           { label: "Studio", href: "/gym/studio", icon: Brush },
-          { label: "Think", href: "/gym/think", icon: Puzzle },
-          { label: "Memory", href: "/gym/memory", icon: Brain },
+          { label: "Think", href: "/think", icon: Puzzle },
+          { label: "Memory", href: "/remember/memory", icon: Brain },
           { label: "Feel", href: "/wellbeing/feel", icon: HeartHandshake },
         ],
       },

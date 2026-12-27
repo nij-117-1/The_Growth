@@ -2,9 +2,9 @@ import Link from "next/link";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 const TABS = [
-  { href: "/career", label: "Job-ready board" },
-  { href: "/career/cv", label: "My CV" },
-  { href: "/career/choose", label: "Choose a skill" },
+  { href: "/work/career", label: "Job-ready board" },
+  { href: "/work/career/cv", label: "My CV" },
+  { href: "/work/career/choose", label: "Choose a skill" },
 ];
 
 export function CareerShell({ here, title, intro, children }: { here: string; title: string; intro: string; children: React.ReactNode }) {

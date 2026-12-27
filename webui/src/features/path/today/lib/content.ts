@@ -8,14 +8,14 @@ export interface Tool {
 
 export const TOOLS = {
   tutor: { href: "/learning/adaptive-tutor", label: "Tutor" },
-  revision: { href: "/learning/memory-revision", label: "Memory revision" },
+  revision: { href: "/remember/memory-revision", label: "Memory revision" },
   mcq: { href: "/test-yourself/mcq", label: "Quiz questions" },
   log: { href: "/organise/practice-log", label: "Practice log and timer" },
   visual: { href: "/practice/visual-feedback", label: "Photo feedback" },
-  interview: { href: "/practice/interview", label: "Interview practice" },
-  projects: { href: "/learning/projects", label: "Projects" },
+  interview: { href: "/work/interview", label: "Interview practice" },
+  projects: { href: "/work/projects", label: "Projects" },
   explain: { href: "/chat/agents?agent=builtin-feynman", label: "Explain it back" },
-  simulator: { href: "/practice/simulator", label: "Simulator" },
+  simulator: { href: "/think/simulator", label: "Simulator" },
   scores: { href: "/test-yourself/scores", label: "Scoreboard" },
 } satisfies Record<string, Tool>;
 

@@ -9,7 +9,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export async function generateMetadata({ params }: { params: Promise<{ exercise: string }> }): Promise<Metadata> {
   const { exercise } = await params;
-  return { title: isDrillActivity(exercise) ? `${EXERCISES[exercise].title} | Memory Gym` : "Memory Gym" };
+  return { title: isDrillActivity(exercise) ? `${EXERCISES[exercise].title} | Memory Drills` : "Memory Drills" };
 }
 
 export default async function ExercisePage({ params }: { params: Promise<{ exercise: string }> }) {

@@ -28,12 +28,12 @@ export function sessionSteps(log: readonly PracticeEntry[], dueReviews: number |
           : dueReviews === 0
             ? "Nothing is due."
             : `${dueReviews} ${dueReviews === 1 ? "item" : "items"} due.`,
-      href: "/learning/memory-revision",
+      href: "/remember/memory-revision",
       done: dueReviews === 0,
     },
-    { id: "memory", title: "One memory exercise", detail: "About 5 minutes.", href: "/gym/memory", done: didToday("memory") },
+    { id: "memory", title: "One memory exercise", detail: "About 5 minutes.", href: "/remember/memory", done: didToday("memory") },
     // A whole set, not just one answered question.
-    { id: "think", title: "One thinking drill", detail: "About 5 minutes.", href: "/gym/think/daily", done: log.some((entry) => entry.kind === "think" && entry.activity.startsWith("set:") && practiceDay(entry) === today) },
+    { id: "think", title: "One thinking drill", detail: "About 5 minutes.", href: "/think/daily", done: log.some((entry) => entry.kind === "think" && entry.activity.startsWith("set:") && practiceDay(entry) === today) },
   ];
 }
 

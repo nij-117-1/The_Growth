@@ -1,4 +1,4 @@
-# Memory Revision (/learning/memory-revision)
+# Memory Revision (/remember/memory-revision)
 
 Purpose: test yourself on saved mnemonic sets just before you would forget them.
 

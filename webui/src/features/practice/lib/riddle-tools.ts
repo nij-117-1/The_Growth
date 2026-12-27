@@ -11,7 +11,7 @@ export const riddleTools: LearningTool[] = [
     title: "Riddle Generator",
     shortTitle: "Riddles",
     description: "Practise thinking sideways: crack a fresh riddle, take hints only when stuck, and learn the twist you missed.",
-    href: "/practice/riddle",
+    href: "/think/riddle",
     icon: Brain,
     accent: "from-cyan-500/15 to-sky-500/15 text-cyan-500",
   },

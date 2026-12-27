@@ -64,9 +64,9 @@ export function PalaceGym({ initial, initialLevel }: { initial: Palace[]; initia
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
-      <BackLink href="/gym/memory" label="Memory Gym" />
+      <BackLink href="/remember/memory" label="Memory Drills" />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Memory Palace</h1>
         <p className="text-sm text-muted-foreground">{info.blurb}</p>
       </header>
       <p className="rounded-xl border bg-muted p-3 text-sm">

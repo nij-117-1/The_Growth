@@ -106,13 +106,13 @@ export function Codebreaker({ username, initial }: { username: string; initial: 
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Codebreaker</h1>
         <p className="text-sm text-muted-foreground">Spot a concealed message, name the method, decode it and explain how you knew.</p>
-        <Link href="/gym/think/codes/signals" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Signal Desk: practise telling coded messages from clean ones</Link>
+        <Link href="/think/codes/signals" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Signal Desk: practise telling coded messages from clean ones</Link>
       </header>
 
       <div className={`${card} flex flex-wrap items-end gap-3 space-y-0`}>
         <label className="grid gap-1 text-sm font-medium">
           Level
-          <select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)} className="h-11 rounded-md border bg-background px-3 text-base">
+          <select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)} className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {([1, 2, 3] as const).map((l) => (
               <option key={l} value={l}>{l}. {LEVELS[l].title}{l === progress.level ? " (your level)" : ""}</option>
             ))}
@@ -150,14 +150,14 @@ export function Codebreaker({ username, initial }: { username: string; initial: 
             <form className={card} onSubmit={(e) => { e.preventDefault(); check(false); }}>
               <label className="grid gap-1 text-sm font-medium">
                 1. Which method is it?
-                <select required disabled={closed} value={work.kind} onChange={(e) => update(work.view.token, { kind: e.target.value as CodeKind })} className="h-11 rounded-md border bg-background px-3 text-base">
+                <select required disabled={closed} value={work.kind} onChange={(e) => update(work.view.token, { kind: e.target.value as CodeKind })} className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <option value="">Choose a method</option>
                   {work.view.options.map((kind) => <option key={kind} value={kind}>{CODE_NAMES[kind]}</option>)}
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium">
                 2. Decoded message
-                <input required disabled={closed} value={work.answer} maxLength={200} autoComplete="off" spellCheck={false} onChange={(e) => update(work.view.token, { answer: e.target.value })} className="h-11 rounded-md border bg-background px-3 text-base" />
+                <input required disabled={closed} value={work.answer} maxLength={200} autoComplete="off" spellCheck={false} onChange={(e) => update(work.view.token, { answer: e.target.value })} className="h-11 rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
               <label className="grid gap-1 text-sm font-medium">
                 3. What gave it away? (optional)
@@ -215,6 +215,7 @@ export function Codebreaker({ username, initial }: { username: string; initial: 
           </ul>
         </section>
       )}
+      <p className="text-xs text-muted-foreground">This record is not tied to a skill. It is shared across all your skills, because codebreaking is general practice.</p>
     </div>
   );
 }

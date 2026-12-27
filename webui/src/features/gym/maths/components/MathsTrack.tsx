@@ -88,7 +88,7 @@ export function MathsTrack({ initial, due }: { initial: MathsProgress; due: Kind
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <nav aria-label="Back" className="text-sm">
-        <Link href="/gym/think" className="inline-flex min-h-11 items-center rounded text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">
+        <Link href="/think" className="inline-flex min-h-11 items-center rounded text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6">
           ← Think
         </Link>
       </nav>
@@ -210,6 +210,7 @@ export function MathsTrack({ initial, due }: { initial: MathsProgress; due: Kind
               My progress
             </Link>
           </p>
+          <p className="text-xs text-muted-foreground">This progress is not tied to a skill. It is shared across all your skills, because maths practice is general.</p>
         </>
       )}
     </div>

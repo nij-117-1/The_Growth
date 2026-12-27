@@ -21,7 +21,7 @@ export default async function FocusPage() {
       <SetPageTitle title="" />
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <nav aria-label="Back" className="text-sm">
-          <Link href="/gym/think" className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:underline sm:min-h-6">
+          <Link href="/think" className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:underline sm:min-h-6">
             ← Think
           </Link>
         </nav>
@@ -29,6 +29,7 @@ export default async function FocusPage() {
           <h1 className="text-2xl font-bold tracking-tight">Focus session</h1>
           <p className="text-sm text-muted-foreground">One task, one stretch of time.</p>
         </header>
+        <p className="text-xs text-muted-foreground">Shared across all your skills on purpose. Focus time is not tied to one subject.</p>
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <FocusTimer />
           <section aria-labelledby="focus-past" className="space-y-2">

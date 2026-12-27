@@ -14,7 +14,7 @@ const clear: TodaySignals = {
   practiceMinutesLast7Days: null,
   nextMilestoneTitle: null,
 };
-const drill = { title: "One memory exercise", href: "/gym/memory" };
+const drill = { title: "One memory exercise", href: "/remember/memory" };
 
 test("overdue tasks lead", () => {
   const { items, next } = buildToday({ ...clear, overdueTasks: 1, dueReviews: { count: 3, complete: true }, path: { done: false } });
@@ -25,7 +25,7 @@ test("overdue tasks lead", () => {
 test("tasks only due today come after training", () => {
   const { items, next } = buildToday({ ...clear, todayTasks: 2, gym: { left: [drill] } });
   assert.deepEqual(items.map((item) => item.id), ["gym", "tasks", "goals"]);
-  assert.equal(next?.href, "/gym/memory");
+  assert.equal(next?.href, "/remember/memory");
 });
 
 test("done and info rows are never the next step", () => {

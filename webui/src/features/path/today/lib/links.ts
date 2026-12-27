@@ -4,7 +4,7 @@ export function studyLinks(topic: string): { label: string; href: string }[] {
   const q = encodeURIComponent(topic.trim().slice(0, 200));
   return [
     { label: "Explain this", href: "/chat/agents?agent=builtin-explain" },
-    { label: "Make review questions", href: `/learning/memory-questions?topic=${q}` },
+    { label: "Make review questions", href: `/remember/memory-questions?topic=${q}` },
     { label: "Ask the tutor", href: `/learning/adaptive-tutor?topic=${q}` },
   ];
 }

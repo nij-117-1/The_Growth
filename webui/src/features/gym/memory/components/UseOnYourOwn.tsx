@@ -43,7 +43,7 @@ export function UseOnYourOwn() {
           {pending ? "Saving…" : "Save to spaced review"}
         </Button>
         <p role="status" className="text-sm empty:hidden">
-          {message} {message && <Link href="/learning/memory-quiz" className="underline underline-offset-4">Open review</Link>}
+          {message} {message && <Link href="/remember/memory-quiz" className="underline underline-offset-4">Open review</Link>}
         </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>

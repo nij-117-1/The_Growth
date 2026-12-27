@@ -11,7 +11,7 @@ export const foresightTrainerTools: LearningTool[] = [
     title: "Foresight Trainer",
     shortTitle: "Foresight",
     description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
-    href: "/practice/foresight-trainer",
+    href: "/think/foresight-trainer",
     icon: Compass,
     accent: "from-blue-500/15 to-cyan-500/15 text-blue-500",
   },

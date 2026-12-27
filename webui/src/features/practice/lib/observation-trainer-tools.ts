@@ -11,7 +11,7 @@ export const observationTrainerTools: LearningTool[] = [
     title: "Observation Trainer",
     shortTitle: "Observation",
     description: "Train your eye: look at a picture, write what you noticed, and see what you missed.",
-    href: "/practice/observation-trainer",
+    href: "/think/observation-trainer",
     icon: Eye,
     accent: "from-sky-500/15 to-cyan-500/15 text-sky-500",
   },

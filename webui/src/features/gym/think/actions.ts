@@ -30,7 +30,7 @@ export async function recordResultAction(input: z.input<typeof schema>): Promise
     } catch (error) {
       console.error("think: could not write the practice log", error);
     }
-    revalidatePath("/gym/think");
+    revalidatePath("/think");
     return { ok: true };
   } catch {
     return { ok: false };
@@ -57,7 +57,7 @@ export async function finishDrillAction(input: z.input<typeof finished>): Promis
       result: { area: "think", activity: DRILLS[drill].title, correct, total },
       log: { area: "mind", label: DRILLS[drill].title, proof: "measured", correct, total },
     });
-    revalidatePath("/gym/session");
+    revalidatePath("/think/session");
     return { ok: true };
   } catch {
     return { ok: false };

@@ -75,7 +75,7 @@ export function BudgetSheet({ budget, thisMonth }: { budget: Budget; thisMonth: 
           {rows.filter((row) => row.kind === kind).map((row, index) => (
             <div key={row.id} className="flex gap-2">
               <Input className="h-11 min-w-0 flex-1" aria-label={`Name of line ${index + 1} in ${kind === "in" ? "money in" : "money out"}`} maxLength={BUDGET_LIMITS.label} value={row.label} onChange={(event) => change(row.id, { label: event.target.value })} />
-              <Input className="h-11 w-32" aria-label={`Amount for ${row.label || "this line"}`} type="number" inputMode="decimal" min={0} step="any" value={row.amount} onChange={(event) => change(row.id, { amount: event.target.value })} />
+              <Input className="h-11 w-32" placeholder="e.g. 1200" aria-label={`Amount for ${row.label || "this line"}`} type="number" inputMode="decimal" min={0} step="any" value={row.amount} onChange={(event) => change(row.id, { amount: event.target.value })} />
               <Button type="button" variant="ghost" className="size-11 shrink-0" aria-label={`Remove ${row.label || "line"}`} onClick={() => setRows(rows.filter((item) => item.id !== row.id))}>
                 <Trash2 aria-hidden />
               </Button>
@@ -97,7 +97,7 @@ export function BudgetSheet({ budget, thisMonth }: { budget: Budget; thisMonth: 
         {sum.left < 0 && " More goes out than comes in. Look for one line to reduce, and get free debt advice if bills are at risk."}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" className="min-h-11" disabled={pending} onClick={save}>{pending ? "Saving" : "Save this month"}</Button>
+        <Button type="button" className="min-h-11" disabled={pending} onClick={save}>{pending ? "Saving the month" : "Save this month"}</Button>
         {budget[month] && (
           <TwoTapButton key={month} disabled={pending} confirmLabel={`Tap again to delete the sheet for ${month}`} onConfirm={remove}>
             Delete this month
@@ -106,7 +106,7 @@ export function BudgetSheet({ budget, thisMonth }: { budget: Budget; thisMonth: 
       </div>
       {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm"}>{message.text}</p>}
       <p className="text-xs text-muted-foreground">
-        Only you see this. It is stored with your account and is not sent to the AI. No bank connection: leave out account and card numbers.
+        Only you see this. It is stored with your account and is not sent to the AI. No bank connection: leave out account and card numbers. The budget is shared across all your skills, because it is one budget for your money.
       </p>
     </div>
   );
