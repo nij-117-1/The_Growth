@@ -1,6 +1,6 @@
 /** Turns the app's navigation index and the user's agents into cards that can be added. Client-safe. */
 import { Bot, FileText, type LucideIcon } from "lucide-react";
-import { APP_PLACES, FOLDED_APPS, HIDDEN_APPS, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
+import { APP_PLACES, FOLDED_APPS, HIDDEN_APPS, MOVED_ADDRESSES, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
 import { areaGroups, buildSearchIndex, type SearchablePage } from "@/features/navigation/lib/nav-index";
 import { visibleAreaLinks } from "@/features/navigation/lib/area-links";
 import { agentKey, appKey } from "./items";
@@ -36,7 +36,7 @@ const NOT_APPS = new Set([
  * Whole sections left out, whatever the query string: management screens, chat agents (they are on
  * the Agents tab) and the old Explain app, which now redirects to those agents.
  */
-const NOT_APP_SECTIONS = ["/settings", "/admin", "/agent-builder", "/chat/agents", "/learning/explainer"];
+const NOT_APP_SECTIONS = ["/settings", "/admin", "/agent-builder", "/chat/agents", "/learning/explainer", "/dashboard"];
 
 export function isApp(href: string): boolean {
   const path = href.split("?")[0];
@@ -46,6 +46,20 @@ export function isApp(href: string): boolean {
 /** A board entry saved for something that is no longer listed as an app. It stays on disk, hidden. */
 export const isRetiredKey = (key: string) => key.startsWith("app:") && !isApp(key.slice("app:".length));
 
+/**
+ * A row still at an address that moved, when its new address is already known to the catalogue. The
+ * new row is the one offered, so the old one is hidden instead of appearing twice (or under Other).
+ */
+export function isStaleAddress(href: string, known: (href: string) => boolean): boolean {
+  const cut = href.indexOf("?");
+  const path = cut === -1 ? href : href.slice(0, cut);
+  const query = cut === -1 ? "" : href.slice(cut);
+  for (const [from, to] of MOVED_ADDRESSES) {
+    if (path === from || path.startsWith(`${from}/`)) return known(`${to}${path.slice(from.length)}${query}`);
+  }
+  return false;
+}
+
 /** Every app page in catalogue order, including folded and hidden ones that a board may hold. */
 export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
   const links = visibleAreaLinks(false);
@@ -54,7 +68,9 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
     icons.set(link.href, link.icon);
     for (const group of areaGroups(link, false)) for (const item of group.items) icons.set(item.href, item.icon);
   }
-  const found = buildSearchIndex(false, pages).filter((entry) => isApp(entry.href));
+  const pageHrefs = new Set(pages.map((page) => page.href));
+  const known = (href: string) => APP_PLACES.has(href) || Object.hasOwn(FOLDED_APPS, href) || HIDDEN_APPS.has(href) || pageHrefs.has(href);
+  const found = buildSearchIndex(false, pages).filter((entry) => isApp(entry.href) && !isStaleAddress(entry.href, known));
   const titles = new Map(found.map((entry) => [entry.href, entry.title]));
   const position = (href: string) => APP_PLACES.get(href)?.position ?? APP_PLACES.size;
   return found

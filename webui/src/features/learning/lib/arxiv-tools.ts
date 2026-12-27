@@ -11,7 +11,7 @@ export const arxivTools: LearningTool[] = [
     title: "arXiv Papers",
     shortTitle: "arXiv",
     description: "Find research papers on arXiv for your interest, read them, and ask questions about them.",
-    href: "/learning/arxiv",
+    href: "/learn/arxiv",
     icon: BookOpen,
     accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
   },

@@ -184,7 +184,7 @@ export function KnownApp({ path, entries: initialEntries, profile, today }: Prop
               </section>
               <p className="text-muted-foreground">
                 Proof of skills goes in your{" "}
-                <Link href="/learning/milestones" className="inline-flex min-h-11 items-center underline underline-offset-4 lg:min-h-6">
+                <Link href="/learn/milestones" className="inline-flex min-h-11 items-center underline underline-offset-4 lg:min-h-6">
                   milestones and portfolio
                 </Link>
                 .

@@ -51,7 +51,7 @@ function OpenPaperForm() {
       setError("Paste an arXiv id (like 1706.03762) or an arxiv.org link.");
       return;
     }
-    router.push(`/learning/arxiv/paper/${id}`);
+    router.push(`/learn/arxiv/paper/${id}`);
   };
 
   return (
@@ -182,7 +182,7 @@ export function ArxivSuggestPage() {
           <EmptyResult
             icon={BookOpen}
             title="No papers yet"
-            description="Describe an interest and search. Each paper links to its arXiv page and to a reader with chat."
+            description="Describe an interest, for example “Diffusion models”, and search. Each paper links to its arXiv page and to a reader with chat."
           />
         )
       }

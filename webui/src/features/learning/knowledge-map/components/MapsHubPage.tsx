@@ -18,8 +18,15 @@ interface MapsHubPageProps {
 
 export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
   return (
-    <ToolTabsHub
-      basePath="/learning/knowledge-map"
+    <div className="space-y-4">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Maps &amp; Skills</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Grow a knowledge map from what you know, or break a domain into a skill tree.
+        </p>
+      </header>
+      <ToolTabsHub
+      basePath="/learn/knowledge-map"
       tabs={[
         {
           value: "maps",
@@ -43,6 +50,7 @@ export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
           ),
         },
       ]}
-    />
+      />
+    </div>
   );
 }

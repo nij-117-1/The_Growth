@@ -35,7 +35,7 @@ function PaperCard({ paper }: { paper: SuggestedPaper }) {
         <p className="mt-1">{paper.abstract}</p>
       </details>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/learning/arxiv/paper/${paper.id}`} className={`${buttonVariants({ size: "sm" })} max-md:h-11 max-md:flex-1`}>
+        <Link href={`/learn/arxiv/paper/${paper.id}`} className={`${buttonVariants({ size: "sm" })} max-md:h-11 max-md:flex-1`}>
           Read and chat
         </Link>
         <a
@@ -67,6 +67,9 @@ export function ArxivSuggestResult({ result }: { result: SuggestResponse }) {
         <h2 className="text-lg font-semibold">{result.interest}</h2>
         <p className="text-xs text-muted-foreground">
           {result.papers.length} {result.papers.length === 1 ? "paper" : "papers"} · Search: <code className="rounded bg-muted px-1 py-0.5 break-all">{result.query_used}</code>
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Titles, authors and abstracts come from arXiv.org. arXiv preprints are not peer reviewed.
         </p>
       </div>
       {result.note && (

@@ -55,7 +55,7 @@ export function readingTools(username: string) {
           total: docs.length,
           documents: docs.slice(0, 40).map((d) => ({
             id: d.id, title: d.title, pages: d.pages, current_page: d.page, opened: d.openedAt !== null,
-            starred: d.starred, marks: d.markCount, link: `/reader/${d.id}`,
+            starred: d.starred, marks: d.markCount, link: `/learn/reader/${d.id}`,
           })),
         };
       },

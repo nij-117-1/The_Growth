@@ -14,6 +14,6 @@ export default async function TutorRedirectPage({ searchParams }: TutorRedirectP
         : "/chat/tutor"
     );
   }
-  if (params?.tool === "prompts") redirect("/learning/adaptive-tutor?tool=prompts");
-  redirect("/learning/adaptive-tutor");
+  if (params?.tool === "prompts") redirect("/learn/adaptive-tutor?tool=prompts");
+  redirect("/learn/adaptive-tutor");
 }

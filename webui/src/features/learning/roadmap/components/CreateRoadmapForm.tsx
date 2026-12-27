@@ -117,7 +117,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
         persisted.clearDraft();
         setOpen(false);
         onCreated?.(created.id);
-        router.push(`/learning/roadmap/${created.id}`);
+        router.push(`/learn/roadmap/${created.id}`);
         router.refresh();
       } catch {
         setCreateError("Could not create the roadmap. Your draft is kept, so try again.");

@@ -58,7 +58,7 @@ export function WeekRecapPanel({ recap }: { recap: WeekRecap }) {
           {gymDays === null ? "Could not load" : `Days practised: ${gymDays} of 7`}
         </p>
       </div>
-      <Finished title="Milestones achieved" href="/learning/milestones" items={milestones} none="None this week." />
+      <Finished title="Milestones achieved" href="/learn/milestones" items={milestones} none="None this week." />
       <Finished title="Goals and promises completed" href="/tasks/promise-land" items={goals} none="None this week." />
     </section>
   );

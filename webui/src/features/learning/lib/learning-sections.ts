@@ -23,7 +23,7 @@ const mapsTool: LearningTool = {
   title: "Maps & Skills",
   shortTitle: "Maps & Skills",
   description: "Grow a knowledge map from one starting idea, or break a domain into a level-by-level skill tree.",
-  href: "/learning/knowledge-map",
+  href: "/learn/knowledge-map",
   icon: Network,
   accent: "from-teal-400 to-cyan-500 text-white",
 };
@@ -57,7 +57,7 @@ const keyPointsTool: LearningTool = {
   title: "Key Points",
   shortTitle: "Key Points",
   description: "See the main points of a topic first, then expand only the ones you want explained.",
-  href: "/learning/key-points",
+  href: "/learn/key-points",
   icon: ListTree,
   accent: "from-amber-500/15 to-orange-500/15 text-amber-500",
 };
@@ -67,7 +67,7 @@ const planTool: LearningTool = {
   title: "Plan",
   shortTitle: "Plan",
   description: "Long-term roadmaps, a daily study plan, and one next step for right now.",
-  href: "/learning/roadmap",
+  href: "/learn/roadmap",
   icon: MapPinned,
   accent: "from-orange-400 to-rose-500 text-white",
 };
@@ -77,7 +77,7 @@ const tasksTool: LearningTool = {
   title: "Learning Tasks",
   shortTitle: "Tasks",
   description: "Keep a list of study tasks, and get mentor feedback with new ones from the Task Guide.",
-  href: "/learning/tasks",
+  href: "/learn/tasks",
   icon: ListChecks,
   accent: "from-cyan-500/15 to-sky-500/15 text-cyan-500",
 };
@@ -87,7 +87,7 @@ const nextTopicsTool: LearningTool = {
   title: "Next Topics",
   shortTitle: "Next Topics",
   description: "Decide what to study next: saved topic suggestions, plus subtopics from what you have learned.",
-  href: "/learning/topic-suggestions",
+  href: "/learn/topic-suggestions",
   icon: Lightbulb,
   accent: "from-emerald-500/15 to-green-500/15 text-emerald-500",
 };
@@ -132,7 +132,7 @@ export const learningSections: ToolSection[] = [
     collapsible: true,
     tools: [
       nextTopicsTool,
-      ...pick(planningTools, ["/learning/pareto-topics", "/learning/topic-of-the-day"]),
+      ...pick(planningTools, ["/learn/pareto-topics", "/learn/topic-of-the-day"]),
       ...resourceSuggestorTools,
       ...trendsTools,
       ...arxivTools,

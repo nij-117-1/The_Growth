@@ -46,7 +46,7 @@ export async function savePromptAction(
   return run(async () => {
     const payload = parseOrThrow(PromptSaveSchema, input, "Invalid template");
     const saved = await savePromptToStore(payload.name, payload.content);
-    revalidatePath("/learning/adaptive-tutor");
+    revalidatePath("/learn/adaptive-tutor");
     return saved;
   }, "The template could not be saved.");
 }
@@ -59,7 +59,7 @@ export async function renamePromptAction(
   return run(async () => {
     const payload = parseOrThrow(PromptSaveSchema, input, "Invalid template");
     const renamed = await renamePromptInStore(String(oldName), payload.name, payload.content);
-    revalidatePath("/learning/adaptive-tutor");
+    revalidatePath("/learn/adaptive-tutor");
     return renamed;
   }, "The template could not be renamed.");
 }
@@ -68,7 +68,7 @@ export async function renamePromptAction(
 export async function duplicatePromptAction(name: string): Promise<TutorActionResult<PromptResponse>> {
   return run(async () => {
     const copy = await duplicatePromptInStore(String(name));
-    revalidatePath("/learning/adaptive-tutor");
+    revalidatePath("/learn/adaptive-tutor");
     return copy;
   }, "The template could not be duplicated.");
 }
@@ -76,7 +76,7 @@ export async function duplicatePromptAction(name: string): Promise<TutorActionRe
 export async function deletePromptAction(name: string): Promise<TutorActionResult<null>> {
   return run(async () => {
     if (!(await deletePromptFromStore(String(name)))) throw new Error("Template not found.");
-    revalidatePath("/learning/adaptive-tutor");
+    revalidatePath("/learn/adaptive-tutor");
     return null;
   }, "The template could not be deleted.");
 }

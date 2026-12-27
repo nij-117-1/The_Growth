@@ -25,7 +25,7 @@ export default async function ParetoListPage({ params }: ParetoListPageProps) {
           <ListChecks className="size-8 text-muted-foreground" />
           <h1 className="text-lg font-semibold">List not found</h1>
           <p className="text-sm text-muted-foreground">It may have been deleted.</p>
-          <Link href="/learning/pareto-topics" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/learn/pareto-topics" className={buttonVariants({ variant: "outline" })}>
             All topic lists
           </Link>
         </div>

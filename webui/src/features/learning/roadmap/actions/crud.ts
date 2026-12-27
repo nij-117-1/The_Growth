@@ -73,7 +73,7 @@ export async function createRoadmapAction(
   const validated = safeParse(RoadmapSchema, roadmap, "Invalid roadmap document");
   await dbInsert(validated);
 
-  revalidatePath("/learning/roadmap");
+  revalidatePath("/learn/roadmap");
   return { ok: true, data: validated };
   } catch (error) {
     return failure(error, "Could not create the roadmap. Try again.");
@@ -91,8 +91,8 @@ export async function saveRoadmapAction(roadmap: Roadmap): Promise<Roadmap> {
   const saved = await dbSave(validated.id, identity.username, validated, scope);
   if (!saved) throw new Error("Roadmap not found.");
 
-  revalidatePath("/learning/roadmap");
-  revalidatePath(`/learning/roadmap/${saved.id}`);
+  revalidatePath("/learn/roadmap");
+  revalidatePath(`/learn/roadmap/${saved.id}`);
   return saved;
 }
 
@@ -101,7 +101,7 @@ export async function deleteRoadmapAction(id: string): Promise<ActionResult<null
   try {
     const scope = await getMasterSubjectScope(identity.username);
     await dbDelete(safeParse(z.string().min(1), id, "Invalid roadmap"), identity.username, scope);
-    revalidatePath("/learning/roadmap");
+    revalidatePath("/learn/roadmap");
     return { ok: true, data: null };
   } catch (error) {
     return failure(error, "Could not delete the roadmap. Try again.");

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function TutorPromptsRedirectPage() {
-  redirect("/learning/adaptive-tutor?tool=prompts");
+  redirect("/learn/adaptive-tutor?tool=prompts");
 }

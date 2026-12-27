@@ -73,7 +73,7 @@ export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
         </div>
 
         <Link
-          href={`/learning/roadmap/${roadmap.id}`}
+          href={`/learn/roadmap/${roadmap.id}`}
           className="mt-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:after:absolute max-md:after:inset-0 md:min-h-8"
         >
           Open roadmap

@@ -51,7 +51,10 @@ export function LearningTaskListPage() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 p-4 max-md:p-0 md:p-6">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
-        <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+        <p className="text-sm text-muted-foreground">
+          Choose a master subject on the{" "}
+          <Link href="/learning" className="font-medium underline underline-offset-4">Learning page</Link> first. Your tasks are saved under it.
+        </p>
       </div>
     );
   }
@@ -83,7 +86,7 @@ export function LearningTaskListPage() {
   }
 
   const generateLink = (
-    <Link href="/learning/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-11 md:h-8 max-md:h-11")}>
+    <Link href="/learn/tasks/new" className={cn(buttonVariants({ variant: state.tasks.length > 0 ? "outline" : "default" }), "h-11 sm:h-11 md:h-8 max-md:h-11")}>
       {state.tasks.length > 0 ? <Plus /> : <Sparkles />}
       Generate tasks
     </Link>
@@ -224,7 +227,7 @@ export function LearningTaskListPage() {
             <div className="space-y-1">
               <h2 className="font-semibold">No tasks yet</h2>
               <p className="text-sm text-muted-foreground">
-                Generate a few tasks toward your goal and keep the ones you want, or type your own above.
+                Generate a few tasks toward your goal and keep the ones you want, or type your own above. For example: "Build a small REST API with FastAPI and a SQLite database."
               </p>
             </div>
             {generateLink}

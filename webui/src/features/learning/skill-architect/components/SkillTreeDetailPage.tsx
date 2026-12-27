@@ -63,7 +63,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
     startDelete(async () => {
       try {
         await deleteTreeAction(tree.id);
-        router.push("/learning/knowledge-map?tool=skills");
+        router.push("/learn/knowledge-map?tool=skills");
         router.refresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to delete the skill tree.");
@@ -75,7 +75,7 @@ export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
   return (
     <div className="space-y-5">
       <Link
-        href="/learning/knowledge-map?tool=skills"
+        href="/learn/knowledge-map?tool=skills"
         className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
       >
         <ArrowLeft className="h-4 w-4" />

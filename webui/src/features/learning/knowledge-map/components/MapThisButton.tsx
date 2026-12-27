@@ -17,7 +17,7 @@ export function MapThisButton({ source, disabled }: { source: ImportRef; disable
     start(async () => {
       try {
         const result = await createMapFromSourceAction(source);
-        if (result.ok) router.push(`/learning/knowledge-map/${result.data.id}`);
+        if (result.ok) router.push(`/learn/knowledge-map/${result.data.id}`);
         else toast.error(result.error);
       } catch {
         toast.error("Could not reach the server. No map was created.");

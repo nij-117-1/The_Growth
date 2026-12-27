@@ -5,8 +5,8 @@ import { filterGroupsForFocus, pathOf } from "./focus";
 
 const icon = (() => null) as never;
 const groups = [
-  { label: "Plan", items: [{ label: "Plan", href: "/learning/roadmap", icon }, { label: "Tasks", href: "/learning/tasks", icon }] },
-  { label: "Learn", items: [{ label: "Explain", href: "/learning/explainer", icon }, { label: "Key Points", href: "/learning/key-points", icon }] },
+  { label: "Plan", items: [{ label: "Plan", href: "/learn/roadmap", icon }, { label: "Tasks", href: "/learn/tasks", icon }] },
+  { label: "Learn", items: [{ label: "Explain", href: "/learning/explainer", icon }, { label: "Key Points", href: "/learn/key-points", icon }] },
 ] as Parameters<typeof filterGroupsForFocus>[0];
 
 test("pathOf drops the query string", () => {
@@ -15,8 +15,8 @@ test("pathOf drops the query string", () => {
 });
 
 test("only the skill's apps stay, matched by path", () => {
-  const kept = filterGroupsForFocus(groups, ["/learning/explainer?tool=feynman", "/learning/roadmap"]);
-  assert.deepEqual(kept.map((group) => group.items.map((item) => item.href)), [["/learning/roadmap"], ["/learning/explainer"]]);
+  const kept = filterGroupsForFocus(groups, ["/learning/explainer?tool=feynman", "/learn/roadmap"]);
+  assert.deepEqual(kept.map((group) => group.items.map((item) => item.href)), [["/learn/roadmap"], ["/learning/explainer"]]);
 });
 
 test("groups with no skill app disappear", () => {

@@ -70,7 +70,7 @@ export function TopicOfTheDayList({
       }
       setLibrary(result.data);
       setFormOpen(false);
-      if (suggested) router.replace("/learning/topic-of-the-day", { scroll: false });
+      if (suggested) router.replace("/learn/topic-of-the-day", { scroll: false });
       toast.success(editing ? "Broader topic renamed." : "Broader topic added.");
     });
   }
@@ -129,7 +129,7 @@ export function TopicOfTheDayList({
                   <li key={broad.id}>
                     <Card className="flex-row items-center gap-2 p-2 pl-4">
                       <Link
-                        href={`/learning/topic-of-the-day/${broad.id}`}
+                        href={`/learn/topic-of-the-day/${broad.id}`}
                         aria-label={`Open ${broad.name}`}
                         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
                       >

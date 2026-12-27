@@ -75,7 +75,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "milestone",
       title: `Work towards: ${s.nextMilestoneTitle}`,
       reason: "Your next milestone.",
-      href: "/learning/milestones",
+      href: "/learn/milestones",
       action: "Open milestones",
     },
     s.openGoals === 0 && {

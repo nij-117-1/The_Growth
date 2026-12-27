@@ -118,7 +118,7 @@ export function GoalPanel({ subjectId, goal, hasCoach }: { subjectId: string; go
       )}
       {milestones && (
         <p className="text-sm text-muted-foreground">
-          <Link href="/learning/milestones" className="underline underline-offset-4 hover:text-foreground">
+          <Link href="/learn/milestones" className="underline underline-offset-4 hover:text-foreground">
             {milestones.achieved} of {milestones.total} milestones achieved
           </Link>
         </p>

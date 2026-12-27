@@ -46,7 +46,7 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
         <Button type="button" onClick={load} disabled={isLoading} className="mr-2">
           {isLoading ? "Trying again…" : "Try again"}
         </Button>
-        <Link href="/learning/arxiv" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/learn/arxiv" className={buttonVariants({ variant: "outline" })}>
           <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
           Back to suggestions
         </Link>
@@ -57,7 +57,7 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
     return (
       <div className="space-y-3">
         <p className="text-sm">arXiv does not have a paper with that id.</p>
-        <Link href="/learning/arxiv" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/learn/arxiv" className={buttonVariants({ variant: "outline" })}>
           Back to suggestions
         </Link>
       </div>
@@ -77,11 +77,14 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
       )}
     >
       <div className={cn("space-y-2", chatView && "max-md:space-y-1 max-md:px-4 max-md:pt-1")}>
-        <Link href="/learning/arxiv" className={cn("inline-flex items-center text-sm text-muted-foreground hover:text-foreground max-md:min-h-11", chatView && "max-md:hidden")}>
+        <h1 className={cn("text-xl font-semibold break-words", chatView && "max-md:line-clamp-1 max-md:text-sm")}>{paper.title}</h1>
+        <p className={cn("text-sm text-muted-foreground", chatView && "max-md:hidden")}>
+          Read the paper, then ask questions about it. Chat answers come from its full text.
+        </p>
+        <Link href="/learn/arxiv" className={cn("inline-flex items-center text-sm text-muted-foreground hover:text-foreground max-md:min-h-11", chatView && "max-md:hidden")}>
           <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
           All suggestions
         </Link>
-        <h1 className={cn("text-xl font-semibold break-words", chatView && "max-md:line-clamp-1 max-md:text-sm")}>{paper.title}</h1>
         <p className={cn("text-sm text-muted-foreground break-words", chatView && "max-md:hidden")}>
           {paper.authors.join(", ") || "Authors not listed"}
         </p>

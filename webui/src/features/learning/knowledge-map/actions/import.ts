@@ -31,7 +31,7 @@ export async function createMapFromSourceAction(input: unknown): Promise<ActionR
     const { node, source } = await importAsNode(username, safeParse(ImportRefSchema, input, "Invalid import"));
     const map = await createMap(username, node.title, { root: node, source });
     writeGuideLater(username, map);
-    revalidatePath("/learning/knowledge-map");
+    revalidatePath("/learn/knowledge-map");
     return { ok: true, data: { id: map.id } };
   } catch (error) {
     return failed(error, "Could not create the map.");

@@ -82,7 +82,7 @@ export function LibraryView({ docs, maxBytes }: { docs: DocMeta[]; maxBytes: num
     }
     setSending(null);
     if (input.current) input.current.value = "";
-    if (list.length === 1 && last) router.push(`/reader/${last}`);
+    if (list.length === 1 && last) router.push(`/learn/reader/${last}`);
     else router.refresh();
   };
 
@@ -151,7 +151,7 @@ export function LibraryView({ docs, maxBytes }: { docs: DocMeta[]; maxBytes: num
                   <FileText className="mt-1 size-8 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <div className="min-w-0 flex-1 space-y-1">
                     {/* The link stretches over the card; the buttons sit above it. */}
-                    <Link href={`/reader/${doc.id}`} className="line-clamp-2 font-medium break-words outline-none after:absolute after:inset-0">
+                    <Link href={`/learn/reader/${doc.id}`} className="line-clamp-2 font-medium break-words outline-none after:absolute after:inset-0">
                       {doc.title}
                     </Link>
                     <p className="text-xs text-muted-foreground">

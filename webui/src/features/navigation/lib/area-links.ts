@@ -50,7 +50,7 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
   { key: "utilities", label: "Utilities", href: "/utilities", icon: Puzzle, prefixes: ["/utilities"], areaId: "utilities" },
   { key: "notes", label: "Notes", href: "/organise/notes", icon: NotebookPen, prefixes: ["/organise/notes"] },
-  { key: "reader", label: "Margin", href: "/reader", icon: BookOpen, prefixes: ["/reader"] },
+  { key: "reader", label: "Margin", href: "/learn/reader", icon: BookOpen, prefixes: ["/learn/reader"] },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"] },
   { key: "promise-land", label: "Promise Land", href: "/tasks/promise-land", icon: Target, prefixes: ["/tasks/promise-land"] },
   { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder"] },

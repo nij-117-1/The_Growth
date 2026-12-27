@@ -16,7 +16,7 @@ export function AdaptiveTutorPage() {
 
   return (
     <ToolTabsHub
-      basePath="/learning/adaptive-tutor"
+      basePath="/learn/adaptive-tutor"
       tabs={[
         {
           value: "adaptive",

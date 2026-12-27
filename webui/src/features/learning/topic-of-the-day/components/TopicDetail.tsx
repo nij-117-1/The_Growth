@@ -55,7 +55,7 @@ export function TopicDetail({
   const [focusError, setFocusError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { running: regenerating, run, cancel } = useCancellableAction();
-  const backHref = `/learning/topic-of-the-day/${broadId}`;
+  const backHref = `/learn/topic-of-the-day/${broadId}`;
 
   if (loaded && !activeId) {
     return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
@@ -65,7 +65,7 @@ export function TopicDetail({
     return (
       <div className="space-y-4">
         <EmptyState title="Topic not found" hint="It may have been deleted. Go back to the list." />
-        <Link href={broad ? backHref : "/learning/topic-of-the-day"} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+        <Link href={broad ? backHref : "/learn/topic-of-the-day"} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
@@ -136,6 +136,11 @@ export function TopicDetail({
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold sm:text-2xl">{topic.title || "Untitled topic"}</h1>
+        <p className="text-xs text-muted-foreground">AI-generated. Check important facts in a trusted source before you rely on them.</p>
+      </div>
+
       <div className="flex items-center justify-between gap-3">
         <Link href={backHref} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
@@ -153,16 +158,11 @@ export function TopicDetail({
         </Button>
       </div>
 
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold sm:text-2xl">{topic.title || "Untitled topic"}</h1>
-        <p className="text-xs text-muted-foreground">AI-generated. Check important facts in a trusted source before you rely on them.</p>
-      </div>
-
       {topic.date === today ? (
         <Card className="gap-2 border-primary/30 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StudyLabel done={topic.doneAt !== undefined} />
-            <Link href="/learning/topic-of-the-day" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/learn/topic-of-the-day" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
               Back to today&apos;s list
             </Link>
           </div>

@@ -236,7 +236,7 @@ export function TutorComposer({ thread }: { thread: ThreadController }) {
         }}
       />
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">AI-generated from these points and your notes. Check important facts.</p>
+        <p className="text-xs text-muted-foreground">AI-generated. Your question, these points, their path and your notes are sent to the AI model. Check important facts.</p>
         <Button type="submit" className="h-11 sm:h-11 gap-1.5 md:h-8" disabled={off || !ui.question.trim()}>
           <Send className="size-4" aria-hidden /> Send
         </Button>

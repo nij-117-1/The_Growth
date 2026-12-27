@@ -5,6 +5,6 @@ export function studyLinks(topic: string): { label: string; href: string }[] {
   return [
     { label: "Explain this", href: "/chat/agents?agent=builtin-explain" },
     { label: "Make review questions", href: `/remember/memory-questions?topic=${q}` },
-    { label: "Ask the tutor", href: `/learning/adaptive-tutor?topic=${q}` },
+    { label: "Ask the tutor", href: `/learn/adaptive-tutor?topic=${q}` },
   ];
 }

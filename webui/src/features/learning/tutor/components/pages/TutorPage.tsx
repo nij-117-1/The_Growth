@@ -292,7 +292,7 @@ export function TutorPage() {
           <EmptyResult
             icon={Presentation}
             title="No lesson yet"
-            description="Ask a question to get an explanation at your level, a memory hook, and one question to answer."
+            description='Ask a question to get an explanation at your level, a memory hook, and one question to answer. For example: "Why does water boil at 100°C?"'
           />
         )
       }

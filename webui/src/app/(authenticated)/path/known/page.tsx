@@ -57,7 +57,7 @@ export default async function GetKnownPage() {
                 <Link href="/path/map">Make my path</Link>
               </Button>
               <Button asChild variant="outline" className="h-11">
-                <Link href="/learning/milestones">See my skill portfolio</Link>
+                <Link href="/learn/milestones">See my skill portfolio</Link>
               </Button>
             </div>
           </section>

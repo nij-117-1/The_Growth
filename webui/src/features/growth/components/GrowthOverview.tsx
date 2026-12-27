@@ -103,13 +103,13 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
       label: "Milestones",
       value: milestones ? `${milestones.achieved}/${milestones.total}` : null,
       note: milestones?.nextMilestoneTitle ? `Next: ${milestones.nextMilestoneTitle}` : "achieved",
-      href: "/learning/milestones",
+      href: "/learn/milestones",
     },
     {
       label: "Evidence collected",
       value: milestones ? String(milestones.evidenceCount) : null,
       note: "items you can show",
-      href: "/learning/milestones",
+      href: "/learn/milestones",
     },
     ...(feedback && feedback.count > 0
       ? [

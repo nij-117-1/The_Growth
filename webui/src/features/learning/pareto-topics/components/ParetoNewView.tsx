@@ -50,14 +50,14 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
         return;
       }
       setForm(PARETO_DEFAULTS);
-      router.push(`/learning/pareto-topics/${result.data.id}`);
+      router.push(`/learn/pareto-topics/${result.data.id}`);
     });
   }
 
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>

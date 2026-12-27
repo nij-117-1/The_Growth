@@ -180,7 +180,7 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
         startDelete(async () => {
           try {
             await deleteMapAction(map.id);
-            router.push("/learning/knowledge-map");
+            router.push("/learn/knowledge-map");
             router.refresh();
           } catch {
             editor.sync.resume();
@@ -320,15 +320,6 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
   return (
     <div className="space-y-3">
       <SetPageTitle title={map.subject} />
-      <Link
-        href="/learning/knowledge-map"
-        className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm max-md:pr-3 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> All maps
-      </Link>
-
-      {!fullScreenMap && saveAlerts}
-
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 basis-60">
           {renaming ? (
@@ -373,6 +364,16 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
           </Button>
         </div>
       </header>
+
+      {/* Back link sits below the title (standard 3.1), not above it. */}
+      <Link
+        href="/learn/knowledge-map"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm max-md:pr-3 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> All maps
+      </Link>
+
+      {!fullScreenMap && saveAlerts}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs max-md:max-w-none max-md:basis-full">

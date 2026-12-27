@@ -46,7 +46,7 @@ export function pathItems(paths: PathSummaryLike[]): HubItem[] {
     title: path.title,
     updatedAt: path.updatedAt,
     detail: path.hasPlan ? "Plan saved" : "No plan yet",
-    href: `/learning/how-to-be-1-percent?session=${encodeURIComponent(path.id)}`,
+    href: `/learn/how-to-be-1-percent?session=${encodeURIComponent(path.id)}`,
   }));
 }
 
@@ -58,7 +58,7 @@ export function courseItems(courses: CourseSessionLike[]): HubItem[] {
     title: course.name,
     updatedAt: course.updatedAt,
     detail: "Course session",
-    href: `/learning/course-builder?session=${encodeURIComponent(course.id)}`,
+    href: `/learn/course-builder?session=${encodeURIComponent(course.id)}`,
   }));
 }
 

@@ -148,7 +148,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
     }
     if (seenSubjectRef.current !== activeId) {
       seenSubjectRef.current = activeId;
-      router.replace("/learning/roadmap");
+      router.replace("/learn/roadmap");
     }
   }, [loaded, activeId, router]);
 
@@ -447,7 +447,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           setConfirmDelete(false);
           return;
         }
-        router.push("/learning/roadmap");
+        router.push("/learn/roadmap");
         router.refresh();
       } catch {
         setError("Could not delete the roadmap. Try again.");
@@ -490,7 +490,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   return (
     <div className="space-y-4 max-md:pb-32 sm:space-y-5">
       <Link
-        href="/learning/roadmap"
+        href="/learn/roadmap"
         className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />

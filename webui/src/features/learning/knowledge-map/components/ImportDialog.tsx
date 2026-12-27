@@ -14,8 +14,8 @@ import { listImportOptionsAction } from "../actions/import";
 import type { ImportOption, ImportOptions, ImportRef } from "../types";
 
 const GROUPS = [
-  { key: "topics", label: "Topic of the Day", href: "/learning/topic-of-the-day", empty: "No saved topics yet." },
-  { key: "onePercent", label: "How to Be 1%", href: "/learning/how-to-be-1-percent", empty: "No saved plans yet." },
+  { key: "topics", label: "Topic of the Day", href: "/learn/topic-of-the-day", empty: "No saved topics yet." },
+  { key: "onePercent", label: "How to Be 1%", href: "/learn/how-to-be-1-percent", empty: "No saved plans yet." },
 ] as const;
 
 interface ImportDialogProps {

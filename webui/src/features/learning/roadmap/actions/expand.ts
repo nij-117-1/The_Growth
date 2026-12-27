@@ -1,6 +1,6 @@
 // src/features/learning/roadmap/actions/expand.ts
 /**
- * Server Action for POST /learning/roadmap/expand-topic.
+ * Server Action for POST /learn/roadmap/expand-topic.
  *
  * Loads the roadmap, deep-dives into one main point, writes the generated
  * subtopics + milestone into that point, persists the change, and returns the

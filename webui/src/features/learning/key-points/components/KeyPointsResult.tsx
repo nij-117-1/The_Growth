@@ -14,6 +14,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { KeyPointsState } from "../types";
+import { roadmapToMarkdown } from "../lib/roadmap";
 
 interface KeyPointsResultProps {
   state: KeyPointsState;
@@ -26,20 +27,6 @@ interface KeyPointsResultProps {
   /** True while any run is in progress. Disables the result actions. */
   busy: boolean;
   onRegenerate: () => void;
-}
-
-/** Plain-text copy of the roadmap, including any details the learner has opened. */
-function roadmapToMarkdown(state: KeyPointsState): string {
-  const points = state.knowledge_roadmap
-    .map((point, i) => {
-      const lines = [`### ${i + 1}. ${point.concept}`, "", point.main_point];
-      if (point.detail) {
-        lines.push("", point.detail.detailed_explanation, "", `**Practical example:** ${point.detail.practical_example}`);
-      }
-      return lines.join("\n");
-    })
-    .join("\n\n");
-  return `## Summary\n\n${state.summary}\n\n## Main points\n\n${points}\n`;
 }
 
 export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUnderstood, busy, onRegenerate }: KeyPointsResultProps) {
@@ -106,7 +93,7 @@ export function KeyPointsResult({ state, expanding, errors, onExpand, onToggleUn
                         variant={point.understood ? "secondary" : "ghost"}
                         size="sm"
                         aria-pressed={Boolean(point.understood)}
-                        aria-label={`I understand ${point.concept}`}
+                        aria-label={`I get this: ${point.concept}`}
                         onClick={() => onToggleUnderstood(index)}
                         className="mt-1 min-h-11 gap-1 text-xs md:min-h-7"
                       >

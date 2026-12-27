@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isRoadmapState, roadmapToMarkdown } from "./roadmap";
+import type { KeyPointsState } from "../types";
+
+const saved: KeyPointsState = {
+  topic: "UI vs UX differences",
+  expertise_level: "beginner",
+  explanation_style: "plain",
+  summary: "UI is what you see. UX is how it feels to use.",
+  knowledge_roadmap: [
+    { concept: "UI", main_point: "The look of the screen.", detail: null },
+    {
+      concept: "UX",
+      main_point: "The feel of using it.",
+      detail: { detailed_explanation: "UX covers the whole journey.", practical_example: "A slow checkout." },
+      understood: true,
+    },
+  ],
+} as unknown as KeyPointsState;
+
+test("happy path: a current saved roadmap is accepted", () => {
+  assert.equal(isRoadmapState(saved), true);
+});
+
+test("saved shape: an old one-shot draft is rejected, so it is ignored", () => {
+  assert.equal(isRoadmapState({ topic: "x", points: ["a"] }), false);
+  assert.equal(isRoadmapState({ topic: "x", knowledge_roadmap: [{ concept: "UI" }] }), false);
+});
+
+test("empty state: nothing saved gives no roadmap", () => {
+  assert.equal(isRoadmapState(null), false);
+  assert.equal(isRoadmapState(undefined), false);
+  assert.equal(isRoadmapState("text"), false);
+});
+
+test("copy text: points are numbered and opened details are included", () => {
+  const text = roadmapToMarkdown(saved);
+  assert.match(text, /^## Summary\n\nUI is what you see/);
+  assert.match(text, /### 1\. UI\n\nThe look of the screen\./);
+  assert.match(text, /\*\*Practical example:\*\* A slow checkout\./);
+});
+
+test("copy text: a point with no opened detail has no practical example line", () => {
+  const text = roadmapToMarkdown(saved);
+  const firstPoint = text.slice(text.indexOf("### 1."), text.indexOf("### 2."));
+  assert.doesNotMatch(firstPoint, /Practical example/);
+});

@@ -46,7 +46,7 @@ function tools({ username }: PrebuiltContext) {
           added = result.added;
           return result.topics;
         });
-        return { message: added ? `Saved ${added} topic(s).` : "Those topics are already saved.", link: "/learning/topic-suggestions" };
+        return { message: added ? `Saved ${added} topic(s).` : "Those topics are already saved.", link: "/learn/topic-suggestions" };
       },
     }),
     topics_set_done: writeTool({
@@ -61,7 +61,7 @@ function tools({ username }: PrebuiltContext) {
           if (hit === 0) throw new Error("None of those topics are on your list.");
           return current.map((t) => (ids.has(t.id) ? { ...t, done } : t));
         });
-        return { message: `Marked ${hit} topic(s) ${done ? "done" : "open"}.`, link: "/learning/topic-suggestions" };
+        return { message: `Marked ${hit} topic(s) ${done ? "done" : "open"}.`, link: "/learn/topic-suggestions" };
       },
     }),
     topics_daily_list: readTool({
@@ -97,7 +97,7 @@ function tools({ username }: PrebuiltContext) {
       }),
       run: async ({ broadTopic, level, ...content }) => {
         const scope = await writeScope(username);
-        let link = "/learning/topic-of-the-day";
+        let link = "/learn/topic-of-the-day";
         await changeTopicLibraryFor(username, (current) => {
           let library = current;
           let broad = library.broadTopics.find((b) => keyOf(b.name) === keyOf(broadTopic));
@@ -106,7 +106,7 @@ function tools({ username }: PrebuiltContext) {
             broad = library.broadTopics[library.broadTopics.length - 1];
           }
           const id = newId("topic");
-          link = `/learning/topic-of-the-day/${broad.id}/${id}`;
+          link = `/learn/topic-of-the-day/${broad.id}/${id}`;
           return addTopic(library, {
             ...normalizeTopicOfTheDay({ ...content, keyIdeas: lines(content.keyIdeas) }, dailyDate(new Date())),
             id,
@@ -164,7 +164,7 @@ function tools({ username }: PrebuiltContext) {
           { id, form, result, createdAt: stamp, updatedAt: stamp, masterSubjectId: scope.activeId },
           ...current,
         ]);
-        return { message: `Saved an 80/20 list for ${form.field}.`, link: `/learning/pareto-topics/${id}` };
+        return { message: `Saved an 80/20 list for ${form.field}.`, link: `/learn/pareto-topics/${id}` };
       },
     }),
     topics_learned: readTool({

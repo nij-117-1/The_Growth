@@ -376,7 +376,7 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
     <div ref={root} className="margin-reader fixed inset-0 z-50 flex flex-col bg-muted pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 shrink-0 items-center gap-1 border-b border-border bg-background px-2">
         <Button asChild variant="ghost" size="icon" className="size-11">
-          <Link href="/reader" aria-label="Back to library"><ArrowLeft className="size-5" /></Link>
+          <Link href="/learn/reader" aria-label="Back to library"><ArrowLeft className="size-5" /></Link>
         </Button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold">{doc.title}</h1>

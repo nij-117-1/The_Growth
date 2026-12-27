@@ -15,7 +15,7 @@ const CASES: [string, ...string[]][] = [
   ["I can't sleep at night", "/wellbeing/body/sleep"],
   ["sleep better", "/wellbeing/body/sleep"],
   ["I want to save money", "/money", "/money/budget", "/money/calculators"],
-  ["read a pdf", "/reader"],
+  ["read a pdf", "/learn/reader"],
   ["improve my english speaking", "/linguistic/roleplay", "/linguistic/patterns", "/linguistic/everyday", "/communicate/extempore"],
   ["I have a job interview on Friday", "/work/interview"],
   ["make my resume", "/work/career/cv"],

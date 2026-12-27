@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { z } from "zod";
 import { AtoZRequestSchema } from "@/features/learning/explainer/types";
 import type { KeyPointsState } from "../types";
+import { isRoadmapState } from "../lib/roadmap";
 import { unwrap } from "@/features/learning/explainer/lib/result";
 import { keyPointsAction, keyPointsDetailAction } from "../actions/key-points";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -35,17 +36,6 @@ const DEFAULTS: KeyPointsFormValues = {
   expertise_level: "beginner",
   explanation_style: RANDOM_CHOICE,
 };
-
-/** Drafts saved by the old one-shot roadmap have a different shape. Ignore them. */
-function isRoadmapState(value: unknown): value is KeyPointsState {
-  if (!value || typeof value !== "object") return false;
-  const state = value as Partial<KeyPointsState>;
-  return (
-    typeof state.topic === "string" &&
-    Array.isArray(state.knowledge_roadmap) &&
-    state.knowledge_roadmap.every((item) => typeof item?.main_point === "string")
-  );
-}
 
 const toMessage = (err: unknown) =>
   // fetch failures are TypeErrors with browser wording.
@@ -216,7 +206,7 @@ export function KeyPointsPage() {
         ) : (
           <EmptyResult
             title="No roadmap yet"
-            description="Fill in the form to see the main points of your topic. Then expand any point you want."
+            description='Fill in the form to see the main points of your topic. For example, "UI vs UX differences" gives a summary and a list of points you can open one by one.'
           />
         )
       }

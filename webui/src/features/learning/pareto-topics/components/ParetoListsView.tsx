@@ -51,7 +51,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
+        <Link href="/learn/pareto-topics/new" className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
           <Plus className="size-4" />
           New topic list
         </Link>
@@ -68,9 +68,9 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">No topic lists yet</p>
           <p className="text-sm text-muted-foreground">
-            Find the few topics that cover most of the work in a field.
+            Find the few topics that cover most of the work in a field, such as &quot;Data analysis&quot; for an analyst job.
           </p>
-          <Link href="/learning/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-11 md:h-8")}>
+          <Link href="/learn/pareto-topics/new" className={cn(buttonVariants(), "mt-2 h-11 sm:h-11 md:h-8")}>
             <Plus className="size-4" />
             Create your first list
           </Link>
@@ -83,7 +83,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
             return (
               <Link
                 key={list.id}
-                href={`/learning/pareto-topics/${list.id}`}
+                href={`/learn/pareto-topics/${list.id}`}
                 aria-label={`Open ${list.form.field}`}
                 className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

@@ -11,7 +11,7 @@ export const milestonesTools: LearningTool[] = [
     title: "Milestones & Portfolio",
     shortTitle: "Milestones",
     description: "Define observable level-ups for a skill, attach evidence, and keep a portfolio of what you can show.",
-    href: "/learning/milestones",
+    href: "/learn/milestones",
     icon: Flag,
     accent: "from-emerald-500/15 to-teal-500/15 text-emerald-500",
   },

@@ -43,7 +43,7 @@ export function AddToMyTasks({ tasks, disabled }: { tasks: GuideTask[]; disabled
           {pending ? "Adding…" : `Add ${tasks.length === 1 ? "this task" : `all ${tasks.length} tasks`} to My Tasks`}
         </Button>
         {message && (
-          <Link href="/learning/tasks?tool=mine" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/learn/tasks?tool=mine" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
             Open My Tasks
           </Link>
         )}

@@ -347,7 +347,7 @@ export const pages: Page[] = [
     id: "milestones",
     title: "Milestones & Portfolio",
     description: "Define observable level-up milestones for a skill, attach evidence, and keep a portfolio of what you can do.",
-    href: "/learning/milestones",
+    href: "/learn/milestones",
     category: "Education",
     tags: ["learning", "milestones", "progress", "portfolio", "evidence", "skills", "education"]
   },
@@ -363,7 +363,7 @@ export const pages: Page[] = [
     id: "roadmap",
     title: "Roadmap Planner",
     description: "Generate AI-powered learning roadmaps with main points, subpoints, milestones, and progress tracking.",
-    href: "/learning/roadmap",
+    href: "/learn/roadmap",
     category: "Education",
     tags: ["roadmap", "learning", "planner", "study", "education"]
   },
@@ -371,7 +371,7 @@ export const pages: Page[] = [
     id: "knowledge-map",
     title: "Knowledge Map",
     description: "Start from one point, write what you know, and grow a tree of branches from it.",
-    href: "/learning/knowledge-map",
+    href: "/learn/knowledge-map",
     category: "Education",
     tags: ["knowledge", "map", "mind map", "notes", "learning", "study"]
   },
@@ -435,7 +435,7 @@ export const pages: Page[] = [
     id: "skill-architect",
     title: "Skill Architect",
     description: "Deconstruct a domain into its root skills and a level-wise progression tree with proof of mastery.",
-    href: "/learning/knowledge-map?tool=skills",
+    href: "/learn/knowledge-map?tool=skills",
     category: "Education",
     tags: ["learning", "skills", "architecture", "progression", "education"]
   },
@@ -443,7 +443,7 @@ export const pages: Page[] = [
     id: "tutor",
     title: "Adaptive Tutor",
     description: "Personalized explanations adapted to your level, learning style, and current scenario.",
-    href: "/learning/adaptive-tutor",
+    href: "/learn/adaptive-tutor",
     category: "Education",
     tags: ["learning", "tutor", "adaptive", "explanation", "education"]
   },
@@ -515,7 +515,7 @@ export const pages: Page[] = [
     id: "guide-tasks",
     title: "Guide Tasks",
     description: "Get mentor feedback and a set of actionable tasks that push you toward your goal.",
-    href: "/learning/tasks?tool=guide",
+    href: "/learn/tasks?tool=guide",
     category: "Education",
     tags: ["learning", "guides", "tasks", "mentor", "education"]
   },
@@ -523,7 +523,7 @@ export const pages: Page[] = [
     id: "guide-daily-plan",
     title: "Daily Study Plan",
     description: "Generate a detailed daily study plan with a structured roadmap and gap analysis.",
-    href: "/learning/roadmap?tool=daily-plan",
+    href: "/learn/roadmap?tool=daily-plan",
     category: "Education",
     tags: ["learning", "guides", "plan", "schedule", "education"]
   },
@@ -563,7 +563,7 @@ export const pages: Page[] = [
     id: "tutor-prompts",
     title: "Prompt Templates",
     description: "Manage the tutor persona system prompts stored by the Adaptive Tutor service.",
-    href: "/learning/adaptive-tutor?tool=prompts",
+    href: "/learn/adaptive-tutor?tool=prompts",
     category: "Education",
     tags: ["learning", "tutor", "prompts", "templates", "education"]
   },
@@ -571,7 +571,7 @@ export const pages: Page[] = [
     id: "course-builder",
     title: "Course Builder",
     description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
-    href: "/learning/course-builder",
+    href: "/learn/course-builder",
     category: "Education",
     tags: ["learning", "course", "tutorial", "chapters", "study", "education"]
   },
@@ -579,7 +579,7 @@ export const pages: Page[] = [
     id: "key-points",
     title: "Key Points",
     description: "See the main points of a topic first, then expand only the ones you want explained.",
-    href: "/learning/key-points",
+    href: "/learn/key-points",
     category: "Education",
     tags: ["learning", "key points", "concepts", "study", "education"]
   },
@@ -587,7 +587,7 @@ export const pages: Page[] = [
     id: "resource-suggestor",
     title: "Resource Suggestor",
     description: "Get personalized learning resources, a path summary, and next steps based on your background and goals.",
-    href: "/learning/resource-suggestor",
+    href: "/learn/resource-suggestor",
     category: "Education",
     tags: ["learning", "resources", "books", "courses", "education"]
   },
@@ -595,7 +595,7 @@ export const pages: Page[] = [
     id: "trends",
     title: "Trends & Latest News",
     description: "Search the latest news on any topic, in the time window you choose, with a summary and links to the stories.",
-    href: "/learning/trends",
+    href: "/learn/trends",
     category: "Education",
     tags: ["learning", "news", "trends", "latest", "current events", "education"]
   },
@@ -603,7 +603,7 @@ export const pages: Page[] = [
     id: "arxiv",
     title: "arXiv Papers",
     description: "Find research papers on arXiv for your interest, read them, and ask questions about them.",
-    href: "/learning/arxiv",
+    href: "/learn/arxiv",
     category: "Education",
     tags: ["learning", "research", "papers", "arxiv", "reading", "education"]
   },
@@ -619,7 +619,7 @@ export const pages: Page[] = [
     id: "pareto-topics",
     title: "80/20 Topics",
     description: "Find the handful of topics that cover most of the day-to-day work in a field.",
-    href: "/learning/pareto-topics",
+    href: "/learn/pareto-topics",
     category: "Education",
     tags: ["learning", "pareto", "priorities", "topics", "education"]
   },
@@ -627,7 +627,7 @@ export const pages: Page[] = [
     id: "subtopic-lister",
     title: "Break down a topic",
     description: "Suggest your next subtopics from what you have learned.",
-    href: "/learning/topic-suggestions?tool=subtopics",
+    href: "/learn/topic-suggestions?tool=subtopics",
     category: "Education",
     tags: ["learning", "subtopics", "study", "education"]
   },
@@ -635,7 +635,7 @@ export const pages: Page[] = [
     id: "learning-tasks",
     title: "Learning Tasks",
     description: "Keep a list of study tasks and track what you have finished.",
-    href: "/learning/tasks",
+    href: "/learn/tasks",
     category: "Education",
     tags: ["learning", "tasks", "study", "productivity", "education"]
   },
@@ -643,7 +643,7 @@ export const pages: Page[] = [
     id: "topic-of-the-day",
     title: "Topic of the Day",
     description: "Keep a list of broader topics and get a focused daily topic inside each one, with a small task for today.",
-    href: "/learning/topic-of-the-day",
+    href: "/learn/topic-of-the-day",
     category: "Education",
     tags: ["learning", "topic", "daily", "study", "education"]
   },
@@ -651,7 +651,7 @@ export const pages: Page[] = [
     id: "topic-suggestions",
     title: "Next Topics",
     description: "Next-topic recommendations that build on what you know, without repeating past ideas.",
-    href: "/learning/topic-suggestions",
+    href: "/learn/topic-suggestions",
     category: "Education",
     tags: ["learning", "topics", "suggestions", "education"]
   },
@@ -659,7 +659,7 @@ export const pages: Page[] = [
     id: "what-to-do-now",
     title: "What To Do Now",
     description: "Pick one concrete study step for the time and energy you have right now.",
-    href: "/learning/roadmap?tool=now",
+    href: "/learn/roadmap?tool=now",
     category: "Education",
     tags: ["learning", "focus", "next-step", "study", "education"]
   },

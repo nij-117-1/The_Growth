@@ -36,7 +36,7 @@ export async function createMapAction(subject: string): Promise<ActionResult<{ i
   try {
     const map = await createMap(identity.username, cleanSubject(subject));
     writeGuideLater(identity.username, map);
-    revalidatePath("/learning/knowledge-map");
+    revalidatePath("/learn/knowledge-map");
     return { ok: true, data: { id: map.id } };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not create the map." };
@@ -61,8 +61,8 @@ export async function saveMapAction(map: KnowledgeMap): Promise<SaveMapResult> {
   );
   if (outcome.status === "missing") throw new Error("This map no longer exists.");
   if (outcome.status === "conflict") return { ok: false, reason: "conflict", latest: outcome.latest };
-  revalidatePath("/learning/knowledge-map");
-  revalidatePath(`/learning/knowledge-map/${outcome.map.id}`);
+  revalidatePath("/learn/knowledge-map");
+  revalidatePath(`/learn/knowledge-map/${outcome.map.id}`);
   return { ok: true, map: outcome.map };
 }
 
@@ -72,5 +72,5 @@ export async function deleteMapAction(id: string): Promise<void> {
   if (!(await getMap(identity.username, id))) return;
   await deleteMap(identity.username, id);
   await deleteChats(identity.username, id);
-  revalidatePath("/learning/knowledge-map");
+  revalidatePath("/learn/knowledge-map");
 }

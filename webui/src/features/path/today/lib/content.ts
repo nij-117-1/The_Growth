@@ -7,7 +7,7 @@ export interface Tool {
 }
 
 export const TOOLS = {
-  tutor: { href: "/learning/adaptive-tutor", label: "Tutor" },
+  tutor: { href: "/learn/adaptive-tutor", label: "Tutor" },
   revision: { href: "/remember/memory-revision", label: "Memory revision" },
   mcq: { href: "/test-yourself/mcq", label: "Quiz questions" },
   log: { href: "/organise/practice-log", label: "Practice log and timer" },

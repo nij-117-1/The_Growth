@@ -71,7 +71,7 @@ export function BroadTopicView({
     return (
       <div className="space-y-4">
         <EmptyState title="Broader topic not found" hint="It may have been deleted. Go back to the list." />
-        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           Back to broader topics
         </Link>
@@ -86,7 +86,7 @@ export function BroadTopicView({
       {selected.length > 0 ? `Delete ${selected.length} selected` : "Delete selected"}
     </Button>
   ) : (
-    <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
+    <Link href={`/learn/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 max-md:w-full sm:h-11 md:h-8")}>
       <CalendarDays className="size-4" />
       New topic
     </Link>
@@ -94,8 +94,18 @@ export function BroadTopicView({
 
   return (
     <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold sm:text-2xl">{broad.name}</h1>
+        <p className="text-sm text-muted-foreground">Focused topics inside this area. Each one comes with a small task you can mark done.</p>
+        {topics.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {countDone(topics)} of {topics.length} done
+          </p>
+        ) : null}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn/topic-of-the-day" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All broader topics
         </Link>
@@ -112,15 +122,6 @@ export function BroadTopicView({
           ) : null}
           <div className="max-md:hidden md:contents">{primaryAction}</div>
         </div>
-      </div>
-
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold sm:text-2xl">{broad.name}</h1>
-        {topics.length > 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {countDone(topics)} of {topics.length} done
-          </p>
-        ) : null}
       </div>
 
       {selecting && topics.length > 0 ? (
@@ -143,7 +144,7 @@ export function BroadTopicView({
           title="No topics yet"
           hint="Get a focused topic for today inside this area, for example Cell division at Beginner level."
           action={
-            <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-11 md:h-8")}>
+            <Link href={`/learn/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants(), "h-11 sm:h-11 md:h-8")}>
               <CalendarDays className="size-4" />
               New topic
             </Link>
@@ -195,7 +196,7 @@ export function BroadTopicView({
                     {body}
                   </button>
                 ) : (
-                  <Link href={`/learning/topic-of-the-day/${broad.id}/${topic.id}`} aria-label={`Open topic ${title}`} className={common}>
+                  <Link href={`/learn/topic-of-the-day/${broad.id}/${topic.id}`} aria-label={`Open topic ${title}`} className={common}>
                     {body}
                   </Link>
                 )}

@@ -31,7 +31,7 @@ export function GenerateTasksPage() {
   const router = useRouter();
   const state = useGenerateTasks((message) => {
     toast.success("Added to your list", { description: message });
-    router.push("/learning/tasks");
+    router.push("/learn/tasks");
   });
   const batchCount = state.batch?.tasks.length ?? 0;
 
@@ -42,7 +42,7 @@ export function GenerateTasksPage() {
       headerAction={
         <>
           <DraftLine status={state.draftSave} onRetry={state.retryDraftSave} />
-          <Link href="/learning/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-11 md:h-7 max-md:h-11")}>
+          <Link href="/learn/tasks" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 sm:h-11 md:h-7 max-md:h-11")}>
             <ArrowLeft />
             Learning Tasks
           </Link>

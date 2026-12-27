@@ -14,7 +14,7 @@ type Roadmaps = Parameters<typeof RoadmapListPage>[0]["initialRoadmaps"];
 export function PlanHubPage({ initialRoadmaps }: { initialRoadmaps: Roadmaps }) {
   return (
     <ToolTabsHub
-      basePath="/learning/roadmap"
+      basePath="/learn/roadmap"
       tabs={[
         { value: "roadmaps", label: "Roadmaps", content: <div className="mx-auto w-full max-w-5xl"><RoadmapListPage initialRoadmaps={initialRoadmaps} /></div> },
         { value: "daily-plan", label: "Daily Plan", content: <DailyPlanPage /> },

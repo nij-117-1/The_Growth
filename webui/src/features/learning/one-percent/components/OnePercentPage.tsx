@@ -17,7 +17,7 @@ import type { SessionList } from "../types";
 import { OnePercentWorkspace } from "./OnePercentWorkspace";
 import { StartForm } from "./StartForm";
 
-const BASE_PATH = "/learning/how-to-be-1-percent";
+const BASE_PATH = "/learn/how-to-be-1-percent";
 
 interface OnePercentPageProps {
   initial: SessionList;

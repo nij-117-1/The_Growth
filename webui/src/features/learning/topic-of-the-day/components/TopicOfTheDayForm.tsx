@@ -52,7 +52,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
     return (
       <div className="space-y-4">
         <EmptyState title="Broader topic not found" hint="Go back and choose a broader topic." />
-        <Link href="/learning/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+        <Link href="/learn/topic-of-the-day" className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
           <ArrowLeft className="size-4" />
           Back to broader topics
         </Link>
@@ -92,13 +92,18 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
     }
     toast.success("Topic of the day saved.");
     // Open the new topic itself, so the learner sees it is today's study item and can mark it done.
-    router.push(`/learning/topic-of-the-day/${broadId}/${result.data.id}`);
+    router.push(`/learn/topic-of-the-day/${broadId}/${result.data.id}`);
   }
 
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold sm:text-2xl">New topic</h1>
+        <p className="text-sm text-muted-foreground">Choose a focus and a level, and get one topic for today with a small task.</p>
+      </div>
+
       <div className="flex items-center justify-between gap-3">
-        <Link href={`/learning/topic-of-the-day/${broadId}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href={`/learn/topic-of-the-day/${broadId}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           Back
         </Link>
@@ -107,8 +112,6 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
           Reset
         </Button>
       </div>
-
-      <h1 className="text-xl font-semibold sm:text-2xl">New topic</h1>
 
       <div className="space-y-2">
         <p className="text-sm font-medium">Broader topic</p>

@@ -189,7 +189,7 @@ export function skillCoachTools(username: string, pinned?: string) {
           if (current.length + drafts.length > LIMITS.maxMilestones) throw new Error(`You can keep up to ${LIMITS.maxMilestones} milestones for one subject.`);
           return appendDrafts(current, drafts, now(), subjectId, () => crypto.randomUUID());
         });
-        return { message: `Added ${drafts.length} milestone(s).`, link: "/learning/milestones" };
+        return { message: `Added ${drafts.length} milestone(s).`, link: "/learn/milestones" };
       },
     }),
     skills_milestone_set_status: writeTool({
@@ -198,7 +198,7 @@ export function skillCoachTools(username: string, pinned?: string) {
       input: z.object({ milestoneId: z.string(), status: z.enum(MILESTONE_STATUSES) }),
       run: async ({ milestoneId, status }) => {
         await changeMilestones(username, pinned, milestoneId, (current) => current.map((m) => (m.id === milestoneId ? transitionMilestone(m, status, now()) : m)));
-        return { message: `Milestone is now ${status.replace("_", " ")}.`, link: "/learning/milestones" };
+        return { message: `Milestone is now ${status.replace("_", " ")}.`, link: "/learn/milestones" };
       },
     }),
     skills_milestone_add_evidence: writeTool({
@@ -216,7 +216,7 @@ export function skillCoachTools(username: string, pinned?: string) {
         await changeMilestones(username, pinned, milestoneId, (current) =>
           current.map((m) => (m.id === milestoneId ? addEvidenceTo(m, v.value, crypto.randomUUID(), now()) : m)),
         );
-        return { message: "Added the evidence.", link: "/learning/milestones" };
+        return { message: "Added the evidence.", link: "/learn/milestones" };
       },
     }),
     skills_one_percent_list: readTool({
@@ -247,7 +247,7 @@ export function skillCoachTools(username: string, pinned?: string) {
           answers: session.form,
           practiceDays: session.practiceDays.slice(-30),
           plan: current ? PLAN_SECTIONS.map((s) => ({ section: s.title, text: short(current.sections[s.id], 1200) })) : null,
-          link: "/learning/how-to-be-1-percent",
+          link: "/learn/how-to-be-1-percent",
         };
       },
     }),

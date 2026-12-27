@@ -50,7 +50,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
     startCreate(async () => {
       try {
         const result = await createMapAction(name);
-        if (result.ok) router.push(`/learning/knowledge-map/${result.data.id}`);
+        if (result.ok) router.push(`/learn/knowledge-map/${result.data.id}`);
         else setError(result.error);
       } catch {
         setError("Could not reach the server. Your subject is still here.");
@@ -124,10 +124,10 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
             <Link href="/chat/agents?agent=builtin-explain" className="text-primary underline underline-offset-4">Explainer</Link> helps you understand one thing now.
           </li>
           <li>
-            <Link href="/learning/how-to-be-1-percent" className="text-primary underline underline-offset-4">How to Be 1%</Link> tells you what to practise in a field.
+            <Link href="/learn/how-to-be-1-percent" className="text-primary underline underline-offset-4">How to Be 1%</Link> tells you what to practise in a field.
           </li>
           <li>
-            <Link href="/learning/topic-of-the-day" className="text-primary underline underline-offset-4">Topic of the Day</Link> gives you one small idea and task each day.
+            <Link href="/learn/topic-of-the-day" className="text-primary underline underline-offset-4">Topic of the Day</Link> gives you one small idea and task each day.
           </li>
           <li>A knowledge map connects them: how the pieces fit, what is in your own head, and where the gaps are.</li>
         </ul>
@@ -168,7 +168,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
               <li key={map.id}>
                 <Card className="transition-colors hover:ring-primary/40">
                   <CardContent className="flex items-center gap-3 p-4">
-                    <Link href={`/learning/knowledge-map/${map.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md max-md:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link href={`/learn/knowledge-map/${map.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md max-md:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <MapPinned className="size-5 shrink-0 text-primary" aria-hidden />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{map.subject}</span>
@@ -208,7 +208,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
         onPick={async (ref) => {
           const result = await createMapFromSourceAction(ref);
           if (!result.ok) return result.error;
-          router.push(`/learning/knowledge-map/${result.data.id}`);
+          router.push(`/learn/knowledge-map/${result.data.id}`);
           return null;
         }}
       />

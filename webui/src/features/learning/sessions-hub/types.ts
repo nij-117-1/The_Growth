@@ -45,14 +45,14 @@ export const HUB_TOOLS: HubToolInfo[] = [
     label: "How to Be 1%",
     description: "A coach conversation that builds a plan from what top practitioners do.",
     newLabel: "New path",
-    newHref: "/learning/how-to-be-1-percent",
+    newHref: "/learn/how-to-be-1-percent",
   },
   {
     id: "course-builder",
     label: "Course Builder",
     description: "A course built one chapter at a time, with an outline you can change.",
     newLabel: "New course",
-    newHref: "/learning/course-builder",
+    newHref: "/learn/course-builder",
   },
   {
     id: "quick-explain",

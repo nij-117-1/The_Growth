@@ -29,7 +29,7 @@ export const apps: AppDefinition[] = [
   {
     name: "Margin",
     description: "Read and annotate PDFs on any device.",
-    href: "/reader",
+    href: "/learn/reader",
     category: "Productivity",
     icon: BookOpen,
     color: "text-amber-500",

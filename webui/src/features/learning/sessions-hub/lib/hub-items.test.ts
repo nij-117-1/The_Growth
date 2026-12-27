@@ -18,12 +18,12 @@ import { courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-i
 
   const [path] = pathItems([{ id: "p 1", title: "Chess path", updatedAt: "2026-01-03T00:00:00.000Z", hasPlan: false }]);
   assert.equal(path.tool, "one-percent");
-  assert.equal(path.href, "/learning/how-to-be-1-percent?session=p%201");
+  assert.equal(path.href, "/learn/how-to-be-1-percent?session=p%201");
   assert.equal(path.detail, "No plan yet");
 
   const [course] = courseItems([{ id: "c1", name: "Session 1", updatedAt: "2026-01-04T00:00:00.000Z" }]);
   assert.equal(course.tool, "course-builder");
-  assert.equal(course.href, "/learning/course-builder?session=c1");
+  assert.equal(course.href, "/learn/course-builder?session=c1");
 }
 
 // Ids are encoded, so a crafted id cannot change the path or add query parameters.

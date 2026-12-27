@@ -28,7 +28,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "coding",
     name: "Coding and tech",
     description: "A study plan, a tutor, projects to build and checks on what you know.",
-    apps: ["/learning/roadmap", "/learning/adaptive-tutor", "/work/projects", "/test-yourself/mcq", "/remember/memory-revision"],
+    apps: ["/learn/roadmap", "/learn/adaptive-tutor", "/work/projects", "/test-yourself/mcq", "/remember/memory-revision"],
     agents: ["builtin-explainer", "builtin-quiz-master", "builtin-researcher"],
     words: /\b(python|java|javascript|typescript|rust|golang|sql|coding|programming|software|react|devops|cloud|kubernetes|data|machine learning|ai)\b|c\+\+/i,
   },
@@ -36,7 +36,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "knowledge",
     name: "Study and knowledge",
     description: "Plan what to study, understand it and remember it.",
-    apps: ["/learning/roadmap", "/learning/key-points", "/learning/knowledge-map", "/remember/memory-revision", "/test-yourself/mcq"],
+    apps: ["/learn/roadmap", "/learn/key-points", "/learn/knowledge-map", "/remember/memory-revision", "/test-yourself/mcq"],
     agents: ["builtin-explainer", "builtin-quiz-master", "builtin-reading-companion"],
   },
   {
@@ -75,7 +75,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "general",
     name: "General",
     description: "A small mix that suits most skills.",
-    apps: ["/learning/roadmap", "/organise/practice-log", "/organise/review"],
+    apps: ["/learn/roadmap", "/organise/practice-log", "/organise/review"],
     agents: ["builtin-explainer", "builtin-habit-coach"],
   },
 ];

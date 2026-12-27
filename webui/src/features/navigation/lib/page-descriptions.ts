@@ -12,7 +12,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/organise/review": ["Look back at your week and pick one change for the next.", "weekly reflection retrospective progress"],
   "/settings/quest": ["Turn the Quest system and its game-like look on or off.", "quest mode game solo leveling level xp theme interface switch"],
   "/organise/log": ["Everything you have completed, as a plain overview or as quests.", "activity history done record xp level"],
-  "/reader": ["Read PDFs on any device, highlight them and write in the margin.", "pdf book document annotate notes reading paper file"],
+  "/learn/reader": ["Read PDFs on any device, highlight them and write in the margin.", "pdf book document annotate notes reading paper file"],
   "/chat": ["Chat with the Assistant, a Tutor, your own agents and shared ones. Saved conversations are kept.", "chat agent persona chatbot tutor assistant"],
   "/chat/agents?agent=builtin-explain": ["AI-powered tools for explaining, simplifying, and mastering any topic.", "explain explainer understand tutorial study"],
   "/linguistic/language-profiles": ["Set the native and target language pair used by every language tool.", "linguistic language profile settings"],
@@ -63,7 +63,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
 
   "/learning/tools": ["Every Learning tool in one list.", "study directory all"],
   "/learning/sessions": ["Your saved skill trees, plans, courses and explainer conversations.", "resume continue saved history"],
-  "/learning/how-to-be-1-percent": ["Get a plan based on what the most accomplished people in a field do.", "expert master excel top performer best at"],
+  "/learn/how-to-be-1-percent": ["Get a plan based on what the most accomplished people in a field do.", "expert master excel top performer best at"],
   "/remember/memory-revision/sets": ["Saved memory sets, scheduled for revision.", "revise review spaced repetition exam forget"],
 
   "/communicate/extempore": ["Get a topic, speak on it, hear yourself back, rate yourself and compare with an AI rating. Keep your stories here too.", "public speaking presentation impromptu speech stories storytelling interview nervous stage pitch"],

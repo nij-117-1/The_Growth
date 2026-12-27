@@ -65,7 +65,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       subjectRef.current = activeId;
       return;
     }
-    if (subjectRef.current !== activeId) router.replace("/learning/pareto-topics");
+    if (subjectRef.current !== activeId) router.replace("/learn/pareto-topics");
   }, [activeId, subjectsLoaded, router]);
 
   function findMore() {
@@ -144,14 +144,27 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         return;
       }
       toast.success("Topic list deleted.");
-      router.push("/learning/pareto-topics");
+      router.push("/learn/pareto-topics");
     });
   }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="flex items-start justify-between gap-3 max-md:flex-col">
+        <div className="min-w-0 space-y-1">
+          <h1 className="break-words text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
+          <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
+        </div>
+        {editing ? null : (
+          <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 shrink-0 sm:h-11 md:h-8" onClick={openEdit}>
+            <Pencil className="size-4" />
+            Edit details
+          </Button>
+        )}
+      </div>
+
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learning/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
@@ -165,19 +178,6 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         >
           <Trash2 className="size-4 text-destructive" />
         </Button>
-      </div>
-
-      <div className="flex items-start justify-between gap-3 max-md:flex-col">
-        <div className="min-w-0 space-y-1">
-          <h1 className="break-words text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
-          <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
-        </div>
-        {editing ? null : (
-          <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 shrink-0 sm:h-11 md:h-8" onClick={openEdit}>
-            <Pencil className="size-4" />
-            Edit details
-          </Button>
-        )}
       </div>
 
       {editing ? (
@@ -217,6 +217,7 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         </Card>
       ) : (
         <div className="space-y-3">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI-generated · check before you keep</p>
           {topics.map((topic, index) => (
             <TopicCard key={`${topic.title}-${index}`} topic={topic} disabled={editing} onToggle={() => void toggle(index)} />
           ))}
@@ -261,6 +262,9 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
         </p>
       ) : null}
 
+      <p className="text-xs text-muted-foreground">
+        Find more sends this list&apos;s field, goal, level and instructions to the AI model in your settings.
+      </p>
       <p role="status" className={finding ? "text-sm text-muted-foreground" : "sr-only"}>
         {finding ? "Finding more topics. This can take a minute." : ""}
       </p>

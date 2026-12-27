@@ -100,7 +100,7 @@ function tools({ username }: PrebuiltContext) {
           updatedAt: stamp,
         });
         await insertRoadmap(roadmap);
-        return { message: `Saved the roadmap "${roadmap.subject}" with ${points(main).length} points.`, link: `/learning/roadmap/${roadmap.id}` };
+        return { message: `Saved the roadmap "${roadmap.subject}" with ${points(main).length} points.`, link: `/learn/roadmap/${roadmap.id}` };
       },
     }),
     study_roadmap_set_done: writeTool({
@@ -119,7 +119,7 @@ function tools({ username }: PrebuiltContext) {
           return { next: { ...current, main_topics, updatedAt: now() }, result: hit };
         });
         if (!saved) throw new Error("Roadmap not found.");
-        return { message: `Marked ${saved.result.length} point(s) ${done ? "done" : "not done"}.`, link: `/learning/roadmap/${roadmapId}` };
+        return { message: `Marked ${saved.result.length} point(s) ${done ? "done" : "not done"}.`, link: `/learn/roadmap/${roadmapId}` };
       },
     }),
     study_tasks_list: readTool({
@@ -164,7 +164,7 @@ function tools({ username }: PrebuiltContext) {
           added = result.added;
           return result.tasks;
         });
-        return { message: added ? `Added ${added} task(s).` : "Those tasks are already on your list.", link: "/learning/tasks" };
+        return { message: added ? `Added ${added} task(s).` : "Those tasks are already on your list.", link: "/learn/tasks" };
       },
     }),
     study_tasks_set_done: writeTool({
@@ -179,7 +179,7 @@ function tools({ username }: PrebuiltContext) {
           if (hit === 0) throw new Error("None of those tasks are on your list.");
           return current.map((t) => (ids.has(t.id) ? { ...t, done } : t));
         });
-        return { message: `Marked ${hit} task(s) ${done ? "done" : "open"}.`, link: "/learning/tasks" };
+        return { message: `Marked ${hit} task(s) ${done ? "done" : "open"}.`, link: "/learn/tasks" };
       },
     }),
     study_now_get: readTool({

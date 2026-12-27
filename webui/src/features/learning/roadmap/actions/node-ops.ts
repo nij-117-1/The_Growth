@@ -50,8 +50,8 @@ async function changeTopics(
   });
   if (!saved) throw new Error("Roadmap not found.");
 
-  revalidatePath("/learning/roadmap");
-  revalidatePath(`/learning/roadmap/${roadmapId}`);
+  revalidatePath("/learn/roadmap");
+  revalidatePath(`/learn/roadmap/${roadmapId}`);
   return saved.result;
 }
 

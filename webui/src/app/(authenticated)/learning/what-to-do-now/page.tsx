@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Redirect() {
-  redirect("/learning/roadmap?tool=now");
+  redirect("/learn/roadmap?tool=now");
 }

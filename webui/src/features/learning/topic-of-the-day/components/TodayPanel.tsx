@@ -48,7 +48,7 @@ export function TodayPanel({
       setFailure({ broadId, message: result?.error ?? "Could not reach the server. Try again." });
       return;
     }
-    router.push(`/learning/topic-of-the-day/${broadId}/${result.data.id}`);
+    router.push(`/learn/topic-of-the-day/${broadId}/${result.data.id}`);
   }
 
   const total = library.broadTopics.length;
@@ -85,7 +85,7 @@ export function TodayPanel({
             </div>
             {topic ? (
               <Link
-                href={`/learning/topic-of-the-day/${broad.id}/${topic.id}`}
+                href={`/learn/topic-of-the-day/${broad.id}/${topic.id}`}
                 className="line-clamp-2 rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
               >
                 {topic.title || "Untitled topic"}
@@ -103,7 +103,7 @@ export function TodayPanel({
                 <CalendarDays className="size-4" />
                 {busyId === broad.id ? "Choosing…" : "Get today's topic"}
               </Button>
-              <Link href={`/learning/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+              <Link href={`/learn/topic-of-the-day/${broad.id}/new`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
                 Options
               </Link>
             </div>

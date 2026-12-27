@@ -107,8 +107,8 @@ export function ActionsTab({ c }: { c: NodeController }) {
         <ul className="flex flex-wrap gap-x-4 text-sm">
           {[
             { href: "/chat/agents?agent=builtin-explain", label: "Explainer" },
-            { href: `/learning/how-to-be-1-percent?field=${query}`, label: "Be 1% in it" },
-            { href: `/learning/topic-of-the-day?add=${query}`, label: "Daily topics" },
+            { href: `/learn/how-to-be-1-percent?field=${query}`, label: "Be 1% in it" },
+            { href: `/learn/topic-of-the-day?add=${query}`, label: "Daily topics" },
             { href: `/remember/memory-quiz?topic=${query}`, label: "Quiz" },
           ].map((link) => (
             <li key={link.href}>

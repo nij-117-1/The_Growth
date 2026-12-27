@@ -241,14 +241,14 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
     <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <Button variant="ghost" size="sm" onClick={onBackToList} className="-ml-2 min-h-11">
-            <ArrowLeft aria-hidden />
-            All paths
-          </Button>
           <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{session.title}</h1>
           <p className="text-xs text-muted-foreground">
             {session.form.current_level} · {session.form.hours_per_week} hours a week
           </p>
+          <Button variant="ghost" size="sm" onClick={onBackToList} className="-ml-2 min-h-11">
+            <ArrowLeft aria-hidden />
+            All paths
+          </Button>
         </div>
         <Button
           variant="outline"

@@ -8,7 +8,7 @@ import { LearningTaskListPage } from "./LearningTaskListPage";
 export function TasksHubPage() {
   return (
     <ToolTabsHub
-      basePath="/learning/tasks"
+      basePath="/learn/tasks"
       tabs={[
         { value: "mine", label: "My Tasks", content: <LearningTaskListPage /> },
         {

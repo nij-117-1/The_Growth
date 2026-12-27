@@ -21,21 +21,21 @@ async function run(work: () => Promise<void>): Promise<ActionResult> {
 export async function renameDocument(id: string, title: string): Promise<ActionResult> {
   return run(async () => {
     await patchDocument(DocIdSchema.parse(id), { title: TitleSchema.parse(title) });
-    revalidatePath("/reader");
+    revalidatePath("/learn/reader");
   });
 }
 
 export async function starDocument(id: string, starred: boolean): Promise<ActionResult> {
   return run(async () => {
     await patchDocument(DocIdSchema.parse(id), { starred: z.boolean().parse(starred) });
-    revalidatePath("/reader");
+    revalidatePath("/learn/reader");
   });
 }
 
 export async function deleteDocument(id: string): Promise<ActionResult> {
   return run(async () => {
     await removeDocument(DocIdSchema.parse(id));
-    revalidatePath("/reader");
+    revalidatePath("/learn/reader");
   });
 }
 
