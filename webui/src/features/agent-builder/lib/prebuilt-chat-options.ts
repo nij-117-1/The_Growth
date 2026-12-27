@@ -8,6 +8,7 @@ import type { ChatAgentOption } from "../components/chat/chat-workspace";
 import { listOwnedThreads } from "./chat-threads";
 import { userAgentDefinitions } from "./definitions";
 import { DEFAULT_AGENT_ID } from "../prebuilt/types";
+import { chatFields } from "./start-form";
 import { personalState } from "./personal-store";
 import { enabledPrebuiltIds } from "./prebuilt-store";
 import { personalConfig, prebuiltConfig } from "./resolve-agent";
@@ -24,7 +25,8 @@ export async function loadPrebuiltChatOptions(username: string): Promise<ChatAge
         name: agent.name,
         description: agent.description,
         starters: agent.starters,
-        settings: agent.settings,
+        settings: chatFields(agent.settings, agent.form),
+        startForm: agent.form,
         followUps: agent.followUps,
         keyConcepts: agent.keyConcepts,
         math: agent.math,
@@ -50,6 +52,8 @@ export async function loadPersonalChatOptions(username: string): Promise<{ optio
         name: `${agent.avatar} ${agent.name}`,
         description: agent.description,
         starters: agent.starters,
+        startForm: agent.startForm,
+        settings: chatFields(undefined, agent.startForm),
         memoryEnabled: false,
         model: model || "No model set",
         kind: "agent",

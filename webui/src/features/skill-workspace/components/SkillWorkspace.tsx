@@ -19,7 +19,7 @@ import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
 import { setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
-import { buildAgents, buildApps, isRetiredKey, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
+import { buildAgents, buildApps, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
 import { CoachPanel } from "./CoachPanel";
@@ -56,7 +56,6 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const [saved, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
     setItems(current, change.keys, change.on),
   );
-  const keys = saved.filter((key) => !isRetiredKey(key));
   const [picker, setPicker] = useState<PickerTab | null>(null);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
@@ -65,9 +64,10 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
 
-  const apps = useMemo(() => buildApps(pages), [pages]);
   const agentEntries = useMemo(() => buildAgents(agents ?? []), [agents]);
-  const byKey = useMemo(() => new Map([...apps, ...agentEntries].map((entry) => [entry.key, entry])), [apps, agentEntries]);
+  const { apps, byKey, replaced } = useMemo(() => withReplacements(buildApps(pages), agentEntries), [pages, agentEntries]);
+  // What the board holds, with a replaced app shown as its agent.
+  const keys = [...new Set(saved.filter((key) => !isRetiredKey(key)).map((key) => byKey.get(key)?.key ?? key))];
 
   const active = subjects.subjects.find((subject) => subject.id === subjects.activeId) ?? null;
   const cards = keys.map((key) => byKey.get(key)).filter((entry): entry is CatalogEntry => Boolean(entry));
@@ -96,11 +96,15 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
     });
   }
 
+  /** Removing an agent also removes the saved app keys it stands for. */
+  const withOldKeys = (list: string[]) => list.flatMap((key) => [key, ...(replaced.get(key) ?? []).filter((old) => saved.includes(old))]);
+
   function toggle(key: string, on: boolean) {
     if (!active) return;
+    const changed = on ? [key] : withOldKeys([key]);
     startTransition(async () => {
-      applyOptimistic({ keys: [key], on });
-      const result = await setWorkspaceItem(active.id, key, on);
+      applyOptimistic({ keys: changed, on });
+      const result = changed.length > 1 ? await setWorkspaceItems(active.id, changed, on) : await setWorkspaceItem(active.id, key, on);
       if (!result.ok) toast.error(result.error);
     });
   }
@@ -108,9 +112,10 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   /** Takes every key off the board in one save. Used by "Remove all" in the picker. */
   function removeAll(removed: string[]) {
     if (!active || removed.length === 0) return;
+    const changed = withOldKeys(removed);
     startTransition(async () => {
-      applyOptimistic({ keys: removed, on: false });
-      const result = await setWorkspaceItems(active.id, removed, false);
+      applyOptimistic({ keys: changed, on: false });
+      const result = await setWorkspaceItems(active.id, changed, false);
       if (!result.ok) toast.error(result.error);
     });
   }

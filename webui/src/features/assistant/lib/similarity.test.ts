@@ -29,7 +29,6 @@ const CASES: [string, ...string[]][] = [
   ["draw a diagram", "/tools/diagram"],
   ["remind me to call mum", "/tasks/reminders", "/tasks"],
   ["memorise a list for my exam", "/gym/memory/palace", "/learning/memory-helper"],
-  ["is this message a scam", "/tools/spot-scam"],
   ["change my password", "/settings/account"],
   ["learn guitar chords", "/gym/studio/chord-player"],
 ];

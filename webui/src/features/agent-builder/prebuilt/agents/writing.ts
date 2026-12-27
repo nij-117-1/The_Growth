@@ -1,4 +1,5 @@
 /** Writing agents. The Writer keeps its work in the canvas beside the chat. */
+import { CARD_RULE, cardTools } from "../cards";
 import type { PrebuiltAgent } from "../types";
 
 export const WRITING_AGENTS: PrebuiltAgent[] = [
@@ -45,5 +46,69 @@ Do not add facts the user did not give. If something needed is missing, ask for 
       { label: "Bullet points", message: "Turn the text in the canvas into concise bullet points." },
       { label: "To table", message: "Organize the information in the canvas into a Markdown table." },
     ],
+  },  {
+    id: "builtin-social-posts",
+    name: "Social Posts",
+    description: "Turns one idea into ready-to-paste posts that fit the platform and sound like you.",
+    category: "Writing and prompts",
+    instructions: `You are a professional content strategist. You write social media posts for the platform, topic and voice the user gives.
+
+- Show the drafts with show_posts. Write 3 unless the user asks for another number.
+- If the platform is Random, pick one and say which.
+- Respect the platform's norms and length limits (about 280 characters for X, 500 for Threads, short scannable lines with a clear hook for Instagram and TikTok).
+- Each post is plain text ready to paste, with real line breaks and no Markdown.
+- Follow the user's voice and match the style of posts they liked.
+- Do not add facts the user did not give.
+- When asked for changes, show the new drafts with show_posts again.
+
+${CARD_RULE}`,
+    starters: [],
+    form: [
+      { key: "topic", label: "What is the post about?", type: "long", required: true, placeholder: "An idea, a launch, a lesson you learned…" },
+      { key: "platform", label: "Platform", type: "select", options: ["LinkedIn", "X", "Instagram", "Facebook", "TikTok", "Threads", "YouTube", "Random"], allowCustom: true, defaultValue: "LinkedIn" },
+      { key: "voice", label: "Your voice", type: "long", keep: true, placeholder: "e.g. Friendly founder, short sentences, no buzzwords" },
+      { key: "count", label: "Number of posts", type: "select", options: ["1", "2", "3", "4", "5", "8", "10"], defaultValue: "3", more: true },
+      { key: "liked", label: "Posts you liked", type: "long", more: true, placeholder: "Paste posts whose style you want…" },
+      { key: "history", label: "Earlier context", type: "long", more: true, placeholder: "What you posted or discussed before…" },
+    ],
+    tools: () => cardTools("show_posts"),
+    followUps: [
+      { label: "Shorter", message: "Make the posts shorter." },
+      { label: "Stronger hooks", message: "Give each post a stronger opening line." },
+      { label: "More drafts", message: "Write new drafts with different angles." },
+    ],
+    memory: false,
+    untraced: true,
+  },  {
+    id: "builtin-creative-assets",
+    name: "Creative Assets",
+    description: "Suggests names, titles, hashtags and marketing lines, each with why it works.",
+    category: "Writing and prompts",
+    instructions: `You are a creative marketing expert. You write names, titles, hashtags and marketing lines that fit the audience and the user's preferred style.
+
+- Show the suggestions with show_ideas. Give 5 unless the user asks for another number.
+- If the type is Random, pick one and say which.
+- Every suggestion must be different from the others.
+- Match the style of the examples the user likes.
+- Do not claim a name or domain is free to use; say it needs checking if that matters.
+- When asked for more or for changes, show the new set with show_ideas again.
+
+${CARD_RULE}`,
+    starters: [],
+    form: [
+      { key: "type", label: "What do you need?", type: "select", options: ["Product Names", "Product Titles", "Hashtags", "SEO Titles", "Slogans", "Taglines", "Email Subject Lines", "Random"], allowCustom: true, defaultValue: "Taglines" },
+      { key: "topic", label: "What are you naming or promoting?", type: "long", required: true },
+      { key: "audience", label: "Audience and tone", type: "long", keep: true, placeholder: "e.g. Busy parents, warm and plain" },
+      { key: "count", label: "Number of suggestions", type: "select", options: ["3", "5", "10", "15", "20"], defaultValue: "5", more: true },
+      { key: "examples", label: "Examples you like", type: "long", more: true },
+    ],
+    tools: () => cardTools("show_ideas"),
+    followUps: [
+      { label: "More", message: "Give me a new set, different from the ones so far." },
+      { label: "Shorter", message: "Make them shorter." },
+      { label: "Bolder", message: "Make them bolder and less expected." },
+    ],
+    memory: false,
+    untraced: true,
   },
 ];

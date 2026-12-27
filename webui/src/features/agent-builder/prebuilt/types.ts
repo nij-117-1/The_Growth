@@ -13,6 +13,8 @@ export interface PrebuiltContext {
   username: string;
 }
 
+import type { FormField } from "../lib/start-form";
+
 /** A value the user sets for one conversation, sent to the model with every message. */
 export interface ChatSettingField {
   key: string;
@@ -51,6 +53,8 @@ export interface PrebuiltAgent {
   /** New chats start with the canvas on. */
   canvas?: boolean;
   settings?: ChatSettingField[];
+  /** Asked before a new chat starts. */
+  form?: FormField[];
   followUps?: FollowUp[];
   /** Lists the key concepts under each reply, with one more model call per reply. */
   keyConcepts?: boolean;

@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { saveChatSettings } from "../../actions/chat-extras-actions";
+import type { FormField } from "../../lib/start-form";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -43,6 +45,8 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   description?: string;
   /** Example prompts for an empty chat, written by the agent's owner. */
   starters?: string[];
+  /** Asked before a new chat starts. */
+  startForm?: FormField[];
   /** Defined in code and switched on per user. */
   prebuilt?: boolean;
   /** A prebuilt agent the user switched off. Its conversations are read-only. */
@@ -178,9 +182,13 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   }
 
   /** The first message of an agent with no conversations yet: create one, then send into it. */
-  async function startWith(text: string) {
+  async function startWith(text: string, settings?: Record<string, string>) {
     try {
       const thread = await createChatThread(agentId);
+      if (settings && Object.keys(settings).length > 0) {
+        const saved = await saveChatSettings(agentId, thread.id, settings);
+        if (!saved.ok) toast.error(saved.error);
+      }
       setThreadState((current) => (current?.agentId === agentId ? { agentId, items: [thread, ...current.items] } : current));
       setPendingSend({ threadId: thread.id, text });
       router.replace(chatUrl(agentId, thread.id), { scroll: false });
@@ -334,6 +342,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               agentDescription={activeAgent.description}
               agentModel={activeAgent.kind === "a2a" ? "a remote agent" : activeAgent.model}
               starters={activeAgent.starters}
+              startForm={activeAgent.startForm}
               settingFields={activeAgent.settings}
               followUps={activeAgent.followUps}
               autoSpeak={activeAgent.autoSpeak}
@@ -352,7 +361,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
                 if (window.matchMedia("(max-width: 1535px)").matches) setSidebarPref("closed");
               }}
             />
-          ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && !activeAgent.settings ? (
+          ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && (!activeAgent.settings || activeAgent.startForm?.length) ? (
             <NewChat key={activeAgent.id} agent={activeAgent} onSend={startWith} />
           ) : (
             <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center] md:px-6">

@@ -6,6 +6,7 @@
  * requires an administrator before touching the agent store.
  */
 import { revalidatePath } from "next/cache";
+import { cleanStartForm, startFormProblem } from "../lib/start-form";
 import { ADMIN_ONLY_ERROR, agentAdmin } from "../lib/admin";
 import { resolveModelFields, type ModelFields } from "../lib/model-fields";
 import { parseCardDefinition, parseCardDefinitions } from "../lib/custom-cards";
@@ -102,10 +103,20 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
     .slice(0, 4);
   if (starters.some((starter) => starter.length > 200)) return "Example prompts must be 200 characters or fewer.";
 
-  if (persona) {
-    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters };
+  let rawForm: unknown;
+  try {
+    rawForm = JSON.parse(String(formData.get("startForm") ?? "[]"));
+  } catch {
+    return "The start form is not readable.";
   }
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters };
+  const formProblem = startFormProblem(rawForm);
+  if (formProblem) return formProblem;
+  const startForm = cleanStartForm(rawForm);
+
+  if (persona) {
+    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters, startForm };
+  }
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters, startForm };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

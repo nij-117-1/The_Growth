@@ -41,6 +41,7 @@ import { canvasTrimProcessor, chatSettingsProcessor, compressionProcessor } from
 import { loadSelectedTools } from "./mcp-tools";
 import { importOldMemory, readChoices } from "./memory-store";
 import { memoryProcessor, memoryTools } from "./memory-tools";
+import { chatFields } from "./start-form";
 import { abilitiesFor, type Abilities, type AbilityChoices } from "./memory-text";
 import { getObservability } from "./tracing";
 
@@ -92,6 +93,11 @@ export async function prepareMemory(agentId: string, username: string): Promise<
   } catch (error) {
     console.error("Could not import earlier memory", error);
   }
+}
+
+/** Sends a chat's settings to the model, for agents that have any. */
+function settingsProcessors(fields: ReturnType<typeof chatFields>) {
+  return fields ? [chatSettingsProcessor(getThreadMemory, fields)] : [];
 }
 
 /** The memory, profile and dashboard tools and context this agent has for this user. */
@@ -192,7 +198,7 @@ async function buildAgent(config: AgentConfig, state: BuildState, isSub: boolean
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
     tools: { ...tools, ...memory.tools },
     agents: config.persona ? {} : subAgents,
-    inputProcessors: [compressionProcessor(getThreadMemory), ...memory.processors, canvasTrimProcessor],
+    inputProcessors: [compressionProcessor(getThreadMemory), ...settingsProcessors(chatFields(undefined, config.startForm)), ...memory.processors, canvasTrimProcessor],
   });
   state.built.set(config.id, agent);
   return agent;
@@ -217,7 +223,7 @@ function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig
     model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
     defaultOptions: { modelSettings: { temperature, topP, ...(maxTokens > 0 ? { maxOutputTokens: maxTokens } : {}) } },
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
-    inputProcessors: [compressionProcessor(getThreadMemory), canvasTrimProcessor],
+    inputProcessors: [compressionProcessor(getThreadMemory), ...settingsProcessors(chatFields(undefined, config.startForm)), canvasTrimProcessor],
   });
 }
 
@@ -244,7 +250,7 @@ async function buildPrebuilt(config: AgentConfig, username: string, choices: Rec
     tools: { ...definition.tools?.({ username }), ...memory.tools },
     inputProcessors: [
       compressionProcessor(getThreadMemory),
-      ...(definition.settings ? [chatSettingsProcessor(getThreadMemory, definition.settings)] : []),
+      ...settingsProcessors(chatFields(definition.settings, config.startForm)),
       ...memory.processors,
       canvasTrimProcessor,
     ],

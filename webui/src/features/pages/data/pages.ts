@@ -160,22 +160,6 @@ export const pages: Page[] = [
     tags: ["tools", "recipes", "cooking", "food", "meals", "pantry"]
   },
   {
-    id: "social-posts",
-    title: "Social Media Post Generator",
-    description: "Turn one idea into ready-to-paste posts that fit the platform and sound like you.",
-    href: "/tools/social-posts",
-    category: "Tools",
-    tags: ["tools", "social", "content", "marketing", "posts"]
-  },
-  {
-    id: "prompt-generator",
-    title: "Prompt Generator",
-    description: "Describe the job you want an AI to do and get a system prompt you can paste in.",
-    href: "/tools/prompt-generator",
-    category: "Tools",
-    tags: ["tools", "prompt", "persona", "llm", "writing"]
-  },
-  {
     id: "ai-detector",
     title: "AI Detector",
     description: "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
@@ -190,14 +174,6 @@ export const pages: Page[] = [
     href: "/tools/diagram",
     category: "Tools",
     tags: ["tools", "diagram", "mermaid", "drawio", "visualization"]
-  },
-  {
-    id: "creative-assets",
-    title: "Creative Assets",
-    description: "Get names, slogans, hashtags or titles to choose from, each with the reason it works.",
-    href: "/tools/creative-assets",
-    category: "Tools",
-    tags: ["tools", "creative", "marketing", "branding", "content"]
   },
   {
     id: "charts",
@@ -742,22 +718,6 @@ export const pages: Page[] = [
     href: "/tasks/counters",
     category: "Tools",
     tags: ["tools", "counter", "timer", "countdown"]
-  },
-  {
-    id: "message-refiner",
-    title: "Message Refiner",
-    description: "Rewrite a draft message for the right tone, audience, and goal, with a subject line for emails.",
-    href: "/tools/message-refiner",
-    category: "Tools",
-    tags: ["tools", "writing", "email", "tone"]
-  },
-  {
-    id: "prompt-refiner",
-    title: "Prompt Refiner",
-    description: "Turn a rough prompt into a clearer, more specific one an AI model can follow reliably.",
-    href: "/tools/prompt-refiner",
-    category: "Tools",
-    tags: ["tools", "prompt", "writing", "ai"]
   },
   {
     id: "text-to-speech",

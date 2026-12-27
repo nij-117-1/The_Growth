@@ -93,6 +93,10 @@ Result: 24 prebuilt agents, minus 6 merged, plus 2 new, is **20**.
 ## 6. Suggested order
 
 1. ~~Remove the 21 non-app cards.~~ Done.
+
+Merged: **Prompt Refiner** into Prompt Engineer (a "What do you need?" dropdown: write new or improve; the rough prompt is a form field), and **Message Refiner** into Writing Assistant (a start form with message, tone, audience and goal). Both pages were removed from the Tools menu, the Writing group, the Page Manager list and the built-in defaults; their links redirect to the agent.
+
+Agents can now ask a start form. These apps are replaced by agents and removed from the Tools menu, the Tools hub, the Page Manager list and the built-in defaults: **Social Posts** (card agent), **Creative Assets** (card agent) and **Prompt Generator** (Prompt Engineer, with a canvas and a form). Their old links redirect to the agent. Saved results stay on disk. A skill board that saved one shows the agent instead, while that agent is switched on (`REPLACED_BY_AGENT` in `skill-workspace/lib/catalog.ts`). The **Motivation** cards map to a new Mindset Coach, but the Motivation pages stay for now, because they keep quote and reflection history. The other conversions are not done.
 2. Show one card per area for sub-pages, without moving any code.
 3. Convert the text-only tools, starting with prompt and writing tools, whose agents already exist.
 4. Merge the agents.
@@ -332,7 +336,7 @@ Result: 24 prebuilt agents, minus 6 merged, plus 2 new, is **20**.
 | RSS Feed Manager | `/tools/rss/manager` | Merge | News Reader (settings) |
 | RSS Viewer | `/tools/rss/viewer` | Keep | News Reader (hub) |
 | Social Posts | `/tools/social-posts` | Agent | Writing Assistant |
-| Spot the scam | `/tools/spot-scam` | Keep |  |
+| Spot the scam | `/tools/spot-scam` | Removed (by request) | — |
 | Text to Speech | `/tools/text-to-speech` | Keep |  |
 | Trip checklist | `/tools/trip-checklist` | Keep | Checklists and Logs (hub) |
 | Vision Converter | `/tools/vision` | Agent after image upload | Notes Assistant |

@@ -26,6 +26,8 @@ interface ChatMessagesProps {
   agentDescription?: string;
   /** Example prompts from the agent's owner. None are shown when the list is empty. */
   starters?: string[];
+  /** The start form of an empty conversation. */
+  startForm?: React.ReactNode;
   /** Thumbs up or down per reply, by message id. */
   feedback: Record<string, FeedbackRating>;
   /** Why a thumbs-down reply was rated down, by message id. */
@@ -57,6 +59,7 @@ export function ChatMessages({
   agentName,
   agentDescription,
   starters,
+  startForm,
   feedback,
   feedbackReasons,
   onRate,
@@ -90,7 +93,8 @@ export function ChatMessages({
 
   // Follow new output only if the reader hasn't scrolled away from the bottom.
   useEffect(() => {
-    if (!atBottom) return;
+    // An empty chat stays at the top, where its start form begins.
+    if (!atBottom || messages.length === 0) return;
     bottomRef.current?.scrollIntoView({ behavior: status === "streaming" ? "auto" : "smooth" });
   }, [messages, status, atBottom]);
 
@@ -137,8 +141,9 @@ export function ChatMessages({
             <div className="space-y-1">
               <h3 className="text-lg font-semibold">How can {agentName} help?</h3>
               {agentDescription && <p className="max-w-md text-sm text-muted-foreground">{agentDescription}</p>}
-              <p className="text-sm text-muted-foreground">Ask a question or give it a task to begin.</p>
+              {!startForm && <p className="text-sm text-muted-foreground">Ask a question or give it a task to begin.</p>}
             </div>
+            {startForm}
             <div className="flex flex-wrap justify-center gap-2 max-md:w-full">
               {(starters ?? []).map((prompt) => (
                 <Button

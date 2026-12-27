@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { PromptGeneratorPage } from "@/features/tools/prompt-generator/components/pages/PromptGeneratorPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Prompt Generator | Tools",
-  description: "Describe the job you want an AI to do and get a system prompt you can paste in.",
-};
-
-export default function PromptGeneratorRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Prompt Generator" />
-      <PromptGeneratorPage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-prompt-engineer");
 }

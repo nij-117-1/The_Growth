@@ -1,13 +1,15 @@
 // src/features/agent-builder/components/chat/cards/chat-card.tsx
-/** Draws a display tool's input as a card: a quiz, a comparison table, or numbered steps. */
+/** Draws a display tool's input as a card: a quiz, a comparison table, numbered steps, post drafts, or ideas. */
 "use client";
 
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { characterCount, platformLimit } from "../../../lib/platform-limits";
 import { cn } from "@/lib/utils";
-import type { Card, QuizCardData, StepsCardData, TableCardData } from "../../../lib/cards";
+import type { Card, IdeasCardData, PostsCardData, QuizCardData, StepsCardData, TableCardData } from "../../../lib/cards";
 
 function Frame({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
@@ -132,8 +134,72 @@ function Steps({ data }: { data: StepsCardData }) {
   );
 }
 
+const copyText = (content: string) =>
+  navigator.clipboard
+    .writeText(content)
+    .then(() => toast.success("Copied"))
+    .catch(() => toast.error("Could not copy to the clipboard"));
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  return (
+    <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" aria-label={label} onClick={() => copyText(text)}>
+      <Copy aria-hidden="true" />
+    </Button>
+  );
+}
+
+function Ideas({ data }: { data: IdeasCardData }) {
+  return (
+    <Frame title={data.title}>
+      <ul className="divide-y">
+        {data.ideas.map((idea, index) => (
+          <li key={index} className="flex items-start gap-2 py-2">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <p className="text-sm font-medium">{idea.text}</p>
+              <p className="text-xs text-muted-foreground">{idea.why}</p>
+            </div>
+            <CopyButton text={idea.text} label={`Copy ${idea.text}`} />
+          </li>
+        ))}
+      </ul>
+      <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={() => copyText(data.ideas.map((idea) => idea.text).join("\n"))}>
+        Copy all
+      </Button>
+    </Frame>
+  );
+}
+
+/** One box per draft, with its length against the platform's limit. */
+function Posts({ data }: { data: PostsCardData }) {
+  const limit = platformLimit(data.platform);
+
+  return (
+    <div className="space-y-3">
+      {data.posts.map((post, index) => {
+        const length = characterCount(post.content);
+        const over = limit !== null && length > limit;
+        return (
+          <Frame key={index}>
+            <div className="flex items-center gap-2">
+              <h4 className="min-w-0 flex-1 text-sm font-semibold">{data.platform} post {index + 1}</h4>
+              <span className={cn("text-xs tabular-nums", over ? "font-medium text-destructive" : "text-muted-foreground")}>
+                {length}{limit !== null && ` / ${limit}`} characters{over && ", too long"}
+              </span>
+              <CopyButton text={post.content} label={`Copy post ${index + 1}`} />
+            </div>
+            <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{post.content}</p>
+            <p className="border-t pt-2 text-xs text-muted-foreground">{post.notes}</p>
+          </Frame>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ChatCard({ card, onSend }: { card: Card; onSend?: (message: string) => void }) {
   if (card.name === "show_quiz") return <Quiz data={card.data} onSend={onSend} />;
   if (card.name === "show_table") return <Comparison data={card.data} />;
+  if (card.name === "show_posts") return <Posts data={card.data} />;
+  if (card.name === "show_ideas") return <Ideas data={card.data} />;
   return <Steps data={card.data} />;
 }

@@ -30,6 +30,7 @@ export function PersonalCard({ agent, isDefault, onEdit }: { agent: PersonalAgen
         <h2 className="flex items-center gap-2 font-semibold">
           <span aria-hidden="true">{agent.avatar}</span>
           <span className="truncate">{agent.name}</span>
+          {agent.persona && <Badge variant="secondary" className="shrink-0 font-normal">Persona</Badge>}
           {isDefault && <Badge variant="secondary">Default</Badge>}
           <Badge variant="outline" className="ml-auto shrink-0 font-normal">Only you</Badge>
         </h2>

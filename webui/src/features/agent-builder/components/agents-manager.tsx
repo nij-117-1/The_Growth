@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,17 @@ interface AgentsManagerProps {
   defaultAgentId: string;
   /** Opens this personal agent's editor on arrival, for the "Edit agent" link in chat. */
   editId?: string;
+  /** Starts the list on one filter, for example "personas" from the chat room form. */
+  view?: string;
 }
+
+/** Which agents the list shows. Personas are agents marked talk-only, for chat rooms. */
+type AgentFilter = "all" | "personas" | "agents";
+const FILTERS: { value: AgentFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "personas", label: "Personas" },
+  { value: "agents", label: "Agents" },
+];
 
 /** A search box is only worth its space once the list is long. */
 const SEARCH_FROM = 6;
@@ -66,9 +76,11 @@ function abilities(agent: PublicAgent): string[] {
   ].filter(Boolean);
 }
 
-export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgentId, editId }: AgentsManagerProps) {
+export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgentId, editId, view }: AgentsManagerProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<PersonalAgent | "new" | null>(() => personal.find((agent) => agent.id === editId) ?? null);
+  const [startAsPersona, setStartAsPersona] = useState(false);
+  const [filter, setFilter] = useState<AgentFilter>(() => (view === "personas" || view === "agents" ? view : "all"));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   // Phones keep delete in the card menu; this holds the agent whose first tap armed it.
@@ -77,17 +89,25 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
   const [, startTransition] = useTransition();
 
   const search = query.trim().toLowerCase();
-  const visible = search
-    ? agents.filter((agent) => [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search)))
-    : agents;
-  const visiblePersonal = search
-    ? personal.filter((agent) => [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search)))
-    : personal;
   const total = agents.length + personal.length;
+  const personaCount = agents.filter((agent) => agent.persona).length + personal.filter((agent) => agent.persona).length;
+  const wantsKind = (isPersona: boolean | undefined) => filter === "all" || (filter === "personas") === (isPersona === true);
+  const visible = agents.filter(
+    (agent) => wantsKind(agent.persona) && (!search || [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search))),
+  );
+  const visiblePersonal = personal.filter(
+    (agent) => wantsKind(agent.persona) && (!search || [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search))),
+  );
 
   function closeEditor() {
     setEditing(null);
+    setStartAsPersona(false);
     if (editId) router.replace("/agent-builder/setup", { scroll: false });
+  }
+
+  function openNew(persona: boolean) {
+    setStartAsPersona(persona);
+    setEditing("new");
   }
 
   // Administrators say who the agent is for; everyone else can only make their own.
@@ -98,6 +118,10 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
           <Sparkles aria-hidden="true" />
           Build with AI
         </Link>
+      </Button>
+      <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => openNew(true)}>
+        <UsersRound aria-hidden="true" />
+        New persona
       </Button>
       {isAdmin ? (
         <DropdownMenu>
@@ -129,6 +153,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
     <PersonalEditorDialog
       key={editing === "new" ? "new" : editing.id}
       persona={editing === "new" ? null : editing}
+      startAsPersona={startAsPersona}
       onCancel={closeEditor}
       onSave={async (draft) => {
         const result = await savePersonalAgent(editing === "new" ? null : editing.id, draft).catch(() => ({
@@ -219,13 +244,41 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
         ) : (
           <p className="text-sm text-muted-foreground">{total} agent{total === 1 ? "" : "s"}</p>
         )}
+        <div role="group" aria-label="Show" className="flex gap-1 rounded-md border p-1">
+          {FILTERS.map((option) => {
+            const count = option.value === "personas" ? personaCount : option.value === "agents" ? total - personaCount : total;
+            return (
+              <Button
+                key={option.value}
+                type="button"
+                size="sm"
+                variant={filter === option.value ? "secondary" : "ghost"}
+                aria-pressed={filter === option.value}
+                className="h-9 md:h-7"
+                onClick={() => setFilter(option.value)}
+              >
+                {option.label} <span className="text-muted-foreground">{count}</span>
+              </Button>
+            );
+          })}
+        </div>
         {/* A bar in the thumb zone on phones. */}
         <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
           {createButtons}
         </div>
       </div>
 
-      {visible.length + visiblePersonal.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No agents match &quot;{query.trim()}&quot;.</p>}
+      {visible.length + visiblePersonal.length === 0 && (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {search
+            ? `No ${filter === "all" ? "agents" : FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} match "${query.trim()}".`
+            : filter === "personas"
+              ? "No personas yet. A persona only talks, with no tools, and can join chat rooms. Create one with New persona."
+              : filter === "agents"
+                ? "No agents without the persona mark yet."
+                : "No agents yet."}
+        </p>
+      )}
 
       <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {visiblePersonal.map((agent) => (
@@ -250,6 +303,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Badge variant="outline">Everyone</Badge>
+                {agent.persona && <Badge variant="secondary">Persona</Badge>}
                 <Badge variant="secondary" className="max-w-full">
                   <span className="truncate">{agent.model}</span>
                 </Badge>

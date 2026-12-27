@@ -2,6 +2,7 @@
 
 // src/features/agent-builder/components/personal/personal-editor-dialog.tsx
 /** Create or edit a personal agent. The "Write with AI" box fills the descriptive fields from a short idea. */
+import { StartFormField } from "../editor/start-form-field";
 import { useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +19,8 @@ import { EMPTY_PERSONAL_DRAFT, PERSONAL_LIMITS, draftFromPersonal, parseStarterT
 
 interface Props {
   persona: PersonalAgent | null;
+  /** New agents start as a persona for chat rooms (talk only, can join rooms). Ignored when editing. */
+  startAsPersona?: boolean;
   onCancel: () => void;
   /** Resolves to an error message when the save failed. */
   onSave: (draft: PersonalDraft) => Promise<string | null>;
@@ -43,8 +46,11 @@ function FieldError({ id, children }: { id: string; children?: ReactNode }) {
 /** Number inputs keep NaN while empty, so clearing one does not silently become 0. */
 const numberValue = (value: number) => (Number.isNaN(value) ? "" : value);
 
-export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
-  const [draft, setDraft] = useState<PersonalDraft>(persona ? draftFromPersonal(persona) : EMPTY_PERSONAL_DRAFT);
+export function PersonalEditorDialog({ persona, startAsPersona = false, onCancel, onSave }: Props) {
+  const [draft, setDraft] = useState<PersonalDraft>(() => {
+    if (persona) return draftFromPersonal(persona);
+    return startAsPersona ? { ...EMPTY_PERSONAL_DRAFT, persona: true, chatRoomEligible: true } : EMPTY_PERSONAL_DRAFT;
+  });
   const [starterText, setStarterText] = useState((persona?.starters ?? []).join("\n"));
   const [idea, setIdea] = useState("");
   const [writing, setWriting] = useState(false);
@@ -121,7 +127,7 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
         onEscapeKeyDown={(event) => dirty && event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{persona ? "Edit agent" : "New agent"}</DialogTitle>
+          <DialogTitle>{persona ? (persona.persona ? "Edit persona" : "Edit agent") : startAsPersona ? "New persona" : "New agent"}</DialogTitle>
           <DialogDescription>Only you can see it. Only the name is required. It has no tools apart from the canvas.</DialogDescription>
         </DialogHeader>
 
@@ -224,6 +230,9 @@ export function PersonalEditorDialog({ persona, onCancel, onSave }: Props) {
               {starterText.split("\n").filter((line) => line.trim()).length > PERSONAL_LIMITS.starterCount && " Extra lines will not be saved."}
             </p>
           </div>
+
+          <StartFormField value={draft.startForm ?? []} onChange={(startForm) => patch({ startForm })} />
+          {fieldErrors.startForm && <p role="alert" className="text-xs text-destructive">{fieldErrors.startForm}</p>}
           </FormSection>
 
           <details className="rounded-md border px-3" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>

@@ -12,6 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { decryptSecret, encryptSecret } from "@/features/ai/lib/crypto";
 import type { CardDefinition } from "./custom-cards";
+import { cleanStartForm, type FormField } from "./start-form";
 import { withFileLock } from "@/features/user-data/lib/json-file";
 
 /**
@@ -77,6 +78,8 @@ export interface AgentConfig {
   persona?: boolean;
   /** Example prompts shown on an empty chat. Up to four, written by the agent's owner. */
   starters: string[];
+  /** Asked before a new chat starts. */
+  startForm?: FormField[];
   /** The model profile the agent was saved from. Its fields were copied, so this is only a reference. */
   profileId?: string;
   /** The profile's updatedAt when the agent was saved. A later profile edit makes the copy stale. */
@@ -94,7 +97,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "startForm" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -155,6 +158,7 @@ async function readAll(): Promise<AgentConfig[]> {
       chatRoomEligible: agent.chatRoomEligible ?? false,
       persona: agent.persona ?? false,
       starters: agent.starters ?? [],
+      startForm: cleanStartForm(agent.startForm),
     }));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];

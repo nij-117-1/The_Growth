@@ -65,6 +65,35 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
     });
 }
 
+/**
+ * Apps a prebuilt agent has taken over. The app is gone from the list (its page now redirects to
+ * the agent), and a board that saved it shows the agent instead, while that agent is switched on.
+ */
+const REPLACED_BY_AGENT: Record<string, string> = {
+  "/tools/social-posts": "builtin-social-posts",
+  "/tools/creative-assets": "builtin-creative-assets",
+  "/tools/prompt-generator": "builtin-prompt-engineer",
+  "/tools/prompt-refiner": "builtin-prompt-engineer",
+  "/tools/message-refiner": "builtin-writing-assistant",
+  "/learning/motivation": "builtin-mindset-coach",
+  "/learning/motivation/quote": "builtin-mindset-coach",
+  "/learning/motivation/reflect": "builtin-mindset-coach",
+};
+
+/** Cards to offer, and a lookup in which a replaced app's saved key leads to its agent. */
+export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
+  const byKey = new Map([...apps, ...agents].map((entry) => [entry.key, entry]));
+  /** Agent key to the app keys it took over. */
+  const replaced = new Map<string, string[]>();
+  for (const [href, agentId] of Object.entries(REPLACED_BY_AGENT)) {
+    const agent = byKey.get(agentKey(agentId));
+    if (!agent) continue;
+    byKey.set(appKey(href), agent);
+    replaced.set(agent.key, [...(replaced.get(agent.key) ?? []), appKey(href)]);
+  }
+  return { apps: apps.filter((app) => byKey.get(app.key) === app), byKey, replaced };
+}
+
 export function buildAgents(agents: WorkspaceAgent[]): CatalogEntry[] {
   return agents.map((agent) => ({
     key: agentKey(agent.id),

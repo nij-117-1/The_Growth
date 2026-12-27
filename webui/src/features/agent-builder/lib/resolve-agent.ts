@@ -43,6 +43,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     canvasEnabled: agent.canvas ?? false,
     skills: [],
     starters: agent.starters,
+    startForm: agent.form,
     createdAt: "",
     untraced: agent.untraced,
     // Rebuilds the cached runtime when the user picks or edits a model.
@@ -72,6 +73,7 @@ export async function personalConfig(agent: PersonalAgent, username: string): Pr
     canvasEnabled: agent.canvas ?? false,
     skills: [],
     starters: agent.starters,
+    startForm: agent.startForm,
     createdAt: agent.createdAt,
     updatedAt: [agent.updatedAt, profile?.id, profile?.updatedAt, model, baseUrl].join("|"),
   };

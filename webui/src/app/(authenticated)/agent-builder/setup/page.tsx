@@ -20,9 +20,9 @@ import { hasAdminRole } from "@/features/auth/lib/policy";
 
 export const dynamic = "force-dynamic";
 
-export default async function AgentSetupPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+export default async function AgentSetupPage({ searchParams }: { searchParams: Promise<{ edit?: string; view?: string }> }) {
   const identity = await validateIdentity();
-  const { edit } = await searchParams;
+  const { edit, view } = await searchParams;
   await importPersonas(identity.username);
   const personal = await personalState(identity.username);
   const isAdmin = hasAdminRole(identity.groups);
@@ -58,7 +58,8 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
       />
 
       <AgentsManager
-        key={edit ?? ""}
+        key={`${edit ?? ""}|${view ?? ""}`}
+        view={typeof view === "string" ? view : undefined}
         agents={agents}
         activity={activity}
         isAdmin={isAdmin}

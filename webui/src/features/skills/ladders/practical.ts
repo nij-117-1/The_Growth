@@ -4,7 +4,6 @@ import type { Ladder, SkillLink, SkillStep } from "../types";
 type Extra = Pick<SkillStep, "link" | "stop" | "inPerson" | "reviewDays" | "why">;
 const step = (id: string, title: string, canDo: string, how: string[], doneWhen: string, extra: Extra = {}): SkillStep => ({ id, title, canDo, how, doneWhen, ...extra });
 
-const SCAM: SkillLink = { href: "/tools/spot-scam", title: "Spot the scam" };
 const ASK: SkillLink = { href: "/tools/ask-ai", title: "Ask AI well" };
 const COOK: SkillLink = { href: "/gym/x/studio-making-cooking", title: "Cooking practice with feedback" };
 const RECIPES: SkillLink = { href: "/tools/recipe-finder", title: "Find a recipe" };
@@ -30,7 +29,7 @@ export const LADDERS: Ladder[] = [
       { title: "UK National Cyber Security Centre: protect your accounts", href: "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online/protect-your-accounts" },
       { title: "UK National Cyber Security Centre: phishing scams (reporting addresses and numbers are UK only)", href: "https://www.ncsc.gov.uk/collection/phishing-scams" },
     ],
-    tools: [SCAM, ASK],
+    tools: [ASK],
     steps: [
       step("files", "Save and find your files", "save a file, name it and find it again", ["Make one folder for something real, such as 'Home papers'.", "Save a file there with a clear name and date.", "Close everything, then find it again."], "You found the file a day later without help."),
       step("email", "Use email with care", "send an email with an attachment and check who it is from", ["Write a short email with a clear subject and attach a file.", "On a received email, open the sender details and read the full address."], "You sent an attachment and checked one sender's real address."),
@@ -38,7 +37,7 @@ export const LADDERS: Ladder[] = [
       step("backup", "Back up what matters", "back up my photos and files and get one back", ["Turn on a backup, or copy files to a second place.", "Test it: open one file from the backup."], "You opened a file from the backup.", { reviewDays: 180 }),
       step("passwords", "Strong, separate passwords", "use a different strong password for important accounts", ["Start with your email: it can reset everything else.", "Use a password manager, or three random words. Use passkeys where offered."], "Your email has its own password that you use nowhere else."),
       step("two-step", "Two-step sign-in", "turn on two-step verification", ["Look in the account's security settings.", "Turn it on for email first, then money and social accounts.", "Keep the recovery codes somewhere safe, not in this app."], "Two-step sign-in is on for your email."),
-      step("scams", "Spot a scam", "spot a scam message and check it another way", ["Practise with made-up messages.", "Slow down when a message is urgent, asks for money or a code, or surprises you.", "Check through an app, site or number you already know."], "You finished a practice round and checked one real message another way.", { link: SCAM, reviewDays: 90 }),
+      step("scams", "Spot a scam", "spot a scam message and check it another way", ["Pick one message you got recently and look at it closely.", "Slow down when a message is urgent, asks for money or a code, or surprises you.", "Check through an app, site or number you already know."], "You finished a practice round and checked one real message another way.", { reviewDays: 90 }),
       step("recover", "Know what to do after a mistake", "act quickly if I clicked, paid or shared something", ["Money or card details: ring your bank using the number on your card.", "Password: change it everywhere it was used, and turn on two-step sign-in.", "Report it, and tell someone. It happens to careful people."], "You wrote down your bank's number and where to report."),
       step("ask-ai", "Ask an AI tool well", "write a clear request and improve it", ["Say who it is for, what you want, limits and the format.", "Leave out passwords, bank details, ID numbers and other people's private information."], "You improved a request and got a more useful answer.", { link: ASK }),
       step("check-ai", "Check what an AI tells you", "find a mistake in a confident AI answer", ["Redo sums and dates.", "Check facts that matter against an official source.", "Compare the answer with what you actually asked."], "You caught a planted mistake and checked one real answer.", { link: ASK }),

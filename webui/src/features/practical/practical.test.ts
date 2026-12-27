@@ -2,26 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HUNTS, TASKS } from "./ask-ai/content";
 import { driveSchema, hours, totals } from "./driving/log";
-import { MESSAGES, reviewPicks } from "./spot-scam/messages";
 import { SECTIONS, isComplete } from "./trip/list";
 import { dishSchema, stepMinutes } from "../tools/recipe-finder/cookbook/dish";
-
-test("scam messages: scams have clues, genuine ones have none, and no live links", () => {
-  assert.equal(new Set(MESSAGES.map((m) => m.id)).size, MESSAGES.length);
-  assert.ok(MESSAGES.some((m) => !m.scam));
-  for (const m of MESSAGES) {
-    const parts = [m.from, ...m.parts];
-    assert.equal(parts.some((p) => p.clue), m.scam, m.id);
-    assert.ok(parts.every((p) => !/https?:|www\./i.test(p.text)), m.id);
-  }
-});
-
-test("scam review separates found, missed and extra picks", () => {
-  const review = reviewPicks(MESSAGES[0], new Set([0, 1]));
-  assert.deepEqual(review.found.map((c) => c.index), [0]);
-  assert.equal(review.missed.length, 2);
-  assert.equal(review.extra, 1);
-});
 
 test("error hunts point at a real sentence", () => {
   assert.ok(TASKS.length > 0);

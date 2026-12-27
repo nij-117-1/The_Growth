@@ -10,6 +10,7 @@ import { listA2AAgents } from "@/features/agent-builder/lib/a2a-agent-store";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { importPersonas } from "@/features/agent-builder/lib/personal-import";
 import { loadPersonalChatOptions, loadPrebuiltChatOptions } from "@/features/agent-builder/lib/prebuilt-chat-options";
+import { chatFields } from "@/features/agent-builder/lib/start-form";
 import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -26,7 +27,7 @@ export default async function AgentChatPage() {
   const options: ChatAgentOption[] = [
     ...prebuilt,
     ...personal.options,
-    ...agents.map(({ id, name, model, memoryEnabled, description, starters, updatedAt, persona }) => ({
+    ...agents.map(({ id, name, model, memoryEnabled, description, starters, startForm, updatedAt, persona }) => ({
       updatedAt,
       id,
       name,
@@ -34,6 +35,8 @@ export default async function AgentChatPage() {
       memoryEnabled,
       description,
       starters,
+      startForm,
+      settings: chatFields(undefined, startForm),
       persona: persona === true,
       kind: "agent" as const,
     })),

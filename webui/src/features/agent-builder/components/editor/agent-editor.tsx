@@ -5,6 +5,8 @@
  */
 "use client";
 
+import type { FormField } from "../../lib/start-form";
+import { StartFormField } from "./start-form-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
@@ -89,6 +91,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [profileId, setProfileId] = useState(() => initialChoice(agent, models));
   const [instructions, setInstructions] = useState(agent?.instructions ?? seed?.instructions ?? "");
   const [starters, setStarters] = useState(agent?.starters?.join("\n") ?? "");
+  const [startForm, setStartForm] = useState<FormField[]>(agent?.startForm ?? []);
   const [memory, setMemory] = useState(agent?.memoryEnabled ?? false);
   const [profile, setProfile] = useState(agent?.profileEnabled ?? false);
   const [dashboard, setDashboard] = useState(agent?.dashboardEnabled ?? false);
@@ -158,6 +161,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     formData.set("profileId", profileId);
     formData.set("instructions", instructions);
     formData.set("starters", starters);
+    formData.set("startForm", JSON.stringify(startForm));
     formData.set("skills", JSON.stringify(skills.map(toSkill)));
     formData.delete("subAgentIds");
     subAgentIds.forEach((id) => formData.append("subAgentIds", id));
@@ -355,6 +359,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 />
                 <p className="text-xs text-muted-foreground">One per line, up to four. People see them on an empty chat, and you can click them in the test.</p>
               </div>
+              <StartFormField value={startForm} onChange={edit(setStartForm)} />
             </FormSection>
           </Panel>
 

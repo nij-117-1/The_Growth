@@ -10,7 +10,7 @@ import { readMasterSubjectFile } from "@/features/master-subject/lib/store";
 import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { UserFacingError } from "@/lib/action-result";
 import { listWorkspaceAgents } from "./lib/agents";
-import { buildAgents, buildApps } from "./lib/catalog";
+import { buildAgents, buildApps, withReplacements } from "./lib/catalog";
 import { BOXES, BOX_TITLES } from "./lib/board";
 import { appKey } from "./lib/items";
 import { readBoards, readWorkspaces } from "./lib/store";
@@ -58,12 +58,14 @@ export async function askAppManager(subjectId: string, input: ManagerMessage[]):
       readWorkspaces(username),
       readBoards(username),
     ]);
-    const added = new Set(workspaces[subjectId] ?? []);
     const hidden = new Set(boards[subjectId]?.hidden ?? []);
     const boxes = BOXES.filter((box) => !hidden.has(box)).map((box) => BOX_TITLES[box]);
     // Tasks and Notes already have their own boxes on every board.
     const boxed = new Set([appKey("/tasks"), appKey("/notes")]);
-    const all = [...buildApps(pages), ...buildAgents(agents)];
+    const agentEntries = buildAgents(agents);
+    const { apps, byKey } = withReplacements(buildApps(pages), agentEntries);
+    const all = [...apps, ...agentEntries];
+    const added = new Set((workspaces[subjectId] ?? []).map((key) => byKey.get(key)?.key ?? key));
     const candidates = all.filter((entry) => !added.has(entry.key) && !boxed.has(entry.key));
     const onBoard = [...boxes, ...all.filter((entry) => added.has(entry.key)).map((entry) => entry.title)];
 

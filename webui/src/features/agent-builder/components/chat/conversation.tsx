@@ -19,8 +19,9 @@ import { setChatCanvas } from "../../actions/canvas-actions";
 import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
 import { readCustomCard } from "../../lib/custom-cards";
+import type { FormField } from "../../lib/start-form";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
-import { makeKeyConcepts } from "../../actions/chat-extras-actions";
+import { makeKeyConcepts, saveChatSettings } from "../../actions/chat-extras-actions";
 import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
 import type { ConceptsState } from "./cards/key-concepts";
 import { CanvasBar } from "./canvas-bar";
@@ -28,6 +29,7 @@ import { CanvasPanel } from "./canvas-panel";
 import { CardsPanel } from "./cards-panel";
 import { ChatInput } from "./chat-input";
 import { ChatSettingsBar } from "./chat-settings-bar";
+import { StartForm, type FormSubmission } from "./start-form";
 import { ChatMessages } from "./chat-messages";
 import { ContextBar } from "./context-bar";
 import { TurnOnButton } from "./turn-on-button";
@@ -44,6 +46,7 @@ interface ConversationProps {
   agentModel?: string;
   /** Example prompts for an empty conversation. */
   starters?: string[];
+  startForm?: FormField[];
   settingFields?: ChatSettingField[];
   followUps?: FollowUp[];
   keyConcepts?: boolean;
@@ -75,6 +78,7 @@ export function Conversation({
   agentDescription,
   agentModel,
   starters,
+  startForm,
   settingFields,
   followUps,
   keyConcepts,
@@ -99,6 +103,8 @@ export function Conversation({
   const [context, setContext] = useState<ChatContext | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [settings, setSettings] = useState<Record<string, string>>({});
+  // Remounts the settings bar when the start form fills it.
+  const [formRound, setFormRound] = useState(0);
   const [concepts, setConcepts] = useState<Record<string, ConceptsState>>({});
   // Null until loaded, and for remote agents.
   const [canvas, setCanvas] = useState<boolean | null>(null);
@@ -338,6 +344,29 @@ export function Conversation({
     [busy, compressing, sendMessage],
   );
 
+  function startFromForm({ message, settings: kept }: FormSubmission) {
+    if (Object.keys(kept).length > 0) {
+      const next = { ...settings, ...kept };
+      setSettings(next);
+      setFormRound((round) => round + 1);
+      settingsSave.current = saveChatSettings(agentId, threadId, next)
+        .then((result) => {
+          if (!result.ok) toast.error(result.error);
+        })
+        .catch(() => {
+          toast.error("Could not save the chat settings.");
+        });
+    }
+    handleSend(message);
+  }
+
+  const empty = !loadingHistory && messages.length === 0 && !pendingText && !turnedOff;
+  const form = empty && startForm?.length ? startForm : null;
+  const mustFill = form?.some((field) => field.required) ?? false;
+
+  // While the form already asks for every setting, the settings bar would only repeat it.
+  const formCoversSettings = form !== null && (settingFields ?? []).every((field) => form.some((asked) => asked.keep && asked.key === field.key));
+
   const handleBranch = useCallback(
     (userOrdinal: number, text: string) => {
       if (!canBranch) return;
@@ -369,8 +398,9 @@ export function Conversation({
           This agent was updated after this conversation started.
         </p>
       )}
-      {settingFields && !loadingHistory && !turnedOff && (
+      {settingFields && !formCoversSettings && !loadingHistory && !turnedOff && (
         <ChatSettingsBar
+          key={formRound}
           agentId={agentId}
           threadId={threadId}
           fields={settingFields}
@@ -389,7 +419,8 @@ export function Conversation({
         loadingHistory={loadingHistory}
         agentName={agentName}
         agentDescription={agentDescription}
-        starters={starters}
+        starters={mustFill ? undefined : starters}
+        startForm={form && <StartForm agentId={agentId} fields={form} onStart={startFromForm} />}
         feedback={feedback}
         feedbackReasons={feedbackReasons}
         onRate={rateReply}
@@ -436,7 +467,7 @@ export function Conversation({
           <p>{agentName} is turned off.</p>
           <TurnOnButton agentId={agentId} />
         </div>
-      ) : (
+      ) : mustFill ? null : (
         <ChatInput draftKey={`agent-chat.draft.${threadId}`} onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
       )}
       </div>

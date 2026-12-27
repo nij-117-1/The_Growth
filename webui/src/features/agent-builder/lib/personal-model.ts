@@ -3,6 +3,8 @@
  * Personal agents: a user's own instructions and model settings, seen only by
  * them. Their only tools are the canvas ones, when a chat has a canvas. These replaced the old chat personas. Pure.
  */
+import { cleanStartForm, startFormProblem, type FormField } from "./start-form";
+
 export interface PersonalAgent {
   /** Starts with "my-", which no saved or prebuilt agent does. */
   id: string;
@@ -17,6 +19,8 @@ export interface PersonalAgent {
   /** 0 leaves it to the provider. */
   maxTokens: number;
   starters: string[];
+  /** Asked before a new chat starts. */
+  startForm?: FormField[];
   /** Reads each finished reply aloud. */
   autoSpeak: boolean;
   /** New chats start with a canvas. Each chat can switch it. */
@@ -57,6 +61,7 @@ export const EMPTY_PERSONAL_DRAFT: PersonalDraft = {
   topP: 1,
   maxTokens: 0,
   starters: [],
+  startForm: [],
   autoSpeak: false,
   canvas: false,
   chatRoomEligible: false,
@@ -74,6 +79,7 @@ export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
     topP: persona.topP,
     maxTokens: persona.maxTokens,
     starters: persona.starters,
+    startForm: persona.startForm ?? [],
     autoSpeak: persona.autoSpeak,
     canvas: persona.canvas === true,
     chatRoomEligible: persona.chatRoomEligible === true || persona.persona === true,
@@ -100,6 +106,8 @@ export function personalFieldErrors(draft: PersonalDraft): PersonalFieldErrors {
   if (!Number.isInteger(draft.maxTokens) || draft.maxTokens < 0 || draft.maxTokens > PERSONAL_LIMITS.maxTokens) {
     errors.maxTokens = `Max tokens must be 0 (provider default) or a whole number up to ${PERSONAL_LIMITS.maxTokens}.`;
   }
+  const formProblem = startFormProblem(draft.startForm);
+  if (formProblem) errors.startForm = formProblem;
   return errors;
 }
 
@@ -130,6 +138,7 @@ function cleanDraft(draft: PersonalDraft): PersonalDraft {
     topP: Math.round(draft.topP * 100) / 100,
     maxTokens: Math.round(draft.maxTokens),
     starters: cleanStarters(draft.starters),
+    startForm: cleanStartForm(draft.startForm),
     autoSpeak: draft.autoSpeak === true,
     canvas: draft.canvas === true,
     persona: draft.persona === true,
@@ -188,6 +197,7 @@ export function normalizePersonalAgents(value: unknown): PersonalAgent[] {
         topP: number(raw.topP, 1),
         maxTokens: number(raw.maxTokens, 0),
         starters,
+        startForm: cleanStartForm(raw.startForm),
         autoSpeak: raw.autoSpeak === true,
         canvas: raw.canvas === true,
         chatRoomEligible: raw.chatRoomEligible === true || raw.persona === true,

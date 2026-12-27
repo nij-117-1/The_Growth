@@ -32,6 +32,13 @@ interface Picked {
 }
 
 const KIND_LABEL: Record<RoomAgentOption["kind"], string> = { starter: "Starter", persona: "Persona", agent: "Agent" };
+type KindFilter = "all" | RoomAgentOption["kind"];
+const KIND_FILTERS: { value: KindFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "persona", label: "Personas" },
+  { value: "starter", label: "Starters" },
+  { value: "agent", label: "Agents" },
+];
 const MODE_HELP: Record<TurnMode, string> = {
   router: "A small model reads the talk and picks who speaks next, or hands you the floor when you are needed.",
   random: "Each agent speaks in a random order, never twice in a row. No model is used to pick.",
@@ -50,14 +57,22 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
   const [userTask, setUserTask] = useState(room?.user.task ?? "");
   const [picked, setPicked] = useState<Picked[]>(() => (room?.participants ?? []).map((p) => ({ id: p.id, task: p.task })));
   const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+  const counts = useMemo(() => {
+    const byKind = { all: options.length, persona: 0, agent: 0, starter: 0 };
+    for (const o of options) byKind[o.kind] += 1;
+    return byKind;
+  }, [options]);
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return options.filter((o) => !q || o.name.toLowerCase().includes(q) || o.about.toLowerCase().includes(q));
-  }, [options, search]);
+    return options.filter(
+      (o) => (kindFilter === "all" || o.kind === kindFilter) && (!q || o.name.toLowerCase().includes(q) || o.about.toLowerCase().includes(q)),
+    );
+  }, [options, search, kindFilter]);
   const full = picked.length >= LIMITS.participants;
   const isPicked = (id: string) => picked.some((p) => p.id === id);
 
@@ -169,12 +184,35 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
           />
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-1 rounded-md border p-1">
+            {KIND_FILTERS.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                size="sm"
+                variant={kindFilter === option.value ? "secondary" : "ghost"}
+                aria-pressed={kindFilter === option.value}
+                className="h-9 md:h-7"
+                onClick={() => setKindFilter(option.value)}
+              >
+                {option.label} <span className="text-muted-foreground">{counts[option.value]}</span>
+              </Button>
+            ))}
+          </div>
+          <Link href="/agent-builder/setup?view=personas" className="text-sm underline-offset-4 hover:underline">
+            Manage personas
+          </Link>
+        </div>
+
         {options.length === 0 ? (
           <p className="rounded-md border p-4 text-sm text-muted-foreground">
             No agents can join rooms yet. Tick &quot;Can join chat rooms&quot; on an agent, or create a persona of your own.
           </p>
         ) : visible.length === 0 ? (
-          <p className="rounded-md border p-4 text-sm text-muted-foreground">No agent matches &quot;{search}&quot;.</p>
+          <p className="rounded-md border p-4 text-sm text-muted-foreground">
+            {search ? `No agent matches "${search}".` : "No agents in this group yet."}
+          </p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2" aria-label="Agents you can add">
             {visible.map((option) => {
@@ -190,7 +228,7 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
                         <span className="truncate">{option.name}</span>
                         <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">{KIND_LABEL[option.kind]}</span>
                       </span>
-                      {option.about && <span className="block truncate text-muted-foreground">{option.about}</span>}
+                      {option.about && <span className="line-clamp-2 block text-muted-foreground">{option.about}</span>}
                     </span>
                   </label>
                 </li>

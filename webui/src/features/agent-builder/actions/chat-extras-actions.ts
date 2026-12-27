@@ -10,6 +10,7 @@ import { findOwnedThread, saveThreadConcepts, saveThreadSettings } from "../lib/
 import { extractKeyConcepts } from "../lib/key-concepts";
 import { getThreadMemory } from "../lib/mastra-runtime";
 import { resolveAgent } from "../lib/resolve-agent";
+import { chatFields } from "../lib/start-form";
 import { findPrebuilt } from "../prebuilt/registry";
 
 export async function saveChatSettings(
@@ -18,7 +19,8 @@ export async function saveChatSettings(
   values: Record<string, string>,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { username } = await validateIdentity();
-  const fields = findPrebuilt(agentId)?.settings;
+  const config = await resolveAgent(agentId, username);
+  const fields = chatFields(findPrebuilt(agentId)?.settings, config?.startForm);
   if (!fields) return { ok: false, error: "This agent has no chat settings." };
   if (!(await findOwnedThread(agentId, threadId, username))) return { ok: false, error: "This conversation no longer exists." };
   try {

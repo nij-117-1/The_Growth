@@ -85,7 +85,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/linguistic/language-tester/challenge": ["Translate a real-life line and get it corrected.", "translation test language practice"],
 
   "/tools/food-diary": ["Log meals and supplements and see calories, vitamins and minerals.", "diet nutrition eating calories weight health"],
-  "/tools/spot-scam": ["Practise spotting scam messages.", "fraud phishing online safety suspicious"],
   "/tools/ask-ai": ["Practise asking an AI and checking its answer.", "prompt chatgpt artificial intelligence basics"],
   "/tools/recipe-finder/cookbook": ["Dishes you have made.", "cooking recipes food history"],
   "/tools/home-routine": ["A simple cleaning routine with a reminder.", "clean house chores tidy"],
