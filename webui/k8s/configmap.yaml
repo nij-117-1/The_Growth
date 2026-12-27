@@ -18,12 +18,5 @@ data:
   NEXT_TELEMETRY_DISABLED: "1"
   # Shared SearXNG (deploy/searxng). Same namespace-independent DNS name works from any namespace.
   SEARXNG_API_URL: "http://searxng.searxng.svc.cluster.local:8080"
-  # SSO header auth is off by default. Turn it on only when an auth proxy in front
-  # of the app sets the identity headers, because the app trusts them:
-  # SSO_HEADER_AUTH: "true"
-  # SSO_USER_HEADER: "x-authentik-username"
-  # SSO_EMAIL_HEADER: "x-authentik-email"
-  # SSO_GROUPS_HEADER: "x-authentik-groups"
-  #
   # NEXT_PUBLIC_* values are compiled in at image build time (see Dockerfile),
   # so they are not set here.

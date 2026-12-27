@@ -6,8 +6,8 @@
 #   scripts/share.sh --stop     stop what this script started
 #
 # Testers are listed in .share-testers, one per line:
-#   username:password[:group1,group2]      (no ':' inside passwords)
-# Each tester signs in with their own login, and their sessions stay separate.
+#   username:password      (no ':' inside passwords)
+# This login only opens the tunnel. Each tester then signs in to the app with their own account.
 #
 # Tunnel: uses cloudflared if installed, otherwise ssh to localhost.run (no install).
 # Traffic passes through the tunnel provider. Keep this terminal open while testing.
@@ -51,7 +51,7 @@ FORCE_BUILD=0
 # 1. Tester list. Created with one login on first run.
 if [[ ! -f "$TESTERS_FILE" ]]; then
   pw="$(head -c 64 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 14)"
-  printf '# username:password[:groups]   (no colons inside passwords)\ntester:%s\n' "$pw" > "$TESTERS_FILE"
+  printf '# username:password   (no colons inside passwords)\ntester:%s\n' "$pw" > "$TESTERS_FILE"
   chmod 600 "$TESTERS_FILE"
   echo "Created $TESTERS_FILE with one login: tester / $pw"
   echo "Add more testers to that file (one per line). Changes apply to new requests immediately."
@@ -125,7 +125,7 @@ echo
 echo "================================================================"
 echo "  Share link:  $url"
 echo "  Testers:     $(grep -v '^#' "$TESTERS_FILE" | grep . | cut -d: -f1 | paste -sd, -)"
-echo "  Sign in with the username and password from $TESTERS_FILE."
+echo "  Open with a login from $TESTERS_FILE, then sign in with an app account."
 echo "  Ctrl-C stops the tunnel, the gate and the app."
 echo "================================================================"
 echo

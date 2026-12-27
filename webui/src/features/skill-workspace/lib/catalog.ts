@@ -78,6 +78,27 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
     });
 }
 
+export interface CategorySection {
+  title: string;
+  count: number;
+  groups: { name: string; apps: CatalogEntry[] }[];
+}
+
+/** Apps already in catalogue order, split into their categories and the groups inside them. */
+export function byCategory(apps: CatalogEntry[]): CategorySection[] {
+  const sections = new Map<string, CategorySection>();
+  for (const app of apps) {
+    const section = sections.get(app.label) ?? { title: app.label, count: 0, groups: [] };
+    sections.set(app.label, section);
+    const name = app.group ?? "Apps";
+    const group = section.groups.at(-1);
+    if (group?.name === name) group.apps.push(app);
+    else section.groups.push({ name, apps: [app] });
+    section.count++;
+  }
+  return [...sections.values()];
+}
+
 /**
  * Apps a prebuilt agent has taken over. The app is gone from the list (its page now redirects to
  * the agent), and a board that saved it shows the agent instead, while that agent is switched on.

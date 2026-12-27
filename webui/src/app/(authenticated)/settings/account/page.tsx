@@ -11,15 +11,9 @@ import { Appearance } from "@/features/settings/appearance";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Account" };
 
-const SOURCES = {
-  local: "Username and password",
-  sso: "Single sign-on",
-  dev: "Development fallback (no sign-in)",
-};
-
 export default async function AccountPage() {
   const identity = await validateIdentity();
-  const account = identity.authSource === "local" ? await findUserByUsername(identity.username) : undefined;
+  const account = await findUserByUsername(identity.username);
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
@@ -40,8 +34,6 @@ export default async function AccountPage() {
           <dd className="break-all font-medium">{identity.username}</dd>
           <dt className="text-muted-foreground">Email</dt>
           <dd className="break-all font-medium">{identity.email}</dd>
-          <dt className="text-muted-foreground">Sign-in method</dt>
-          <dd className="font-medium">{SOURCES[identity.authSource]}</dd>
           <dt className="text-muted-foreground">Roles</dt>
           <dd>
             <span className="flex flex-wrap gap-1">
@@ -56,11 +48,7 @@ export default async function AccountPage() {
         </dl>
       </section>
 
-      {account ? (
-        <AccountSecurity />
-      ) : (
-        <FormMessage tone="info">Your password and sessions are managed outside this app.</FormMessage>
-      )}
+      <AccountSecurity />
       <Appearance />
     </div>
   );

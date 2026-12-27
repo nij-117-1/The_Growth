@@ -1,8 +1,10 @@
 # Sign-in, dashboard, settings and admin
 
+## Sign-in
+The only way in is a username and password, in development and production alike. There is no single sign-on and no fallback user.
+
 ## Before you deploy
-- **`JWT_SECRET` is required in production.** Without it, or with a placeholder, the server refuses to start (`src/instrumentation.ts`). That gives a clear error instead of a silent sign-out. Generate one with `openssl rand -hex 32`. Not checked when `SSO_HEADER_AUTH=true`.
-- **SSO needs `SSO_HEADER_AUTH=true`.** Identity headers are ignored in production otherwise. Turn it on only when a proxy sets them and the app cannot be reached around that proxy.
+- **`JWT_SECRET` is required in production.** Without it, or with a placeholder, the server refuses to start (`src/instrumentation.ts`). That gives a clear error instead of a silent sign-out. Generate one with `openssl rand -hex 32`.
 - **`TRUST_PROXY=true` turns on per-IP sign-in and registration limits.** Set it only behind a proxy that overwrites `X-Forwarded-For`. Otherwise a client can send any address and dodge the limit.
 
 ## Sessions
@@ -10,7 +12,6 @@
 - The session ends 7 days after sign-in, however often it was refreshed. Then the user signs in again.
 - Logout signs out only that browser. "Sign out everywhere" still ends all of the account's sessions.
 - A password set by an admin must be changed at the user's first sign-in.
-- Outside production, a visitor with no session still gets an admin fallback user. Do not expose a dev server to people you do not trust.
 
 ## Where things live
 - `src/features/identity/lib/auth-guard.ts`: who is asking. Every page and Server Action goes through it.
@@ -24,7 +25,6 @@ A new admin Server Action must check the role itself. A layout or page check doe
 - The user list, including password hashes, could be requested without signing in. It now requires an admin and never contains hashes.
 - Adding, editing and deleting pages had no permission check.
 - In production, a meaningless `auth_token` cookie produced an admin identity.
-- SSO headers were trusted even with SSO not switched on.
 - Sessions now re-read the account on each request, so deactivation, deletion, role changes and password resets take effect at once.
 - Sign-in logs no longer contain hash fragments or password check results.
 - A broken `users.json` is now an error. Before, it read as empty and the next write erased the accounts. Writes are atomic and queued.
@@ -36,7 +36,6 @@ A new admin Server Action must check the role itself. A layout or page check doe
 - Wrong username and wrong password give the same message. Account status is shown only after a correct password.
 - Passwords need 8 or more characters with upper case, lower case, a number and a symbol, checked on the server too. Existing passwords still work.
 - Registration has no "confirm password" field. A show/hide button replaces it.
-- The sign-in method screen is skipped in production when SSO is off.
 - Accounts that registered before this change show as "Inactive", not "Needs approval".
 
 ## Added

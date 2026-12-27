@@ -4,7 +4,6 @@ import bcrypt from 'bcrypt';
 import { findUserByUsername, updateUser } from '../lib/user-store';
 import { verifyPassword } from '../lib/password';
 import { setSessionCookie } from '../lib/jwt';
-import { setAuthMode } from '../lib/mode';
 import { limiters, loginKey } from '../lib/throttle';
 import { recordAudit } from '../lib/audit';
 import { clientIp } from '../lib/client-ip';
@@ -63,7 +62,6 @@ export async function loginUser(formData: FormData): Promise<LoginResult> {
 
     await updateUser(user.username, { failedLoginAttempts: 0, lastLoginAt: new Date().toISOString() });
     await setSessionCookie(user);
-    await setAuthMode('standard');
     return { success: true };
   } catch (error) {
     console.error('[AUTH] Sign-in failed:', error);

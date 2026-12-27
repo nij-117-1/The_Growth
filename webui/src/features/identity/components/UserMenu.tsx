@@ -22,22 +22,15 @@ interface UserMenuProps {
   identity: UserIdentity;
 }
 
-/**
- * UserMenu: Handles logout via Server Action for JWT mode 
- * or external redirect for SSO mode.
- */
+/** Account menu: profile, settings and sign out. */
 export function UserMenu({ identity }: UserMenuProps) {
   const [isPending, startTransition] = useTransition();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const initial = identity.username.charAt(0).toUpperCase();
 
-  // An SSO session belongs to the identity provider, so only its logout URL can end it.
-  const ssoLogout = identity.authSource === "sso" && identity.logoutUrl !== "#";
-
   const handleLogout = () => {
     startTransition(async () => {
-      if (ssoLogout) window.location.assign(identity.logoutUrl);
-      else await logoutUser();
+      await logoutUser();
     });
   };
 

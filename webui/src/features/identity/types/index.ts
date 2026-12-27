@@ -1,21 +1,15 @@
 // src/features/identity/types/index.ts
 /**
- * Core identity types supporting both Proxy Header Auth and JWT Session Auth.
+ * Core identity types for username and password sign-in.
  * UserIdentity is the universal interface consumed by the application.
  */
 
-/**
- * Represents the authenticated user identity returned by the auth guard.
- * Used universally across the app regardless of auth method (Proxy or JWT).
- */
+/** The signed-in user, as returned by the auth guard. */
 export interface UserIdentity {
   username: string;
   email: string;
   groups: string[];
-  logoutUrl: string;
-  /** How this request was authenticated. "dev" is the non-production fallback user. */
-  authSource: 'local' | 'sso' | 'dev';
-  /** Local accounts only: an admin set the password, so the user must choose their own first. */
+  /** An admin set the password, so the user must choose their own first. */
   mustChangePassword?: boolean;
 }
 

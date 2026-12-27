@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_PLACES, FOLDED_APPS, HIDDEN_APPS, OTHER_CATEGORY } from "../../navigation/lib/app-categories";
 import { pages } from "../../pages/data/pages";
-import { buildApps, withReplacements } from "./catalog";
+import { buildApps, byCategory, withReplacements } from "./catalog";
 import { appKey } from "./items";
 
 const all = buildApps(pages);
@@ -34,4 +34,11 @@ test("folded and hidden apps are not offered, and saved keys still resolve", () 
     assert.ok(!offered.has(href), href);
     if (hrefs.has(href)) assert.ok(byKey.has(appKey(href)), href);
   }
+});
+
+test("every offered app is in exactly one category card, in catalogue order", () => {
+  const sections = byCategory(apps);
+  assert.deepEqual(sections.map((section) => section.title), [...new Set(apps.map((app) => app.label))]);
+  assert.deepEqual(sections.flatMap((section) => section.groups.flatMap((group) => group.apps)), apps);
+  for (const section of sections) assert.equal(new Set(section.groups.map((group) => group.name)).size, section.groups.length);
 });

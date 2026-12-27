@@ -1,6 +1,5 @@
 # Public entry point. Assumes the NGINX ingress controller and TLS via cert-manager.
 # Change the host and ingressClassName for your cluster.
-# Put the SSO/auth proxy in front of this ingress if you use SSO_HEADER_AUTH.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

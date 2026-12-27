@@ -115,15 +115,15 @@ npm run hash-password -- "your-new-password"
 
 Store the output as the user's `passwordHash`. Put the output in quotes when it's in `.env` files.
 
-Set a strong `JWT_SECRET` (`openssl rand -hex 32`). In production the server refuses to start without it (unless `SSO_HEADER_AUTH=true`).
+Set a strong `JWT_SECRET` (`openssl rand -hex 32`). In production the server refuses to start without it.
 
 Sessions: the token lasts 15 minutes and refreshes every 10 minutes while a tab is open. The session ends 7 days after sign-in. Logout signs out only that browser. Passwords set by an admin must be changed at first sign-in. See `AUTH_ADMIN.md`.
 
 Set `TRUST_PROXY=true` only behind a proxy that overwrites `X-Forwarded-For`. It turns on per-IP sign-in and registration limits.
 
-### SSO behind a reverse proxy
+### First admin
 
-Set `SSO_HEADER_AUTH=true` only when the app is served behind a proxy that sets identity headers (Authentik, oauth2-proxy, etc.) and strips them from client requests. Otherwise anyone can forge the header. See the commented options in `.env.example`.
+The only way in is a username and password. New registrations are inactive with the role `user` until an admin activates them. On a fresh install, register, then edit that record in the user store: set `"active": true` and `"roles": ["admin"]`.
 
 ## Making it yours
 

@@ -53,5 +53,5 @@ export function safeNextPath(raw: string | null | undefined): string {
     return fallback;
   }
   const path = raw.split(/[?#]/)[0];
-  return path === "/login" || path === "/register" || path === "/select-mode" || path === "/" ? fallback : raw;
+  return path === "/login" || path === "/register" || path === "/" ? fallback : raw;
 }

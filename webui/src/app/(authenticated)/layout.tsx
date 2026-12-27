@@ -4,14 +4,13 @@
  * Fixed side-space constraints by switching from a fixed-width container to 
  * a fluid width container layout, allowing full horizontal responsiveness.
  */
-import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { questLook } from "@/features/activity-log/lib/settings";
 import { readQuestSettings } from "@/features/activity-log/lib/store";
 import { Navbar } from "@/features/navigation/components/Navbar";
 import { SidebarPreferenceProvider } from "@/components/layout/sidebar-preference";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
-import { isProduction, requireAccountReady, validateIdentity } from "@/features/identity/lib/auth-guard";
+import { requireAccountReady, validateIdentity } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
 import { getVoiceStatus } from "@/features/voice/lib/status";
 import { GlobalAlerts } from "@/features/tools/reminders/components/GlobalAlerts";
@@ -25,12 +24,7 @@ interface AuthenticatedLayoutProps {
 }
 
 export default async function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
-  // Outside production the guard falls back to a dev user, so still offer the sign-in choice
-  // to a browser that has not picked one.
   const cookieStore = await cookies();
-  if (!isProduction() && !cookieStore.has("auth_token") && !cookieStore.has("auth_mode")) {
-    redirect("/select-mode");
-  }
   // Lookups that don't depend on each other run together instead of one after another.
   const [, voice, { username }] = await Promise.all([
     requireAccountReady(),

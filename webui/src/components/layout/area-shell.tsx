@@ -3,7 +3,8 @@
 // src/components/layout/area-shell.tsx
 /**
  * Shared sidebar shell for every area (Learning, Practice, Linguistic, Tools, Admin).
- * Renders the sidebar from src/config/navigation-areas.ts and the page content beside it.
+ * A listed app gets its catalogue category's sidebar; other pages get the area's, from
+ * src/config/navigation-areas.ts. With neither, the page is shown without a sidebar.
  * The authenticated layout already pads the page, so this adds no padding of its own.
  * Long areas get a filter box. Below md the sidebar is hidden and the navbar drawer lists
  * the same links.
@@ -34,6 +35,7 @@ import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
 import { activeItemHref } from "@/features/navigation/lib/nav-index";
+import { categoryArea } from "@/features/navigation/lib/category-nav";
 import { AREAS, type AreaDefinition, type AreaId, type NavGroup, type NavItem } from "@/config/navigation-areas";
 import { SkillFocusBar, useSkillFocus } from "@/features/skill-workspace/components/SkillFocus";
 import { filterGroupsForFocus } from "@/features/skill-workspace/lib/focus";
@@ -110,9 +112,14 @@ function groupDivider(area: AreaDefinition, groups: NavGroup[], index: number) {
   return null;
 }
 
-export function AreaShell({ areaId, children }: { areaId: AreaId; children: React.ReactNode }) {
+export function AreaShell({ areaId, children }: { areaId?: AreaId; children: React.ReactNode }) {
   const pathname = usePathname();
-  const area = AREAS[areaId];
+  const area = categoryArea(pathname) ?? (areaId ? AREAS[areaId] : null);
+  return area ? <SidebarShell area={area}>{children}</SidebarShell> : children;
+}
+
+function SidebarShell({ area, children }: { area: AreaDefinition; children: React.ReactNode }) {
+  const pathname = usePathname();
   const preference = useSidebarPreference();
   // With a skill in focus, only the links for that skill's apps are listed.
   const focus = useSkillFocus();
@@ -154,7 +161,7 @@ export function AreaShell({ areaId, children }: { areaId: AreaId; children: Reac
           title={area.title}
           icon={area.icon}
           href={area.homeHref}
-          linkLabel={`${area.title}: open all tools`}
+          linkLabel={`${area.title}: see all apps`}
         />
         <SkillFocusBar />
         <SidebarSeparator />

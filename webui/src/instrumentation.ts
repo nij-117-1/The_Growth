@@ -11,8 +11,6 @@ const DEV_SECRET = "change-this-secret-in-production";
 export function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NODE_ENV !== "production") return;
-  // SSO deployments take identity from the proxy headers, so the local secret is not used for sign-in.
-  if (process.env.SSO_HEADER_AUTH === "true") return;
 
   const secret = process.env.JWT_SECRET;
   if (!secret || secret === DEV_SECRET || secret.startsWith("replace-with")) {

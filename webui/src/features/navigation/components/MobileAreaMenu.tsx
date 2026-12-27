@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { isAreaCurrent, visibleAreaLinks } from "../lib/area-links";
 import { activeItemHref, areaGroups, SETTINGS_GROUPS, type SearchEntry } from "../lib/nav-index";
 import { usePins } from "../hooks/usePins";
+import { categoryArea } from "../lib/category-nav";
 import { readRecentRoutes } from "../lib/recent-routes";
 
 const ROW =
@@ -72,7 +73,10 @@ export function MobileAreaMenu({ isAdmin, entries, onNavigate }: MobileAreaMenuP
   const { pins } = usePins();
   const pinned = pins.filter((pin) => entries.some((entry) => entry.href === pin.href));
   const area = links.find((link) => isAreaCurrent(pathname, link));
-  const groups = areaGroups(area, isAdmin);
+  // A listed app shows its category's links, the same as the sidebar.
+  const category = categoryArea(pathname);
+  const groups = category?.groups ?? areaGroups(area, isAdmin);
+  const sectionTitle = category?.title ?? area?.label;
   const settings = SETTINGS_GROUPS[0].items;
   const current = activeItemHref(pathname, [...groups.flatMap((group) => group.items), ...settings]);
   // Read once: the drawer body mounts each time it opens, always on the client.
@@ -118,8 +122,8 @@ export function MobileAreaMenu({ isAdmin, entries, onNavigate }: MobileAreaMenuP
 
       {!phone && areaNav}
 
-      {area && groups.length > 0 && (
-        <Section title={`In ${area.label}`} className={phone && pinned.length === 0 ? "border-t-0 pt-0" : undefined}>
+      {groups.length > 0 && (
+        <Section title={`In ${sectionTitle}`} className={phone && pinned.length === 0 ? "border-t-0 pt-0" : undefined}>
           <Accordion
             type="multiple"
             defaultValue={groups
@@ -149,7 +153,7 @@ export function MobileAreaMenu({ isAdmin, entries, onNavigate }: MobileAreaMenuP
       )}
 
       {phone && (
-        <Section title="Areas" className={(area && groups.length > 0) || pinned.length > 0 ? undefined : "border-t-0 pt-0"}>
+        <Section title="Areas" className={groups.length > 0 || pinned.length > 0 ? undefined : "border-t-0 pt-0"}>
           {areaNav}
         </Section>
       )}

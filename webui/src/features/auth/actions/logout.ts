@@ -1,7 +1,6 @@
 'use server';
 
 import { clearTokenCookie, getTokenFromCookie } from '../lib/jwt';
-import { clearAuthMode } from '../lib/mode';
 import { findUserByUsername, updateUser } from '../lib/user-store';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -24,11 +23,10 @@ async function revokeCurrentSession(): Promise<void> {
   }
 }
 
-/** Revokes this session, clears the session and mode cookies, drops cached pages, then shows the sign-in page. */
+/** Revokes this session, clears the session cookie, drops cached pages, then shows the sign-in page. */
 export async function logoutUser(): Promise<never> {
   await revokeCurrentSession();
   await clearTokenCookie();
-  await clearAuthMode();
   revalidatePath('/', 'layout');
   redirect('/login?reason=signed-out');
 }

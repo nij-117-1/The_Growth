@@ -15,7 +15,6 @@ export type AccountResult = { success: true } | { success: false; error: string;
 
 async function currentUser(): Promise<UserRecord | null> {
   const identity = await validateIdentity();
-  if (identity.authSource !== 'local') return null;
   return (await findUserByUsername(identity.username)) ?? null;
 }
 

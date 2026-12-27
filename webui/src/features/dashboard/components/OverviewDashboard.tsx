@@ -1,5 +1,5 @@
 /**
- * The Overview (classic) dashboard: greeting, continue where you left off, quick actions, area cards, settings.
+ * The Overview (classic) dashboard: greeting, continue where you left off, quick actions, apps by goal, settings.
  * The authenticated layout already provides <main> and page padding.
  */
 import { Suspense } from "react";
@@ -18,10 +18,12 @@ import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
 import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
-import { HubGrid } from "@/features/dashboard/components/HubGrid";
+import { CategoryGrid } from "@/features/dashboard/components/CategoryGrid";
 import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
 import { PendingTasksSection } from "@/features/dashboard/components/PendingTasksSection";
-import { HUBS, SETTINGS_LINKS, hubPages } from "@/features/dashboard/lib/hubs";
+import { PLACES, SETTINGS_LINKS } from "@/features/dashboard/lib/hubs";
+import { listWorkspaceAgents } from "@/features/skill-workspace/lib/agents";
+import { buildAgents, buildApps, byCategory, withReplacements } from "@/features/skill-workspace/lib/catalog";
 import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
@@ -31,15 +33,20 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
   const identity = await validateIdentity();
   const isAdmin = hasAdminRole(identity.groups);
 
-  let pages: { href: string }[] = [];
+  let pages: Awaited<ReturnType<typeof getPages>> = [];
   try {
     pages = await getPages();
   } catch (error) {
     console.error("[Dashboard] Error loading pages:", error);
   }
 
-  const visibleHubs = HUBS.filter((hub) => !hub.adminOnly || isAdmin);
-  const totalTools = visibleHubs.reduce((sum, hub) => sum + hubPages(hub, pages).length, 0);
+  // The same list as "By skill": an app is left out when a switched-on agent has taken it over.
+  const agents = await listWorkspaceAgents(identity.username).catch((error) => {
+    console.error("[Dashboard] Could not load agents:", error);
+    return [];
+  });
+  const { apps } = withReplacements(buildApps(pages), buildAgents(agents));
+  const categories = byCategory(apps);
   const masterSubject = (await getMasterSubjectScope(identity.username)).subject;
   const today = dateKey(new Date());
   // A failed read shows as missing data on the dashboard, not as a broken page.
@@ -47,7 +54,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
     loadDashboardPromises(identity.username),
     loadDashboardTasks(identity.username, Number.MAX_SAFE_INTEGER),
     readAnnouncement(),
-    identity.authSource === "local" ? findUserByUsername(identity.username) : undefined,
+    findUserByUsername(identity.username),
     resolveProfile(identity.username, null).catch(() => null),
     isAdmin ? getUsers().catch(() => null) : null,
   ]);
@@ -62,7 +69,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
         <p className="text-muted-foreground">
           Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.{" "}
-          {totalTools} tools across {visibleHubs.length} areas.
+          {apps.length} apps in {categories.length} categories.
         </p>
         <p className="text-sm text-muted-foreground">
           {masterSubject ? (
@@ -109,7 +116,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
         <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
       </div>
 
-      <HubGrid hubs={visibleHubs} pages={pages} />
+      <CategoryGrid categories={categories} places={PLACES.filter((place) => !place.adminOnly || isAdmin)} />
 
       <section aria-labelledby="settings-heading">
         <h2 id="settings-heading" className="mb-3 flex items-center gap-2 text-lg font-semibold">

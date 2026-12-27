@@ -17,12 +17,6 @@ services:
         # Public values are baked into the browser bundle at build time.
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
         NEXT_PUBLIC_APP_MODE: ${NEXT_PUBLIC_APP_MODE:-}
-        NEXT_PUBLIC_CLIENT_ID: ${NEXT_PUBLIC_CLIENT_ID:-}
-        NEXT_PUBLIC_LOCAL_OIDC_URL: ${NEXT_PUBLIC_LOCAL_OIDC_URL:-}
-        NEXT_PUBLIC_LOGOUT_URL: ${NEXT_PUBLIC_LOGOUT_URL:-}
-        NEXT_PUBLIC_AUTH_USER_HEADER: ${NEXT_PUBLIC_AUTH_USER_HEADER:-}
-        NEXT_PUBLIC_AUTH_EMAIL_HEADER: ${NEXT_PUBLIC_AUTH_EMAIL_HEADER:-}
-        NEXT_PUBLIC_AUTH_GROUPS_HEADER: ${NEXT_PUBLIC_AUTH_GROUPS_HEADER:-}
     image: growth-webui:latest
     container_name: growth-webui
     env_file:

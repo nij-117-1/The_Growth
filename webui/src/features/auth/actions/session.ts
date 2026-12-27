@@ -9,11 +9,7 @@ import { getTokenFromCookie, setSessionCookie } from '../lib/jwt';
  * Returns ok: false when the session is no longer valid (the browser should sign in again).
  */
 export async function refreshSession(): Promise<{ ok: boolean }> {
-  const session = await getSession();
-  if (!session) return { ok: false };
-
-  // SSO identity is managed by the proxy, so there is no local token to refresh.
-  if (session.authSource !== 'local') return { ok: true };
+  if (!(await getSession())) return { ok: false };
 
   const token = await getTokenFromCookie();
   if (!token) return { ok: false };

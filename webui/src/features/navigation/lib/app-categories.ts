@@ -12,12 +12,15 @@ type Item = string | readonly [href: string, title: string];
 
 interface Category {
   title: string;
+  /** One line shown on the category card. */
+  about: string;
   apps: Partial<Record<AppGroup, readonly Item[]>>;
 }
 
 export const APP_CATEGORIES: readonly Category[] = [
   {
     title: "Think",
+    about: "Logic, patterns, focus and judgement",
     apps: {
       "Start here": [["/gym/think", "Think Drills"], "/practice/puzzle", "/gym/think/bias"],
       Learn: ["/gym/think/maths"],
@@ -30,6 +33,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Communicate",
+    about: "Speak, persuade and handle hard talks",
     apps: {
       "Start here": ["/practice/clarity-trainer", "/practice/extempore", "/people/hard-talk"],
       Practise: [
@@ -40,6 +44,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Language",
+    about: "Learn a language by using it",
     apps: {
       "Start here": [["/linguistic/today", "Daily Language Lesson"], "/linguistic/words", ["/linguistic/everyday", "Everyday Phrases"]],
       Learn: [
@@ -55,6 +60,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Create",
+    about: "Ideas, stories, art and music",
     apps: {
       "Start here": [["/gym/create", "Creative Exercises"], "/gym/create/idea-gym", ["/gym/studio", "Craft Studios"]],
       Practise: [
@@ -67,6 +73,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Learn",
+    about: "Plan and understand a subject",
     apps: {
       "Start here": [["/learning/roadmap", "Study Plan"], "/learning/adaptive-tutor", "/learning/key-points"],
       Learn: [
@@ -80,6 +87,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Remember",
+    about: "Make what you learn stay",
     apps: {
       "Start here": [["/learning/memory-revision", "Spaced Revision"], ["/gym/memory", "Memory Drills"], "/gym/memory/palace"],
       Practise: ["/learning/memory-helper", "/learning/memory-questions"],
@@ -88,6 +96,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Test yourself",
+    about: "Check what you really know",
     apps: {
       "Start here": ["/practice/mcq", "/practice/grader", "/path/mastery"],
       Practise: ["/practice/theoretical", "/learning/challenges"],
@@ -97,6 +106,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Wellbeing",
+    about: "Feelings, sleep, movement and food",
     apps: {
       "Start here": [["/gym/feel", "Feeling Exercises"], "/gym/feel/stress", ["/body", "Body Basics"]],
       Practise: [
@@ -109,6 +119,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Work and money",
+    about: "Jobs, interviews and budgets",
     apps: {
       "Start here": ["/career", ["/career/cv", "CV Builder"], ["/money", "Money First Step"]],
       Learn: ["/career/choose", ["/money/practice", "Money Practice Month"]],
@@ -118,6 +129,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Organise",
+    about: "Tasks, schedule, notes and reviews",
     apps: {
       "Start here": ["/tasks", "/tasks/daily-schedule", "/notes"],
       Check: ["/growth/review", "/growth/log"],
@@ -129,6 +141,7 @@ export const APP_CATEGORIES: readonly Category[] = [
   },
   {
     title: "Utilities",
+    about: "Search, diagrams, files and speech",
     apps: {
       "Start here": ["/tools/web-search", "/tools/diagram", "/tools/vision"],
       Tools: [

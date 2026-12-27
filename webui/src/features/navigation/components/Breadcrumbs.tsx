@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { locate } from "../lib/nav-index";
+import { locatePage } from "../lib/category-nav";
 import { usePageTitle } from "./page-title-context";
 
 const LINK = "inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11";
@@ -18,7 +18,7 @@ export function Breadcrumbs() {
   const pathname = usePathname();
   const { title } = usePageTitle();
   // Admin-only entries are only matched on admin URLs, which the server already guards.
-  const { area, item } = locate(pathname, true);
+  const { area, item } = locatePage(pathname, true);
   if (!area || !item || pathname === item.href) return null;
 
   const segment = pathname.slice(pathname.lastIndexOf("/") + 1);

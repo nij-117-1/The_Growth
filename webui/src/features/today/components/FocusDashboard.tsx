@@ -34,7 +34,7 @@ export async function FocusDashboard({ denied }: { denied: boolean }) {
   const [{ signals, goal, week }, announcement, account] = await Promise.all([
     loadToday(identity.username, new Date()),
     readAnnouncement(),
-    identity.authSource === "local" ? findUserByUsername(identity.username) : undefined,
+    findUserByUsername(identity.username),
   ]);
   const { items, next } = buildToday(signals);
   const quest = (await readQuestSettings(identity.username)).system;
