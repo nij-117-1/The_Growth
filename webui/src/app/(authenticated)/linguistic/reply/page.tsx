@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ReplyPage } from "@/features/linguistic/reply/components/ReplyPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Reply Helper | Linguistic",
-  description: "Understand a message or form and answer it.",
-};
-
-export default function ReplyRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Reply Helper" />
-      <ReplyPage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-helper");
 }

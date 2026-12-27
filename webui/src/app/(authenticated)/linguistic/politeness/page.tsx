@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { PolitenessPage } from "@/features/linguistic/politeness/components/PolitenessPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Politeness | Linguistic",
-  description: "Say one thing to a friend, a stranger and your manager.",
-};
-
-export default function PolitenessRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Politeness" />
-      <PolitenessPage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-helper");
 }

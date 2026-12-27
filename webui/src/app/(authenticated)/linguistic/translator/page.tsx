@@ -1,17 +1,6 @@
-import { Metadata } from "next";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { TranslatorPage } from "@/features/linguistic/translator/components/pages/TranslatorPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Translator | Linguistic",
-  description: "Translate between your two languages, listen, learn the key phrases, and practise.",
-};
-
-export default function TranslatorRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Translator" />
-      <TranslatorPage />
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-helper");
 }

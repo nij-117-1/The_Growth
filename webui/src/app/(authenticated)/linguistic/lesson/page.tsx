@@ -1,20 +1,6 @@
-import { Metadata } from "next";
-import { ToolSessions } from "@/features/sessions/components/tool-sessions";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { LessonTutorPage } from "@/features/linguistic/lesson/components/pages/LessonTutorPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Lesson Tutor | Linguistic",
-  description: "Learn one language point in short steps: an AI tutor explains, asks, and corrects you.",
-};
-
-export default function LessonRoutePage() {
-  return (
-    <>
-      <SetPageTitle title="Lesson Tutor" />
-      <ToolSessions toolId="linguistic.lesson" label="lesson" picker>
-        <LessonTutorPage />
-      </ToolSessions>
-    </>
-  );
+/** The tool now lives in Chat as an agent. */
+export default function Page() {
+  redirect("/chat/agents?agent=builtin-language-tutor");
 }

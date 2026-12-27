@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Phrase } from "@/features/linguistic/reply/components/Phrase";
+import { Phrase } from "@/features/linguistic/shared/components/Phrase";
 import type { SnapResult } from "../lib/snap";
 
 function Terms({ title, terms, language }: { title: string; terms: SnapResult["words"]; language: string }) {

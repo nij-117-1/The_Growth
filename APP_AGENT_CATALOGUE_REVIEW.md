@@ -160,14 +160,14 @@ Agents can now ask a start form. These apps are replaced by agents and removed f
 | MCQ Test | `/linguistic/language-tester` | Keep | Language Practice (hub) |
 | Challenge | `/linguistic/language-tester/challenge` | Merge | Language Practice |
 | Fill in the Blank | `/linguistic/language-tester/fib` | Merge | Language Practice |
-| Lesson Tutor | `/linguistic/lesson` | Agent | Language Tutor |
+| Lesson Tutor | `/linguistic/lesson` | Merged: form (topic and level) | Language Tutor |
 | Numbers | `/linguistic/numbers` | Merge | Listen and Sounds |
 | Overheard | `/linguistic/overheard` | Merge | Real Places |
 | Patterns | `/linguistic/patterns` | Merge | Language Practice |
 | Poet Engine | `/linguistic/poet-engine` | Agent | Language Tutor |
-| Politeness | `/linguistic/politeness` | Agent | Language Tutor |
-| Reply | `/linguistic/reply` | Agent | Language Tutor |
-| Rewriter | `/linguistic/rewriter` | Agent | Language Tutor |
+| Politeness | `/linguistic/politeness` | Merged: form | Language Helper |
+| Reply Helper | `/linguistic/reply` | Merged: form | Language Helper |
+| Rewriter | `/linguistic/rewriter` | Merged: form (text, goal, tone) | Writer |
 | Chat | `/linguistic/roleplay` | Agent | Language Tutor |
 | Roles | `/linguistic/roleplay/roles` | Merge | Language Tutor roleplay settings |
 | Sentence of the Day | `/linguistic/sentence-of-the-day` | Merge | My Words (daily discovery tab) |
@@ -175,7 +175,7 @@ Agents can now ask a start form. These apps are replaced by agents and removed f
 | Sounds & Script | `/linguistic/sounds` | Keep | Listen and Sounds (hub) |
 | Story | `/linguistic/story` | Merge | Language Practice |
 | Today | `/linguistic/today` | Keep | Language Today (hub) |
-| Translator | `/linguistic/translator` | Agent | Language Tutor |
+| Translator | `/linguistic/translator` | Merged: form | Language Helper |
 | Word Family | `/linguistic/word-family` | Agent | Language Tutor |
 | Word of the Day | `/linguistic/word-of-the-day` | Merge | My Words (daily discovery tab) |
 | My Words | `/linguistic/words` | Keep | My Words (hub) |

@@ -1,6 +1,6 @@
 /** Registry of the Trainer and the engines. Used by the Linguistic sidebar and hub. */
 import {
-  Blocks, Camera, CalendarCheck, Ear, Globe2, Hash, Landmark, Mail, Map as MapIcon, Network, BookOpen, AudioLines,
+  Blocks, Camera, CalendarCheck, Ear, Globe2, Hash, Map as MapIcon, Network, BookOpen, AudioLines,
 } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
@@ -26,8 +26,6 @@ export const foundationTools: LearningTool[] = [
 export const dailyLifeTools: LearningTool[] = [
   tool("snap", "Snap and Learn", "Snap", "Photograph a sign, menu, label or bill and learn what it says.", Camera, AMBER),
   tool("overheard", "Overheard", "Overheard", "Listen to an announcement or shop talk and decide what to do.", Ear, AMBER),
-  tool("reply", "Reply Helper", "Reply", "Understand a message or form and answer it.", Mail, AMBER),
-  tool("politeness", "Politeness", "Politeness", "Say one thing to a friend, a stranger and your manager.", Landmark, AMBER),
 ];
 
 export const exploreTools: LearningTool[] = [

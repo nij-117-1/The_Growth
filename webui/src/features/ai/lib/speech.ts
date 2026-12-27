@@ -7,6 +7,7 @@
  */
 import "server-only";
 import { resolveProfile } from "./llm";
+import { readCachedSpeech, writeCachedSpeech, type SpeechClip } from "./speech-cache";
 import { getUserState, revealApiKey, type SpeechKind } from "./store";
 
 export interface SpeechConnection {
@@ -94,19 +95,21 @@ export function pcmToWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
-export interface SpeechClip {
-  bytes: Buffer;
-  mimeType: string;
-}
+export type { SpeechClip };
 
-/** Turns text into audio with the user's text-to-speech endpoint. */
+/** Turns text into audio with the user's text-to-speech endpoint. Recent repeats come from the cache. */
 export async function synthesizeForUser(username: string, text: string, voice?: string): Promise<SpeechClip> {
   const connection = await resolveSpeechConnection(username, "tts");
   const url = endpoint(connection.baseUrl, "audio/speech");
+  const spokenVoice = voice?.trim() || connection.voice;
+  const cacheKey = { username, baseUrl: connection.baseUrl, model: connection.model, voice: spokenVoice, text };
+  const cached = await readCachedSpeech(cacheKey);
+  if (cached) return cached;
+
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${connection.apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: connection.model, input: text, voice: voice?.trim() || connection.voice }),
+    body: JSON.stringify({ model: connection.model, input: text, voice: spokenVoice }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -121,11 +124,15 @@ export async function synthesizeForUser(username: string, text: string, voice?: 
   }
   if (bytes.length === 0) throw new Error("The model returned an empty audio file. Try again.");
 
+  let clip: SpeechClip;
   if (contentType.includes("pcm")) {
     const rate = Number(/rate=(\d+)/.exec(contentType)?.[1] ?? 24000);
-    return { bytes: pcmToWav(bytes, rate), mimeType: "audio/wav" };
+    clip = { bytes: pcmToWav(bytes, rate), mimeType: "audio/wav" };
+  } else {
+    clip = { bytes, mimeType: contentType.split(";")[0].trim() || "audio/mpeg" };
   }
-  return { bytes, mimeType: contentType.split(";")[0].trim() || "audio/mpeg" };
+  await writeCachedSpeech(cacheKey, clip);
+  return clip;
 }
 
 /**

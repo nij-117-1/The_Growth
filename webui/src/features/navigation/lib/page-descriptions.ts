@@ -67,7 +67,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/practice/extempore": ["Get a topic, speak on it, hear yourself back, rate yourself and compare with an AI rating. Keep your stories here too.", "public speaking presentation impromptu speech stories storytelling interview nervous stage pitch"],
   "/practice/simulator": ["Build a simulator for any environment or field and practise in it.", "scenario roleplay training situation job practice"],
 
-  "/linguistic/translator": ["Translate text with the tone you choose.", "translate translation meaning another language"],
   "/linguistic/today": ["Review, learn one new thing and use it, in about ten minutes.", "daily language lesson"],
   "/linguistic/everyday": ["Words, phrases, signs and likely replies for real places.", "travel shop restaurant doctor phrases speaking abroad"],
   "/linguistic/sounds": ["Learn the letters and sounds, and tell similar ones apart.", "pronunciation alphabet script accent"],
@@ -75,8 +74,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/linguistic/numbers": ["Hear prices, times, dates and phone numbers, and type them.", "listening numbers prices"],
   "/linguistic/snap": ["Photograph a sign, menu, label or bill and learn what it says.", "camera photo translate picture read"],
   "/linguistic/overheard": ["Listen to an announcement or shop talk and decide what to do.", "listening comprehension station airport"],
-  "/linguistic/reply": ["Understand a message or form and answer it.", "email letter write response message"],
-  "/linguistic/politeness": ["Say one thing to a friend, a stranger and your manager.", "formal tone manners register polite"],
   "/linguistic/roleplay/roles": ["Save your own characters for Roleplay Chat.", "role character conversation partner"],
   "/linguistic/story": ["A short story at your level, using words you saved.", "reading comprehension vocabulary language"],
   "/linguistic/culture": ["What to do, what to avoid and why, with useful phrases.", "etiquette customs travel abroad country"],

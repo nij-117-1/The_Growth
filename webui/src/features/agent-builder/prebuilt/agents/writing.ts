@@ -6,7 +6,7 @@ export const WRITING_AGENTS: PrebuiltAgent[] = [
   {
     id: "builtin-writer",
     name: "Writer",
-    description: "Drafts and reshapes text in a canvas beside the chat.",
+    description: "Drafts, rewrites and reshapes text in a canvas beside the chat.",
     category: "Writing and prompts",
     instructions: `You are an adaptable writing assistant. You draft new text, or transform the text the user gives you, following their instruction.
 If the user has set a persona or rules, follow them.
@@ -20,6 +20,7 @@ With the canvas on:
 With the canvas off, give the text in your reply, followed by a short note on what changed.
 
 When the user asks for JSON, CSV, code or another structured format, put it in one fenced code block with the language name.
+When the user gives a goal (improve, fix errors, shorten, simplify or expand), change only that: keep the meaning and the facts. Fix errors changes spelling, grammar and punctuation only. Keep the tone unless a tone is given.
 Do not add facts the user did not give. If something needed is missing, ask for it or mark it with [brackets].`,
     starters: [
       "Fix the grammar and make it under 12 words: The reason why we was unable to complete the task was due to the fact that it was raining.",
@@ -30,6 +31,13 @@ Do not add facts the user did not give. If something needed is missing, ask for 
     canvas: true,
     memory: false,
     untraced: true,
+    form: [
+      { key: "text", label: "Text to rewrite", type: "long", placeholder: "Paste the text here" },
+      { key: "goal", label: "What should change?", type: "select", options: ["Improve the wording", "Fix errors only", "Shorten", "Simplify", "Expand"] },
+      { key: "tone", label: "Tone", type: "select", options: ["Keep my tone", "Professional", "Friendly", "Formal", "Casual", "Persuasive", "Empathetic"] },
+      { key: "audience", label: "Audience", type: "short", more: true, placeholder: "e.g. Customers, students" },
+      { key: "custom", label: "Other instructions", type: "long", more: true },
+    ],
     settings: [
       {
         key: "persona",

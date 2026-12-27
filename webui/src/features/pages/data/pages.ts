@@ -64,36 +64,12 @@ export const pages: Page[] = [
     tags: ["linguistic", "word", "language", "vocabulary", "education"]
   },
   {
-    id: "translator",
-    title: "Translator",
-    description: "Contextual translation with a chosen tone, reference material, and cultural notes.",
-    href: "/linguistic/translator",
-    category: "Education",
-    tags: ["linguistic", "translator", "translation", "language", "education"]
-  },
-  {
     id: "sentence-of-the-day",
     title: "Sentence of the Day",
     description: "Discover the daily featured sentence in a target language with grammar, culture, and variations.",
     href: "/linguistic/sentence-of-the-day",
     category: "Education",
     tags: ["linguistic", "sentence", "language", "grammar", "education"]
-  },
-  {
-    id: "rewriter",
-    title: "Rewriter",
-    description: "Rewrite text to improve quality, adjust tone, or change structure while preserving the original intent.",
-    href: "/linguistic/rewriter",
-    category: "Education",
-    tags: ["linguistic", "rewriter", "writing", "language", "education"]
-  },
-  {
-    id: "lesson",
-    title: "Lesson Tutor",
-    description: "Pick a topic and an AI tutor teaches it step by step, with check questions and feedback on your answers.",
-    href: "/linguistic/lesson",
-    category: "Education",
-    tags: ["linguistic", "lesson", "language", "learning", "education"]
   },
   {
     id: "poet-engine",
