@@ -85,10 +85,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/linguistic/language-tester/challenge": ["Translate a real-life line and get it corrected.", "translation test language practice"],
 
   "/tools/food-diary": ["Log meals and supplements and see calories, vitamins and minerals.", "diet nutrition eating calories weight health"],
-  "/tools/ask-ai": ["Practise asking an AI and checking its answer.", "prompt chatgpt artificial intelligence basics"],
-  "/tools/recipe-finder/cookbook": ["Dishes you have made.", "cooking recipes food history"],
-  "/tools/home-routine": ["A simple cleaning routine with a reminder.", "clean house chores tidy"],
-  "/tools/driving-log": ["Record supervised driving practice.", "learner driver car hours"],
   "/tools/trip-checklist": ["Get ready for a trip with a checklist.", "travel packing holiday journey"],
   "/tools/brain-dump": ["Put everything on your mind in one box, then search, tag and edit your notes.", "notes capture overwhelmed ideas jot"],
   "/tools/rss/manager": ["Set up the news feeds the RSS viewer reads.", "rss atom subscribe feeds"],

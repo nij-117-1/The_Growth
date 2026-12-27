@@ -25,7 +25,7 @@ const CASES: [string, ...string[]][] = [
   ["difficult conversation with my boss", "/people/hard-talk"],
   ["nervous about giving a presentation", "/practice/extempore"],
   ["translate a sentence", "/linguistic/translator"],
-  ["what should I cook tonight", "/tools/recipe-finder", "/tools/recipe-finder/cookbook"],
+  ["what should I cook tonight", "/tools/recipe-finder"],
   ["draw a diagram", "/tools/diagram"],
   ["remind me to call mum", "/tasks/reminders", "/tasks"],
   ["memorise a list for my exam", "/gym/memory/palace", "/learning/memory-helper"],

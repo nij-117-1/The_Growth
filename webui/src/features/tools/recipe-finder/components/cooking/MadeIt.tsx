@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { saveDishAction } from "../../cookbook/actions";
@@ -57,7 +56,7 @@ export function MadeIt({ name, total_time, steps }: { name: string; total_time: 
   };
 
   if (saved) {
-    return <p role="status" className="flex min-h-11 items-center gap-2 text-sm">Saved. <Link className="underline" href="/tools/recipe-finder/cookbook">Open my cookbook</Link></p>;
+    return <p role="status" className="flex min-h-11 items-center gap-2 text-sm">Saved.</p>;
   }
   if (!open) return <Button type="button" className="h-11" onClick={() => setOpen(true)}>I made it</Button>;
   return (

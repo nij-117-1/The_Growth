@@ -141,7 +141,6 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
               <FoodSafetyRules />
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" className="h-11"><Link href="/tools/recipe-finder">Find a recipe</Link></Button>
-                <Button asChild variant="outline" className="h-11"><Link href="/tools/recipe-finder/cookbook">My cookbook</Link></Button>
               </div>
             </div>
           )}

@@ -1,5 +1,5 @@
 /** Everyday practical-life tools. Used by the Tools sidebar and All page. */
-import { Car, House, Luggage, Sparkles, UtensilsCrossed } from "lucide-react";
+import { Luggage } from "lucide-react";
 import type { LearningTool } from "@/features/learning/lib/learning-tools";
 
 const tool = (href: string, title: string, shortTitle: string, description: string, icon: LearningTool["icon"]): LearningTool => ({
@@ -7,9 +7,5 @@ const tool = (href: string, title: string, shortTitle: string, description: stri
 });
 
 export const practicalTools: LearningTool[] = [
-  tool("/tools/ask-ai", "Ask AI well", "Ask AI well", "Write a better request and check the answer.", Sparkles),
-  tool("/tools/recipe-finder/cookbook", "My cookbook", "Cookbook", "Dishes you have cooked, with your notes.", UtensilsCrossed),
-  tool("/tools/home-routine", "Home routine", "Home routine", "A simple cleaning and home care routine.", House),
-  tool("/tools/driving-log", "Driving hours log", "Driving log", "Record supervised driving hours and skills.", Car),
   tool("/tools/trip-checklist", "Trip checklist", "Trip checklist", "What to sort out before you travel.", Luggage),
 ];
