@@ -1,0 +1,149 @@
+# App design standard and feature plan
+
+Status: draft v0.1. This is a living document. Each change is added to the change log at the end, with the date.
+
+Scope: the apps of the Growth app (learning, practice, gym, notes, tools and the other areas), the skills (master subjects) they belong to, the activity log, time on the app, and scoring.
+
+Out of scope: agents. Agents have their own standard in `AGENT_DESIGN_STANDARD.md`, and their features are listed in `AGENT_BUILDER_FEATURES.md`. This document refers to agents only where an app's data or scoring depends on them, and that is marked.
+
+## 1. Purpose
+
+Set one standard that every app follows, so that:
+
+- every app page looks professional and is checked for UI and UX before it ships,
+- every app has test cases that are generated and then validated,
+- the user can see which skill an app page belongs to, and how much time they spend on that skill and on each app,
+- effort and progress are scored in a way that is fair, explainable, and based on the activity log.
+
+## 2. Current state (checked in the code)
+
+What already exists:
+
+- **Activity log** (`webui/src/features/activity-log`): records completed work with a `key`, `day`, `area`, `proof` (`measured`, `session`, `self`), and an optional `masterSubjectId`. Shown as Classic or Quest view at `/growth/log`.
+- **XP and levels** (`activity-log/lib/xp.ts`): XP is calculated from the log when read, not stored. Values: measured 30, session 20, self 5 (self capped at 30 per day). Levels follow `50 * level * (level - 1)`.
+- **Skills** (master subjects): each user has their own skills. The skill workspace has focus, board, progress, and starter packs.
+- **Sessions** (`webui/src/features/sessions`): saved working sessions per tool. A possible base for linking time to a tool.
+
+What does not exist yet (gaps):
+
+- No time-on-app tracking. Nothing measures how long a user is on the app, on an app, or on a skill.
+- Scoring exists only for completed items recorded in the activity log. Time spent is not scored.
+- No app-level UI/UX review or test-case step is part of the build process.
+
+Not checked yet:
+
+- Whether app pages show the active skill in their header. This needs a look at the page headers before the badge rule in section 3.1 can be marked as a gap or as done.
+
+## 3. Standard for every app
+
+Each app page must pass these checks before it is marked ready.
+
+### 3.1 Identity and layout
+
+- The app's **title is the page header**, directly under the top navbar.
+- The **navbar shows the skill the page belongs to**, as a badge (for example "Skill: Python"). A page with no skill shows "General".
+- The header shows one line of purpose below the title.
+- Every page works on phone and desktop. Design for the desktop first, then adapt to the phone. Follow `ui-ux-design-review` for the layout and `mobile-responsive-audit` for phone checks.
+
+### 3.2 UI and UX validation (required)
+
+Run the `ui-ux-design-review` skill on each app page. Record the result in the review file.
+
+Minimum checks:
+
+- layout and hierarchy: the title, the skill badge, and the main action are easy to find,
+- states: empty (with a real example), loading, error, and success,
+- accessibility: WCAG 2.2 AA (labels, contrast, keyboard, focus),
+- AI trust: any AI output is labelled, and the page says what data goes to the model,
+- phone: no sideways scrolling, touch targets of at least 44px.
+
+Status for each page: `Pass`, `Partial`, or `Not checked`, with the file evidence.
+
+### 3.3 Test cases (required)
+
+For each app:
+
+1. Generate test cases with the `test-automation` skill (the testing skill in this app's skill list). Cover: the happy path, the skill rule (an item saved under one skill does not appear under another), the empty state, and the error path.
+2. Validate the cases: run them, and check that each case fails when the behaviour it checks is broken.
+3. Keep the cases next to the code (`*.test.ts`), written with `node:test`. The webui has no test script. Run a file from `webui/` with `node -e "require('jiti')(process.cwd())('./src/path/to/file.test.ts')"`, as `webui/AGENTS.md` says. For UI flows, use Playwright through `test-automation`.
+
+A feature is not ready until its cases pass and the UI review has no open `Missing` items.
+
+### 3.4 Data isolation
+
+- Every app record and every activity entry is stored per user (`username` from `validateIdentity()`).
+- Records are scoped to the active skill with `inMasterSubjectScope`. An item saved under one skill does not show under another, unless the app says it is shared.
+- Some data is shared across skills on purpose, such as the profile. Each app must say which of its data is shared, and why.
+
+## 4. Time on the app (proposed)
+
+Goal: know how long each user spends on the app, on each app, and on each skill, and show it in the activity log.
+
+Proposed behaviour:
+
+- **Measure:** while the tab is visible and the user is active, the browser sends a heartbeat about every 30 seconds. The server adds at most one interval per heartbeat, so a closed tab cannot inflate time.
+- **Idle cut-off:** no input for 2 minutes stops the clock.
+- **Skill and app:** time is tagged with the skill of the page (master subject) when there is one, and with the app. Pages with no skill go to "General".
+- **Log:** when a visit ends, or when the user comes back and signs in, the server writes one entry per skill per day with the total minutes. The key is `time:<skillId>:<day>`, so re-running it does not double-count. This uses the existing `recordActivity` store with the same key rules.
+- **Show:** the activity log shows total time, and time per skill and per app, per day and per week.
+- **Privacy:** store durations only. Never store what the user typed or which items they opened.
+
+Open question: should the log write time when the visit ends, or only at the next login? Ending the visit is more accurate. Waiting for the next login is simpler and needs less code.
+
+## 5. Scoring
+
+### 5.1 Principles
+
+- A score must be explainable: the user can see which action gave which points.
+- It is calculated from the log when read, as `xp.ts` already does. Changing a value does not rewrite history.
+- Effort counts, but time alone must not be the main score. Time can be gamed, so it has a daily cap.
+- Each skill has its own score, and there is also a total across skills.
+
+### 5.2 Which features should have scoring
+
+Recommended (score them):
+
+- skill practice and learning tasks (measured completion: a test passed, a topic finished),
+- gym, habit, and practice logs (measured by the entry),
+- milestones and the one-percent tasks (measured progress).
+
+Recommended with care (show time, but score only the output):
+
+- notes, reader, and the mind map: count finished items, not minutes spent,
+- the time-on-app tracking in section 4: scores at most a small capped amount per day.
+
+Do not score:
+
+- money, health data, and personal notes: a score here could push people into unhealthy behaviour or expose private data,
+- writing and prompts: scoring the words people write makes them write for the score, not for themselves.
+
+Agents are not scored by this standard. If that changes, the rule goes in `AGENT_DESIGN_STANDARD.md` first.
+
+### 5.3 Proposed values for time
+
+- 1 XP per 10 minutes on a skill, at most 20 XP per skill per day.
+- This is labelled `session` proof in the existing XP table, so the rule is the same as for other sessions.
+
+These numbers are a starting point. Change them in `xp.ts` only, with tests.
+
+## 6. Build order
+
+1. Add the skill badge and the title header to every app page (small, visible, low risk). First check the current page headers (section 2).
+2. Run the UI/UX review on each app page and record the status (section 3.2).
+3. Write test cases for the app rules (section 3.3).
+4. Add time tracking with heartbeat and the log entry (section 4).
+5. Show time per skill and per app in the activity log.
+6. Add scoring for the features marked "score" in section 5.2, one at a time, each with tests.
+
+## 7. Questions for the owner
+
+1. Is "testcase skill" the `test-automation` skill? If you meant another skill, name it.
+2. Should time be written when the visit ends, or only at the next login?
+3. Is the daily time cap of 20 XP per skill right?
+4. Should pages with no skill ("General") count towards any skill's score? The default proposal is no.
+
+## 8. Change log
+
+- 2026-12-27: first draft. Covers the app standard, time tracking, scoring, and build order.
+- 2026-12-27: checked the agent claims against the code. Fixed the test command (webui uses `node:test` through jiti, not `tsx --test`), the shared-data rule, the agent-scoring line (marked as a proposal), and the missing skill badge in the chat header.
+- 2026-12-27: rewrote the purpose and rules as an app standard. Agent rules moved out, with a pointer to `AGENT_DESIGN_STANDARD.md`. Removed the agent scoring line and the agent-only sections. Added the check on existing page headers before the skill badge is marked as a gap.
