@@ -6,7 +6,7 @@ import { VisualFeedbackPage } from "@/features/practice/visual-feedback/componen
 import { readEntries } from "@/features/practice/visual-feedback/lib/store";
 
 export const metadata: Metadata = {
-  title: "Visual Feedback | Practice",
+  title: "Visual Feedback | Create",
   description: "Photograph your practice, get the next thing to fix and a drill, then retake it to check.",
 };
 

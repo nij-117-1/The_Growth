@@ -6,8 +6,8 @@ import type { Try } from "../lib/tries";
 import { Tries } from "./Tries";
 
 const OWN_SCREENS: Record<string, string> = {
-  "create-idea-gym": "/gym/create/idea-gym",
-  "create-mixer": "/gym/create/mixer",
+  "create-idea-gym": "/create/idea-gym",
+  "create-mixer": "/create/mixer",
 };
 
 export function CreateHub({ tries }: { tries: Try[] }) {
@@ -15,7 +15,7 @@ export function CreateHub({ tries }: { tries: Try[] }) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Creative Exercises</h1>
         <p className="text-sm text-muted-foreground">{info.tagline} Pick anything below. Rough ideas are welcome.</p>
       </header>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

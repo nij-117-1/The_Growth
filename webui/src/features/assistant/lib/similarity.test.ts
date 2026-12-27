@@ -29,7 +29,7 @@ const CASES: [string, ...string[]][] = [
   ["remind me to call mum", "/tasks/reminders", "/tasks"],
   ["memorise a list for my exam", "/remember/memory/palace", "/remember/memory-helper"],
   ["change my password", "/settings/account"],
-  ["learn guitar chords", "/gym/studio/chord-player"],
+  ["learn guitar chords", "/create/studio/chord-player"],
 ];
 
 test("each request finds a fitting page in the top five", () => {

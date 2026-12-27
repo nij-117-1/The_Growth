@@ -51,7 +51,7 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled, previous 
         </span>
       </div>
       {!saved && (
-        <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm">
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs sm:text-sm">
           Not saved: choose a master subject on the Learning page to keep critiques and compare sessions.
         </p>
       )}

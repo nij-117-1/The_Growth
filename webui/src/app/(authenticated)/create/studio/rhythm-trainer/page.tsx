@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const { level } = await searchParams;
   const { rows, today } = await readStudioResults();
   return (
-    <ToolFrame back="/gym/studio/music" backLabel="Music" title="Rhythm trainer" blurb="Listen, then tap it back. Your scores are saved.">
+    <ToolFrame back="/create/studio/music" backLabel="Music" title="Rhythm trainer" blurb="Listen, then tap it back. Your scores are saved.">
       <RhythmTrainer history={{ rows, today }} initialLevel={typeof level === "string" ? level : undefined} />
     </ToolFrame>
   );

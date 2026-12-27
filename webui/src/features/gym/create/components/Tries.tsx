@@ -42,8 +42,12 @@ export function Tries({ tries }: { tries: Try[] }) {
       <div>
         <h2 id="create-tries" className="font-semibold">Try it this week</h2>
         <p className="text-sm text-muted-foreground">Pick one idea and test a small version in real life, for example “cook the soup idea for one person”.</p>
+        <p className="text-xs text-muted-foreground">Shared across all your skills. It is one list for this page.</p>
       </div>
       <Line label="The idea and your first small step" max={MAX_TRY} button="Add" onSave={addTryAction} />
+      {tries.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nothing yet. For example: “ask three neighbours which bench they would use”.</p>
+      )}
       <ul className="space-y-2">
         {tries.map((item) => (
           <li key={item.id} className="space-y-2 rounded-lg border p-3">

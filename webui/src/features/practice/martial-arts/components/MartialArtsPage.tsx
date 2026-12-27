@@ -122,7 +122,7 @@ export function MartialArtsPage({ initial }: { initial: MartialArtsData }) {
             <Link href="/organise/practice-log" className={linkButtonClass}>
               Round timer and practice log
             </Link>
-            <Link href="/practice/visual-feedback" className={linkButtonClass}>
+            <Link href="/create/visual-feedback" className={linkButtonClass}>
               Check your stance with a photo
             </Link>
           </p>

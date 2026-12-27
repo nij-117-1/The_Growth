@@ -1,8 +1,9 @@
 /** Per-user story storage. Every write is a locked read-modify-write. */
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
-import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
+import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import type { StoryThread } from "../types";
+import { applyThreadChange, visibleThreads } from "./threads";
 
 const NAMESPACE = "story-sayer";
 interface File {
@@ -12,7 +13,7 @@ const EMPTY: File = { threads: [] };
 
 export async function listThreads(owner: string, scope: MasterSubjectScope): Promise<StoryThread[]> {
   const { threads } = await readUserData<File>(owner, NAMESPACE, EMPTY);
-  return threads.filter((t) => inMasterSubjectScope(t, scope)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return visibleThreads(threads, scope);
 }
 
 export async function getThread(owner: string, scope: MasterSubjectScope, id: string): Promise<StoryThread | null> {
@@ -35,10 +36,9 @@ export async function changeThread(
 ): Promise<StoryThread | null> {
   let saved: StoryThread | null = null;
   await updateUserData<File>(owner, NAMESPACE, EMPTY, ({ threads }) => {
-    const current = threads.find((t) => t.id === id && inMasterSubjectScope(t, scope));
-    if (!current) throw new Error("That story no longer exists.");
-    saved = change(current);
-    return { threads: threads.flatMap((t) => (t !== current ? [t] : saved ? [saved] : [])) };
+    const result = applyThreadChange(threads, id, scope, change);
+    saved = result.saved;
+    return { threads: result.threads };
   });
   return saved;
 }

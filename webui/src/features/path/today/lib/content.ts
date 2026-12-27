@@ -11,7 +11,7 @@ export const TOOLS = {
   revision: { href: "/remember/memory-revision", label: "Memory revision" },
   mcq: { href: "/test-yourself/mcq", label: "Quiz questions" },
   log: { href: "/organise/practice-log", label: "Practice log and timer" },
-  visual: { href: "/practice/visual-feedback", label: "Photo feedback" },
+  visual: { href: "/create/visual-feedback", label: "Photo feedback" },
   interview: { href: "/work/interview", label: "Interview practice" },
   projects: { href: "/work/projects", label: "Projects" },
   explain: { href: "/chat/agents?agent=builtin-feynman", label: "Explain it back" },

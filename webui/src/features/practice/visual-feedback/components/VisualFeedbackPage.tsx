@@ -299,7 +299,7 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
             error={tool.error}
             submitLabel="Get feedback"
             submitPendingLabel={preparing ? "Preparing photo…" : "Reading photo…"}
-            note={`The photo and your text${earlier ? " (and last time's fixes)" : ""} go to an AI model. The photo is not saved; the written critique is.`}
+            note={`The photo and your text${earlier ? " (and last time's fixes)" : ""} go to an AI model. The photo is not saved, only a thumbnail if you keep one. The written critique is saved.`}
           />
         </form>
       }

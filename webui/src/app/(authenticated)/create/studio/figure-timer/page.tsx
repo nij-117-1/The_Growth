@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Figure drawing timer | Studio" };
 export default async function Page() {
   const { rows, today } = await readStudioResults();
   return (
-    <ToolFrame back="/gym/studio/art" backLabel="Drawing and art" title="Figure drawing timer" blurb="Draw the whole pose fast. Big lines first, details later.">
+    <ToolFrame back="/create/studio/art" backLabel="Drawing and art" title="Figure drawing timer" blurb="Draw the whole pose fast. Big lines first, details later.">
       <FigureTimer history={{ rows, today }} />
     </ToolFrame>
   );

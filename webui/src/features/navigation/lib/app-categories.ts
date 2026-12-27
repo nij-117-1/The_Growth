@@ -64,13 +64,13 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Create",
     about: "Ideas, stories, art and music",
     apps: {
-      "Start here": [["/gym/create", "Creative Exercises"], "/gym/create/idea-gym", ["/gym/studio", "Craft Studios"]],
+      "Start here": [["/create", "Creative Exercises"], "/create/idea-gym", ["/create/studio", "Craft Studios"]],
       Practise: [
-        "/gym/create/mixer", "/learning/story-sayer", "/practice/daily-task", "/gym/studio/figure-timer",
-        "/gym/studio/colour-trainer", "/gym/studio/ear-trainer", "/gym/studio/rhythm-trainer",
+        "/create/mixer", "/create/story-sayer", "/create/daily-task", "/create/studio/figure-timer",
+        "/create/studio/colour-trainer", "/create/studio/ear-trainer", "/create/studio/rhythm-trainer",
       ],
-      Check: ["/practice/visual-feedback"],
-      Tools: ["/gym/studio/metronome", "/gym/studio/chord-player", "/gym/studio/recorder"],
+      Check: ["/create/visual-feedback"],
+      Tools: ["/create/studio/metronome", "/create/studio/chord-player", "/create/studio/recorder"],
     },
   },
   {
@@ -168,6 +168,8 @@ export const FOLDED_APPS: Record<string, string> = {
   "/learning/roadmap?tool=now": "/learning/roadmap",
   "/learning/projects?tool=blueprint": "/work/projects",
   "/learning/projects?tool=ideas": "/work/projects",
+  "/work/projects?tool=blueprint": "/work/projects",
+  "/work/projects?tool=ideas": "/work/projects",
   "/learning/adaptive-tutor?tool=prompts": "/learning/adaptive-tutor",
   "/learning/topic-suggestions?tool=subtopics": "/learning/topic-suggestions",
   "/remember/memory-revision/sets": "/remember/memory-revision",
@@ -179,7 +181,7 @@ export const FOLDED_APPS: Record<string, string> = {
 
 /** Overviews, history and set-up: not offered as apps. A board that already saved one keeps it. */
 export const HIDDEN_APPS: ReadonlySet<string> = new Set([
-  "/gym", "/gym/work", "/gym/progress", "/growth", "/path", "/start", "/learning/sessions",
+  "/gym", "/gym/work", "/gym/progress", "/growth", "/path", "/start", "/learning/sessions", "/utilities",
 ]);
 
 export interface AppPlace {

@@ -26,7 +26,7 @@ export function StartStoryForm() {
     startTransition(async () => {
       try {
         const result = await startThreadAction({ topic, notes, style });
-        if (result.ok) router.push(`/learning/story-sayer/${result.data.id}`);
+        if (result.ok) router.push(`/create/story-sayer/${result.data.id}`);
         else setError(result.error);
       } catch {
         setError("Could not reach the server. Your input is kept, so try again.");

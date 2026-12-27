@@ -4,7 +4,7 @@ import { DailyTaskPage } from "@/features/practice/daily-task/components/DailyTa
 import { getDailyTaskPageData } from "@/features/practice/daily-task/lib/page-data";
 
 export const metadata: Metadata = {
-  title: "Task of the Day | Practice",
+  title: "Task of the Day | Create",
   description: "One small practice task for your subject today, with your last five tasks.",
 };
 

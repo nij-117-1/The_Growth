@@ -215,7 +215,7 @@ const own: Exercise[] = OWN.map(([slug, key, title, blurb, input, minutes, chall
 /** "Back" returns to the studio the exercise belongs to, not to the studio list. */
 const withBack = (exercise: Exercise): Exercise => {
   const studio = ALL_STUDIOS.find((item) => item.name === exercise.group);
-  return studio ? { ...exercise, back: { href: `/gym/studio/${studio.slug}`, label: studio.name } } : exercise;
+  return studio ? { ...exercise, back: { href: `/create/studio/${studio.slug}`, label: studio.name } } : exercise;
 };
 
 export const studioExercises: Exercise[] = [...own, ...common].map(withBack);

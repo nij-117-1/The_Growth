@@ -48,7 +48,7 @@ export default async function StorySayerPage() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {ordered.map((thread) => (
               <li key={thread.id}>
-                <Link href={`/learning/story-sayer/${thread.id}`} className="block h-full space-y-1 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={`/create/story-sayer/${thread.id}`} className="block h-full space-y-1 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0 break-words font-medium">{thread.title}</span>
                     {Date.parse(thread.dueAt) <= asOf && <Badge>Review due</Badge>}

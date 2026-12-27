@@ -137,7 +137,8 @@ export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
   }
   for (const [child, parent] of Object.entries(FOLDED_APPS)) {
     const entry = byKey.get(appKey(parent));
-    if (!entry || !byKey.has(appKey(child)) || byKey.get(appKey(child)) === entry) continue;
+    // A saved key for a tab whose page has gone still leads to its parent, so the board keeps working.
+    if (!entry || byKey.get(appKey(child)) === entry) continue;
     byKey.set(appKey(child), entry);
     replaced.set(entry.key, [...(replaced.get(entry.key) ?? []), appKey(child)]);
   }

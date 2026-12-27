@@ -156,8 +156,8 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       {
         label: "Train",
         items: [
-          { label: "Create", href: "/gym/create", icon: Lightbulb },
-          { label: "Studio", href: "/gym/studio", icon: Brush },
+          { label: "Create", href: "/create", icon: Lightbulb },
+          { label: "Studio", href: "/create/studio", icon: Brush },
           { label: "Think", href: "/think", icon: Puzzle },
           { label: "Memory", href: "/remember/memory", icon: Brain },
           { label: "Feel", href: "/wellbeing/feel", icon: HeartHandshake },

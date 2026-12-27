@@ -12,8 +12,8 @@ export const findExercise = (id: string) => EXERCISES.find((exercise) => exercis
 export const exercisesFor = (app: GymApp) => EXERCISES.filter((exercise) => exercise.app === app);
 
 export const APP_INFO: Record<GymApp, { title: string; tagline: string; href: string }> = {
-  create: { title: "Create", tagline: "Get better at having ideas and making things.", href: "/gym/create" },
-  studio: { title: "Studio", tagline: "Practise a craft: art, music, writing or any field.", href: "/gym/studio" },
+  create: { title: "Create", tagline: "Get better at having ideas and making things.", href: "/create" },
+  studio: { title: "Studio", tagline: "Practise a craft: art, music, writing or any field.", href: "/create/studio" },
   think: { title: "Think", tagline: "Train logic, patterns, focus and judgement.", href: "/think" },
   feel: { title: "Feel", tagline: "Understand feelings and handle people well.", href: "/wellbeing/feel" },
 };

@@ -323,7 +323,7 @@ export const pages: Page[] = [
     id: "daily-task",
     title: "Task of the Day",
     description: "One small practice task for your subject today. Pick from three, and repeat or adjust your last five.",
-    href: "/practice/daily-task",
+    href: "/create/daily-task",
     category: "Practice",
     tags: ["practice", "daily", "task", "today", "karate", "music", "skills"]
   },
@@ -339,7 +339,7 @@ export const pages: Page[] = [
     id: "visual-feedback",
     title: "Visual Feedback",
     description: "Photograph your practice, get the next thing to fix and a drill, then retake it to check.",
-    href: "/practice/visual-feedback",
+    href: "/create/visual-feedback",
     category: "Practice",
     tags: ["practice", "feedback", "vision", "photo", "critique", "drawing", "technique", "skills"]
   },
@@ -379,7 +379,7 @@ export const pages: Page[] = [
     id: "story-sayer",
     title: "Story Sayer",
     description: "Learn topics as one growing story that keeps the facts and how they connect.",
-    href: "/learning/story-sayer",
+    href: "/create/story-sayer",
     category: "Education",
     tags: ["learning", "memory", "story", "retention", "study", "education"]
   },
@@ -715,7 +715,7 @@ export const pages: Page[] = [
     id: "gym-create",
     title: "Create",
     description: "Exercises that help you have more and better ideas.",
-    href: "/gym/create",
+    href: "/create",
     category: "Education",
     tags: ["creativity", "ideas"]
   },
@@ -723,7 +723,7 @@ export const pages: Page[] = [
     id: "gym-studio",
     title: "Studio",
     description: "Practise art, music, writing or any other field.",
-    href: "/gym/studio",
+    href: "/create/studio",
     category: "Education",
     tags: ["art", "music", "drawing", "writing"]
   },

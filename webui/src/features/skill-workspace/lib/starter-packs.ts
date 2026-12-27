@@ -51,7 +51,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "creative",
     name: "Creative",
     description: "Exercises for ideas, craft studios and feedback on your work.",
-    apps: ["/gym/create", "/gym/create/idea-gym", "/gym/studio", "/practice/daily-task", "/practice/visual-feedback"],
+    apps: ["/create", "/create/idea-gym", "/create/studio", "/create/daily-task", "/create/visual-feedback"],
     agents: ["builtin-writer", "builtin-mindset-coach"],
     words: /\b(drawing|painting|sketching|music|guitar|piano|singing|writing|design|photography|art|poetry)\b/i,
   },

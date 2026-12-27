@@ -37,7 +37,7 @@ export function CompleteSession({ plan, onData, onStale }: Props) {
           Saved. Next, check your stance with a photo, or open the technique path and mark anything whose pass test you can now do.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/practice/visual-feedback" className={linkButtonClass}>
+          <Link href="/create/visual-feedback" className={linkButtonClass}>
             Check my stance with a photo
           </Link>
           <Link href="/organise/practice-log" className={linkButtonClass}>

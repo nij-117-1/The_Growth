@@ -12,7 +12,7 @@ export const memoryHelperTools: LearningTool[] = [
     title: "Story Sayer",
     shortTitle: "Story Sayer",
     description: "Learn topics as one growing story, with facts and connections kept exact.",
-    href: "/learning/story-sayer",
+    href: "/create/story-sayer",
     icon: BookOpen,
     accent: "from-rose-500/15 to-pink-500/15 text-rose-500",
   },

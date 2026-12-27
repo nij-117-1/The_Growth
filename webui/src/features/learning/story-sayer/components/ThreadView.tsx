@@ -95,6 +95,7 @@ export function ThreadView({ initial, asOf: loadedAt }: { initial: StoryThread; 
         <div className="min-w-0">
           <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">{thread.title}</h1>
           <p className="text-sm text-muted-foreground">{thread.style} · {thread.chapters.length} of {MAX_CHAPTERS} chapters</p>
+          <p className="text-xs text-muted-foreground">AI-generated story. Check facts against a trusted source.</p>
         </div>
         <ResultActions getText={() => threadMarkdown(thread)} filename={thread.title} />
       </header>
@@ -157,6 +158,7 @@ export function ThreadView({ initial, asOf: loadedAt }: { initial: StoryThread; 
                   </Confirm>
                 )}
               </div>
+              <AiNote />
             </div>
           </TabsContent>
           <TabsContent value="crux" className="pt-2"><CruxPanel thread={thread} /></TabsContent>
@@ -205,7 +207,7 @@ export function ThreadView({ initial, asOf: loadedAt }: { initial: StoryThread; 
             ))}
           </nav>
 
-          <Confirm title={`Delete the story “${thread.title}”?`} description="All its chapters and review history are deleted. This cannot be undone." action="Delete story" onConfirm={() => run("Deleting…", () => deleteThreadAction(thread.id), () => router.push("/learning/story-sayer"))}>
+          <Confirm title={`Delete the story “${thread.title}”?`} description="All its chapters and review history are deleted. This cannot be undone." action="Delete story" onConfirm={() => run("Deleting…", () => deleteThreadAction(thread.id), () => router.push("/create/story-sayer"))}>
             <Button type="button" variant="ghost" className="h-11 sm:h-11 text-destructive md:h-9 max-md:order-4 max-md:h-11 max-md:justify-self-start" disabled={pending}>
               <Trash2 className="size-4" aria-hidden /> Delete story
             </Button>

@@ -1,4 +1,4 @@
-# Story Sayer (`/learning/story-sayer`)
+# Story Sayer (`/create/story-sayer`)
 
 A topic becomes a story. Further topics and subtopics continue the same story.
 

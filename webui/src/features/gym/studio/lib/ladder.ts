@@ -46,8 +46,8 @@ export function todaySteps(rows: readonly StudioRow[], week: Week, today: string
   const rhythm = rowsFor(todays, `rhythm.${week.rhythm}`).length;
   const played = rowsFor(todays, "record").length > 0;
   return [
-    { title: "Ear", detail: `${week.earLabel}: ${Math.min(ear, DAILY.earAnswers)} of ${DAILY.earAnswers} answers`, href: `/gym/studio/ear-trainer?mode=${week.earMode}`, done: ear >= DAILY.earAnswers },
-    { title: "Rhythm", detail: `${week.rhythm}: ${Math.min(rhythm, DAILY.rhythmRounds)} of ${DAILY.rhythmRounds} rounds`, href: `/gym/studio/rhythm-trainer?level=${week.rhythm}`, done: rhythm >= DAILY.rhythmRounds },
-    { title: "Sing or play", detail: week.play, href: "/gym/studio/recorder", done: played },
+    { title: "Ear", detail: `${week.earLabel}: ${Math.min(ear, DAILY.earAnswers)} of ${DAILY.earAnswers} answers`, href: `/create/studio/ear-trainer?mode=${week.earMode}`, done: ear >= DAILY.earAnswers },
+    { title: "Rhythm", detail: `${week.rhythm}: ${Math.min(rhythm, DAILY.rhythmRounds)} of ${DAILY.rhythmRounds} rounds`, href: `/create/studio/rhythm-trainer?level=${week.rhythm}`, done: rhythm >= DAILY.rhythmRounds },
+    { title: "Sing or play", detail: week.play, href: "/create/studio/recorder", done: played },
   ];
 }

@@ -49,7 +49,7 @@ export default async function GymPage() {
     blurb: tool.blurb,
     minutes: 5,
     craft: tool.studio,
-    href: `/gym/studio/${tool.slug}`,
+    href: `/create/studio/${tool.slug}`,
   }));
   const exercises = EXERCISES.map((exercise) => ({
     ...exercise,

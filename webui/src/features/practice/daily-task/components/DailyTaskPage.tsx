@@ -129,7 +129,7 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
           {offer && !sharp ? (
             <section aria-labelledby="choices-title" className="space-y-3">
               <h2 id="choices-title" className="font-semibold">
-                Pick one{offer.source === "basic" ? " (basic choices: the AI was not available)" : offer.source === "fixed" ? " (fixed dry-land choices, not written by AI)" : ""}
+                Pick one{offer.source === "ai" ? " (written by AI)" : offer.source === "basic" ? " (basic choices: the AI was not available)" : offer.source === "fixed" ? " (fixed dry-land choices, not written by AI)" : ""}
               </h2>
               {offer.options.map((option) => (
                 <article key={option.id} className={`${cardClass} space-y-2`}>

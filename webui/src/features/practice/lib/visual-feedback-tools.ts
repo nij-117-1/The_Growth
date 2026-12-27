@@ -11,7 +11,7 @@ export const visualFeedbackTools: LearningTool[] = [
     title: "Visual Feedback",
     shortTitle: "Visual Feedback",
     description: "Photograph your drawing, stance or work, get the next thing to fix and a drill, then retake it to check.",
-    href: "/practice/visual-feedback",
+    href: "/create/visual-feedback",
     icon: ScanEye,
     accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
   },

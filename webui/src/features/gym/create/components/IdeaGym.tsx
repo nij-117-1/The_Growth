@@ -149,6 +149,7 @@ export function IdeaGym() {
               </Button>
             )}
           </div>
+          <p className="text-xs text-muted-foreground">“New question with AI” sends your current question to your AI model.</p>
           {aiError && <p role="alert" className="text-sm text-destructive">{aiError}</p>}
           <fieldset className="space-y-1">
             <legend className="text-sm font-medium">Timer</legend>
@@ -218,7 +219,7 @@ export function IdeaGym() {
               </p>
             )}
             {ideas.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Your ideas appear here. Silly ones count too.</p>
+              <p className="text-sm text-muted-foreground">Your ideas appear here. Silly ones count too. For example: “a bench that doubles as a bookshelf”.</p>
             ) : (
               <ul aria-label="Your ideas" className="space-y-2">
                 {ideas.map((item) => (

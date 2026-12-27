@@ -117,7 +117,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
             label: "Visual feedback",
             value: feedback.averageRatingLast3 === null ? String(feedback.count) : `${feedback.averageRatingLast3}/5`,
             note: feedback.weakestCriterion ? `Work on: ${feedback.weakestCriterion}` : "latest ratings",
-            href: "/practice/visual-feedback",
+            href: "/create/visual-feedback",
           },
         ]
       : []),

@@ -84,6 +84,12 @@ const nextConfig: NextConfig = {
       { source: "/tools/ingredients/:path*", destination: "/wellbeing/ingredients/:path*", permanent: true },
       { source: "/tools/recipe-finder/:path*", destination: "/wellbeing/recipe-finder/:path*", permanent: true },
       { source: "/practice/martial-arts/:path*", destination: "/wellbeing/martial-arts/:path*", permanent: true },
+      // Create apps moved under /create. Old links, bookmarks, and saved boards keep working.
+      { source: "/gym/create/:path*", destination: "/create/:path*", permanent: true },
+      { source: "/gym/studio/:path*", destination: "/create/studio/:path*", permanent: true },
+      { source: "/learning/story-sayer/:path*", destination: "/create/story-sayer/:path*", permanent: true },
+      { source: "/practice/daily-task/:path*", destination: "/create/daily-task/:path*", permanent: true },
+      { source: "/practice/visual-feedback/:path*", destination: "/create/visual-feedback/:path*", permanent: true },
       // Remember apps moved under /remember, and Work apps under /work. Old links, bookmarks, and saved boards keep working.
       { source: "/gym/memory/:path*", destination: "/remember/memory/:path*", permanent: true },
       { source: "/learning/memory-revision/:path*", destination: "/remember/memory-revision/:path*", permanent: true },

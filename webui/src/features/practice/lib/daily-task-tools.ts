@@ -11,7 +11,7 @@ export const dailyTaskTools: LearningTool[] = [
     title: "Task of the Day",
     shortTitle: "Daily Task",
     description: "One small practice task for your subject today. Pick from three, and repeat or adjust your last five.",
-    href: "/practice/daily-task",
+    href: "/create/daily-task",
     icon: CalendarCheck,
     accent: "from-emerald-500/15 to-teal-500/15 text-emerald-500",
   },

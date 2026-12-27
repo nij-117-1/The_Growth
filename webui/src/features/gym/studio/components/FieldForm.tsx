@@ -19,7 +19,7 @@ export function FieldForm({ openTools }: { openTools?: boolean }) {
         event.preventDefault();
         if (!openTools) return;
         if (!field.trim()) return setMissing(true);
-        router.push("/gym/studio/any");
+        router.push("/create/studio/any");
       }}
     >
       <label htmlFor="studio-field" className="block text-sm font-medium">

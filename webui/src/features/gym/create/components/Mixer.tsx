@@ -29,6 +29,8 @@ export function Mixer() {
   // The pair and idea from before the last new pair, so "Put my last pair back" can restore them. Not saved.
   const [undo, setUndo] = useState<{ pair: Pair; response: string } | null>(null);
   const [aiError, setAiError] = useState("");
+  // True while the pair on screen came from the AI and has not been edited since.
+  const [fromAi, setFromAi] = useState(false);
   const [askingAi, startAi] = useTransition();
   const [tried, setTried] = useState("");
   const [tryError, setTryError] = useState("");
@@ -37,6 +39,7 @@ export function Mixer() {
   // A new word means a new piece of work, so the next save does not overwrite the last one.
   const setWord = (index: number, word: string) => {
     setters[index](word || " ");
+    setFromAi(false);
     saver.reset();
   };
 
@@ -61,6 +64,7 @@ export function Mixer() {
         if (!result.ok) return setAiError(result.error);
         setUndo(before);
         changePair(result.data);
+        setFromAi(true);
         setResponse("");
       } catch {
         setAiError("Could not get new things. Your pair is kept.");
@@ -123,6 +127,8 @@ export function Mixer() {
             <Sparkles aria-hidden="true" /> {askingAi ? "Asking AI…" : "Ask AI for two things"}
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">“Ask AI for two things” sends your current two words to your AI model.</p>
+        {fromAi && <p className="text-sm text-muted-foreground">Written by AI. Change the words if you like.</p>}
         {undo && !busy && (
           <Button variant="link" className="h-11 px-0" onClick={putBack}>
             Put my last pair back

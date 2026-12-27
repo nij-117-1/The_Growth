@@ -113,7 +113,7 @@ export async function addTryAction(text: string): Promise<{ ok: boolean }> {
     const { username } = await validateIdentity();
     const parsed = idea.parse(text);
     await updateTries(username, (list) => [{ id: randomUUID(), at: new Date().toISOString(), idea: parsed, happened: "" }, ...list].slice(0, MAX_TRIES));
-    revalidatePath("/gym/create");
+    revalidatePath("/create");
     return { ok: true };
   } catch {
     return { ok: false };
@@ -127,7 +127,7 @@ export async function reportTryAction(id: string, happened: string): Promise<{ o
     const text = z.string().trim().min(1).max(MAX_HAPPENED).parse(happened);
     await updateTries(username, (list) => list.map((item) => (item.id === target ? { ...item, happened: text } : item)));
     await recordSession(username, { key: `gym:try:${target}`, log: { area: "craft", label: "Tried an idea", proof: "self" } });
-    revalidatePath("/gym/create");
+    revalidatePath("/create");
     return { ok: true };
   } catch {
     return { ok: false };
@@ -140,7 +140,7 @@ export async function deleteTryAction(id: string): Promise<{ ok: boolean }> {
     const target = z.string().max(64).parse(id);
     await updateTries(username, (list) => list.filter((item) => item.id !== target));
     await removeActivity(username, [`gym:try:${target}`]);
-    revalidatePath("/gym/create");
+    revalidatePath("/create");
     return { ok: true };
   } catch {
     return { ok: false };

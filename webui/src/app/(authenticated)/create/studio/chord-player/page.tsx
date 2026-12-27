@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Chord and tune player | Studio" };
 
 export default function Page() {
   return (
-    <ToolFrame back="/gym/studio/music" backLabel="Music" title="Chord and tune player" blurb="Type it, then hear it.">
+    <ToolFrame back="/create/studio/music" backLabel="Music" title="Chord and tune player" blurb="Type it, then hear it.">
       <ChordPlayer />
     </ToolFrame>
   );

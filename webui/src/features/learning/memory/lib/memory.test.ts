@@ -49,7 +49,7 @@ assert.equal(activeMemoryTab("/remember/memory-quiz"), "today");
 assert.equal(activeMemoryTab("/remember/memory-questions/abc"), "questions");
 assert.equal(activeMemoryTab("/remember/memory-revision/abc"), "sets");
 
-const nav = [{ href: "/learning/story-sayer" }, { href: "/remember/memory-revision", activePaths: ["/remember/memory-quiz"] }];
+const nav = [{ href: "/create/story-sayer" }, { href: "/remember/memory-revision", activePaths: ["/remember/memory-quiz"] }];
 assert.equal(activeItemHref("/remember/memory-quiz", nav), "/remember/memory-revision");
 assert.equal(activeItemHref("/remember/memory-revision/sets", nav), "/remember/memory-revision");
 assert.equal(activeItemHref("/learning/other", nav), null);

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Metronome | Studio" };
 
 export default function Page() {
   return (
-    <ToolFrame back="/gym/studio/music" backLabel="Music" title="Metronome" blurb="A steady click to practise with.">
+    <ToolFrame back="/create/studio/music" backLabel="Music" title="Metronome" blurb="A steady click to practise with.">
       <Metronome />
     </ToolFrame>
   );

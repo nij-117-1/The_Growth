@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Colour trainer | Studio" };
 export default async function Page() {
   const { rows, today } = await readStudioResults();
   return (
-    <ToolFrame back="/gym/studio/art" backLabel="Drawing and art" title="Colour trainer" blurb="Train your eye. Your scores are saved.">
+    <ToolFrame back="/create/studio/art" backLabel="Drawing and art" title="Colour trainer" blurb="Train your eye. Your scores are saved.">
       <ColourTrainer history={{ rows, today }} firstMatch={randomColour(Math.random)} firstOpposite={complementRound(Math.random)} />
     </ToolFrame>
   );

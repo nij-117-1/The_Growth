@@ -47,7 +47,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     id: "remember",
     label: "Remember it",
     picks: [
-      { href: "/learning/story-sayer", why: "You want to remember how ideas connect, told as one story." },
+      { href: "/create/story-sayer", why: "You want to remember how ideas connect, told as one story." },
       { href: "/remember/memory-revision", why: "You want to review what is due, quiz yourself, or make memory hooks." },
     ],
   },
@@ -102,7 +102,7 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learning/resource-suggestor": "book course video article material link",
   "/learning/trends": "news latest recent current",
   "/learning/arxiv": "paper research academic pdf",
-  "/learning/story-sayer": "story narrative storytelling retain connect dots",
+  "/create/story-sayer": "story narrative storytelling retain connect dots",
   "/remember/memory-revision": "mnemonic memorise memorize spaced repetition quiz flashcard recall questions test practice practise review revise",
   "/test-yourself/challenges": "exercise problem practice practise test",
   "/work/projects": "build portfolio idea blueprint hands-on",
