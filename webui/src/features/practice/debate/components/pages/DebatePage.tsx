@@ -526,6 +526,13 @@ export function DebatePage() {
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+              <p className="rounded-md border bg-card p-3 text-sm">
+                <span className="font-medium">Example:</span>{" "}
+                <span className="text-muted-foreground">
+                  topic &ldquo;{DEFAULTS.topic}&rdquo;. You argue {SIDE_NAME.pro}, and the AI
+                  opponent argues the other side. Then end the debate for a judge&apos;s verdict.
+                </span>
+              </p>
             </CardContent>
           </Card>
         )

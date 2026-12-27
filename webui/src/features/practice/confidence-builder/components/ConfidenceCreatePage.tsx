@@ -87,7 +87,7 @@ export function ConfidenceCreatePage() {
     } catch {
       // Nothing to do: the draft is only a convenience.
     }
-    router.push(`/practice/confidence-builder/${result.data.id}`);
+    router.push(`/communicate/confidence-builder/${result.data.id}`);
   }
 
   const focusMissing = error !== null && form.focus.trim() === "";
@@ -96,8 +96,8 @@ export function ConfidenceCreatePage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <Link
-        href="/practice/confidence-builder"
-        className="flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-6"
+        href="/communicate/confidence-builder"
+        className="flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6"
       >
         <ArrowLeft className="size-4" />
         Confidence Builder
@@ -143,7 +143,7 @@ export function ConfidenceCreatePage() {
 
             {/* Open on first paint when the restored draft already has details. */}
             <details className="rounded-lg border px-3" open={detailsOpen ?? hasDetails} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+              <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 Add details (optional)
               </summary>
               <div className="flex flex-col gap-4 pb-3">
@@ -191,7 +191,7 @@ export function ConfidenceCreatePage() {
                 ) : null}
               </div>
               <p className="text-xs text-muted-foreground max-lg:-mt-4">
-                What you enter is sent to an AI model. Check the tasks before you act on them.
+                What you enter here (the area, your comfort level, and any details) is sent to an AI model to write the tasks. Check them before you act on them.
               </p>
             </div>
           </form>

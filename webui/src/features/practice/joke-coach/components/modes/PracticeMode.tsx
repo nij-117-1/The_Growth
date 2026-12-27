@@ -180,6 +180,15 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
       onClear={persisted.clearDraft}
       disabled={isBusy}
       onCancel={stopWaiting}
+      announce={
+        start.isPending
+          ? "Building your drill."
+          : attemptTool.isPending
+            ? "Reading your attempt."
+            : nextDrill.isPending
+              ? "Building the next drill."
+              : ""
+      }
       resultFirst={Boolean(session)}
       resultVersion={session ? `${session.round}-${session.attempts.length}` : null}
       form={
@@ -336,6 +345,7 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                   </div>
                 </div>
               </details>
+              <AiLabel />
 
               <form onSubmit={handleSubmitAttempt} className="space-y-3">
                 <TextareaField

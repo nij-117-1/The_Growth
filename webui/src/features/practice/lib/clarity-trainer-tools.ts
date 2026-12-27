@@ -11,7 +11,7 @@ export const clarityTrainerTools: LearningTool[] = [
     title: "Say It Straight",
     shortTitle: "Say It Straight",
     description: "Make your point first, in fewer words. Rehearse a real or made-up work situation and see what to cut.",
-    href: "/practice/clarity-trainer",
+    href: "/communicate/clarity-trainer",
     icon: MessageSquareText,
     accent: "from-teal-500/15 to-emerald-500/15 text-teal-500",
   },

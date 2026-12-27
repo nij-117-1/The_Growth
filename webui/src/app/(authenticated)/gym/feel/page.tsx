@@ -14,9 +14,9 @@ const extras: HubLink[] = [
   { title: "Bounce back", blurb: "When something went wrong.", href: "/gym/feel/bounce-back", group: "Steady yourself", minutes: 5 },
   { title: "What helps me", blurb: "Your patterns and monthly self-rating.", href: "/gym/feel/patterns", group: "More tools" },
   { title: "Pause and breathe", blurb: "A short breathing timer, then reframe.", href: "/gym/feel/pause", group: "Steady yourself", minutes: 2 },
-  { title: "Executive EQ Simulator", blurb: "Practise hard moments at work.", href: "/practice/executive-eq", group: "More tools" },
-  { title: "Negotiation Practice", blurb: "Practise reaching a fair deal.", href: "/practice/negotiation", group: "More tools" },
-  { title: "Confidence Builder", blurb: "Build confidence step by step.", href: "/practice/confidence-builder", group: "More tools" },
+  { title: "Executive EQ Simulator", blurb: "Practise hard moments at work.", href: "/communicate/executive-eq", group: "More tools" },
+  { title: "Negotiation Practice", blurb: "Practise reaching a fair deal.", href: "/communicate/negotiation", group: "More tools" },
+  { title: "Confidence Builder", blurb: "Build confidence step by step.", href: "/communicate/confidence-builder", group: "More tools" },
   { title: "Reflection Journal", blurb: "Write and think about your day.", href: "/learning/motivation/reflect", group: "More tools" },
 ];
 
@@ -31,7 +31,7 @@ export default function FeelPage() {
             <Link href="/gym/feel/check-in" className={cn(buttonVariants(), "h-11 sm:h-11")}>
               Check in
             </Link>
-            <Link href="/gym/feel/talk" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11")}>
+            <Link href="/communicate/everyday-talk" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11")}>
               Practise a conversation
             </Link>
           </div>

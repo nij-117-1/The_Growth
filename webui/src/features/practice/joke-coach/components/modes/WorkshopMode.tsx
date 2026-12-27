@@ -148,7 +148,15 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
         tool.cancel();
         writer.cancel();
       }}
-      announce={writer.isPending ? "Writing a joke." : result && tool.data ? "Review ready." : ""}
+      announce={
+        writer.isPending
+          ? "Writing a joke."
+          : tool.isPending
+            ? "Reading your joke."
+            : result && tool.data
+              ? "Review ready."
+              : ""
+      }
       resultVersion={tool.data}
       form={
         <form onSubmit={submit} className="space-y-4">
@@ -210,6 +218,9 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
               {writer.isPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {writer.isPending ? "Writing a joke…" : "Write me a joke"}
             </Button>
+            <p className="text-xs text-muted-foreground">
+              The joke it writes is AI-generated. Read it and edit it before you use it as yours.
+            </p>
             {writer.error && (
               <p role="alert" className="text-destructive">
                 {writer.error}
@@ -273,7 +284,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
           <EmptyResult
             icon={Laugh}
             title="Your review appears here"
-            description="You get a score, what to fix, a stronger version, and how the room is likely to react. Use the new version and review again to improve it."
+            description={`Paste a joke, or try "${EXAMPLE_JOKE}" You get a score, what to fix, a stronger version, and how the room is likely to react. Use the new version and review again to improve it.`}
           />
         )
       }

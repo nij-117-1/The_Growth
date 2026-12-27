@@ -215,14 +215,14 @@ export function ClarityTrainerResult({
               {target > 0 && (
                 <p
                   id="clarity-word-count"
-                  className={cn("text-xs tabular-nums", overTarget ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
+                  className={cn("text-xs tabular-nums", overTarget ? "text-warning" : "text-muted-foreground")}
                 >
                   {words} / about {target} words
                 </p>
               )}
             </div>
             {overTarget && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
+              <p className="text-xs text-warning">
                 Longer than the target. Look for what you can cut.
               </p>
             )}
@@ -263,7 +263,7 @@ export function ClarityTrainerResult({
             >
               {isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                   Checking your answer…
                 </>
               ) : attempts.length > 0 ? (
@@ -332,7 +332,7 @@ export function ClarityTrainerResult({
                       disabled={isRewritePending || isPending}
                       onClick={onRequestRewrite}
                     >
-                      {isRewritePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                      {isRewritePending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Wand2 className="h-4 w-4" />}
                       {isRewritePending ? "Tightening your response…" : "Tighten my whole answer"}
                     </Button>
                     {rewriteError && (
@@ -359,7 +359,7 @@ export function ClarityTrainerResult({
                   disabled={isGoldPending || isPending}
                   onClick={onRequestGold}
                 >
-                  {isGoldPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trophy className="h-4 w-4" />}
+                  {isGoldPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Trophy className="h-4 w-4" />}
                   {isGoldPending ? "Writing an example…" : "Show a model answer"}
                 </Button>
                 {goldError && (

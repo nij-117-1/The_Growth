@@ -104,14 +104,14 @@ export function Talk({ initialSaved, initialSituation = "" }: TalkProps) {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
-      <BackToFeel />
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Everyday Conversations</h1>
         <p className="text-sm text-muted-foreground">Try the words here before you say them. The AI plays the other person. Leave out real names.</p>
-        <Link href="/people/hard-talk" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+        <Link href="/communicate/hard-talk" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring rounded">
           Big talk coming? Plan it first
         </Link>
       </header>
+      <BackToFeel />
 
       {!started && (
         <>
@@ -134,7 +134,7 @@ export function Talk({ initialSaved, initialSituation = "" }: TalkProps) {
             </Button>
           </div>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-            <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={push} onChange={(e) => setPush(e.target.checked)} />
+            <input type="checkbox" className="size-5 shrink-0 rounded accent-primary focus-visible:ring-3 focus-visible:ring-ring" checked={push} onChange={(e) => setPush(e.target.checked)} />
             Practise holding a “no”: they keep pushing
           </label>
         </>

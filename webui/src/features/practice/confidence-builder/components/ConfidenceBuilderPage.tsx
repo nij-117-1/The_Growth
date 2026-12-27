@@ -71,7 +71,7 @@ export function ConfidenceBuilderPage() {
         </div>
         {noSets ? null : (
           <Link
-            href="/practice/confidence-builder/new"
+            href="/communicate/confidence-builder/new"
             className={cn(buttonVariants({ variant: log.active ? "outline" : "default" }), "h-11 sm:h-9")}
           >
             <Plus />
@@ -108,7 +108,7 @@ export function ConfidenceBuilderPage() {
               : "Trying counts, even when the rating does not move yet."}
           </p>
           <Link
-            href={nextSet ? `/practice/confidence-builder/${nextSet.id}` : "/practice/confidence-builder/new"}
+            href={nextSet ? `/communicate/confidence-builder/${nextSet.id}` : "/communicate/confidence-builder/new"}
             className={cn(buttonVariants({ variant: "outline" }), "h-11 w-fit max-sm:w-full sm:h-9")}
           >
             Pick your next task
@@ -147,7 +147,10 @@ export function ConfidenceBuilderPage() {
                 <li>Start one, rate your confidence, then try it for real.</li>
                 <li>Rate again and watch your progress add up.</li>
               </ol>
-              <Link href="/practice/confidence-builder/new" className={cn(buttonVariants(), "h-11 sm:h-9")}>
+              <p className="text-left text-sm text-muted-foreground">
+                For example, under Speaking up, a first task might be &quot;Ask one question in your next team meeting.&quot;
+              </p>
+              <Link href="/communicate/confidence-builder/new" className={cn(buttonVariants(), "h-11 sm:h-9")}>
                 <Plus />
                 Get your first tasks
               </Link>
@@ -182,7 +185,7 @@ function SetCard({ set }: { set: ConfidenceSet }) {
   return (
     <li>
       <Link
-        href={`/practice/confidence-builder/${set.id}`}
+        href={`/communicate/confidence-builder/${set.id}`}
         className="block rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Card className="transition-colors hover:bg-muted">

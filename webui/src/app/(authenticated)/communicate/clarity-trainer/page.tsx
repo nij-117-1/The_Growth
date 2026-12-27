@@ -12,7 +12,7 @@ export default function ClarityTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Say It Straight" />
-      <ToolSessions toolId="practice.clarity-trainer" label="practice" picker description={metadata.description}>
+      <ToolSessions toolId="practice.clarity-trainer" label="practice" picker title="Say It Straight" description={metadata.description}>
         <ClarityTrainerPage />
       </ToolSessions>
     </>

@@ -140,17 +140,17 @@ Rename **Skill Coach** (for example to "Skill Map Coach"). Every board also has 
 
 | App | Group | Path | Verdict | Goes to |
 |---|---|---|---|---|
-| Say It Straight | Start here | `/practice/clarity-trainer` | Merge | Speaking |
-| Extempore | Start here | `/practice/extempore` | Keep | Speaking (hub) |
-| Hard conversation | Start here | `/people/hard-talk` | Merge | Conversation Arena |
-| Confidence | Practise | `/practice/confidence-builder` | Keep |  |
-| Debate | Practise | `/practice/debate` | Merge | Conversation Arena |
-| Negotiation | Practise | `/practice/negotiation` | Keep | Conversation Arena (hub) |
-| Executive EQ | Practise | `/practice/executive-eq` | Merge | Conversation Arena |
-| Joke Coach | Practise | `/practice/joke-coach` | Agent | Writing Assistant |
-| Everyday Conversations | Practise | `/gym/feel/talk` | Merge | Conversation Arena |
-| Real situations | Practise | `/path/situations` | Keep |  |
-| Chat rooms | Practise | `/chat/rooms` | Keep |  |
+| Say It Straight | Start here | `/communicate/clarity-trainer` | Merge | Speaking |
+| Extempore | Start here | `/communicate/extempore` | Keep | Speaking (hub) |
+| Hard conversation | Start here | `/communicate/hard-talk` | Merge | Conversation Arena |
+| Confidence | Practise | `/communicate/confidence-builder` | Keep |  |
+| Debate | Practise | `/communicate/debate` | Merge | Conversation Arena |
+| Negotiation | Practise | `/communicate/negotiation` | Keep | Conversation Arena (hub) |
+| Executive EQ | Practise | `/communicate/executive-eq` | Merge | Conversation Arena |
+| Joke Coach | Practise | `/communicate/joke-coach` | Agent | Writing Assistant |
+| Everyday Conversations | Practise | `/communicate/everyday-talk` | Merge | Conversation Arena |
+| Real situations | Practise | `/communicate/real-situations` | Keep |  |
+| Chat rooms | Practise | `/communicate/chat-rooms` | Keep |  |
 
 ### Language (14)
 

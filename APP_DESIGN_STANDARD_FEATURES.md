@@ -146,4 +146,12 @@ These numbers are a starting point. Change them in `xp.ts` only, with tests.
 
 - 2026-12-27: first draft. Covers the app standard, time tracking, scoring, and build order.
 - 2026-12-27: checked the agent claims against the code. Fixed the test command (webui uses `node:test` through jiti, not `tsx --test`), the shared-data rule, the agent-scoring line (marked as a proposal), and the missing skill badge in the chat header.
+- 2026-12-27: moved the twelve Communicate apps under `/communicate/<app>` (Say It Straight, Extempore, Hard conversation, Confidence, Debate, Negotiation, Executive EQ, Joke Coach, Flattery Trainer, Everyday Conversations, Real situations, Chat rooms). Each app's route folder moved with its sub-pages. Feature code stayed in place, except for the address links and small standard fixes inside each app's own files. Old addresses redirect permanently in `next.config.ts`. A new `communicate/layout.tsx` gives the apps the Communicate sidebar and the phone touch sizes that their old Practice, Mind Gym, My Path and People layouts gave them. Each page was checked by reading against sections 3.1 and 3.2. Not checked in a browser. Follow-up the same day, all resolved in code (not yet checked in a browser):
+  - Phones: the shared explainer shell keeps the form on screen during a run. The progress box and "Stop waiting" show above the inputs, and the result opens only when the run succeeds.
+  - Picker apps: the "All sessions / Working in" row moved into the navbar, so the app's title is the first heading on the page. The session list now shows the app's name as its heading (new `title` prop on `ToolSessions`, set on the six Communicate pages that use it).
+  - Skill badge: a read-only "Skill: <name>" badge (or "General") under the brand on app pages, showing the active skill.
+  - Executive EQ: the meeting view now shows the app name above the scenario title.
+  - Negotiation: the purpose line is one sentence.
+  - Say It Straight: amber colours changed to the theme warning token, and spinners respect reduced motion.
+  - Confidence Builder sub-pages: the app name is the first line (the back link), so no change beyond the earlier work.
 - 2026-12-27: rewrote the purpose and rules as an app standard. Agent rules moved out, with a pointer to `AGENT_DESIGN_STANDARD.md`. Removed the agent scoring line and the agent-only sections. Added the check on existing page headers before the skill badge is marked as a gap.

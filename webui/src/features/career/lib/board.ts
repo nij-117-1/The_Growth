@@ -17,10 +17,10 @@ export function normalizeCareer(stored: unknown): CareerDoc {
 }
 
 const TOOLS: { words: RegExp; href: string; title: string }[] = [
-  { words: /negotiat|salary|sales|selling/i, href: "/practice/negotiation", title: "Negotiation practice" },
-  { words: /present|public speaking|speech/i, href: "/practice/extempore", title: "Extempore" },
+  { words: /negotiat|salary|sales|selling/i, href: "/communicate/negotiation", title: "Negotiation practice" },
+  { words: /present|public speaking|speech/i, href: "/communicate/extempore", title: "Extempore" },
   { words: /interview/i, href: "/practice/interview", title: "Mock interview" },
-  { words: /communicat|team|customer|leader/i, href: "/path/situations", title: "Real situations" },
+  { words: /communicat|team|customer|leader/i, href: "/communicate/real-situations", title: "Real situations" },
   { words: /english|writing|email|language/i, href: "/linguistic", title: "Language tools" },
 ];
 

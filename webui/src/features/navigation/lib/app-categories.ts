@@ -36,11 +36,11 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Communicate",
     about: "Speak, persuade and handle hard talks",
     apps: {
-      "Start here": ["/practice/clarity-trainer", "/practice/extempore", "/people/hard-talk"],
+      "Start here": ["/communicate/clarity-trainer", "/communicate/extempore", "/communicate/hard-talk"],
       Practise: [
-        "/practice/confidence-builder", "/practice/debate", "/practice/negotiation", "/practice/executive-eq", "/practice/joke-coach",
-        "/practice/flattery-trainer",
-        "/gym/feel/talk", "/path/situations", "/chat/rooms",
+        "/communicate/confidence-builder", "/communicate/debate", "/communicate/negotiation", "/communicate/executive-eq", "/communicate/joke-coach",
+        "/communicate/flattery-trainer",
+        "/communicate/everyday-talk", "/communicate/real-situations", "/communicate/chat-rooms",
       ],
     },
   },

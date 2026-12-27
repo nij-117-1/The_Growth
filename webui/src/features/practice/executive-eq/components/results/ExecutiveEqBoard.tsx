@@ -144,6 +144,7 @@ export function ExecutiveEqBoard({
     <div className="mx-auto w-full max-w-6xl space-y-3">
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">Executive EQ Simulator</p>
           <h1 ref={titleRef} tabIndex={-1} className="text-lg font-bold tracking-tight outline-none sm:text-xl">
             {scenario.scenario_title}
           </h1>

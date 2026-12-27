@@ -122,7 +122,7 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
         <EmptyResult
           icon={Bookmark}
           title="No saved jokes yet"
-          description="Save a joke from Work on a joke and it will be kept here."
+          description='Save a joke from Work on a joke, such as "Why do programmers prefer dark mode? Because light attracts bugs.", and it is kept here.'
         />
       )}
       {jokes?.map((joke) => (

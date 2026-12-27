@@ -72,7 +72,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
           {running ? "Stop" : "Start speaking"}
         </Button>
         <p className="tabular-nums">
-          <span className={cn("font-semibold", overTarget && "text-amber-600 dark:text-amber-400")}>
+          <span className={cn("font-semibold", overTarget && "text-warning")}>
             {formatTime(elapsed)}
           </span>{" "}
           <span className="text-muted-foreground">of about {formatTime(targetSeconds * 1000)}</span>
@@ -86,7 +86,7 @@ export function SpeakingTimer({ targetSeconds }: SpeakingTimerProps) {
       </div>
       <p className="text-xs text-muted-foreground">
         Time yourself out loud, then dictate with the mic button or type what you said. To hear yourself back, use{" "}
-        <Link href="/practice/extempore" className="inline-block py-2 underline underline-offset-2">Extempore</Link>.
+        <Link href="/communicate/extempore" className="inline-block py-2 underline underline-offset-2">Extempore</Link>.
       </p>
     </div>
   );

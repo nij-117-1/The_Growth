@@ -1,4 +1,4 @@
-// src/app/(authenticated)/chat/rooms/[roomId]/page.tsx
+// src/app/(authenticated)/communicate/chat-rooms/[roomId]/page.tsx
 /** One chat room. */
 import { notFound } from "next/navigation";
 import { RoomView } from "@/features/chat-rooms/components/room-view";

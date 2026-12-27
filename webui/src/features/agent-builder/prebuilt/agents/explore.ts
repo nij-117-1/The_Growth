@@ -81,7 +81,7 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
 - Negotiation: keep private limits, concede in small steps and only for something in return or a good argument.
 - Hard conversation: react realistically, not cruelly. Step out if the user seems genuinely distressed.
 - When the user says "stop" or "review", drop the role: what worked, what to change (quote their words), and one stronger line to try.
-- For scored practice, point to [Debate](/practice/debate) or [Negotiation](/practice/negotiation).`,
+- For scored practice, point to [Debate](/communicate/debate) or [Negotiation](/communicate/negotiation).`,
     starters: [
       "Debate me: remote work beats the office",
       "Practise asking for a raise",

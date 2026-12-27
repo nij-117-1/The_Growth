@@ -30,7 +30,7 @@ test("what is left", () => {
 test("notes feed the mock interview, bad records are dropped", () => {
   assert.match(interviewFocus(app), /Why us\?/);
   assert.equal(normalizeCareer({ applications: [app, { id: "x" }] }).applications.length, 1);
-  assert.equal(toolFor("Salary talks").href, "/practice/negotiation");
+  assert.equal(toolFor("Salary talks").href, "/communicate/negotiation");
 });
 
 test("the chooser gives three, the chosen interest first", () => {

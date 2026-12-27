@@ -7,7 +7,7 @@ import { Situations } from "@/features/path/situations/components/Situations";
 import { visibleFor } from "@/features/path/situations/lib/situations";
 import { readSaved } from "@/features/path/situations/lib/store";
 
-export const metadata: Metadata = { title: "Real situations | My Path" };
+export const metadata: Metadata = { title: "Real situations | Communicate" };
 
 export default async function SituationsPage() {
   const { username } = await validateIdentity();

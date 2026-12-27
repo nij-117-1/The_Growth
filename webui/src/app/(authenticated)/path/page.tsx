@@ -98,7 +98,7 @@ export default async function PathTodayPage() {
   const ticked = stage?.checkpoints.filter((item) => item.done).length ?? 0;
   const body = bodyToday(logs ?? [], today);
   const links = [
-    { href: "/path/situations", label: "Practise a real situation" },
+    { href: "/communicate/real-situations", label: "Practise a real situation" },
     { href: "/path/recovery", label: body.level === "unknown" ? "Say how you feel today" : "Body and recovery" },
     { href: "/path/scores", label: "Add a score" },
   ];

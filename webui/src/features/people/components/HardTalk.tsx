@@ -98,7 +98,7 @@ export function HardTalk({ initial, today }: { initial: Plan[]; today: string })
           <div className="flex flex-wrap gap-2 text-sm">
             <Button asChild variant="outline" className="h-11"><Link href="/gym/feel/pause">Calm down: breathe</Link></Button>
           </div>
-          <p className="text-xs text-muted-foreground">Saved on your account. It is not sent to AI unless you choose “Rehearse”.</p>
+          <p className="text-xs text-muted-foreground">Saved on your account. Only “Rehearse” sends data to the AI model: the About text is used as the situation, and whatever you type in the rehearsal. The rehearsal replies are AI-generated.</p>
         </form>
 
         <section aria-labelledby="plans" className="space-y-3">
@@ -132,7 +132,7 @@ export function HardTalk({ initial, today }: { initial: Plan[]; today: string })
                     {plan.doneDay ? "Save note" : "I had the talk"}
                   </Button>
                   <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={() => run(() => postponePlanAction(plan.id), "I will ask again in two days.")}>Not yet</Button>
-                  <Button asChild variant="outline" className="h-11"><Link href={`/gym/feel/talk?plan=${plan.id}`}>Rehearse</Link></Button>
+                  <Button asChild variant="outline" className="h-11"><Link href={`/communicate/everyday-talk?plan=${plan.id}`}>Rehearse</Link></Button>
                   <Button type="button" variant="ghost" className="h-11" onClick={(e) => {
                     const box = e.currentTarget.closest("details");
                     if (box) box.open = true;

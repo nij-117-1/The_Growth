@@ -309,12 +309,12 @@ export function NegotiationPage() {
   return (
     <ExplainerPageShell
       title="Negotiation Practice"
-      description="Rehearse a talk about pay, price or terms before the real one. The other side has hidden limits, a coach checks your lines, and the debrief shows what you could have got."
+      description="Rehearse a pay, price or terms talk before the real one, with a coach and a debrief."
       hasResult={Boolean(current)}
       backLabel="Back to setup"
       resultLabel={current?.complete ? "View debrief" : "Back to negotiation"}
       busy={generate.isPending}
-      busyLabel="Setting the scene…"
+      busyLabel="Step 1 of 1: writing your brief, with your goal, walk-away point and the other side's limits…"
       onStop={generate.cancel}
       headerAction={
         <DraftStatus
@@ -455,7 +455,7 @@ export function NegotiationPage() {
           <EmptyResult
             icon={Handshake}
             title="No negotiation yet"
-            description="Describe the conversation you are dreading, or just press Start. You get a brief with your goal and walk-away point, then the other side makes the first move."
+            description="Describe the conversation you are dreading, or just press Start. For example: “I want to ask my manager for a raise, but budgets are tight.” You get a brief with your goal and walk-away point, then the other side makes the first move."
           />
         )
       }

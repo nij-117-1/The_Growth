@@ -53,7 +53,7 @@ export default async function CareerPage() {
           <section className="rounded-xl border bg-card p-4 text-sm">
             <h2 className="font-semibold">Practise</h2>
             <Link className={LINK} href="/practice/interview">Mock interview</Link>
-            <Link className={LINK} href="/practice/negotiation">Talking about pay</Link>
+            <Link className={LINK} href="/communicate/negotiation">Talking about pay</Link>
             <Link className={LINK} href="/path/known">Record work you can show</Link>
           </section>
           <section className="space-y-1 rounded-xl border bg-card p-4 text-sm">

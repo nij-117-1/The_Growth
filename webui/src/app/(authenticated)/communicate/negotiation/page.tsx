@@ -12,7 +12,7 @@ export default function NegotiationRoutePage() {
   return (
     <>
       <SetPageTitle title="Negotiation Practice" />
-      <ToolSessions toolId="practice.negotiation" label="negotiation" picker description={metadata.description}>
+      <ToolSessions toolId="practice.negotiation" label="negotiation" picker title="Negotiation Practice" description={metadata.description}>
         <NegotiationPage />
       </ToolSessions>
     </>

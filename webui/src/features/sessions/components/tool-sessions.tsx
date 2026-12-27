@@ -28,6 +28,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionList } from "./session-list";
+import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import { DEFAULT_SESSION_NAME } from "../lib/session-name";
 import {
@@ -123,6 +124,8 @@ interface ToolSessionsProps {
    * session selector is not shown in the navbar in this mode.
    */
   picker?: boolean;
+  /** Picker mode: the app's name, shown as the page heading above the session list. */
+  title?: string;
   /** Picker mode: one line saying what the tool is for, shown above the session list. */
   description?: string | null;
   /**
@@ -188,7 +191,7 @@ function toMeta(id: string): SessionMeta {
   return { id, name: DEFAULT_SESSION_NAME, createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", picker = false, description, initialSessionId, children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, title, description, initialSessionId, children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
   const [view, setView] = useState<"list" | "work">(picker && !initialSessionId ? "list" : "work");
@@ -470,31 +473,39 @@ export function ToolSessions({ toolId, label = "session", picker = false, descri
           </p>
         )}
         {showList ? (
-          <SessionList
-            label={label}
-            description={description}
-            sessions={sessions}
-            activeId={active.id}
-            busy={busy}
-            offline={status === "offline"}
-            onOpen={switchTo}
-            onCreate={() => create()}
-            onRename={rename}
-            onDuplicate={duplicate}
-            onRemove={remove}
-          />
+          <>
+            {title && (
+              <h1 className="mx-auto w-full max-w-7xl pb-2 text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+            )}
+            <SessionList
+              label={label}
+              description={description}
+              sessions={sessions}
+              activeId={active.id}
+              busy={busy}
+              offline={status === "offline"}
+              onOpen={switchTo}
+              onCreate={() => create()}
+              onRename={rename}
+              onDuplicate={duplicate}
+              onRemove={remove}
+            />
+          </>
         ) : (
           <>
             {picker && (
-              <div className="mx-auto flex w-full max-w-7xl items-center gap-2 pb-4">
-                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={showSessionList}>
-                  <ArrowLeft className="h-4 w-4" aria-hidden />
-                  All sessions
-                </Button>
-                <span className="min-w-0 truncate text-sm text-muted-foreground">
-                  Working in <strong className="font-medium text-foreground">{active.name}</strong>
-                </span>
-              </div>
+              // In the navbar, so the app's own title is the first thing under the navbar on the page.
+              <InNavbar>
+                <div className="flex min-w-0 items-center gap-2">
+                  <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={showSessionList}>
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
+                    All sessions
+                  </Button>
+                  <span className="hidden min-w-0 max-w-48 truncate text-sm text-muted-foreground sm:block">
+                    Working in <strong className="font-medium text-foreground">{active.name}</strong>
+                  </span>
+                </div>
+              </InNavbar>
             )}
             {/* Remount on session change so each session has isolated state. */}
             <div key={`${active.id}:${epoch}`} className="contents">

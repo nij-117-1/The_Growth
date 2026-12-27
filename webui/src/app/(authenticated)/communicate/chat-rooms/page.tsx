@@ -1,4 +1,4 @@
-// src/app/(authenticated)/chat/rooms/page.tsx
+// src/app/(authenticated)/communicate/chat-rooms/page.tsx
 /** Chat rooms: group talks with several agents and you. */
 import { RoomsList, type RoomListItem } from "@/features/chat-rooms/components/rooms-list";
 import { listRooms } from "@/features/chat-rooms/lib/room-store";

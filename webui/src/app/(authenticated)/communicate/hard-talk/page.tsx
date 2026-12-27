@@ -5,7 +5,7 @@ import { HardTalk } from "@/features/people/components/HardTalk";
 import { plans } from "@/features/people/lib/store";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 
-export const metadata: Metadata = { title: "Hard conversation | People" };
+export const metadata: Metadata = { title: "Hard conversation | Communicate" };
 
 export default async function Page() {
   const { username } = await validateIdentity();

@@ -12,7 +12,7 @@ export default function FlatteryTrainerRoutePage() {
   return (
     <>
       <SetPageTitle title="Flattery Trainer" />
-      <ToolSessions toolId="practice.flattery-trainer" label="moment" picker description={metadata.description}>
+      <ToolSessions toolId="practice.flattery-trainer" label="moment" picker title="Flattery Trainer" description={metadata.description}>
         <FlatteryTrainerPage />
       </ToolSessions>
     </>

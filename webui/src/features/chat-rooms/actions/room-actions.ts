@@ -25,7 +25,7 @@ import {
 
 export type RoomResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-const ROOMS_PATH = "/chat/rooms";
+const ROOMS_PATH = "/communicate/chat-rooms";
 
 async function currentUser() {
   return (await validateIdentity()).username;

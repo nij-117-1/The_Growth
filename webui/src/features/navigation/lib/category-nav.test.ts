@@ -13,7 +13,7 @@ test("a page shows its category, whatever folder it sits in", () => {
     ["/practice/puzzle", "Think"],
     ["/gym/think/codes/signals", "Think"],
     ["/gym/think/numbers", "Think"],
-    ["/gym/feel/talk", "Communicate"],
+    ["/communicate/everyday-talk", "Communicate"],
     ["/gym/feel/check-in", "Wellbeing"],
     ["/learning/motivation/quote", "Wellbeing"],
     ["/learning/memory-quiz", "Remember"],
@@ -43,5 +43,5 @@ test("every category has a sidebar, and detail pages keep their app marked", () 
     const first = [...APP_PLACES].find(([href, place]) => place.category === title && categoryOf(href));
     assert.ok(categoryArea(first![0])?.groups.length, title);
   }
-  assert.equal(locatePage("/practice/confidence-builder/new", false).item?.href, "/practice/confidence-builder");
+  assert.equal(locatePage("/communicate/confidence-builder/new", false).item?.href, "/communicate/confidence-builder");
 });

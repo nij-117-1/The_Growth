@@ -40,7 +40,7 @@ export function RoomsList({ rooms }: { rooms: RoomListItem[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">Group talks with several agents and you. Each room keeps its own history.</p>
         <Button asChild className="h-11 md:h-9">
-          <Link href="/chat/rooms/new">
+          <Link href="/communicate/chat-rooms/new">
             <Plus aria-hidden="true" /> New room
           </Link>
         </Button>
@@ -60,7 +60,7 @@ export function RoomsList({ rooms }: { rooms: RoomListItem[] }) {
         <ul className="space-y-2">
           {rooms.map((room) => (
             <li key={room.id} className="flex items-stretch gap-2 rounded-md border bg-card">
-              <Link href={`/chat/rooms/${room.id}`} className="min-w-0 flex-1 rounded-md p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link href={`/communicate/chat-rooms/${room.id}`} className="min-w-0 flex-1 rounded-md p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <p className="truncate font-medium">{room.title}</p>
                 {room.topic && <p className="line-clamp-1 text-sm text-muted-foreground">{room.topic}</p>}
                 <p className="mt-1 text-xs text-muted-foreground">

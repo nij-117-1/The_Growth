@@ -25,7 +25,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/body": ["Sleep, movement and food, one small step at a time.", "health fitness exercise workout water diet tired energy weight"],
   "/body/sleep": ["Log your nights, see your weekly average and try one sleep change.", "sleep better insomnia cannot sleep tired bedtime rest waking up"],
   "/body/timer": ["Timers for exercise and movement.", "workout stopwatch interval rounds training"],
-  "/people/hard-talk": ["Prepare a difficult conversation: calm down, understand them, find your words and rehearse.", "conflict argument boss friend family partner feedback apologise confront say no awkward"],
+  "/communicate/hard-talk": ["Prepare a difficult conversation: calm down, understand them, find your words and rehearse.", "conflict argument boss friend family partner feedback apologise confront say no awkward"],
   "/people/promises": ["Write down what you promised people and look back once a week.", "commitment trust follow through reliability forget"],
   "/money": ["Find your first money step, then practise before using real money.", "save money savings finance debt invest spending broke"],
   "/money/practice": ["Live one invented month, make the choices and watch the balance.", "money simulation salary bills spending practise finance"],
@@ -41,7 +41,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/gym/create/mixer": ["Put two unrelated things together and see what comes out.", "creativity invention combine ideas brainstorm"],
   "/gym/feel/check-in": ["Name what you feel in about a minute. Not sent to AI.", "emotion mood feelings sad upset journal"],
   "/gym/feel/pause": ["Breathe first, then look at the moment again.", "angry calm down reframe overreact temper"],
-  "/gym/feel/talk": ["Try your words with the AI playing the other person.", "conversation rehearse social shy nervous say"],
+  "/communicate/everyday-talk": ["Try your words with the AI playing the other person.", "conversation rehearse social shy nervous say"],
   "/gym/feel/stress": ["Calm your body, sort the problem and act on one thing.", "stressed anxious anxiety overwhelmed panic worried pressure breathe"],
   "/gym/feel/wait": ["Wait ten minutes before acting on an urge or an angry reply.", "impulse temptation patience anger craving"],
   "/gym/feel/bounce-back": ["After something went wrong: keep the lesson, drop the rest and try again.", "failure rejection mistake setback disappointed give up resilience"],
@@ -66,7 +66,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/learning/how-to-be-1-percent": ["Get a plan based on what the most accomplished people in a field do.", "expert master excel top performer best at"],
   "/learning/memory-revision/sets": ["Saved memory sets, scheduled for revision.", "revise review spaced repetition exam forget"],
 
-  "/practice/extempore": ["Get a topic, speak on it, hear yourself back, rate yourself and compare with an AI rating. Keep your stories here too.", "public speaking presentation impromptu speech stories storytelling interview nervous stage pitch"],
+  "/communicate/extempore": ["Get a topic, speak on it, hear yourself back, rate yourself and compare with an AI rating. Keep your stories here too.", "public speaking presentation impromptu speech stories storytelling interview nervous stage pitch"],
   "/practice/simulator": ["Build a simulator for any environment or field and practise in it.", "scenario roleplay training situation job practice"],
 
   "/linguistic/today": ["Review, learn one new thing and use it, in about ten minutes.", "daily language lesson"],
@@ -87,7 +87,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/utilities/rss/viewer": ["Browse and filter articles from your feeds.", "news articles blogs rss"],
 
   "/chat/agents": ["Chat with an agent and keep your conversations.", "assistant talk ask question ai"],
-  "/chat/rooms": ["Group talks with several agents and you.", "debate discuss multiple opinions brainstorm"],
+  "/communicate/chat-rooms": ["Group talks with several agents and you.", "debate discuss multiple opinions brainstorm"],
   "/agent-builder": ["Build agents with their own model, tools and memory, and share them.", "ai assistant bot create automate"],
   "/agent-builder/setup": ["Your agents: create, edit and share them.", "bot assistant build"],
   "/agent-builder/prebuilt": ["Ready-made agents for common jobs. All start on; switch off the ones you do not need.", "ready made preset assistant on off"],

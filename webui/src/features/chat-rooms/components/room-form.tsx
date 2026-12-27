@@ -114,7 +114,7 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
       }
       targetId = result.id;
     }
-    router.push(`/chat/rooms/${targetId}`);
+    router.push(`/communicate/chat-rooms/${targetId}`);
     router.refresh();
   };
 
@@ -193,14 +193,14 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
                 size="sm"
                 variant={kindFilter === option.value ? "secondary" : "ghost"}
                 aria-pressed={kindFilter === option.value}
-                className="h-9 md:h-7"
+                className="h-11 md:h-7"
                 onClick={() => setKindFilter(option.value)}
               >
                 {option.label} <span className="text-muted-foreground">{counts[option.value]}</span>
               </Button>
             ))}
           </div>
-          <Link href="/agent-builder/setup?view=personas" className="text-sm underline-offset-4 hover:underline">
+          <Link href="/agent-builder/setup?view=personas" className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline">
             Manage personas
           </Link>
         </div>
@@ -301,11 +301,12 @@ export function RoomForm({ options, room, defaultUserName }: Props) {
         </div>
       </section>
 
+      {saving && <p role="status" className="sr-only">Saving the room.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:border-0 md:bg-transparent md:p-0">
         <Button asChild variant="ghost" className="h-11 md:h-9">
-          <Link href={room ? `/chat/rooms/${room.id}` : "/chat/rooms"}>Cancel</Link>
+          <Link href={room ? `/communicate/chat-rooms/${room.id}` : "/communicate/chat-rooms"}>Cancel</Link>
         </Button>
         <Button type="submit" className="h-11 flex-1 md:h-9 md:flex-none" disabled={saving}>
           {saving ? "Saving..." : room ? "Save room" : "Start room"}

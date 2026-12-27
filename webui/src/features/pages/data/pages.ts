@@ -227,7 +227,7 @@ export const pages: Page[] = [
     id: "debate",
     title: "Debate Engine",
     description: "Practise defending a position against an AI opponent and get a judge's verdict.",
-    href: "/practice/debate",
+    href: "/communicate/debate",
     category: "Practice",
     tags: ["practice", "debate", "argumentation", "rhetoric", "education"]
   },
@@ -235,7 +235,7 @@ export const pages: Page[] = [
     id: "clarity-trainer",
     title: "Say It Straight",
     description: "Make your point first, in fewer words: rehearse a work situation and see what to cut.",
-    href: "/practice/clarity-trainer",
+    href: "/communicate/clarity-trainer",
     category: "Practice",
     tags: ["practice", "communication", "writing", "clarity", "education"]
   },
@@ -243,7 +243,7 @@ export const pages: Page[] = [
     id: "executive-eq",
     title: "Executive EQ Simulator",
     description: "Practise saying hard things tactfully in a simulated senior meeting, with private coaching.",
-    href: "/practice/executive-eq",
+    href: "/communicate/executive-eq",
     category: "Practice",
     tags: ["practice", "eq", "leadership", "communication", "education"]
   },
@@ -251,7 +251,7 @@ export const pages: Page[] = [
     id: "negotiation",
     title: "Negotiation Practice",
     description: "Rehearse a money or terms conversation before the real one, with a coach at your side.",
-    href: "/practice/negotiation",
+    href: "/communicate/negotiation",
     category: "Practice",
     tags: ["practice", "negotiation", "communication", "strategy", "education"]
   },
@@ -259,7 +259,7 @@ export const pages: Page[] = [
     id: "joke-coach",
     title: "Joke Coach",
     description: "Make your joke land: see what to fix, get a stronger version, and practise telling it.",
-    href: "/practice/joke-coach",
+    href: "/communicate/joke-coach",
     category: "Practice",
     tags: ["practice", "comedy", "writing", "jokes", "education"]
   },
@@ -267,7 +267,7 @@ export const pages: Page[] = [
     id: "flattery-trainer",
     title: "Flattery Trainer",
     description: "Practise compliments that are believed, in a short live conversation with coaching.",
-    href: "/practice/flattery-trainer",
+    href: "/communicate/flattery-trainer",
     category: "Practice",
     tags: ["practice", "communication", "compliment", "praise", "education"]
   },
@@ -667,7 +667,7 @@ export const pages: Page[] = [
     id: "confidence-builder",
     title: "Confidence Builder",
     description: "Take small, real-world steps to feel more confident. Rate your confidence before and after each task.",
-    href: "/practice/confidence-builder",
+    href: "/communicate/confidence-builder",
     category: "Practice",
     tags: ["practice", "confidence", "communication", "habits"]
   },
@@ -803,7 +803,7 @@ export const pages: Page[] = [
     id: "path-situations",
     title: "Real situations",
     description: "Practise the moments that count.",
-    href: "/path/situations",
+    href: "/communicate/real-situations",
     category: "Education",
     tags: ["my path", "career", "goal"]
   },

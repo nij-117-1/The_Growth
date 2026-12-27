@@ -11,7 +11,7 @@ export const executiveEqTools: LearningTool[] = [
     title: "Executive EQ Simulator",
     shortTitle: "Executive EQ",
     description: "Practise saying hard things tactfully in a simulated senior meeting, with private coaching.",
-    href: "/practice/executive-eq",
+    href: "/communicate/executive-eq",
     icon: Briefcase,
     accent: "from-indigo-500/15 to-blue-500/15 text-indigo-500",
   },

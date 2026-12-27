@@ -12,7 +12,7 @@ export default function JokeCoachRoutePage() {
   return (
     <>
       <SetPageTitle title="Joke Coach" />
-      <ToolSessions toolId="practice.joke-coach" label="joke" picker description={metadata.description}>
+      <ToolSessions toolId="practice.joke-coach" label="joke" picker title="Joke Coach" description={metadata.description}>
         <JokeCoachPage />
       </ToolSessions>
     </>

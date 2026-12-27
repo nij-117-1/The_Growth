@@ -83,6 +83,7 @@ export function TopicStep({ topic, onTopic, stories, avoid, minutes, onMinutes, 
         <div className="space-y-3 rounded-lg border bg-background p-4">
           {topic?.source === "ai" ? (
             <div className="space-y-1">
+              <span className="inline-block rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">AI-generated topic</span>
               <p className="text-lg font-semibold leading-snug">{topic.text}</p>
               {topic.angle && <p className="text-sm text-muted-foreground">A way in: {topic.angle}</p>}
             </div>
@@ -92,6 +93,7 @@ export function TopicStep({ topic, onTopic, stories, avoid, minutes, onMinutes, 
           <Button variant={topic?.source === "ai" ? "outline" : "default"} className="h-11" disabled={busy} onClick={() => void suggest()}>
             {busy ? "Finding a topic…" : topic?.source === "ai" ? "Another topic" : "Give me a topic"}
           </Button>
+          <p className="text-xs text-muted-foreground">Sends the topics of your 8 most recent takes to the AI model in your settings, so it does not repeat them. Nothing else is sent.</p>
         </div>
       )}
 

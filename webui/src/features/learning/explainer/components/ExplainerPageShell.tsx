@@ -7,16 +7,17 @@
  *   1. Form page: the full form, with its own Generate button at the end.
  *   2. Result page: the output alone. "New query" at the bottom returns to the form, keeping the
  *      inputs so the next question is one edit away.
- *   A run moves the user to the result page. On phones the result page also has a back button at
- *   the top, and switching pages scrolls to the start of the new one. If a run fails, the user goes back to the form so the
- *   error sits next to the button that caused it. A "View last result" button opens a result that
- *   was already generated.
+ *   A run keeps the user on the form page, so the inputs stay on screen while it works. The
+ *   progress box (with "Stop waiting") shows above the form, and focus moves to it. When the run
+ *   succeeds the user moves to the result page. If it fails, the user stays on the form so the error
+ *   sits next to the button that caused it. A "View last result" button opens a result that was
+ *   already generated.
  *
  * Pass `hasResult` (true when there is a result to show) so the phone pages know whether to offer it.
  */
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,11 @@ export function ExplainerPageShell({
   const formRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const stopNoticeRef = useRef<HTMLParagraphElement>(null);
+  // Phones keep the form page during a run, so the notices exist in two places: above the form
+  // (form page) and in the result column. Each one takes focus only when it is the one shown.
+  const stopNoticeFormRef = useRef<HTMLParagraphElement>(null);
+  const formBusyRef = useRef<HTMLDivElement>(null);
+  const resultBusyRef = useRef<HTMLDivElement>(null);
   const wasBusy = useRef(false);
   const focusedRun = useRef(false);
   const [formMaxHeight, setFormMaxHeight] = useState<number | undefined>(undefined);
@@ -173,9 +179,10 @@ export function ExplainerPageShell({
     };
   }, []);
 
-  // Phones: a run starts on the result page. When it ends: if it failed, show the form so the
-  // error sits beside the Generate button (scrolled into view). If it succeeded and there is a
-  // result, show the result. Otherwise show the form. A stopped run keeps the previous result.
+  // Phones: a run starts on the form page, with its progress box above the inputs. When it ends: if
+  // it failed, stay on the form so the error sits beside the Generate button (scrolled into view). If
+  // it succeeded and there is a result, show the result. Otherwise show the form. A stopped run keeps
+  // the previous result.
   useEffect(() => {
     const started = busy && !wasBusy.current;
     const finished = !busy && wasBusy.current;
@@ -184,7 +191,9 @@ export function ExplainerPageShell({
     if (!window.matchMedia(NARROW_QUERY).matches) return;
 
     if (started) {
-      setPhase("result");
+      // Stay on the form page: the inputs stay on screen while the run works. Focus the progress box.
+      const shown = [formBusyRef.current, resultBusyRef.current].find((el) => el && el.offsetParent !== null);
+      shown?.focus({ preventScroll: true });
     } else if (finished) {
       const failed = !!formRef.current?.querySelector(FORM_ALERT_SELECTOR);
       setPhase(hasResult && !failed ? "result" : "form");
@@ -201,7 +210,9 @@ export function ExplainerPageShell({
 
   // After "Stop waiting", move focus to the notice: the Stop button unmounts when the run ends.
   useEffect(() => {
-    if (stopNotice && !busy) stopNoticeRef.current?.focus();
+    if (!stopNotice || busy) return;
+    const shown = [stopNoticeFormRef.current, stopNoticeRef.current].find((el) => el && el.offsetParent !== null);
+    shown?.focus();
   }, [stopNotice, busy]);
 
   /** Narrow screens: switch page and show its start, not the old scroll position. */
@@ -237,6 +248,41 @@ export function ExplainerPageShell({
       setPhase("form");
       window.setTimeout(() => invalid.focus({ preventScroll: false }), 60);
     }, 250);
+  }
+
+  /** Progress box shown while a run works. `className` picks the column it sits in. */
+  function busyNotice(className: string, target: RefObject<HTMLDivElement | null>) {
+    if (!busy || !(busyLabel || onStop)) return null;
+    return (
+      <div
+        ref={target}
+        tabIndex={-1}
+        role="status"
+        aria-live="polite"
+        className={cn("flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium outline-none", className)}
+      >
+        <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin text-primary" />
+        <span className="min-w-0 flex-1">{busyLabel ?? "Working…"}</span>
+        {onStop && (
+          <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={stopWaiting}>
+            Stop waiting
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  function stopNoticeBox(className: string, target: RefObject<HTMLParagraphElement | null>) {
+    return (
+      <p
+        ref={target}
+        role="status"
+        tabIndex={-1}
+        className={cn("rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground outline-none", className)}
+      >
+        {STOP_NOTICE}
+      </p>
+    );
   }
 
   return (
@@ -293,6 +339,8 @@ export function ExplainerPageShell({
             onResultPage && "max-lg:hidden"
           )}
         >
+          {busyNotice("lg:hidden", formBusyRef)}
+          {stopNotice && !busy && stopNoticeBox("lg:hidden", stopNoticeFormRef)}
           {hasResult && !onResultPage && (
             <Button
               type="button"
@@ -321,37 +369,8 @@ export function ExplainerPageShell({
             <ArrowLeft className="h-4 w-4" aria-hidden />
             {backLabel}
           </Button>
-          {busy && (busyLabel || onStop) && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium"
-            >
-              <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin text-primary" />
-              <span className="min-w-0 flex-1">{busyLabel ?? "Working…"}</span>
-              {onStop && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11 md:min-h-8"
-                  onClick={stopWaiting}
-                >
-                  Stop waiting
-                </Button>
-              )}
-            </div>
-          )}
-          {stopNotice && !busy && (
-            <p
-              ref={stopNoticeRef}
-              role="status"
-              tabIndex={-1}
-              className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground outline-none"
-            >
-              {STOP_NOTICE}
-            </p>
-          )}
+          {busyNotice("", resultBusyRef)}
+          {stopNotice && !busy && stopNoticeBox("", stopNoticeRef)}
           {result}
           <Button
             type="button"

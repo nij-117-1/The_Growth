@@ -63,7 +63,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
         <p className="font-medium">{error ? "This task set could not be loaded" : "This task set could not be found"}</p>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
+        <Link href="/communicate/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
           Back to task sets
         </Link>
       </div>
@@ -75,7 +75,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
   async function startTask(task: ConfidenceTask) {
     if (!set) return;
     const ok = await log.startTask(task, set.form.focus);
-    if (ok) router.push("/practice/confidence-builder");
+    if (ok) router.push("/communicate/confidence-builder");
   }
 
   async function regenerate() {
@@ -93,7 +93,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       toast.error(result?.error ?? "Could not reach the server. Nothing was deleted.");
       return;
     }
-    router.push("/practice/confidence-builder");
+    router.push("/communicate/confidence-builder");
   }
 
   const coming = set.form.situation.trim();
@@ -107,18 +107,21 @@ export function ConfidenceSetPage({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <Link
-        href="/practice/confidence-builder"
-        className="flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-6"
+        href="/communicate/confidence-builder"
+        className="flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-6"
       >
         <ArrowLeft className="size-4" />
         Confidence Builder
       </Link>
       <div className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight break-words sm:text-2xl">{focusLabelOf(set.form.focus)}</h1>
+        <p className="text-sm text-muted-foreground">
+          Small confidence tasks for one area. Start a task and rate your confidence before and after.
+        </p>
         {coming !== "" ? <p className="text-sm break-words text-muted-foreground">Coming up: {coming}</p> : null}
         {hasTasks ? (
           <p className="text-sm text-muted-foreground">
-            Start just one. These are AI suggestions, so skip any that do not feel right.
+            Start just one. These are AI-generated suggestions from the area, comfort level, and details you gave, so skip any that do not feel right.
           </p>
         ) : null}
       </div>
@@ -128,7 +131,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
           <span>
             Finish or drop <strong className="font-medium">{log.active.task.title}</strong> before you start another.
           </span>
-          <Link href="/practice/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
+          <Link href="/communicate/confidence-builder" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-9")}>
             Go to it
           </Link>
         </div>
@@ -147,7 +150,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
             average. Ready to aim a little higher?
           </p>
           <Link
-            href={`/practice/confidence-builder/new?focus=${encodeURIComponent(set.form.focus)}&comfort=${nextComfort}`}
+            href={`/communicate/confidence-builder/new?focus=${encodeURIComponent(set.form.focus)}&comfort=${nextComfort}`}
             className={cn(buttonVariants({ variant: "outline" }), "h-11 w-fit sm:h-9")}
           >
             <ArrowUpRight />
@@ -159,7 +162,9 @@ export function ConfidenceSetPage({ id }: { id: string }) {
       {!hasTasks ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
           <p className="font-medium">No tasks returned</p>
-          <p className="text-sm text-muted-foreground">Get new tasks to try again.</p>
+          <p className="text-sm text-muted-foreground">
+            Use Get different tasks below to try again. For example, under Speaking up, a task might be &quot;Ask one question in your next team meeting.&quot;
+          </p>
         </div>
       ) : (
         set.result.tasks.map((task, index) => (
@@ -171,7 +176,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
         <div className="flex gap-3 rounded-lg bg-success/10 p-4 text-sm leading-6">
           <Lightbulb aria-hidden className="mt-1 size-4 shrink-0" />
           <p>
-            <span className="font-medium">Coach note: </span>
+            <span className="font-medium">AI coach note: </span>
             {set.result.coachNote.trim()}
           </p>
         </div>
@@ -220,7 +225,7 @@ function TaskCard({ task, disabled, onStart }: { task: ConfidenceTask; disabled:
       <CardContent className="flex flex-col gap-2">
         {task.steps.length > 0 || task.successSign !== "" ? (
           <details className="text-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium sm:min-h-9">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md font-medium focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9">
               <ListChecks className="size-4" />
               How to do it
             </summary>
@@ -230,7 +235,7 @@ function TaskCard({ task, disabled, onStart }: { task: ConfidenceTask; disabled:
             </div>
           </details>
         ) : null}
-        <Button type="button" className="h-11 w-full sm:h-9 sm:w-fit" disabled={disabled} onClick={onStart} aria-label={`Start "${task.title}"`}>
+        <Button type="button" className="h-11 w-full sm:h-9 sm:w-fit" disabled={disabled} onClick={onStart} aria-label={`Start this task: ${task.title}`}>
           <Play />
           Start this task
         </Button>

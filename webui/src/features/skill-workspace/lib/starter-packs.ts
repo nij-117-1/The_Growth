@@ -59,7 +59,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "communication",
     name: "Communication",
     description: "Speaking clearly, confidence, debate and hard conversations.",
-    apps: ["/practice/clarity-trainer", "/practice/extempore", "/practice/confidence-builder", "/practice/debate", "/people/hard-talk"],
+    apps: ["/communicate/clarity-trainer", "/communicate/extempore", "/communicate/confidence-builder", "/communicate/debate", "/communicate/hard-talk"],
     agents: ["builtin-sparring-partner", "builtin-writing-assistant"],
     words: /\b(communication|speaking|public speaking|negotiation|debate|leadership|presentation)\b/i,
   },

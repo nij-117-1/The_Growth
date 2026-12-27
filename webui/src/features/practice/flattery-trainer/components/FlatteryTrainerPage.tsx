@@ -83,14 +83,6 @@ export function FlatteryTrainerPage() {
     onSuccess: (report, input) => update(input.attemptId, (value) => ({ ...value, report })),
   });
 
-  if (!session.hydrated) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading…
-      </p>
-    );
-  }
-
   const header = (
     <header className="space-y-1">
       <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Flattery Trainer</h1>
@@ -100,11 +92,27 @@ export function FlatteryTrainerPage() {
     </header>
   );
 
+  if (!session.hydrated) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        {header}
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading your saved conversation…
+        </p>
+      </div>
+    );
+  }
+
   if (!current) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         {header}
         <SetupCard onStart={start.execute} pending={start.isPending} error={start.error} />
+        {start.isPending && (
+          <p role="status" className="sr-only">
+            Setting the scene…
+          </p>
+        )}
       </div>
     );
   }
@@ -145,6 +153,9 @@ export function FlatteryTrainerPage() {
             <p className="text-sm text-muted-foreground">{scenario.situation}</p>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
+            <p className="text-xs text-muted-foreground">
+              {scenario.person_name} is played by AI, so their replies are AI-generated. What you type here is sent to your AI model.
+            </p>
             <ul className="space-y-3" aria-live="polite">
               <Line name={scenario.person_name} message={{ role: "them", text: scenario.opening_line }} />
               {messages.map((message, index) => (

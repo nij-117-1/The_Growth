@@ -46,6 +46,19 @@ const nextConfig: NextConfig = {
       { source: "/tools/text-to-speech/:path*", destination: "/utilities/text-to-speech/:path*", permanent: true },
       { source: "/tools/ai-detector/:path*", destination: "/utilities/ai-detector/:path*", permanent: true },
       { source: "/tools/rss/:path*", destination: "/utilities/rss/:path*", permanent: true },
+      // Communicate apps moved under /communicate. Old links, bookmarks, and saved boards keep working.
+      { source: "/practice/clarity-trainer/:path*", destination: "/communicate/clarity-trainer/:path*", permanent: true },
+      { source: "/practice/extempore/:path*", destination: "/communicate/extempore/:path*", permanent: true },
+      { source: "/people/hard-talk/:path*", destination: "/communicate/hard-talk/:path*", permanent: true },
+      { source: "/practice/confidence-builder/:path*", destination: "/communicate/confidence-builder/:path*", permanent: true },
+      { source: "/practice/debate/:path*", destination: "/communicate/debate/:path*", permanent: true },
+      { source: "/practice/negotiation/:path*", destination: "/communicate/negotiation/:path*", permanent: true },
+      { source: "/practice/executive-eq/:path*", destination: "/communicate/executive-eq/:path*", permanent: true },
+      { source: "/practice/joke-coach/:path*", destination: "/communicate/joke-coach/:path*", permanent: true },
+      { source: "/practice/flattery-trainer/:path*", destination: "/communicate/flattery-trainer/:path*", permanent: true },
+      { source: "/gym/feel/talk/:path*", destination: "/communicate/everyday-talk/:path*", permanent: true },
+      { source: "/path/situations/:path*", destination: "/communicate/real-situations/:path*", permanent: true },
+      { source: "/chat/rooms/:path*", destination: "/communicate/chat-rooms/:path*", permanent: true },
       // Brain Dump was merged into Notes.
       { source: "/tools/brain-dump/:path*", destination: "/notes", permanent: false },
       // Flexible Writer is now the prebuilt Writer agent, switched on here.

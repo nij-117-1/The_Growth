@@ -15,7 +15,7 @@ import type { AttemptChange } from "../../lib/compare";
 
 function scoreTone(score: number): string {
   if (score >= 7) return "bg-success";
-  if (score >= 4) return "bg-amber-500";
+  if (score >= 4) return "bg-warning";
   return "bg-destructive";
 }
 

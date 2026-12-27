@@ -11,7 +11,7 @@ export const flatteryTrainerTools: LearningTool[] = [
     title: "Flattery Trainer",
     shortTitle: "Flattery",
     description: "Practise compliments that are believed, in a short live conversation with coaching.",
-    href: "/practice/flattery-trainer",
+    href: "/communicate/flattery-trainer",
     icon: HeartHandshake,
     accent: "from-rose-500/15 to-pink-500/15 text-rose-500",
   },

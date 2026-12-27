@@ -182,7 +182,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
     <div className="flex h-full min-h-0 flex-col gap-3">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link href="/chat/rooms" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link href="/communicate/chat-rooms" className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline">
             All rooms
           </Link>
           <h1 className="truncate text-xl font-semibold">{room.title}</h1>
@@ -190,6 +190,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
           <p className="text-xs text-muted-foreground">
             {room.mode === "router" ? "Router picks the speaker" : "Random order"} · {room.turnLimit} {room.turnLimit === 1 ? "reply" : "replies"} per round
           </p>
+          <p className="text-xs text-muted-foreground">Agent replies and catch-ups are AI-generated. Each turn sends the room&apos;s messages to the agent&apos;s model provider.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" className="h-11 md:h-8" onClick={catchUp} disabled={brief?.loading || messages.length === 0}>
@@ -199,7 +200,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
             <Download aria-hidden="true" /> Download
           </Button>
           <Button asChild variant="outline" className="h-11 md:h-8">
-            <Link href={`/chat/rooms/${room.id}/edit`}>
+            <Link href={`/communicate/chat-rooms/${room.id}/edit`}>
               <Pencil aria-hidden="true" /> Edit
             </Link>
           </Button>
@@ -261,6 +262,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
                     <p className="text-xs font-medium text-muted-foreground">
                       {nameOf(message)}
                       {message.model && <span className="font-normal"> · {message.model}</span>}
+                      {!you && <span className="font-normal"> · AI-generated</span>}
                     </p>
                     <div className={`mt-1 rounded-lg px-3 py-2 text-left text-sm ${you ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                       {you ? <p className="whitespace-pre-wrap">{message.text}</p> : <MarkdownContent content={message.text} listen={false} enableMath={false} layout="prose" />}

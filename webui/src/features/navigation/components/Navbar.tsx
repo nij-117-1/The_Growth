@@ -13,6 +13,7 @@ import { AreaContextSwitcher } from "./AreaContextSwitcher";
 import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 import { NavLocationLabel } from "./NavLocationLabel";
+import { SkillBadge } from "./SkillBadge";
 import { NavSearch } from "./NavSearch";
 import { NavbarSlot } from "./NavbarSlot";
 import { AreaLinks } from "./AreaLinks";
@@ -70,6 +71,7 @@ export async function Navbar() {
               <span className="truncate bg-brand-gradient bg-clip-text text-transparent">{APP_NAME}</span>
             </Link>
             <NavLocationLabel />
+            <SkillBadge subjects={masterSubjects} />
           </div>
           <AreaLinks isAdmin={isAdmin} />
         </div>

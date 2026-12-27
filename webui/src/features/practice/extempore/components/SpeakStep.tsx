@@ -55,7 +55,7 @@ export function SpeakStep({ topic, minutes, prep, onDone, onBack }: Props) {
   return (
     <div className="space-y-6">
       <div className="space-y-2 rounded-xl border bg-background p-5">
-        <p className="text-sm text-muted-foreground">Your topic</p>
+        <p className="text-sm text-muted-foreground">Your topic{topic.source === "ai" && " · AI-generated"}</p>
         <h2 className="text-xl font-semibold leading-snug">{topic.text}</h2>
         {topic.angle && <p className="text-sm text-muted-foreground">A way in: {topic.angle}</p>}
       </div>

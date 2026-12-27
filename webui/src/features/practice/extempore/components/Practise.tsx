@@ -180,9 +180,9 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
           <Button variant="outline" className="h-11" onClick={() => setStep("topic")}>New topic</Button>
         </div>
         {takes === null ? (
-          <p role="status" className="text-sm text-muted-foreground">Loading…</p>
+          <p role="status" className="text-sm text-muted-foreground">Opening your saved takes…</p>
         ) : takes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No takes yet. Pick a topic and speak for one minute. You will hear it back straight away.</p>
+          <p className="text-sm text-muted-foreground">No takes yet. For example, pick “A time I changed my mind about something small”, speak for one minute, and you will hear it back straight away.</p>
         ) : (
           <ul className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
             {takes.map((take) => {

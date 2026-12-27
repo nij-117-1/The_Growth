@@ -11,7 +11,7 @@ export const confidenceBuilderTools: LearningTool[] = [
     title: "Confidence Builder",
     shortTitle: "Confidence",
     description: "Take small, real-world steps to feel more confident. Rate your confidence before and after each task.",
-    href: "/practice/confidence-builder",
+    href: "/communicate/confidence-builder",
     icon: TrendingUp,
     accent: "from-fuchsia-500/15 to-pink-500/15 text-fuchsia-500",
   },

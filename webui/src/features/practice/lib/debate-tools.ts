@@ -11,7 +11,7 @@ export const debateTools: LearningTool[] = [
     title: "Debate Engine",
     shortTitle: "Debate",
     description: "Argue a side against an AI opponent, then get a judge's score and tips.",
-    href: "/practice/debate",
+    href: "/communicate/debate",
     icon: Scale,
     accent: "from-red-500/15 to-orange-500/15 text-red-500",
   },

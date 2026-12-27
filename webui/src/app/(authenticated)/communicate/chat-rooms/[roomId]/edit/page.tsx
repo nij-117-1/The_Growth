@@ -1,4 +1,4 @@
-// src/app/(authenticated)/chat/rooms/[roomId]/edit/page.tsx
+// src/app/(authenticated)/communicate/chat-rooms/[roomId]/edit/page.tsx
 /** Change a room's topic, people, jobs, and turn settings. */
 import { notFound } from "next/navigation";
 import { RoomForm } from "@/features/chat-rooms/components/room-form";
@@ -26,6 +26,7 @@ export default async function EditChatRoomPage({ params }: { params: Promise<{ r
     <div className="space-y-4">
       <SetPageTitle title={`Edit ${room.title}`} />
       <h1 className="text-xl font-semibold">Edit room</h1>
+      <p className="text-sm text-muted-foreground">Change a room&apos;s topic, people, jobs, and turn settings.</p>
       <RoomForm options={[...options, ...kept]} room={room} defaultUserName={identity.username} />
     </div>
   );

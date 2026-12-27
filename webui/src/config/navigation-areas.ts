@@ -133,7 +133,7 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
         items: [
           { label: "Mastery", href: "/path/mastery", icon: GraduationCap },
           { label: "Scoreboard", href: "/path/scores", icon: ChartNoAxesColumn },
-          { label: "Real situations", href: "/path/situations", icon: Swords },
+          { label: "Real situations", href: "/communicate/real-situations", icon: Swords },
           { label: "Body and recovery", href: "/path/recovery", icon: BedDouble },
         ],
       },
