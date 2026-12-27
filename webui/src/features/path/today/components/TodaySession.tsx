@@ -125,7 +125,7 @@ export function TodaySession(props: SessionInput) {
           Try adding it again
         </Button>
       ) : (
-        <Link href="/practice/practice-log" className="inline-flex min-h-11 items-center underline underline-offset-4">
+        <Link href="/organise/practice-log" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Open practice log
         </Link>
       )}

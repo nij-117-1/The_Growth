@@ -43,7 +43,7 @@ export default async function GymWorkPage() {
           <p className="text-sm text-muted-foreground">Everything you saved, and how it has changed.</p>
           <p className="text-sm text-muted-foreground">
             Emotion check-ins are kept separately.{" "}
-            <Link href="/gym/feel/check-in" className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-6">
+            <Link href="/wellbeing/feel/check-in" className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-6">
               See your check-ins
             </Link>
           </p>

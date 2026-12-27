@@ -132,7 +132,7 @@ export const RELATED_TOOLS: Record<string, { href: string; title: string; blurb:
   ],
   photography: [{ href: "/practice/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
   music: [
-    { href: "/practice/practice-log", title: "Practice Log", blurb: "Time your practice and note how it went." },
+    { href: "/organise/practice-log", title: "Practice Log", blurb: "Time your practice and note how it went." },
     { href: "/practice/visual-feedback", title: "Posture check", blurb: "Get comments on a photo of how you sit or hold it." },
     { href: "/practice/daily-task", title: "Task of the Day", blurb: "A small task for your instrument and level." },
   ],

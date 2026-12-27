@@ -7,5 +7,5 @@ const tool = (href: string, title: string, shortTitle: string, description: stri
 });
 
 export const practicalTools: LearningTool[] = [
-  tool("/tools/trip-checklist", "Trip checklist", "Trip checklist", "What to sort out before you travel.", Luggage),
+  tool("/organise/trip-checklist", "Trip checklist", "Trip checklist", "What to sort out before you travel.", Luggage),
 ];

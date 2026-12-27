@@ -151,7 +151,7 @@ export function HostileRoom({ field, run, busy, active }: { field: Field; run: R
           <>
             <label className="block space-y-1 text-sm font-medium">
               Topic
-              <select value={topicId} onChange={(event) => setTopicId(event.target.value)} className="h-11 w-full rounded-lg border bg-background px-3 text-base">
+              <select value={topicId} onChange={(event) => setTopicId(event.target.value)} className="h-11 w-full rounded-lg border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <option value="">My weakest spot</option>
                 {field.topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
               </select>

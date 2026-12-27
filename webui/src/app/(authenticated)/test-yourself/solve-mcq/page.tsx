@@ -4,7 +4,7 @@ import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SolverForm } from "@/features/practice/testing-portal/components/forms/SolverForm";
 
 export const metadata: Metadata = {
-  title: "Solve an MCQ | Practice",
+  title: "Solve an MCQ | Test yourself",
   description: "Paste an existing multiple-choice question and get the correct option with the reasoning.",
 };
 

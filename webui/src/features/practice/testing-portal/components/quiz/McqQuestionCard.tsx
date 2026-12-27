@@ -171,7 +171,7 @@ export function McqQuestionCard({
                 title="Sends this question, its options and the context to an AI model"
               >
                 {solver.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                 ) : (
                   <ShieldCheck className="h-4 w-4" aria-hidden />
                 )}

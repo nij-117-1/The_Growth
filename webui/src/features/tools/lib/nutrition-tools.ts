@@ -11,7 +11,7 @@ export const nutritionTools: LearningTool[] = [
     title: "Vitamin & Nutrition Checker",
     shortTitle: "Nutrition",
     description: "Check the vitamins, minerals, and macros in a label, a meal photo, or a list of foods.",
-    href: "/tools/nutrition",
+    href: "/wellbeing/nutrition",
     icon: HeartPulse,
     accent: "from-rose-500/15 to-pink-500/15 text-rose-500",
   },

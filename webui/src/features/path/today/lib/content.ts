@@ -9,14 +9,14 @@ export interface Tool {
 export const TOOLS = {
   tutor: { href: "/learning/adaptive-tutor", label: "Tutor" },
   revision: { href: "/learning/memory-revision", label: "Memory revision" },
-  mcq: { href: "/practice/mcq", label: "Quiz questions" },
-  log: { href: "/practice/practice-log", label: "Practice log and timer" },
+  mcq: { href: "/test-yourself/mcq", label: "Quiz questions" },
+  log: { href: "/organise/practice-log", label: "Practice log and timer" },
   visual: { href: "/practice/visual-feedback", label: "Photo feedback" },
   interview: { href: "/practice/interview", label: "Interview practice" },
   projects: { href: "/learning/projects", label: "Projects" },
   explain: { href: "/chat/agents?agent=builtin-feynman", label: "Explain it back" },
   simulator: { href: "/practice/simulator", label: "Simulator" },
-  scores: { href: "/path/scores", label: "Scoreboard" },
+  scores: { href: "/test-yourself/scores", label: "Scoreboard" },
 } satisfies Record<string, Tool>;
 
 export type Phase = "learn" | "practise" | "check";

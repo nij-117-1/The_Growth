@@ -23,16 +23,10 @@ import { unwrapAction } from "@/lib/action-result";
 import { evaluateSubmissionAction } from "../../actions/evaluate";
 import { GraderFormSchema, type GraderFormValues, type GradingResponse } from "../../types";
 import { GraderFeedback } from "../results/GraderFeedback";
+import { imageProblem } from "../../lib/image";
+import { previousScoreFor } from "../../lib/compare";
 
 const STORAGE_KEY = "practice.grader.v1";
-// Same limit as the server action; checked here so a too-large file fails before upload.
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-
-function imageProblem(next: File): string | null {
-  if (!next.type.startsWith("image/")) return "That file is not an image. Choose a PNG, JPG, or WEBP image.";
-  if (next.size > MAX_IMAGE_BYTES) return "That image is over 8 MB, so it was not added. Choose a smaller image.";
-  return null;
-}
 
 const expectedLevelOptions: FieldOption[] = [
   { value: "beginner", label: "Beginner" },
@@ -77,7 +71,7 @@ export function GraderPage() {
       persisted.setResult((previous) => ({
         ...grade,
         graded_question: values.question_asked,
-        previous_score: previous?.graded_question === values.question_asked ? previous.score : undefined,
+        previous_score: previousScoreFor(previous, values.question_asked),
       })),
   });
 
@@ -238,7 +232,7 @@ export function GraderPage() {
           <EmptyResult
             icon={Gauge}
             title="No grade yet"
-            description="Enter a question and your answer. You get a score out of 10, the one thing to fix first, and a stronger answer to compare with."
+            description='For example, the question "How would you de-escalate an angry customer?" and the answer "I would listen and offer a refund." You get a score out of 10, the one thing to fix first, and a stronger answer to compare with.'
           />
         )
       }

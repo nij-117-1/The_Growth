@@ -43,7 +43,7 @@
 - Images show in the reading view, not in the writing view.
 
 ## Second round: keeping your place, search and Obsidian files
-- Each note has its own address (`/notes?note=…`). Reload and Back keep your place.
+- Each note has its own address (`/organise/notes?note=…`). Reload and Back keep your place.
 - On phones the title no longer shrinks away.
 - Search finds every word in any order and lists the best matches first.
 - `![[image]]` shows, images are found by file name, and the `---` settings block is no longer drawn as a heading. Its tags count.

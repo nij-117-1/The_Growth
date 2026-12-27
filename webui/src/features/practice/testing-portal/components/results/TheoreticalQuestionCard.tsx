@@ -167,7 +167,7 @@ export function TheoreticalQuestionCard({
             >
               {gradeTool.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                   Grading…
                 </>
               ) : (
@@ -189,7 +189,7 @@ export function TheoreticalQuestionCard({
               onClick={askAI}
             >
               {aiTool.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}

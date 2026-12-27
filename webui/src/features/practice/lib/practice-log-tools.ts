@@ -11,7 +11,7 @@ export const practiceLogTools: LearningTool[] = [
     title: "Practice Log & Timer",
     shortTitle: "Practice Log",
     description: "Log practice in under a minute, carry one goal into the next session, and time your rounds.",
-    href: "/practice/practice-log",
+    href: "/organise/practice-log",
     icon: Timer,
     accent: "from-orange-500/15 to-amber-500/15 text-orange-500",
   },

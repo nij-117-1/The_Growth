@@ -34,6 +34,7 @@ export async function saveWeeklyReviewAction(input: z.input<typeof saveSchema>):
     return { ok: false, error: "Could not save. Your text is still here, so try again." };
   }
   revalidatePath("/growth", "layout");
+  revalidatePath("/organise", "layout");
   return { ok: true };
 }
 
@@ -48,5 +49,6 @@ export async function deleteWeeklyReviewAction(week: string): Promise<ReviewResu
     return { ok: false, error: "Could not delete. Try again." };
   }
   revalidatePath("/growth", "layout");
+  revalidatePath("/organise", "layout");
   return { ok: true };
 }

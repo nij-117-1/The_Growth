@@ -3,6 +3,8 @@
  * Theoretical question generation form: topic, question style, count,
  * difficulty, scenario, source context and instructions. The generated
  * questions can be answered inline and graded via the Performance Grader.
+ * Data: the draft, the questions and the answers are saved in this app's session, per user and per skill.
+ * Nothing is shared with other apps. The Server Action only calls the model and stores nothing.
  */
 "use client";
 

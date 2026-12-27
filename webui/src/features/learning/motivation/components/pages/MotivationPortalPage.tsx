@@ -32,7 +32,7 @@ export function MotivationPortalPage() {
       <Tabs
         value={active}
         onValueChange={(value) =>
-          router.replace(`/learning/motivation?tool=${value}`, { scroll: false })
+          router.replace(`/wellbeing/motivation?tool=${value}`, { scroll: false })
         }
         className="w-full"
       >

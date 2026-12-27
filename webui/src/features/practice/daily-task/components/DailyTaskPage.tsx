@@ -99,7 +99,7 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
           {askPain ? " Stop if something hurts. This app cannot see you practise." : null}
         </p>
         {/box/i.test(subject.name) ? (
-          <Link href="/practice/martial-arts" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 sm:min-h-0">
+          <Link href="/wellbeing/martial-arts" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 sm:min-h-0">
             For a full boxing session, open Boxing Coach
           </Link>
         ) : null}

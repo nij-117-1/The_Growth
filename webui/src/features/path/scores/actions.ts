@@ -42,7 +42,7 @@ async function run<T>(owner: string, change: (doc: ScoreDoc) => { doc: ScoreDoc;
       data = next.data;
       return next.doc;
     });
-    revalidatePath("/path/scores");
+    revalidatePath("/test-yourself/scores");
     return { ok: true, data };
   } catch (error) {
     if (error instanceof UserError) return { ok: false, error: error.message };

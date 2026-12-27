@@ -2,6 +2,8 @@
 /**
  * MCQ generation form: topic, question style, count, difficulty and scenario
  * wired to the generateMcq Server Action with persisted draft + result.
+ * Data: the draft, the set and the answers are saved in this app's session, per user and per skill.
+ * Nothing is shared with other apps. The Server Action only calls the model and stores nothing.
  */
 "use client";
 

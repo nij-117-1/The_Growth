@@ -4,7 +4,7 @@ import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { AnswerForm } from "@/features/practice/testing-portal/components/forms/AnswerForm";
 
 export const metadata: Metadata = {
-  title: "Expert Answer | Practice",
+  title: "Expert Answer | Test yourself",
   description: "Ask a high-level question and get a comprehensive subject-matter-expert answer.",
 };
 

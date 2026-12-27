@@ -96,6 +96,7 @@ export function CheckIn({ initial }: { initial: CheckResult[] }) {
                 <li>Use the same device, somewhere quiet, without notes or help.</li>
                 <li>Each time the items are new and the difficulty is the same.</li>
                 <li>Parts with timed display can be skipped. Stopping early saves nothing.</li>
+                <li>Your scores are one baseline for you across all your skills. They are not split by skill, so you can compare them over time.</li>
               </ul>
               <Button className="h-11 w-full sm:w-auto" onClick={start}>
                 {history.length ? "Start a new check-in" : "Start your first check-in"}

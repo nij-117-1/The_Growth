@@ -105,7 +105,7 @@ const motivationTool: LearningTool = {
   title: "Motivation",
   shortTitle: "Motivation",
   description: "A quote matched to your mood, and journaling prompts for reflection.",
-  href: "/learning/motivation",
+  href: "/wellbeing/motivation",
   icon: Sparkles,
 };
 
@@ -142,7 +142,7 @@ export const learningSections: ToolSection[] = [
     id: "remember",
     label: "Remember",
     collapsible: true,
-    tools: [...memoryHelperTools, ...pick(planningTools, ["/learning/challenges"])],
+    tools: [...memoryHelperTools, ...pick(planningTools, ["/test-yourself/challenges"])],
   },
   {
     id: "build",

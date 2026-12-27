@@ -83,7 +83,7 @@ export function MasteryApp({ initial, suggestion, today }: { initial: MasteryDoc
               value={field.id}
               disabled={busy}
               onChange={(event) => run("Switching…", () => selectFieldAction(event.target.value))}
-              className="h-11 max-w-full rounded-lg border bg-background px-3 text-base"
+              className="h-11 max-w-full rounded-lg border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {doc.fields.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
@@ -129,7 +129,7 @@ export function MasteryApp({ initial, suggestion, today }: { initial: MasteryDoc
 
       <p className="text-xs text-muted-foreground">
         Your field name, topics, answers, mistakes and source passages are sent to your AI model. They are saved to your account. Do not add
-        private details about other people. AI can be wrong.
+        private details about other people. AI can be wrong. Fields and their progress are shared across all your skills: a field is not tied to one skill yet.
       </p>
     </div>
   );

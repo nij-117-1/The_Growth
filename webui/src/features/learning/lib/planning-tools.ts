@@ -13,7 +13,7 @@ export const planningTools: LearningTool[] = [
     title: "Challenge Giver",
     shortTitle: "Challenges",
     description: "Get a challenge sized to what you are learning, then check your answer.",
-    href: "/learning/challenges",
+    href: "/test-yourself/challenges",
     icon: Trophy,
     accent: "from-amber-500/15 to-orange-500/15 text-amber-500",
   },

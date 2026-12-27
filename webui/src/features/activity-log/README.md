@@ -1,6 +1,6 @@
 # Activity log
 
-A record of what each person completed, shown at `/growth/log` as **Classic** or **Quest**.
+A record of what each person completed, shown at `/organise/log` as **Classic** or **Quest**.
 
 ## Connect an app
 

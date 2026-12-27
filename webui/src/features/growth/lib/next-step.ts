@@ -54,7 +54,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "weekly-review",
       title: "Do your weekly review",
       reason: "Note what worked and pick one change.",
-      href: "/growth/review",
+      href: "/organise/review",
       action: "Start weekly review",
     },
     s.overdueGoals > 0 && {
@@ -68,7 +68,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "practice",
       title: "Get back to practice",
       reason: "Ten minutes is enough to restart.",
-      href: "/practice/practice-log",
+      href: "/organise/practice-log",
       action: "Start a session",
     },
     s.nextMilestoneTitle !== null && {

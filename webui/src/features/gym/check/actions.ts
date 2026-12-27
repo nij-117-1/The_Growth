@@ -37,7 +37,7 @@ export async function saveCheckAction(
       await logPractice(username, { kind: "check", activity: "check", correct: 0, total: 0, ms: null }).catch(() => {});
       await recordSession(username, { key: `gym:check:${id}`, log: { area: "mind", label: "Brain check-in", proof: "measured" } });
     }
-    revalidatePath("/gym/check");
+    revalidatePath("/test-yourself/brain-check-in");
     return { ok: true, history };
   } catch {
     return { ok: false };
@@ -48,7 +48,7 @@ export async function deleteCheckHistoryAction(): Promise<{ ok: boolean }> {
   try {
     const { username } = await validateIdentity();
     await clearChecks(username);
-    revalidatePath("/gym/check");
+    revalidatePath("/test-yourself/brain-check-in");
     return { ok: true };
   } catch {
     return { ok: false };

@@ -39,9 +39,9 @@ export function HowNow() {
       )}
       {family && intensity !== null && <MatchedAction key={`${family}-${intensity}`} family={family} intensity={intensity} />}
       <div className="flex flex-wrap gap-x-4">
-        <Link href="/gym/feel/check-in" className={LINK}>Write it down</Link>
-        <Link href="/gym/feel/stress" className={LINK}>Stressed now</Link>
-        <Link href="/gym/feel/patterns" className={LINK}>What helps me</Link>
+        <Link href="/wellbeing/feel/check-in" className={LINK}>Write it down</Link>
+        <Link href="/wellbeing/feel/stress" className={LINK}>Stressed now</Link>
+        <Link href="/wellbeing/feel/patterns" className={LINK}>What helps me</Link>
       </div>
       <HelpNow />
     </section>

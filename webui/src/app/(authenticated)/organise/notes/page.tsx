@@ -24,9 +24,11 @@ export default async function NotesRoutePage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-3">
       <SetPageTitle title="Notes" />
-      <header className="flex flex-wrap items-baseline gap-x-3">
+      <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Notes</h1>
-        <p className="text-sm text-muted-foreground max-sm:hidden">Write it down now, find it again later.</p>
+        <p className="text-sm text-muted-foreground">
+          Write it down now, find it again later. Private to your account, and shared across all your skills.
+        </p>
       </header>
       {importFailed ? (
         <p role="status" className="text-sm text-muted-foreground">

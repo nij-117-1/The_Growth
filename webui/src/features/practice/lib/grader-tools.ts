@@ -11,7 +11,7 @@ export const graderTools: LearningTool[] = [
     title: "Performance Grader",
     shortTitle: "Performance Grader",
     description: "Score your answer, see what to fix first, and compare it with a stronger one.",
-    href: "/practice/grader",
+    href: "/test-yourself/grader",
     icon: Gauge,
     accent: "from-emerald-500/15 to-teal-500/15 text-emerald-500",
   },

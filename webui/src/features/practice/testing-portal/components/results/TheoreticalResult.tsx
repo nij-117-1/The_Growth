@@ -92,7 +92,7 @@ export function TheoreticalResult({
             }}
           >
             {isGeneratingMore ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
             ) : (
               <PlusCircle className="h-4 w-4" aria-hidden />
             )}

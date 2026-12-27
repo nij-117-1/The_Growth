@@ -12,19 +12,19 @@ const catalogue = buildCatalogue(false, pages);
 
 /** A request, and pages of which at least one must be in the top five. */
 const CASES: [string, ...string[]][] = [
-  ["I can't sleep at night", "/body/sleep"],
-  ["sleep better", "/body/sleep"],
+  ["I can't sleep at night", "/wellbeing/body/sleep"],
+  ["sleep better", "/wellbeing/body/sleep"],
   ["I want to save money", "/money", "/money/budget", "/money/calculators"],
   ["read a pdf", "/reader"],
   ["improve my english speaking", "/linguistic/roleplay", "/linguistic/patterns", "/linguistic/everyday", "/communicate/extempore"],
   ["I have a job interview on Friday", "/practice/interview"],
   ["make my resume", "/career/cv"],
   ["looking for a job", "/career"],
-  ["I am very stressed", "/gym/feel/stress"],
+  ["I am very stressed", "/wellbeing/feel/stress"],
   ["I keep procrastinating and get distracted", "/gym/think/focus-session"],
   ["difficult conversation with my boss", "/communicate/hard-talk"],
   ["nervous about giving a presentation", "/communicate/extempore"],
-  ["what should I cook tonight", "/tools/recipe-finder"],
+  ["what should I cook tonight", "/wellbeing/recipe-finder"],
   ["draw a diagram", "/utilities/diagram"],
   ["remind me to call mum", "/tasks/reminders", "/tasks"],
   ["memorise a list for my exam", "/gym/memory/palace", "/learning/memory-helper"],

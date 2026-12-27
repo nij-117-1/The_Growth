@@ -63,6 +63,25 @@ test("comparison skips parts that were not done", () => {
   assert.equal(describeScore(result({ speed: { correct: 9, total: 10 } }), "speed"), "9 correct, 90% accuracy");
 });
 
+test("empty history gives no comparison and skipped parts read as skipped", () => {
+  assert.deepEqual(normalizeResults(undefined), []);
+  assert.deepEqual(compare([], "words"), { fromFirst: null, fromPrevious: null });
+  assert.equal(describeScore(result({}), "words"), "Skipped");
+  assert.equal(describeScore(result({}), "span"), "Skipped");
+});
+
+test("damaged stored entries are dropped or cleared, and the rest is kept", () => {
+  const list = normalizeResults([
+    { id: "bad-speed", at: "2026-01-02T00:00:00.000Z", speed: { correct: 5, total: 3 }, words: { correct: 4, total: 12 } },
+    { id: 7, at: "2026-01-01T00:00:00.000Z", span: 4 },
+    { id: "bad-span", at: "2026-01-03T00:00:00.000Z", span: 99 },
+  ]);
+  assert.deepEqual(list.map((r) => r.id), ["bad-speed", "bad-span"]);
+  assert.equal(list[0].speed, null);
+  assert.deepEqual(list[0].words, { correct: 4, total: 12 });
+  assert.equal(list[1].span, null);
+});
+
 test("stored results are validated and sorted", () => {
   const list = normalizeResults([
     result({ id: "new", at: "2026-02-01T00:00:00.000Z", words: { correct: 13, total: 12 } }),

@@ -78,7 +78,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
       label: "Practice",
       value: practice ? `${practice.totalMinutesLast7Days} min` : null,
       note: practice ? `${practice.sessionsLast7Days} sessions, ${practice.currentStreakDays}-day streak` : "",
-      href: "/practice/practice-log",
+      href: "/organise/practice-log",
     },
     {
       label: "Reviews done",
@@ -136,10 +136,10 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         actions={
           <>
           <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/growth/log">Activity log</Link>
+            <Link href="/organise/log">Activity log</Link>
           </Button>
           <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/growth/review">
+            <Link href="/organise/review">
               <CalendarCheck className="size-4" aria-hidden="true" />
               Weekly review
             </Link>

@@ -95,7 +95,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
           <h2 id="body-sleep" className="text-lg font-semibold">Sleep</h2>
           <p className="text-sm">{night ? `Last night: ${sleepHours(night)} hours.` : "Last night is not logged yet."}</p>
           <Button asChild variant="outline" className="min-h-11">
-            <Link href="/body/sleep">{night ? "Sleep trend and bedtime" : "Log last night"}</Link>
+            <Link href="/wellbeing/body/sleep">{night ? "Sleep trend and bedtime" : "Log last night"}</Link>
           </Button>
         </section>
 
@@ -128,7 +128,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
             ))}
           </ul>
           <Button asChild variant="ghost" className="min-h-11">
-            <Link href="/tools/food-diary">Food diary (calories are optional)</Link>
+            <Link href="/wellbeing/food-diary">Food diary (calories are optional)</Link>
           </Button>
         </section>
 
@@ -148,7 +148,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
           </p>
           <MoveForm today={today} pending={pending} onSave={(move, done) => run(() => addMoveAction(move), done)} />
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" className="min-h-11"><Link href="/body/timer">Timers</Link></Button>
+            <Button asChild variant="outline" className="min-h-11"><Link href="/wellbeing/body/timer">Timers</Link></Button>
           </div>
           {doc.moves.length > 0 && (
             <details>

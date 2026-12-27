@@ -20,6 +20,11 @@ export function Sources({ field, run, busy }: { field: Field; run: Run; busy: bo
       <p className="text-sm text-muted-foreground">
         Paste passages from books, papers or notes you trust. Without them, verdicts show as not verified. Up to {LIMITS.sources} passages.
       </p>
+      {field.sources.length === 0 && (
+        <p className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
+          No passages yet. Example: title “Chapter 3: Offer and acceptance”, then one paragraph copied from your course book.
+        </p>
+      )}
       <ul className="space-y-2">
         {field.sources.map((source) => (
           <li key={source.id} className="rounded-xl border bg-card p-3">

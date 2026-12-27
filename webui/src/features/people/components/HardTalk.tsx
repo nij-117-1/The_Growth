@@ -96,7 +96,7 @@ export function HardTalk({ initial, today }: { initial: Plan[]; today: string })
             {editing && <Button type="button" variant="ghost" className="h-11" onClick={reset}>Cancel edit</Button>}
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
-            <Button asChild variant="outline" className="h-11"><Link href="/gym/feel/pause">Calm down: breathe</Link></Button>
+            <Button asChild variant="outline" className="h-11"><Link href="/wellbeing/feel/pause">Calm down: breathe</Link></Button>
           </div>
           <p className="text-xs text-muted-foreground">Saved on your account. Only “Rehearse” sends data to the AI model: the About text is used as the situation, and whatever you type in the rehearsal. The rehearsal replies are AI-generated.</p>
         </form>

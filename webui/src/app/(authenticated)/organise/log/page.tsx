@@ -59,7 +59,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
       <PageHeader
         icon={ScrollText}
         title={view === "quest" ? "Quest log" : "Activity log"}
-        description="What you have completed, across all subjects. Private to your account."
+        description="What you have completed, across all your skills, so you see the whole picture. Private to your account."
         actions={<ViewSwitch current={view} />}
       />
       {log === null ? (
@@ -77,7 +77,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
             <section className="space-y-3 rounded-xl border border-dashed border-border p-6 text-center">
               <h2 className="font-semibold">Nothing logged yet</h2>
               <p className="text-sm text-muted-foreground">
-                Work you complete from now on appears here. Earlier work is not shown.
+                For example, ticking off a task on today&apos;s list adds a line here and updates your totals. Earlier work is not shown.
               </p>
               <Button asChild variant="outline" className="h-11">
                 <Link href="/dashboard">See today&apos;s list</Link>

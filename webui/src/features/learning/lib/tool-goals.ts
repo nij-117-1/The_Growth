@@ -55,7 +55,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     id: "practise",
     label: "Test or prove my skill",
     picks: [
-      { href: "/learning/challenges", why: "You want a problem at your level and a check of your answer." },
+      { href: "/test-yourself/challenges", why: "You want a problem at your level and a check of your answer." },
       { href: "/learning/memory-revision", why: "You want quick recall questions." },
       { href: "/learning/milestones", why: "You want to record level-ups with evidence you can show." },
       { href: "/learning/projects", why: "You want to learn by building something." },
@@ -74,7 +74,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     id: "motivate",
     label: "Get unstuck or motivated",
     picks: [
-      { href: "/learning/motivation", why: "You want encouragement or prompts to reflect on your progress." },
+      { href: "/wellbeing/motivation", why: "You want encouragement or prompts to reflect on your progress." },
       { href: "/learning/roadmap", why: "You feel overwhelmed and need one next step." },
     ],
   },
@@ -104,7 +104,7 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learning/arxiv": "paper research academic pdf",
   "/learning/story-sayer": "story narrative storytelling retain connect dots",
   "/learning/memory-revision": "mnemonic memorise memorize spaced repetition quiz flashcard recall questions test practice practise review revise",
-  "/learning/challenges": "exercise problem practice practise test",
+  "/test-yourself/challenges": "exercise problem practice practise test",
   "/learning/projects": "build portfolio idea blueprint hands-on",
-  "/learning/motivation": "quote journal reflect stuck tired burnout",
+  "/wellbeing/motivation": "quote journal reflect stuck tired burnout",
 };

@@ -6,7 +6,7 @@ import { readCheckIns } from "@/features/gym/feel/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
-export const metadata: Metadata = { title: "What helps me | Mind Gym" };
+export const metadata: Metadata = { title: "What helps me | Feeling Exercises" };
 
 export default async function PatternsPage() {
   const identity = await validateIdentity();

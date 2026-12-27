@@ -60,7 +60,7 @@ export function Territory({ field, today, run, busy, onExam }: { field: Field; t
           if (title.trim()) run("Adding…", () => addTopicAction(field.id, title), () => setTitle(""));
         }}
       >
-        <Input aria-label="New topic" value={title} maxLength={LIMITS.title} onChange={(event) => setTitle(event.target.value)} placeholder="Add a topic" className="h-11 text-base sm:max-w-sm" />
+        <Input aria-label="New topic" value={title} maxLength={LIMITS.title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Offer and acceptance" className="h-11 text-base sm:max-w-sm" />
         <Button type="submit" variant="outline" className="h-11" disabled={busy || !title.trim()}>Add topic</Button>
         <Button type="button" className="h-11" disabled={busy || field.topics.length >= LIMITS.topics} onClick={() => run("Drafting topics…", () => draftTopicsAction(field.id))}>
           {field.topics.length ? "Suggest more topics" : "Draft my topics"}

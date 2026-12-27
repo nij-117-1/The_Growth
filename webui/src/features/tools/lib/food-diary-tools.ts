@@ -11,7 +11,7 @@ export const foodDiaryTools: LearningTool[] = [
     title: "Food Diary",
     shortTitle: "Food Diary",
     description: "Log meals and supplements. See today's calories and vitamins, and the last seven days.",
-    href: "/tools/food-diary",
+    href: "/wellbeing/food-diary",
     icon: UtensilsCrossed,
     accent: "from-amber-500/15 to-orange-500/15 text-amber-600",
   },

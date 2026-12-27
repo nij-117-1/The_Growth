@@ -81,7 +81,7 @@ export function Patterns({ inner, found, checkIns }: { inner: Inner; found: Retu
                 {found.recent !== null && <li>Average strength, last 4 weeks: {found.recent} of 5{found.earlier !== null && ` (the 4 weeks before: ${found.earlier})`}</li>}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">Patterns appear after {PATTERN_MINIMUM} check-ins. You have {checkIns}. <Link href="/gym/feel/check-in" className="underline">Check in</Link></p>
+              <p className="text-sm text-muted-foreground">Patterns appear after {PATTERN_MINIMUM} check-ins. You have {checkIns}. <Link href="/wellbeing/feel/check-in" className="underline">Check in</Link></p>
             )}
           </section>
           <section className={CARD}>
@@ -152,7 +152,7 @@ export function Patterns({ inner, found, checkIns }: { inner: Inner; found: Retu
         </section>
       </div>
       <PracticeLine>
-        Saved to your account and not sent to any AI. All your days of showing up are in the <Link href="/growth/log" className="underline">activity log</Link>.
+        Saved to your account and not sent to any AI. All your days of showing up are in the <Link href="/organise/log" className="underline">activity log</Link>.
       </PracticeLine>
     </div>
   );

@@ -59,6 +59,7 @@ export function TripChecklist({ initial }: { initial: TripState }) {
         ))}
         <section className={card}>
           <h2 className="font-semibold">Your own items</h2>
+          {state.own.length === 0 && <p className="text-sm text-muted-foreground">Nothing added yet. For example: “plug adapter” or “dentist reminder”.</p>}
           {state.own.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
               {row(item)}
@@ -77,6 +78,7 @@ export function TripChecklist({ initial }: { initial: TripState }) {
           {armed ? "Tap again to untick everything" : "Start a new trip"}
         </Button>
       </div>
+      <p className="text-xs text-muted-foreground">This checklist is shared across all your skills. It is not split by skill.</p>
     </div>
   );
 }

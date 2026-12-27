@@ -6,6 +6,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { activePath } from "@/features/path/lib/paths";
 import { readPaths, readScores } from "@/features/path/lib/store";
 import { Scoreboard } from "@/features/path/scores/components/Scoreboard";
+import { scoresForPath } from "@/features/path/scores/lib/scope";
 import { PACKS } from "@/features/path/types";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export default async function ScoresPage() {
   const { username } = await validateIdentity();
   const path = activePath(await readPaths(username));
   const doc = path ? await readScores(username) : null;
+  const scoped = path && doc ? scoresForPath(doc, path.id) : null;
 
   return (
     <>
@@ -27,14 +29,14 @@ export default async function ScoresPage() {
             {path ? `The numbers that matter for: ${path.goal}` : "Track the numbers that matter for your goal."}
           </p>
         </header>
-        {path && doc ? (
+        {path && scoped ? (
           <>
             <Scoreboard
               key={path.id}
               pathId={path.id}
               pack={path.pack}
-              metrics={doc.metrics.filter((m) => m.pathId === path.id)}
-              scores={doc.scores.filter((s) => s.pathId === path.id)}
+              metrics={scoped.metrics}
+              scores={scoped.scores}
               today={dateKey(new Date())}
             />
             <p className="text-sm text-muted-foreground">{PACKS[path.pack].safety}</p>

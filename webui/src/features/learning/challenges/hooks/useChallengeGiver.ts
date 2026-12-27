@@ -41,7 +41,7 @@ export function useChallengeGiver() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<{ id: string; message: string } | null>(null);
-  const { activeId } = useMasterSubjects();
+  const { activeId, loaded: subjectsLoaded } = useMasterSubjects();
   // Replies that arrive after a subject switch or a reset belong to the old draft and are dropped.
   const generation = useRef(0);
 
@@ -190,6 +190,8 @@ export function useChallengeGiver() {
     error,
     saveError,
     loadError,
+    /** True once the skill list has loaded and no skill is active, so nothing can be saved. */
+    noSkill: subjectsLoaded && !activeId,
     checkingId,
     checkError,
     idOf,

@@ -1,4 +1,4 @@
-# Challenge Giver (`/learning/challenges`)
+# Challenge Giver (`/test-yourself/challenges`)
 
 Purpose: practise a skill with a challenge sized to your level and time, then find out whether your answer meets it.
 

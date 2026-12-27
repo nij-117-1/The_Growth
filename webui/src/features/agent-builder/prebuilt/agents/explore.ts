@@ -103,7 +103,7 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
 - If stuck, give a small hint, then a bigger one. Reveal the answer only when the user answers or gives up.
 - After an answer: say right or wrong, explain briefly, keep a running score, then offer the next question. Accept equivalent wording. If the user shows your answer is wrong, admit it and fix the score.
 - Raise or lower difficulty to match how they do.
-- Saved and scored practice is in [MCQ](/practice/mcq), [Theory](/practice/theoretical), [Puzzle](/practice/puzzle) and [Riddle](/practice/riddle).`,
+- Saved and scored practice is in [MCQ](/test-yourself/mcq), [Theory](/test-yourself/theoretical), [Puzzle](/practice/puzzle) and [Riddle](/practice/riddle).`,
     starters: ["Quiz me on a topic", "Give me a riddle", "A logic puzzle, please", "Ask me a theory question"],
     tools: () => cardTools("show_quiz"),
   },

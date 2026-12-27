@@ -156,7 +156,7 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
               <p className="text-sm text-muted-foreground">The AI cannot taste your food, and cannot tell from words or a photo whether it is cooked through or safe to eat.</p>
               <FoodSafetyRules />
               <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" className="h-11"><Link href="/tools/recipe-finder">Find a recipe</Link></Button>
+                <Button asChild variant="outline" className="h-11"><Link href="/wellbeing/recipe-finder">Find a recipe</Link></Button>
               </div>
             </div>
           )}

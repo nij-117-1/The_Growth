@@ -72,6 +72,11 @@ export function ChallengesPage() {
   const formPage = (
     <form onSubmit={submit} className="space-y-4">
       {result ? null : saveAlert}
+      {giver.noSkill ? (
+        <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+          No skill is active. Choose one on the Learning page first, because the draft and kept challenges are saved per skill.
+        </p>
+      ) : null}
       <ChallengeFormBody giver={giver} />
       {runError && (!result || runFrom === "form") ? <div data-form-actions>{runError}</div> : null}
       <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-2 max-md:bg-background max-md:px-2 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">

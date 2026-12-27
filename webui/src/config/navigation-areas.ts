@@ -131,8 +131,8 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
       {
         label: "Grow",
         items: [
-          { label: "Mastery", href: "/path/mastery", icon: GraduationCap },
-          { label: "Scoreboard", href: "/path/scores", icon: ChartNoAxesColumn },
+          { label: "Mastery", href: "/test-yourself/mastery", icon: GraduationCap },
+          { label: "Scoreboard", href: "/test-yourself/scores", icon: ChartNoAxesColumn },
           { label: "Real situations", href: "/communicate/real-situations", icon: Swords },
           { label: "Body and recovery", href: "/path/recovery", icon: BedDouble },
         ],
@@ -160,10 +160,10 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
           { label: "Studio", href: "/gym/studio", icon: Brush },
           { label: "Think", href: "/gym/think", icon: Puzzle },
           { label: "Memory", href: "/gym/memory", icon: Brain },
-          { label: "Feel", href: "/gym/feel", icon: HeartHandshake },
+          { label: "Feel", href: "/wellbeing/feel", icon: HeartHandshake },
         ],
       },
-      { label: "Yours", items: [{ label: "Check-in", href: "/gym/check", icon: Gauge }, { label: "My work", href: "/gym/work", icon: FolderOpen }] },
+      { label: "Yours", items: [{ label: "Check-in", href: "/test-yourself/brain-check-in", icon: Gauge }, { label: "My work", href: "/gym/work", icon: FolderOpen }] },
     ],
   },
 

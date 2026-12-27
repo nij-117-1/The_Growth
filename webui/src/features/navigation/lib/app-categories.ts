@@ -100,23 +100,23 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Test yourself",
     about: "Check what you really know",
     apps: {
-      "Start here": ["/practice/mcq", "/practice/grader", "/path/mastery"],
-      Practise: ["/practice/theoretical", "/learning/challenges"],
-      Check: [["/gym/check", "Brain Check-in"], "/path/scores"],
-      Tools: ["/practice/expert-answer", "/practice/solve-mcq"],
+      "Start here": ["/test-yourself/mcq", "/test-yourself/grader", "/test-yourself/mastery"],
+      Practise: ["/test-yourself/theoretical", "/test-yourself/challenges"],
+      Check: [["/test-yourself/brain-check-in", "Brain Check-in"], "/test-yourself/scores"],
+      Tools: ["/test-yourself/expert-answer", "/test-yourself/solve-mcq"],
     },
   },
   {
     title: "Wellbeing",
     about: "Feelings, sleep, movement and food",
     apps: {
-      "Start here": [["/gym/feel", "Feeling Exercises"], "/gym/feel/stress", ["/body", "Body Basics"]],
+      "Start here": [["/wellbeing/feel", "Feeling Exercises"], "/wellbeing/feel/stress", ["/wellbeing/body", "Body Basics"]],
       Practise: [
-        "/gym/feel/pause", "/gym/feel/wait", "/gym/feel/bounce-back", "/body/sleep", ["/body/timer", "Exercise Timers"],
-        "/practice/martial-arts",
+        "/wellbeing/feel/pause", "/wellbeing/feel/wait", "/wellbeing/feel/bounce-back", "/wellbeing/body/sleep", ["/wellbeing/body/timer", "Exercise Timers"],
+        "/wellbeing/martial-arts",
       ],
-      Check: ["/gym/feel/check-in", "/gym/feel/patterns", "/path/recovery"],
-      Tools: ["/learning/motivation", "/tools/food-diary", "/tools/nutrition", "/tools/ingredients", "/tools/recipe-finder"],
+      Check: ["/wellbeing/feel/check-in", "/wellbeing/feel/patterns", "/path/recovery"],
+      Tools: ["/wellbeing/motivation", "/wellbeing/food-diary", "/wellbeing/nutrition", "/wellbeing/ingredients", "/wellbeing/recipe-finder"],
     },
   },
   {
@@ -133,11 +133,11 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Organise",
     about: "Tasks, schedule, notes and reviews",
     apps: {
-      "Start here": ["/tasks", "/tasks/daily-schedule", "/notes"],
-      Check: ["/growth/review", "/growth/log"],
+      "Start here": ["/tasks", "/tasks/daily-schedule", "/organise/notes"],
+      Check: ["/organise/review", "/organise/log"],
       Tools: [
-        "/tasks/reminders", "/tasks/counters", "/tasks/promise-land", "/people/promises", "/practice/practice-log",
-        "/path/map", "/path/coach", "/tools/trip-checklist",
+        "/tasks/reminders", "/tasks/counters", "/tasks/promise-land", "/organise/promises", "/organise/practice-log",
+        "/path/map", "/path/coach", "/organise/trip-checklist",
       ],
     },
   },
@@ -173,8 +173,8 @@ export const FOLDED_APPS: Record<string, string> = {
   "/learning/memory-revision/sets": "/learning/memory-revision",
   "/linguistic/roleplay/roles": "/linguistic/roleplay",
   "/utilities/rss/manager": "/utilities/rss/viewer",
-  "/learning/motivation/quote": "/learning/motivation",
-  "/learning/motivation/reflect": "/learning/motivation",
+  "/wellbeing/motivation/quote": "/wellbeing/motivation",
+  "/wellbeing/motivation/reflect": "/wellbeing/motivation",
 };
 
 /** Overviews, history and set-up: not offered as apps. A board that already saved one keeps it. */

@@ -4,7 +4,7 @@ import { readCheckIns } from "@/features/gym/feel/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
-export const metadata: Metadata = { title: "Emotion Check-in | Mind Gym" };
+export const metadata: Metadata = { title: "Emotion Check-in | Feeling Exercises" };
 
 export default async function CheckInPage() {
   const identity = await validateIdentity();

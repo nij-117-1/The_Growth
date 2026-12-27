@@ -100,7 +100,7 @@ export default async function PathTodayPage() {
   const links = [
     { href: "/communicate/real-situations", label: "Practise a real situation" },
     { href: "/path/recovery", label: body.level === "unknown" ? "Say how you feel today" : "Body and recovery" },
-    { href: "/path/scores", label: "Add a score" },
+    { href: "/test-yourself/scores", label: "Add a score" },
   ];
 
   return (

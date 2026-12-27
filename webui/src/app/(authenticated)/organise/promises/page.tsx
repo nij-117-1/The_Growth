@@ -5,7 +5,7 @@ import { Promises } from "@/features/people/components/Promises";
 import { promises } from "@/features/people/lib/store";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 
-export const metadata: Metadata = { title: "Promises I made | People" };
+export const metadata: Metadata = { title: "Promises I made | Organise" };
 
 export default async function Page() {
   const { username } = await validateIdentity();

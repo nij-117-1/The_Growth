@@ -65,7 +65,7 @@ export function Promises({ initial, today }: { initial: Promised[]; today: strin
               </p>
               {item.status === "missed" && (
                 <p className="text-sm">
-                  It happens. Telling the person early and plainly helps. <Link href="/gym/feel" className="inline-flex min-h-11 items-center underline underline-offset-4">Practise an apology</Link>
+                  It happens. Telling the person early and plainly helps. <Link href="/wellbeing/feel" className="inline-flex min-h-11 items-center underline underline-offset-4">Practise an apology</Link>
                 </p>
               )}
               <div className="flex flex-wrap gap-2">

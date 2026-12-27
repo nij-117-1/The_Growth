@@ -15,5 +15,5 @@ export const APP_INFO: Record<GymApp, { title: string; tagline: string; href: st
   create: { title: "Create", tagline: "Get better at having ideas and making things.", href: "/gym/create" },
   studio: { title: "Studio", tagline: "Practise a craft: art, music, writing or any field.", href: "/gym/studio" },
   think: { title: "Think", tagline: "Train logic, patterns, focus and judgement.", href: "/gym/think" },
-  feel: { title: "Feel", tagline: "Understand feelings and handle people well.", href: "/gym/feel" },
+  feel: { title: "Feel", tagline: "Understand feelings and handle people well.", href: "/wellbeing/feel" },
 };

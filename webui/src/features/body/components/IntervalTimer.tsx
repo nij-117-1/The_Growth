@@ -86,7 +86,7 @@ export function IntervalTimer({ initialId }: { initialId: string }) {
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight">Timers</h1>
-        <Button asChild variant="ghost" className="min-h-11"><Link href="/body">Back to Body</Link></Button>
+        <Button asChild variant="ghost" className="min-h-11"><Link href="/wellbeing/body">Back to Body</Link></Button>
       </header>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((item) => (

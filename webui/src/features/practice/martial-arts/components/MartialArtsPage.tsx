@@ -119,7 +119,7 @@ export function MartialArtsPage({ initial }: { initial: MartialArtsData }) {
           ) : null}
 
           <p className="flex flex-wrap gap-2">
-            <Link href="/practice/practice-log" className={linkButtonClass}>
+            <Link href="/organise/practice-log" className={linkButtonClass}>
               Round timer and practice log
             </Link>
             <Link href="/practice/visual-feedback" className={linkButtonClass}>

@@ -11,7 +11,7 @@ export const martialArtsTools: LearningTool[] = [
     title: "Boxing Coach",
     shortTitle: "Boxing Coach",
     description: "Learn basic boxing alone: a session for today, a technique path, and pass tests you check yourself.",
-    href: "/practice/martial-arts",
+    href: "/wellbeing/martial-arts",
     icon: Dumbbell,
     accent: "from-orange-500/15 to-amber-500/15 text-orange-500",
   },

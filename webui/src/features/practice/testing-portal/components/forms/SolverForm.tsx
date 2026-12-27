@@ -4,6 +4,8 @@
  * have it split into fields, or fill the fields directly. Supports 2 to 6
  * options, an optional screenshot, and an optional pick of the user's own
  * answer, so the result can say whether they were right.
+ * Data: the question, options and guess are saved in this app's session, per user and per skill. The
+ * screenshot is never saved, so it must be attached again after a visit. Nothing is shared with other apps.
  */
 "use client";
 
@@ -219,7 +221,10 @@ export function SolverForm() {
               error={errors.context?.message}
             />
           </MoreOptions>
-          <AiDataNote />
+          <AiDataNote>
+            The question, the options, the context and any screenshot you attach are sent to an AI model to work out
+            the answer. Leave out personal or confidential information.
+          </AiDataNote>
           <FormActions
             isPending={tool.isPending}
             error={tool.error}

@@ -4,7 +4,7 @@ import { readChecks } from "@/features/gym/check/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
-export const metadata: Metadata = { title: "Brain check-in | Mind Gym" };
+export const metadata: Metadata = { title: "Brain check-in | Test yourself" };
 
 export default async function CheckPage() {
   const { username } = await validateIdentity();

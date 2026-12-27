@@ -61,7 +61,7 @@ export async function askAppManager(subjectId: string, input: ManagerMessage[]):
     const hidden = new Set(boards[subjectId]?.hidden ?? []);
     const boxes = BOXES.filter((box) => !hidden.has(box)).map((box) => BOX_TITLES[box]);
     // Tasks and Notes already have their own boxes on every board.
-    const boxed = new Set([appKey("/tasks"), appKey("/notes")]);
+    const boxed = new Set([appKey("/tasks"), appKey("/organise/notes")]);
     const agentEntries = buildAgents(agents);
     const { apps, byKey } = withReplacements(buildApps(pages), agentEntries);
     const all = [...apps, ...agentEntries];

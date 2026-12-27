@@ -4,7 +4,7 @@ import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { McqForm } from "@/features/practice/testing-portal/components/forms/McqForm";
 
 export const metadata: Metadata = {
-  title: "MCQ Generator | Practice",
+  title: "MCQ Generator | Test yourself",
   description: "Generate multiple-choice questions on any topic with answers and explanations.",
 };
 

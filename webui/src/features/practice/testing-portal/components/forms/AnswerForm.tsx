@@ -2,6 +2,8 @@
 /**
  * Subject Matter Expert answer form: question, context, difficulty and
  * response format wired to the generateAnswer Server Action.
+ * Data: the draft and the last answer are saved in this app's session, per user and per skill.
+ * Nothing is shared with other apps. The Server Action only calls the model and stores nothing.
  */
 "use client";
 

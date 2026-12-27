@@ -1,4 +1,4 @@
-// src/app/(authenticated)/growth/review/page.tsx
+// src/app/(authenticated)/organise/review/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: "Look back at your week and pick one change for the next.",
 };
 
-export default async function WeeklyReviewPage({ searchParams }: PageProps<"/growth/review">) {
+export default async function WeeklyReviewPage({ searchParams }: PageProps<"/organise/review">) {
   const identity = await validateIdentity();
   const now = new Date();
   const { week: choice } = await searchParams;
@@ -37,7 +37,7 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/gro
       <PageHeader
         icon={CalendarCheck}
         title="Weekly Review"
-        description={`Week of ${week}. Private to your account and not sent to any AI model.`}
+        description={`Week of ${week}. Private to your account, shared across all your skills, and not sent to any AI model.`}
         actions={
           <Button asChild variant="outline" className="h-11 sm:h-9">
             <Link href="/growth">My Growth</Link>
@@ -50,7 +50,7 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/gro
           { label: "Last week", value: "last", current: last },
         ].map((option) => (
           <Button key={option.value} asChild variant={option.current ? "secondary" : "ghost"} className="h-11 sm:h-9">
-            <Link href={`/growth/review?week=${option.value}`} aria-current={option.current ? "page" : undefined}>
+            <Link href={`/organise/review?week=${option.value}`} aria-current={option.current ? "page" : undefined}>
               {option.label}
             </Link>
           </Button>

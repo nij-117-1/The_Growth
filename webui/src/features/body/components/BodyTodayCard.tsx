@@ -26,9 +26,9 @@ export async function BodyTodayCard({ username }: { username: string }) {
     <section aria-labelledby="body-today" className="space-y-2 rounded-xl border bg-card p-4">
       <h2 id="body-today" className="font-semibold">Body today</h2>
       <Link href={action.href} className={`${ROW} font-medium`}>{action.title}</Link>
-      <Link href="/body/sleep" className={ROW}>{night ? `Slept ${sleepHours(night)} hours` : "Log last night's sleep"}</Link>
+      <Link href="/wellbeing/body/sleep" className={ROW}>{night ? `Slept ${sleepHours(night)} hours` : "Log last night's sleep"}</Link>
       <WaterButton initial={doc.water.find((item) => item.date === today)?.glasses ?? 0} />
-      <Link href="/body" className={ROW}>Open Body</Link>
+      <Link href="/wellbeing/body" className={ROW}>Open Body</Link>
     </section>
   );
 }

@@ -119,9 +119,9 @@ const REPLACED_BY_AGENT: Record<string, string> = {
   "/linguistic/word-family": "builtin-language-explorer",
   "/linguistic/poet-engine": "builtin-language-explorer",
   "/linguistic/story": "builtin-story-time",
-  "/learning/motivation": "builtin-mindset-coach",
-  "/learning/motivation/quote": "builtin-mindset-coach",
-  "/learning/motivation/reflect": "builtin-mindset-coach",
+  "/wellbeing/motivation": "builtin-mindset-coach",
+  "/wellbeing/motivation/quote": "builtin-mindset-coach",
+  "/wellbeing/motivation/reflect": "builtin-mindset-coach",
 };
 
 /** Cards to offer, and a lookup in which a replaced app's saved key leads to its agent. */

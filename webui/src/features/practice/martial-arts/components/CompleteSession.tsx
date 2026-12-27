@@ -40,7 +40,7 @@ export function CompleteSession({ plan, onData, onStale }: Props) {
           <Link href="/practice/visual-feedback" className={linkButtonClass}>
             Check my stance with a photo
           </Link>
-          <Link href="/practice/practice-log" className={linkButtonClass}>
+          <Link href="/organise/practice-log" className={linkButtonClass}>
             Open the practice log
           </Link>
         </div>

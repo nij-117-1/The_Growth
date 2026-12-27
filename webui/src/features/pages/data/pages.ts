@@ -27,7 +27,7 @@ export const pages: Page[] = [
     id: "notes",
     title: "Notes",
     description: "Markdown notes with live preview, folders, [[wikilinks]], backlinks and #tags, saved as .md files in your notes folder.",
-    href: "/notes",
+    href: "/organise/notes",
     category: "Tools",
     tags: ["notes", "markdown", "writing", "obsidian", "notion", "brain dump", "quick capture", "productivity"]
   },
@@ -99,7 +99,7 @@ export const pages: Page[] = [
     id: "ingredients",
     title: "Ingredients Checker",
     description: "Snap a photo of a product's ingredients list for a nutritional health analysis.",
-    href: "/tools/ingredients",
+    href: "/wellbeing/ingredients",
     category: "Tools",
     tags: ["tools", "ingredients", "health", "nutrition", "food"]
   },
@@ -107,7 +107,7 @@ export const pages: Page[] = [
     id: "nutrition",
     title: "Vitamin & Nutrition Checker",
     description: "Check the vitamins, minerals, and macros in a label, a meal photo, or a list of foods.",
-    href: "/tools/nutrition",
+    href: "/wellbeing/nutrition",
     category: "Tools",
     tags: ["tools", "nutrition", "vitamins", "minerals", "health", "food"]
   },
@@ -115,7 +115,7 @@ export const pages: Page[] = [
     id: "recipe-finder",
     title: "What Can I Cook?",
     description: "Show a photo of your fridge or pantry, or list what you have, and get recipes you can make.",
-    href: "/tools/recipe-finder",
+    href: "/wellbeing/recipe-finder",
     category: "Tools",
     tags: ["tools", "recipes", "cooking", "food", "meals", "pantry"]
   },
@@ -171,7 +171,7 @@ export const pages: Page[] = [
     id: "mcq",
     title: "MCQ Generator",
     description: "Generate multiple-choice questions on any topic with answers and explanations.",
-    href: "/practice/mcq",
+    href: "/test-yourself/mcq",
     category: "Practice",
     tags: ["practice", "assessment", "questions", "mcq", "interview"]
   },
@@ -179,7 +179,7 @@ export const pages: Page[] = [
     id: "theoretical",
     title: "Theoretical Questions",
     description: "Generate theoretical and open-ended questions on any topic.",
-    href: "/practice/theoretical",
+    href: "/test-yourself/theoretical",
     category: "Practice",
     tags: ["practice", "assessment", "questions", "theory", "interview"]
   },
@@ -187,7 +187,7 @@ export const pages: Page[] = [
     id: "expert-answer",
     title: "Expert Answer",
     description: "Ask a high-level question and get a comprehensive subject-matter-expert answer.",
-    href: "/practice/expert-answer",
+    href: "/test-yourself/expert-answer",
     category: "Practice",
     tags: ["practice", "assessment", "answers", "expert"]
   },
@@ -195,7 +195,7 @@ export const pages: Page[] = [
     id: "solve-mcq",
     title: "Solve an MCQ",
     description: "Paste an existing multiple-choice question and get the correct option with the reasoning.",
-    href: "/practice/solve-mcq",
+    href: "/test-yourself/solve-mcq",
     category: "Practice",
     tags: ["practice", "assessment", "mcq", "analysis"]
   },
@@ -203,7 +203,7 @@ export const pages: Page[] = [
     id: "grader",
     title: "Performance Grader",
     description: "Score your answer, see what to fix first, and compare it with a stronger one.",
-    href: "/practice/grader",
+    href: "/test-yourself/grader",
     category: "Practice",
     tags: ["practice", "assessment", "grading", "feedback", "education"]
   },
@@ -315,7 +315,7 @@ export const pages: Page[] = [
     id: "practice-log",
     title: "Practice Log & Timer",
     description: "Log practice sessions, run a round timer, and see your weekly minutes and streaks for a physical or creative skill.",
-    href: "/practice/practice-log",
+    href: "/organise/practice-log",
     category: "Practice",
     tags: ["practice", "log", "timer", "rounds", "streak", "skills", "sport", "drawing", "music"]
   },
@@ -331,7 +331,7 @@ export const pages: Page[] = [
     id: "martial-arts",
     title: "Boxing Coach",
     description: "Learn basic boxing alone: a session for today, a technique path, and pass tests you check yourself.",
-    href: "/practice/martial-arts",
+    href: "/wellbeing/martial-arts",
     category: "Practice",
     tags: ["practice", "boxing", "martial arts", "coach", "training", "sport", "skills"]
   },
@@ -419,7 +419,7 @@ export const pages: Page[] = [
     id: "motivation",
     title: "Motivation & Reflection",
     description: "Personalized motivational quotes and deep journaling prompts tuned to your emotional state.",
-    href: "/learning/motivation",
+    href: "/wellbeing/motivation",
     category: "Education",
     tags: ["learning", "motivation", "reflection", "journal", "education"]
   },
@@ -547,7 +547,7 @@ export const pages: Page[] = [
     id: "motivation-quote",
     title: "Motivational Quote",
     description: "Get a personalized quote matched to your emotional state and a micro-action to take.",
-    href: "/learning/motivation/quote",
+    href: "/wellbeing/motivation/quote",
     category: "Education",
     tags: ["learning", "motivation", "quote", "education"]
   },
@@ -555,7 +555,7 @@ export const pages: Page[] = [
     id: "motivation-reflect",
     title: "Reflection Journal",
     description: "Generate deep journaling prompts and a perspective shift for your mood and goals.",
-    href: "/learning/motivation/reflect",
+    href: "/wellbeing/motivation/reflect",
     category: "Education",
     tags: ["learning", "motivation", "journal", "reflection", "education"]
   },
@@ -611,7 +611,7 @@ export const pages: Page[] = [
     id: "challenges",
     title: "Challenge Giver",
     description: "Get a challenge sized to what you are learning, then check your answer.",
-    href: "/learning/challenges",
+    href: "/test-yourself/challenges",
     category: "Education",
     tags: ["learning", "challenge", "practice", "quiz", "education"]
   },
@@ -739,7 +739,7 @@ export const pages: Page[] = [
     id: "gym-feel",
     title: "Feel",
     description: "Name feelings, calm down and practise conversations.",
-    href: "/gym/feel",
+    href: "/wellbeing/feel",
     category: "Education",
     tags: ["eq", "emotions", "empathy"]
   },
@@ -763,7 +763,7 @@ export const pages: Page[] = [
     id: "gym-check",
     title: "Brain check-in",
     description: "A short test to compare your own memory, speed and reasoning over time.",
-    href: "/gym/check",
+    href: "/test-yourself/brain-check-in",
     category: "Education",
     tags: ["memory", "speed", "progress"]
   },
@@ -787,7 +787,7 @@ export const pages: Page[] = [
     id: "path-mastery",
     title: "Mastery",
     description: "Prove your field topic by topic.",
-    href: "/path/mastery",
+    href: "/test-yourself/mastery",
     category: "Education",
     tags: ["my path", "career", "goal"]
   },
@@ -795,7 +795,7 @@ export const pages: Page[] = [
     id: "path-scores",
     title: "Scoreboard",
     description: "Track the results that matter in your field.",
-    href: "/path/scores",
+    href: "/test-yourself/scores",
     category: "Education",
     tags: ["my path", "career", "goal"]
   },

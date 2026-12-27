@@ -9,6 +9,7 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import { runStructured } from "@/features/ai/lib/structured";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { GRADER_INSTRUCTIONS } from "../lib/prompts";
+import { MAX_IMAGE_BYTES } from "../lib/image";
 import { gradingOrder, gradingOutput } from "../lib/schema";
 import {
   ExpectedLevelSchema,
@@ -18,7 +19,6 @@ import {
 } from "../types";
 
 const TEMPERATURE = 0.2;
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 interface ImageInput {
   mimeType: string;
