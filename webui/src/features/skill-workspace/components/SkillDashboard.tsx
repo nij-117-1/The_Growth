@@ -8,7 +8,6 @@ import { readCoachSettings } from "@/features/agent-builder/lib/coach-settings-s
 import { readMilestones } from "@/features/learning/milestones/lib/store";
 import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
 import { PREBUILT_AGENTS } from "@/features/agent-builder/prebuilt/registry";
-import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
 import { summarize } from "@/features/activity-log/lib/entries";
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
@@ -24,7 +23,9 @@ import { listWorkspaceAgents } from "../lib/agents";
 import { skillEntries } from "../lib/progress";
 import { readBoards, readWorkspaces } from "../lib/store";
 import type { SkillNote } from "./NotesBox";
-import { SkillWorkspace } from "./SkillWorkspace";
+import { newSeed } from "../lib/shuffle";
+import { SkillBoard } from "./SkillBoard";
+import type { SkillStatusData } from "./SkillStatus";
 
 /** The notes inside one skill's folder. None until its first note is made. */
 async function notesIn(folder: string | undefined): Promise<SkillNote[]> {
@@ -65,7 +66,6 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
   const skillLog = log && activeSubject ? skillEntries(log, activeSubject.id, scope.legacyId) : null;
   const activityWeek = skillLog ? summarize(skillLog, dateKey(new Date())).week : null;
   const questScore = log === null ? null : score(skillLog ?? []);
-  const questPanel = settings.system && activeSubject ? <StatusWindow name={activeSubject.name} result={questScore} /> : null;
 
   const coachOn = activeSubject ? (await enabledPrebuiltIds(username)).has(coachId(activeSubject.id)) : false;
   const coachSettings = activeSubject ? await readCoachSettings(username, activeSubject.id) : null;
@@ -94,12 +94,22 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
           })
       : [];
 
+  // Plain data for the Status box. Levels are shown only when the quest system is on.
+  const questOn = Boolean(settings.system && activeSubject);
+  const status: SkillStatusData = {
+    questOn,
+    quest: questOn && questScore ? { level: questScore.level, into: questScore.into, needed: questScore.needed, total: questScore.total, areas: questScore.areas } : null,
+    activityWeek,
+    goalPercent: goal.progress?.percent ?? null,
+  };
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <SetPageTitle title="" />
       {denied && <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">You do not have access to that page.</p>}
-      <SkillWorkspace
+      <SkillBoard
         key={subjects.activeId ?? "none"}
+        shuffleSeed={newSeed()}
         subjects={subjects}
         items={items}
         hidden={hidden}
@@ -114,11 +124,9 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
         pages={pages.map(({ title, href, description }) => ({ title, href, description }))}
         agents={agents}
         starterAgents={PREBUILT_AGENTS.map(({ id, name, description }) => ({ id, name, description }))}
-        questPanel={questPanel}
-        questLevel={questScore?.level ?? null}
+        status={status}
         coach={{ on: coachOn, name: coachTitle, focus: coachSettings?.focus ?? "", topics: coachTopics.slice(-3).reverse() }}
         goal={goal}
-        activityWeek={activityWeek}
       />
     </div>
   );
