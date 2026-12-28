@@ -7,7 +7,9 @@
 import { Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { Card } from "../../lib/cards";
 import { humanize, type CustomCard } from "../../lib/custom-cards";
+import { ChatCard } from "./cards/chat-card";
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isScalar = (value: unknown) => value === null || typeof value !== "object";
@@ -72,7 +74,20 @@ function copy(card: CustomCard) {
     .catch(() => toast.error("Could not copy to the clipboard"));
 }
 
-export function CardsPanel({ cards, onClose }: { cards: CustomCard[]; onClose: () => void }) {
+export function CardsPanel({
+  cards,
+  displayCards = [],
+  onSend,
+  onClose,
+}: {
+  cards: CustomCard[];
+  /** Built-in cards (quiz, table, steps, posts, ideas), newest first. */
+  displayCards?: { id: string; card: Card }[];
+  /** Lets a quiz send the learner's score back to the chat. */
+  onSend?: (message: string) => void;
+  onClose: () => void;
+}) {
+  const empty = cards.length === 0 && displayCards.length === 0;
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5">
@@ -83,7 +98,12 @@ export function CardsPanel({ cards, onClose }: { cards: CustomCard[]; onClose: (
         </Button>
       </div>
       <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        {cards.length === 0 && <li className="text-sm text-muted-foreground">No cards yet. They appear here as the agent creates them.</li>}
+        {empty && <li className="text-sm text-muted-foreground">No cards yet. They appear here as the agent creates them.</li>}
+        {[...displayCards].reverse().map(({ id, card }) => (
+          <li key={id} id={`card-${id}`}>
+            <ChatCard card={card} onSend={onSend} />
+          </li>
+        ))}
         {[...cards].reverse().map((card) => (
           <li key={card.id} id={`card-${card.id}`} className="rounded-xl border bg-card p-3 text-sm">
             <div className="mb-2 flex items-start gap-2">

@@ -21,7 +21,6 @@ import { FEEDBACK_REASONS, type FeedbackReason } from "../../lib/feedback-reason
 import type { FeedbackRating } from "../../lib/message-feedback";
 import { isCardTool, readCard } from "../../lib/cards";
 import { CUSTOM_CARD_PREFIX, readCustomCard } from "../../lib/custom-cards";
-import { ChatCard } from "./cards/chat-card";
 import { KeyConcepts, type ConceptsState } from "./cards/key-concepts";
 import { ToolCallCard } from "./tool-call-card";
 
@@ -292,7 +291,14 @@ export function MessageBubble({
             }
             const card = readCard(getToolName(part), part.input);
             if (card && part.state !== "input-streaming") {
-              return <ChatCard key={`tool-${part.toolCallId}`} card={card} onSend={onSend} />;
+              // The card itself opens in the Cards panel beside the chat, like the canvas.
+              const label = card.name.replace(/^show_/, "").replace(/_/g, " ");
+              return (
+                <Button key={`tool-${part.toolCallId}`} type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left md:min-h-9" onClick={onOpenCards}>
+                  <LayoutGrid aria-hidden="true" />
+                  <span className="min-w-0 capitalize [overflow-wrap:anywhere]">{label} card: open in Cards</span>
+                </Button>
+              );
             }
             // A card's input holds quiz answers, so it is never shown as raw text while it arrives.
             if ((isCardTool(getToolName(part)) || getToolName(part).startsWith(CUSTOM_CARD_PREFIX)) && (part.state === "input-streaming" || part.state === "input-available")) {

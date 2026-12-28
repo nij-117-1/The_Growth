@@ -18,6 +18,7 @@ import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { setChatCanvas } from "../../actions/canvas-actions";
 import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
+import { readCard } from "../../lib/cards";
 import { readCustomCard } from "../../lib/custom-cards";
 import type { FormField } from "../../lib/start-form";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
@@ -163,14 +164,23 @@ export function Conversation({
     .flatMap((message) => message.parts)
     .filter((part) => isToolUIPart(part) && part.state === "output-available" && ["canvas_edit", "canvas_write"].includes(getToolName(part))).length;
   const cards = messages.flatMap((message) => message.parts.flatMap((part) => readCustomCard(part) ?? []));
+  // Built-in cards (quiz, table, steps, posts, ideas) also live in the Cards panel, not in the chat.
+  const displayCards = messages.flatMap((message) =>
+    message.parts.flatMap((part) => {
+      if (!isToolUIPart(part) || part.state === "input-streaming") return [];
+      const card = readCard(getToolName(part), part.input);
+      return card ? [{ id: part.toolCallId, card }] : [];
+    }),
+  );
+  const panelCount = cards.length + displayCards.length;
   // Something made while replying opens its panel. Loading an old chat does not.
-  const [seen, setSeen] = useState({ canvas: canvasWrites, cards: cards.length });
-  if (canvasWrites !== seen.canvas || cards.length !== seen.cards) {
-    setSeen({ canvas: canvasWrites, cards: cards.length });
+  const [seen, setSeen] = useState({ canvas: canvasWrites, cards: panelCount });
+  if (canvasWrites !== seen.canvas || panelCount !== seen.cards) {
+    setSeen({ canvas: canvasWrites, cards: panelCount });
     // A phone would cover the reply, so there the user opens it.
     if (busy && !isPhone) {
       if (canvasWrites > seen.canvas) setSide("canvas");
-      else if (cards.length > seen.cards) setSide("cards");
+      else if (panelCount > seen.cards) setSide("cards");
     }
   }
   const canvasOpen = side === "canvas";
@@ -389,7 +399,7 @@ export function Conversation({
   const panelName = shown === "cards" ? "Cards" : "Canvas";
   const panel =
     shown === "cards" ? (
-      <CardsPanel cards={cards} onClose={() => setSide(null)} />
+      <CardsPanel cards={cards} displayCards={displayCards} onSend={handleSend} onClose={() => setSide(null)} />
     ) : shown === "canvas" ? (
       <CanvasPanel agentId={agentId} threadId={threadId} refreshKey={canvasWrites} busy={busy} onClose={() => setSide(null)} />
     ) : null;
@@ -454,7 +464,7 @@ export function Conversation({
           onPendingChange={setCompressing}
         />
       )}
-      {controlsSlot && (canvas !== null || cards.length > 0) && !turnedOff &&
+      {controlsSlot && (canvas !== null || panelCount > 0) && !turnedOff &&
         createPortal(
           <CanvasBar
             on={canvas}
@@ -462,7 +472,7 @@ export function Conversation({
             disabled={busy || canvasSaving || awaitingApproval}
             onToggle={toggleCanvas}
             onOpenChange={setCanvasOpen}
-            cardCount={cards.length}
+            cardCount={panelCount}
             cardsOpen={side === "cards"}
             onCardsOpenChange={(open) => setSide(open ? "cards" : null)}
           />,
