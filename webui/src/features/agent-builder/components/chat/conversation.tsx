@@ -24,6 +24,7 @@ import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback"
 import { makeKeyConcepts, saveChatSettings } from "../../actions/chat-extras-actions";
 import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
 import type { ConceptsState } from "./cards/key-concepts";
+import { createPortal } from "react-dom";
 import { CanvasBar } from "./canvas-bar";
 import { CanvasPanel } from "./canvas-panel";
 import { CardsPanel } from "./cards-panel";
@@ -69,6 +70,8 @@ interface ConversationProps {
   updatedNote?: boolean;
   /** The canvas was opened, so the page can make room for it. */
   onCanvasOpen?: () => void;
+  /** The top bar's slot for the canvas controls. They are drawn there, not above the composer. */
+  controlsSlot?: HTMLElement | null;
 }
 
 export function Conversation({
@@ -94,6 +97,7 @@ export function Conversation({
   turnedOff,
   updatedNote,
   onCanvasOpen,
+  controlsSlot,
 }: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [adminPending, setAdminPending] = useState<string[]>([]);
@@ -450,18 +454,20 @@ export function Conversation({
           onPendingChange={setCompressing}
         />
       )}
-      {(canvas !== null || cards.length > 0) && !turnedOff && (
-        <CanvasBar
-          on={canvas}
-          open={canvasOpen}
-          disabled={busy || canvasSaving || awaitingApproval}
-          onToggle={toggleCanvas}
-          onOpenChange={setCanvasOpen}
-          cardCount={cards.length}
-          cardsOpen={side === "cards"}
-          onCardsOpenChange={(open) => setSide(open ? "cards" : null)}
-        />
-      )}
+      {controlsSlot && (canvas !== null || cards.length > 0) && !turnedOff &&
+        createPortal(
+          <CanvasBar
+            on={canvas}
+            open={canvasOpen}
+            disabled={busy || canvasSaving || awaitingApproval}
+            onToggle={toggleCanvas}
+            onOpenChange={setCanvasOpen}
+            cardCount={cards.length}
+            cardsOpen={side === "cards"}
+            onCardsOpenChange={(open) => setSide(open ? "cards" : null)}
+          />,
+          controlsSlot,
+        )}
       {turnedOff ? (
         <div className="flex shrink-0 flex-col items-center gap-2 border-t px-4 py-3 text-center text-sm text-muted-foreground">
           <p>{agentName} is turned off.</p>

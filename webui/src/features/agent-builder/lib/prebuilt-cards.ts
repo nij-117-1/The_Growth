@@ -4,6 +4,7 @@ import "server-only";
 import type { PrebuiltCard } from "../components/prebuilt-agents";
 import { STANDING_RULES } from "../prebuilt/standing";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
+import { CARD_TOOLS } from "./cards";
 import { userAgentDefinitions } from "./definitions";
 import { enabledPrebuiltIds, prebuiltSettings } from "./prebuilt-store";
 
@@ -32,6 +33,16 @@ export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[
       memory: agent.memory ?? false,
       keyConcepts: agent.keyConcepts ?? false,
       tools,
+      features: {
+        // Canvas is the default for new chats. Each chat can still switch it.
+        canvas: agent.canvas ?? false,
+        memory: agent.memory ?? false,
+        cards: tools.filter((tool) => tool.name in CARD_TOOLS).map((tool) => tool.name.replace(/^show_/, "").replace(/_/g, " ")),
+        startForm: (agent.form?.length ?? 0) > 0,
+        chatSettings: (agent.settings?.length ?? 0) > 0,
+        followUps: (agent.followUps?.length ?? 0) > 0,
+        keyConcepts: agent.keyConcepts ?? false,
+      },
     };
   }));
 }

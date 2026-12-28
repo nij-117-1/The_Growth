@@ -1,4 +1,9 @@
-/** The side panel controls of one chat, above the composer: the canvas switch and the cards button. Canvas off also takes its tools away from the agent. */
+// src/features/agent-builder/components/chat/canvas-bar.tsx
+/**
+ * Canvas controls for one chat, drawn in the top bar: the canvas switch (off also
+ * takes its tools away from the agent), show or hide the canvas, and the cards list.
+ * On phones the labels are hidden and each control keeps a 44px target.
+ */
 "use client";
 
 import { FileText, LayoutGrid, PanelRightClose, PanelRightOpen } from "lucide-react";
@@ -18,29 +23,53 @@ interface CanvasBarProps {
 
 export function CanvasBar({ on, open, disabled, onToggle, onOpenChange, cardCount, cardsOpen, onCardsOpenChange }: CanvasBarProps) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-3 py-1 md:px-4">
+    <>
       {on !== null && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs md:min-h-8">
-          <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(event) => onToggle(event.target.checked)} className="size-5 accent-primary md:size-4" />
-          <FileText className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span className="font-medium">Canvas</span>
-          <span className="text-muted-foreground max-sm:sr-only">{on ? "The agent can read and edit it" : "Off for this chat"}</span>
+        <label
+          className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring max-md:h-11 max-md:px-1.5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+          title={on ? "The agent can read and edit the canvas in this chat" : "The canvas is off for this chat"}
+        >
+          <input
+            type="checkbox"
+            role="switch"
+            checked={on}
+            disabled={disabled}
+            onChange={(event) => onToggle(event.target.checked)}
+            className="size-4 accent-primary max-md:size-5"
+            aria-label={on ? "Canvas on. The agent can read and edit it" : "Canvas off for this chat"}
+          />
+          <FileText className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span className="font-medium max-md:sr-only">Canvas</span>
         </label>
       )}
-      <div className="ml-auto flex items-center gap-1">
-        {cardCount > 0 && (
-          <Button type="button" variant="ghost" className="h-11 text-xs md:h-8" aria-expanded={cardsOpen} onClick={() => onCardsOpenChange(!cardsOpen)}>
-            <LayoutGrid aria-hidden="true" />
-            Cards ({cardCount})
-          </Button>
-        )}
-        {on && (
-          <Button type="button" variant="ghost" className="h-11 text-xs md:h-8" aria-expanded={open} onClick={() => onOpenChange(!open)}>
-            {open ? <PanelRightClose aria-hidden="true" /> : <PanelRightOpen aria-hidden="true" />}
-            {open ? "Hide canvas" : "Show canvas"}
-          </Button>
-        )}
-      </div>
-    </div>
+      {on && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 gap-1.5 max-md:size-11 max-md:px-0"
+          aria-expanded={open}
+          aria-label={open ? "Hide canvas" : "Show canvas"}
+          onClick={() => onOpenChange(!open)}
+        >
+          {open ? <PanelRightClose aria-hidden="true" /> : <PanelRightOpen aria-hidden="true" />}
+          <span className="max-md:sr-only">{open ? "Hide canvas" : "Show canvas"}</span>
+        </Button>
+      )}
+      {cardCount > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 gap-1.5 max-md:size-11 max-md:px-0"
+          aria-expanded={cardsOpen}
+          aria-label={`Cards (${cardCount})`}
+          onClick={() => onCardsOpenChange(!cardsOpen)}
+        >
+          <LayoutGrid aria-hidden="true" />
+          <span className="max-md:sr-only">Cards ({cardCount})</span>
+        </Button>
+      )}
+    </>
   );
 }

@@ -85,12 +85,11 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
           It must still be set, because the title persists from the previous page. */}
       <SetPageTitle title="" />
 
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Today</h1>
-        <p className="break-words text-muted-foreground">
-          Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.
-        </p>
-      </header>
+      {/* The page title is visually hidden: the greeting is the visible heading. */}
+      <h1 className="sr-only">Overview</h1>
+      <p className="break-words text-sm text-muted-foreground sm:text-base">
+        Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.
+      </p>
 
       {/* Own boundary: the external quote call must not hold back the rest of the page.
           It sits right under the header so the motivation is the first thing seen. */}
@@ -115,50 +114,51 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
         </p>
       )}
 
-      {quest && <StatusWindow name={identity.username} result={log.entries ? score(log.entries) : null} />}
-
-      {goal === null && (
-        <p role="alert" className="text-sm text-destructive">
-          Your goal could not be loaded. Nothing was lost or changed.
-        </p>
-      )}
-      {goal?.value && (
-        <section aria-labelledby="today-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
-          <div className="min-w-0">
-            <h2 id="today-goal" className="text-sm text-muted-foreground">Your goal</h2>
-            <p className="break-words text-lg font-semibold">{goal.value.goal}</p>
-            {(goal.value.minutesPerDay !== null || goal.value.subjectName) && (
-              <p className="break-words text-sm text-muted-foreground">
-                {[goal.value.minutesPerDay !== null && `${goal.value.minutesPerDay} minutes a day`, goal.value.subjectName && `Studying ${goal.value.subjectName}`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-          </div>
-          <Link href="/start" className={LINK}>Change goal</Link>
-        </section>
-      )}
-      {needsGoal && (
-        <section aria-labelledby="today-set-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
-          <div className="min-w-0">
-            <h2 id="today-set-goal" className="text-lg font-semibold">What do you want to become?</h2>
-            <p className="text-sm text-muted-foreground">Say it once. It takes about two minutes and shapes your path and tools.</p>
-          </div>
-          <Button asChild size="lg" className="min-h-11 max-sm:w-full">
-            <Link href="/start">Set my goal</Link>
-          </Button>
-        </section>
-      )}
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* Main column: the goal, then the next step and today's list, then the assistant. */}
         <div className="min-w-0 space-y-4">
+          {goal === null && (
+            <p role="alert" className="text-sm text-destructive">
+              Your goal could not be loaded. Nothing was lost or changed.
+            </p>
+          )}
+          {goal?.value && (
+            <section aria-labelledby="today-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
+              <div className="min-w-0">
+                <h2 id="today-goal" className="text-sm text-muted-foreground">Your goal</h2>
+                <p className="break-words text-lg font-semibold">{goal.value.goal}</p>
+                {(goal.value.minutesPerDay !== null || goal.value.subjectName) && (
+                  <p className="break-words text-sm text-muted-foreground">
+                    {[goal.value.minutesPerDay !== null && `${goal.value.minutesPerDay} minutes a day`, goal.value.subjectName && `Studying ${goal.value.subjectName}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+              </div>
+              <Link href="/start" className={LINK}>Change goal</Link>
+            </section>
+          )}
+          {needsGoal && (
+            <section aria-labelledby="today-set-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+              <div className="min-w-0">
+                <h2 id="today-set-goal" className="text-lg font-semibold">What do you want to become?</h2>
+                <p className="text-sm text-muted-foreground">Say it once. It takes about two minutes and shapes your path and tools.</p>
+              </div>
+              <Button asChild size="lg" className="min-h-11 max-sm:w-full">
+                <Link href="/start">Set my goal</Link>
+              </Button>
+            </section>
+          )}
+
           <TodayPanel items={items} next={next} week={day.week} quest={quest} secondary={needsGoal} />
           <section aria-labelledby="today-ask" className={`${CARD} space-y-2`}>
             <h2 id="today-ask" className="text-lg font-semibold">What do you want to do?</h2>
             <AssistantBox />
           </section>
         </div>
+        {/* Side column: your level and status, how you feel now, and your body. */}
         <div className="min-w-0 space-y-4">
+          {quest && <StatusWindow name={identity.username} result={log.entries ? score(log.entries) : null} />}
           <HowNow />
           <BodyTodayCard username={identity.username} />
         </div>

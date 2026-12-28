@@ -1,47 +1,30 @@
 // src/features/agent-builder/components/chat/chat-header.tsx
 /**
- * Top bar of the chat. The agent dropdown is the place to switch agents (the
- * equivalent of a model picker). On a branch, a link leads back to the conversation
- * it came from. Phones get one bar with the chat list, the agent and conversation
- * title, and new chat; the agent picker and the other actions open as bottom sheets.
+ * Top bar of the chat. The agent picker switches agents: a popover on desktop, a
+ * bottom sheet on phones. New chat and the canvas controls sit in the bar, so they
+ * are one click away without scrolling to the composer. On a branch, a link leads
+ * back to the conversation it came from.
  */
 "use client";
 
-import { Brain, Check, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, Undo2 } from "lucide-react";
+import { Brain, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, SquarePen, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import type { Ref } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBackLayer } from "../use-back-layer";
+import { AgentPicker } from "./agent-picker";
+import type { HeaderAgent } from "./agent-groups";
 import { PhoneSheet, SHEET_ROW } from "./phone-sheet";
-import { PersonaBadge } from "./persona-badge";
 
-export interface HeaderAgent {
-  id: string;
-  name: string;
-  kind: "agent" | "a2a";
-  /** Model name shown next to the agent so the reader knows what answers. */
-  model?: string;
-  prebuilt?: boolean;
-  personal?: boolean;
-  /** Talk-only agent: no tools. Shows a Persona badge. */
-  persona?: boolean;
-  disabled?: boolean;
-}
-
-const GROUPS = [
-  { label: "Prebuilt", has: (agent: HeaderAgent) => Boolean(agent.prebuilt) && !agent.disabled },
-  { label: "Your own", has: (agent: HeaderAgent) => Boolean(agent.personal) },
-  { label: "Shared", has: (agent: HeaderAgent) => !agent.prebuilt && !agent.personal },
-  { label: "Turned off", has: (agent: HeaderAgent) => Boolean(agent.disabled) },
-];
+export type { HeaderAgent } from "./agent-groups";
 
 interface ChatHeaderProps {
   agents: HeaderAgent[];
@@ -61,6 +44,8 @@ interface ChatHeaderProps {
   onToggleSidebar?: () => void;
   /** Opens the agent in the builder. Omitted for remote agents and for users who only chat. */
   editHref?: string;
+  /** Where the conversation's canvas controls are drawn. */
+  controlsRef?: Ref<HTMLDivElement>;
 }
 
 export function ChatHeader({
@@ -76,10 +61,12 @@ export function ChatHeader({
   onExport,
   onToggleSidebar,
   editHref,
+  controlsRef,
 }: ChatHeaderProps) {
   const active = agents.find((agent) => agent.id === activeAgentId);
   const hasAgent = Boolean(active);
   const [agentsOpen, setAgentsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const agentsLayer = useBackLayer(() => setAgentsOpen(false));
   const actionsLayer = useBackLayer(() => setActionsOpen(false));
@@ -116,37 +103,34 @@ export function ChatHeader({
             {active && <span className="w-full truncate text-xs text-muted-foreground">{title || modelName}</span>}
           </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="hidden h-9 max-w-xs gap-1.5 px-2.5 font-semibold md:inline-flex" aria-label="Switch agent">
+          {/* Desktop: a searchable popover, so a long list of agents can be filtered. */}
+          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" className="hidden h-9 max-w-xs gap-1.5 px-2.5 font-semibold md:inline-flex" aria-label={`Switch agent. ${active ? active.name : "None chosen"}`}>
                 <span className="truncate">{active?.name ?? "Choose an agent"}</span>
                 <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-56">
-              {GROUPS.filter((group) => agents.some(group.has)).map((group) => (
-                <Fragment key={group.label}>
-                  <DropdownMenuLabel className="text-xs text-muted-foreground">{group.label}</DropdownMenuLabel>
-                  {agents.filter(group.has).map((agent) => (
-                    <DropdownMenuItem key={agent.id} onSelect={() => onAgentChange(agent.id)} className={agent.id === activeAgentId ? "min-h-8 font-semibold" : "min-h-8"}>
-                      <span className="min-w-0 truncate">{agent.name}</span>
-                      {agent.persona && <PersonaBadge />}
-                      {(agent.kind === "a2a" || agent.model) && (
-                        <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
-                          {agent.kind === "a2a" ? "Remote" : agent.model}
-                        </span>
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </Fragment>
-              ))}
-              {agents.length === 0 && <DropdownMenuItem disabled>No agents yet</DropdownMenuItem>}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild className="min-h-8">
-                <Link href="/agent-builder/setup">Manage agents</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </PopoverTrigger>
+            {/* Fixed width and a capped height: the list scrolls, and the footer stays in view. */}
+            <PopoverContent align="start" className="flex max-h-[min(32rem,calc(100dvh-6rem))] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-2">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+                <AgentPicker
+                  variant="popover"
+                  agents={agents}
+                  activeAgentId={activeAgentId}
+                  onPick={(id) => {
+                    setPickerOpen(false);
+                    if (id !== activeAgentId) onAgentChange(id);
+                  }}
+                />
+              </div>
+              <div className="mt-1 shrink-0 border-t pt-1">
+                <Link href="/agent-builder/setup" className="block rounded-md px-2 py-2 text-sm font-medium text-primary hover:underline">
+                  Manage agents
+                </Link>
+              </div>
+            </PopoverContent>
+          </Popover>
 
           {active && (
             <span className="hidden max-w-[10rem] shrink-0 truncate rounded-full border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground sm:inline" title={active.model}>
@@ -169,6 +153,12 @@ export function ChatHeader({
                 Memory
               </Button>
             )}
+            {/* Canvas switch, show or hide, and cards. Drawn by the conversation, which owns that state. */}
+            <div ref={controlsRef} className="flex items-center gap-1" />
+            <Button variant="outline" size="sm" className="hidden h-9 gap-1.5 md:inline-flex" onClick={onNewThread}>
+              <SquarePen aria-hidden="true" />
+              New chat
+            </Button>
             <Button variant="ghost" size="icon" className="size-11 md:hidden" onClick={onNewThread} aria-label="New chat">
               <Plus />
             </Button>
@@ -226,35 +216,12 @@ export function ChatHeader({
       )}
 
       <PhoneSheet open={agentsOpen} onOpenChange={(open) => !open && agentsLayer.leave()} title="Choose an agent" description="Your conversations are kept per agent.">
-        {agents.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">No agents yet</p>}
-        {GROUPS.filter((group) => agents.some(group.has)).map((group) => (
-          <Fragment key={group.label}>
-            <p className="px-3 pt-2 text-xs font-medium text-muted-foreground">{group.label}</p>
-            <ul>
-              {agents.filter(group.has).map((agent) => (
-                <li key={agent.id}>
-                  <button
-                    type="button"
-                    aria-current={agent.id === activeAgentId ? "true" : undefined}
-                    className={SHEET_ROW}
-                    onClick={() => agentsLayer.leave(agent.id !== activeAgentId ? () => onAgentChange(agent.id) : undefined)}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="block truncate font-medium">{agent.name}</span>
-                        {agent.persona && <PersonaBadge />}
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {agent.kind === "a2a" ? "Remote agent" : agent.model}
-                      </span>
-                    </span>
-                    {agent.id === activeAgentId && <Check aria-hidden="true" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Fragment>
-        ))}
+        <AgentPicker
+          variant="sheet"
+          agents={agents}
+          activeAgentId={activeAgentId}
+          onPick={(id) => agentsLayer.leave(id !== activeAgentId ? () => onAgentChange(id) : undefined)}
+        />
         <Link href="/agent-builder/setup" className={SHEET_ROW}>
           Manage agents
         </Link>

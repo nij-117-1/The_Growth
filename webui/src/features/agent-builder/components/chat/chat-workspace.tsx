@@ -108,6 +108,8 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   const [memoryOpen, setMemoryOpen] = useState(false);
   const memoryLayer = useBackLayer(() => setMemoryOpen(false));
   const [sidebarPref, setSidebarPref] = useState<SidebarPref>("auto");
+  // The top bar's slot for the canvas controls. Set by the header's ref, read by the conversation.
+  const [controlsSlot, setControlsSlot] = useState<HTMLElement | null>(null);
   const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
   const threadsReady = threadState?.agentId === agentId;
   const threads = threadsReady ? threadState.items : NO_THREADS;
@@ -314,6 +316,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
             }
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
+            controlsRef={setControlsSlot}
             editHref={
               activeAgent?.personal
                 ? `/agent-builder/setup?edit=${activeAgent.id}`
@@ -360,6 +363,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               onCanvasOpen={() => {
                 if (window.matchMedia("(max-width: 1535px)").matches) setSidebarPref("closed");
               }}
+              controlsSlot={controlsSlot}
             />
           ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && (!activeAgent.settings || activeAgent.startForm?.length) ? (
             <NewChat key={activeAgent.id} agent={activeAgent} onSend={startWith} />

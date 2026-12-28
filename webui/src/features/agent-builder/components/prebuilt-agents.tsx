@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { MessageSquare } from "lucide-react";
+import { Check, Minus, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +38,60 @@ export interface PrebuiltCard {
   /** Makes one more model call after each reply. */
   keyConcepts: boolean;
   tools: { name: string; description: string; asksFirst: boolean }[];
+  features: AgentFeatures;
+}
+
+/** What the agent is set up to do, so a user can see it without opening the details. */
+export interface AgentFeatures {
+  /** New chats start with the canvas on. Each chat can still switch it. */
+  canvas: boolean;
+  memory: boolean;
+  /** The card types it can show, such as "quiz" or "steps". */
+  cards: string[];
+  /** Asks the user for details before a new chat starts. */
+  startForm: boolean;
+  /** Per-chat fields, such as a topic or a goal. */
+  chatSettings: boolean;
+  followUps: boolean;
+  keyConcepts: boolean;
+}
+
+function FeatureList({ features }: { features: AgentFeatures }) {
+  const items: { label: string; on: boolean; detail: string }[] = [
+    { label: "Canvas", on: features.canvas, detail: features.canvas ? "Starts on in new chats" : "Starts off; switch on in a chat" },
+    { label: "Memory", on: features.memory, detail: features.memory ? "Remembers you across chats" : "Forgets between chats" },
+    { label: "Cards", on: features.cards.length > 0, detail: features.cards.length > 0 ? features.cards.join(", ") : "Text only" },
+    { label: "Start form", on: features.startForm, detail: features.startForm ? "Asks before a new chat" : "Starts straight away" },
+    { label: "Chat settings", on: features.chatSettings, detail: features.chatSettings ? "Set per chat" : "None" },
+    { label: "Follow-ups", on: features.followUps, detail: features.followUps ? "One-tap next steps" : "None" },
+    { label: "Key concepts", on: features.keyConcepts, detail: features.keyConcepts ? "Extra model call per reply" : "None" },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-3" aria-label="Features">
+      {items.map((item) => {
+        const Icon = item.on ? Check : Minus;
+        return (
+          <div
+            key={item.label}
+            className={`min-w-0 rounded-lg border px-2 py-1.5 ${item.on ? "border-primary/40 bg-primary/10" : "border-dashed border-border bg-transparent"}`}
+          >
+            <dt className="flex items-center gap-1.5">
+              <Icon className={`size-3.5 shrink-0 ${item.on ? "text-primary" : "text-muted-foreground"}`} aria-hidden="true" />
+              <span className={`min-w-0 truncate font-medium ${item.on ? "text-foreground" : "text-muted-foreground"}`}>{item.label}</span>
+              <span
+                className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${
+                  item.on ? "bg-primary text-primary-foreground" : "border text-muted-foreground"
+                }`}
+              >
+                {item.on ? "On" : "Off"}
+              </span>
+            </dt>
+            <dd className={`truncate ${item.on ? "text-foreground/80" : "text-muted-foreground"}`} title={item.detail}>{item.detail}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
 }
 
 /** The system prompt and tools of one agent, so a user can see what it will do. */
@@ -124,6 +178,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           <Switch checked={enabled} onCheckedChange={toggle} disabled={pending || agent.alwaysOn} aria-label={agent.alwaysOn ? `${agent.name} is always on` : `Use ${agent.name}`} />
         </label>
       </div>
+      <FeatureList features={agent.features} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="outline">{agent.writes ? "Can make changes, asks first" : "Changes nothing"}</Badge>
