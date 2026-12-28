@@ -17,7 +17,7 @@ async function change(update: (doc: BodyDoc) => BodyDoc, then?: (username: strin
   try {
     const doc = await updateBody(username, update);
     await then?.(username, doc);
-    revalidatePath("/wellbeing/body", "layout");
+    revalidatePath("/personal/body", "layout");
     return { ok: true, data: doc };
   } catch (error) {
     console.error("[body] Could not save:", error);

@@ -3,10 +3,10 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { MONEY_NOTE } from "../lib/topics";
 
 const TABS = [
-  { href: "/money", label: "Start" },
+  { href: "/personal/money-first-step", label: "Start" },
   { href: "/money/practice", label: "Practice month" },
-  { href: "/money/calculators", label: "Calculators" },
-  { href: "/money/budget", label: "My budget" },
+  { href: "/personal/calculators", label: "Calculators" },
+  { href: "/personal/budget", label: "My budget" },
 ];
 
 export function MoneyShell({ here, title, intro, children }: { here: string; title: string; intro: string; children: React.ReactNode }) {

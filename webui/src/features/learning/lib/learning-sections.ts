@@ -105,7 +105,7 @@ const motivationTool: LearningTool = {
   title: "Motivation",
   shortTitle: "Motivation",
   description: "A quote matched to your mood, and journaling prompts for reflection.",
-  href: "/wellbeing/motivation",
+  href: "/personal/motivation",
   icon: Sparkles,
 };
 

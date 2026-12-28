@@ -11,7 +11,7 @@ export const markdownViewerTools: LearningTool[] = [
     title: "Markdown Viewer",
     shortTitle: "Markdown Viewer",
     description: "Edit Markdown and instantly preview the rendered output.",
-    href: "/utilities/markdown-viewer",
+    href: "/general/markdown-viewer",
     icon: FileText,
     accent: "from-sky-500/15 to-cyan-600/15 text-sky-500",
   },

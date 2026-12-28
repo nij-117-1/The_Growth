@@ -11,7 +11,7 @@ export const ingredientsTools: LearningTool[] = [
     title: "Ingredients Checker",
     shortTitle: "Ingredients",
     description: "Snap a photo of a product's ingredients list for a nutritional health analysis.",
-    href: "/wellbeing/ingredients",
+    href: "/personal/ingredients",
     icon: Apple,
     accent: "from-green-500/15 to-lime-500/15 text-green-500",
   },

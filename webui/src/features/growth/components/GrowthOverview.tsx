@@ -136,10 +136,10 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         actions={
           <>
           <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/organise/log">Activity log</Link>
+            <Link href="/personal/log">Activity log</Link>
           </Button>
           <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/organise/review">
+            <Link href="/personal/review">
               <CalendarCheck className="size-4" aria-hidden="true" />
               Weekly review
             </Link>

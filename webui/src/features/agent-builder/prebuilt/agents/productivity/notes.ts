@@ -25,7 +25,7 @@ async function notesRoot(username: string): Promise<string> {
   return root;
 }
 
-const noteLink = (path: string) => `/organise/notes?note=${encodeURIComponent(path)}`;
+const noteLink = (path: string) => `/personal/notes?note=${encodeURIComponent(path)}`;
 const pathInput = z.string().min(1).max(600).describe("Note path from notes_search or notes_list, ending in .md.");
 
 export function noteTools(username: string): Record<string, Tool> {

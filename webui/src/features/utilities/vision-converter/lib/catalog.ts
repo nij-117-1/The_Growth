@@ -11,7 +11,7 @@ export const visionConverterTools: LearningTool[] = [
     title: "Vision Converter",
     shortTitle: "Vision Converter",
     description: "Convert an uploaded image into high-quality, well-structured Markdown.",
-    href: "/utilities/vision",
+    href: "/general/vision",
     icon: FileImage,
     accent: "from-violet-500/15 to-purple-500/15 text-violet-500",
   },

@@ -38,7 +38,7 @@ export async function createFeedAction(input: RssFeedInput): Promise<RssActionRe
       if (feeds.some((feed) => feed.url === config.url)) throw new FeedError("You already follow this feed.");
       return { feeds: [...feeds, config], result: undefined };
     });
-    revalidatePath("/utilities/rss");
+    revalidatePath("/general/rss");
     return config;
   });
 }
@@ -59,7 +59,7 @@ export async function updateFeedAction(
       if (next.url !== previous.url) invalidateFeed(previous.url);
       return { feeds: feeds.map((feed) => (feed.id === id ? next : feed)), result: next };
     });
-    revalidatePath("/utilities/rss");
+    revalidatePath("/general/rss");
     return updated;
   });
 }
@@ -73,7 +73,7 @@ export async function deleteFeedAction(id: string): Promise<RssActionResult<null
       if (target) invalidateFeed(target.url);
       return { feeds: feeds.filter((feed) => feed.id !== id), result: undefined };
     });
-    revalidatePath("/utilities/rss");
+    revalidatePath("/general/rss");
     return null;
   });
 }

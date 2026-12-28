@@ -42,7 +42,7 @@ export async function saveMonthAction(month: string, lines: unknown): Promise<Ac
     // An emptied sheet is no longer a monthly check, so drop any earlier credit for it.
     await removeActivity(username, [`money-budget:${parsedMonth.data}`]);
   }
-  revalidatePath("/money/budget");
+  revalidatePath("/personal/budget");
   return { ok: true, data: null };
 }
 
@@ -57,7 +57,7 @@ export async function deleteMonthAction(month: string): Promise<ActionResult<nul
     return { ok: false, error: "That could not be deleted. Try again." };
   }
   await removeActivity(username, [`money-budget:${parsed.data}`]);
-  revalidatePath("/money/budget");
+  revalidatePath("/personal/budget");
   return { ok: true, data: null };
 }
 

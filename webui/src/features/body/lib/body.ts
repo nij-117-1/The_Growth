@@ -102,14 +102,14 @@ export interface NextAction {
 /** One small thing for today. */
 export function nextAction(doc: BodyDoc, today: string, level: Readiness): NextAction {
   if (level === "rest") return { title: "Rest today", why: "Your check-in says to hold back.", href: "/path/recovery" };
-  if (!doc.checks.length) return { title: "Do the 5 minute start check", why: "It shows where you are, so you can start at the right step.", href: "/wellbeing/body#check" };
+  if (!doc.checks.length) return { title: "Do the 5 minute start check", why: "It shows where you are, so you can start at the right step.", href: "/personal/body#check" };
   const week = weekMovement(doc, today);
-  if (level === "easy") return { title: "A gentle 5 minute stretch", why: "A lighter day still counts.", href: "/wellbeing/body/timer?preset=mobility-5" };
+  if (level === "easy") return { title: "A gentle 5 minute stretch", why: "A lighter day still counts.", href: "/personal/body/timer?preset=mobility-5" };
   if (week.strengthDays < 2 && !doc.moves.some((move) => move.kind === "strength" && move.date >= shiftDay(today, -1))) {
-    return { title: "A short strength session", why: "Two days a week is the usual advice.", href: "/wellbeing/body/timer?preset=strength" };
+    return { title: "A short strength session", why: "Two days a week is the usual advice.", href: "/personal/body/timer?preset=strength" };
   }
-  if (week.minutes < weeklyMinutesGoal(doc.settings.age)) return { title: "A brisk walk", why: `${week.minutes} active minutes logged in the last 7 days.`, href: "/wellbeing/body#move" };
-  return { title: "Stretch for 10 minutes", why: "Your movement for the week is done.", href: "/wellbeing/body/timer?preset=mobility-10" };
+  if (week.minutes < weeklyMinutesGoal(doc.settings.age)) return { title: "A brisk walk", why: `${week.minutes} active minutes logged in the last 7 days.`, href: "/personal/body#move" };
+  return { title: "Stretch for 10 minutes", why: "Your movement for the week is done.", href: "/personal/body/timer?preset=mobility-10" };
 }
 
 export interface Placement {

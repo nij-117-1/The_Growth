@@ -1,7 +1,7 @@
 /**
  * Tests for the Promises app's rules, using the shared pure model in features/people/lib/model.ts.
  * Run from webui/ with:
- *   node -e "require('jiti')(process.cwd(), { alias: { '@': process.cwd() + '/src' } })('./src/app/(authenticated)/organise/promises/promises.test.ts')"
+ *   node -e "require('jiti')(process.cwd(), { alias: { '@': process.cwd() + '/src' } })('./src/app/(authenticated)/personal/promises/promises.test.ts')"
  * Promises are stored per user with no master-subject tag, so they are not split by skill (see the page note).
  */
 import test from "node:test";

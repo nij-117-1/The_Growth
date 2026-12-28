@@ -26,7 +26,7 @@ export default function ToolsPage() {
         <p className="text-sm sm:text-base">
           New here?{" "}
           <Link
-            href="/organise/notes"
+            href="/personal/notes"
             className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
           >
             Start with Notes

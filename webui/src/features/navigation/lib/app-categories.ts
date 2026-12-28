@@ -29,7 +29,6 @@ export const APP_CATEGORIES: readonly Category[] = [
         "/think/session", "/think/riddle", "/think/codes", "/think/codes/signals", "/think/observation-trainer",
         "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/guess-game", "/think/focus-session",
       ],
-      Tools: ["/think/decisions"],
     },
   },
   {
@@ -102,53 +101,65 @@ export const APP_CATEGORIES: readonly Category[] = [
     apps: {
       "Start here": ["/test-yourself/mcq", "/test-yourself/grader", "/test-yourself/mastery"],
       Practise: ["/test-yourself/theoretical", "/test-yourself/challenges"],
-      Check: [["/test-yourself/brain-check-in", "Brain Check-in"], "/test-yourself/scores"],
+      Check: ["/test-yourself/scores"],
       Tools: ["/test-yourself/expert-answer", "/test-yourself/solve-mcq"],
     },
   },
   {
     title: "Wellbeing",
-    about: "Feelings, sleep, movement and food",
+    about: "Movement and martial arts",
     apps: {
-      "Start here": [["/wellbeing/feel", "Feeling Exercises"], "/wellbeing/feel/stress", ["/wellbeing/body", "Body Basics"]],
-      Practise: [
-        "/wellbeing/feel/pause", "/wellbeing/feel/wait", "/wellbeing/feel/bounce-back", "/wellbeing/body/sleep", ["/wellbeing/body/timer", "Exercise Timers"],
-        "/wellbeing/martial-arts",
-      ],
-      Check: ["/wellbeing/feel/check-in", "/wellbeing/feel/patterns", "/path/recovery"],
-      Tools: ["/wellbeing/motivation", "/wellbeing/food-diary", "/wellbeing/nutrition", "/wellbeing/ingredients", "/wellbeing/recipe-finder"],
+      Practise: ["/wellbeing/martial-arts"],
     },
   },
   {
     title: "Work and money",
-    about: "Jobs, interviews and budgets",
+    about: "Jobs, interviews and projects",
     apps: {
-      "Start here": ["/work/career", ["/work/career/cv", "CV Builder"], ["/money", "Money First Step"]],
+      "Start here": ["/work/career", ["/work/career/cv", "CV Builder"]],
       Learn: ["/work/career/choose", ["/money/practice", "Money Practice Month"]],
       Practise: ["/work/interview", ["/work/projects", "Project Recommender"]],
-      Tools: [["/money/budget", "Budget"], ["/money/calculators", "Money Calculators"], "/path/known"],
+      Tools: ["/path/known"],
     },
   },
   {
     title: "Organise",
-    about: "Tasks, schedule, notes and reviews",
+    about: "Practice records for a skill",
     apps: {
-      "Start here": ["/tasks", "/tasks/daily-schedule", "/organise/notes"],
-      Check: ["/organise/review", "/organise/log"],
+      Tools: ["/organise/practice-log"],
+    },
+  },
+  {
+    title: "Personal",
+    about: "Your feelings, body, food, tasks, notes and money",
+    apps: {
+      "Start here": [
+        "/personal/feel", "/personal/feel/stress", ["/personal/body", "Body Basics"], "/personal/notes",
+        "/tasks", "/tasks/daily-schedule", "/personal/money-first-step",
+      ],
+      Practise: [
+        "/personal/feel/pause", "/personal/feel/wait", "/personal/feel/bounce-back", "/personal/body/sleep",
+        ["/personal/body/timer", "Exercise Timers"],
+      ],
+      Check: [
+        "/personal/feel/check-in", "/personal/feel/patterns", "/path/recovery", "/personal/review", "/personal/log",
+        ["/personal/brain-check-in", "Brain Check-in"],
+      ],
       Tools: [
-        "/tasks/reminders", "/tasks/counters", "/tasks/promise-land", "/organise/promises", "/organise/practice-log",
-        "/path/map", "/path/coach", "/organise/trip-checklist",
+        "/personal/motivation", "/personal/food-diary", "/personal/nutrition", "/personal/ingredients", "/personal/recipe-finder",
+        "/personal/promises", "/tasks/reminders", "/tasks/counters", "/tasks/promise-land", "/path/map", "/path/coach",
+        "/personal/trip-checklist", "/personal/budget", ["/personal/calculators", "Money Calculators"], "/personal/decisions",
       ],
     },
   },
   {
-    title: "Utilities",
+    title: "General",
     about: "Search, diagrams, files and speech",
     apps: {
-      "Start here": ["/utilities/web-search", "/utilities/diagram", "/utilities/vision"],
+      "Start here": ["/general/web-search", "/general/diagram", "/general/vision"],
       Tools: [
-        "/utilities/charts", "/utilities/markdown-viewer", "/utilities/live-transcription", "/utilities/text-to-speech", "/utilities/ai-detector",
-        ["/utilities/rss/viewer", "RSS Reader"],
+        "/general/charts", "/general/markdown-viewer", "/general/live-transcription", "/general/text-to-speech", "/general/ai-detector",
+        ["/general/rss/viewer", "RSS Reader"],
       ],
     },
   },
@@ -158,18 +169,27 @@ export const APP_CATEGORIES: readonly Category[] = [
  * Addresses that moved, old to new, copied from the permanent redirects in next.config.ts. The page
  * list an admin stores keeps the old address of a page seeded before a move, so the catalogue hides
  * that row whenever its new address is already listed. `catalog.test.ts` checks this list against
- * next.config.ts, so the two cannot drift.
+ * next.config.ts, so the two cannot drift. Each new address is the final one, not a stop on the way.
  */
 export const MOVED_ADDRESSES: ReadonlyArray<readonly [from: string, to: string]> = [
-  ["/tools/web-search", "/utilities/web-search"],
-  ["/tools/diagram", "/utilities/diagram"],
-  ["/tools/vision", "/utilities/vision"],
-  ["/tools/charts", "/utilities/charts"],
-  ["/tools/markdown-viewer", "/utilities/markdown-viewer"],
-  ["/tools/live-transcription", "/utilities/live-transcription"],
-  ["/tools/text-to-speech", "/utilities/text-to-speech"],
-  ["/tools/ai-detector", "/utilities/ai-detector"],
-  ["/tools/rss", "/utilities/rss"],
+  ["/tools/web-search", "/general/web-search"],
+  ["/tools/diagram", "/general/diagram"],
+  ["/tools/vision", "/general/vision"],
+  ["/tools/charts", "/general/charts"],
+  ["/tools/markdown-viewer", "/general/markdown-viewer"],
+  ["/tools/live-transcription", "/general/live-transcription"],
+  ["/tools/text-to-speech", "/general/text-to-speech"],
+  ["/tools/ai-detector", "/general/ai-detector"],
+  ["/tools/rss", "/general/rss"],
+  ["/utilities/web-search", "/general/web-search"],
+  ["/utilities/diagram", "/general/diagram"],
+  ["/utilities/vision", "/general/vision"],
+  ["/utilities/charts", "/general/charts"],
+  ["/utilities/markdown-viewer", "/general/markdown-viewer"],
+  ["/utilities/live-transcription", "/general/live-transcription"],
+  ["/utilities/text-to-speech", "/general/text-to-speech"],
+  ["/utilities/ai-detector", "/general/ai-detector"],
+  ["/utilities/rss", "/general/rss"],
   ["/practice/clarity-trainer", "/communicate/clarity-trainer"],
   ["/practice/extempore", "/communicate/extempore"],
   ["/people/hard-talk", "/communicate/hard-talk"],
@@ -189,22 +209,40 @@ export const MOVED_ADDRESSES: ReadonlyArray<readonly [from: string, to: string]>
   ["/practice/solve-mcq", "/test-yourself/solve-mcq"],
   ["/path/mastery", "/test-yourself/mastery"],
   ["/path/scores", "/test-yourself/scores"],
-  ["/gym/check", "/test-yourself/brain-check-in"],
+  ["/gym/check", "/personal/brain-check-in"],
+  ["/test-yourself/brain-check-in", "/personal/brain-check-in"],
   ["/learning/challenges", "/test-yourself/challenges"],
-  ["/notes", "/organise/notes"],
-  ["/growth/review", "/organise/review"],
-  ["/growth/log", "/organise/log"],
-  ["/tools/trip-checklist", "/organise/trip-checklist"],
-  ["/people/promises", "/organise/promises"],
+  ["/notes", "/personal/notes"],
+  ["/organise/notes", "/personal/notes"],
+  ["/growth/review", "/personal/review"],
+  ["/organise/review", "/personal/review"],
+  ["/growth/log", "/personal/log"],
+  ["/organise/log", "/personal/log"],
+  ["/tools/trip-checklist", "/personal/trip-checklist"],
+  ["/organise/trip-checklist", "/personal/trip-checklist"],
+  ["/people/promises", "/personal/promises"],
+  ["/organise/promises", "/personal/promises"],
   ["/practice/practice-log", "/organise/practice-log"],
-  ["/gym/feel", "/wellbeing/feel"],
-  ["/body", "/wellbeing/body"],
-  ["/learning/motivation", "/wellbeing/motivation"],
-  ["/tools/food-diary", "/wellbeing/food-diary"],
-  ["/tools/nutrition", "/wellbeing/nutrition"],
-  ["/tools/ingredients", "/wellbeing/ingredients"],
-  ["/tools/recipe-finder", "/wellbeing/recipe-finder"],
+  ["/gym/feel", "/personal/feel"],
+  ["/wellbeing/feel", "/personal/feel"],
+  ["/body", "/personal/body"],
+  ["/wellbeing/body", "/personal/body"],
+  ["/learning/motivation", "/personal/motivation"],
+  ["/wellbeing/motivation", "/personal/motivation"],
+  ["/tools/food-diary", "/personal/food-diary"],
+  ["/wellbeing/food-diary", "/personal/food-diary"],
+  ["/tools/nutrition", "/personal/nutrition"],
+  ["/wellbeing/nutrition", "/personal/nutrition"],
+  ["/tools/ingredients", "/personal/ingredients"],
+  ["/wellbeing/ingredients", "/personal/ingredients"],
+  ["/tools/recipe-finder", "/personal/recipe-finder"],
+  ["/wellbeing/recipe-finder", "/personal/recipe-finder"],
+  ["/money/budget", "/personal/budget"],
+  ["/money/calculators", "/personal/calculators"],
+  ["/money", "/personal/money-first-step"],
+  ["/think/decisions", "/personal/decisions"],
   ["/practice/martial-arts", "/wellbeing/martial-arts"],
+  ["/learning/next-topic-suggestor", "/learn/topic-suggestions"],
   ["/learning/roadmap", "/learn/roadmap"],
   ["/learning/adaptive-tutor", "/learn/adaptive-tutor"],
   ["/learning/key-points", "/learn/key-points"],
@@ -248,6 +286,12 @@ export const MOVED_ADDRESSES: ReadonlyArray<readonly [from: string, to: string]>
 export const OTHER_CATEGORY = "Other";
 
 /**
+ * Categories for the Dashboard only. The By skill board and its app manager leave them out, because
+ * these apps are not tied to one skill. They stay in the catalogue, search and the Dashboard.
+ */
+export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General"]);
+
+/**
  * Tabs and set-up screens of another app. The catalogue offers only the parent; search still
  * finds both. A board that saved one of these shows the parent.
  */
@@ -264,9 +308,9 @@ export const FOLDED_APPS: Record<string, string> = {
   "/learn/topic-suggestions?tool=subtopics": "/learn/topic-suggestions",
   "/remember/memory-revision/sets": "/remember/memory-revision",
   "/linguistic/roleplay/roles": "/linguistic/roleplay",
-  "/utilities/rss/manager": "/utilities/rss/viewer",
-  "/wellbeing/motivation/quote": "/wellbeing/motivation",
-  "/wellbeing/motivation/reflect": "/wellbeing/motivation",
+  "/general/rss/manager": "/general/rss/viewer",
+  "/personal/motivation/quote": "/personal/motivation",
+  "/personal/motivation/reflect": "/personal/motivation",
   "/learning/knowledge-map?tool=skills": "/learn/knowledge-map",
   "/learning/tasks?tool=guide": "/learn/tasks",
   "/learning/roadmap?tool=daily-plan": "/learn/roadmap",
@@ -274,9 +318,12 @@ export const FOLDED_APPS: Record<string, string> = {
   "/learning/adaptive-tutor?tool=prompts": "/learn/adaptive-tutor",
   "/learning/topic-suggestions?tool=subtopics": "/learn/topic-suggestions",
   "/learning/memory-revision/sets": "/remember/memory-revision",
-  "/tools/rss/manager": "/utilities/rss/viewer",
-  "/learning/motivation/quote": "/wellbeing/motivation",
-  "/learning/motivation/reflect": "/wellbeing/motivation",
+  "/tools/rss/manager": "/general/rss/viewer",
+  "/utilities/rss/manager": "/general/rss/viewer",
+  "/learning/motivation/quote": "/personal/motivation",
+  "/learning/motivation/reflect": "/personal/motivation",
+  "/wellbeing/motivation/quote": "/personal/motivation",
+  "/wellbeing/motivation/reflect": "/personal/motivation",
 };
 
 /** Overviews, history and set-up: not offered as apps. A board that already saved one keeps it. */

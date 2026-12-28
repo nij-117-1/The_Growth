@@ -24,9 +24,12 @@ import { PendingTasksSection } from "@/features/dashboard/components/PendingTask
 import { PLACES, SETTINGS_LINKS } from "@/features/dashboard/lib/hubs";
 import { listWorkspaceAgents } from "@/features/skill-workspace/lib/agents";
 import { buildAgents, buildApps, byCategory, withReplacements } from "@/features/skill-workspace/lib/catalog";
+import { skillRows } from "@/features/skill-workspace/lib/skill-overview";
+import { SkillStatusPanel } from "@/features/dashboard/components/SkillStatusPanel";
+import { readActivity } from "@/features/activity-log/lib/store";
 import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
-import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 import { cn } from "@/lib/utils";
 
 export async function OverviewDashboard({ denied }: { denied: boolean }) {
@@ -47,17 +50,24 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
   });
   const { apps } = withReplacements(buildApps(pages), buildAgents(agents));
   const categories = byCategory(apps);
-  const masterSubject = (await getMasterSubjectScope(identity.username)).subject;
+  // Skill categories are covered by By skill, so the Overview shows only Personal and General here.
+  const personal = categories.filter((category) => category.title === "Personal");
+  const general = categories.filter((category) => category.title === "General");
+  const scope = await getMasterSubjectScope(identity.username);
+  const masterSubject = scope.subject;
   const today = dateKey(new Date());
   // A failed read shows as missing data on the dashboard, not as a broken page.
-  const [promises, tasks, announcement, account, aiProfile, users] = await Promise.all([
+  const [promises, tasks, announcement, account, aiProfile, users, subjects, log] = await Promise.all([
     loadDashboardPromises(identity.username),
     loadDashboardTasks(identity.username, Number.MAX_SAFE_INTEGER),
     readAnnouncement(),
     findUserByUsername(identity.username),
     resolveProfile(identity.username, null).catch(() => null),
     isAdmin ? getUsers().catch(() => null) : null,
+    getMasterSubjectsForUser(identity.username).catch(() => ({ subjects: [], activeId: null })),
+    readActivity(identity.username).then((entries) => ({ entries, failed: false })).catch(() => ({ entries: null, failed: true })),
   ]);
+  const skills = skillRows(subjects.subjects, log.entries, scope.legacyId, today);
 
   return (
     <div className="mx-auto w-full max-w-[90rem] space-y-5 sm:space-y-8">
@@ -116,7 +126,16 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
         <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
       </div>
 
-      <CategoryGrid categories={categories} places={PLACES.filter((place) => !place.adminOnly || isAdmin)} />
+      <SkillStatusPanel rows={skills} logFailed={log.failed} />
+
+      {personal.length > 0 && <CategoryGrid categories={personal} heading="Personal" headingId="personal-heading" />}
+
+      <CategoryGrid
+        categories={general}
+        heading="General tools"
+        headingId="general-heading"
+        places={PLACES.filter((place) => !place.adminOnly || isAdmin)}
+      />
 
       <section aria-labelledby="settings-heading">
         <h2 id="settings-heading" className="mb-3 flex items-center gap-2 text-lg font-semibold">

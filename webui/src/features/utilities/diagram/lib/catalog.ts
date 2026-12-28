@@ -11,7 +11,7 @@ export const diagramTools: LearningTool[] = [
     title: "Diagram Generator",
     shortTitle: "Diagram",
     description: "Describe a process or system in words and get an editable diagram.",
-    href: "/utilities/diagram",
+    href: "/general/diagram",
     icon: GitBranch,
     accent: "from-slate-500/15 to-zinc-500/15 text-slate-500",
   },

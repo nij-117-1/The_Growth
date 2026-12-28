@@ -202,7 +202,7 @@ export function SleepCoach({ initial, today }: { initial: BodyDoc; today: string
               </>
             )}
           </section>
-          <Button asChild variant="ghost" className="min-h-11"><Link href="/wellbeing/body">Back to Body</Link></Button>
+          <Button asChild variant="ghost" className="min-h-11"><Link href="/personal/body">Back to Body</Link></Button>
         </div>
       </div>
     </div>

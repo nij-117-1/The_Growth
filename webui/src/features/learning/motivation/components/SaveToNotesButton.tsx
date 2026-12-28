@@ -78,7 +78,7 @@ export function SaveToNotesButton({ baseTitle, markdown }: { baseTitle: string; 
         {savedThis && (
           <>
             Saved as “{status.kind === "saved" ? status.name : ""}”.{" "}
-            <Link href="/organise/notes" className="font-medium text-foreground underline underline-offset-4">
+            <Link href="/personal/notes" className="font-medium text-foreground underline underline-offset-4">
               Open Notes
             </Link>
           </>

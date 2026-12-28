@@ -21,7 +21,7 @@ import type { SearchablePage } from "@/features/navigation/lib/nav-index";
 import { cn } from "@/lib/utils";
 import { applyStarterPack, setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
-import { buildAgents, buildApps, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
+import { buildAgents, buildApps, forSkillBoard, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
 import { CoachPanel } from "./CoachPanel";
@@ -71,7 +71,8 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const [query, setQuery] = useState("");
 
   const agentEntries = useMemo(() => buildAgents(agents ?? []), [agents]);
-  const { apps, byKey, replaced } = useMemo(() => withReplacements(buildApps(pages), agentEntries), [pages, agentEntries]);
+  const { apps: allApps, byKey, replaced } = useMemo(() => withReplacements(buildApps(pages), agentEntries), [pages, agentEntries]);
+  const apps = useMemo(() => forSkillBoard(allApps), [allApps]);
   // What the board holds, with a replaced app shown as its agent.
   const keys = [...new Set(saved.filter((key) => !isRetiredKey(key)).map((key) => byKey.get(key)?.key ?? key))];
 

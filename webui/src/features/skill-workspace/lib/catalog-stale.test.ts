@@ -44,8 +44,10 @@ test("a stored row whose new address is not known is kept", () => {
 
 test("the moved list matches the permanent redirects in next.config.ts", () => {
   const config = readFileSync(path.join(process.cwd(), "next.config.ts"), "utf8");
-  const found = [...config.matchAll(/source:\s*"([^"]+?)\/:path\*",\s*destination:\s*"([^"]+?)\/:path\*"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(MOVED_ADDRESSES.map(([from, to]) => [from, to]), found);
+  // Permanent redirects only, with or without the sub-route wildcard (the exact /money one has none).
+  const found = [...config.matchAll(/source:\s*"([^"]+?)(?:\/:path\*)?",\s*destination:\s*"([^"]+?)(?:\/:path\*)?",\s*permanent:\s*true/g)].map((m) => `${m[1]} -> ${m[2]}`);
+  const listed = MOVED_ADDRESSES.map(([from, to]) => `${from} -> ${to}`);
+  assert.deepEqual([...listed].sort(), [...found].sort());
 });
 
 test("every moved address points at a listed address", () => {

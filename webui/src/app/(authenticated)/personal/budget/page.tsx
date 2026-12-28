@@ -16,7 +16,7 @@ export default async function MoneyBudgetPage() {
   });
   const thisMonth = (await getDeviceDay()).slice(0, 7);
   return (
-    <MoneyShell here="/money/budget" title="My budget" intro="One month on one sheet. Names and amounts only.">
+    <MoneyShell here="/personal/budget" title="My budget" intro="One month on one sheet. Names and amounts only.">
       {budget ? (
         <BudgetSheet budget={budget} thisMonth={thisMonth} />
       ) : (

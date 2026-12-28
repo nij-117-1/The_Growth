@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Money" };
 export default async function MoneyPage() {
   await validateIdentity();
   return (
-    <MoneyShell here="/money" title="Money" intro="Find your first step, then practise before using real money.">
+    <MoneyShell here="/personal/money-first-step" title="Money" intro="Find your first step, then practise before using real money.">
       <StartCheck />
     </MoneyShell>
   );

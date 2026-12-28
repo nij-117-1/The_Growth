@@ -10,7 +10,7 @@ export function StatusWindow({ name, result }: { name: string; result: ReturnTyp
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 id="status-window" className="text-sm text-muted-foreground">Status</h2>
         <Link
-          href="/organise/log"
+          href="/personal/log"
           className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           Open quest log

@@ -4,11 +4,11 @@
  */
 import {
   BrainCircuit, ClipboardCheck, Compass, GraduationCap, HeartPulse, Languages, ListChecks, MessagesSquare,
-  Palette, Shapes, Wallet, Wrench, type LucideIcon,
+  Palette, Shapes, UserRound, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 import { AREAS, type AreaDefinition, type NavGroup } from "@/config/navigation-areas";
 import { findExercise } from "@/features/gym/catalog";
-import { APP_CATEGORIES, APP_GROUPS, APP_PLACES, FOLDED_APPS } from "./app-categories";
+import { APP_CATEGORIES, APP_GROUPS, APP_PLACES, FOLDED_APPS, GENERAL_CATEGORIES } from "./app-categories";
 import { activeHref, areaGroups, buildSearchIndex, locate, type NavLocation } from "./nav-index";
 import { visibleAreaLinks } from "./area-links";
 
@@ -23,7 +23,8 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Wellbeing: HeartPulse,
   "Work and money": Wallet,
   Organise: ListChecks,
-  Utilities: Wrench,
+  Personal: UserRound,
+  General: Wrench,
 };
 
 /** These have a sidebar of their own that is a journey or a workspace, so it stays. */
@@ -63,7 +64,9 @@ export function categoryOf(pathname: string): string | null {
   return href ? (APP_PLACES.get(RELATED.get(href) ?? href)?.category ?? null) : null;
 }
 
-export const categoryHref = (title: string) => `/dashboard?view=overview#${title.toLowerCase().replaceAll(" ", "-")}`;
+/** Personal and General live on the Overview; skill categories live on the By skill view. */
+export const categoryHref = (title: string) =>
+  GENERAL_CATEGORIES.has(title) ? `/dashboard?view=overview#${title.toLowerCase().replaceAll(" ", "-")}` : "/dashboard?view=skill";
 
 let cached: Map<string, AreaDefinition> | null = null;
 

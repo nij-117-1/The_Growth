@@ -160,10 +160,10 @@ export const AREAS: Record<AreaId, AreaDefinition> = {
           { label: "Studio", href: "/create/studio", icon: Brush },
           { label: "Think", href: "/think", icon: Puzzle },
           { label: "Memory", href: "/remember/memory", icon: Brain },
-          { label: "Feel", href: "/wellbeing/feel", icon: HeartHandshake },
+          { label: "Feel", href: "/personal/feel", icon: HeartHandshake },
         ],
       },
-      { label: "Yours", items: [{ label: "Check-in", href: "/test-yourself/brain-check-in", icon: Gauge }, { label: "My work", href: "/gym/work", icon: FolderOpen }] },
+      { label: "Yours", items: [{ label: "Check-in", href: "/personal/brain-check-in", icon: Gauge }, { label: "My work", href: "/gym/work", icon: FolderOpen }] },
     ],
   },
 

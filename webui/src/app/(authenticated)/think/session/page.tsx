@@ -83,7 +83,7 @@ export default async function SessionPage() {
         {log !== null && checkInDue(log, now) && (
           <p className="rounded-xl border bg-card p-4 text-sm">
             Want to see whether you are improving? Take the{" "}
-            <Link href="/test-yourself/brain-check-in" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-6">
+            <Link href="/personal/brain-check-in" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-6">
               5-minute brain check-in
             </Link>
             . Once a month is enough.

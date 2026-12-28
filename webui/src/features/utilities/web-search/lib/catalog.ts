@@ -13,7 +13,7 @@ export const webSearchTools: LearningTool[] = [
     shortTitle: "Web Search",
     description:
       "Get direct links to real pages, to check a fact or find a source.",
-    href: "/utilities/web-search",
+    href: "/general/web-search",
     icon: Globe,
     accent: "from-blue-500/15 to-sky-600/15 text-blue-500",
   },

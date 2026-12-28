@@ -16,7 +16,7 @@ export interface SkillNote {
   title: string;
 }
 
-const noteHref = (path: string) => `/organise/notes?${new URLSearchParams({ note: path })}`;
+const noteHref = (path: string) => `/personal/notes?${new URLSearchParams({ note: path })}`;
 
 export function NotesBox({ subjectId, skillName, notes }: { subjectId: string; skillName: string; notes: SkillNote[] | null }) {
   const router = useRouter();
@@ -62,7 +62,7 @@ export function NotesBox({ subjectId, skillName, notes }: { subjectId: string; s
           ))}
         </ul>
       )}
-      <Link href="/organise/notes" className="mt-auto inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground sm:min-h-8">
+      <Link href="/personal/notes" className="mt-auto inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground sm:min-h-8">
         {notes && notes.length > SHOWN ? `${notes.length - SHOWN} more in Notes` : "Open Notes"}
       </Link>
     </div>

@@ -13,7 +13,7 @@ export const rssTools: LearningTool[] = [
     shortTitle: "RSS Feed",
     description:
       "Follow blogs and news sites and read their new posts in one quiet place.",
-    href: "/utilities/rss",
+    href: "/general/rss",
     icon: Rss,
     accent: "from-orange-500/15 to-amber-500/15 text-orange-500",
   },

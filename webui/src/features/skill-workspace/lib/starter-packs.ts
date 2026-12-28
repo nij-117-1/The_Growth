@@ -42,8 +42,8 @@ export const STARTER_PACKS: readonly StarterPack[] = [
   {
     id: "physical",
     name: "Physical and sport",
-    description: "Timers, body basics, sleep, food and keeping the habit.",
-    apps: ["/wellbeing/body", "/wellbeing/body/timer", "/wellbeing/body/sleep", "/wellbeing/food-diary", "/organise/practice-log"],
+    description: "Keeping a practice record and a coach for your physical skill.",
+    apps: ["/organise/practice-log"],
     agents: ["builtin-habit-coach", "builtin-mindset-coach"],
     words: /\b(gym|fitness|running|boxing|yoga|swimming|cycling|football|cricket|tennis|badminton|martial|karate|strength|dance)\b/i,
   },
@@ -75,7 +75,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     id: "general",
     name: "General",
     description: "A small mix that suits most skills.",
-    apps: ["/learn/roadmap", "/organise/practice-log", "/organise/review"],
+    apps: ["/learn/roadmap", "/organise/practice-log"],
     agents: ["builtin-explainer", "builtin-habit-coach"],
   },
 ];

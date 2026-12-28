@@ -10,7 +10,7 @@ import { recordSession } from "../progress/lib/store";
 import { DECISION_LIMIT, OUTCOMES, TEXT_MAX } from "./lib/decisions";
 import { updateDecisions } from "./lib/store";
 
-const PATH = "/think/decisions";
+const PATH = "/personal/decisions";
 const text = z.string().trim().max(TEXT_MAX);
 const entry = z.object({
   id: z.string().regex(/^[a-z0-9-]{8,64}$/),

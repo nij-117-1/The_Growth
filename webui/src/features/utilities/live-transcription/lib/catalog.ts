@@ -10,7 +10,7 @@ export const liveTranscriptionTools: LearningTool[] = [
     title: "Live Transcription",
     shortTitle: "Live Transcription",
     description: "Record speech, see it transcribed as you talk, and turn the session into notes.",
-    href: "/utilities/live-transcription",
+    href: "/general/live-transcription",
     icon: Mic,
     accent: "from-red-500/15 to-rose-600/15 text-red-500",
   },

@@ -1,6 +1,6 @@
 /** Turns the app's navigation index and the user's agents into cards that can be added. Client-safe. */
 import { Bot, FileText, type LucideIcon } from "lucide-react";
-import { APP_PLACES, FOLDED_APPS, HIDDEN_APPS, MOVED_ADDRESSES, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
+import { APP_PLACES, FOLDED_APPS, GENERAL_CATEGORIES, HIDDEN_APPS, MOVED_ADDRESSES, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
 import { areaGroups, buildSearchIndex, type SearchablePage } from "@/features/navigation/lib/nav-index";
 import { visibleAreaLinks } from "@/features/navigation/lib/area-links";
 import { agentKey, appKey } from "./items";
@@ -29,7 +29,7 @@ export interface CatalogEntry {
 /** Menus, set-up screens and links that only redirect: not something to practise with. */
 const NOT_APPS = new Set([
   "/dashboard", "/learning", "/learning/tools", "/practice", "/linguistic", "/tools",
-  "/linguistic/language-profiles", "/chat", "/utilities/rss", "/tools/brain-dump",
+  "/linguistic/language-profiles", "/chat", "/general/rss", "/tools/brain-dump",
 ]);
 
 /**
@@ -135,9 +135,9 @@ const REPLACED_BY_AGENT: Record<string, string> = {
   "/linguistic/word-family": "builtin-language-explorer",
   "/linguistic/poet-engine": "builtin-language-explorer",
   "/linguistic/story": "builtin-story-time",
-  "/wellbeing/motivation": "builtin-mindset-coach",
-  "/wellbeing/motivation/quote": "builtin-mindset-coach",
-  "/wellbeing/motivation/reflect": "builtin-mindset-coach",
+  "/personal/motivation": "builtin-mindset-coach",
+  "/personal/motivation/quote": "builtin-mindset-coach",
+  "/personal/motivation/reflect": "builtin-mindset-coach",
 };
 
 /** Cards to offer, and a lookup in which a replaced app's saved key leads to its agent. */
@@ -160,6 +160,14 @@ export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
   }
   const offered = apps.filter((app) => byKey.get(app.key) === app && !HIDDEN_APPS.has(app.href));
   return { apps: offered, byKey, replaced };
+}
+
+/**
+ * The apps the By skill board offers. Personal and General apps are left out: they live on the
+ * Dashboard, not in a skill. Boards that already hold one still resolve it through `byKey`.
+ */
+export function forSkillBoard(apps: CatalogEntry[]): CatalogEntry[] {
+  return apps.filter((app) => !GENERAL_CATEGORIES.has(app.label));
 }
 
 export function buildAgents(agents: WorkspaceAgent[]): CatalogEntry[] {

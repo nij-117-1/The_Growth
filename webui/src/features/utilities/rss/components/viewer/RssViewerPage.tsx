@@ -142,7 +142,7 @@ export function RssViewerPage() {
               </p>
             </div>
             <Button asChild variant="outline" className="h-11 sm:h-8">
-              <Link href="/utilities/rss/manager">{hasFeeds ? "Open Manager" : "Add your first feed"}</Link>
+              <Link href="/general/rss/manager">{hasFeeds ? "Open Manager" : "Add your first feed"}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -166,7 +166,7 @@ export function RssViewerPage() {
           {failed.length > 0 && (
             <p role="status" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm break-words">
               Could not load {failed.join(", ")}. Check the address in the{" "}
-              <Link href="/utilities/rss/manager" className="underline underline-offset-4">Manager</Link>.
+              <Link href="/general/rss/manager" className="underline underline-offset-4">Manager</Link>.
             </p>
           )}
 

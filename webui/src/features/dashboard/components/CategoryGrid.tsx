@@ -12,12 +12,22 @@ import type { QuickAction } from "../lib/hubs";
 
 const ABOUT = new Map(APP_CATEGORIES.map((category) => [category.title, category.about]));
 
-export function CategoryGrid({ categories, places }: { categories: CategorySection[]; places: QuickAction[] }) {
+export function CategoryGrid({
+  categories,
+  places = [],
+  heading = "Explore by goal",
+  headingId = "goals-heading",
+}: {
+  categories: CategorySection[];
+  places?: QuickAction[];
+  heading?: string;
+  headingId?: string;
+}) {
   return (
-    <section aria-labelledby="goals-heading" className="space-y-3">
-      <h2 id="goals-heading" className="flex items-center gap-2 text-lg font-semibold">
+    <section aria-labelledby={headingId} className="space-y-3">
+      <h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold">
         <LayoutGrid className="size-5 text-muted-foreground" aria-hidden="true" />
-        Explore by goal
+        {heading}
       </h2>
       <ul className="grid grid-flow-row-dense grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4">
         {categories.map((category) => {
@@ -63,7 +73,7 @@ export function CategoryGrid({ categories, places }: { categories: CategorySecti
           );
         })}
       </ul>
-      <ul aria-label="Other places" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      {places.length > 0 && <ul aria-label="Other places" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {places.map((place) => (
           <li key={place.href} className="min-w-0">
             <Link href={place.href} className="group flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-3 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
@@ -77,7 +87,7 @@ export function CategoryGrid({ categories, places }: { categories: CategorySecti
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }

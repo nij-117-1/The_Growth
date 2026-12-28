@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function ReflectionRedirectPage() {
-  redirect("/wellbeing/motivation?tool=reflect");
+  redirect("/personal/motivation?tool=reflect");
 }

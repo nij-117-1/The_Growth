@@ -31,14 +31,14 @@ export function TodayAdvice({ logs, today }: { logs: DayLog[]; today: string }) 
           <p className="text-sm">{text}</p>
           {why.length > 0 && <p className="text-sm text-muted-foreground">Because {why.join(", ")}.</p>}
           {(log?.stress ?? 0) >= 4 && (
-            <Link href="/wellbeing/feel/stress" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Feeling stressed? Take a few minutes</Link>
+            <Link href="/personal/feel/stress" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Feeling stressed? Take a few minutes</Link>
           )}
         </div>
       </div>
       {shortSleep && (
         <p className="rounded-lg border bg-muted/50 p-3 text-sm">
           Your sleep has averaged under 7 hours this week. Adults usually need 7 or more, teenagers 8 to 10.{" "}
-          <Link href="/wellbeing/body/sleep" className="inline-flex min-h-11 items-center underline underline-offset-4">Work on sleep</Link>
+          <Link href="/personal/body/sleep" className="inline-flex min-h-11 items-center underline underline-offset-4">Work on sleep</Link>
         </p>
       )}
       {care.length > 0 && (

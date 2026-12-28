@@ -12,7 +12,7 @@ export const aiDetectorTools: LearningTool[] = [
     shortTitle: "AI Detector",
     description:
       "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
-    href: "/utilities/ai-detector",
+    href: "/general/ai-detector",
     icon: ScanSearch,
     accent: "from-teal-500/15 to-emerald-600/15 text-teal-500",
   },

@@ -27,7 +27,7 @@ export const pages: Page[] = [
     id: "notes",
     title: "Notes",
     description: "Markdown notes with live preview, folders, [[wikilinks]], backlinks and #tags, saved as .md files in your notes folder.",
-    href: "/organise/notes",
+    href: "/personal/notes",
     category: "Tools",
     tags: ["notes", "markdown", "writing", "obsidian", "notion", "brain dump", "quick capture", "productivity"]
   },
@@ -91,7 +91,7 @@ export const pages: Page[] = [
     id: "vision-converter",
     title: "Vision Converter",
     description: "Convert an uploaded image into high-quality, well-structured Markdown.",
-    href: "/utilities/vision",
+    href: "/general/vision",
     category: "Tools",
     tags: ["tools", "vision", "image", "markdown", "ocr"]
   },
@@ -99,7 +99,7 @@ export const pages: Page[] = [
     id: "ingredients",
     title: "Ingredients Checker",
     description: "Snap a photo of a product's ingredients list for a nutritional health analysis.",
-    href: "/wellbeing/ingredients",
+    href: "/personal/ingredients",
     category: "Tools",
     tags: ["tools", "ingredients", "health", "nutrition", "food"]
   },
@@ -107,7 +107,7 @@ export const pages: Page[] = [
     id: "nutrition",
     title: "Vitamin & Nutrition Checker",
     description: "Check the vitamins, minerals, and macros in a label, a meal photo, or a list of foods.",
-    href: "/wellbeing/nutrition",
+    href: "/personal/nutrition",
     category: "Tools",
     tags: ["tools", "nutrition", "vitamins", "minerals", "health", "food"]
   },
@@ -115,7 +115,7 @@ export const pages: Page[] = [
     id: "recipe-finder",
     title: "What Can I Cook?",
     description: "Show a photo of your fridge or pantry, or list what you have, and get recipes you can make.",
-    href: "/wellbeing/recipe-finder",
+    href: "/personal/recipe-finder",
     category: "Tools",
     tags: ["tools", "recipes", "cooking", "food", "meals", "pantry"]
   },
@@ -123,7 +123,7 @@ export const pages: Page[] = [
     id: "ai-detector",
     title: "AI Detector",
     description: "Estimate how AI-written a text reads, see why, and rewrite it in a natural voice.",
-    href: "/utilities/ai-detector",
+    href: "/general/ai-detector",
     category: "Tools",
     tags: ["tools", "ai", "detect", "detector", "humanize", "rewrite", "writing"]
   },
@@ -131,7 +131,7 @@ export const pages: Page[] = [
     id: "diagram",
     title: "Diagram Generator",
     description: "Describe a process or system in words and get an editable diagram.",
-    href: "/utilities/diagram",
+    href: "/general/diagram",
     category: "Tools",
     tags: ["tools", "diagram", "mermaid", "drawio", "visualization"]
   },
@@ -139,7 +139,7 @@ export const pages: Page[] = [
     id: "charts",
     title: "Chart.js Generator",
     description: "Turn your numbers into a chart you can download or paste into a web page.",
-    href: "/utilities/charts",
+    href: "/general/charts",
     category: "Tools",
     tags: ["tools", "charts", "chartjs", "data", "visualization"]
   },
@@ -147,7 +147,7 @@ export const pages: Page[] = [
     id: "markdown-viewer",
     title: "Markdown Viewer",
     description: "Edit Markdown and instantly preview the rendered output.",
-    href: "/utilities/markdown-viewer",
+    href: "/general/markdown-viewer",
     category: "Tools",
     tags: ["tools", "markdown", "viewer", "editor", "preview", "writing"]
   },
@@ -155,7 +155,7 @@ export const pages: Page[] = [
     id: "live-transcription",
     title: "Live Transcription",
     description: "Record speech, see it transcribed as you talk, and turn the session into notes.",
-    href: "/utilities/live-transcription",
+    href: "/general/live-transcription",
     category: "Tools",
     tags: ["tools", "transcription", "speech", "asr", "notes", "meeting", "lecture", "dictation"]
   },
@@ -419,7 +419,7 @@ export const pages: Page[] = [
     id: "motivation",
     title: "Motivation & Reflection",
     description: "Personalized motivational quotes and deep journaling prompts tuned to your emotional state.",
-    href: "/wellbeing/motivation",
+    href: "/personal/motivation",
     category: "Education",
     tags: ["learning", "motivation", "reflection", "journal", "education"]
   },
@@ -547,7 +547,7 @@ export const pages: Page[] = [
     id: "motivation-quote",
     title: "Motivational Quote",
     description: "Get a personalized quote matched to your emotional state and a micro-action to take.",
-    href: "/wellbeing/motivation/quote",
+    href: "/personal/motivation/quote",
     category: "Education",
     tags: ["learning", "motivation", "quote", "education"]
   },
@@ -555,7 +555,7 @@ export const pages: Page[] = [
     id: "motivation-reflect",
     title: "Reflection Journal",
     description: "Generate deep journaling prompts and a perspective shift for your mood and goals.",
-    href: "/wellbeing/motivation/reflect",
+    href: "/personal/motivation/reflect",
     category: "Education",
     tags: ["learning", "motivation", "journal", "reflection", "education"]
   },
@@ -691,7 +691,7 @@ export const pages: Page[] = [
     id: "text-to-speech",
     title: "Text to Speech",
     description: "Type or paste text and hear it read aloud with your browser's voices. Each reading is saved to your speech history.",
-    href: "/utilities/text-to-speech",
+    href: "/general/text-to-speech",
     category: "Tools",
     tags: ["tools", "speech", "audio", "accessibility"]
   },
@@ -699,7 +699,7 @@ export const pages: Page[] = [
     id: "web-search",
     title: "Web Search",
     description: "Get direct links to real pages, to check a fact or find a source.",
-    href: "/utilities/web-search",
+    href: "/general/web-search",
     category: "Tools",
     tags: ["tools", "search", "web", "research"]
   },
@@ -739,7 +739,7 @@ export const pages: Page[] = [
     id: "gym-feel",
     title: "Feel",
     description: "Name feelings, calm down and practise conversations.",
-    href: "/wellbeing/feel",
+    href: "/personal/feel",
     category: "Education",
     tags: ["eq", "emotions", "empathy"]
   },
@@ -763,7 +763,7 @@ export const pages: Page[] = [
     id: "gym-check",
     title: "Brain check-in",
     description: "A short test to compare your own memory, speed and reasoning over time.",
-    href: "/test-yourself/brain-check-in",
+    href: "/personal/brain-check-in",
     category: "Education",
     tags: ["memory", "speed", "progress"]
   },

@@ -74,7 +74,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     id: "motivate",
     label: "Get unstuck or motivated",
     picks: [
-      { href: "/wellbeing/motivation", why: "You want encouragement or prompts to reflect on your progress." },
+      { href: "/personal/motivation", why: "You want encouragement or prompts to reflect on your progress." },
       { href: "/learn/roadmap", why: "You feel overwhelmed and need one next step." },
     ],
   },
@@ -106,5 +106,5 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/remember/memory-revision": "mnemonic memorise memorize spaced repetition quiz flashcard recall questions test practice practise review revise",
   "/test-yourself/challenges": "exercise problem practice practise test",
   "/work/projects": "build portfolio idea blueprint hands-on",
-  "/wellbeing/motivation": "quote journal reflect stuck tired burnout",
+  "/personal/motivation": "quote journal reflect stuck tired burnout",
 };

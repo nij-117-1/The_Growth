@@ -37,7 +37,7 @@ export interface Filter {
 
 function href({ source, area }: Filter) {
   const query = new URLSearchParams({ ...(source && { source }), ...(area && { area }) }).toString();
-  return query ? `/organise/log?${query}` : "/organise/log";
+  return query ? `/personal/log?${query}` : "/personal/log";
 }
 
 function Chips({ label, options, selected, link }: { label: string; options: [string, string][]; selected: string | null; link: (value: string | null) => string }) {

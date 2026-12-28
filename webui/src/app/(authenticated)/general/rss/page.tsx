@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function RssIndexPage() {
-  redirect("/utilities/rss/viewer");
+  redirect("/general/rss/viewer");
 }

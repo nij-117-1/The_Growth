@@ -11,7 +11,7 @@ const MORE = "More practice tools";
 const EXTRAS: HubLink[] = [
   { title: "Maths", blurb: "Learn topic by topic, with a short starting check.", href: "/think/maths", group: "Learn and apply" },
   { title: "Focus session", blurb: "One task, a timer, and a short look back.", href: "/think/focus-session", group: "Learn and apply" },
-  { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/think/decisions", group: "Learn and apply" },
+  { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/personal/decisions", group: "Learn and apply" },
   { title: "My progress", blurb: "This month beside last month.", href: "/gym/progress", group: "Learn and apply" },
   { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/think/bias", group: "Reason it out" },
   { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/think/codes", group: "Reason it out" },

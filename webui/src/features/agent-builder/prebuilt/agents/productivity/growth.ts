@@ -115,7 +115,7 @@ export function growthTools(username: string): Record<string, Tool> {
           };
           return normalizeReviews([...reviews, entry]).slice(0, REVIEW_LIMIT);
         });
-        return { message: `Saved the review for the week of ${key}.`, link: `/organise/review?week=${week}` };
+        return { message: `Saved the review for the week of ${key}.`, link: `/personal/review?week=${week}` };
       },
     }),
     practice_recent: readTool({

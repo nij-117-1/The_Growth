@@ -11,7 +11,7 @@ export const chartsTools: LearningTool[] = [
     title: "Chart.js Generator",
     shortTitle: "Charts",
     description: "Turn your numbers into a chart you can download or paste into a web page.",
-    href: "/utilities/charts",
+    href: "/general/charts",
     icon: BarChart3,
     accent: "from-amber-500/15 to-orange-500/15 text-amber-500",
   },

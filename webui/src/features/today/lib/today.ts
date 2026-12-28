@@ -122,9 +122,9 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
     );
   }
 
-  if (s.weeklyReviewDue === null) add(unknown("weekly-review", "Weekly review", "/organise/review"));
+  if (s.weeklyReviewDue === null) add(unknown("weekly-review", "Weekly review", "/personal/review"));
   else if (s.weeklyReviewDue) {
-    add({ id: "weekly-review", status: "todo", title: "Weekly review", detail: "Due now.", href: "/organise/review" }, step("weekly-review"));
+    add({ id: "weekly-review", status: "todo", title: "Weekly review", detail: "Due now.", href: "/personal/review" }, step("weekly-review"));
   }
 
   if (s.goals === null) add(unknown("goals", "Open goals", "/tasks/promise-land"));

@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { LayoutGrid, Settings2 } from "lucide-react";
 
 const TABS = [
-  { href: "/utilities/rss/viewer", label: "Viewer", icon: LayoutGrid },
-  { href: "/utilities/rss/manager", label: "Manager", icon: Settings2 },
+  { href: "/general/rss/viewer", label: "Viewer", icon: LayoutGrid },
+  { href: "/general/rss/manager", label: "Manager", icon: Settings2 },
 ] as const;
 
 export function RssTabs() {
