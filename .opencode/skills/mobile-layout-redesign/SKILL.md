@@ -27,7 +27,7 @@ Write the primary task in one sentence. Rank the inventory:
 If the code and the request do not show what matters most, ask. It changes the whole design.
 
 ### 3. Choose the layout
-Pick by the shape of the task, not by the desktop's shape. Skeletons, sizes and component patterns are in `ui-ux-design-review/references/template-mobile.md`; use them.
+Pick by the shape of the task, not by the desktop's shape. Sizes and component patterns are in `ui-ux-design-review/references/template-mobile.md`; example layouts are in `ui-ux-design-review/references/layout-examples.md`. Treat both as starting points.
 
 | Desktop page is mostly | Consider on phone |
 |---|---|

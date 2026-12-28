@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
-import { Bot, Package, Plus, Sparkles, X } from "lucide-react";
+import { Bot, ChevronDown, Package, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,6 +43,8 @@ interface Props {
   motivation: ReactNode;
   /** The Solo Leveling status for this skill. Null unless the Quest system is on. */
   questPanel: ReactNode;
+  /** The level shown on the collapsed Status line. Null when the log could not be read. */
+  questLevel: number | null;
   /** The active skill's coach and what it has pinned to the noticeboard. */
   coach: { on: boolean; name: string; focus: string; topics: string[] };
   goal: GoalView;
@@ -55,7 +57,7 @@ interface Props {
   starterAgents: StarterAgent[];
 }
 
-export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, coach, goal, activityWeek, pages, agents, starterAgents }: Props) {
+export function SkillWorkspace({ subjects, items, hidden, notes, motivation, questPanel, questLevel, coach, goal, activityWeek, pages, agents, starterAgents }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [saved, applyOptimistic] = useOptimistic(items, (current: string[], change: { keys: string[]; on: boolean }) =>
@@ -231,9 +233,23 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
       {active && (
         <section aria-labelledby="skill-progress" className="space-y-3">
           <h2 id="skill-progress" className="sr-only">Progress for {active.name}</h2>
-          <GoalPanel key={`goal-${active.id}`} subjectId={active.id} goal={goal} hasCoach={coach.on} />
-          <CoachPanel key={active.id} subjectId={active.id} name={coach.name} on={coach.on} focus={coach.focus} topics={coach.topics} />
-          {questPanel}
+          {/* Goal, coach and status sit side by side on desktop, in the same kind of box as the default boxes below. */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <GoalPanel key={`goal-${active.id}`} subjectId={active.id} goal={goal} hasCoach={coach.on} />
+            <CoachPanel key={active.id} subjectId={active.id} name={coach.name} on={coach.on} focus={coach.focus} topics={coach.topics} />
+            {questPanel && (
+              <details className="group self-start rounded-2xl border border-primary/40 bg-card">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    Status
+                    <span className="font-normal text-muted-foreground tabular-nums">{questLevel === null ? "Unknown" : `Level ${questLevel}`}</span>
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div className="px-4 pb-4">{questPanel}</div>
+              </details>
+            )}
+          </div>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               ["Open tasks", store.loaded ? String(openTasks) : "…"],
@@ -321,7 +337,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
                     <card.icon className="size-5 text-primary" aria-hidden="true" />
                     <AreaLabel label={card.label} />
                   </span>
-                  <span className="font-medium">{card.title}</span>
+                  <span className="pr-10 font-medium">{card.title}</span>
                   <span className="line-clamp-2 text-sm text-muted-foreground">{card.description}</span>
                 </Link>
                 <Button variant="ghost" size="icon" className="absolute right-1.5 top-1.5 size-11 text-muted-foreground" aria-label={`Remove ${card.title} from ${active.name}`} onClick={() => remove(card)}>

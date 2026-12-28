@@ -64,8 +64,8 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
   // Work is tagged with the skill in use when it happens. Older work counts for the first skill.
   const skillLog = log && activeSubject ? skillEntries(log, activeSubject.id, scope.legacyId) : null;
   const activityWeek = skillLog ? summarize(skillLog, dateKey(new Date())).week : null;
-  const questPanel =
-    settings.system && activeSubject ? <StatusWindow name={activeSubject.name} result={log === null ? null : score(skillLog ?? [])} /> : null;
+  const questScore = log === null ? null : score(skillLog ?? []);
+  const questPanel = settings.system && activeSubject ? <StatusWindow name={activeSubject.name} result={questScore} /> : null;
 
   const coachOn = activeSubject ? (await enabledPrebuiltIds(username)).has(coachId(activeSubject.id)) : false;
   const coachSettings = activeSubject ? await readCoachSettings(username, activeSubject.id) : null;
@@ -95,7 +95,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
       : [];
 
   return (
-    <div className="w-full space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       <SetPageTitle title="" />
       {denied && <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">You do not have access to that page.</p>}
       <SkillWorkspace
@@ -115,6 +115,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
         agents={agents}
         starterAgents={PREBUILT_AGENTS.map(({ id, name, description }) => ({ id, name, description }))}
         questPanel={questPanel}
+        questLevel={questScore?.level ?? null}
         coach={{ on: coachOn, name: coachTitle, focus: coachSettings?.focus ?? "", topics: coachTopics.slice(-3).reverse() }}
         goal={goal}
         activityWeek={activityWeek}

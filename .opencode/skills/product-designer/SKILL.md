@@ -26,7 +26,7 @@ State the target (one feature, an area, or the whole app) and the depth you chos
 2. **Capability.** Inventory what exists, then define what it should do, including what to deliberately leave out.
 3. **Experience.** Walk the main journey as that user and mark the low points. Adjust the capability list: add, simplify, or drop.
 4. **Evaluate.** Check today's build for usability, functional, and accessibility problems.
-5. **Design.** For the recommended items only, describe the flow and screens, including loading, empty, error, and success states. For new or redesigned screens, follow "Explore before templates" in `ui-ux-design-review` and get the user's choice before detailing the screens.
+5. **Design.** For the recommended items only, describe the flow and screens, including loading, empty, error, and success states. For new or redesigned screens, explore concepts with `ui-designer` and get the user's choice before detailing the screens.
 6. **Merge and rank.** Combine duplicate findings into one item. Where steps disagree (more capability versus less effort for the user), decide, and say why. Rank by user value against effort, and keep at least one bold, high-value idea visible even if its effort is large.
 7. **Report**, then ask which items to build.
 

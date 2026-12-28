@@ -137,7 +137,7 @@ Unless the project says otherwise, write mobile-first CSS: the base styles are t
 
 ## Related skills
 - `mobile-layout-redesign`: when patching is not enough and the phone layout should be rethought or rebuilt
-- `ui-ux-design-review`: its mobile track holds the phone screen template, layout skeletons, and acceptance checklist in `ui-ux-design-review/references/template-mobile.md`. Use it to design the fixes; use this skill to find and verify the problems.
+- `ui-ux-design-review`: its mobile track holds the phone screen template and acceptance checklist in `ui-ux-design-review/references/template-mobile.md`. Use it to design the fixes; use this skill to find and verify the problems.
 - `nextjs-development` and `react-native` for stack-specific fixes; `test-automation` for responsive regression tests (Playwright device emulation)
 - `eu-compliance-review` for accessibility and consent banner behavior on phones
 

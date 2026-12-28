@@ -14,7 +14,9 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - Use `layout="cards"` when a result has several sections or many items. Keep prose for short replies.
 
 ## UI and UX rules
-- **Design desktop first, then adapt to the phone.** Lay out the screen for a 1366 by 768 window and a 1920 wide monitor first: the main content in a capped width, the primary action in a predictable place, and the secondary panels beside it. Then bring it down to phone widths. Use the desktop template in `ui-ux-design-review` (`references/template-desktop.md`) first, then the mobile template (`references/template-mobile.md`).
+These rules apply to fixes and finished screens. Design experiments with `ui-designer` may ignore the layout, density, and style conventions here (for example desktop first, one primary action, progressive disclosure, theme tokens, the two-tap pattern). `ui-designer` may edit the page directly when the user asks, or use a separate route, flag, or mockup to compare options. When the user adopts a design, check it against these rules and tell the user where it differs.
+
+- **Design desktop first, then adapt to the phone.** Lay out the screen for a 1366 by 768 window and a 1920 wide monitor first: the main content in a capped width, the primary action in a predictable place, and the secondary panels beside it. Then bring it down to phone widths.
 - Touch targets are at least 44px on phones (24px is the WCAG minimum). Keep one primary action per view.
 - Show every state: empty (with a real example), loading (name the step, keep the input visible), error (plain message, input kept), and success (next actions: copy, download, regenerate, save).
 - Use progressive disclosure. Collapse long secondary content instead of making the user scroll. Use native `<details>` for expandable parts.
@@ -46,7 +48,7 @@ Skills live in `.opencode/skills/` at the repository root. Load a skill with its
 UI and product
 - `product-designer`: a request that spans features, user experience and screens together. It loads the specialist skills it needs, so do not load them all up front.
 - `product-capability-design`: what a feature should be able to do, and what to build next.
-- `ui-ux-design-review`: designing or fixing a screen, its states, and its responsive layout. Desktop template first.
+- `ui-designer`: new designs, redesigns, experiments, variants, and prototypes, with no fixed templates.
 - `mobile-responsive-audit`: a phone and tablet audit with fixes, after the desktop layout is done.
 - `product-feature-evaluation`: a critique of a feature and a ranked list of what to improve next.
 - `project-planning`: turning a new idea into features, architecture, and steps before building.

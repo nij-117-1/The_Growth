@@ -4,11 +4,11 @@ Use this when designing, building, or reviewing a screen for phones. Its desktop
 
 How to use it:
 1. Copy section 1 into the design brief and fill it in.
-2. Use the section 2 skeletons as reference when they help. They are examples, not a menu: a different layout is fine if it passes section 7.
+2. Treat the numbers, rules, and component patterns below as defaults. Depart from them with a reason; accessibility requirements (WCAG) stay firm.
 3. Keep the cheat sheet and sections 3 to 6 open while building.
 4. Run section 7 before calling the work done. Use section 8 for a review.
 
-Contents: 0 Cheat sheet, 1 Screen brief, 2 Layout skeletons, 3 Rules, 4 Component patterns, 5 States, 6 Input, gestures, and keyboard, 7 Acceptance checklist, 8 Review report, 9 Tablet notes
+Contents: 0 Cheat sheet, 1 Screen brief, 2 Layout, 3 Rules, 4 Component patterns, 5 States, 6 Input, gestures, and keyboard, 7 Acceptance checklist, 8 Review report, 9 Tablet notes
 
 ## 0. Cheat sheet
 | Topic | Number or rule |
@@ -40,115 +40,8 @@ Data volume:       typical <n>; worst case <long names, 500 rows, zero rows>
 Devices to check:  320x640, 360x800, 390x844, 844x390 (add 768x1024 if tablets matter)
 ```
 
-## 2. Layout skeletons
-Annotations show the measurements to use. Adapt, do not copy blindly.
-
-### 2A. App shell (top bar and bottom navigation)
-```
-+--------------------------------+
-| Title                  [search]|  Top bar 56 px. At most 2 actions. Title = page name.
-+--------------------------------+
-|                                |
-|   Content scrolls here         |  Padding 16. One column.
-|                                |  Bottom padding = bottom nav height + 16.
-|                                |
-+--------------------------------+
-| [Home][Tasks][ + ][Inbox][Me]  |  56 px + safe area. 3 to 5 items, icon and label,
-+--------------------------------+  current item clearly marked.
-```
-
-### 2B. Searchable list
-```
-+--------------------------------+
-| <  Projects               [+]  |
-+--------------------------------+
-| [ Search projects           ]  |  Sticky, 48 px field.
-| (All)(Active)(Archived)  ->    |  Chips scroll sideways; fade at the edge as a cue.
-+--------------------------------+
-| (o) Project name            >  |  Row 56 to 72 px. The whole row is the target.
-|     One secondary line         |
-|--------------------------------|
-| (o) Next project            >  |
-+--------------------------------+
-```
-
-### 2C. Form with sticky submit
-```
-+--------------------------------+
-| X  New booking                 |
-+--------------------------------+
-| Name *                         |  Label above the field, always visible.
-| [                            ] |  48 px field, 16 px text.
-| Email *                        |
-| [                            ] |  type=email, autocomplete=email, inputmode set.
-| Notes (optional)               |  Mark optional fields when most are required.
-| [                            ] |  Error text sits under its field.
-+--------------------------------+
-| [       Save booking         ] |  Sticky bar, safe-area padded, full-width primary.
-+--------------------------------+
-```
-
-### 2D. Detail screen with a primary action
-```
-+--------------------------------+
-| <  Order #1042            [..] |  Overflow menu holds rare actions.
-+--------------------------------+
-| Status: Shipped   (badge+text) |  Never colour alone.
-| Summary card                   |
-| Items (collapsible)            |  Progressive disclosure for long content.
-+--------------------------------+
-| [     Track delivery         ] |  One primary action, reachable by thumb.
-+--------------------------------+
-```
-
-### 2E. Bottom sheet (filters, pickers, actions)
-```
-+--------------------------------+
-|  (page dimmed, still visible)  |
-+================================+
-|             ----               |  Grab handle. Tap outside or swipe down closes.
-| Filter                  [Done] |
-| Option row 48 px            o  |  Body scrolls. Header and action stay put.
-| Option row 48 px            o  |
-| [     Show 12 results        ] |  Sticky primary. Focus trapped; returns to trigger.
-+--------------------------------+
-```
-
-### 2F. Dashboard stack
-```
-+--------------------------------+
-| Today                    [..]  |
-+--------------------------------+
-| [KPI][KPI][KPI] ->             |  Scroll strip of small cards, edge cue.
-| +----------------------------+ |
-| | Card: one idea, one number | |  Cards stack in one column, gap 12.
-| +----------------------------+ |
-| | Chart (aspect ratio fixed) | |  Reserve space to avoid layout shift.
-| +----------------------------+ |
-+--------------------------------+
-```
-
-### 2G. Chat or AI composer
-```
-+--------------------------------+
-| <  Assistant       [model v]   |  Show which model or mode is in use.
-+--------------------------------+
-|                 Your message   |
-| Answer text streams in ...     |
-| [Copy] [Regenerate] [Report]   |  Next actions on every result.
-|            [ Jump to latest ]  |  Shown only if the user scrolled up.
-+--------------------------------+
-| [ Ask anything...       ] [>]  |  Pinned above the keyboard. [Stop] replaces send
-+--------------------------------+  while running. Input stays visible.
-```
-
-### 2H. State screens
-```
-Empty:   icon or sketch | "No bookings yet"      | what it is for, one line | [Create booking]
-Loading: skeleton blocks matching the final layout (no spinner for content)
-Error:   "Could not load bookings" | cause in plain words | [Try again]  (input preserved)
-Offline: banner "You are offline. Showing saved data." | actions that need a network are disabled with a reason
-```
+## 2. Layout
+Start from the task and the chosen concept, not from a stock layout. Conventional examples are in `layout-examples.md` if a reference helps. Any layout is fine if it passes the accessibility and usability items in section 7.
 
 ## 3. Rules
 1. **One column.** Labels above fields. No side-by-side fields narrower than about 150 px.
@@ -198,7 +91,7 @@ Every screen that loads or changes data needs these. Design them first, not last
 - Support text zoom to 200% and a 320 px reflow width with no clipping.
 
 ## 7. Acceptance checklist
-Mark each item Pass, Fail, or Not checked.
+Mark each item Pass, Fail, or Not checked. A Fail on a default (not an accessibility requirement) is acceptable if the design has a stated reason.
 - [ ] No horizontal scroll at 320, 360, 390, and 844x390.
 - [ ] Viewport meta present with zoom allowed; `viewport-fit=cover` if fixed bars exist.
 - [ ] All primary targets are at least 44x44 with 8 px gaps.
