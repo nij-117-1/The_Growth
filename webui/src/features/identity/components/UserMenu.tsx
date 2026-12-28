@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Keyboard, KeyRound, LogOut, ShieldCheck, UserCog } from "lucide-react";
+import { Keyboard, KeyRound, Layers, LogOut, Moon, ShieldCheck, Sun, UserCog } from "lucide-react";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import type { UserIdentity } from '../types';
 import { logoutUser } from '@/features/auth/actions/logout';
 
@@ -26,6 +27,9 @@ interface UserMenuProps {
 export function UserMenu({ identity }: UserMenuProps) {
   const [isPending, startTransition] = useTransition();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // resolvedTheme, so the first press also works while the theme follows the system.
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
   const initial = identity.username.charAt(0).toUpperCase();
 
   const handleLogout = () => {
@@ -79,10 +83,20 @@ export function UserMenu({ identity }: UserMenuProps) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
+          <Link href="/skills">
+            <Layers className="mr-2 h-4 w-4" />
+            <span>Manage skills</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="min-h-11 cursor-pointer sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
           <Link href="/settings/ai">
             <KeyRound className="mr-2 h-4 w-4" />
             <span>AI Settings (models and keys)</span>
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setTheme(dark ? "light" : "dark")} className="min-h-11 cursor-pointer sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">
+          {dark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+          <span>{dark ? "Light mode" : "Dark mode"}</span>
         </DropdownMenuItem>
         {/* Keyboard shortcuts only help where there is a keyboard. */}
         <DropdownMenuItem onSelect={() => setShortcutsOpen(true)} className="min-h-11 cursor-pointer pointer-coarse:hidden sm:min-h-8 sm:max-lg:pointer-coarse:min-h-11">

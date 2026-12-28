@@ -6,6 +6,7 @@
  * Client-safe.
  */
 export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: string]> = {
+  "/skills": ["Add, edit, switch and delete your skills in one place.", "skill subject field topic manage add edit delete switch"],
   "/dashboard": ["What to do today: your goal, next step and today's list.", "home start now daily overview"],
   "/start": ["Say what you want to become and how much time you have a day. It shapes your path and tools.", "goal ambition dream career direction set up beginner"],
   "/growth": ["Your next step, what is due today and how the last week went.", "progress improvement how am i doing"],

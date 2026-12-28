@@ -18,10 +18,10 @@ import { selectMasterSubject } from "@/features/master-subject/actions/master-su
 import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
 import { MAX_MASTER_SUBJECTS, notifyMasterSubjectChanged, type MasterSubjectsState } from "@/features/master-subject/types";
 import type { SearchablePage } from "@/features/navigation/lib/nav-index";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applyStarterPack, setBoxShown, setWorkspaceItem, setWorkspaceItems, startSkillFocus } from "../actions";
 import { BOXES, BOX_TITLES, skillProjectId, type Box } from "../lib/board";
-import { buildAgents, buildApps, forSkillBoard, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
+import { boardOrder, buildAgents, buildApps, forSkillBoard, isRetiredKey, withReplacements, type CatalogEntry, type WorkspaceAgent } from "../lib/catalog";
 import { setItems } from "../lib/items";
 import { AddItemsDialog, type PickerTab } from "./AddItemsDialog";
 import { CoachPanel } from "./CoachPanel";
@@ -77,7 +77,8 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
   const keys = [...new Set(saved.filter((key) => !isRetiredKey(key)).map((key) => byKey.get(key)?.key ?? key))];
 
   const active = subjects.subjects.find((subject) => subject.id === subjects.activeId) ?? null;
-  const cards = keys.map((key) => byKey.get(key)).filter((entry): entry is CatalogEntry => Boolean(entry));
+  // Shown in a fixed order, so each app stays where the person last saw it.
+  const cards = boardOrder(keys.map((key) => byKey.get(key)).filter((entry): entry is CatalogEntry => Boolean(entry)), allApps);
   // Saved items whose app or agent is gone or switched off. Unknown while agents failed to load.
   const missing = keys.filter((key) => !byKey.has(key) && !(agents === null && key.startsWith("agent:")));
   const labels = [...new Set(cards.map((card) => card.label))];
@@ -219,8 +220,8 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
           </li>
           {subjects.subjects.length > 0 && (
             <li>
-              <Link href="/learning" className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                Edit skills
+              <Link href="/skills" className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                Manage skills
               </Link>
             </li>
           )}
@@ -240,7 +241,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
               ["Notes", notes === null ? "—" : String(notes.length)],
               ["Activity this week", activityWeek === null ? "—" : String(activityWeek)],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-border bg-card p-3">
+              <div key={label} className="rounded-2xl border border-border bg-card p-3">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{value}</dd>
               </div>
@@ -276,20 +277,6 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
         <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           {subjects.subjects.length === 0 ? "Create your first skill, for example Spanish or Thai boxing." : "Pick a skill above to open its board."}
         </div>
-      ) : keys.length === 0 ? (
-        <div className="space-y-4 rounded-2xl border border-dashed border-border p-4 md:p-6">
-          <div className="space-y-1">
-            <h2 className="font-medium">Start {active.name} with a starter pack</h2>
-            <p className="text-sm text-muted-foreground">Not sure what to use? Take a pack now and change it later.</p>
-          </div>
-          {starterPacks}
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <span className="text-sm text-muted-foreground">Or choose yourself:</span>
-            <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
-            <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
-            {managerButton}
-          </div>
-        </div>
       ) : (
         <>
           <Input
@@ -298,16 +285,20 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search pages by title or description"
             aria-label="Search pages by title or description"
-            className="h-11"
+            className="h-11 w-full"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-              {labels.length > 1 && ["All", ...labels].map((label) => (
-                <button key={label} type="button" aria-pressed={current === label} onClick={() => setFilter(label)} className={cn("min-h-11 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9", current === label ? "border-primary bg-primary/10" : "border-border text-muted-foreground")}>
-                  {label}
-                </button>
-              ))}
-            </div>
+          {/* The toolbar and the grid below always render, so adding or removing an app never moves the page. */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Select value={current} onValueChange={setFilter}>
+              <SelectTrigger aria-label="Show category" className="h-11 w-full sm:h-9 sm:w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["All", ...labels].map((label) => (
+                  <SelectItem key={label} value={label}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="flex flex-wrap gap-2">
               <Button className="h-11 sm:h-9" onClick={() => setPicker("apps")}><Plus className="size-4" aria-hidden="true" /> Add app</Button>
               <Button className="h-11 sm:h-9" variant="outline" onClick={() => setPicker("agents")}><Bot className="size-4" aria-hidden="true" /> Add agent</Button>
@@ -315,6 +306,13 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
               {managerButton}
             </div>
           </div>
+          {boardShown.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              {keys.length === 0
+                ? `${active.name} has no apps or agents yet. Add one above, or take a starter pack.`
+                : "Nothing matches this category or search. Choose All or clear the search."}
+            </p>
+          ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {boardShown.map((card) => (
               <li key={card.key} className="relative">
@@ -332,6 +330,7 @@ export function SkillWorkspace({ subjects, items, hidden, notes, motivation, que
               </li>
             ))}
           </ul>
+          )}
           {words.length > 0 && (
             <section aria-labelledby="skill-page-results" className="space-y-2">
               <h2 id="skill-page-results" className="text-sm font-medium text-muted-foreground" role="status">

@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Star } from "lucide-react";
@@ -22,7 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { usePins } from "../hooks/usePins";
 import { isAdminHref } from "../lib/pins";
-import { isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
+import { groupAreas, isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
 
 const linkBase =
   "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -87,21 +88,27 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
                 <DropdownMenuSeparator />
               </>
             )}
-            {overflow.map((link) => {
-              const current = isAreaCurrent(pathname, link);
-              return (
-                <DropdownMenuItem key={link.key} asChild>
-                  <Link
-                    href={link.href}
-                    aria-current={current ? "page" : undefined}
-                    className={cn("flex cursor-pointer items-center gap-2 py-2", current && "bg-accent font-semibold")}
-                  >
-                    <link.icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                    {link.label}
-                  </Link>
-                </DropdownMenuItem>
-              );
-            })}
+            {groupAreas(overflow).map((group, index) => (
+              <Fragment key={group.name}>
+                {index > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">{group.name}</DropdownMenuLabel>
+                {group.links.map((link) => {
+                  const current = isAreaCurrent(pathname, link);
+                  return (
+                    <DropdownMenuItem key={link.key} asChild>
+                      <Link
+                        href={link.href}
+                        aria-current={current ? "page" : undefined}
+                        className={cn("flex cursor-pointer items-center gap-2 py-2", current && "bg-accent font-semibold")}
+                      >
+                        <link.icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                        {link.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </Fragment>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

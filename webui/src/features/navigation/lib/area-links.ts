@@ -36,6 +36,8 @@ export interface AreaLink {
   adminOnly?: boolean;
   /** Shown first in the bar and drawer. The rest sit under "More". */
   primary?: boolean;
+  /** Heading for this area inside the "More" menu. Areas with the same group sit together. */
+  group?: string;
 }
 
 export const AREA_LINKS: AreaLink[] = [
@@ -45,16 +47,16 @@ export const AREA_LINKS: AreaLink[] = [
   { key: "learning", label: "Learning", href: "/learning", icon: GraduationCap, prefixes: ["/learning"], areaId: "learning", primary: true },
   { key: "practice", label: "Practice", href: "/practice", icon: Swords, prefixes: ["/practice"], areaId: "practice", primary: true },
   { key: "linguistic", label: "Linguistic", href: "/linguistic", icon: Languages, prefixes: ["/linguistic"], areaId: "linguistic", primary: true },
-  { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"] },
-  { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"] },
-  { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools" },
-  { key: "utilities", label: "Utilities", href: "/utilities", icon: Puzzle, prefixes: ["/utilities"], areaId: "utilities" },
-  { key: "notes", label: "Notes", href: "/personal/notes", icon: NotebookPen, prefixes: ["/personal/notes"] },
-  { key: "reader", label: "Margin", href: "/learn/reader", icon: BookOpen, prefixes: ["/learn/reader"] },
-  { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"] },
-  { key: "promise-land", label: "Promise Land", href: "/tasks/promise-land", icon: Target, prefixes: ["/tasks/promise-land"] },
-  { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder"] },
-  { key: "admin", label: "Admin", href: "/admin", icon: ShieldCheck, prefixes: ["/admin"], areaId: "admin", adminOnly: true },
+  { key: "growth", label: "My Growth", href: "/growth", icon: Sprout, prefixes: ["/growth"], group: "Growth" },
+  { key: "chat", label: "Chat", href: "/chat", icon: MessagesSquare, prefixes: ["/chat"], group: "Growth" },
+  { key: "tools", label: "Tools", href: "/tools", icon: Wrench, prefixes: ["/tools"], areaId: "tools", group: "Tools" },
+  { key: "utilities", label: "Utilities", href: "/utilities", icon: Puzzle, prefixes: ["/utilities"], areaId: "utilities", group: "Tools" },
+  { key: "reader", label: "Margin", href: "/learn/reader", icon: BookOpen, prefixes: ["/learn/reader"], group: "Tools" },
+  { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare, prefixes: ["/tasks"], group: "Work" },
+  { key: "promise-land", label: "Promise Land", href: "/tasks/promise-land", icon: Target, prefixes: ["/tasks/promise-land"], group: "Work" },
+  { key: "notes", label: "Notes", href: "/personal/notes", icon: NotebookPen, prefixes: ["/personal/notes"], group: "Work" },
+  { key: "agents", label: "Agents", href: "/agent-builder", icon: Bot, prefixes: ["/agent-builder"], group: "Work" },
+  { key: "admin", label: "Admin", href: "/admin", icon: ShieldCheck, prefixes: ["/admin"], areaId: "admin", adminOnly: true, group: "Admin" },
 ];
 
 /** Length of the longest prefix of `link` that covers the path, or 0. */
@@ -70,4 +72,22 @@ export function isAreaCurrent(pathname: string, link: AreaLink): boolean {
 
 export function visibleAreaLinks(isAdmin: boolean): AreaLink[] {
   return AREA_LINKS.filter((link) => !link.adminOnly || isAdmin);
+}
+
+export interface AreaGroup {
+  name: string;
+  links: AreaLink[];
+}
+
+/**
+ * Splits areas into their groups, in the order each group first appears. Areas with no group
+ * go under "More" so nothing is dropped.
+ */
+export function groupAreas(links: AreaLink[]): AreaGroup[] {
+  const groups = new Map<string, AreaLink[]>();
+  for (const link of links) {
+    const name = link.group ?? "More";
+    groups.set(name, [...(groups.get(name) ?? []), link]);
+  }
+  return [...groups].map(([name, grouped]) => ({ name, links: grouped }));
 }

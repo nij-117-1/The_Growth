@@ -149,6 +149,7 @@ export interface SearchEntry {
 
 /** Real pages that no menu lists (they are opened from their area), so search can still find them. */
 const EXTRA_PAGES: [area: string, title: string, href: string][] = [
+  ["Skills", "Manage skills", "/skills"],
   ["Mind Gym", "Idea Gym", "/create/idea-gym"],
   ["Mind Gym", "Idea Mixer", "/create/mixer"],
   ["Mind Gym", "Emotion Check-in", "/personal/feel/check-in"],

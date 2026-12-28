@@ -64,7 +64,7 @@ export function GoalPanel({ subjectId, goal, hasCoach }: { subjectId: string; go
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Target className="size-6 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1">

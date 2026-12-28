@@ -83,9 +83,7 @@ export async function Navbar() {
           <div className="hidden md:block">
             <ModelProfileSwitcher />
           </div>
-          <div className="hidden md:block">
-            <ThemeToggle />
-          </div>
+          {/* Theme is in the account menu from md up; below md it stays in the drawer footer. */}
           <UserMenu identity={identity} />
         </div>
       </div>

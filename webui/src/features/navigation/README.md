@@ -14,7 +14,8 @@
 
 ## Main areas and pins
 
-- The bar and drawer show Today, My Path, Mind Gym, Learning, Practice and Linguistic. Everything else is under "More".
+- The bar shows Today, My Path, Mind Gym, Learning, Practice and Linguistic. The drawer shows every area.
+- "More" in the bar is grouped by the `group` field in `lib/area-links.ts`: Growth (My Growth, Chat), Tools (Tools, Utilities, Margin), Work (Tasks, Promise Land, Notes, Agents) and Admin. Add a group name to an area to file it there; `groupAreas` keeps the order.
 - Pin with the star in search results (bar and drawer) or in a sidebar. Pins show first in search, the drawer and the "More" menu; a sidebar lists its own area's pins on top. Up to 12.
 
 ## Layout by width
@@ -31,7 +32,8 @@
 - The drawer shows areas in two columns, then the current area's pages, recent pages and settings. It now includes Tasks and Agent Builder pages.
 - Sidebars with more than 10 links have a filter box with an empty state.
 - Detail pages (below a sidebar entry) show breadcrumbs.
-- Notes and Tasks moved out of "More" into the top bar.
+- Notes and Tasks sit under "More" in a Work group. They are not in the top bar.
+- The theme switch moved into the account menu from md up. Below md it stays in the drawer footer.
 
 ### State and feedback
 - One sidebar choice for all areas, kept in the `sidebar_state` cookie, so a reload does not flash.

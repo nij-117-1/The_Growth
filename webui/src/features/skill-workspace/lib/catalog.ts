@@ -30,6 +30,8 @@ export interface CatalogEntry {
 const NOT_APPS = new Set([
   "/dashboard", "/learning", "/learning/tools", "/practice", "/linguistic", "/tools",
   "/linguistic/language-profiles", "/chat", "/general/rss", "/tools/brain-dump",
+  // Skill management: the skills are chosen here, so this page is not one to add to a board.
+  "/skills",
 ]);
 
 /**
@@ -73,8 +75,9 @@ export function buildApps(pages: SearchablePage[]): CatalogEntry[] {
   const found = buildSearchIndex(false, pages).filter((entry) => isApp(entry.href) && !isStaleAddress(entry.href, known));
   const titles = new Map(found.map((entry) => [entry.href, entry.title]));
   const position = (href: string) => APP_PLACES.get(href)?.position ?? APP_PLACES.size;
+  // The title breaks ties, so apps that have no fixed place keep the same order on every load.
   return found
-    .sort((a, b) => position(a.href) - position(b.href))
+    .sort((a, b) => position(a.href) - position(b.href) || a.title.localeCompare(b.title))
     .map((entry) => {
       const also = Object.entries(FOLDED_APPS)
         .filter(([, parent]) => parent === entry.href)
@@ -168,6 +171,16 @@ export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
  */
 export function forSkillBoard(apps: CatalogEntry[]): CatalogEntry[] {
   return apps.filter((app) => !GENERAL_CATEGORIES.has(app.label));
+}
+
+/**
+ * The order a board shows its cards in: apps in catalogue order, then agents by name. It ignores
+ * the order they were added in, so adding one item never moves the others.
+ */
+export function boardOrder(cards: CatalogEntry[], catalogue: CatalogEntry[]): CatalogEntry[] {
+  const rank = new Map(catalogue.map((entry, index) => [entry.key, index]));
+  const place = (entry: CatalogEntry) => rank.get(entry.key) ?? Number.MAX_SAFE_INTEGER;
+  return [...cards].sort((a, b) => place(a) - place(b) || a.title.localeCompare(b.title));
 }
 
 export function buildAgents(agents: WorkspaceAgent[]): CatalogEntry[] {

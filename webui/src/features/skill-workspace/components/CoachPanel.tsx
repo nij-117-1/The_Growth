@@ -31,7 +31,7 @@ export function CoachPanel({ subjectId, name, on, focus, topics }: { subjectId: 
 
   if (!on) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border p-4 sm:flex-row sm:items-center">
         <GraduationCap className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-medium">No coach for this skill yet</p>
@@ -48,7 +48,7 @@ export function CoachPanel({ subjectId, name, on, focus, topics }: { subjectId: 
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <GraduationCap className="size-6 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1">

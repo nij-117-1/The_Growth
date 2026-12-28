@@ -95,7 +95,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
       : [];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div className="w-full space-y-4">
       <SetPageTitle title="" />
       {denied && <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">You do not have access to that page.</p>}
       <SkillWorkspace
