@@ -12,10 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { saveMemoryFile, suggestAiEdit } from "../../actions/memory-actions";
-import { lineDiff, type SharedFile } from "../../lib/memory-text";
+import { fileLabel, lineDiff } from "../../lib/memory-text";
 
 interface AiEditProps {
-  file: SharedFile;
+  file: string;
   example: string;
   /** True while the manual editor has unsaved text, so the two edits can't clash. */
   blocked: boolean;
@@ -58,7 +58,7 @@ export function AiEdit({ file, example, blocked, onApplied }: AiEditProps) {
         setProposal(null);
         setInstruction("");
         setError("");
-        toast.success(`${file} updated`);
+        toast.success(`${fileLabel(file)} updated`);
         onApplied();
       } catch {
         setError("Could not save. Try again.");
@@ -67,7 +67,7 @@ export function AiEdit({ file, example, blocked, onApplied }: AiEditProps) {
   }
 
   return (
-    <section aria-label={`Edit ${file} with AI`} className="space-y-2 rounded-lg border p-3">
+    <section aria-label={`Edit ${fileLabel(file)} with AI`} className="space-y-2 rounded-lg border p-3">
       <form onSubmit={suggest} className="flex flex-col gap-2 md:flex-row">
         <Input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1000} placeholder={example} aria-label="What should the AI change?" className="h-11 md:h-8 md:flex-1" />
         <Button type="submit" className="h-11 md:h-8" disabled={busy || blocked || !instruction.trim()}>

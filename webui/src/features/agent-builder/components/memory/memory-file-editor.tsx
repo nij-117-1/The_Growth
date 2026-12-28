@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import { saveMemoryFile } from "../../actions/memory-actions";
+import { fileLabel } from "../../lib/memory-text";
 import { isDirty, type Draft } from "./use-unsaved-warning";
 
 interface MemoryFileEditorProps {
@@ -44,7 +45,7 @@ export function MemoryFileEditor({ agentId, path, saved, draft, onDraftChange, o
         if (!result.ok) return setError(result.error);
         setError("");
         onDraftChange(null);
-        toast.success(`${path} saved`);
+        toast.success(`${fileLabel(path)} saved`);
         onSaved();
       } catch {
         setError("Could not save. Check your connection and try again.");
@@ -70,7 +71,7 @@ export function MemoryFileEditor({ agentId, path, saved, draft, onDraftChange, o
           inDialog ? "max-md:max-h-[40dvh] max-md:min-h-40" : "max-md:max-h-[55dvh]",
         )}
         placeholder={placeholder}
-        aria-label={`Contents of ${path}`}
+        aria-label={`Contents of ${fileLabel(path)}`}
       />
       {(error || stale) && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">

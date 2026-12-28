@@ -9,7 +9,7 @@ import { ABILITIES, type Abilities, type Ability } from "../../lib/memory-text";
 
 const TEXT: Record<Ability, { label: string; help: string }> = {
   memory: { label: "Enable memory", help: "The agent keeps its own notes about you." },
-  profile: { label: "Enable profile", help: "The agent reads your shared profile." },
+  profile: { label: "Enable profile", help: "The agent reads your shared profile and the skill's subject.md." },
   dashboard: { label: "Enable dashboard", help: "The agent reads and adds dashboard items." },
 };
 

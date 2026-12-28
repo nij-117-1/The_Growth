@@ -95,7 +95,7 @@ export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange 
               }}
               className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline md:min-h-0"
             >
-              Open the full Memory page
+              View and edit all files this agent can access
             </Link>
           </>
         )}

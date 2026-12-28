@@ -41,6 +41,7 @@ import { canvasTrimProcessor, chatSettingsProcessor, compressionProcessor } from
 import { loadSelectedTools } from "./mcp-tools";
 import { importOldMemory, readChoices } from "./memory-store";
 import { memoryProcessor, memoryTools } from "./memory-tools";
+import { coachSubjectId } from "./coach-id";
 import { memoryId } from "./skill-scope";
 import { chatFields } from "./start-form";
 import { abilitiesFor, type Abilities, type AbilityChoices } from "./memory-text";
@@ -111,7 +112,8 @@ async function memoryParts(config: AgentConfig, username: string | undefined, ch
   if (!username || !(on.memory || on.profile || on.dashboard)) return { tools: {}, processors: [] };
   const folder = memoryId(config.id, subjectId, (await getMasterSubjectScope(username)).legacyId);
   if (on.memory) await prepareMemory(folder, username);
-  const context = { username, agentId: folder, agentName: config.name, on };
+  // A coach belongs to one skill, whichever is active.
+  const context = { username, agentId: folder, agentName: config.name, on, skillId: coachSubjectId(config.id) ?? subjectId };
   return { tools: memoryTools(context), processors: [memoryProcessor(context)] };
 }
 

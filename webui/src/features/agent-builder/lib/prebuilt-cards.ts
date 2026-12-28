@@ -6,10 +6,12 @@ import { STANDING_RULES } from "../prebuilt/standing";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
 import { CARD_TOOLS } from "./cards";
 import { userAgentDefinitions } from "./definitions";
+import { readChoices } from "./memory-store";
+import { abilitiesFor } from "./memory-text";
 import { enabledPrebuiltIds, prebuiltSettings } from "./prebuilt-store";
 
 export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[]> {
-  const enabled = await enabledPrebuiltIds(username);
+  const [enabled, choices] = await Promise.all([enabledPrebuiltIds(username), readChoices(username)]);
   return Promise.all((await userAgentDefinitions(username)).map(async (agent) => {
     const own = await prebuiltSettings(username, agent.id);
     // Building the tools does no I/O. Each one is listed with whether it asks first.
@@ -18,6 +20,8 @@ export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[
       description: tool.description ?? "",
       asksFirst: Boolean(tool.requireApproval),
     }));
+    // The user's own memory switch wins over the agent's default.
+    const memory = abilitiesFor({ owner: username, memoryEnabled: agent.memory ?? false }, choices[agent.id]).on.memory;
     return {
       id: agent.id,
       name: agent.name,
@@ -30,13 +34,13 @@ export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[
       customPrompt: Boolean(own.instructions),
       customModel: Boolean(own.profileId),
       standingRules: [...STANDING_RULES],
-      memory: agent.memory ?? false,
+      memory,
       keyConcepts: agent.keyConcepts ?? false,
       tools,
       features: {
         // Canvas is the default for new chats. Each chat can still switch it.
         canvas: agent.canvas ?? false,
-        memory: agent.memory ?? false,
+        memory,
         cards: tools.filter((tool) => tool.name in CARD_TOOLS).map((tool) => tool.name.replace(/^show_/, "").replace(/_/g, " ")),
         startForm: (agent.form?.length ?? 0) > 0,
         chatSettings: (agent.settings?.length ?? 0) > 0,

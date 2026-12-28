@@ -3,12 +3,13 @@
 
 import { useTransition } from "react";
 import Link from "next/link";
-import { Copy, MessageSquare, Pencil, Sparkles, Star } from "lucide-react";
+import { Copy, Pencil, Sparkles, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { deletePersonalAgent, duplicatePersonalAgent, setDefaultAgent } from "../../actions/personal-actions";
 import type { PersonalAgent } from "../../lib/personal-model";
+import { ChatButton } from "../chat-button";
 import { SkillsButton } from "../skills-button";
 import { TwoTapDeleteButton } from "../two-tap-delete-button";
 
@@ -38,11 +39,7 @@ export function PersonalCard({ agent, isDefault, onEdit }: { agent: PersonalAgen
         <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description || agent.systemPrompt || "No instructions."}</p>
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-1">
-        <Button asChild variant="outline" className="mr-auto h-11 md:h-8">
-          <Link href={`/chat/agents?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
-            <MessageSquare aria-hidden="true" /> Chat
-          </Link>
-        </Button>
+        <ChatButton agentId={agent.id} name={agent.name} variant="outline" className="mr-auto h-11 md:h-8" />
         <SkillsButton agentId={agent.id} name={agent.name} />
         <Button variant="ghost" size="icon" className={ICON} onClick={onEdit} aria-label={`Edit ${agent.name}`} title="Edit">
           <Pencil />

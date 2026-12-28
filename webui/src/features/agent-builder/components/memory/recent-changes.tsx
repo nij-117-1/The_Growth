@@ -10,10 +10,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { listMemoryChanges, undoMemoryChange } from "../../actions/memory-actions";
 import type { MemoryChange } from "../../lib/memory-store";
-import type { SharedFile } from "../../lib/memory-text";
+import { fileLabel } from "../../lib/memory-text";
 
 interface RecentChangesProps {
-  scope: { agentId: string } | { file: SharedFile };
+  scope: { agentId: string } | { file: string };
   /** Bump to load the list again. */
   version: number;
   onUndone: () => void;
@@ -103,7 +103,7 @@ export function RecentChanges({ scope, version, onUndone }: RecentChangesProps) 
         ) : (
           <ul className="space-y-4">
             {changes.map((change) => {
-              const file = change.file.replace(/^agents\/[^/]+\//, "");
+              const file = fileLabel(change.file);
               return (
                 <li key={change.id} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

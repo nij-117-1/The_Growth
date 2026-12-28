@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { coachId } from "./coach-id";
-import { isAgentInSkill, isThreadInSkill, memoryId, setSkillOff } from "./skill-scope";
+import { isAgentInSkill, isThreadInSkill, memoryId, setSelectedOnly, setSkill, setSkillOff } from "./skill-scope";
 
 const python = { activeId: "python", legacyId: "spanish" };
 const spanish = { activeId: "spanish", legacyId: "spanish" };
@@ -31,4 +31,15 @@ test("memory is separate per skill, except for coaches and the first skill", () 
   assert.equal(memoryId("a1", "spanish", "spanish"), "a1");
   assert.equal(memoryId("a1", null, null), "a1");
   assert.equal(memoryId(coachId("python"), "python", "spanish"), coachId("python"));
+});
+
+test("an agent limited to selected skills stays off in new ones", () => {
+  const off = setSkillOff({}, "a1", "python", true);
+  const limited = setSelectedOnly({ off, only: {} }, "a1", true, ["python", "spanish"]);
+  assert.deepEqual(limited.only.a1, ["spanish"]);
+  assert.equal(isAgentInSkill("a1", "chess", limited.off, limited.only), false);
+  const added = setSkill(limited, "a1", "python", true);
+  assert.equal(isAgentInSkill("a1", "python", added.off, added.only), true);
+  const general = setSelectedOnly(added, "a1", false, []);
+  assert.equal(isAgentInSkill("a1", "chess", general.off, general.only), true);
 });

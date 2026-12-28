@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Copy, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2, UsersRound } from "lucide-react";
+import { Activity, Copy, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import type { PersonalAgent } from "../lib/personal-model";
 import { savePersonalAgent } from "../actions/personal-actions";
 import { PersonalCard } from "./personal/personal-agents";
 import { PersonalEditorDialog } from "./personal/personal-editor-dialog";
+import { ChatButton } from "./chat-button";
 import { SkillsButton } from "./skills-button";
 import { TwoTapDeleteButton } from "./two-tap-delete-button";
 
@@ -319,12 +320,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
                 {facts?.lastChatAt ? `You chatted ${relativeTime(facts.lastChatAt)}` : "You have not chatted with it yet"}
               </p>
               <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-                <Button asChild className="h-11 flex-1 md:h-8 md:flex-none">
-                  <Link href={`/chat/agents?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
-                    <MessageSquare aria-hidden="true" />
-                    Chat
-                  </Link>
-                </Button>
+                <ChatButton agentId={agent.id} name={agent.name} className="h-11 flex-1 md:h-8 md:flex-none" />
                 <SkillsButton agentId={agent.id} name={agent.name} />
                 {isAdmin && (
                   <>

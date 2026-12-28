@@ -16,7 +16,8 @@ interface MemoryChangeOutput {
   diff: { old: string; new: string }[];
 }
 
-const MEMORY_TOOL = /^(memory_(edit|write)|profile_(edit|add)|board_note_(add|edit)|dashboard_(post|resolve))$/;
+// The older names stay, so changes in earlier chats can still be seen and undone.
+const MEMORY_TOOL = /^(md_(edit|add)|memory_(edit|write)|profile_(edit|add)|skill_file_(edit|add)|board_note_(add|edit)|dashboard_(post|resolve))$/;
 
 export function memoryChangeOf(toolName: string, output: unknown): MemoryChangeOutput | null {
   if (!MEMORY_TOOL.test(toolName)) return null;

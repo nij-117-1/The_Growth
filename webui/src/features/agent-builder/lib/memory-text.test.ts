@@ -5,7 +5,11 @@ import {
   appendText,
   applyEdits,
   contentProblem,
+  fileLabel,
   findSameTopic,
+  isSharedKey,
+  sharedFiles,
+  subjectFileKey,
   formatDashboard,
   isMemoryPath,
   lineDiff,
@@ -81,4 +85,22 @@ test("an edited dashboard gets ids and dates, and unreadable lines are refused",
 test("line diff marks removed and added lines in place", () => {
   assert.deepEqual(lineDiff("a\nb\nc\n", "a\nB\nc\nd\n").map((l) => `${l.type}:${l.text}`), ["same:a", "remove:b", "add:B", "same:c", "add:d"]);
   assert.deepEqual(lineDiff("", "x"), [{ type: "add", text: "x" }]);
+});
+
+test("subject.md is a shared file per skill, with its own line limit", () => {
+  const key = subjectFileKey("python-1");
+  assert.equal(key, "skills/python-1/subject.md");
+  assert.ok(isSharedKey(key));
+  assert.equal(isSharedKey("skills/../subject.md"), false);
+  assert.equal(isSharedKey("skills/a/other.md"), false);
+  assert.match(contentProblem(key, "- x\n".repeat(101)) ?? "", /100 lines/);
+  assert.equal(fileLabel(key), "subject.md");
+  assert.equal(fileLabel("agents/a/skills/b/topics/c.md"), "topics/c.md");
+});
+
+test("an agent's shared files follow its switches", () => {
+  const on = { memory: true, profile: true, dashboard: false };
+  assert.deepEqual(sharedFiles(on, "py"), ["profile.md", "skills/py/subject.md"]);
+  assert.deepEqual(sharedFiles(on, null), ["profile.md"]);
+  assert.deepEqual(sharedFiles({ memory: false, profile: false, dashboard: true }, "py"), ["notes.md", "dashboard.md"]);
 });

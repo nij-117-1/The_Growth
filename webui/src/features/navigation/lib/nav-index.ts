@@ -25,6 +25,8 @@ import {
   Timer,
   UserCog,
   UserRound,
+  NotebookPen,
+  Layers,
 } from "lucide-react";
 import { AREAS, type NavGroup } from "@/config/navigation-areas";
 import { LEGACY_CHAT_HREFS } from "@/features/chat/lib/chat-modes";
@@ -68,6 +70,7 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
       label: "Build",
       items: [
         { label: "My agents", href: "/agent-builder/setup", icon: Bot },
+        { label: "Agents by skill", href: "/agent-builder/by-skill", icon: Layers },
         { label: "Prebuilt agents", href: "/agent-builder/prebuilt", icon: Sparkles },
         { label: "Prompt Studio", href: "/agent-builder/prompts", icon: ScrollText },
         { label: "Skill Studio", href: "/agent-builder/skills", icon: Puzzle },
@@ -79,6 +82,7 @@ function agentGroups(isAdmin: boolean): NavGroup[] {
       items: [
         { label: "Agent memory", href: "/agent-builder/memory", icon: Brain },
         { label: "My profile", href: "/agent-builder/profile", icon: UserRound },
+        { label: "Skill notes", href: "/agent-builder/subject", icon: NotebookPen },
         { label: "Agent noticeboard", href: "/agent-builder/dashboard", icon: LayoutDashboard },
       ],
     },

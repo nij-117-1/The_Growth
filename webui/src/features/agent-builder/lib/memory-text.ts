@@ -14,6 +14,18 @@ export const NOTES_FILE = "notes.md";
 export const SHARED_FILES = [PROFILE_FILE, DASHBOARD_FILE, NOTES_FILE] as const;
 export type SharedFile = (typeof SHARED_FILES)[number];
 
+/** Each skill (master subject) has one of these, shared by the agents working in that skill. */
+export const SUBJECT_FILE = "subject.md";
+export const MAX_SUBJECT_LINES = 100;
+const SUBJECT_KEY = /^skills\/[A-Za-z0-9_-]{1,64}\/subject\.md$/;
+
+export const subjectFileKey = (skillId: string) => `skills/${skillId}/${SUBJECT_FILE}`;
+export const isSubjectKey = (value: string) => SUBJECT_KEY.test(value);
+/** A file that is not one agent's own: a shared file, or a skill's subject.md. */
+export const isSharedKey = (value: string) => (SHARED_FILES as readonly string[]).includes(value) || isSubjectKey(value);
+/** The name to show for a stored file, without its folders. */
+export const fileLabel = (key: string) => key.replace(/^(agents\/[^/]+\/(skills\/[^/]+\/)?|skills\/[^/]+\/)/, "");
+
 export const MAX_FILE_CHARS = 20_000;
 export const MAX_INDEX_LINES = 200;
 export const MAX_PROFILE_LINES = 100;
@@ -32,6 +44,7 @@ export function contentProblem(file: string, content: string): string | null {
   if (content.length > MAX_FILE_CHARS) return `A file can hold ${MAX_FILE_CHARS} characters.`;
   const lines = content.trimEnd().split("\n").length;
   if (file === PROFILE_FILE && lines > MAX_PROFILE_LINES) return `The profile can hold ${MAX_PROFILE_LINES} lines. Remove or merge some first.`;
+  if (isSubjectKey(file) && lines > MAX_SUBJECT_LINES) return `subject.md can hold ${MAX_SUBJECT_LINES} lines. Remove or merge some first.`;
   if (file === NOTES_FILE && lines > MAX_NOTES_LINES) return `The notes can hold ${MAX_NOTES_LINES} lines. Remove some first.`;
   if (file.endsWith(INDEX_FILE) && lines > MAX_INDEX_LINES) return `MEMORY.md can hold ${MAX_INDEX_LINES} lines. Move detail into a topic file.`;
   return null;
@@ -225,4 +238,15 @@ export function abilitiesFor(config: AbilityConfig, choices: AbilityChoices = {}
       dashboard: allowed.dashboard && (choices.dashboard ?? fallback.dashboard),
     },
   };
+}
+
+/**
+ * The shared files an agent's switches give it. subject.md goes with the profile,
+ * and only when the run is in a skill.
+ */
+export function sharedFiles(on: Abilities, skillId: string | null): string[] {
+  return [
+    ...(on.profile ? [PROFILE_FILE, ...(skillId ? [subjectFileKey(skillId)] : [])] : []),
+    ...(on.dashboard ? [NOTES_FILE, DASHBOARD_FILE] : []),
+  ];
 }

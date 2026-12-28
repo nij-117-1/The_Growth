@@ -3,6 +3,7 @@
  * One user's memory files, under USER_DATA_DIR/<username>/agent-memory:
  *
  *   profile.md, dashboard.md, notes.md  shared by the agents that may use them
+ *   skills/<skillId>/subject.md         what every agent in that skill should know
  *   agents/<agentId>/MEMORY.md          that agent's index
  *   agents/<agentId>/topics/<name>.md   detail, read on demand
  *   changes.json                        recent changes, used to show and undo them
@@ -24,10 +25,10 @@ import {
   formatDashboard,
   INDEX_FILE,
   isMemoryPath,
+  isSharedKey,
   MAX_OPEN_ITEMS,
   MAX_TOPIC_FILES,
   parseDashboard,
-  SHARED_FILES,
   type AbilityChoices,
   type DashboardItem,
   type DashboardStatus,
@@ -72,7 +73,7 @@ export function isAgentFile(key: string, memoryId: string): boolean {
 /** The store path of a file. `path` is a shared file, or a memory path of `agentId`. */
 export function fileKey(agentId: string | null, file: string): string {
   if (agentId === null) {
-    if (!(SHARED_FILES as readonly string[]).includes(file)) throw new Error("That file does not exist.");
+    if (!isSharedKey(file)) throw new Error("That file does not exist.");
     return file;
   }
   if (!isMemoryPath(file)) throw new Error("Use MEMORY.md or topics/<name>.md (lowercase letters, digits, - and _).");

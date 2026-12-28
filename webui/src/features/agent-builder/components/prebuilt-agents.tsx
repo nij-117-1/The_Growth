@@ -2,9 +2,8 @@
 /** The ready-made agents, by category, each with a switch for the signed-in user. */
 "use client";
 
-import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { Check, Minus, MessageSquare } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +14,7 @@ import { coachSubjectId } from "../lib/coach-id";
 import { PREBUILT_CATEGORIES, type PrebuiltCategory } from "../prebuilt/types";
 import { CoachDialog } from "./coach/coach-dialog";
 import { PrebuiltSettingsDialog } from "./prebuilt-settings-dialog";
+import { ChatButton } from "./chat-button";
 import { SkillsButton } from "./skills-button";
 
 export interface PrebuiltCard {
@@ -199,11 +199,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
             </Button>
           )}
           {enabled && (
-            <Button asChild variant="ghost" className="h-11 md:h-8">
-              <Link href={`/chat/agents?agent=${agent.id}`} aria-label={`Chat with ${agent.name}`}>
-                <MessageSquare aria-hidden="true" /> Chat
-              </Link>
-            </Button>
+            <ChatButton agentId={agent.id} name={agent.name} variant="ghost" className="h-11 md:h-8" />
           )}
         </div>
       </div>

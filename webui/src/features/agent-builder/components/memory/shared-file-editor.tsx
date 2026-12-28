@@ -4,14 +4,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { SharedFile } from "../../lib/memory-text";
 import { AiEdit } from "./ai-edit";
 import { MemoryFileEditor } from "./memory-file-editor";
 import { RecentChanges } from "./recent-changes";
 import { isDirty, useUnsavedWarning, type Draft } from "./use-unsaved-warning";
 
 interface SharedFileEditorProps {
-  file: SharedFile;
+  file: string;
   /** The saved text, from the server page. */
   saved: string;
   draft: Draft | null;
