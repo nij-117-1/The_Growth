@@ -1,4 +1,4 @@
-/** Messages both dashboard modes show: refused admin page, password change, announcement. */
+/** Messages the Overview shows: refused admin page, password change, announcement. */
 import Link from "next/link";
 import { AnnouncementBanner } from "@/features/announcement/announcement-banner";
 import { FormMessage } from "@/features/auth/components/form-message";

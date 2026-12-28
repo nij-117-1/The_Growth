@@ -27,7 +27,7 @@ export interface QuickAction {
 
 export type SettingsLink = QuickAction;
 
-/** Areas that are places, not categories of apps. Shown as a short row under the categories. */
+/** Areas that are places, not apps. Shown with the settings links at the end of the Overview. */
 export const PLACES: (QuickAction & { adminOnly?: boolean })[] = [
   { title: "My Path", description: "Your goal and next step.", href: "/path", icon: Route, accent: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
   { title: "My Growth", description: "Progress and weekly review.", href: "/growth", icon: Sprout, accent: "border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400" },

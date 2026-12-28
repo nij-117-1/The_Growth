@@ -173,8 +173,6 @@ const nextConfig: NextConfig = {
       { source: "/money/budget/:path*", destination: "/personal/budget/:path*", permanent: true },
       { source: "/money/calculators/:path*", destination: "/personal/calculators/:path*", permanent: true },
       { source: "/money", destination: "/personal/money-first-step", permanent: true },
-      { source: "/personal", destination: "/dashboard?view=overview", permanent: false },
-      { source: "/general", destination: "/dashboard?view=overview", permanent: false },
       // General apps (was Utilities) moved under /general. Old addresses keep working.
       { source: "/utilities/web-search/:path*", destination: "/general/web-search/:path*", permanent: true },
       { source: "/utilities/diagram/:path*", destination: "/general/diagram/:path*", permanent: true },

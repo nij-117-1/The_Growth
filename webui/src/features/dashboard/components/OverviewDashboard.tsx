@@ -1,63 +1,60 @@
 /**
- * The Overview (classic) dashboard: greeting, continue where you left off, quick actions, apps by goal, settings.
- * The authenticated layout already provides <main> and page padding.
+ * The Overview dashboard: what to do today, then tasks and goals, skills, and the Personal and
+ * General apps. The authenticated layout already provides <main> and page padding.
  */
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, KeyRound } from "lucide-react";
-import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
+import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
+import { score } from "@/features/activity-log/lib/xp";
+import { resolveProfile } from "@/features/ai/lib/llm";
+import { readAnnouncement } from "@/features/announcement/store";
+import { AssistantBox } from "@/features/assistant/components/AssistantBox";
 import { hasAdminRole } from "@/features/auth/lib/policy";
 import { findUserByUsername, getUsers } from "@/features/auth/lib/user-store";
-import { resolveProfile } from "@/features/ai/lib/llm";
-import { DashboardNotices } from "@/features/dashboard/components/DashboardNotices";
-import { readAnnouncement } from "@/features/announcement/store";
-import { KpiStrip } from "@/features/dashboard/components/KpiStrip";
-import { isOverdue } from "@/features/tools/tasks/lib/tasks";
-import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
+import { BodyTodayCard } from "@/features/body/components/BodyTodayCard";
+import { CategoryCards } from "@/features/dashboard/components/CategoryCards";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
+import { DashboardNotices } from "@/features/dashboard/components/DashboardNotices";
 import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
-import { QuickActions } from "@/features/dashboard/components/QuickActions";
-import { CategoryGrid } from "@/features/dashboard/components/CategoryGrid";
-import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
 import { PendingTasksSection } from "@/features/dashboard/components/PendingTasksSection";
-import { PLACES, SETTINGS_LINKS } from "@/features/dashboard/lib/hubs";
-import { listWorkspaceAgents } from "@/features/skill-workspace/lib/agents";
-import { buildAgents, buildApps, byCategory, withReplacements } from "@/features/skill-workspace/lib/catalog";
-import { skillRows } from "@/features/skill-workspace/lib/skill-overview";
+import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
+import { QuickActions } from "@/features/dashboard/components/QuickActions";
 import { SkillStatusPanel } from "@/features/dashboard/components/SkillStatusPanel";
-import { readActivity } from "@/features/activity-log/lib/store";
-import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
-import { dateKey } from "@/features/tools/tasks/lib/dates";
+import { PLACES, SETTINGS_LINKS } from "@/features/dashboard/lib/hubs";
+import { HowNow } from "@/features/gym/feel/components/HowNow";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
+import { loadCatalogue, sectionOf } from "@/features/dashboard/lib/catalogue";
+import { skillRows } from "@/features/skill-workspace/lib/skill-overview";
+import { TodayPanel } from "@/features/today/components/TodayPanel";
+import { loadToday } from "@/features/today/lib/data";
+import { buildToday } from "@/features/today/lib/today";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { cn } from "@/lib/utils";
+
+const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
+const LINK =
+  "inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 export async function OverviewDashboard({ denied }: { denied: boolean }) {
   const identity = await validateIdentity();
   const isAdmin = hasAdminRole(identity.groups);
 
-  let pages: Awaited<ReturnType<typeof getPages>> = [];
-  try {
-    pages = await getPages();
-  } catch (error) {
-    console.error("[Dashboard] Error loading pages:", error);
-  }
+  const { categories } = await loadCatalogue(identity.username);
+  // Skill categories are covered by By skill, so the Overview shows only Personal and General.
+  const cards = [sectionOf(categories, "Personal"), sectionOf(categories, "General")];
 
-  // The same list as "By skill": an app is left out when a switched-on agent has taken it over.
-  const agents = await listWorkspaceAgents(identity.username).catch((error) => {
-    console.error("[Dashboard] Could not load agents:", error);
-    return [];
-  });
-  const { apps } = withReplacements(buildApps(pages), buildAgents(agents));
-  const categories = byCategory(apps);
-  // Skill categories are covered by By skill, so the Overview shows only Personal and General here.
-  const personal = categories.filter((category) => category.title === "Personal");
-  const general = categories.filter((category) => category.title === "General");
+  const now = new Date();
+  const today = dateKey(now);
   const scope = await getMasterSubjectScope(identity.username);
-  const masterSubject = scope.subject;
-  const today = dateKey(new Date());
   // A failed read shows as missing data on the dashboard, not as a broken page.
-  const [promises, tasks, announcement, account, aiProfile, users, subjects, log] = await Promise.all([
+  const [day, promises, tasks, announcement, account, aiProfile, users, subjects, log, questSettings] = await Promise.all([
+    loadToday(identity.username, now),
     loadDashboardPromises(identity.username),
     loadDashboardTasks(identity.username, Number.MAX_SAFE_INTEGER),
     readAnnouncement(),
@@ -65,35 +62,33 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
     resolveProfile(identity.username, null).catch(() => null),
     isAdmin ? getUsers().catch(() => null) : null,
     getMasterSubjectsForUser(identity.username).catch(() => ({ subjects: [], activeId: null })),
-    readActivity(identity.username).then((entries) => ({ entries, failed: false })).catch(() => ({ entries: null, failed: true })),
+    readActivity(identity.username).then(
+      (entries) => ({ entries, failed: false }),
+      (error) => {
+        console.error("[activity-log] Could not read:", error);
+        return { entries: null, failed: true };
+      },
+    ),
+    readQuestSettings(identity.username),
   ]);
+  const { items, next } = buildToday(day.signals);
+  const { goal } = day;
+  const needsGoal = goal !== null && goal.value === null;
+  const quest = questSettings.system;
   const skills = skillRows(subjects.subjects, log.entries, scope.legacyId, today);
+  const pendingUsers = users ? users.filter((user) => !user.active && user.pendingApproval).length : 0;
+  const places = [...PLACES.filter((place) => !place.adminOnly || isAdmin), ...SETTINGS_LINKS];
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] space-y-5 sm:space-y-8">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
       {/* The h1 below already names the page; an empty navbar title avoids repeating it.
           It must still be set, because the title persists from the previous page. */}
       <SetPageTitle title="" />
 
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.{" "}
-          {apps.length} apps in {categories.length} categories.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {masterSubject ? (
-            <>
-              Studying <span className="font-medium text-foreground">{masterSubject.name}</span>.{" "}
-              <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
-                Change subject
-              </Link>
-            </>
-          ) : (
-            <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
-              Choose a master subject
-            </Link>
-          )}
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Today</h1>
+        <p className="break-words text-muted-foreground">
+          Welcome back, <span className="font-medium text-foreground">{identity.username}</span>.
         </p>
       </header>
 
@@ -108,61 +103,96 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
         mustChangePassword={Boolean(account?.mustChangePassword)}
         announcement={announcement?.markdown ?? null}
       />
+      {!aiProfile?.modelName && (
+        <p className="text-sm">
+          AI is not set up, so AI features will not work. <Link href="/settings/ai" className={LINK}>Set up AI</Link>
+        </p>
+      )}
+      {pendingUsers > 0 && (
+        <p className="text-sm">
+          {pendingUsers} {pendingUsers === 1 ? "account is" : "accounts are"} waiting for approval.{" "}
+          <Link href="/admin/users?status=pending" className={LINK}>Review</Link>
+        </p>
+      )}
 
-      <KpiStrip
-        openTasks={tasks.openCount}
-        overdueTasks={tasks.items.filter((task) => isOverdue(task, today)).length}
-        openGoals={promises.open.length}
-        overdueGoals={promises.open.filter((item) => item.dueDate !== null && item.dueDate < today).length}
-        aiModel={aiProfile?.modelName ?? null}
-        pendingUsers={users ? users.filter((u) => !u.active && u.pendingApproval).length : null}
-      />
+      {quest && <StatusWindow name={identity.username} result={log.entries ? score(log.entries) : null} />}
 
-      <ContinueSection />
-      <QuickActions />
+      {goal === null && (
+        <p role="alert" className="text-sm text-destructive">
+          Your goal could not be loaded. Nothing was lost or changed.
+        </p>
+      )}
+      {goal?.value && (
+        <section aria-labelledby="today-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
+          <div className="min-w-0">
+            <h2 id="today-goal" className="text-sm text-muted-foreground">Your goal</h2>
+            <p className="break-words text-lg font-semibold">{goal.value.goal}</p>
+            {(goal.value.minutesPerDay !== null || goal.value.subjectName) && (
+              <p className="break-words text-sm text-muted-foreground">
+                {[goal.value.minutesPerDay !== null && `${goal.value.minutesPerDay} minutes a day`, goal.value.subjectName && `Studying ${goal.value.subjectName}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+          <Link href="/start" className={LINK}>Change goal</Link>
+        </section>
+      )}
+      {needsGoal && (
+        <section aria-labelledby="today-set-goal" className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+          <div className="min-w-0">
+            <h2 id="today-set-goal" className="text-lg font-semibold">What do you want to become?</h2>
+            <p className="text-sm text-muted-foreground">Say it once. It takes about two minutes and shapes your path and tools.</p>
+          </div>
+          <Button asChild size="lg" className="min-h-11 max-sm:w-full">
+            <Link href="/start">Set my goal</Link>
+          </Button>
+        </section>
+      )}
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-        <PromisesSection open={promises.open} doneCount={promises.doneCount} today={today} />
-        <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          <TodayPanel items={items} next={next} week={day.week} quest={quest} secondary={needsGoal} />
+          <section aria-labelledby="today-ask" className={`${CARD} space-y-2`}>
+            <h2 id="today-ask" className="text-lg font-semibold">What do you want to do?</h2>
+            <AssistantBox />
+          </section>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <HowNow />
+          <BodyTodayCard username={identity.username} />
+        </div>
       </div>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
+        <PromisesSection open={promises.open} doneCount={promises.doneCount} today={today} />
+      </div>
+
+      <ContinueSection />
       <SkillStatusPanel rows={skills} logFailed={log.failed} />
+      <QuickActions />
+      <CategoryCards categories={cards} />
 
-      {personal.length > 0 && <CategoryGrid categories={personal} heading="Personal" headingId="personal-heading" />}
-
-      <CategoryGrid
-        categories={general}
-        heading="General tools"
-        headingId="general-heading"
-        places={PLACES.filter((place) => !place.adminOnly || isAdmin)}
-      />
-
-      <section aria-labelledby="settings-heading">
-        <h2 id="settings-heading" className="mb-3 flex items-center gap-2 text-lg font-semibold">
-          <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
-          Settings
-        </h2>
-        <ul className="grid grid-cols-1 max-md:divide-y max-md:divide-border max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:border-border md:grid-cols-2 md:gap-3">
-          {SETTINGS_LINKS.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="group flex items-center gap-3 bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring max-md:focus-visible:ring-inset sm:gap-4 sm:p-5 md:rounded-2xl md:border md:border-border"
-              >
-                <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl border", item.accent)}>
-                  <item.icon className="size-5" aria-hidden="true" />
+      <nav aria-labelledby="more-heading">
+        <h2 id="more-heading" className="mb-3 text-lg font-semibold">More</h2>
+        <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
+          {places.map((place) => (
+            <li key={place.href} className="min-w-0">
+              <Link href={place.href} className="group flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-3 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
+                <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg border", place.accent)}>
+                  <place.icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold group-hover:text-primary">{item.title}</span>
-                  <span className="mt-0.5 block text-sm text-muted-foreground">{item.description}</span>
+                  <span className="block text-sm font-semibold group-hover:text-primary">{place.title}</span>
+                  <span className="line-clamp-2 text-xs text-muted-foreground max-sm:hidden">{place.description}</span>
                 </span>
-                <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <ArrowRight className="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ul>
-      </section>
-
+      </nav>
     </div>
   );
 }

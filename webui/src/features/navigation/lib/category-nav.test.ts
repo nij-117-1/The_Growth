@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_CATEGORIES, APP_PLACES } from "./app-categories";
-import { categoryArea, categoryOf, locatePage } from "./category-nav";
+import { categoryArea, categoryHref, categoryOf, locatePage } from "./category-nav";
 
 test("a page shows its category, whatever folder it sits in", () => {
   const cases: [string, string | null][] = [
@@ -64,4 +64,12 @@ test("every category has a sidebar, and detail pages keep their app marked", () 
     assert.ok(categoryArea(first![0])?.groups.length, title);
   }
   assert.equal(locatePage("/communicate/confidence-builder/new", false).item?.href, "/communicate/confidence-builder");
+});
+
+test("Personal and General open their own dashboards, and keep their own sidebar there", () => {
+  assert.equal(categoryHref("Personal"), "/personal");
+  assert.equal(categoryHref("General"), "/general");
+  assert.equal(categoryHref("Think"), "/dashboard?view=skill");
+  assert.equal(categoryOf("/personal"), "Personal");
+  assert.equal(categoryOf("/general"), "General");
 });

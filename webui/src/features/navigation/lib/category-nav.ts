@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { AREAS, type AreaDefinition, type NavGroup } from "@/config/navigation-areas";
 import { findExercise } from "@/features/gym/catalog";
-import { APP_CATEGORIES, APP_GROUPS, APP_PLACES, FOLDED_APPS, GENERAL_CATEGORIES } from "./app-categories";
+import { APP_CATEGORIES, APP_GROUPS, APP_PLACES, FOLDED_APPS } from "./app-categories";
 import { activeHref, areaGroups, buildSearchIndex, locate, type NavLocation } from "./nav-index";
 import { visibleAreaLinks } from "./area-links";
 
@@ -54,6 +54,8 @@ const covers = (prefix: string, pathname: string) => pathname === prefix || path
 /** The category whose sidebar this page shows, or null to keep the area's own. */
 export function categoryOf(pathname: string): string | null {
   if (OWN_SIDEBAR.some((prefix) => covers(prefix, pathname))) return null;
+  const home = Object.entries(CATEGORY_HOME).find(([, href]) => href === pathname);
+  if (home) return home[0];
   if (pathname.startsWith("/gym/x/")) {
     const exercise = findExercise(pathname.slice("/gym/x/".length));
     return exercise ? EXERCISE_CATEGORY[exercise.app] : null;
@@ -64,9 +66,10 @@ export function categoryOf(pathname: string): string | null {
   return href ? (APP_PLACES.get(RELATED.get(href) ?? href)?.category ?? null) : null;
 }
 
-/** Personal and General live on the Overview; skill categories live on the By skill view. */
-export const categoryHref = (title: string) =>
-  GENERAL_CATEGORIES.has(title) ? `/dashboard?view=overview#${title.toLowerCase().replaceAll(" ", "-")}` : "/dashboard?view=skill";
+/** Each category's own dashboard. Personal and General have one; skill categories live on the By skill view. */
+const CATEGORY_HOME: Record<string, string> = { Personal: "/personal", General: "/general" };
+
+export const categoryHref = (title: string) => CATEGORY_HOME[title] ?? "/dashboard?view=skill";
 
 let cached: Map<string, AreaDefinition> | null = null;
 
