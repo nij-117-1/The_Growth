@@ -172,6 +172,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Page content caps (max-w-5xl / 6xl / 7xl) are used by most app pages. They are removed so the
+     content fills the window, including zoomed-out views. The page padding in the authenticated
+     layout still keeps the edges clear. To restore a cap, set these to a length such as 90rem. */
+  --container-5xl: none;
+  --container-6xl: none;
+  --container-7xl: none;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
